@@ -44,10 +44,10 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
   let static : Scope := { sc with static := true }
   let goOn (out : List Stmt) (facts : List Claim := []) : M (Option Read) := do
     let after := out.foldl Scope.after sc
-    let after ← if facts.isEmpty then pure after else withFacts after facts
+    let after ← if facts.isEmpty then pure after else withFacts r after facts
     pure (some { out, scope := after })
   let branch (facts : List Claim) (around : List Stmt → Stmt) (ss : List Stmt) : M (List Stmt) := do
-    let ss ← r.block (← withFacts (sc.inside around) facts) ss
+    let ss ← r.block (← withFacts r (sc.inside around) facts) ss
     pure (if ss.isEmpty then [.pass] else ss)
   match s with
   | .decl x t init =>

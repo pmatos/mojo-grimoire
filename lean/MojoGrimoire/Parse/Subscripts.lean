@@ -24,7 +24,7 @@ setter of `cs`, whose last parameter takes the value of an assignment when
 `sets`; none when they bind or there are several. -/
 def misboundIndices (cs : List Callee) (names : List (Option Name)) (sets : Bool) :
     Option Misbinding :=
-  match cs with
+  match cs.map (·.spread names) with
   | [c] =>
     let ps := c.params.map (·.2)
     let value := if sets then ps.getLast?.map (·.name) else none
@@ -46,7 +46,7 @@ def oneIndex (cs : List Callee) (sets : Bool) : Bool :=
 /-- The getters or the setters, by the name `m`, of a struct `s`, without
 the receiver among their parameters. -/
 def indexCallees (prog : Program) (s m : Name) : List Callee :=
-  (methodCallees prog s m).map fun c => { c with params := c.params.drop 1 }
+  (methodCallees prog s m).map fun c => { c with params := c.params.drop 1, receiver := false }
 
 /-- The subscript of a value of the type `t` of the standard library, with the
 indices `args`: the one index, or the callee that stands for the reason why
@@ -70,7 +70,7 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   let [arg] := args | none
   let (some x, i) := splitKeyword arg | none
   let unit ← TextUnit.ofName x
-  let t := (inferPlace prog env q).ty
+  let t := (inferBase prog env q).ty
   guard (textTy t || viewsText t)
   let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
   let item := part (textItemMethod unit) [intIndex .int (i, (inferExpr prog env .unknown i).2)]
@@ -96,7 +96,7 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
   if let some p := textSubscript prog env q args then p else
   let (names, values) := (args.map splitKeyword).unzip
   let kept := Place.index q (indices args)
-  match (inferPlace prog env q).ty, values with
+  match (inferBase prog env q).ty, values with
   | some t, values =>
     if !(libraryGetter t).isEmpty then match libraryIndex t args with
       | some (.ok e) => .index q e
@@ -127,6 +127,17 @@ not bind to the getter of the place `q`. -/
 def misfitIndices (q : Place) (f : Name) (values : List Expr) : Expr :=
   if (misbinding? f).isSome then .call f values else .method q f values
 
+/-- The value of the attribute `x` of the place `q` that a method answers: a
+place, or a plain call of `__getattr__` where nothing writes it and the call
+has one of several declarations to choose, or is an instance. -/
+def readAttribute (prog : Program) (env : TyEnv) (q : Place) (x : Name) : Expr :=
+  match (inferBase prog env q).ty with
+  | some (.struct s) =>
+    if (methodCallees prog s "__setattr__").isEmpty && (methodCallees prog s "__getattr__").length > 1 then
+      bindMethod prog env q "__getattr__" [.str x]
+    else .place (.index q (attributeIndex x))
+  | _ => .place (.index q (attributeIndex x))
+
 /-- The value of the place `p`, whose own calls are bound: a call of the
 getter when the subscript does not have the one index that the getter takes
 by position. It is read as any other subscript is, late when the struct has
@@ -135,8 +146,9 @@ def readIndices (prog : Program) (env : TyEnv) (p : Place) : Expr :=
   match p with
   | .deref "$refPart" e => e
   | .index q (.call f vs) =>
+    if let some x := attribute? (.call f vs) then readAttribute prog env q x else
     if isNoMatchName f && markedBaseName f == "__getitem__" then misfitIndices q f vs else
-    match indices? (.call f vs), (inferPlace prog env q).ty with
+    match indices? (.call f vs), (inferBase prog env q).ty with
     | some args, some (.struct s) => match bindMethod prog env q "__getitem__" args with
       | .method q g vs => match boundName? g with
         | some g => .call (boundCallee (methodCallee s g)) (.place q :: vs)
@@ -165,7 +177,7 @@ def misfit? (gets sets : List Callee) (names : List (Option Name)) (values : Lis
 all of whose own calls are bound. -/
 def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : Stmt :=
   let (names, values) := (args.map splitKeyword).unzip
-  match (inferPlace prog env q).ty with
+  match (inferBase prog env q).ty with
   | some t =>
     if !(libraryGetter t).isEmpty then match libraryIndex t args with
       | some (.error f) => .expr (misfitIndices q f values)
@@ -199,7 +211,7 @@ def augmentIndices (prog : Program) (env : TyEnv) (f : Name) (op : BinOp) (q : P
   let (names, values) := (args.map splitKeyword).unzip
   let place := bindIndices prog env q args
   let augmented (p : Place) : Stmt := .expr (.call f [.place p, e])
-  match (inferPlace prog env q).ty with
+  match (inferBase prog env q).ty with
   | some t =>
     if !(libraryGetter t).isEmpty then match libraryIndex t args with
       | some (.error f) => .expr (misfitIndices q f values)

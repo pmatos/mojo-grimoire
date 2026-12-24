@@ -18,10 +18,9 @@ can a field that holds a closure.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.isOpenClosure 15534344439051616240
 
-MojoGrimoire.Comptime.callValueAt 10209841830566074273
+MojoGrimoire.Comptime.callValueAt 6013217730734922356
 
 MojoGrimoire.Comptime.isClosure 2129297241568048782
 

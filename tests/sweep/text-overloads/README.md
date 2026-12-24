@@ -37,7 +37,11 @@ of the probes leave out `to_`.
    parameter (`q7`, `q8`). One that becomes a `StaticString` or a `StringSpan`
    is passed as a constant that fits in registers: 0 for a read parameter, 1
    for `var`, 2 for `ref` (`q12` to `q18`). A `StringSpan` written with no
-   origin has a parameter of its own, so between equals `StaticString` wins
-   over it (`static_span_lit`), and `String` too.
+   origin leaves two parameters open, the origin and whether the text may
+   change, so between equals `StaticString` wins over it (`static_span_lit`),
+   and `String` too. The two count as much as two parameters in brackets
+   (`open_text_*`) or as a `ref` parameter (`q23`, `open_ref_*`). So it is for
+   `Span[T, _]`, while `ImmSpan[T, _]` and `MutSpan[T, _]` leave only the origin
+   open (`open_read_*`, `open_change_*`).
 
 A conversion never fits a `mut` parameter (`conv_mut_*`).

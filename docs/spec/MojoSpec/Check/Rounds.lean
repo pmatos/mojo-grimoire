@@ -89,7 +89,7 @@ MojoGrimoire.Check.lastRound 8232518313197780029
 
 MojoGrimoire.Check.resolveProgram 11388474778575999764
 
-MojoGrimoire.Check.checkDecls 13034461834087815029
+MojoGrimoire.Check.checkDecls 4418719922128184164
 
 MojoGrimoire.Check.resolveCheck 4436156389319074484
 

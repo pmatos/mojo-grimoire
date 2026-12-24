@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalTypes
+import MojoGrimoire.Parse.TextValues
 
 /-!
 Default values of parameters (#1333, #1689). A parameter may declare a
@@ -42,6 +43,7 @@ def defaultValues (prog : Program) (key : Name) (ps : List Param) : List Expr :=
       | some u => holding p.ty u []
       | none => match p.ty, e with
         | .string, .str s => .call "String" [.str s]
+        | t, .str s => ((givenText t (.str s, some (.str s))).map (·.1)).getD (.str s)
         | t, e => (given t (e, none)).1).getD []
   | none => []
 
@@ -56,13 +58,13 @@ def defaultArgs (prog : Program) (key : Name) (n : Nat) : List Expr :=
 
 /-- Whether the default value `e` of a parameter of the type `t` is a literal
 that gives a value of this type with nothing to compute: a number, maybe
-negated, a Boolean literal of a `Bool`, a string literal of a `String`, or
-`None` for an optional value. -/
+negated, a Boolean literal of a `Bool`, a string literal of a `String` or of a
+view of a text, or `None` for an optional value. -/
 def literalDefault (t : Ty) : Expr → Bool
   | .int _ => t.isNum
   | .unary .neg (.int _) => t == .int
   | .bool _ => t == .bool
-  | .str _ => t == .string
+  | .str _ => t == .string || t == .struct "StaticString" || t == staticText || isTextSpan t
   | .place (.var "None") => match t with
     | .fn _ r _ => appliedGeneric? r == some "Optional"
     | _ => false

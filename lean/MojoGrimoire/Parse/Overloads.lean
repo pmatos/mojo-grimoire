@@ -32,9 +32,9 @@ which no struct of the program declares twice, and no repeat of a
 function written by its name, of a method written `p.m(…)` or `S.m(…)`,
 and of an initializer written `S(…)` (`resolvedName`). The other overload sets stay outside the
 subset (#417): those of `print`, `len` and `range`; those of a method
-that the language calls by an operator, a subscript, a test, a call of a
+that the language calls by a subscript, a test, a call of a
 value or a copy, whose name is a special name `__m__` or `copy`, but not
-those that a `with` calls. A call that
+those that a binary operator (#2047) or a `with` calls. A call that
 fits two declarations equally well names `ambiguousName f`, which validation rejects as
 `ambiguousCall`, as the compiler does (#761). -/
 
@@ -112,13 +112,16 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
 /-- Whether the model resolves the calls of the overloaded name `f` in the
 scope `owner`: a free function's, but `print`, `len` and `range`, which
 name the standard library's too, and a method's, but one that the
-language calls by an operator, a subscript, a test, a call of a value, a
-construction or a copy, whose name is a special name `__m__` or `copy`. The
-`__enter__` and `__exit__` that a `with` calls are resolved (#1821). -/
+language calls by a test, a conversion or a copy, whose name is a special name
+`__m__` or `copy`. The `__enter__` and `__exit__` that a `with` calls are
+resolved (#1821), and so are the methods of the binary operators, of a call of
+a value, of a subscript, of an attribute and of a loop (#2047). -/
 def resolvedName (owner : Option Name) (f : Name) : Bool :=
   match owner with
   | none => !["print", "len", "range"].contains f
-  | some _ => ["__init__", "__enter__", "__exit__"].contains f || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
+  | some _ => ["__init__", "__enter__", "__exit__", "__pow__", "__ipow__", "__is__", "__isnot__",
+      "__call__", "__getitem__", "__setitem__", "__getattr__", "__setattr__", "__iter__", "__next__"].contains f ||
+    inferredOperatorArity f == some 2 || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set the model supports: the compiler takes it (`overloads`) and
@@ -193,184 +196,5 @@ def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
   | some sd =>
     let cands := initCandidates prog sd
     if cands.length < 2 && !sd.fields.any (·.1 == tagField) then (f, []) else (methodCallee f "__init__", cands)
-
-/-- The elements of the argument `e` when it is a list literal with no type
-of its own. -/
-def untypedList : Expr → Option (List Expr)
-  | .list .unknown es | .withDrops (.list .unknown es) _ _ _ => some es
-  | _ => none
-
-mutual
-/-- Whether the type of each element of the literal `e`, at any depth, but
-of a literal with no type of its own, is known (`TyEnv.leafTy`): an
-element that has none, as one with an error has, is reported first. -/
-def TyEnv.knownLeaves (prog : Program) (env : TyEnv) : Expr → Bool
-  | .list .unknown es => env.knownLeavesAll prog es
-  | .list _ _ => true
-  | e => (env.leafTy prog e).isSome
-
-/-- Whether each of the expressions `es` has `TyEnv.knownLeaves`. -/
-def TyEnv.knownLeavesAll (prog : Program) (env : TyEnv) : List Expr → Bool
-  | [] => true
-  | e :: es => env.knownLeaves prog e && env.knownLeavesAll prog es
-end
-
-/-- Whether the expression `e` is a constant: an `Int` or a `Bool`
-literal, or an operator but `and` and `or` on constants, which a `read`
-parameter takes as it is (`MojoGrimoire.Check.ResArg`). -/
-def constantArg : Expr → Bool
-  | .int _ | .num _ | .bool _ => true
-  | .unary _ a => constantArg a
-  | .binary op a b => op != .and && op != .or && constantArg a && constantArg b
-  | _ => false
-
-/-- Whether the expression `e` is a call that returns a reference. -/
-def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
-  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
-  | .method p m args =>
-    ((env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption).any
-      (·.origin.isSome)
-  | _ => false
-
-/-- Whether a loop with the binding `b` over the iterable `source`, of
-type `t`, is one the model covers (#1594): `for var` and `for ref` over a
-range, `for var` over a list, and `for ref` over a list the loop borrows,
-a place or a reference result. -/
-def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
-    (t : Ty) : Bool :=
-  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. | .listIter _ (.view _) &&
-    (b == .var || isView t || source matches .place _ || env.refResult prog source)
-
-/-- The receiver of `e` when it is a call of the getter of a struct that
-declares a setter too: a subscript that a `mut` parameter takes as a place,
-which the setter stores back (#1582). -/
-def TyEnv.setterSubscript (prog : Program) (env : TyEnv) : Expr → Option Place
-  | .call f [.place p, _] => match env.placeTy prog p with
-    | some (.struct s) =>
-      if f == methodCallee s "__getitem__" &&
-        (declaredMethod prog (some (.struct s)) "__setitem__").isSome then some p else none
-    | _ => none
-  | _ => none
-
-/-- The struct that the getter `fd` of a subscript gives, when it declares
-the method `m`: the method is then called with the element as its receiver,
-which a `mut` receiver passes as the getter's result, stored back or
-returned by reference (#1582). -/
-def elementMethod (prog : Program) (fd : FunDecl) (m : Name) : Option Name :=
-  match fd.result with
-  | .struct s => if (declaredMethod prog (some (.struct s)) m).isSome then some s else none
-  | _ => none
-
-/-- What a call knows of the argument `e`, of the type `t`: its type, the
-form it is passed with, a place that may change being one of a variable
-that may (`TyEnv.freePlace`), or an `Int` element of an `Int` of any
-variable (`TyEnv.intElemPlace`), and a
-call that returns a reference being a place, which may change when what
-it points into may (`TyEnv.mutableAt`), and a subscript that a setter
-stores back being a place, which may change when its receiver may
-(`TyEnv.setterSubscript`); when it is a list literal with
-no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
-known to fit, it does not); whether it is a constant (`constantArg`); and
-the types that it converts to, those of optional values that hold it (#1332)
-or of views of it (#1225), and those with an initializer that takes it
-(#1753). -/
-def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
-  let form : ArgForm := match e with
-    | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
-    | .transfer _ => .transfer
-    | e => if env.refResult prog e then .place (env.mutableAt prog e) else
-      match env.setterSubscript prog e with
-      | some p => .place (env.freePlace prog p)
-      | none => .value
-  let litFit := (untypedList e).map fun es u =>
-    env.literalFit prog u (.list .unknown es) == some true
-  let wraps := fun u => t.any (viewable · u) ||
-    (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
-  let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
-  ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome, wraps, initializes⟩
-
-/-- Each inferred argument and how to reuse it for a parameter. Retype
-a literal for the selected type. Reuse an inferred index, unless a
-`mut` or `ref` parameter needs the original place instead of a getter;
-passed `mut`, a subscript of a struct that declares `__getitem__` stays a
-call of its getter, as with one declaration (`inferArg`, #1582).
-Keep the inferred expressions even for excess arguments (#1405). -/
-def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
-    (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
-  List.zipWith (fun a (e, t) => (e, fun prm => match a, e with
-    | .list .unknown _, .list .unknown _ =>
-      some (literalArg prm (env.retype prog prm.ty e).1)
-    | .place (.index _ i), .call _ [.place p, j] =>
-      if !prm.keepsPlace then some e
-      else if prm.conv == .mutable &&
-        (declaredMethod prog (env.placeTy prog p) "__getitem__").isSome then some e
-      else if i matches .list .. | .withDrops .. | .temp .. then none
-      else some (.place (.index p j))
-    | .list .., _ | .withDrops .., _ | .temp .., _ => none
-    | _, _ =>
-      let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
-      let r := held <|> converted? prog prm.ty (e, t)
-      some ((r.getD (given prm.ty (e, t))).1))) args typed
-
-/-- The name of the one candidate for a method of a vector that is an operation
-on it. -/
-def vectorMark : Name := "$vector"
-
-/-- The declarations that a call of the method `m` of a value of the type `t`
-may be of (`methodCandidates`), or the mark of an operation on vectors
-(`vectorMark`). -/
-def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if (isVectorMethod m && t.vector?.isSome) || (takesLanes m && isPointer t) then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
-  else methodCandidates prog t m
-
-/-- The operation on vectors that the method `m` is on the first of `args`,
-its receiver, with the others (`vectorMethod`). -/
-def vectorMethodCall (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
-  | (.place (.deref _ a), t) :: rest => pointerLanes m (a, t) rest <|> vectorMethod m (a, t) rest
-  | self :: rest => pointerLanes m self rest <|> vectorMethod m self rest
-  | [] => none
-
-/-- The call of the overloaded name `f` among the declarations `cands`,
-with the typed arguments `args`, a method's receiver first: the call of
-the declaration that fits best (`pickOverload`), by its internal name,
-with the arguments that `argsFor` infers for its parameters, and the
-call's result; or the call of `noMatchName f` or `ambiguousName f` when
-none fits or two fit equally well. `build` makes the call of a name.
-None when `f` is not overloaded, or when an argument has no type, as an
-argument with an error has, which the call then reports first: a list
-literal with no type of its own counts by its elements
-(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` are chosen for. -/
-def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (f : Name)
-    (args : Thunk (List (Expr × Option Ty))) (method : Bool)
-    (argsFor : List Param → List Expr) (build : Name → List Expr → Expr) :
-    Option (Expr × Option Ty) :=
-  if let some r := if cands.any (·.name == vectorMark) then vectorMethodCall f args.get else none then some r else
-  if cands.length < 2 || args.get.any (fun (e, t) =>
-      match untypedList e with
-      | some es => !env.knownLeavesAll prog es
-      | none => t.isNone) then none else
-    let rest := if method then args.get.tail else args.get
-    match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands with
-    | .one c =>
-      let sig := funSig c.fd method
-      some (build c.name (argsFor sig.params), some sig.result)
-    | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
-    | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
-
-/-- The call of the method `m` of the struct `s` with the receiver `recv`
-and arguments inferred as `typed`, and by `argsFor` for the parameters
-after the receiver: the call of the overload that fits best, or of its one
-declaration. -/
-def TyEnv.elementCall (prog : Program) (env : TyEnv) (s m : Name) (recv : Expr)
-    (typed : Thunk (List (Expr × Option Ty)))
-    (argsFor : List Param → List Expr) : Expr × Option Ty :=
-  let build := fun n as => Expr.call (methodCallee s n) (recv :: as)
-  match env.overloadCall prog (valueCandidates prog (.struct s) m) m
-      (Thunk.mk fun _ => (recv, some (.struct s)) :: typed.get) true
-      (fun ps => argsFor ps) build with
-  | some r => r
-  | none =>
-    let sig := (declaredMethod prog (some (.struct s)) m).map fun (_, fd) => funSig fd true
-    (build m (argsFor (sig.elim [] (·.params))), sig.map (·.result))
 
 end MojoGrimoire.Parse

@@ -28,16 +28,16 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use. The result of an
-operator is such a value only before a `member` or an index (#238, #1813). Any other value
-is `message`. A call `f[a](…)` is one of a value only when `f` is no
+operator or of a value called is such a value only before a `member` or an index
+(#238, #1813). Any other value is `message`. A call `f[a](…)` is one of a value only when `f` is no
 function with parameters in brackets, and is then outside the subset
 (`outsideValueCall`). -/
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.unary ..) => if member then callPlace e else fail message
-  | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
-  | .expr e@(.binary ..) => if member then callPlace e else fail message
+  | .expr e@(.callValue _ (.place (.index (.var _) _)) _)
+  | .expr e@(.callValue _ (.place (.index (.field _ _) _)) _) => callPlace e
+  | .expr e@(.unary ..) | .expr e@(.binary ..) | .expr e@(.callValue ..) => if member then callPlace e else fail message
   -- Parentheses around a place keep it a place.
   | .expr (.place p) => pure p
   | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
@@ -225,7 +225,8 @@ def takesBrackets (m : Name) : Bool :=
 member of it; or the value that the arguments after it make. `args` and
 `values` are as for `appliedCall`. -/
 def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
-  if ← atVariantType then return .expr (typeValue t)
+  -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
+  if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
   if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
   let given : P (List Expr) := do
     expectSym "("

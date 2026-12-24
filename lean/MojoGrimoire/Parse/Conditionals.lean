@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.WriteBack
 import MojoGrimoire.Parse.ComprehensionKinds
-import MojoGrimoire.Parse.DictLoops
+import MojoGrimoire.Parse.OwnLoops
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Lowering
@@ -66,7 +66,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
       env.writesPart prog (.method p m es) || env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
-  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b ||
+  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b || env.waits prog (.binary op a b) ||
       op != .and && op != .or && env.gettersWait prog [a, b]
 
 /-- Whether one of the expressions `es` makes the value of a conditional. -/
@@ -221,9 +221,9 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       if (← get).env.gettersWait sc.prog [x, b] then
         let x ← sc.hoist x
         return .binary op x (← sc.hoist (← sc.lower .unknown b))
-      if !Expr.splits sc.prog (← get).env b then return .binary op x b
+      if !Expr.splits sc.prog (← get).env b then return ← sc.lowerOperands op x b
       let x ← sc.hoist x
-      return .binary op x (← sc.lower .unknown b)
+      return ← sc.lowerOperands op x (← sc.lower .unknown b)
     if !Expr.splits sc.prog (← get).env b then return .binary op x b
     let h ← hiddenName
     sc.emit (.decl h .unknown (some x))
@@ -325,10 +325,7 @@ def BodyScope.comprehend (sc : BodyScope) (put : List Expr → LowerM (Option Ty
     let source := bindExpr sc.prog outer.env source
     let (x, parts) := loopTarget b target (shadowName (unpackName ++ eachMark) outer.env.vars.length)
     let loop := (outer.env.dictLoop? sc.prog (inferExpr sc.prog outer.env .unknown) x source b).getD <|
-      let (source, t) := outer.env.loopSource sc.prog source
-      let t := t.getD .unknown
-      let (x, b) := outer.env.loopTuple sc.prog x source t b (parts ++ [.expr e])
-      outer.env.forLoop sc.prog x source t b
+      (outer.env.loopOver sc.prog x source b (parts ++ [.expr e])).2
     let wrong := if isUnpacked x then loopMisfit sc.prog loop.inner x parts else []
     set { env := loop.inner, done := [] : Lowering }
     parts.zipIdx.forM fun (s, k) => sc.emitBefore s (parts.drop (k + 1) ++ [.expr e])

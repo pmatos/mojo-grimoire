@@ -329,7 +329,7 @@ theorem elabPlace_index (ctx : Ctx) (q : Place) (e : Expr) (after : List Place) 
        let temps := (tempsIn e).reverse
        let owned := union ctx.owned temps
        let i := elabExpr { ctx with owned, indexOwned := true } true e keep
-       let due := diff temps i.dropped
+       let due := diff (diff temps i.dropped) after
        let out := indexExpr ctx e keep true i.out due defer
        if defer then (.index base out, due) else (.index base out, [])) := by
   simp only [elabPlace, elabPlaceSum, elabExpr_uses, indexEarlyOf_eq, indexExpr]

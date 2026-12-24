@@ -86,9 +86,11 @@ def abiEffect : P (Option String) := do
 of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
 type, in any order, each at most once. What has the conventions of C cannot be
 marked `raises` (#1907). Gives whether a type is `thin` too: one that is not is
-a trait (`functionTrait`, #937). -/
-def effects (type : Bool) : P (Bool × Effect) := do
+a trait (`functionTrait`, #937), and the type of the errors, which `error`
+reads after `raises` (#1918). -/
+def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effect × Option Ty) := do
   let mut thin := false
+  let mut raised := none
   let mut raises := false
   let mut abi := none
   for _ in [0, 1, 2] do
@@ -99,15 +101,16 @@ def effects (type : Bool) : P (Bool × Effect) := do
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
+      raised ← error
     else if let some text ← abiEffect then
       if abi.isSome then fail "'abi()' effect was already specified"
       abi := some text
   match abi with
-  | none | some "Mojo" | some "mojo" | some ".mojo" => pure (thin, raises)
+  | none | some "Mojo" | some "mojo" | some ".mojo" => pure (thin, raises, raised)
   | some "C" | some "c" | some ".c" =>
     if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
-    pure (thin, .abiC)
-  | some text => pure (thin, .abi text)
+    pure (thin, .abiC, none)
+  | some text => pure (thin, .abi text, none)
 
 /-- The name of the trait of what a call takes as the function type `t` says,
 the text of the type (`isFunctionTrait`). -/
@@ -252,7 +255,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let (thin, effect) ← effects true
+      let (thin, effect, _) ← effects true
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
@@ -270,16 +273,10 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           if ← acceptSym ")" then return some t else return none) then return t
       set st
       return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
+    if ← atTypeOf then
+      let x ← typeOfText value (ty value argument fuel) fuel
+      return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
-    | "type_of" => do
-      let st ← get
-      expectSym "("
-      let _ ← value
-      let comma ← acceptSym ","
-      expectSym ")"
-      let some (inner, _) := closedBrackets 0 st.toks | fail "expected `)`"
-      let inner := if comma then inner.dropLast.dropLast ++ [.sym ")"] else inner
-      pure (.struct ("type_of" ++ spell none inner))
     | "List" => do
       unless ← writtenParams do return .struct "List"
       let t ← argument "List" (heldType (ty value argument fuel) true)
@@ -348,8 +345,6 @@ def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → Stri
   | fuel + 1, close => do
     if ← acceptSym close then return []
     let t := typeArgument (← heldType (ty value argument fuel))
-    if let .struct s := t then
-      if s.startsWith "type_of(" then fail "outside the subset: `type_of` in a type with arguments"
     if ← acceptSym "," then return t :: (← typeArgs value argument fuel close)
     expectSym close
     return [t]

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Pack
 import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
@@ -16,8 +17,9 @@ number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
 `T(x)` of a number or a `Bool` gives its value wrapped or rounded to `T`,
 `T()` is zero, and of a literal of a number it is a constant. `Bool` of
 one is a value too, not a test that the compiler knows. A struct that conforms
-to `Intable` is converted by its `__int__`, and to `Bool` by its
-`__bool__` when it conforms to `Boolable`. No other value converts to a
+to `Intable` is converted by its `__int__`, to `Float64` by its `__float__`
+when it conforms to `Floatable`, and to `Bool` by its `__bool__` when it
+conforms to `Boolable`. No other value converts to a
 number type, but the text that `Int` reads. The bounds of a number type,
 `T.MIN` and `T.MAX`, are constants too (`TyEnv.typeMember`).
 -/
@@ -27,11 +29,13 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The call of the method `m` that converts the value `e` of type `t`,
-when that is a struct that conforms to the trait `k`. -/
+when that is a struct that conforms to the trait `k`, or to `kRaising`, whose
+method may raise (#2047). -/
 def structConversion (prog : Program) (k m : Name) (e : Expr) (t : Option Ty) :
     Option (Expr × Option Ty) := do
-  guard (conformsTo prog (← t) k)
-  let (s, fd) ← declaredMethod prog t m
+  let t ← t
+  guard (conformsTo prog t k || conformsTo prog t (k ++ "Raising"))
+  let (s, fd) ← declaredMethod prog (some t) m
   return (.call (methodCallee s m) [e], some fd.result)
 
 /-- The conversion `T(e)` to the number type `t` of the inferred `e`, whose
@@ -39,6 +43,7 @@ type is `u`. -/
 def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr) (u : Option Ty) :
     Expr × Option Ty :=
   let (e, u) := if e matches .list .unknown [_] then env.retype prog (.num t) e else (e, u)
+  if let some r := (guard (t == .float .float64)) *> structConversion prog "Floatable" "__float__" e u then r else
   match e, structConversion prog "Intable" "__int__" e u with
   | .int n, _ => (.num (.ofInt t n), some (.num t))
   | .num (.literal _), _ => given (.num t) (e, u)
@@ -55,6 +60,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
   guard !(isTextSpan t)
+  if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
@@ -77,7 +83,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> allocationConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> decodedText f args <|> atomicConversion prog f args <|>
-      hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
@@ -94,7 +100,9 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u
+      else structConversion prog "Boolable" "__bool__" e u <|> do
+        guard (u matches some (.struct _))
+        return (.call (noMatchName (methodCallee "Bool" "__init__")) [e], none)
     | _ => none
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,

@@ -50,15 +50,6 @@ sees its inputs in the order of the arguments. An `out` result
 stays in its declared position and takes no operand.
 :::
 
-:::readable MojoGrimoire.Check.lateGetter
-*Definition: subscripts read late.* A call of $`S.\mathtt{\_\_getitem\_\_}`
-that inference makes of a subscript $`p[i]` is read late when $`S` also
-declares `__setitem__`: the subscript is then a place of its own, which
-Mojo reads, as it reads a place operand, once every operand of its
-operation is evaluated, when it calls the getter. With no setter the
-subscript is a value, and the getter is called in order.
-:::
-
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
@@ -206,7 +197,7 @@ its convention.
 ```pins
 MojoGrimoire.Check.declaredResult 5992515401720121925
 
-MojoGrimoire.Check.fieldOf 14598039689872623989
+MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
@@ -216,11 +207,9 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.lateGetter 9655625791494604006
-
 MojoGrimoire.Check.callSig 9181452774549476312
 
-MojoGrimoire.Check.methodSig 5622294511398875794
+MojoGrimoire.Check.methodSig 1691843187558503450
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 

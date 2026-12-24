@@ -21,10 +21,10 @@ type `DType` as an unknown member of it. In the body, the claims are known to
 hold.
 :::
 
-:::readable MojoGrimoire.Comptime.widen MojoGrimoire.Comptime.withFacts MojoGrimoire.Comptime.conditionClaim
+:::readable MojoGrimoire.Comptime.conditionClaim
 *Rule: claims in branches.* In the branch that `comptime if c` chooses, `c`
 is known to hold, and in the other its opposite. After `comptime assert c`, `c`
-is known. Where `conforms_to(T, K)` is known, `T` has what `K` promises.
+is known.
 :::
 
 :::readable MojoGrimoire.Comptime.errorStmt MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks
@@ -44,11 +44,7 @@ MojoGrimoire.Comptime.onlyOnce 8203426722464964622
 
 MojoGrimoire.Comptime.unknownParams 7130716652801675377
 
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
-
-MojoGrimoire.Comptime.widen 8705453441604879001
-
-MojoGrimoire.Comptime.withFacts 16323363837926962858
+MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
 MojoGrimoire.Comptime.conditionClaim 1870864407755693301
 

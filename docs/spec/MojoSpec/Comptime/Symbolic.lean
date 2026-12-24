@@ -16,27 +16,29 @@ Those of the default values of a trait's method stand with the method:
 they are found where something first uses it, and otherwise after the errors of
 all functions and of what each struct holds.
 A constant to which a trait gives a value has its error among the members of
-the trait, where it stands.
+the trait, where it stands. The conditions in the head of a struct have theirs
+where the struct stands, before those of its members.
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
+:::readable MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declareOwn MojoGrimoire.Comptime.withInits MojoGrimoire.Comptime.declared
 *Definition: the program that is checked.* Each declaration is checked once,
 whether or not anything calls it, with each type parameter as an archetype and
 each other parameter as an unknown value. A call sees only the signature of what
 it calls, so an error in a body is reported once, where it stands, and never for
-a call. The type of a parameter may be a struct that is declared further down.
+a call. The type of a parameter may be a struct that is declared further down. An initializer with parameters in brackets is checked in the same way. One
+that repeats another, or the one that `@fieldwise_init` gives, is `duplicate`.
 :::
 
 ```pins
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.Own 13746514105256447661
-
-MojoGrimoire.Comptime.ownSignatures 4501607806284670426
-
 MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 11172270412805984970
+MojoGrimoire.Comptime.declared 11632182749418087783
+
+MojoGrimoire.Comptime.declareOwn 15308974688058184696
+
+MojoGrimoire.Comptime.withInits 1069927226279221716
 ```

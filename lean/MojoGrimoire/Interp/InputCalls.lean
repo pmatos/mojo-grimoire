@@ -18,7 +18,7 @@ of the operation. -/
 def onFile {α : Type} (what : String) (act : System → Answer (α × System)) : EvalM α := do
   match ← onSystem act with
   | .ok a => pure a
-  | .error e => throw (.raised (e.text what))
+  | .error e => throw (raiseText (e.text what))
 
 /-- The operation `act` that only looks at what surrounds the run, as one that
 leaves it as it is. -/
@@ -52,7 +52,7 @@ def makeAll (path : String) (mode : Nat) (existing : Bool) : EvalM Unit := do
   if missing && pathName (withoutSlashes path) == "." then return
   match ← onSystem (changing (·.makeDirectory path mode)) with
   | .ok () => pure ()
-  | .error e => unless existing && (← lookAt path) == .directory do throw (.raised (e.text s!"mkdir {path}"))
+  | .error e => unless existing && (← lookAt path) == .directory do throw (raiseText (e.text s!"mkdir {path}"))
 
 /-- Makes the directories on the way to the file `path`. -/
 def makeParents (path : String) : EvalM Unit := do
@@ -60,13 +60,13 @@ def makeParents (path : String) : EvalM Unit := do
   if parent.isEmpty then return
   match ← lookAt parent with
   | .directory => pure ()
-  | .file _ | .link _ => throw (.raised (fileInTheWay parent))
+  | .file _ | .link _ => throw (raiseText (fileInTheWay parent))
   | .missing => makeAll parent usualRights true
 
 /-- Opens the file `path` in the mode written `mode`, and gives its
 descriptor. -/
 def openFile (path mode : String) : EvalM Nat := do
-  let some access := openMode? mode | throw (.raised (noMode path))
+  let some access := openMode? mode | throw (raiseText (noMode path))
   if access.creates then makeParents path
   onFile s!"open {path}" (·.openFile path access)
 
@@ -82,11 +82,13 @@ def removeParents (path : String) : Nat → EvalM Unit
     | .error _ => pure ()
 
 /-- Writes `text` to the descriptor `d`: 1 is what the program prints, 2 the
-standard error output. What is written to a file that is only read is lost. -/
+standard error output. What is written to a file that is only read is lost, and
+so is what goes to the standard error output at compile time. -/
 def writeText (d : Nat) (text : String) : EvalM Unit := do
   match d with
   | 1 => emit text
-  | 2 => let _ ← onSystem fun s => .done ((), { s with errorOutput := s.errorOutput.push text })
+  | 2 => modify fun m => { m with
+      system := m.system.map fun s => { s with errorOutput := s.errorOutput.push text } }
   | d => let _ ← onSystem (changing (·.write d text.toUTF8))
 
 /-- Reads at most `size` bytes of the file `d`, or all that are left when
@@ -108,7 +110,7 @@ def seekFrom (d : Nat) (offset whence : Int) (s : System) : Answer (Nat × Syste
 /-- Reads a line of standard input, without its line feed. -/
 def inputLine : EvalM String := do
   let bytes ← onFile "read" (·.readLine 0)
-  if bytes.isEmpty then throw (.raised "EOF")
+  if bytes.isEmpty then throw (raiseText "EOF")
   let bytes := if bytes.data.back? == some 10 then bytes.extract 0 (bytes.size - 1) else bytes
   match textOf bytes with
   | .ok line => pure line
@@ -118,7 +120,7 @@ def inputLine : EvalM String := do
 def realPath (path : String) : EvalM String := do
   match ← onSystem (looking (·.realPath path)) with
   | .ok real => pure real
-  | .error e => throw (.raised s!"realpath failed to resolve: {e.reason}")
+  | .error e => throw (raiseText s!"realpath failed to resolve: {e.reason}")
 
 /-- The integer that a value is, if it is one. -/
 def Value.whole? (v : Value) : Option Int := do
@@ -134,7 +136,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   | "$fileRead", [_, _, .string what], [d, size] => do
     match textOf (← readBytes d.toNat size what) with
     | .ok text => pure (.string text)
-    | .error i => throw (.raised s!"{what}: invalid UTF-8 at byte index {i}")
+    | .error i => throw (raiseText s!"{what}: invalid UTF-8 at byte index {i}")
   | "$fileReadBytes", [_, _, .string what], [d, size] => do
     let bytes := (← readBytes d.toNat size what).toList.map fun b => Value.num (.ofInt (.int .uint8) b.toNat)
     pure (.list (.ofList bytes) bytes.length)

@@ -51,9 +51,11 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is an integer literal, whose type is `Int` unless it converts, and which
-types of optional values or of views it becomes one of, and which types have
-an `@implicit` initializer that takes it. -/
+it is an integer literal, whose type is `Int` unless it converts, which
+types of optional values or of views it becomes one of, which types have
+an `@implicit` initializer that takes it, and whether the parameter that it
+fills has the type of a parameter in brackets that may be any type
+(`Markers.generic`). -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
@@ -62,6 +64,7 @@ structure ResArg where
   integer : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
+  inMemory : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`). -/
@@ -70,11 +73,12 @@ structure Candidate where
   fd : FunDecl
 
 /-- How well a candidate fits a call: the halves of the implicit conversions
-it needs,
-the convention mismatches of its arguments, and its number of bound
+it needs, whether it takes any number of arguments, `*xs` (`packRank`), the
+convention mismatches of its arguments, and its number of bound
 parameters. -/
 structure Score where
   conversions : Nat
+  pack : Nat := 0
   mismatches : Nat
   bindings : Nat
   deriving DecidableEq, Repr
@@ -126,19 +130,28 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
 /-- Whether the argument `a` is a list literal with no type of its own. -/
 def ResArg.untypedLiteral (a : ResArg) : Bool := a.litFit.isSome
 
+/-- The convention mismatches of the argument `a` that a `read` parameter takes in
+memory whatever its type is: one for `*xs`, or one of the type of a parameter in
+brackets that may be any type. -/
+def memoryMismatches (reg : Bool) (a : ResArg) : Nat :=
+  match a.form with
+  | .place _ => if reg then 1 else 0
+  | _ => if reg && !a.constant then 2 else 1
+
 /-- The convention mismatches of the argument `a` passed to the parameter
-`p`, and none when it cannot be passed to it: a `mut` parameter takes only
-a place that may change, and no `out` parameter is a caller's. -/
+`p`, which are more for one taken in memory (`memoryMismatches`), such as a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
+a place that may change, and no `out` parameter is a caller's. A constant `Bool` is
+copied for a `var` parameter, as a variable is. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let reg := byValueIn prog p.ty || p.ty == staticText || p.ty matches .listIter _ (.view _)
   let lvalue := a.form matches .place _
   let value := a.form matches .value | .transfer
   let literal := a.untypedLiteral
   match p.conv with
-  | .read => some (if literal then 1 else if value && !(reg && a.constant) then 1 else 0)
-  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue then 2 else 0))
+  | .read => some (if literal then 1 else if a.inMemory || standsForPack p.name then memoryMismatches reg a else if value && !(reg && a.constant) then 1 else 0)
+  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue || a.constant && a.ty == some .bool then 2 else 0))
   | .ref => some (if literal then 1
-    else (if reg then 1 else 0) + (if value then 1 else 0))
+    else (if reg then 1 else 0) + (if value && !(reg && a.constant) then 1 else 0))
   | .mutable => match a.form with
     | .place m => if m then some (if reg then 1 else 0) else none
     | _ => none
@@ -162,12 +175,24 @@ def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :
     argMismatches prog { a with form := .value, constant := true } p
   else argMismatches prog a p
 
+/-- What a call binds for the view of the type `t`: its origin and, if the type
+leaves it open, whether the view may change what it shows. A `StringSpan` leaves
+that open too. -/
+def viewBindings (t : Ty) : Nat :=
+  if isTextSpan t then 2 else match t with
+  | .listIter _ (.view .inferred) => 2
+  | .listIter _ (.view _) => 1
+  | _ => 0
+
+/-- What a call binds for the parameters `ps` beside their arguments: what gives the origin of
+each `ref` parameter, of each view and of the pointers (`pointerBindings`). -/
+def originBindings (ps : List Param) : Nat :=
+  2 * ps.countP (·.conv == .ref) + (ps.map (viewBindings ·.ty)).sum + pointerBindings (ps.map (·.ty))
+
 /-- The number of bound parameters among the parameters `ps`: those a caller
-passes, an origin for each `ref` parameter and for each view, which the
-compiler binds too, and what it gives for the pointers (`pointerBindings`). -/
+passes, and those that the compiler binds too (`originBindings`). -/
 def boundParams (ps : List Param) : Nat :=
-  ps.length + ps.countP (·.conv == .ref) + ps.countP (·.ty matches .listIter _ (.view _)) +
-    pointerBindings (ps.map (·.ty))
+  ps.length + originBindings ps
 
 /-- The halves of implicit conversions and the convention mismatches of the
 arguments `args` passed to the parameters `ps`; none when one does not
@@ -186,16 +211,16 @@ convention mismatches, and the candidate's bound parameters. A method's
 receiver is its first argument. -/
 def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
   (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
-    ⟨conv, mism, boundParams (funSig c.fd false).params⟩
+    ⟨conv, 0, mism, boundParams (funSig c.fd false).params⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
-conversions, then fewer convention mismatches, then fewer bound
+conversions, then no `*xs`, or one with an argument (`packRank`), then fewer convention mismatches, then fewer bound
 parameters. -/
 def Score.better (s t : Score) : Bool :=
   s.conversions < t.conversions ||
-    (s.conversions == t.conversions &&
+    (s.conversions == t.conversions && (s.pack < t.pack || s.pack == t.pack &&
       (s.mismatches < t.mismatches ||
-        (s.mismatches == t.mismatches && s.bindings < t.bindings)))
+        (s.mismatches == t.mismatches && s.bindings < t.bindings))))
 
 /-- The candidate a call runs among those that fit it, each with its score:
 the one that fits best (`Score.better`), none when none fits, and none of
@@ -211,14 +236,23 @@ def pickScored (scored : List (Candidate × Score)) : Pick :=
 def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) : Pick :=
   pickScored (cands.filterMap fun c => (candidateScore prog args c).map (c, ·))
 
-/-- The candidate a call runs among `cands`, each with the parameters that
-an argument fills, and that argument (#1740). A parameter that takes its
-default value counts for nothing. -/
-def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg))) : Pick :=
-  pickScored (cands.filterMap fun (c, given) =>
+/-- Where a candidate ranks by its parameter `*xs`, which takes `n` arguments: after
+one that has none, and last if the call gives it no argument (#1917). -/
+def packRank (n : Option Nat) : Nat := n.elim 0 fun n => if n == 0 then 2 else 1
+
+/-- What a call knows of the default value that the parameter `p` takes when no
+argument fills it: it costs what a variable that may not change would. -/
+def defaultArg (p : Param) : ResArg := { ty := some p.ty, form := .place false }
+
+/-- The candidate a call runs among `cands`, each with its rank (`packRank`), the
+number of its parameters in brackets (`Markers.brackets`), its other
+parameters, and the argument that fills each, or its default value
+(`defaultArg`, #1740). The number of these does not count. -/
+def pickBound (prog : Program) (cands : List (Candidate × Nat × Nat × List (Param × ResArg))) : Pick :=
+  pickScored (cands.filterMap fun (c, rank, brackets, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, mism, boundParams ps⟩))
+      (c, ⟨conv, rank, mism, brackets + originBindings ps⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

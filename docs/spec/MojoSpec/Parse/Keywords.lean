@@ -22,15 +22,17 @@ parameter, passes its arguments as binding tells.
 
 :::readable MojoGrimoire.Parse.Bound MojoGrimoire.Parse.bindTo MojoGrimoire.Parse.Bound.ofCall MojoGrimoire.Parse.TyEnv.knownArg
 *Rule: binding and overloads.* Among overloads, those that the arguments do not
-bind to are dropped, and the types of the arguments that the call gives rank
-the others. When none is left, no declaration matches; when several fit equally
-well, the call is ambiguous.
+bind to are dropped, and the types of the arguments that the call gives, and of
+the default values that it uses, rank the others. When none is left, no declaration matches; when several fit equally
+well, the call is ambiguous. A candidate whose `*xs` stands for several parameters
+is ranked with all of them.
 :::
 
 :::readable MojoGrimoire.Parse.Early MojoGrimoire.Parse.TyEnv.early MojoGrimoire.Parse.outOfTurn MojoGrimoire.Parse.boundTo
 *Rule: the order of evaluation.* The calls nested in the arguments and the
 temporaries that the arguments make run in the order of the text. Every later
-step goes in the order of the parameters: conversions, copies, the getters of
+step goes in the order of the parameters, those that stand for `*xs` before the
+others: conversions, copies, the getters of
 late subscripts, reads and transfers. The two orders differ only where some
 argument has an effect before those later steps. Default values come after the
 arguments that the call gives and after their conversions, and die before
@@ -60,6 +62,8 @@ writes one text (`writeText?`, `printToFile`). A call of a library's function on
 paths that is given a place of the type `String` runs its form for texts. The stack trace of an
 error (`stackTraceSource`) is a function of the error.
 `Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
+A call of a variable whose `__call__` takes
+`*xs` is a call of that method.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -72,7 +76,7 @@ MojoGrimoire.Parse.valueFormals 6668176122797691294
 
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 14563464516150579431
+MojoGrimoire.Parse.bindTo 5311643446678764307
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -84,21 +88,21 @@ MojoGrimoire.Parse.TyEnv.early 10207698667604094375
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
-MojoGrimoire.Parse.boundTo 10205437308149437846
+MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 9361342929280080959
+MojoGrimoire.Parse.bindCall 14122172808238081606
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 8597170546996179498
+MojoGrimoire.Parse.bindMethod 6365841800183740870
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
-MojoGrimoire.Parse.bindValueCall 1933071765562248630
+MojoGrimoire.Parse.bindValueCall 3517453747382333958
 
 MojoGrimoire.Parse.pathCallee 18265186450101834812
 ```

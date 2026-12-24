@@ -24,18 +24,12 @@
     "keywords/ta_function": 1740,
     "keywords/ta_method": 1740,
     "keywords/ta_method_of_call": 1740,
-    "keywords/ta_method_position": 1740,
     "keywords/ta_method_unknown": 1740,
     "keywords/ta_value": 1740,
     "keywords/ta_value_position": 1740,
     "keywords/ta_variable": 1740,
     "keywords/va_literal_merge": 1740,
     "keywords/va_order": 1740,
-    "keywords/va_order_star": 1740,
-    "keywords/vr_after": 1740,
-    "keywords/vr_first_kw": 1740,
-    "keywords/vr_missing": 1740,
-    "keywords/vr_named": 1740,
-    "keywords/vr_two": 1740
+    "keywords/va_order_star": 1740
   }
 }

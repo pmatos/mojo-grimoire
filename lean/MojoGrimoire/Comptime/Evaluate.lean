@@ -155,7 +155,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
       [main [.ret (some e)] (writtenTy u) valueName, main [.discard (.call valueName [])] .noneType "main"]
     order := [] }
   match checkedElaboration program with
-  | .error r => throw (.rejected ⟨sc.within.name, r.error⟩)
+  | .error r => throw (.rejected (unmarked (← get) ⟨sc.within.name, r.error⟩))
   | .ok ir =>
     let ir := ir.indexed
     let some fd := findFun ir valueName | reject sc .failedEvaluation

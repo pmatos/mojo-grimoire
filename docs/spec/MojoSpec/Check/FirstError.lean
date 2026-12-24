@@ -127,7 +127,7 @@ MojoGrimoire.Check.overloadsOf 14719557661581468782
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 4984051198749397815
+MojoGrimoire.Check.resolveUses 4000161692704219602
 
 MojoGrimoire.Check.resolveTraitsIn 6427126609746937031
 
@@ -167,7 +167,7 @@ MojoGrimoire.Check.defaultPart 16856918516148023016
 
 MojoGrimoire.Check.namesUnknown 2858385680246062841
 
-MojoGrimoire.Check.repaired 5975833235336076197
+MojoGrimoire.Check.repaired 5895620523967736669
 
 MojoGrimoire.Check.resolveParts 17468455914488501182
 

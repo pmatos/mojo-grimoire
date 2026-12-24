@@ -91,7 +91,7 @@ MojoGrimoire.Check.defaultOther 687047613074208210
 
 MojoGrimoire.Check.traitComparison 3737935649230713368
 
-MojoGrimoire.Check.checkComparable 1149710461956652688
+MojoGrimoire.Check.checkComparable 1196474843707801051
 
 MojoGrimoire.Check.suppliedMethod 11092354847003299103
 

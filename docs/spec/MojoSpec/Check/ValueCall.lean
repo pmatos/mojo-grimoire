@@ -47,10 +47,19 @@ message is made, a `raise` leaves by its error edge, and execution cannot
 reach the next statement through it.
 :::
 
+:::readable MojoGrimoire.Check.leaveRaise MojoGrimoire.Check.checkThrow
+*Raising an error of another type.* The error is taken from the variable that
+holds it, and leaves by the edge of its type.
+:::
+
 ```pins
-MojoGrimoire.Check.checkErrorCall 4500052451246228738
+MojoGrimoire.Check.checkErrorCall 16800551139922142149
 
 MojoGrimoire.Check.valueCallee 9713667108084618772
 
 MojoGrimoire.Check.checkValueCall 17851200460654927912
+
+MojoGrimoire.Check.leaveRaise 15238006456879758707
+
+MojoGrimoire.Check.checkThrow 5054505847242024270
 ```

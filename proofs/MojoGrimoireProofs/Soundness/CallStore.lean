@@ -23,7 +23,7 @@ def Overlaps (a b : Ref) : Prop :=
   a.loc = b.loc ∧ (a.path <+: b.path ∨ b.path <+: a.path)
 
 /-- The part of the store that the reference `r` names. -/
-def partAt (store : Array Value) (r : Ref) : Option Value := store[r.loc]?.bind (·.get r.path)
+def partAt (store : Array Value) (r : Ref) : Option Value := store[r.loc]?.bind (·.part r.path)
 
 /-- The part at the root of a cell is the cell's contents. -/
 theorem partAt_root (store : Array Value) (loc : Nat) : partAt store ⟨loc, []⟩ = store[loc]? := by
@@ -36,36 +36,6 @@ theorem partAt_lt {store : Array Value} {r : Ref} {w : Value} (part : partAt sto
   simp only [partAt, Option.bind_eq_some_iff] at part
   obtain ⟨c, slot, -⟩ := part
   exact (getElem?_eq_some_iff.mp slot).choose
-
-/-- An absent value has every part, each absent. -/
-theorem Value.get_uninit : ∀ q : List Step, Value.uninit.get q = some .uninit
-  | [] | .field _ :: _ | .elem _ :: _ | .listLength _ :: _ => rfl
-
-/-- The part at a path that continues another is the part, at the rest of
-the path, of the part the first leads to. -/
-theorem Value.get_append : ∀ (v : Value) (p q : List Step), v.get (p ++ q) = (v.get p).bind (·.get q)
-  | _, [], _ => rfl
-  | v, .field f :: p, q => by
-    cases v with
-    | struct s fs =>
-      cases h : fs.lookup f with
-      | none => simp [Value.get, h]
-      | some c => simp [Value.get, h, Value.get_append c p q]
-    | uninit => simp [Value.get, Value.get_uninit]
-    | _ => rfl
-  | v, .elem i :: p, q => by
-    cases v with
-    | list es =>
-      cases h : es[i]? with
-      | none => simp [Value.get, h]
-      | some c => simp [Value.get, h, Value.get_append c p q]
-    | uninit => simp [Value.get, Value.get_uninit]
-    | _ => rfl
-  | v, .listLength t :: p, q => by
-    cases v with
-    | list es => simp [Value.get, Value.get_append _ p q]
-    | uninit => simp [Value.get, Value.get_uninit]
-    | _ => rfl
 
 /-- The reference `r` is in a cell that holds a struct. -/
 def StructRoot (store : Array Value) (r : Ref) : Prop := ∃ s fs, store[r.loc]? = some (.struct s fs)
@@ -94,10 +64,10 @@ an accepted program. The rest of the cell may be partly initialized. -/
 structure StructChange (fields : List Ref) (i : Nat) (old new : Option Value) : Prop where
   roots : ∃ s fs gs, old = some (.struct s fs) ∧ new = some (.struct s gs)
   kept : ∀ path, (∀ r ∈ fields, ¬ Overlaps r ⟨i, path⟩) →
-    new.bind (·.get path) = old.bind (·.get path)
-  typed : ∀ path v, old.bind (·.get path) = some v →
+    new.bind (·.part path) = old.bind (·.part path)
+  typed : ∀ path v, old.bind (·.part path) = some v →
     ∀ prog t, WholeValue prog t v → (∀ s, t = .struct s → checkProgram prog = .ok ()) →
-    ∃ w, new.bind (·.get path) = some w ∧ WholeValue prog t w
+    ∃ w, new.bind (·.part path) = some w ∧ WholeValue prog t w
 
 namespace StructChange
 
@@ -112,7 +82,7 @@ theorem same {s fs} (slot : a = some (.struct s fs)) (eq : b = a) : StructChange
 theorem unchanged (h : StructChange fields i a b) (away : ∀ r ∈ fields, r.loc ≠ i) : b = a := by
   obtain ⟨s, fs, gs, old, new⟩ := h.roots
   rw [old, new]
-  simpa only [old, new, Option.bind_some, Value.get] using h.kept [] (fun r mem overlap => away r mem overlap.1)
+  simpa only [old, new, Option.bind_some, Value.part] using h.kept [] (fun r mem overlap => away r mem overlap.1)
 
 /-- Sequential writes preserve all the same typed and disjoint parts. -/
 theorem trans (h : StructChange fields i a b) (next : StructChange fields i b c) :
@@ -173,7 +143,7 @@ theorem whole (h : OverwritesAt fields env old new) {r : Ref} {prog : Program} {
       rw [path] at get
       cases get
       cases typed with
-      | scalar hv => exact ⟨w, by simp [partAt, now, path, Value.get], .scalar (ScalarValue.unique hv was ▸ scalar)⟩
+      | scalar hv => exact ⟨w, by simp [partAt, now, path, Value.part], .scalar (ScalarValue.unique hv was ▸ scalar)⟩
       | struct => cases was
     | cons step rest =>
       rw [path] at get

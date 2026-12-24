@@ -189,16 +189,18 @@ def traitCycle (prog : Program) : Option Name :=
 
 /-- Checks every declaration (`checkTypes`), that no trait inherits from
 itself and that each struct meets what
-its traits require (`checkTraitRequirements`), and gives the missing returns,
-which are reported later. The error of a rejected program is the first in the
+its traits require (`traits`, by default `checkTraitRequirements`), and gives the
+missing returns, which are reported later. The error of a rejected program is the first in the
 order of resolution (`resolveProgram`), where `checks` tells the functions
 that check compile-time code. That order also finds the constants that need
 themselves through what a struct holds. -/
-def checkDecls (prog : Program) (strict : Bool) (checks : Checks := {}) : Except Rejection (List Rejection) :=
+def checkDecls (prog : Program) (strict : Bool) (checks : Checks := {})
+    (traits : Unit → Except Rejection Unit := fun _ => checkTraitRequirements prog) :
+    Except Rejection (List Rejection) :=
   let checked : Except Rejection (List Rejection) := do
     let missing ← checkTypes prog strict
     if let some t := traitCycle prog then throw ⟨t, .recursiveStruct t⟩
-    checkTraitRequirements prog
+    traits ()
     pure missing
   let runner := checkRunner prog (resolvedInOrder prog) checks (checks.turns.length + 1)
   let inOrder (_ : Unit) := ((resolveProgram prog).run runner).run {}

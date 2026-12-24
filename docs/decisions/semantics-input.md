@@ -23,9 +23,10 @@ which would make a result depend on the machine.
   could have them. A link is a path that lookups follow. The files that are left at the
   end get their further names back; links and what is in `/tmp` stay in the
   model.
-- **Outside the subset:** a path that leads out of these two directories, a move
-  in standard input or in a directory, and any operation at compile time
-  (`Machine.system` is `none` there). The rights to a file are not checked.
+- **Outside the subset:** a path that leads out of these two directories, and a
+  move in standard input or in a directory. The rights to a file are not checked.
+- **At compile time** `Machine.system` is `none`, and an operation fails, which
+  rejects the program (`failedEvaluation`). So does a call of a C function.
 - **The library** gets its functions one by one. Each is made of these
   operations through `onSystem` and gives the text of its own errors.
 - **The command line** gives a program only what it names: `--root DIR`,

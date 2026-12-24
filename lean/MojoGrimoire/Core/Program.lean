@@ -2,7 +2,10 @@ import Std.Data.HashMap
 import Std.Data.HashSet
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
+import MojoGrimoire.Core.Getters
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Pack
+import MojoGrimoire.Core.Raising
 import MojoGrimoire.Core.Pattern
 
 /-!
@@ -24,25 +27,33 @@ structure Param where
   ty : Ty
   deriving BEq
 
+/-- The markers `m` of the parameters `ps` that stand in the text: a parameter
+`*xs` has no other `*` beside it, though those after it take only their names. -/
+def Markers.written (m : Markers) (ps : List Param) : Markers :=
+  if ps.any fun p => (packOf? p.name).isSome then { m with star := none } else m
+
 /-- A function: its name, parameters, result type, body and origin. A
 function that returns nothing has the result type `noneType`. A function
 whose `origin` is `some os` returns a reference into the values of its
 parameters named `os`, Mojo's `-> ref [a, b] T`; one whose origin is `none`
 returns a value. An ordinary instance method takes its receiver as
-its first input. An initializer starts with `out self`. `effect` says whether
-it is declared `raises` or `abi("C")`, which the type of the function used as
-a value records (#418, #1907). -/
+its first input. An initializer starts with `out self`. `raises` says
+whether it is declared `raises`, and with which type of error, or `abi("C")`,
+which the type of the function used as a value records (#418, #1907, #1918). -/
 structure FunDecl where
   name : Name
   params : List Param
   result : Ty
   body : List Stmt
   origin : Option (List Name) := none
-  effect : Effect := .plain
+  raises : Raising := .none
   deriving BEq
 
-/-- Whether the function is declared `raises`. -/
-def FunDecl.raises (fd : FunDecl) : Bool := fd.effect == .mayRaise
+/-- The type of the errors that the function raises, if it raises any. -/
+def FunDecl.error (fd : FunDecl) : Ty := fd.raises.type
+
+/-- What the type of the function used as a value says of its calls. -/
+def FunDecl.effect (fd : FunDecl) : Effect := fd.raises.effect
 
 /-- The `out` parameter that is the function's result, if it has one: the
 parameter of convention `out` other than `self`. A

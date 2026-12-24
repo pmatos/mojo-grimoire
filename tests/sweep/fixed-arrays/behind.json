@@ -13,8 +13,6 @@
     "fixed-arrays/am_dict_key": 2060,
     "fixed-arrays/am_eq": 2060,
     "fixed-arrays/am_iter_owned": 2060,
-    "fixed-arrays/am_length_param": 2060,
-    "fixed-arrays/am_literal_type": 2060,
     "fixed-arrays/am_lt": 2060,
     "fixed-arrays/am_move": 2060,
     "fixed-arrays/am_repeat": 2060,
@@ -23,7 +21,6 @@
     "fixed-arrays/am_sort_span": 2060,
     "fixed-arrays/il_eltype": 2060,
     "fixed-arrays/il_hash": 2060,
-    "fixed-arrays/il_iter": 2060,
     "fixed-arrays/il_product": 2060,
     "fixed-arrays/ow_ar_iter_break": 2060,
     "fixed-arrays/ow_ar_iter_listfield": 2060,
@@ -32,10 +29,8 @@
     "fixed-arrays/ow_ar_repeat_ok": 2060,
     "fixed-arrays/ow_ar_repeat_one": 2060,
     "fixed-arrays/st_comptime": 2060,
-    "fixed-arrays/st_iter": 2060,
     "fixed-arrays/st_param_value": 2060,
     "fixed-arrays/st_params": 2060,
-    "fixed-arrays/st_pointer": 2060,
-    "fixed-arrays/st_ref": 2060
+    "fixed-arrays/st_pointer": 2060
   }
 }

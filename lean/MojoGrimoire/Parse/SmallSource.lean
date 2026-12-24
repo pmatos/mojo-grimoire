@@ -94,14 +94,6 @@ def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int =
     comptime assert False
     return 0
 "
-  | "is_64bit" => "
-def is_64bit() -> Bool:
-    return True
-"
-  | "is_32bit" => "
-def is_32bit() -> Bool:
-    return False
-"
   | "get_defined_string" => "
 def get_defined_string[name: StaticString]() -> StaticString:
     comptime assert False

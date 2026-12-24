@@ -1,6 +1,6 @@
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Parse.Loops
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.TupleTypes
 
 /-!

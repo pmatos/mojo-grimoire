@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Ref
 

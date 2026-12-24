@@ -190,7 +190,7 @@ def repaired (prog : Program) : Program :=
   let ty (t : Ty) : Ty := if namesUnknown prog t then .int else t
   let decl (fd : FunDecl) := { fd with params := fd.params.map fun p => { p with ty := ty p.ty } }
   { prog with structs := prog.structs.map fun sd => { sd with
-      conformances := sd.conformances.filter (nameKind prog · != .unknown)
+      conformances := sd.conformances.filter fun c => c.startsWith "not " || nameKind prog c != .unknown
       fields := sd.fields.map fun (x, t) => (x, ty t)
       init := sd.init.map decl
       replacedInits := sd.replacedInits.map decl } }
@@ -266,7 +266,7 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
   for u in us do
     match overloadsOf prog u.name with
     | [] =>
-      if nameKind prog u.name == .unknown && (Ty.struct u.name).hidden.isNone then
+      if nameKind prog u.name == .unknown && (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
         throw ⟨who, .unknownVariable u.name⟩
       resolveTraits prog u.name
       if (if u.inFn then some 1 else least).any (· ≤ u.depth) then resolveContents prog u.name

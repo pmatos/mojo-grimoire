@@ -36,6 +36,6 @@ The runtime value under construction retains its typed field layout. -/
 structure ReceiverPathReady (prog : Program) (t : Ty) (pending : List Path) (v : Value) : Prop where
   typed : InitializerValue prog t v
   covered : ∀ {q : Path} {u : Ty}, FieldPath prog t (q.map Step.field) u →
-    v.get (q.map Step.field) = some .uninit → ∃ p ∈ pending, p <+: q
+    v.part (q.map Step.field) = some .uninit → ∃ p ∈ pending, p <+: q
 
 end MojoGrimoire.Soundness

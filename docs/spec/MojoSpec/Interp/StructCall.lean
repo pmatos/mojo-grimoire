@@ -159,7 +159,7 @@ MojoGrimoire.Interp.heldAtTop 10647843968818232493
 
 MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
-MojoGrimoire.Interp.storeMoved 842547079569826183
+MojoGrimoire.Interp.storeMoved 11372956093890952590
 
 MojoGrimoire.Interp.storeSelf 11444926723967677388
 

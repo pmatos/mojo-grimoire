@@ -51,7 +51,8 @@ slots. Its body uses its own destinations for `break` and `continue`; an
 error or a `return` in it goes where it would go from the loop.
 A Boolean reference returned by the test keeps its origins until the
 Boolean is read; the outgoing edges then release origins whose last use
-was that test. Values already consumed, destroyed or moved by the test
+was that test. A temporary of the test that the body keeps (`keepBlock`) dies
+on the edge that leaves the loop. Values already consumed, destroyed or moved by the test
 are not destroyed again along those edges.
 :::
 
@@ -73,7 +74,7 @@ MojoGrimoire.Elab.elabIfWith 1912714380389544813
 
 MojoGrimoire.Elab.firstArm 374996087020708865
 
-MojoGrimoire.Elab.elabLoopWith 17620548440733353712
+MojoGrimoire.Elab.elabLoopWith 2632397752479410451
 
 MojoGrimoire.Elab.edgesLive 11312884428250902518
 

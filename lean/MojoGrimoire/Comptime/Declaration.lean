@@ -1,8 +1,8 @@
 import MojoGrimoire.Comptime.Program
 
 /-!
-What is checked of a declaration with compile-time code beside its bodies and
-its parameters in brackets: its constants, and what its traits promise.
+What is checked of the constants of a declaration, or of the file, where they
+are declared.
 -/
 
 namespace MojoGrimoire.Comptime
@@ -35,36 +35,5 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
             let t ← if c.ty == .unknown then pure c.ty else r.ty sc c.ty
             let _ ← declaredMeaning r sc c.ty t e) addError
       declareChecks (owner.getD c.name) turn
-
-/-- Whether a value of the type `t` can be destroyed: the elements of a list and of
-an array too, and a value of the type of a parameter when its
-bounds say so. -/
-def destroyed (prog : Program) : Ty → Bool
-  | .struct a => !isArchetype prog a ||
-    conformsTo prog (.struct a) "Deinitable" || conformsTo prog (.struct a) "TrivialRegisterPassable"
-  | .list t | .array t _ => destroyed prog t
-  | _ => true
-
-/-- Checks the struct `sd` against the constants that its traits promise: each
-that has no value there needs one of its type in the struct. Each
-field needs a type whose values can be destroyed. -/
-def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
-  let { source, cut, .. } ← get
-  let self := Ty.struct sd.name
-  let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
-  for tr in conformedTraits source sd do
-    for c in source.constants do
-      if !cut && c.owner == some tr.name && c.value.isNone then
-        let wrong : CheckError := .traitConformance sd.name tr.name
-        match ← memberOf self c.name with
-        | none => addError wrong
-        | some m => caught (do
-            match ← force r sc m with
-            | .value _ t => if t == c.ty || c.ty matches .struct _ | .unknown then pure () else reject sc wrong
-            | _ => pure ()) fun e => if e == wrong then addError e else pure ()
-  let out := (← get).out
-  let some made := findStruct out sd.name | return
-  if made.fields.any (!destroyed out ·.2) then
-    addError (if made.deinit.isSome then .missingExplicitDestruction "self" else .recursiveStruct sd.name)
 
 end MojoGrimoire.Comptime

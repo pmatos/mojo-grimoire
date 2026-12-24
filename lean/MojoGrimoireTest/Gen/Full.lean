@@ -96,6 +96,9 @@ def constructs : List (String × String) := [
   ("a conditional expression", " else "), ("a call", "f0("), ("a deferred initialization", "var u"),
   ("an argument by keyword", "h=h"), ("a field by keyword", "f0="), ("a separator", "sep="), ("an end", "end="),
   ("parameters that no call names", ", /"), ("parameters that every call names", "*, "),
+  ("a slice", ":]"), ("a view with its type", ": Span["), ("a view that changes its list", "Span[mut=True"),
+  ("elements changed through a view", ".fill("), ("a list extended", ".extend("),
+  ("a test of a length", "if len("),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/

@@ -1,6 +1,7 @@
 {
   "note": "The messages about names of types, functions and modules that stand as values (#1597), before those of diagnostics.json. See ./diagnostics.md.",
   "patterns": [
+    {"pattern": "^invalid call to '.*': no '.*' candidates have type '.*'$", "class": "typeMismatch"},
     {"pattern": "^(dynamic type values not permitted yet(; .*)?|cannot use package name '.*' as a runtime value)$", "class": "typeAsValue"},
     {"pattern": "^cannot implicitly convert '.*' type as a value to an instance of '.*'; did you mean to instantiate '.*'\\?$", "class": "typeMismatch"},
     {"pattern": "^no '.*' candidates have type '.*'$", "class": "typeMismatch"},

@@ -1,4 +1,6 @@
 import MojoGrimoire.Comptime.Bind
+import MojoGrimoire.Comptime.Turns
+import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.TraitDecls
 
@@ -66,7 +68,7 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
 /-- Whether the type `t` of a constant names no trait: such a constant is a
 value, and one of a trait a type. -/
 def isPlainType (source : Program) (t : Ty) : Bool :=
-  (Ty.structNames t).all fun s =>
+  ((Ty.structNames t).flatMap (·.splitOn " & ")).all fun s =>
     !(preludeTraits.contains s || source.structs.any fun sd => sd.trait && sd.name == s) && (nameParts s).isNone
 
 /-- Whether `t` is the type of a number, a truth value or a text. -/
@@ -105,8 +107,8 @@ def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
 
 /-- Declares the function that checks the constant `m`, if there is none yet,
 and gives its name. A type that names a struct of the program is checked as
-that of a variable, but for `type_of(e)`, which is checked where the variables of
-`e` are in scope. -/
+that of a variable, but for that of a literal, which nothing declares, and
+`type_of(e)`, which is checked where the variables of `e` are in scope. -/
 def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
   let .later key _ _ _ within _ := m | pure ""
   if let some f := (← get).checkers.lookup key then return f
@@ -117,7 +119,7 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
       match ← compute r sc m with
       | .type t =>
         let ss := Ty.structNames t
-        if !ss.isEmpty && !ss.any (·.startsWith "type_of(") then addExtra (.decl "check__type" t none)
+        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
       | .value e .unknown => if ← isCheck e then addExtra (.expr e)
       | _ => pure ()
       pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]
@@ -193,11 +195,12 @@ def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let key := s!"{a.name}.{k}"
   match c.ty with
   | .struct tr =>
-    if !(preludeTraits.contains tr || st.source.structs.any fun sd => sd.trait && sd.name == tr) then
+    let bounds := tr.splitOn " & "
+    if !(bounds.length > 1 || preludeTraits.contains tr || st.source.structs.any fun sd => sd.trait && sd.name == tr) then
       return some (.value (← symbolFor (.other key) c.ty) c.ty)
     let b := archetypeName a.name k
     unless st.out.structs.any (·.name == b) do
-      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k [tr]] } }
+      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k bounds] } }
     return some (.type (.struct b))
   | t => return some (.value (← symbolFor (unknownNorm t key) t) t)
 
@@ -215,7 +218,8 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let keys := i ++ "."
   if let some m ← constantOf (some s) keys names k then return some m
   let some sd ← sourceStruct? s | pure none
-  for tr in conformedTraits (← get).source sd do
+  let has := ((findStruct (← get).out i).elim [] (·.conformances)).filter (!sd.conformances.contains ·)
+  for tr in conformedTraits (← get).source { sd with conformances := sd.conformances ++ has } do
     if let some m ← constantOf (some tr.name) keys names k then return some m
   pure none
 

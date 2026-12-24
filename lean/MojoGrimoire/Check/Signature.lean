@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -82,6 +83,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
     Except Rejection (List Name) := do
   (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
+  if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
   let started ← resolveArguments prog started fd.result
@@ -228,7 +230,7 @@ def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except
 /-- Whether the callee `f` is the getter or the setter of a subscript. -/
 def subscriptCallee (f : Name) : Bool :=
   match calleeMethod f with
-  | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
+  | some (_, m, _) => (setterFor (baseName m)).isSome || (getterFor (baseName m)).isSome
   | none => false
 
 /-- The operator methods that a call by name looks up before it types the

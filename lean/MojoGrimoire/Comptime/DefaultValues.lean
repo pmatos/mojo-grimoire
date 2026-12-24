@@ -1,6 +1,7 @@
+import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Comptime.Levels
-import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Comptime.LiteralType
 
 /-!
 The default values of parameters, which are computed as constants are (#1689,
@@ -55,51 +56,50 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     checks ++ [.ifElse (.call "Bool" [.bool false]) (st.extra ++ stubBody) []] }
   return e
 
-/-- Whether `fd` is the initializer that makes a constant from the values of its
-fields (`madeMark`). -/
-def isMadeInit (fd : FunDecl) : Bool := (fd.params[1]?).any (·.ty == .struct madeMark)
-
-/-- The name `key` of a declaration in `Program.defaults`, in the program `p`:
-the last initializer of a struct counts the one that makes constants before
-it. -/
-def countedKey (p : Program) (key : Name) : Name :=
-  match key.splitOn "." with
-  | [s, m] =>
-    let last := (findStruct p s).bind fun (sd : StructDecl) =>
-      if sd.init.isSome && sd.earlierInits.any isMadeInit then some (sd.earlierInits.length - 1) else none
-    if last.any (m == overloadName "__init__" ·) then
-      s ++ "." ++ overloadName "__init__" ((last.getD 0) + 1)
-    else key
-  | _ => key
-
-/-- The keys under which the program `p` keeps default values, markers and
-decorators, each once. -/
-def declaredKeys (p : Program) : List Name :=
-  (p.defaults.map (·.1) ++ p.markers.map (·.1) ++ p.decorators.map (·.1)).eraseDups
+/-- The signature of the function `fd` in the scope of the names `names`, with
+a stub for its body. A type may ask for the type of a parameter before it
+(`typeOfMeaning`). It is the declaration `site` of the program. -/
+def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "") : M FunDecl := do
+  let after (params : List Param) : Scope :=
+    { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true }
+  let params ← fd.params.foldlM (init := []) fun (ps : List Param) p => do
+    pure (ps ++ [{ p with ty := ← noting site p.name do storedType (← r.ty (after ps) p.ty) }])
+  let result ← noting site "" do storedType (← r.ty (after params) fd.result)
+  let raises ← match fd.raises with
+    | .error t => do pure (.error (← noting site "" (r.ty (after params) t)))
+    | raises => pure raises
+  pure { fd with params, result, raises, body := stubBody }
 
 /-- Copies the decorators of `key`, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
-constant is (`defaultValue`), so it may name no parameter before its own. What
-it needs is noted as a part of the declaration `site`, if that is given. -/
+constant is (`defaultValue`), so it may name no parameter before its own. `place`
+gives the name in the program for `key'`. What it needs is noted as a part of the
+declaration `site`, if that is given. -/
 def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List (Name × Meaning))
-    (own : Bool := false) (site : Option Site := none) : M Unit := do
+    (own : Bool := false) (site : Option Site := none) (place : Program → Name := (countedKey · key')) :
+    M Unit := do
   let noted {α : Type} (x : Name) (read : M α) : M α := site.elim read fun s => noting s (defaultPart x) read
   let source := (← get).source
-  if let some m := source.markers.lookup key then
-    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(countedKey st.out key', m)] } }
+  let out := (← get).out
+  if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
     let struct := source.structs.any (·.name == key)
     let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)
-    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(countedKey st.out key', ds)] } }
+    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then
     noted ((ds.head?).elim "" (·.1)) do addExtra (.expr (.call (← marked (.recursiveStruct key)) []))
     return
   let ds ← ds.mapM fun (x, e) => do
     let some p := ps.find? (·.name == x) | pure (x, e)
-    let before := (ps.takeWhile (·.name != x)).map fun q => (q.name, Meaning.dynamic)
-    pure (x, ← defaultValue r { names := before ++ names, within := declScope key, static := true } p e own |> noted x)
-  modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(countedKey st.out key', ds)] } }
+    let earlier := ps.takeWhile (·.name != x)
+    let sc : Scope := { names := earlier.map (fun q => (q.name, .dynamic)) ++ names, within := declScope key, static := true }
+    noted x do
+      -- The type of `p` may ask for that of a parameter before it.
+      let typed ← if asksForType (.list p.ty []) then (·.params) <$> stub r names { sc.within with params := earlier } else pure []
+      pure (x, ← defaultValue r { sc with within := { sc.within with params := typed } } p e own)
+  modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(place st.out, ds)] } }
 
 /-- The declaration of the struct `sd` whose default values have the key
 `key`. -/

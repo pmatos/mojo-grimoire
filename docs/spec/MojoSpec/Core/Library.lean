@@ -24,10 +24,18 @@ brackets, as for a type of tuples. The types of t-strings are named so too, with
 numbers in the brackets, which no program can write.
 :::
 
-:::readable MojoGrimoire.Core.neverName
+:::readable MojoGrimoire.Core.neverName MojoGrimoire.Core.foreverName
 *Definition: the name of `Never`.* `Never` is the type of a call that does not
 return. It has such a name too, so that a struct of the program that is called
-`Never` is another type.
+`Never` is another type. The loop that follows such a call starts with a hidden
+variable, whose name tells it from a loop of the program.
+:::
+
+:::readable MojoGrimoire.Core.hiddenStmt MojoGrimoire.Core.hiddenBlock MojoGrimoire.Core.isTest MojoGrimoire.Core.isElif
+*Definition: an `elif`.* It is an `else` block with an `if` alone, but for the
+hidden variables that the test of the `if` needs, as a chained comparison
+does. An `if` alone in a block after `else:` has a `pass` after it, so it is
+not one.
 :::
 
 :::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.importedOwners
@@ -106,10 +114,11 @@ these names runs a method of its own, whose first argument is a pointer or an
 `Atomic`. The program cannot write the name of that method.
 :::
 
-:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.machineFunctions
+:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
 *Definition: the names of `std.sys`.* A program that imports one of these names
-gets a declaration of it. The first list asks about the build of the program.
-The second runs instructions of the machine, which are outside this semantics.
+gets a declaration of it. The first list asks about the build of the program, and
+the second is the part of it that depends on how a type lies in memory. The last
+runs instructions of the machine.
 :::
 
 ```pins
@@ -159,9 +168,9 @@ MojoGrimoire.Core.importedFunctions 2715871517647784855
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
-MojoGrimoire.Core.layoutFunctions 10669106610835638716
+MojoGrimoire.Core.buildFunctions 3297526655964589837
 
-MojoGrimoire.Core.buildFunctions 5713101325181437345
+MojoGrimoire.Core.layoutFunctions 10669106610835638716
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
@@ -183,7 +192,23 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
+MojoGrimoire.Core.layoutQuestions 14915739640497099312
+
+MojoGrimoire.Core.registerBytes 3140545889290838543
+
+MojoGrimoire.Core.questionModule 11372929149219478658
+
 MojoGrimoire.Core.neverName 7922401424129063922
+
+MojoGrimoire.Core.foreverName 13227930079751813190
+
+MojoGrimoire.Core.hiddenStmt 15885527816665204288
+
+MojoGrimoire.Core.hiddenBlock 4123545880009431601
+
+MojoGrimoire.Core.isTest 10894566438596775665
+
+MojoGrimoire.Core.isElif 14162504190089326645
 
 MojoGrimoire.Core.exitFunctions 12784107724853559328
 
@@ -201,7 +226,7 @@ MojoGrimoire.Core.staticMark 13492627046145836087
 
 MojoGrimoire.Core.libraryTakes 12623007816853997502
 
-MojoGrimoire.Core.smallNames 17001872662809546812
+MojoGrimoire.Core.smallNames 7327918836199414205
 
 MojoGrimoire.Core.randomNames 4558647430156373534
 

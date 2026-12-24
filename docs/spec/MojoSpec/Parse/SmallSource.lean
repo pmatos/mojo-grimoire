@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.smallTokens
 *Rule: small functions of the library.* A file that imports one of these names has
 the declaration of it above. The build is the one that the section on questions
-about the build describes, so `is_64bit()` holds, `optimization_level` is 3,
+about the build describes, so `optimization_level` is 3,
 `debug_level` is `none`, and `get_defined_string[A, d]()` is $`d`. What
 `breakpoint()` does has no meaning here. `sep` of `std.os` and `dir_separator` of
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
@@ -41,7 +41,7 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 6451473428525346498
+MojoGrimoire.Parse.smallSource 8677255815502746072
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 

@@ -253,7 +253,7 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     for i in [start:stop] do
       let some e := es[i]? | break
       if ← found (i, e) then return .value (.int i)
-    throw (.raised "ValueError: Given element is not in list")
+    throw (raiseText "ValueError: Given element is not in list")
   | "count", [_] => do
     let same ← es.toList.zipIdx.filterM fun (e, i) => found (i, e)
     pure (.value (.int same.length))
@@ -332,7 +332,7 @@ def builtinMethod (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (load : List Param → List Expr → EvalM (List Arg)) (source : Expr → EvalM Value)
     (p : Place) (m : Name) (args : List Expr) : EvalM (Option Value) := do
   let range := if boundRangeMethod m then (placeTy prog env p).bind rangeType? else none
-  if let some t := range then return some (← rangeCall t (← locate p) m args load)
+  if let some t := range then return some (← rangeCall prog t (← locate p) m args load)
   if m == "__init__" then return some (← listInit locate source p args)
   pure none
 

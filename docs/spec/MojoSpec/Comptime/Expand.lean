@@ -18,14 +18,25 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
-:::readable MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
-compile-time code.
+compile-time code. A struct with an `@implicit` initializer that has parameters
+in brackets is outside this semantics.
+:::
+
+:::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
+*Rule: the error of a use whose condition fails.* A method, an operator or a
+subscript that a type lacks only because a condition does not hold is
+`violatedConstraint`, or `unprovenConstraint` where the condition is not known.
+So is printing a struct with parameters that is `Writable` and has a field that
+is not. Where a function or a type asks for the trait, the error is that of any
+type without it. The errors of the conditions in the head of a struct come after
+those of all types, but for a field that cannot be copied.
 :::
 
 :::readable MojoGrimoire.Comptime.lateOrder
@@ -52,11 +63,19 @@ MojoGrimoire.Comptime.withMovable 15140752837116723855
 
 MojoGrimoire.Comptime.closureError 14480683990864750456
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
+MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
-MojoGrimoire.Comptime.checkDeclared 9502923981208333990
+MojoGrimoire.Comptime.withStrings 6798069267361122469
 
-MojoGrimoire.Comptime.declaredTypeError 12429713415684169655
+MojoGrimoire.Comptime.checkDeclared 18155072321647072600
 
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.declaredTypeError 17815367768509572522
+
+MojoGrimoire.Comptime.expand 8645983326666007606
+
+MojoGrimoire.Comptime.declarationTypes 8736445164655088168
+
+MojoGrimoire.Comptime.writtenByFields 16398501932247684334
+
+MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 ```

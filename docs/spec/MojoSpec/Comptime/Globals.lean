@@ -55,7 +55,7 @@ MojoGrimoire.Comptime.callsGlobal 9448771074511869710
 
 MojoGrimoire.Comptime.globalCall 2004332738568809848
 
-MojoGrimoire.Comptime.constantView 4753645605849670861
+MojoGrimoire.Comptime.constantView 12395203378721062918
 
 MojoGrimoire.Comptime.withPlaces 15845179386341384606
 

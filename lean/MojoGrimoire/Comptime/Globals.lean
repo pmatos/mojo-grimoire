@@ -29,7 +29,7 @@ def constantView (t : Ty) : M Name := do
   let f := s!"$constantView {Print.tyText t}"
   let st ← get
   if (findFun st.out f).isNone then
-    let fd : FunDecl := ⟨f, [⟨.read, "x", t⟩], t, [.ret (some (.place (.var "x")))], some ["x"], .plain⟩
+    let fd : FunDecl := ⟨f, [⟨.read, "x", t⟩], t, [.ret (some (.place (.var "x")))], some ["x"], .none⟩
     set { st with out := { st.out with
       funs := st.out.funs ++ [fd], order := st.out.order ++ [Decl.func st.out.funs.length] } }
   pure f

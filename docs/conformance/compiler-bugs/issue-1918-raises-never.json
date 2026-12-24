@@ -10,7 +10,7 @@
   "reproducer": "def a() raises Never -> Int:\n    return 4\n\ndef b() -> Int:\n    return 4\n\ndef main():\n    print(a(), b())\n    var g: def() thin -> Int = b\n    print(g())\n    var h: def() thin -> Int = a\n    print(h())\n",
   "compiler": "rejects `h`: cannot implicitly convert 'def a() raises Never thin -> Int' value to 'def() thin -> Int' in 'var' initializer; without the last two lines it prints 4 4 and 4",
   "fixed": "proposed, not ruled: accepts it, and prints 4 4, 4 and 4",
-  "model": "has no typed errors yet; the probe `ft_never` of tests/sweep/typed-errors/ is recorded with the rejection",
+  "model": "takes `raises Never` for a function that raises nothing, so it accepts the probe `ft_never` of tests/sweep/typed-errors/, which is recorded with the rejection and listed in behind.json",
   "upstream": {
     "status": "unfiled",
     "draft": null,
@@ -31,9 +31,9 @@
     "notes": "the manual calls the two forms equivalent; whether that covers function types is Modular's call"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-23",
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
     "reproduces": true,
-    "result": "the rejection, at the default level and with -O0; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51495674456 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: the rejection, at the default level and with -O0"
   }
 }

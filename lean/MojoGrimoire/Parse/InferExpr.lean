@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.NamedCalls
 import MojoGrimoire.Parse.DictValues
+import MojoGrimoire.Parse.GetterCalls
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -97,12 +98,11 @@ def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
   else inferPlace prog env p
   termination_by (1 + sizeOf p, 2)
 
-/-- Whether the place `p` is a subscript of a struct that declares
-`__getitem__`. -/
+/-- Whether a getter of a struct reads the place `p`. -/
 def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
     have := sizeOf_expr_pos i
-    (declaredMethod prog (inferBase prog env q).ty "__getitem__").isSome
+    (declaredMethod prog (inferBase prog env q).ty (getterOf i)).isSome
   | _ => false
   termination_by p => (sizeOf p, 2)
 
@@ -125,11 +125,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
     if let some r := env.listSlice prog q' qt i fun _ => inferExpr prog env .unknown i then r else
-    match declaredMethod prog qt "__getitem__" with
-    | some (s, fd) =>
-      let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
-      (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i'],
-        some fd.result)
+    match env.getterCall prog q' qt i fun t => inferExpr prog env t i with
+    | some (g, t, _) => (g, t)
     | none =>
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       (a.read, a.ty)
@@ -150,7 +147,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
     if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
-      (identityCall prog f (inferList prog env [] args)) then r else
+      (env.identity prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
@@ -180,11 +177,11 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let args' := if cands.length ≥ 2 then argsFor params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
-        else if params.isEmpty then typed.get.map (·.1)
+        else if params.isEmpty then typed.get.map (textArg prog f)
         else inferArgs prog env params args
       (.call f (args' ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
-        else sig.elim (unsignedResult prog f) (some ·.result))
+        else sig.elim (unsignedResult prog f args) (some ·.result))
   | .method p m args =>
     have := sizeOf_args_pos args
     if let some g := boundName? m then boundMethod prog env (inferExpr prog env .unknown (.place p)) g
@@ -193,12 +190,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let element := match hp : p with
       | .index q i =>
         let ⟨q', qt, _⟩ := inferPlace prog env q
-        match declaredMethod prog qt "__getitem__" with
-        | some (s0, fd) => (elementMethod prog fd m).map fun s =>
-          have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
-          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q', indexArg
-            (otherParam fd) i (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1])
-            typed
+        have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
+        match env.getterCall prog q' qt i fun t => inferExpr prog env t i with
+        | some (g, _, fd) => (elementMethod prog fd m).map fun s =>
+          env.elementCall prog s m g typed
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
         | none => none
       | _ => none
@@ -268,8 +263,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
-/-- Infers inside the arguments `args` of a call, passed to the parameters
-`params` in order, or with no type expected past their end. A place
+/-- Infers inside the arguments `args` of a call to the parameters `params`,
+with no type expected past their end. A place
 passed `mut` or `ref` stays a place: a subscript of a struct there is not
 read through its getter, which the model does not yet write back (#198).
 A literal `[e]` that inference replaced by `e` is a literal again when

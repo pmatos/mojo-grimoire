@@ -13,8 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Meaning MojoGrimoire.Comptime.Meaning.isVariable
 *Definition: meanings.* A name of compile-time code stands for a value with
 its type, a type, a combination of traits, a constant that is computed when it
-is first used, or a declaration that still needs arguments in brackets, such
-as `Box`. Every other name in a function is a variable of the running program,
+is first used, a declaration that still needs arguments in brackets, such
+as `Box`, or `reflect[T]` and what it can be asked. Every other name in a function is a variable of the running program,
 which is $`\mathsf{dynamic}`. In a function inside another, a variable that it
 captures is $`\mathsf{held}` by the closure or its caller, and any other
 variable around it is $`\mathsf{uncaptured}`.
@@ -32,7 +32,8 @@ use no variable of the running program.
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
 constant was found to be. It notes the calls whose receiver has the type of a
-parameter, since these take the default values of a trait. A body that is not read yet is one that never ends.
+parameter, since these take the default values of a trait, and which of several
+declarations each call was found to run. A body that is not read yet is one that never ends.
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
 that the closure refers to.
@@ -49,13 +50,6 @@ values of their parameters, an error of compile-time code takes its turn among
 the other errors of the program. It stands in the program as a name that
 nothing declares, and is the error reported when that name is the first one
 found.
-:::
-
-:::readable MojoGrimoire.Comptime.declareCheck MojoGrimoire.Comptime.setTurn MojoGrimoire.Comptime.isCheck MojoGrimoire.Comptime.noting
-*Definition: checks.* What compile-time code requires is checked in functions of
-their own, each with a turn. An error in one of them stands at the declaration
-with the code. The checks that a signature or a field needs are
-noted with it.
 :::
 
 :::readable MojoGrimoire.Comptime.addMove
@@ -83,9 +77,9 @@ value of it is copied, moved or destroyed only when a bound says so.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Meaning 3318371817541729146
+MojoGrimoire.Comptime.Meaning 15163380880802332063
 
-MojoGrimoire.Comptime.Scope 6902494452411747149
+MojoGrimoire.Comptime.Scope 75782946379988807
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
@@ -95,7 +89,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 17834677925962008030
+MojoGrimoire.Comptime.State 9660188351806850318
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -129,7 +123,7 @@ MojoGrimoire.Comptime.symbolFor 16231575112277644186
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
-MojoGrimoire.Comptime.boundedType 8539687919168789551
+MojoGrimoire.Comptime.boundedType 11769782121651207944
 
 MojoGrimoire.Comptime.addExtra 715558979011149559
 
@@ -152,12 +146,4 @@ MojoGrimoire.Comptime.Referred 10127931062840668553
 MojoGrimoire.Comptime.addMove 334508306560860616
 
 MojoGrimoire.Comptime.isStaticString 2492927559524165354
-
-MojoGrimoire.Comptime.declareCheck 1094408166077422075
-
-MojoGrimoire.Comptime.setTurn 14610038973904638758
-
-MojoGrimoire.Comptime.isCheck 13964032773667418618
-
-MojoGrimoire.Comptime.noting 10123159192126742425
 ```
