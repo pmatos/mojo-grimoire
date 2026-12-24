@@ -20,7 +20,12 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L R : L
   intro t typed
   have required : CheckReads (expect .bool t) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) :=
     (expectBool _).weaken (fun _ same => same ▸ typed)
-  exact required
+  dsimp only
+  split
+  · split
+    · exact CheckReads.bind (CheckReads.fail _) fun _ (f : False) => f.elim
+    · exact required
+  · exact required
 
 /-- A successful check of a scalar print argument derives its type. -/
 theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}

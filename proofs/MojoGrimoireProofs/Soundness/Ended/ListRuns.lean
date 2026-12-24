@@ -97,17 +97,18 @@ theorem listCall_eq {equal : Bool → Ty → Side → Side → EvalM Bool} {ty :
       (ss.filterMap (·.2)).forM drop
       Pure.pure res) := by
   have facts : (toArrayLength? m).isSome = false ∧ (m == "__iter__") = false ∧ extendsBySpan m = false ∧ (sliceOf m) = none ∧
-      (∀ view, readsInPlace view m = false) ∧ listMethodName m = m ∧ m ≠ "index" := by
+      (∀ view, readsInPlace view m = false) ∧ listMethodName m = m ∧ m ≠ "index" ∧
+      listEquality? m = none := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide +kernel, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide +kernel, by decide, by decide⟩
-  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₇⟩ := facts
+    · exact ⟨by decide, by decide, by decide, by decide, by decide +kernel, by decide, by decide, by decide⟩
+    · exact ⟨by decide, by decide, by decide, by decide, by decide +kernel, by decide, by decide, by decide⟩
+  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₇, f₈⟩ := facts
   unfold listCall
-  simp only [f₁, f₂, Bool.false_and, Bool.or_false, Bool.false_eq_true, ite_false, listArgs, f₅, f₆, withMoves, f₃, f₄, bind_assoc, pure_bind]
+  simp only [f₁, f₂, Bool.false_and, Bool.or_false, Bool.false_eq_true, ite_false, listArgs, f₅, f₆, withMoves, f₃, f₄, f₈, bind_assoc, pure_bind]
   split
   · exact absurd rfl f₇
   · simp only [bind_assoc, pure_bind]
-    refine bind_congr fun _ => bind_congr fun _ => bind_congr fun _ => bind_congr fun res => ?_
-    cases res <;> rfl
+    refine bind_congr fun _ => bind_congr fun _ => bind_congr fun _ => ?_
+    cases ty.filter holdsCompared <;> exact bind_congr fun res => by cases res <;> rfl
 
 end MojoGrimoire.Soundness.Ended

@@ -115,9 +115,12 @@ def dictOf (env : Env) (t : Ty) (value : Ty → GC Expr) : GC (Option Expr) := d
   firstOf [do pure (some (← dictLit env k u value)), do pure (some (← dictLit env k u value)),
     if env.features.comprehensions then
       comprehending env value do
-        -- A comprehension takes no literal for the type of its keys.
+        -- A comprehension takes no literal for the type of its keys, and the
+        -- model takes a constant for one.
+        let known := (← get).consts.map (·.name)
         let k ← match ← keyOf env k (typed := true) with
           | .int n => pure (.call "Int" [.int n])
+          | k@(.binary .mod (.place (.var x)) _) => pure (if known.contains x then .call "Int" [k] else k)
           | k => pure k
         pure (.call "$pair" [k, ← value u])
     else pure none,

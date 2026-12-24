@@ -37,6 +37,10 @@ theorem isPointer_plain {t : Ty} (h : holdsPointer t = false) : isPointer t = fa
 theorem originShapes_plain {t : Ty} (h : holdsPointer t = false) : originShapes t = [] := by
   simp [originShapes, originParts_plain h]
 
+/-- A type that holds no pointer needs no shape to stay. -/
+theorem neededShapes_plain {prog : Program} {t : Ty} (h : holdsPointer t = false) : neededShapes prog t = pure [] := by
+  simp [neededShapes, originParts_plain h]
+
 /-- A variable that holds no pointer passes the check of the targets of its
 pointers. -/
 theorem requirePointers_plain {v : VarState} (h : holdsPointer v.ty = false) (p : Place) (reaches : Bool) :

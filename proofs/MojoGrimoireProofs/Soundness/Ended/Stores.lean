@@ -127,7 +127,7 @@ theorem detPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : S.store[r.lo
       simp only [f.narrow.moved, pure_bind]
       exact (detWrite (S := { S with store := (S.store.set! r.loc v.narrow).set! r.loc .uninit }) path two.new v.narrow).det
     · exact ⟨_, .pure, one⟩
-  obtain ⟨st, d, p⟩ := last (ownsInits prog false && (takesValue e || !w.empty || heldAtTop p e || raisesAtTop prog (Interp.placeTy prog env) e))
+  obtain ⟨st, d, p⟩ := last (ownsInits prog false && (takesValue e || !w.empty || heldAtTop p e || raisesAtTop prog (Interp.placeTy prog env) e && !isNextElement p))
   refine ⟨st, (detInspect path cell).det.bind ((detWrite path cell v.narrow).det.bind ((sureKeeps pw.other r).det.bind ?_)), p⟩
   simp only [Bool.or_false]
   cases emp : w.empty with
