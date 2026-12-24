@@ -1,0 +1,183 @@
+import MojoGrimoire.Comptime.Hidden
+import MojoGrimoire.Comptime.PrintedName
+
+/-!
+Function types as traits (#937): `def(Int) -> Int` bounds a type parameter by
+the types whose values a call takes so.
+
+A closure, a plain function and a struct that declares such a trait meet it
+when they take as many parameters of the same types, and give a result of the
+same type. They may leave out `raises`, and a parameter that is only read
+fits one that is passed in another way
+(`tests/sweep/closures-types/README.md`, point 9).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The text of the function type `s`, which is not `thin`, as one that is. -/
+def thinText (s : String) : String :=
+  let step := fun ((d, done, out) : Nat × Bool × List Char) (c : Char) =>
+    if done then (d, done, c :: out)
+    else if c == '(' then (d + 1, false, c :: out)
+    else if c == ')' && d == 1 then (0, true, "niht ".toList ++ c :: out)
+    else if c == ')' then (d - 1, false, c :: out)
+    else (d, false, c :: out)
+  String.ofList (s.toList.foldl step (0, false, [])).2.2.reverse
+
+/-- The function type whose trait has the name `k`. -/
+def traitType? (k : Name) : Option Ty := do
+  guard (isFunctionTrait k)
+  let toks ← (lex (thinText k)).toOption
+  let (t, _) ← ((annotation (10 * toks.length + 100)).run { toks, lines := [], bodies := [] }).toOption
+  match t with
+  | .fn .. => some t
+  | _ => none
+
+/-- The trait of what a call takes as the function type `t` says. -/
+def traitOf (t : Ty) : StructDecl :=
+  let k := functionTrait t
+  let methods : List FunDecl := match t with
+    | .fn ps r effect =>
+      let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, (typeParamName? x).getD s!"a{i}", t⟩ : Param)
+      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], effect }]
+    | _ => []
+  { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
+    methods, conformances := ["Movable", "Deinitable"], trait := true, required := ["__call__"] }
+
+/-- The markers of the parameters of `traitOf` for the function type `t`, whose
+first parameter is `self`. A call has the default values already
+(`ownArgs`). -/
+def traitMarkers (t : Ty) : Markers :=
+  match t with
+  | .fn ps .. =>
+    let slash := (ps.formals.takeWhile (·.kind == .positional)).length
+    { slash := if slash == 0 then none else some (slash + 1)
+      star := (ps.formals.findIdx? (·.kind == .keyword)).map (· + 1) }
+  | _ => {}
+
+/-- The name of the trait `k`, with what its types stand for in the scope `sc`
+when it is a function type. The program then has the trait. -/
+def readTrait (r : Reader) (sc : Scope) (k : Name) : M Name := do
+  let some t := traitType? k | pure k
+  let t ← r.ty { sc with static := true } t
+  let sd := traitOf t
+  let out := (← get).out
+  unless out.structs.any (·.name == sd.name) do
+    let i := out.structs.length
+    let m := traitMarkers t
+    modify fun st => { st with out := { st.out with
+      structs := st.out.structs ++ [sd]
+      markers := if m == {} then st.out.markers else st.out.markers ++ [(sd.name ++ ".__call__", m)]
+      order := if st.checking then st.out.order ++ [.struct i [.method 0]] else st.out.order } }
+  pure sd.name
+
+/-- Whether a value of the function type `have_` can be called as `want`
+says. -/
+def fits (want have_ : Ty) : Bool :=
+  match want, have_ with
+  | .fn ps r effect, .fn qs r' effect' =>
+    let ps := ps.toList
+    let qs := qs.toList
+    let conv (want have_ : Conv) : Bool := have_ != .ref &&
+      (want == have_ || (have_ == .read && (want == .mutable || want == .owned)))
+    ps.length == qs.length && r == r' && (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
+      (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c'
+  | _, _ => false
+
+/-- The parameters of the method `__call__` of the struct `s`, with how a call
+sees each, but for `self` and those for the variables that a closure refers
+to. -/
+def callParams (st : State) (s : Name) : List (Param × Formal) :=
+  match (findStruct st.out s).bind (·.methods.find? (·.name == "__call__")) with
+  | none => []
+  | some fd =>
+    let key := s ++ ".__call__"
+    let hidden := ((st.closures.lookup s).map (·.length)).getD ((st.passes.lookup key).getD []).length
+    let seen := formals ((st.out.markers.lookup key).getD {}) ((st.out.defaults.lookup key).getD []) fd.params
+    let all := (fd.params.filter (·.conv != .out)).zip seen
+    (all.drop 1).take (all.length - 1 - hidden)
+
+/-- The function types that say how a value of the type `t` can be called:
+those of the traits that a struct declares, and that of a closure. -/
+def callTypes (st : State) (t : Ty) : List Ty :=
+  match t with
+  | .fn .. => [t]
+  | .struct s =>
+    match findStruct st.out s with
+    | none => []
+    | some sd =>
+      match st.closures.lookup s, sd.methods.find? (·.name == "__call__") with
+      | some _, some fd =>
+        [.fn (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) fd.result fd.effect]
+      | _, _ => (boundNames st.out (st.out.structs.length + 1) sd.conformances).filterMap traitType?
+  | _ => []
+
+/-- Whether the type `t` conforms to the trait `k`, a function type too. -/
+def meets (st : State) (t : Ty) (k : Name) : Bool :=
+  match traitType? k with
+  | some want => (callTypes st t).any (fits want)
+  | none => match t with
+    | .fn .. => meetsBound st.out t k || ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
+        "TrivialRegisterPassable", "RegisterPassable"].contains k
+    | _ => meetsBound st.out t k
+
+/-- The function type whose trait bounds the parameter in brackets `p`. -/
+def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
+
+/-- What the parameter in brackets `p` stands for when it is given `m`: the
+type of a function takes the names, the markers and the default values of the
+function type that bounds `p`. -/
+def asBound (p : CtParam) (m : Meaning) : Meaning :=
+  match m, calledAs? p with
+  | .type (.fn qs r raises), some (.fn ps ..) =>
+    .type (.fn (.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (_, c, t)) => (x, c, t))) r raises)
+  | _, _ => m
+
+/-- The start of the name under which a scope holds the function type that the
+values of a struct are called as (`calledNames`). -/
+def calledPrefix : String := "$called "
+
+/-- For each parameter in brackets of `sig` that a function type bounds and
+that is a struct among `params`: that type, under a name that tells the
+struct. -/
+def calledNames (sig : CtSig) (params : List (Name × Meaning)) : List (Name × Meaning) :=
+  sig.params.filterMap fun p => do
+    let .type (.struct s) ← params.lookup p.name | none
+    pure (calledPrefix ++ s, .type (← calledAs? p))
+
+/-- Whether a function type bounds the type of some value in the scope `sc`. -/
+def Scope.callsByBound (sc : Scope) : Bool := sc.names.any (·.1.startsWith calledPrefix)
+
+/-- The arguments `args` of a call of a value whose type `type` finds. Where it stands
+for a parameter that a function type bounds, they follow the names and the
+default values of that type, and here they become arguments for the
+parameters of the value's own `__call__`. -/
+def ownArgs (sc : Scope) (type : M (Option Ty)) (args : List Expr) : M (List Expr) := do
+  if !sc.callsByBound then return args
+  let some (.struct s) ← type | return args
+  let some (.type (.fn ps ..)) := sc.names.lookup (calledPrefix ++ s) | return args
+  let own := (callParams (← get) s).map (·.2)
+  let (names, values) := (args.map splitKeyword).unzip
+  let taken ← match bindArgs ps.formals names with
+    | .ok taken => pure taken
+    | .error (.unexpected x) => reject sc (.unexpectedKeyword x)
+    | .error _ => return args
+  if own.length != taken.length then return args
+  let written := values.zipIdx.map fun (e, i) => (taken.idxOf (some i), e, (names[i]?).join.isSome)
+  let left := (ps.formals.zip taken).zipIdx.filterMap fun ((f, i), j) =>
+    if i.isSome then none else f.default.map (j, ·, true)
+  let mut out : List Expr := []
+  let mut named := false
+  for (j, e, byName) in written ++ left do
+    let some f := own[j]? | return args
+    if f.kind != .keyword && (!byName || f.kind == .positional) then
+      if named || out.length != j then outside "arguments by name, out of order, for parameters that take none"
+      out := out ++ [e]
+    else
+      named := true
+      out := out ++ [keywordArg f.name e]
+  pure out
+
+end MojoGrimoire.Comptime

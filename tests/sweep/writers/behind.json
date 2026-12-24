@@ -98,7 +98,6 @@
     "writers/wt_indent": 2056,
     "writers/wt_loop_print_in_write": 2056,
     "writers/wt_movable_writer": 2056,
-    "writers/wt_nested_fn": 2056,
     "writers/wt_overload_writer": 2056,
     "writers/wt_print_struct_none": 2056,
     "writers/wt_printing_fn": 2056,

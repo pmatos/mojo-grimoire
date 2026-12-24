@@ -1,0 +1,55 @@
+import VersoManual
+import MojoGrimoire.Check.ConstantOperand
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Check.ConstantOperand` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Constant operands: readable blocks" =>
+
+:::moduleDocs
+:::
+
+Mojo computes some expressions while it compiles the program. Their values
+are constants: they stand in no memory, so there is nothing that $`e\,\hat{}`
+could move, and `(1 + 2)^` is $`\mathsf{transferFromConstant}`. An expression
+that calls a function gives a value of its own, and its transfer is that
+value: `(Int(7) // 2)^` is 3.
+
+:::readable MojoGrimoire.Check.ConstantKind MojoGrimoire.Check.numbersConstant MojoGrimoire.Check.constantKind MojoGrimoire.Check.constantOperand
+*Definition: constants.* An expression is a constant when it is one of
+these:
+
+* a literal, or $`\mathsf{None}`;
+* $`T(e)` for a number type $`T` and an integer constant $`e`, such as
+  `UInt8(3)`, and `Int(e)` for a converted number $`e`. A converted
+  floating-point literal or truth value is a call;
+* a unary operator on a constant number or truth value;
+* a comparison or an arithmetic operator on two of them. The operators `//`,
+  `%` and `**` are calls when an operand is a converted number, and so is
+  `**` when one is a floating-point literal;
+* $`a + b` for two constant texts. Any other operator on a text is a call.
+
+`and` and `or` never give a constant, since they choose one of their operands
+when the program runs.
+:::
+
+:::readable MojoGrimoire.Check.constantPlace
+*Definition: the location of a constant.* A transfer names a location. That
+of a constant is no memory of the program, which the transfer rejects.
+:::
+
+```pins
+MojoGrimoire.Check.ConstantKind 310326197062157313
+MojoGrimoire.Check.numbersConstant 3263278289228218161
+MojoGrimoire.Check.constantKind 5185101390742493492
+MojoGrimoire.Check.constantOperand 8487738779920915967
+MojoGrimoire.Check.constantPlace 16303090627237363035
+```
