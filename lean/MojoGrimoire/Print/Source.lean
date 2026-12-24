@@ -121,16 +121,21 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
-/-- The imports of the names of `std.sys` and of `std.itertools` that `prog`
-imports, each as one text. -/
+/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
 def buildImports (prog : Program) : List (List String) :=
-  [("std.sys", buildFunctions ++ machineFunctions), ("std.itertools", iterationFunctions)].filterMap fun (m, names) =>
-    let used := prog.imported.filter names.contains
-    if used.isEmpty then none else some [s!"from {m} import " ++ ", ".intercalate used]
+  let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
+  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+
+/-- The import of the names of `std.itertools` that `prog` imports, as one
+text. -/
+def iterationImports (prog : Program) : List (List String) :=
+  let used := prog.imported.filter iterationFunctions.contains
+  if used.isEmpty then [] else [["from std.itertools import " ++ ", ".intercalate used]]
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
-imports of the generic types of the library that they use: apply, or call as
-the callee beside its name. A type that the program declares needs none. -/
+imports of `std.itertools` and of the generic types of the library that they
+use: apply, or call as the callee beside its name. A type that the program
+declares needs none. -/
 def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
   let text := "\n".intercalate decls.flatten
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
@@ -138,7 +143,7 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
     | e => e) != prog
   let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict")].filter
     fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f)
-  used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
+  iterationImports prog ++ used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
