@@ -55,10 +55,10 @@ once into the value of the conditional.
 A pointer in an arm takes the type of the conditional, which may point to more.
 :::
 
-:::readable MojoGrimoire.Parse.emptyValue MojoGrimoire.Parse.appends MojoGrimoire.Parse.dryRun
-*Rule: evaluating a comprehension.* `[e for x in xs if c]` is a hidden variable
-and the statements that the comprehension abbreviates, which run before the
-statement that holds it:
+:::readable MojoGrimoire.Parse.dryRun
+*Rule: evaluating a comprehension.* A comprehension is a hidden variable and the
+statements that it abbreviates, which run before the statement that holds it.
+`[e for x in xs if c]` is
 
 ```
 var h = X()
@@ -67,13 +67,12 @@ for x in xs:
         h.append(e)
 ```
 
-The clauses nest in the order of the text. `X` is the type expected of the
-comprehension, if there is one: any type that makes a value without an
-argument and has the method `append`. A type without the method is
-`missingMethod`. An element `[]` is `invalidType`, whatever is expected.
-With no type expected, `X` is `List[T]`, where `T` is the
-type that `var y = e` gives `y`. The parameter of a call, an operand, an
-arm of a conditional and the element of another comprehension expect no type.
+where `X` is the type that the comprehension builds. `{e for x in xs if c}` calls
+`h.add(e)` instead, and `{k: v for x in xs if c}` is `h[k] = v`, which evaluates
+the key before the value and gives a key that is there already the later value.
+The clauses nest in the order of the text. An element, a key or a value `[]` is
+`invalidType`, whatever is expected. The parameter of a call, an operand, an arm
+of a conditional and the element of another comprehension expect no type.
 :::
 
 ```pins
@@ -103,10 +102,6 @@ MojoGrimoire.Parse.elementsOf 4948928353019047182
 MojoGrimoire.Parse.BodyScope.giveArm 1250168799972158015
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
-
-MojoGrimoire.Parse.emptyValue 5802110229557791313
-
-MojoGrimoire.Parse.appends 8056997196147903162
 
 MojoGrimoire.Parse.dryRun 4306499214311671483
 

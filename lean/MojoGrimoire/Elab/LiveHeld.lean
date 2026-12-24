@@ -2,13 +2,12 @@ import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveSummary
 
 /-!
-The live slots before a simple statement (#993). At a statement with many
-slots still live, comparing every one of them with all the slots live
-after it makes a block of declarations followed by reads cubic in its
-length. Before adding held parts, a simple statement has the slots it
-uses and those carried through from the slots live after it. Only a
-used slot can be absent from the latter. A return compares its uses
-with the slots the caller keeps.
+The live slots before a simple statement (#993). At a statement with many slots
+still live, comparing every one of them with all the slots live after it makes a
+block of declarations followed by reads cubic in its length. Before adding held
+parts, a simple statement has the slots it uses and those carried through from the
+slots live after it. Only a used slot can be absent from the latter. A return
+compares its uses with the slots the caller keeps.
 
 The original mutually recursive pair was compiled before these equalities.
 Both `liveStmt` and `liveBlock` therefore have replacements that recurse
@@ -143,7 +142,8 @@ theorem liveHeld_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
       heldFrom_eq _ _ _ _ _ (List.Subset.refl _)] <;> rfl
   | refDecl | print | discard =>
     simp only [liveHeld, liveStmt, usesStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _)]
-  | ret => simp only [liveHeld, liveStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _), withHeld]
+  | ret =>
+    simp only [liveHeld, liveStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _), withHeld]
   | ifElse c a b =>
     have hb : blockHeld prog (sl.noArm c) env b = liveBlock prog (sl.noArm c) env b :=
       funext (blockHeld_eq prog _ env b)

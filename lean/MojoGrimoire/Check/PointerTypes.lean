@@ -40,20 +40,32 @@ def bindOpen : Ty → Ty → List (Name × PointerOrigin × PointerKind)
   | .list t, .list u | .array t _, .array u _ | .listIter t _, .listIter u _ => bindOpen t u
   | _, _ => []
 
+/-- The origins that the type of a receiver brings into the signature of a
+library method, each with what its pointer may do: those of the parameter
+`params` whose type is that of its argument in `args`. They name places of the
+caller, whatever the parameters are called. -/
+def receiverOrigins (params : List Param) (args : List PassedOrigin) : List (PointerKind × OriginPart) :=
+  match params.find? (·.name == "self"), args.find? (·.name == "self") with
+  | some p, some a => if p.ty == a.ty then pointedParts p.ty else []
+  | _, _ => []
+
 /-- The type `t` of a signature as a call that passes `args` for the
 parameters `params` meets it: each origin that names a parameter is that of
-its argument. -/
+its argument. One that the type of the receiver brings stays as it is
+(`receiverOrigins`). -/
 def substOrigins (params : List Param) (args : List PassedOrigin) (t : Ty) : Ty :=
   if !holdsPointer t then t else
+  let given := receiverOrigins params args
   let opened := args.flatMap fun a =>
     ((params.find? (·.name == a.name)).map fun p => bindOpen p.ty a.ty).getD []
   let part (q : OriginPart) : PointerOrigin :=
+    if given.any (·.2 == q) then .parts [q] else
     match opened.lookup q.root, args.find? (·.name == q.root) with
     | some (o, _), _ => o
     | none, some a => .of (a.places.map fun r => { r with steps := r.steps ++ q.steps })
     | none, none => .parts [q]
   mapOrigins (fun k o =>
-    let k := match k with
+    let k := if given.any (·.1 == k) then k else match k with
       | .same xs => (xs.map fun x => match opened.lookup x, args.find? (·.name == x) with
         | some (_, l), _ => l
         | none, some a => a.kind

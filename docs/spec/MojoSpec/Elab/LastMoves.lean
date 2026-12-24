@@ -71,8 +71,8 @@ is written as dying once the operands are read. The type
 and ownership rules read an explicit program that way, so a variable
 that moves is no longer initialized after its move, as after `x^`. A
 variable that dies at a copy among some operands is written as dying after
-them, and a copy that is not made as one that is made and dies at once; the
-result of a `return` dies in the cleanup that it goes to.
+them, and a copy that is not made, or a result that is not read, as one that
+is made and dies at once; the result of a `return` dies in the cleanup that it goes to.
 :::
 
 ```pins
@@ -92,7 +92,7 @@ MojoGrimoire.Elab.stripBlock_moveBlock 12188430661705104210
 
 MojoGrimoire.Elab.unmovePlace 5859435510218321384
 
-MojoGrimoire.Elab.unmoveExpr 6184507337789533576
+MojoGrimoire.Elab.unmoveExpr 11721821309370468742
 
 MojoGrimoire.Elab.unmoveExprs 17533104816173909996
 

@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Core.Unmade
 import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.Invert
 import MojoGrimoire.Interp.ListMethods
@@ -107,7 +107,6 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .list t es => do
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalValue (movedElement prog n (evaluators prog n env) (literalTy prog env (.list t es))) (loadOperand prog n env) os
-    | .listInit t [a] => listFrom prog n (evaluators prog n env) a (some t)
     | .funRef f => pure (.fn f)
     | e => do match ← evalResult prog n env e (standing := standing) with
       | .ref r => copied prog n (evaluators prog n env) (← readRef r)
@@ -121,6 +120,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .call .. | .method .. | .callValue .. => evalCall prog n env e [] [] [] discard
+    | .listInit t [a] => .value <$> listFrom prog n (evaluators prog n env) a (some t) discard
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
     | .withDrops e pre early post => do
       let e := explicitBuiltinCopy prog env e
@@ -132,7 +132,11 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
           let locate (p : Place) : EvalM (EvalM Value) := do
             let r ← placeResult prog n env p
             pure (do copied prog n (evaluators prog n env) (← r.read))
-          evalReleased (evalExpr prog n env · standing) locate (dropAll prog n env) e pre early post
+          let eval e := match e with
+            | .listInit t [a] => listFrom prog n (evaluators prog n env) a (some t) discard
+            | e => evalExpr prog n env e standing
+          evalReleased eval locate (dropAll prog n env)
+            (if discard then some (destroy prog n) else none) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
 /-- Destroys the values in the places `ps`. -/
@@ -326,14 +330,13 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     EvalM Env :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| if let some (_, e, s) := s.unmade? then
-      execBlock prog n refs env [.discard e, s] else match s with
+  | n + 1 => nested 1 <| if let some (_, r, s) := s.unmade? then
+      execBlock prog n refs env [r, s] else match s with
     | .pass => pure env
     | .decl x t init =>
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
       else declareWith (fun e => do
-          let v ← evalExpr prog n env e true
-          if x.startsWith turnMark then pure v else movedFrom prog n (evaluators prog n env) env e v)
+          bound prog n (evaluators prog n env) env x e (← evalExpr prog n env e true))
         (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true, none⟩) :: env)
     | .assign p e => do

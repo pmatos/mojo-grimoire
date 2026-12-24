@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall
+:::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall MojoGrimoire.Parse.inParamOrder
 *Rule: what comes before an operation.* The operands on the left of a
 conditional run their calls, and find the elements that they name, before
 its condition. The places that they name are read later, once the operation
@@ -35,15 +35,16 @@ the value is made when the operation calls its getters: every argument is
 evaluated first, and then each getter is called in its turn.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.beforeGetters MojoGrimoire.Parse.BodyScope.loadFirst MojoGrimoire.Parse.BodyScope.loadElems MojoGrimoire.Parse.BodyScope.loadLiteral
+:::readable MojoGrimoire.Parse.BodyScope.beforeGetters MojoGrimoire.Parse.BodyScope.loadFirst MojoGrimoire.Parse.BodyScope.loadElems MojoGrimoire.Parse.BodyScope.loadLiteral MojoGrimoire.Parse.BodyScope.loadTuple
 *Rule: the operands of an operation that calls getters.* Once every operand
 is evaluated, the operation takes them in the order of its parameters. At its
 turn, a subscript `s[i]` calls its getter, a field `s[i].f` calls the getter
 and refers to the field, a `var` parameter copies a place, and a literal is
 made. The fields are read last, when the operation runs. A literal takes its
 elements in the same two steps: the places and the getters in their turn, and
-then the fields of what the getters gave. What a call takes before a later argument that is
-made in its turn is taken in the same way.
+then the fields of what the getters gave, in their order. What a getter gave dies as
+soon as the last of its fields is read, before the next element is. What a call takes
+before a later argument that is made in its turn is taken in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.hoistMade MojoGrimoire.Parse.BodyScope.hoistArgs MojoGrimoire.Parse.BodyScope.elementTurns
@@ -98,15 +99,19 @@ MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
 
-MojoGrimoire.Parse.BodyScope.lowerCall 10218300109280001122
+MojoGrimoire.Parse.BodyScope.lowerCall 3811474211367220460
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
 MojoGrimoire.Parse.BodyScope.loadFirst 9765373544341475035
 
-MojoGrimoire.Parse.BodyScope.loadElems 12561140612065135271
+MojoGrimoire.Parse.BodyScope.loadElems 11130960099935484265
 
-MojoGrimoire.Parse.BodyScope.loadLiteral 8705287588797506734
+MojoGrimoire.Parse.BodyScope.loadLiteral 11619907000478222592
+
+MojoGrimoire.Parse.inParamOrder 14670492378232981562
+
+MojoGrimoire.Parse.BodyScope.loadTuple 4811843000029068583
 
 MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
 ```

@@ -17,10 +17,13 @@ def IntKind.half : IntKind → Nat
   | .int32 | .uint32 => 0x80000000
   | .int64 | .uint64 | .int | .uint => 0x8000000000000000
   | .int128 | .uint128 => 0x80000000000000000000000000000000
-  | .int256 | .uint256 => 0x8000000000000000000000000000000000000000000000000000000000000000
+  | .int256 | .uint256 | .param _ => 0x8000000000000000000000000000000000000000000000000000000000000000
 
 theorem IntKind.two_mul_half (k : IntKind) : 2 * k.half = 2 ^ k.width := by
-  cases k <;> rfl
+  have wide : 2 * IntKind.int256.half = 2 ^ IntKind.int256.width := rfl
+  cases k with
+  | param i => exact wide
+  | _ => rfl
 
 /-- `ScalarInt.ofInt`, for a run. -/
 def quickOfInt (k : IntKind) (n : Int) : ScalarInt :=

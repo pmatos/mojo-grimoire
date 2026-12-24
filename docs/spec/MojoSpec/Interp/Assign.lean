@@ -23,7 +23,8 @@ value's own drops change; those of its operands keep their places.
 *Definition: the indices of an assigned place.* Assignment through a
 `ref` binding requires the part of the referent that it writes, up to the
 first subscript, to be live before evaluation of the new value begins;
-another part of the referent may have died already. This also applies
+another part of the referent may have died already. Memory of the
+program's own is written whether or not it holds a value. This also applies
 to a list's length when the list is reached through an alias. An initializer can
 then replace that value in place.
 Assignment into the element of an $`\mathsf{Int}` keeps the order of `__setitem__`'s
@@ -62,5 +63,5 @@ MojoGrimoire.Interp.locatedDrops_self 495791246421750440
 
 MojoGrimoire.Interp.fixIndices 9993183528283263295
 
-MojoGrimoire.Interp.assignTo 15280241826313821369
+MojoGrimoire.Interp.assignTo 6034441196308961903
 ```

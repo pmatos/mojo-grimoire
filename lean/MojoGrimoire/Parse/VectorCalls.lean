@@ -69,7 +69,7 @@ def vectorOf (v : VectorTy) (args : List Operand) : Option Operand :=
         else misfit
       | none => misfit
     | none => misfit
-  | rs => if rs.length == v.length then
+  | rs => if rs.length == v.length || v.isOpen then
       some (vectorOfLanes v (rs.map fun r => let (e, t) := given (.num v.lane) r; (borrowedTransfer e, t)))
     else if rs.all fun r => (given (.num v.lane) r).2 == some (.num v.lane) then
       some (.call vectorOutside (rs.map (·.1)), some v.ty)
@@ -203,6 +203,46 @@ where
     args.mapM fun
       | (none, .int n) => some n
       | _ => none
+
+/-- The call of the method `m`, `unsafe_load` or `unsafe_store`, on the pointer
+`self` with the inferred arguments `rest`, when it moves a vector or starts at
+an offset, the first argument then (#1903). The number of lanes is the first
+argument in brackets, `width`; a store takes it from its value otherwise. An
+`alignment` and `volatile` change no result. -/
+def pointerLanes (m : Name) (self : Operand) (rest : List Operand) : Option Operand := do
+  let .listIter t (.pointer ..) ← self.2 | none
+  let base := (m.takeWhile (· != '[')).toString
+  guard (laneMoves.contains base)
+  let place (e : Expr) : Place := match e with
+    | .place p => p
+    | e => .deref "$refPointer" e
+  let es := rest.map (borrowedTransfer ·.1)
+  let misfit : Operand := (.method (place self.1) (noMatchName base) es, none)
+  let .num lane := t | return misfit
+  let v : VectorTy := ⟨lane, 1⟩
+  let outside : Operand := (.call vectorOutside (self.1 :: es), none)
+  let some (fn, args) := laneArgs? m | return outside
+  let (at_, value) ← match fn, rest with
+    | "unsafe_load", [] => some (none, none)
+    | "unsafe_load", [k] => some (some k, none)
+    | "unsafe_store", [x] => some (none, some x)
+    | "unsafe_store", [k, x] => some (some k, some x)
+    | _, _ => none
+  let p := place (at_.elim self.1 fun k => .method (place self.1) "unsafe_offset" [(given .int k).1])
+  let named := ["width", "alignment", "volatile", "invariant", "non_temporal"]
+  if args.any (fun (x, a) => x.any (!named.contains ·) || a matches .dtype _) || (args.drop 1).any (·.1.isNone) then
+    return misfit
+  if args.any fun (x, _) => (named.drop 2).any (some · == x) then return outside
+  let some w := laneNumber args 0 "width" (some ((value.bind lanesOf).elim 1 (·.length))) | return outside
+  let to := { v with length := w.toNat }
+  if !to.wellFormed || (v.lane == .bool && to.length != 1) then return outside
+  let name := laneMoveName fn to
+  match value with
+  | none => pure (.method p name [], some to.ty)
+  | some x =>
+    let (e, u) := given to.ty x
+    if u != some to.ty then return misfit
+    pure (.method p name [borrowedTransfer e], some .noneType)
 
 /-- The call of the function `f` of the prelude or of `std.math` on the
 inferred arguments `rs`, the first of them a vector. The arguments of

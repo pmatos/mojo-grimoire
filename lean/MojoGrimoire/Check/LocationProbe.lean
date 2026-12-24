@@ -124,7 +124,7 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
         · rename_i recv
           split
           · let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-            exact Stable.read (fun v => do pure (some (resolve v target ++ rest, passOn recv.conv (← m q) && mr)))
+            exact Stable.read (fun v => do pure (some (resolve v target ++ rest, receiverPassesOn os recv.conv (← m q) && mr)))
               fun _ => (hm _).bind fun _ => .ret _
           · exact .ret _
         · exact .ret _

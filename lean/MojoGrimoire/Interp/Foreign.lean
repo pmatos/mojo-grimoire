@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.Memory
 import MojoGrimoire.Core.Foreign
 
 /-!
@@ -70,6 +70,51 @@ def onDescriptor (k : IntKind) (d : Int) (act : Nat → System → Answer (Int �
   | .ok n => pure [(k, n)]
   | .error _ => pure [(k, -1)]
 
+/-- Whether all bits of `n` are among those of `among`. -/
+def onlyFlags (n among : Nat) : Bool := n &&& among == n
+
+/-- `mmap(at, n, protection, flags, d, offset)`: new memory, in pages, and
+where it starts, or -1. The memory is of zero bytes with the flag 0x20, and
+else of the bytes of the open file `d`. What depends on the machine, how much
+memory there is, is outside the subset. -/
+def mapMemory (at_ n protection flags d offset : Int) : EvalM Int := do
+  if n ≤ 0 || n ≥ 2 ^ 47 || offset % pageSize != 0 then return -1
+  let kind := flags % 4
+  if kind == 0 then return -1
+  if at_ != 0 || kind == 3 || !onlyFlags flags.toNat 0x2C023 then throw (.outside "a call of `mmap` of this form")
+  if flags.toNat &&& 0x20 != 0 then
+    if protection != 3 then throw (.outside "memory that a program may not both read and write")
+    if n > 2 ^ 32 && flags.toNat &&& 0x4000 == 0 || n > 2 ^ 44 then throw (.outside s!"{n} bytes of memory")
+    return ← reserve (pageEnd n.toNat)
+  if d < 0 then return -1
+  let found ← onSystem fun s => match s.opened.lookup d.toNat with
+    | none => .failed .badDescriptor
+    | some f => .done ((f, s.contents f.target), s)
+  let .ok (f, bytes) := found | return -1
+  let bytes := bytes.extract offset.toNat bytes.size
+  if protection != 1 || !(f.target matches .file _) || pageEnd n.toNat > pageEnd bytes.size then
+    throw (.outside "a file mapped to memory in this form")
+  reserve (pageEnd n.toNat) (some (bytes.extract 0 (pageEnd n.toNat)))
+
+/-- `munmap(at, n)`: gives back the pages with the `n` bytes from `at_`. -/
+def unmapMemory (at_ n : Int) : EvalM Int := do
+  if at_ < 0 || at_ % pageSize != 0 || n ≤ 0 || n > 2 ^ 47 then return -1
+  release at_.toNat (pageEnd (at_ + n).toNat)
+  pure 0
+
+/-- `madvise(at, n, what)`: only the advice 4, that the pages with the `n`
+bytes from `at_` are not needed, changes something: those that are in use, also
+when others are not, which gives -1. -/
+def adviseMemory (at_ n what : Int) : EvalM Int := do
+  if (8 ≤ what && what ≤ 13) || (16 ≤ what && what ≤ 25) || what == 100 || what == 101 then
+    throw (.outside s!"the advice {what} of `madvise`")
+  if what < 0 || (4 < what && what < 14) || 15 < what || at_ < 0 || at_ % pageSize != 0 || n < 0 then return -1
+  if n == 0 then return 0
+  let (low, high) := (at_.toNat, pageEnd (at_ + n).toNat)
+  let all ← isReserved low high
+  if what == 4 then clear low high
+  pure (if all then 0 else -1)
+
 /-- Runs the C function `f` with the numbers `args`, and gives its results.
 Numbers past those that `f` takes are ignored. -/
 def runForeign (f : Name) (args : List Number) : EvalM (List (IntKind × Int)) := do
@@ -106,6 +151,15 @@ def runForeign (f : Name) (args : List Number) : EvalM (List (IntKind × Int)) :
       | .done (k, s) => .done (k, s)
       | .failed e => .failed e
       | .outside what => .outside what
+  | "mmap" =>
+    let [at_, n, protection, flags, d, offset] ← take [.int64, .int64, .int32, .int32, .int32, .int64] | return []
+    return [(.int64, ← mapMemory at_ n protection flags d offset)]
+  | "munmap" =>
+    let [at_, n] ← take [.int64, .int64] | return []
+    return [(.int32, ← unmapMemory at_ n)]
+  | "madvise" =>
+    let [at_, n, what] ← take [.int64, .int64, .int32] | return []
+    return [(.int32, ← adviseMemory at_ n what)]
   | _ => throw (.outside s!"the C function `{f}`")
 
 /-- The levels of structs in structs that a value has which a C function takes

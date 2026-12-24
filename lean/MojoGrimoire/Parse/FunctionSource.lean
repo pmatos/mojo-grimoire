@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.AssertSource
 import MojoGrimoire.Parse.BitSource
 import MojoGrimoire.Parse.MathSource
+import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.ListSource
 import MojoGrimoire.Parse.SortSource
 
@@ -178,10 +179,28 @@ what it writes before them unless told otherwise. -/
 def digitBase? (g : Name) : Option (Nat × String) :=
   [("hex", 16, "0x"), ("bin", 2, "0b"), ("oct", 8, "0o")].lookup g
 
+/-- `exit` with a code: the run ends there. No statement after that runs, so
+the loop, which has no end, is never reached. -/
+def exitSource : String := "
+def F(code: T) -> Never:
+    Stop(Int(code))
+    while True:
+        pass
+"
+
+/-- `prefetch` of a pointer to a number: it reads the pointer, and not what
+is behind it. -/
+def prefetchSource : String := "
+def F(addr: Pointer[T, _]):
+    pass
+"
+
 /-- The text of the function `g` of the prelude for arguments of the types
 `ts`, if it takes them. -/
 def functionSource (g : Name) (ts : List Ty) : Option String :=
   match g, ts with
+  | "exit", _ => some exitSource
+  | "prefetch", _ => some prefetchSource
   | "min", [.num _, .num _] | "max", [.num _, .num _] => some (chosenSource (g == "max"))
   | "min", [.bool, .bool] | "max", [.bool, .bool] => some (chosenBoolSource (g == "max"))
   | "min", _ | "max", _ => some (scanSource (g == "max") ts.length)
@@ -218,15 +237,23 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
   let numbers := match t with
     | .array u _ => ("Element", u) :: numbers
     | _ => numbers
-  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
+  ("Never", .struct neverName) :: ("Stop", .struct (numberCallee "stop" (.int .int))) ::
+    ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
     ("M", ts.getLastD .unknown) :: numbers
+
+/-- A function that only reads `n` values, which keeps them alive until it runs:
+a t-string holds the values of its holes together (#1820). -/
+def holdSource (n : Nat) : String :=
+  s!"def F({", ".intercalate ((List.range n).map fun i => s!"x{i}: T{i}")}):\n    pass\n"
 
 /-- The declaration of the function named `f`, the function `g` of the
 prelude for arguments of the types `ts`. -/
 def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
+  if g == "hold" then return (← (← libraryText (("F", .struct f) :: ts.zipIdx.map fun (t, i) => (s!"T{i}", t))
+    (holdSource ts.length)).funs.head?)
   let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
-  prog.funs.head?
+  prog.funs.head?.map (FunDecl.origins prog)
 
 end MojoGrimoire.Parse

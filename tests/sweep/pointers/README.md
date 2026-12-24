@@ -131,10 +131,29 @@ four differences of rule 2.
 8. **Order.** `p[]` is read late, as a place is: `two(p[], g(p))` prints the
    value that `g` stored (`ex_call_in_arg`). In `g(p)[] = num(2)` the call
    that gives the pointer runs first, then the value (`ex_ord`), and
-   `p[unsafe_offset=i()] = v()` runs `i` before `v` (`ex_ord_idx`).
+   `p[unsafe_offset=i()] = v()` runs `i` before `v` (`ex_ord_idx`, `of_*`).
 9. **Two errors.** Types and mutability are checked in the order of the text,
    then uninitialized and invalid values over the whole body
    (`ms_two_errs*`).
+
+10. **A pointer that chooses a function.** Among several functions of one
+    name, a call takes the one with the fewest conversions, and then the one
+    with the fewest parameters left open, as for every other argument.
+    - `Pointer[T, _]` and `[o: Origin]` take any pointer with no conversion and
+      leave two parameters open: the origin, and whether the target may change
+      (`ov_P_M_mut`, `ov_O_OM_imm`).
+    - `MutPointer[T, _]` and `[o: MutOrigin]` take a pointer that may change its
+      target, and leave one open (`ov_M_U_imm`, `ov_M_U_unt`).
+    - `ImmPointer[T, _]` leaves one open too. A pointer that may change its
+      target is one conversion away (`ov_P_I_mut`, `ov_P_I_imm`, `ov_M_I_mut`).
+    - A type with a named origin leaves none open. It takes a pointer of that
+      very type with no conversion, and one that converts to it with one
+      (`ov_I_A_mut`, `ov_U_A_unt`, `ov_A_V_unt`). One conversion widens the
+      origin or gives up changing, not both (`ov_U_B_mut`).
+    - `_` and an origin parameter of the same kind are one signature: the second
+      function is a redefinition (`ov_P_O_mut`, `ov_M_OM_mut`).
+    - A static method may stand beside others of its name, also beside a method
+      with a receiver (`ov_static`, `ov_static_mixed`).
 
 ## Not recorded
 
@@ -189,11 +208,16 @@ move.
 - `ex_`: aliasing and order; `tmp_`, `rng`: pointers to temporaries and loop
   variables.
 - `r_`, `rb_`, `rf_`: random functions.
+- `ov_`: two functions of one name and a pointer. The name `ov_P_I_mut` says
+  which parameter each has, and what the pointer may do; `unt` is one with an
+  untracked origin.
 - `mo_`: written while the model was made, on what the others leave open:
   pointers to values of other types, a copy of a value onto itself through a
   pointer, and what a returned pointer to a temporary keeps alive.
 - `ho_`: a field read through a pointer to a temporary, before an operand that
   is evaluated in a branch.
+- `of_`: a write to `p[unsafe_offset=i]` whose value uses or changes `i`, beside
+  the same writes through a function that gives its argument back.
 - `im_`: the pointer that a call returns, used at once, when the call may change
   what it points into.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
@@ -205,9 +229,10 @@ Steps 1 to 3 of the loop are done: 1,086 probes in the three folders are
 recorded at both of the suite's compiler settings, and the rule explains each
 result.
 
-Step 4, the model, is done for the pointers that `Pointer(to=p)` makes. The
+Step 4, the model, is done for the pointers that `Pointer(to=p)`, `unsafe_ptr`
+and an address make ([layout](../layout/README.md#status)). The
 programs that it does not cover are in the folders' `behind.json` under #1822.
 Most of those here and in `origins/` only share their declarations with
-`OwnedPointer` or `ArcPointer`. The others are about raw addresses, pointers in
+`OwnedPointer` or `ArcPointer`. The others are about `alloc`, pointers in
 tuples, optional values and struct fields, structs with origin parameters, and
 origins of any value (Appendix A of the specification).

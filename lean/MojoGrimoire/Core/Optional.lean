@@ -1,6 +1,8 @@
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Core.TextView
 import MojoGrimoire.Core.Vector
@@ -34,7 +36,7 @@ dictionaries, of their pairs, of sets or of hashers, or `Slice`. -/
 def isAppliedName (s : Name) : Bool :=
   -- A type of vectors is declared in the same way (#1813).
   isTupleName s || isOptionalName s || isLibraryName s || isVectorName s || s == sliceTyName ||
-    s == staticName -- `StaticString` is written with no arguments either.
+    s == staticName || s == codepointName -- These are written with no arguments either.
 
 /-- Whether `t` is a type whose name `isAppliedName` accepts. -/
 def isAppliedTy : Ty → Bool
@@ -42,7 +44,7 @@ def isAppliedTy : Ty → Bool
   | _ => false
 
 /-- The field of an optional value that holds what it has. -/
-def heldField : Name := "$held"
+def heldField : Name := heldPrefix
 
 /-- The place of what the optional value at `p` holds. -/
 def heldPlace (p : Place) : Place := .index (.field p heldField) (.int 0)
@@ -61,17 +63,19 @@ def insideHidden : Place → Bool
   | _ => false
 
 /-- The type of the values that the field `f` of the type `t` holds for its
-struct: the elements of the hidden list of an optional value, the lanes of a
-vector, and `t` for any other field. -/
+struct: the elements of the hidden list of an optional value or of a case of
+a `union` (`isHeldField`), the lanes of a vector, and `t` for any other
+field. -/
 def heldBy (f : Name) : Ty → Ty
-  | .list t => if f == heldField then t else .list t
+  | .list t => if isHeldField f then t else .list t
   | .array t n => if f == lanesField then t else .array t n
   | t => t
 
-/-- The type of the field `f` of the type `t` as its values are held: an
-optional value holds what it has itself, as an array of one element does. -/
+/-- The type of the field `f` of the type `t` as its values are held: a field
+that holds a value for its struct (`isHeldField`) does so itself, as an array of
+one element does. -/
 def heldInside (f : Name) : Ty → Ty
-  | .list t => if f == heldField then .array t 1 else .list t
+  | .list t => if isHeldField f then .array t 1 else .list t
   | t => t
 
 /-- The callee of `a is b`, whose arguments are its operands, until their

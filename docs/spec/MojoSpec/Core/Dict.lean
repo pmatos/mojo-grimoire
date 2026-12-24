@@ -36,12 +36,11 @@ another, which stands for `not (a in b)`.
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
-a comparison of tuples whose elements lack it. The same holds for every method
-of a set that takes another set, even when it copies nothing.
+a comparison of tuples, or of shared owners, whose values lack it. The same holds
+for every method of a set that takes another set, even when it copies nothing.
 :::
 
 ```pins
-
 MojoGrimoire.Core.isDictTy 17320728090843178203
 
 MojoGrimoire.Core.entriesField 13470830320684516676
@@ -58,7 +57,7 @@ MojoGrimoire.Core.copyingLookups 12769608295199296786
 
 MojoGrimoire.Core.constrainedLookup 2917328499212536434
 
-MojoGrimoire.Core.constrainedMethod 14155896599993483100
+MojoGrimoire.Core.constrainedMethod 9018075964600125945
 
 MojoGrimoire.Core.setCall 6002696378027110187
 

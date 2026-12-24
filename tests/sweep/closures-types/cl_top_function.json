@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "invalidCapture",
   "diagnostic": "'h' does not name a capturable value"
 }

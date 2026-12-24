@@ -59,7 +59,7 @@ MojoGrimoire.Parse.LocalBinding 1849176338665748617
 
 MojoGrimoire.Parse.Block 2981848194049297193
 
-MojoGrimoire.Parse.WalkState 6586447451368778803
+MojoGrimoire.Parse.WalkState 5740179051368923174
 
 MojoGrimoire.Parse.Walk 17930313617213305941
 

@@ -96,7 +96,10 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
     return (useOf line e, b)
   let form ← match readImport ts with
     | .ok form => pure form
-    | .error e => return (← instead ⟨file, e.line, .syntax, e.message⟩, b)
+    | .error e =>
+      -- An import that is not complete has its error at the end of its line.
+      let last := (← get).lineEnd
+      return (← instead ⟨file, if e.line == 0 then last else e.line, .syntax, e.message⟩, b)
   let new : List (Name × LocalBinding) := match form with
     | .modules ms => ms.map fun (m, k) => (k.getD (m.parts.headD ""), .module m k.isSome line)
     | .names m ns => ns.map fun (n, k) => (k.getD n, .name m n line)
@@ -173,7 +176,8 @@ def renameSimple (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
 
 /-- The words that start a statement with a block, or go on with one. -/
 def blockWords : List Name :=
-  ["def", "struct", "trait", "if", "elif", "else", "while", "for", "try", "except", "finally", "with"]
+  ["def", "struct", "trait", "if", "elif", "else", "while", "for", "try", "except", "finally", "with",
+   "match", "case", "guard", "enum", "union"]
 
 /-- Whether the name `n` in a handler `except n:` is a type to catch: the
 bare name of a struct. -/
@@ -196,7 +200,7 @@ def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : B
       let (rest, body) ← renameHeader all { imports := true } true rest
       return (t :: rest, body)
     | [] => return ([], {})
-  | "struct" | "trait" => match ts with
+  | "struct" | "trait" | "enum" | "union" => match ts with
     | t :: rest => do
       let (rest, body) ← renameHeader all { type := true } false rest
       return (t :: rest, body)
@@ -306,6 +310,7 @@ def renameLines (declared : Option (Name → Name)) (blocks : List Block) (ts : 
     match t.tok with
     | .newline | .indent _ | .dedent =>
       unless line.isEmpty do
+        modify ({ · with lineEnd := t.line })
         let ts := line.reverse
         let (ts, b, next) ← renameLine (blocks.headD { file := true }) (blocks.drop 1) (ts.length + 1) ts
         out := out ++ (match declared with

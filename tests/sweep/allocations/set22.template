@@ -1,0 +1,6 @@
+from std.memory import Allocation, Layout, alloc, dealloc
+
+
+#each
+$body
+#end
