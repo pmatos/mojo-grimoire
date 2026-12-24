@@ -94,7 +94,8 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.zipIdx.flatMap fun (fd, i) =>
-        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
+        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++
+          funLines 1 fd (signatureOf prog (signatureKey sd.name "__deinit__" i))
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
