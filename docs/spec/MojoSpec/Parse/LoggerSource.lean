@@ -47,7 +47,7 @@ MojoGrimoire.Parse.levelSource 16061326557470771700
 
 MojoGrimoire.Parse.loggerSource 3112771923631464468
 
-MojoGrimoire.Parse.logMethod 16791205258926015809
+MojoGrimoire.Parse.logMethod 14673352267578310717
 
 MojoGrimoire.Parse.logName 15517558385666072624
 ```

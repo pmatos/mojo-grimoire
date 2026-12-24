@@ -45,6 +45,10 @@ compile-time code does what the same code would do at run time.
      (`par_var`, `par_arg`). A type for a value, and a value for a type, are
      rejected (`par_type_wrong`, `par_value_is_type`).
    - Overloads may differ in their parameters only (`par_overload*`).
+   - If a name has several declarations and none fits a call, the error is
+     `noMatchingInit`, whatever is wrong with each: the number or type of the
+     arguments, what stands in brackets, or a claim (`nf_*`). An argument that
+     is an error itself comes first (`nf_unknown_first`).
 4. **Names.** The parameters and the arguments of a function share one
    scope with the top level of its body, so a repeated name is `duplicate`
    (`par_shared_name`, `par_dup_param`, `error_local_shadow_param`,

@@ -53,6 +53,14 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
    is `Never`, so nothing need follow it (`fs_abort_value`). The message is one
    `String` or t-string: an `Error`, a number or two values are
    `noMatchingInit` (`fs_abort_error2`, `fs_abort_int`, `fs_abort_many`).
+   - With a message there is a parameter `prefix`, given by name (`fa_prefix`,
+     `fa_prefix_pos`, `fa_prefix_empty`).
+   - Since the type is `Never`, a variable that only the other branch sets has a
+     value afterwards (`fa_var`), and the call is no value of another type
+     (`fa_value`, `fa_in_expr`).
+   - At compile time an `abort` that is reached is `failedEvaluation`
+     (`fa_comptime_bad`), as are a failed `debug_assert`, a `breakpoint` and a
+     critical message of the logger (`fa_const_break`, `fa_const_critical`).
 6. **Names of temporary files** (`std.tempfile`). A name is a prefix, `tmp` by
    default, eight characters and a suffix. Each character is number
    `random_ui64(0, 36)` of `abcdefghijklmnopqrstuvwxyz0123456789_`, drawn from
@@ -117,7 +125,8 @@ The model follows the rule but for these points, each a probe in `behind.json`.
 Where the machine decides, it chooses: the program starts in the directory
 `/program`, `/tmp` is empty, and no file is a terminal.
 
-- `abort` (four probes) needs calls that never return (#1906).
+- The report of an `abort` that is reached depends on the machine, so there the run
+  ends outside the subset.
 - `getuid`, and the fields of `stat` for the owner, the time and the disk, are
   outside the subset, as is the text of a whole result.
 - `write_bytes` takes bytes as a view.

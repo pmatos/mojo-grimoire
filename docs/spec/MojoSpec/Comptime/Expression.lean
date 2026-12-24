@@ -45,7 +45,8 @@ A pointer's type takes an address, given by name.
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the first whose
 parameters and claims fit, and it is `ambiguousCall` when two with the same
-parameters do. An argument of the wrong type is reported before a parameter
+parameters do. When none of several fits, the call is `noMatchingInit`. With a
+single function, an argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
 :::
 
@@ -79,7 +80,7 @@ MojoGrimoire.Comptime.constructOpen 14041868838741710903
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.callOpen 18223790141023637014
+MojoGrimoire.Comptime.callOpen 15311599723078434682
 
 MojoGrimoire.Comptime.methodOpen 7577290158931923933
 
@@ -88,5 +89,6 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 5913742826108610161
+
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 ```

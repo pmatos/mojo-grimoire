@@ -2,12 +2,9 @@
   "note": "Probes of tests/sweep/library-names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "library-names/da_closure": 2079,
-    "library-names/da_const_safe_bad": 2079,
-    "library-names/da_kw2": 2079,
     "library-names/da_list": 2079,
     "library-names/da_loc": 2079,
     "library-names/da_mode_var": 2079,
-    "library-names/da_msg_bad": 2079,
     "library-names/da_msg_string": 2079,
     "library-names/da_none": 2079,
     "library-names/da_str": 2079,
@@ -48,7 +45,6 @@
     "library-names/op_dtype": 2079,
     "library-names/op_dtype2": 2079,
     "library-names/op_sizes": 2079,
-    "library-names/op_string4": 2079,
     "library-names/op_triv": 2079,
     "library-names/pm_noargs": 2079
   }

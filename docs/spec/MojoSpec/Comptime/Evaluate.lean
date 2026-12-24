@@ -20,7 +20,7 @@ depends on the signatures of the other declarations, not on their bodies.
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
-indexes out of bounds or that fails in any other way is
+indexes out of bounds, that crashes (`crashReport`) or that fails in any other way is
 `failedEvaluation`.
 :::
 
@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 11592703926185809728
+MojoGrimoire.Comptime.evaluate 7435714761080461538
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 

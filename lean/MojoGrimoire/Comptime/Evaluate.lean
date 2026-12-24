@@ -163,7 +163,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
     match (callFun ir evalFuel fd []).run machine with
     | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), if u == staticText then .string else u)
     | (.ok (.ref _), _) => outside "a reference computed at compile time"
-    | (.error (.outside what), _) => outside what
+    | (.error (.outside what), _) => if what.startsWith crashReport then reject sc .failedEvaluation else outside what
     | (.error (.error .outOfFuel), _) => outside "compile-time code that runs too long"
     | (.error _, _) => reject sc .failedEvaluation
 

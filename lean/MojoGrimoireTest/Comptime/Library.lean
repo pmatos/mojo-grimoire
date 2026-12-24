@@ -59,7 +59,7 @@ def main():
 " ["1"]
 #guard fails "def main():
     debug_assert[assert_mode=\"safe\"](1 > 2, \"never\")
-" "a `debug_assert` that fails"
+" "the report of a `debug_assert` that fails"
 
 /-- A program with the constant `c` of the type `t`, and the statement `s`. -/
 private def withConstant (t c s : String) : String := "from std.builtin.globals import global_constant
@@ -103,7 +103,7 @@ def main():
 #guard prints (withLogger "[Level.info]()" "l.info(\"a\"); l.info(\"b\", 2, sep=\"-\"); l.debug(\"c\")") ["info::: a", "info::: b-2"]
 #guard prints (withLogger "[Level.trace](prefix=\"p \")" "l.error(1, end=\"!\\n\")") ["p 1!"]
 #guard prints (withLogger "()" "l.error(\"a\"); print(Level.info, Level.info < Level.error)") ["info True"]
-#guard fails (withLogger "[Level.info]()" "l.critical(\"a\")") "a critical message, which ends the program"
+#guard fails (withLogger "[Level.info]()" "l.critical(\"a\")") "the report of a critical message"
 #guard fails (withLogger "[Level.info]()" "l.loud(\"a\")") "unknownAttribute"
 
 /-- A program that draws random numbers in the statement `s`, after `seed(1)`. -/
@@ -175,6 +175,15 @@ def main():
 struct Late(ImplicitlyCopyable):
     var n: Int
 " ["2"]
+
+-- `abort` ends the program, so nothing need follow it. At compile time it fails.
+private def withAbort (body main : String) : String :=
+  s!"from std.os import abort\ndef f(x: Int) -> Int:\n    if x > 0:\n        return x\n    abort({body})\ndef main():\n    {main}\n"
+#guard prints (withAbort "t\"no {x}\"" "print(f(2))") ["2"]
+#guard prints (withAbort "" "comptime A = f(1); print(A)") ["1"]
+#guard fails (withAbort "\"no\"" "print(f(0))") "the report of an `abort`"
+#guard fails (withAbort "" "comptime A = f(0); print(A)") "failedEvaluation"
+#guard fails (withAbort "None" "print(f(2))") "noMatchingInit"
 
 -- A program is printed with the import of each small name.
 #guard ((parseRaw "from std.builtin.globals import global_constant\ndef main():\n    print(global_constant[3]())\n").toOption.map (·.print)) ==

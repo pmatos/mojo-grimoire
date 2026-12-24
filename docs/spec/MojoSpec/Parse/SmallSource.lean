@@ -19,6 +19,8 @@ about the build describes, so `is_64bit()` holds, `optimization_level` is 3,
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
 hold one, for a decorator `@inline(e)`.
+`abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
+program. What the machine then reports has no meaning here.
 :::
 
 :::readable MojoGrimoire.Parse.debugAssertSource MojoGrimoire.Parse.messageCounts
@@ -39,13 +41,13 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 12065637061640439641
+MojoGrimoire.Parse.smallSource 6451473428525346498
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 
 MojoGrimoire.Parse.smallTokens 526034063477878971
 
-MojoGrimoire.Parse.debugAssertSource 15590475821994343799
+MojoGrimoire.Parse.debugAssertSource 8205078805064006849
 
 MojoGrimoire.Parse.messageCounts 15163528321093109967
 

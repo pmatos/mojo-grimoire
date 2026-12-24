@@ -148,7 +148,11 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
   if let c :: cs := fits then
     if args.isEmpty && cs.any (types · == types c) then return ← erroneous sc (.ambiguousCall g)
   let call := firstOf (reject sc (.unknownVariable g)) one (← candidates g)
-  let [(i, fd, sig)] ← candidates g | call
+  let [(i, fd, sig)] ← candidates g
+    | caught call fun e => erroneous sc <|
+        -- None of several declarations fits.
+        if e matches .arityMismatch .. | .typeMismatch .. | .unexpectedKeyword _ | .violatedConstraint .. |
+          .unprovenConstraint _ then .noMatchingInit .unknown else e
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.

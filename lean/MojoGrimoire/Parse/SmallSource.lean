@@ -26,7 +26,7 @@ def debug_assert[{types}{if n == 0 then "" else "//, "}assert_mode: StaticString
     comptime assert assert_mode == \"none\" or assert_mode == \"safe\"
     comptime if assert_mode == \"safe\":
         if not cond:
-            _outside(\"a `debug_assert` that fails\")
+            _outside(\"{crashReport}a `debug_assert` that fails\")
 "
 
 /-- The place of a call: its line, its column and its file. The file of a place in
@@ -70,9 +70,15 @@ def source_location(line: Int, column: Int) -> SourceLocation:
 def smallSource (ns : List Nat) (x : Name) : String :=
   if randomNames.contains x then "" else match x with
   | "debug_assert" => String.join (ns.map debugAssertSource)
-  | "breakpoint" => "
+  | "breakpoint" => s!"
 def breakpoint():
-    _outside(\"a breakpoint that is reached\")
+    _outside(\"{crashReport}a breakpoint\")
+"
+  | "abort" => String.join <| ["()", "(message: String)", "[*, prefix: StaticString](message: String)"].map fun ps => s!"
+def abort{ps} -> Never:
+    _outside(\"{crashReport}an `abort`\")
+    while True:
+        pass
 "
   | "InlineLevel" => "
 @fieldwise_init

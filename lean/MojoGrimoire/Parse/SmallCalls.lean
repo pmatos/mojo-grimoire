@@ -91,10 +91,27 @@ def limitValue (f : Name) (line : Nat) (ps : List (List Token)) : Option (List T
 def limitFunctions : List Name :=
   ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"]
 
+/-- The tokens `toks` with `String(t"…")` for each t-string that is the message of
+a call of `abort`, which makes a text of it. -/
+def abortTexts (toks : List Token) : List Token :=
+  let rec go : Nat → List Token → List Token
+    | n + 1, f :: o :: t :: ts =>
+      if f.tok == .ident "abort" && o.tok == .sym "(" && t.tok == .sym templateOpen then
+        let (text, after) := ts.span (·.tok != .sym templateClose)
+        match after with
+        | e :: c :: rest => if c.tok == .sym ")" then
+            [f, o, ⟨.ident "String", t.line⟩, o, t] ++ text ++ [e, c, c] ++ go n rest
+          else f :: go n (o :: t :: ts)
+        | _ => f :: go n (o :: t :: ts)
+      else f :: go n (o :: t :: ts)
+    | _, ts => ts
+  go toks.length toks
+
 /-- The tokens `toks` with what each call of a small function stands for in its
 place, where the file imports the function, one of `imports`, and binds the
 name nowhere else. A call that the model cannot read is outside the subset. -/
 def smallCalls (imports : List Name) (toks : List Token) : Except SyntaxError (List Token) :=
+  let toks := if imports.contains "abort" && !bindsName "abort" toks then abortTexts toks else toks
   let known := ("platform_map" :: "get_function_name" :: limitFunctions).filter fun x =>
     imports.contains x && !bindsName x toks
   if known.isEmpty then pure toks else

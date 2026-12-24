@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Parse.Lexer
 
 /-!
@@ -47,7 +48,7 @@ def logMethod (f x : String) (k n : Nat) (places : Bool) : String :=
     def {f}{brackets}(self, {values}*, sep: StaticString = \" \", end: StaticString = \"\\n\"{place}):
         comptime if Self.level._value != 0 and Self.level._value <= {k}:
             print(self._head(\"{x}::: \"), {written}{if n == 0 then "" else ", "}end, sep=\"\", end=\"\", file=self._fd)
-" ++ if x == "critical" then "        _outside(\"a critical message, which ends the program\")\n" else ""
+" ++ if x == "critical" then s!"        _outside(\"{Core.crashReport}a critical message\")\n" else ""
 
 /-- The name of the method for the level `x` that takes `n` values, in a program
 whose calls of it have the numbers `counts` of values: one of its own for each

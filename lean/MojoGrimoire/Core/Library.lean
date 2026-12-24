@@ -239,6 +239,10 @@ def randomNames : List Name :=
   ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
    "shuffle", "Random"]
 
+/-- How the message starts for a program that ends by a crash, which prints a
+report of the machine that no rule gives (#172). -/
+def crashReport : String := "the report of "
+
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
 it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
@@ -253,6 +257,6 @@ def smallNames : List (Name × String) :=
    ("Level", "std.logger"), ("Logger", "std.logger"),
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
-    [("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
+    [("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

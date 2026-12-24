@@ -59,6 +59,12 @@ constants of the library that a file must import, each with the module that has
 it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
 :::
 
+:::readable MojoGrimoire.Core.crashReport
+*Definition: a crash.* A program ends by a crash at a call of `abort` or
+`breakpoint`, at a `debug_assert` that is on and fails, and after a critical
+message of the logger. What the machine then reports has no meaning here.
+:::
+
 :::readable MojoGrimoire.Core.hiddenFileTypes
 *Definition: the hidden types of the library.* A program that uses `open` but does
 not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
@@ -195,7 +201,9 @@ MojoGrimoire.Core.staticMark 13492627046145836087
 
 MojoGrimoire.Core.libraryTakes 12623007816853997502
 
-MojoGrimoire.Core.smallNames 16335620833534825917
+MojoGrimoire.Core.smallNames 17001872662809546812
 
 MojoGrimoire.Core.randomNames 4558647430156373534
+
+MojoGrimoire.Core.crashReport 6986266872778612960
 ```
