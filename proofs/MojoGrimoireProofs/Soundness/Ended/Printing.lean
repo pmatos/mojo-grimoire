@@ -129,6 +129,7 @@ theorem written_unmarked {args : List Expr} {ls : List (Option Late)} (k : writt
 /-- A `print` with no mark writes one line to the output of the program. -/
 theorem printLine_unmarked {operand : Expr → EvalM Operand} {load : Operand → EvalM Value} {args : List Expr} {call : GetterCall}
     (plain : Unmarked args) : printLine operand load args call = (do
+      turn
       let w ← writtenParts operand load args call
       emit (w.1 " " "\n")
       Pure.pure w.2) := by
@@ -234,6 +235,11 @@ theorem destroyWritten_flat {vs : List Value} (flat : ∀ v ∈ vs, Flat v) (cal
     change (destroyWith call u >>= fun _ => us.forM (destroyWith call)) = _
     rw [(this u (.head _)).destroyWith, pure_bind]
     exact ih fun v hv => this v (.tail _ hv)
+
+/-- The turn of the only thread does not end. -/
+theorem Sim.turn (g : Good s S) {R : RetPost} :
+    Sim t T Interp.turn (fun _ => Interp.turn) s S (fun _ _ s' S' => s' = s ∧ S' = S) R :=
+  fun _ => ⟨0, .ok g ⟨rfl, rfl⟩ fun _ _ _ _ => rfl⟩
 
 theorem Sim.emit {text : String} (g : Good s S) {Q : Post Unit Unit} {R : RetPost}
     (next : Q () () { s with output := s.output.push text } { S with output := S.output.push text }) :

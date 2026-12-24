@@ -113,7 +113,7 @@ theorem Sim.leftUnnest {x : EvalM α} {y : Nat → EvalM β} (sim : Sim t T (Int
   refine ⟨K, ?_⟩
   rw [run_nested (by omega)] at sim
   simp only [Nat.add_sub_cancel] at sim
-  generalize x.run (s.at t d) = p at sim ⊢
+  generalize x.solo (s.at t d) = p at sim ⊢
   obtain ⟨r | a, M⟩ := p
   · simp only at sim
     generalize e : ((.error r, M) : Except Signal α × Machine) = p at sim
@@ -147,8 +147,8 @@ theorem Sim.ownedLeft {x : EvalM Value} {y : Nat → EvalM β} {Q : Post Value �
   obtain ⟨K, sim⟩ := sim d
   refine ⟨K, ?_⟩
   obtain ⟨state, is⟩ := run_owning (y := x) (m := s.at t d)
-  generalize (x >>= ownMemory).run (s.at t d) = p at sim state is
-  generalize x.run (s.at t d) = p' at state is ⊢
+  generalize (x >>= ownMemory).solo (s.at t d) = p at sim state is
+  generalize x.solo (s.at t d) = p' at state is ⊢
   obtain ⟨r', M'⟩ := p'
   cases sim with
   | fuel => cases state; cases r' <;> cases is; exact .fuel

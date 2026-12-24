@@ -13,7 +13,7 @@ variable {α β γ σ : Type} {own : Bool} {t : Thunk (List Name)} {s : St}
 
 /-- The computation reads an element that its list no longer has, and leaves a machine that meets `E`. -/
 def Fails (x : EvalM α) (m : Machine) (E : Machine → Prop) : Prop :=
-  ∃ m', x.run m = (.error (.error .indexOutOfBounds), m') ∧ E m'
+  ∃ m', x.solo m = (.error (.error .indexOutOfBounds), m') ∧ E m'
 
 /-- What one run does alone, from `s`: the explicit run (`own`), with any fuel and depth, gives a result and a
 state that meet `P`, or fails and leaves a machine that meets `E`, or runs out of its budget; the other run does
@@ -21,8 +21,8 @@ one of the first two once its fuel and its depth are large enough. -/
 def Tri (own : Bool) (t : Thunk (List Name)) (x : Nat → EvalM α) (s : St) (P : α → St → Prop)
     (E : Machine → Prop := fun _ => False) : Prop :=
   match own with
-  | true => ∀ N d, (∃ m, (x N).run (s.at t d) = (.error (.error .outOfFuel), m)) ∨
-      (∃ a s', (x N).run (s.at t d) = (.ok a, s'.at t d) ∧ P a s') ∨ Fails (x N) (s.at t d) E
+  | true => ∀ N d, (∃ m, (x N).solo (s.at t d) = (.error (.error .outOfFuel), m)) ∨
+      (∃ a s', (x N).solo (s.at t d) = (.ok a, s'.at t d) ∧ P a s') ∨ Fails (x N) (s.at t d) E
   | false => (∃ a s', Det t x s a s' ∧ P a s') ∨ ∃ K, ∀ N D, K ≤ N → K ≤ D → Fails (x N) (s.at t D) E
 
 variable {E : Machine → Prop}
@@ -79,19 +79,21 @@ theorem Tri.bind {x : Nat → EvalM α} {f : Nat → α → EvalM β} {P : α �
         exact h' N D (by omega) (by omega)
     · exact .inr ⟨K, fun N D hN hD => (h N D hN hD).bind⟩
 
-theorem releasing_ok {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {a : α} (h : x.run m = (.ok a, m')) :
-    (Interp.releasing rel x).run m = (.ok a, m') := by
+theorem releasing_ok {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {a : α} (h : x.solo m = (.ok a, m')) :
+    (Interp.releasing rel x).solo m = (.ok a, m') := by
   unfold Interp.releasing
   rw [runReadBind]
-  change (tryCatch x _ : EvalM α).run m = _
+  change (tryCatch x _ : EvalM α).solo m = _
   rw [runTryCatch, h]
+  case exits => exact fun _ => rfl
 
-theorem releasing_error {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {e : Signal} (h : x.run m = (.error e, m'))
-    (no : ∀ w u, e ≠ .raised w u) : (Interp.releasing rel x).run m = (.error e, m') := by
+theorem releasing_error {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {e : Signal} (h : x.solo m = (.error e, m'))
+    (no : ∀ w u, e ≠ .raised w u) : (Interp.releasing rel x).solo m = (.error e, m') := by
   unfold Interp.releasing
   rw [runReadBind]
-  change (tryCatch x _ : EvalM α).run m = _
+  change (tryCatch x _ : EvalM α).solo m = _
   rw [runTryCatch, h]
+  case exits => exact fun _ => rfl
   cases e with
   | raised w u => exact (no w u rfl).elim
   | _ => rfl

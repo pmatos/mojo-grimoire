@@ -1,6 +1,7 @@
 import MojoGrimoire.Elab.Strip
 import MojoGrimoire.Interp.Eval
 import MojoGrimoire.Soundness.Statement
+import MojoGrimoireProofs.Soundness.Solo
 
 /-!
 What the check of a program's ends knows of its variables (`Held`): whether each surely

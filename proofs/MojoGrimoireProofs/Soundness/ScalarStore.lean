@@ -139,7 +139,7 @@ theorem writeRoot {m : Machine} {loc old} (slot : m.store[loc]? = some old) (w :
   rw [runLift]
   unfold writeRef
   rw [runStepBind, runStepGet]
-  simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
+  simp only [show m.book.readOnly = [] from writable.1, List.contains_nil, Bool.false_eq_true, ite_false]
   rw [runStepBind, runStepGet]
   simp only [slot]
   exact ⟨⟨rfl, rfl, writable⟩, rfl⟩

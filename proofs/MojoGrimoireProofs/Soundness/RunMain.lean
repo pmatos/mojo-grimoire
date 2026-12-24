@@ -40,11 +40,12 @@ theorem runBody_of_block {prog : Program} {refs : Bool} {env : Env} {body : List
     generalize h : (nested 1 (do
       let env' ← execBlock prog n refs (frameMark :: env) body
       destroyOwned prog n env'
-      pure (Result.value .none))).run {m with depth := d, deferred := []} = r at actual
+      pure (Result.value .none))).solo {m with depth := d, deferred := []} = r at actual
     obtain ⟨signal, after⟩ := r
     rw [runBody, runReadBind]
-    change ExecResult d _ _ ((tryCatch _ _ : EvalM Result).run {m with depth := d, deferred := []})
+    change ExecResult d _ _ ((tryCatch _ _ : EvalM Result).solo {m with depth := d, deferred := []})
     rw [runTryCatch, h]
+    case exits => exact fun _ => rfl
     cases signal with
     | ok => exact actual
     | error e => cases e with
@@ -62,10 +63,11 @@ theorem Executes.leaving {α : Type} {prog : Program} {fd : FunDecl} {call : Fun
   intro depth writable
   unfold leavingAs
   rw [runReadBind]
-  change ExecResult depth post ret ((tryCatch act _ : EvalM α).run {m with depth, deferred := []})
+  change ExecResult depth post ret ((tryCatch act _ : EvalM α).solo {m with depth, deferred := []})
   rw [runTryCatch]
+  case exits => exact fun _ => rfl
   have prior := exec depth writable
-  generalize act.run {m with depth, deferred := []} = res at prior ⊢
+  generalize act.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact prior

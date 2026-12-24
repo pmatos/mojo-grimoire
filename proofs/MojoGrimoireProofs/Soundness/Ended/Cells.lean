@@ -1,5 +1,5 @@
 import MojoGrimoireProofs.Soundness.Ended.Check
-import MojoGrimoireProofs.Soundness.Ended.Simulation
+import MojoGrimoireProofs.Soundness.Ended.Still
 
 /-!
 The variables of the two runs in memory (`Scope`): each is a cell of its own,

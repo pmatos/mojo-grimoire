@@ -66,6 +66,7 @@ theorem splitLayout_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funR
 /-- Without a layout, a line goes to the output of the program, all at once. -/
 theorem printLine_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funRef f :: rest) (operand : Expr → EvalM Operand)
     (load : Operand → EvalM Value) (call : GetterCall) : printLine operand load args call = (do
+      turn
       let (written, temps) ← writtenParts operand load args call
       emit (written " " "\n")
       return temps) := by
@@ -247,6 +248,16 @@ theorem emitRuns (line : String) (m : Machine) :
     RunsAs (emit line) m (fun _ s => s = {m with output := m.output.push line}) :=
   fun _ writable => ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
+/-- The turn of the only thread does not end. -/
+theorem turnRuns (m : Machine) : RunsAs turn m (fun _ s => s = m) := by
+  intro depth writable
+  have alone : (turn {m with depth, deferred := []}) = .done () {m with depth, deferred := []} := by
+    change (if m.threads.others > 0 then Pausing.pause else pure () : EvalM Unit) _ = _
+    rw [writable.2]; rfl
+  unfold Pausing.solo
+  rw [alone]
+  exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
+
 /-- The order of `print`: its arguments are evaluated, left to right,
 from the machine `m`, in the order of `print`'s arguments; every one is
 read, with no change, from the machine the last one leaves; and the line
@@ -265,6 +276,8 @@ theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool}
   unfold printStmt
   rw [printLine_plain bare]
   simp only [bind_assoc, pure_bind]
+  refine (turnRuns m).bind ?_
+  rintro _ _ rfl
   refine (writtenOrder bare parts loads).bind ?_
   rintro ⟨written, temps⟩ s ⟨os, held, rfl, dies⟩
   refine (emitRuns _ s).bind ?_

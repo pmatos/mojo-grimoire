@@ -19,14 +19,15 @@ theorem Sim.caught {x : EvalM Result} {y : Nat → EvalM Result} {Q R : RetPost}
       fun r r' s' S' => Q r r' s' S' ∨ R r r' s' S' := by
   have run (x : EvalM Result) (s : St) (t : Thunk (List Name)) (d : Nat) : (do
       let d := (← get).depth
-      tryCatch x fun | .returned r => do modify ({ · with depth := d }); Pure.pure r | e => throw e : EvalM Result).run (s.at t d) =
-      match x.run (s.at t d) with
+      tryCatch x fun | .returned r => do modify ({ · with depth := d }); Pure.pure r | e => throw e : EvalM Result).solo (s.at t d) =
+      match x.solo (s.at t d) with
       | (.error (.returned r), m) => (.ok r, { m with depth := d })
       | p => p := by
     rw [runReadBind]
-    change (tryCatch x _ : EvalM Result).run (s.at t d) = _
+    change (tryCatch x _ : EvalM Result).solo (s.at t d) = _
     rw [runTryCatch]
-    generalize x.run (s.at t d) = p
+    case exits => exact fun _ => rfl
+    generalize x.solo (s.at t d) = p
     obtain ⟨r, m⟩ := p
     cases r with
     | ok a => rfl
@@ -35,7 +36,7 @@ theorem Sim.caught {x : EvalM Result} {y : Nat → EvalM Result} {Q R : RetPost}
   obtain ⟨K, h⟩ := sim d
   refine ⟨K, ?_⟩
   rw [run]
-  generalize x.run (s.at t d) = p at h ⊢
+  generalize x.solo (s.at t d) = p at h ⊢
   cases h with
   | fuel => exact .fuel
   | stuck h =>

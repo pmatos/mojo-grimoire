@@ -309,7 +309,7 @@ theorem triLoad {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store
         subst k'
         exact ((loc (n + 1)).weaken (P' := fun w s' => Readable S.store (.loc r) w ∧ Fewer _ _ env S.store s.store s'.store)
           fun w s' ⟨e, e'⟩ => by subst e; subst e'; exact ⟨readable, .refl sc⟩).tri
-    · have gone (n D : Nat) : (∃ m, (loadOperand prog n env (.loc r)).run (s.at t D) = (.error (.error .outOfFuel), m)) ∨
+    · have gone (n D : Nat) : (∃ m, (loadOperand prog n env (.loc r)).solo (s.at t D) = (.error (.error .outOfFuel), m)) ∨
           Fails (loadOperand prog n env (.loc r)) (s.at t D) (Stopped s (Missing S.store (.loc r))) := by
         cases n with
         | zero => exact .inl ⟨_, rfl⟩

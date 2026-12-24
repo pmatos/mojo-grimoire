@@ -168,8 +168,8 @@ theorem bindRepeatedField :
       List.not_mem_nil, or_false, Prod.mk.injEq] at mem
     rcases mem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact forwardedField _
   have bound := (bindParams_scalar 1 m (by simp [pair]) rfl typed
-    (PlacesApart.ofRoots typed (by decide)) (by decide) (by simp [args, tempLocs])).run rfl rfl
-  have result : (bindParams nested 1 pair args).run m = (.ok [fieldArg, ("q", fieldArg.2)], m) := rfl
+    (PlacesApart.ofRoots typed (by decide)) (by decide) (by simp [args, tempLocs])).run rfl ⟨rfl, rfl⟩
+  have result : (bindParams nested 1 pair args).solo m = (.ok [fieldArg, ("q", fieldArg.2)], m) := rfl
   rw [result] at bound
   exact bound.2.1
 

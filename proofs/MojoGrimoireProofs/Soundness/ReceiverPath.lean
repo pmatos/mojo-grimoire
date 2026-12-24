@@ -137,7 +137,7 @@ theorem ReceiverPathReady.write {prog : Program} {t u : Ty} {pending : List Path
   intro depth writable
   have steps := (prior.typed.writeField_of_check (r := r) ok whole slot declared) depth writable
   have update := writeRun (m := {m with depth, deferred := []}) (r := r) slot set writable
-  change ExecResult depth _ _ ((liftM (writeRef r w) : EvalM Unit).run {m with depth, deferred := []}) at steps ⊢
+  change ExecResult depth _ _ ((liftM (writeRef r w) : EvalM Unit).solo {m with depth, deferred := []}) at steps ⊢
   rw [runLift, update] at steps ⊢
   have bound := (getElem?_eq_some_iff.mp slot).choose
   exact ⟨steps.1, steps.2.1, ⟨next, by simp [r, bound], prior.set set typed whole⟩, steps.2.2.2⟩

@@ -176,8 +176,8 @@ theorem FieldWrite.overwrites {base : Ref} {s : Name} {path : Path} {prior after
     simp [r, Value.part_append, borrow, get]
   have only : FieldsOnly r.path := effect.only.append (.map path)
   obtain ⟨next, update⟩ := set_of_get w r.path only read (by rintro rfl; cases full.initialized)
-  have run := effect.run (freshMachine prior) rfl rfl
-  erw [writeRun (r := r) (m := (atStore prior)) slot update rfl] at run
+  have run := effect.run (freshMachine prior) rfl ⟨rfl, rfl⟩
+  erw [writeRun (r := r) (m := (atStore prior)) slot update ⟨rfl, rfl⟩] at run
   cases run
   obtain ⟨b, mem, eq⟩ := inside
   exact full.overwritePart whole slot only read update ⟨b, mem, by rw [eq]⟩ allowed

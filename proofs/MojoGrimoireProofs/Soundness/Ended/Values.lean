@@ -28,7 +28,7 @@ theorem Plain.blank (h : Plain v) : v.blank = .uninit := by
 /-- A value has all the memory it needs where no memory has an address. -/
 theorem sureOwn (v : Value) : Sure T (ownMemory v) S v S := by
   intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  have state : (get : EvalM Machine).solo (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold ownMemory
   rw [runReadBind, state]
   simp only [St.at, S.quiet.entries]
@@ -455,7 +455,7 @@ theorem still_binary (op : BinOp) {a b : Value} (ha : Flat a) (hb : Flat b) (c :
       | (simp only []; split <;> first | exact .pure flat_int | exact .pure flat_intLit | exact .pure flat_bool | exact .stuck _)
 
 theorem run_bind_ok {α β : Type} {x : EvalM α} {f : α → EvalM β} {b : β} {m m' : Machine}
-    (h : (x >>= f).run m = (.ok b, m')) : ∃ a m'', x.run m = (.ok a, m'') ∧ (f a).run m'' = (.ok b, m') := by
+    (h : (x >>= f).solo m = (.ok b, m')) : ∃ a m'', x.solo m = (.ok a, m'') ∧ (f a).solo m'' = (.ok b, m') := by
   rw [runReadBind] at h
   split at h
   · exact ⟨_, _, by assumption, h⟩

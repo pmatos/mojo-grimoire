@@ -164,8 +164,9 @@ theorem evalCall_len {a : Expr} (plain : plainCallee prog "len" = true)
   have none₇ : Check.tableSig "len" = none := Option.isNone_iff_eq_none.mp (by decide +kernel)
   have none₈ : Check.systemCall? "len" = none := by decide +kernel
   have none₉ : Check.foreignSig "len" = none := by decide +kernel
+  have none₀ : atomicStep? "len" = none := by decide +kernel
   rw [evalCall]
-  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈, none₉,
+  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈, none₉, none₀,
     Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   congr 1
   split
