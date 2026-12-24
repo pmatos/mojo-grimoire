@@ -91,13 +91,13 @@ MojoGrimoire.Check.defaultOther 687047613074208210
 
 MojoGrimoire.Check.traitComparison 3737935649230713368
 
-MojoGrimoire.Check.checkComparable 1149710461956652688
+MojoGrimoire.Check.checkComparable 1196474843707801051
 
 MojoGrimoire.Check.suppliedMethod 11092354847003299103
 
 MojoGrimoire.Check.equalityEvents 4892917928511654778
 
-MojoGrimoire.Check.searchEvents 442099456533537977
+MojoGrimoire.Check.searchEvents 18165519797709786961
 
 MojoGrimoire.Check.derivedEqualities 15779056048834947500
 

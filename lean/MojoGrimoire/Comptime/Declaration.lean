@@ -28,9 +28,10 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
                 if (st.out.funs[i]?).any (·.name == f) then some (Decl.func i) else none } }
       else
         let params ← unknownParams r name c.sig names
+        let facts ← declaredClaims r name c.sig params names []
         if let some e := c.value then
           caught (do
-            let sc := { sc with names := params ++ names }
+            let sc := { sc with names := params ++ names, facts }
             let t ← if c.ty == .unknown then pure c.ty else r.ty sc c.ty
             let _ ← declaredMeaning r sc c.ty t e) addError
       declareChecks (owner.getD c.name) turn

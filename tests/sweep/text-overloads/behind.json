@@ -1,0 +1,10 @@
+{
+  "note": "Probes of tests/sweep/text-overloads/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "text-overloads/to_default_name": 1689,
+    "text-overloads/to_open_change_0": 1225,
+    "text-overloads/to_open_change_1": 1225,
+    "text-overloads/to_open_read_0": 1225,
+    "text-overloads/to_open_read_1": 1225
+  }
+}

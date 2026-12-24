@@ -28,7 +28,7 @@ a message. A number that no error has gets a message that says so.
 :::
 
 ```pins
-MojoGrimoire.Core.System.isThere 13216845484698162678
+MojoGrimoire.Core.System.isThere 7749421341228191763
 
 MojoGrimoire.Core.openModeOf 11863850118626065080
 

@@ -192,8 +192,8 @@ gives the steps of a loop (rules 2 to 4). Not modelled yet:
 - patterns that mix `var` or `ref` with plain names, `i, var x`;
 - a `lambda` as the function of `map` and `filter` (#937);
 - loops over a `Dict`, a `Set`, an `Optional` or a type with an iterator of
-  its own inside these functions, and `std.itertools`, whose rule is in
-  [itertools](../itertools/README.md);
+  its own inside these functions. The functions of `std.itertools` have a
+  folder of their own, [itertools](../itertools/README.md);
 - `reversed` of a slice or a view (`rv_slice`, `rv_view`);
 - `enumerate` of a list or of its `reversed`, which ends the references into
   the list and its views, as a change of the list does (`en_ends_*`); that of

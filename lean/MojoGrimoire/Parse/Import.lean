@@ -2,6 +2,8 @@ import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Parse.LibraryPackages
+import MojoGrimoire.Parse.TemporarySource
 
 /-!
 The imports of a file (#1770), without which it has no `Set`.
@@ -9,7 +11,7 @@ The imports of a file (#1770), without which it has no `Set`.
 `from std.hash import Hasher` brings a name of the standard library into
 scope, for the whole file wherever the line stands. Only names that the
 model has are read, each from the module that declares it, or a module that
-exports it, under its own name. The prelude has all of them but `Hasher`,
+passes it on (`libraryTable`, #2079), under its own name. The prelude has all of them but `Hasher`,
 `DictEntry`, `Atomic` and the functions of `importedFunctions` and `std.ffi`, so
 importing another changes nothing. A name of `std.ffi` is a constant of the file
 (`MojoGrimoire.Core.foreignImport?`, #1907).
@@ -24,8 +26,9 @@ def mathConstants : List (Name × Decimal) :=
   [("pi", ⟨3141592653589793238462643383279502884, -36⟩), ("tau", ⟨6283185307179586476925286766559005768, -36⟩),
    ("e", ⟨2718281828459045235360287471352662498, -36⟩)]
 
-/-- The names that a file may import, by module. -/
-def importable : List (String × List Name) :=
+/-- The names of the library that the model has and a file must import, by a
+module that has them, and some that every file has. -/
+def modelled : List (String × List Name) :=
   [("std.atomic", ["Atomic"]),
     ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
     ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
@@ -57,13 +60,39 @@ def importable : List (String × List Name) :=
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator", "simd_width_of", "simd_byte_width",
      "simd_bit_width", "bit_width_of", "is_64bit", "is_32bit"] ++ layoutFunctions),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic", "_RegisterPackType"] ++ adviceFunctions),
+   ("std.itertools", iterationFunctions),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.algorithm", ["vectorize"]),
+   ("std.algorithm.functional", ["vectorize"]),
    ("std.bit", bitFunctions),
-   ("std.testing", assertFunctions),
-   ("std.os", environmentFunctions ++ ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
-   ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
-   ("std.pathlib", ["Path"]),
-   ("std.time", clockFunctions)]
+   ("std.testing", assertFunctions ++ ["TestSuite", "assert_raises"]),
+   ("std.testing.suite", suiteNames),
+   ("std.benchmark", heldBackFunctions ++ benchmarkNames),
+   ("std.benchmark.benchmark", measuringNames),
+   ("std.benchmark.bencher", benchNames),
+   ("std.benchmark.compiler", heldBackFunctions),
+   ("std.os", environmentFunctions ++ ["SEEK_CUR", "SEEK_END", "SEEK_SET", "chdir", "isatty", "link", "listdir", "lstat", "makedirs", "mkdir",
+     "remove", "removedirs", "rmdir", "stat", "stat_result", "symlink", "unlink"]),
+   ("std.os.path", ["basename", "dirname", "exists", "expanduser", "expandvars", "getsize", "is_absolute", "isdir",
+     "isfile", "islink", "join", "lexists", "normpath", "realpath", "split", "split_extension", "splitroot"]),
+   ("std.pathlib", ["Path", "cwd"]),
+   ("std.stat", kindSources.map (·.1)), ("std.tempfile", temporaryNames), ("std.time", clockFunctions)]
+
+/-- The names that the module `std.memory` declares apart from the
+declarations of the same names that every file has. -/
+def memoryOwn : List Name := (packageRow packageOwn ["std", "memory"]).getD []
+
+/-- The names that a file may import, by module: those of `modelled`, and in
+every other module of the library that has one of them, or a name that every
+file has, that name too. -/
+def importable : List (String × List Name) :=
+  let own := modelled.flatMap (·.2) ++ smallNames.map (·.1)
+  let memory := (modelled.lookup "std.memory").getD []
+  let known (x : Name) := if memoryOwn.contains x then memory.contains x else
+    x != "std" && (own.contains x || x == "List" || Check.preludeNames.contains x)
+  let passed := libraryTable.map fun (m, ns) => (m, (ns.splitOn " ").filter known)
+  (modelled.map fun (m, ns) => (m, (ns ++ (passed.lookup m).getD []).eraseDups)) ++
+    passed.filter fun (m, _) => (modelled.lookup m).isNone
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String
@@ -134,6 +163,22 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
     (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
   (toks.foldl step (false, false, [])).2.2.reverse
 
+/-- The tokens `toks` of a file that imports `imports`, where a type that is the
+name alone of a generic type of the library, neither imported nor declared,
+has a name that nothing declares, as `ownName` gives one before brackets. -/
+def withUnknownTypes (imports : List Name) (toks : List Token) : List Token :=
+  -- The result of a function stands before a `:`, which binds nothing.
+  let results := (toks.zip (.newline :: toks.map (·.tok))).filterMap fun (t, before) =>
+    if before == .sym "->" then none else some t
+  let unknown := importedGenerics.filter fun x =>
+    !imports.contains x && toks.any (·.tok == .ident x) && !bindsName x results
+  if unknown.isEmpty then toks else
+  let opens (t : Tok) : Bool := [.sym ":", .sym "->", .sym "[", .sym ","].contains t
+  (toks.zip ((.newline :: toks.map (·.tok)).zip ((toks.map (·.tok)).drop 1 ++ [.newline]))).map fun (t, before, after) =>
+    match t.tok with
+    | .ident x => if unknown.contains x && opens before && ![.sym "[", .sym "."].contains after then { t with tok := .ident (x ++ " ") } else t
+    | _ => t
+
 /-- The tokens `toks` of a file, whose calls `Set(…)` make a set where the
 file imports `Set`. A declaration or a member of that name stays as it is. -/
 def setCalls (toks : List Token) : List Token :=
@@ -148,10 +193,9 @@ def setCalls (toks : List Token) : List Token :=
 
 /-- The names that a handler takes for a type when they stand alone: those of
 the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. `StopIteration` is not, since the
-model raises an `Error` in its place. -/
+among them when it is one of the `imports`. -/
 def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 
@@ -161,13 +205,22 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
-/-- The program `prog` with the names of `std.sys` and `std.reflection` that the lines of its file,
-whose tokens are `toks`, import and it does not declare, among those it
-imports. -/
+/-- The program `prog` with the names that a text of the library declares, such
+as those of `std.sys`, `std.reflection` and `smallNames`, that the lines of its
+file, whose tokens are `toks`, import and it does not declare, among those it
+imports. A call of `debug_assert` or `breakpoint` needs no import, and nor does
+`InlineLevel`, which is among them where a file does more with it than name a
+level in a decorator or assign to the name. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
-  let used := ("Reflected" :: buildFunctions ++ machineFunctions).filter fun x =>
-    imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
+  let everywhere := ["debug_assert", "breakpoint"].filter fun x =>
+    (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && (b.tok == .sym "(" || b.tok == .sym "[")
+  let given := prog.decorators.any (·.2.any fun d => (d.args.getD []).any (· matches .value _))
+  let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
+    c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
+  let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
+  let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames).filter fun x =>
+    (imports.contains x && !["debug_assert", "breakpoint"].contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 
 end MojoGrimoire.Parse

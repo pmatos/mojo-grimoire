@@ -25,6 +25,8 @@ def typeText (ofStruct : Nat → Name → Option String) (depth : Nat) : Ty → 
     let length := if depth == 0 then toString n else s!"{n} : {NumTy.simdName (.int .int)}"
     pure s!"{namedInModule depth "std.collections.array" "Array"}[{← typeText ofStruct (depth + 1) u}, {length}]"
   | .struct s => ofStruct depth s
+  | .listIter (.struct "$text") (.view _) =>
+    some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
   | _ => none
 
 end MojoGrimoire.Core

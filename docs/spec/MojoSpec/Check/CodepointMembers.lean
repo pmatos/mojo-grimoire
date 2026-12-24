@@ -18,9 +18,9 @@ forms, and `unsupportedBoundMethod` otherwise.
 
 ```pins
 
-MojoGrimoire.Check.unmodelledCodepointMembers 10395221586250655117
+MojoGrimoire.Check.unmodelledCodepointMembers 5361777004327817619
 
-MojoGrimoire.Check.codepointMembers 15973902801500197874
+MojoGrimoire.Check.codepointMembers 18193598992892934484
 
 MojoGrimoire.Check.boundCodepointMember 15833475406938723858
 ```

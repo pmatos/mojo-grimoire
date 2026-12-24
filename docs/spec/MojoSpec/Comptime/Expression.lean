@@ -22,7 +22,7 @@ A number of lanes of the type `SIMDLength` makes no value of the running program
 here, and a `DType` makes one of the struct `DType`.
 :::
 
-:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.firstOf
+:::readable MojoGrimoire.Comptime.construct
 *Rule: constructing a value of a type.* A type of the library that is called constructs
 a value from the arguments. The type of an array is constructed by its own constructors.
 A pointer's type takes an address, given by name.
@@ -35,10 +35,11 @@ before anything else of the call: an error in a field of `S` comes first. `S` al
 needs nothing.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the one that fits it
-best (`chosenRival`). An argument of the wrong type is reported before a parameter
+best (`chosenRival`), if it takes the arguments: with `f(x: P[3, _])`, a `P[4, 5]` does
+not fit. An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
 :::
 
@@ -49,6 +50,14 @@ looked at after the arguments. Among several methods of one name a call runs the
 one that fits it best, the receiver being its first argument, and one whose
 condition does not hold fits nothing. Two that fit equally well are `ambiguousCall`, even
 if one condition says more than the other.
+:::
+
+:::readable MojoGrimoire.Comptime.partCall
+*Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
+`__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
+by name does. The index and the value give the parameters. The same holds for an
+attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the assignment is a
+`missingMethod` of the getter. An operator that stores, such as `q[i] += e`, is outside the subset here.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
@@ -65,27 +74,29 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 1219815300786495269
+MojoGrimoire.Comptime.use 6570613228362473124
 
 MojoGrimoire.Comptime.construct 2833734507214985095
 
-MojoGrimoire.Comptime.firstOf 70696862025112287
+MojoGrimoire.Comptime.callOpen 13325344653810002494
 
-MojoGrimoire.Comptime.candidates 5230888744865368244
-
-MojoGrimoire.Comptime.callOpen 6672106057326773311
-
-MojoGrimoire.Comptime.methodOpen 7203549141333260048
+MojoGrimoire.Comptime.methodOpen 3769195728751585477
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 3253058082735357478
+MojoGrimoire.Comptime.placeStep 7486239726316830037
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
+
+MojoGrimoire.Comptime.partCall 12862360939194252060
 
 MojoGrimoire.Comptime.packPart? 6904161315019586224
 
 MojoGrimoire.Comptime.bracketChecks 17300495593147591410
+
+MojoGrimoire.Comptime.fitsOpened 14379298372671211419
+
+MojoGrimoire.Comptime.misfits 5621092272719452439
 ```

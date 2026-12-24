@@ -40,7 +40,7 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         let bounds ← boundsOf r sc p
         if p.bounds.isEmpty then addError (.invalidParameter p.name)
         let st ← get
-        let sd := boundedType st.out key p.name bounds
+        let sd := boundedType st.out (key.replace "#" "__of") p.name bounds
         let i := st.out.structs.length
         set { st with out := { st.out with
           markers := st.out.markers ++ boundMarkers st.out sd
@@ -88,13 +88,16 @@ def declareChecks (owner : Name := "") (turn : Turn := .file) : M Unit := do
 
 /-- Rejects a second function with the name `x` inside one function, the one
 with the head of `fd`, when both are closures, as `closure` says of this one, or
-when their parameters have the same types. -/
+when their parameters have the same types. One that names a parameter in brackets, of `own`,
+counts as it is written. -/
 def onlyOnce (r : Reader) (sc : Scope) (names : List (Name × Meaning)) (fd : FunDecl) (x : Name)
-    (closure : Bool) : M Unit := do
+    (own : List Name) (closure : Bool) : M Unit := do
   let st ← get
   if !st.checking then return
   let around := (st.reading.head?.map (·.place st.out)).getD ""
-  let ts := (← stub r names fd).params.map (·.ty)
+  let ts ← fd.params.mapM fun p => do
+    if own.any (mentions · (Print.tyText p.ty)) then pure p.ty else
+      pure (((← stub r names { fd with params := [p] }).params.map (·.ty)).headD p.ty)
   if st.nestedTypes.any fun (a, f, us, other) => a == around && f == x && (us == ts || (closure && other)) then
     reject sc (.duplicate x)
   modify fun st => { st with nestedTypes := (around, x, ts, closure) :: st.nestedTypes }

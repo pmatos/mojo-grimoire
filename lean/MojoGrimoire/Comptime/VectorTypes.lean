@@ -149,8 +149,8 @@ def vectorApplied (r : Reader) (sc : Scope) (x : Name) (args : List BracketArg) 
     match rest with
     | [] => pure (.num lane)
     | [[n]] => pure (VectorTy.ty ⟨lane, (← numberIn r sc n).toNat⟩)
-    | _ => outside "a vector whose number of lanes is left out"
-  | _ => outside "a vector whose type of lanes is left out"
+    | _ => reject sc (.arityMismatch x 2 1)
+  | _ => reject sc (.arityMismatch x 1 0)
 
 /-- The name `f` of an operation on vectors with the numbers in its brackets
 written out: `slice[2]` for `slice[n]`. -/

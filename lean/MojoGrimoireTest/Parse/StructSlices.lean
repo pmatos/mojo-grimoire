@@ -103,11 +103,12 @@ private def setter : List String :=
 #guard rejects ["var a = A(5)", "print(a[1:2])"] (· matches .missingMethod ..) (struct_ setter)
 #guard rejects ["var a = A(5)", "a[1:2] = 3"] (· matches .notAList _) (struct_ [])
 
--- Outside the subset: a bound that does not fit the getter of a struct, and
--- a struct with several getters.
+-- A struct may have a getter for an index beside it.
+#guard prints ["var a = A(5)", "print(a[0], a[1:])"] ["get Slice(1, None, None)", "del 5", "0 5"]
+  (struct_ (getter ++ ["def __getitem__(self, i: Int) -> Int:", "    return i"]))
+
+-- Outside the subset: a bound that does not fit the getter of a struct.
 #guard outside ["var a = A(5)", "print(a[\"x\":])"] (struct_ getter)
-#guard outside ["var a = A(5)", "print(a[0])"] (struct_
-  (getter ++ ["def __getitem__(self, i: Int) -> Int:", "    return i"]))
 #guard outside ["var s = Slice(1, 2)", "print(s.indices(3)[0])"]
 
 end MojoGrimoireTest.Parse.StructSlices

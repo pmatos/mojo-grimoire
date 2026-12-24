@@ -21,7 +21,6 @@
     "explicit-destruction/f_two_fields_lost_both": 2051,
     "explicit-destruction/g_comptime_if": 2051,
     "explicit-destruction/g_eq_T": 2051,
-    "explicit-destruction/n_abort": 2051,
     "explicit-destruction/n_args_raise": 2051,
     "explicit-destruction/n_closure_owned": 2051,
     "explicit-destruction/n_while_true": 2051,
