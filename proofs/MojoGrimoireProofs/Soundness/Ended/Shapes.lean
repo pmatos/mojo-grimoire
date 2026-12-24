@@ -12,10 +12,11 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
 variable {h h' h'' : Held} {env : Env} {q : Program}
 
-/-- A place that the check knows: a variable, or an element of one. -/
+/-- A place that the check knows: a variable, an element of one, or a field. -/
 inductive Known : Place → Prop
   | var (x : Name) : Known (.var x)
   | elem (x : Name) (i : Expr) : Known (.index (.var x) i)
+  | field (p : Place) (f : Name) : Known (.field p f)
 
 /-- The expressions that the check knows, without their ends. -/
 inductive Bare : Expr → Prop
@@ -67,15 +68,52 @@ theorem shape {e : Expr} (acc : expr q h e = some h') : Shape e := by
 inductive Names (q : Program) (h : Held) : Place → Name → Held → Prop
   | var (x : Name) : Names q h (.var x) x h
   | elem {x : Name} {i : Expr} {g : Held} : h.list x = true → expr q h i = some g → Names q h (.index (.var x) i) x g
+  | field {p : Place} {f : Name} : h.at (.field p f) = some (.leaf true) → Names q h (.field p f) (root p) h
+
+/-- The variable of a place that the check knows as a struct is one. -/
+theorem at_root : ∀ {p : Place} {t : Parts}, h.at p = some t → (h.parts (root p)).isSome
+  | .var x, t, k => by rw [Held.at] at k; rw [root, k]; rfl
+  | .field p f, t, k => by
+    rw [Held.at] at k
+    split at k
+    · cases k
+    · obtain ⟨t', k, -⟩ := Option.bind_eq_some_iff.mp k
+      rw [root]; exact at_root (p := p) k
+  | .index .., _, k | .transferred _, _, k | .deref .., _, k => by simp [Held.at] at k
+
+theorem full_struct {x : Name} : ∀ {h : Held}, (h.parts x).isSome → h.full x = none
+  | [], k => by simp [Held.parts] at k
+  | (y, c) :: h, k => by
+    rw [parts_cons] at k
+    rw [full_cons]
+    split at k
+    · rename_i e; rw [ite_eq_left e, ite_eq_left k]
+    · rename_i e; rw [ite_eq_right e]; exact full_struct k
+
+/-- The place `p` of the variable `x` may be read: `x` holds a value, or `p` is a field of a struct. -/
+def Seen (h : Held) (x : Name) (p : Place) : Prop := h.full x = some true ∨ ∃ p' f, p = .field p' f
+
+theorem Names.ready {p : Place} {x : Name} {g : Held} (is : Names q h p x g) (k : Seen g x p) : Ready g x := by
+  rcases k with k | ⟨p', f, rfl⟩
+  · exact .inl k
+  · cases is with | field leaf => exact .inr (at_root (p := .field p' f) leaf)
 
 /-- What the check says of a place that is read. -/
-theorem place_acc {p : Place} (acc : expr q h (.place p) = some h') : ∃ x, Names q h p x h' ∧ h'.full x = some true := by
+theorem place_acc {p : Place} (acc : expr q h (.place p) = some h') : ∃ x, Names q h p x h' ∧ Seen h' x p := by
   cases bare acc (by simp) with
   | place is =>
   cases is with
   | var x =>
     obtain ⟨rfl, k⟩ := read_some (by simpa only [expr] using acc)
-    exact ⟨x, .var x, k⟩
+    exact ⟨x, .var x, .inl k⟩
+  | field p f =>
+    simp only [expr] at acc
+    split at acc
+    · rename_i leaf
+      cases acc
+      have leaf : h.at (.field p f) = some (.leaf true) := by simpa using leaf
+      exact ⟨_, .field leaf, .inr ⟨p, f, rfl⟩⟩
+    · cases acc
   | elem x i =>
     simp only [expr] at acc
     split at acc
@@ -83,7 +121,7 @@ theorem place_acc {p : Place} (acc : expr q h (.place p) = some h') : ∃ x, Nam
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at acc
       obtain ⟨g, acc, k⟩ := acc
       obtain ⟨rfl, k⟩ := read_some k
-      exact ⟨x, .elem list acc, k⟩
+      exact ⟨x, .elem list acc, .inl k⟩
     · cases acc
 
 /-- What the check says of a place that is read with ends around it. -/
@@ -113,12 +151,14 @@ theorem place_ends {p : Place} {pre early post : List Place} (acc : expr q h (.w
       obtain ⟨rfl, k''⟩ := read_some k''
       exact ⟨x, _, _, .elem list acc, k, k', k'', k₃, fun _ _ => rfl⟩
     · cases acc
+  | field p f => simp [expr] at acc
 
 /-- What the check says of a place with two layers of ends. -/
 theorem place_twice {p : Place} {a b c pre early post : List Place} (is : Known p)
     (acc : expr q h (.withDrops (.withDrops (.place p) a b c) pre early post) = some h') :
     ∃ g, expr q h (.withDrops (.place p) a b c) = some g ∧ drops (pre ++ early ++ post) g = some h' := by
   cases is with
+  | field => simp [expr] at acc
   | _ => rw [expr] at acc; exact Option.bind_eq_some_iff.mp acc
 
 

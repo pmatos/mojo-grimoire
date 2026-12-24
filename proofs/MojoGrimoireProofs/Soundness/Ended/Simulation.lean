@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Execution
+import MojoGrimoireProofs.Soundness.Ended.Memory
 
 /-!
 What two runs of the interpreter have in common, one of a program with its ends
@@ -11,17 +11,6 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp
 
-/-- A value that takes no function of the program to copy, move or destroy: a number, a truth value, `None`, or
-a list of such values, each of which can be read. -/
-def Flat : Value → Prop
-  | .int _ | .intLit _ | .bool _ | .none => True
-  | .list es _ => es.Counted ∧ ∀ v : { v // v ∈ es.toList }, Flat v.1
-  | _ => False
-decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem v.2; omega
-
-/-- What a cell holds: such a value, or nothing. -/
-def Plain (v : Value) : Prop := v = .uninit ∨ Flat v
-
 /-- What two runs compare of their machines. -/
 structure St where
   store : Array Value
@@ -31,13 +20,13 @@ structure St where
 /-- The machine with the depth `d` left and nothing to unwind. -/
 def St.at (s : St) (t : Thunk (List Name)) (d : Nat) : Machine := ⟨s.store, s.output, d, t, none, [], s.system⟩
 
-/-- The two runs have printed the same, have as many cells, and hold only plain values. -/
+/-- The two runs have printed the same, have as many cells, and hold only plain values and structs. -/
 structure Good (s S : St) : Prop where
   output : s.output = S.output
   system : s.system = S.system
   size : s.store.size = S.store.size
-  left : ∀ (l : Nat) (v : Value), s.store[l]? = some v → Plain v
-  right : ∀ (l : Nat) (v : Value), S.store[l]? = some v → Plain v
+  left : ∀ (l : Nat) (v : Value), s.store[l]? = some v → isStruct v = false → Plain v
+  right : ∀ (l : Nat) (v : Value), S.store[l]? = some v → isStruct v = false → Plain v
 
 /-- An error that no part of a program catches. -/
 def Hard : Signal → Prop

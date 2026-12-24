@@ -138,7 +138,7 @@ theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs 
     Sim t T (prepareCallArg q env callee rest locate eval (evalOperand q n env) result copy load made prm a)
       (fun N => prepareCallArg (stripProgram q) env callee rest' (locate' N) (eval' N) (evalOperand (stripProgram q) N env) (result' N) (copy' N)
         (load' N) made' prm (stripExpr a)) s S
-      fun p P s' S' => ∃ o O, Waits (prm.conv == .owned) p o ∧ Waits (prm.conv == .owned) P O ∧ Pair S'.store h' env l o O ∧
+      fun p P s' S' => ∃ o O, Waits (prm.conv == .owned) p o ∧ Waits (prm.conv == .owned) P O ∧ Pair s'.store S'.store h' env l o O ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   obtain rfl := funext er; obtain rfl := funext ec; obtain rfl := funext fun N => funext (er' N); obtain rfl := funext fun N => funext (ec' N)
   have noRef : prm.conv ≠ .ref := by
@@ -172,7 +172,7 @@ theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs 
     refine Sim.succ ?_
     simp only [evalOperand_place]
     have located := ((own.bind (f := Pure.pure) (g := fun _ r => Pure.pure (Operand.ofResult r))
-      (Q' := fun a O s' S' => ∃ w, a = .value w ∧ Pair S'.store h' env none (.val w) O ∧ Moves h h' env s.store S.store s'.store S'.store)
+      (Q' := fun a O s' S' => ∃ w, a = .value w ∧ Pair s'.store S'.store h' env none (.val w) O ∧ Moves h h' env s.store S.store s'.store S'.store)
       fun a A s' S' g ⟨y, g₂, b, r, w, is, look, wi, e, e', has, f, m⟩ => by
         subst e e'
         exact .pure g ⟨w, rfl, .ends (free y g₂ is) look wi has f m, m⟩).rightNested 1)
