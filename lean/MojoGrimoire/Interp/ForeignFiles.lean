@@ -221,6 +221,7 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
       | some s => .done s
       | none => .failed .invalidArgument)
   let name : EvalM String := do programText (← textAt a.toNat) "a name"
+  if g.startsWith "pthread_" && (← get).threads.others > 0 then throw (.outside s!"`{g}` with several threads")
   match g with
   | "strdup" => return given .uint64 (← newText (← textAt a.toNat))
   | "strndup" => return given .uint64 (← newText (← textUpTo a.toNat b))
@@ -257,14 +258,14 @@ def runInLibrary (g : Name) (args : List Int) : EvalM ForeignResult := do
     writeWords a.toNat [startDate + now / 1000000000, now % 1000000000 / 1000]
     return given .int32 0
   | "sleep" => do
-    discard (onSystem fun s => .done ((), s.wait a))
+    waitFor (a.toNat * 1000000000)
     return given .uint32 0
   | "isatty" => return given .int32 0
   | "getpid" => return given .int32 processNumber
   | "getppid" => return given .int32 1
   | "getuid" | "geteuid" | "getgid" | "getegid" => return given .int32 processNumber
   | "getpagesize" => return given .int32 pageSize
-  | "sched_yield" => return given .int32 0
+  | "sched_yield" => do turn; return given .int32 0
   | "pthread_self" => return given .uint64 processNumber
   | "sysconf" => match a with
     | 30 => return given .int64 pageSize

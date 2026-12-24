@@ -40,8 +40,10 @@ elements they moved. `unlink`, `rmdir`, `remove` and `mkdir` change directories,
   environment.
 - `rand` and `random` give the next random number, and `srand` starts them anew.
 - `time` and `gettimeofday` give the date, and `sleep` waits.
-- A lock of `pthread_mutex_lock` that is taken already would never be free, as all
-  threads have ended, so waiting for it is outside the subset.
+- `sched_yield` ends the turn of the thread.
+- A lock of `pthread_mutex_lock` that is taken already would never be free in a
+  program with one thread, so waiting for it is outside the subset. So is every
+  use of a lock, and `pthread_self`, while there are several threads.
 - `getpid`, `getuid`, `gethostname` and their like tell about the machine. A
   program may find other answers on another machine.
 :::
@@ -77,5 +79,5 @@ MojoGrimoire.Interp.libraryFunctions 230681329877836889
 
 MojoGrimoire.Interp.processNumber 10798561863450631581
 
-MojoGrimoire.Interp.runInLibrary 16557673341631840100
+MojoGrimoire.Interp.runInLibrary 1434412796647384215
 ```

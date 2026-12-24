@@ -29,7 +29,7 @@ def mathConstants : List (Name × Decimal) :=
 /-- The names of the library that the model has and a file must import, by a
 module that has them, and some that every file has. -/
 def modelled : List (String × List Name) :=
-  [("std.atomic", ["Atomic"]),
+  [("std.atomic", ["Atomic", "Ordering", "fence"]),
     ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
     ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
     ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),

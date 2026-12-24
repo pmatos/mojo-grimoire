@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerMethods
 
 /-! Printing places and expressions at their source precedence. -/
@@ -112,10 +113,16 @@ def partTexts : List SlicePart → List String → List String
   | _ :: ps, a :: args => a :: partTexts ps args
   | _ :: ps, [] => "" :: partTexts ps []
 
+/-- The text of the ordering whose number has the text `k` (#2069). -/
+def orderingText (k : String) : String :=
+  "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
+
 /-- The text of a call of the method `m` of the receiver `r` with arguments
 of the texts `args`. A slice is written as one, and the value of an
 assignment to one, which the program does not keep, as `None`. -/
 def methodText (r : String) (m : Name) (args : List String) : String :=
+  if let some m := orderedForm? m then
+    s!"{r}.{m}[ordering={orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
   let slice (s : Slice) := r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
   match sliceOf m, storeOf m with
   | some s, _ => slice s
@@ -232,7 +239,8 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
-    if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
+    if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
+    else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == elementsPart then "[" ++ argsText args ++ "]"

@@ -39,6 +39,7 @@ call belongs to the values it points into and is left alone.
 
 :::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
+and gives turns to the threads that it makes,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
 caller allows another depth. Reaching an operation outside the subset
 ends the run with the reason for that limit. A run that `exit` stops has finished
@@ -82,7 +83,7 @@ MojoGrimoire.Interp.printedLines 5917512577899096102
 
 MojoGrimoire.Interp.runText 16483371409331907317
 
-MojoGrimoire.Interp.runMainIn 13505870247505538673
+MojoGrimoire.Interp.runMainIn 7785144490478492796
 
 MojoGrimoire.Interp.runMainIn.outcome 14594059823940208007
 

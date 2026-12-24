@@ -19,7 +19,8 @@ codepoint with a number, or say whether there is such a power, such a
 codepoint or a known sine. Others count, reverse or turn the bits of an integer. They read
 arguments of that one type, but the exponent of a power of two is an `Int32`,
 and the places of a turn are an `Int`. One more ends the program with an
-integer as its code. No program can name them: the functions of the
+integer as its code. Three mark the start and the end of an operation on an atomic
+value, and a fence, and give nothing. No program can name them: the functions of the
 standard library are written with them.
 :::
 
@@ -57,9 +58,9 @@ MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 914286931921423341
+MojoGrimoire.Check.numberFunctions 1358542339241379164
 
-MojoGrimoire.Check.numberSig 13208656818749311930
+MojoGrimoire.Check.numberSig 16253362487105146916
 
 MojoGrimoire.Check.unfitSig 15253027320706023789
 

@@ -79,6 +79,13 @@ the program carries its value and its type to the nearest enclosing handler. An
 operation of the library raises an `Error` with a text.
 :::
 
+:::readable MojoGrimoire.Interp.Wait MojoGrimoire.Interp.NewThread MojoGrimoire.Interp.Threads
+*Definition: what a thread tells the others.* During its turn a thread can make
+other threads, and at the end of the turn it can wait: for the end of another
+thread, or for a time. The machine holds this until the turn is over, and how
+many other threads have not ended.
+:::
+
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.StepM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
 *Definition: the machine.* The machine holds the store, an array of values
 indexed by location, the lines printed so far, and how many more levels
@@ -169,17 +176,6 @@ So execution tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
-:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.readsAny MojoGrimoire.Interp.aliasesSelf MojoGrimoire.Interp.withAlias MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns
-*Rule: an initializer's returns.* In an initializer, `return e` initializes
-`self` with the value of $`e`. When $`e` reads `self`, directly or through
-a reference that a `ref` binding aliases it with, $`e` is evaluated first,
-so that it sees the value `self` held, and the old value of `self` is then
-destroyed before $`e`'s value becomes `self`; otherwise the old value of
-`self` is destroyed first, and then $`e` is evaluated. A bare `return`
-leaves `self` as it is. Execution runs the initializer's body with each
-such `return` made so.
-:::
-
 :::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct
 *Definition: indices and blanks.* An index into a list of length
 $`l` names position $`i` when $`0 \le i < l`; any other index, a negative
@@ -212,7 +208,7 @@ MojoGrimoire.Interp.Result.narrow 16811214166660982950
 
 MojoGrimoire.Interp.Signal 7356458663213822517
 
-MojoGrimoire.Interp.Machine 16787142309571963303
+MojoGrimoire.Interp.Machine 10555850146622067340
 
 MojoGrimoire.Interp.EvalM 13063557343857447754
 
@@ -246,22 +242,6 @@ MojoGrimoire.Interp.placeTy 17413908678805692029
 
 MojoGrimoire.Interp.refTy 6055230962092550891
 
-MojoGrimoire.Interp.exprReads 12076707384647537151
-
-MojoGrimoire.Interp.placeReads 554245609884433782
-
-MojoGrimoire.Interp.readsAny 10226923949572923717
-
-MojoGrimoire.Interp.aliasesSelf 3220960680334672516
-
-MojoGrimoire.Interp.withAlias 10940032791314979786
-
-MojoGrimoire.Interp.initStore 1185054837451533738
-
-MojoGrimoire.Interp.initBody 3119434447164599529
-
-MojoGrimoire.Interp.initReturns 15461342034378033787
-
 MojoGrimoire.Interp.position 14771360391199187128
 
 MojoGrimoire.Interp.blankOf 13177936306613485544
@@ -283,4 +263,10 @@ MojoGrimoire.Interp.keepsBytes 8303010233386789414
 MojoGrimoire.Interp.noteArray 5066616175964640631
 
 MojoGrimoire.Interp.allocAs 10484290742642879799
+
+MojoGrimoire.Interp.Wait 15371787641285048901
+
+MojoGrimoire.Interp.NewThread 587578962831561162
+
+MojoGrimoire.Interp.Threads 4104131157460032825
 ```

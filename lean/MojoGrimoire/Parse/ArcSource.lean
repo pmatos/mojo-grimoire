@@ -9,7 +9,8 @@ language.
 `ArcPointer(v)` puts `v` in memory of its own, beside the number of its owners.
 A copy of an owner is one more owner of the same value. An owner that ends
 takes one away, and the last one ends the value. The value can be changed
-through every owner, also through one that is only read.
+through every owner, also through one that is only read. The number of owners is
+an atomic value, so owners in several threads can share one (#2069).
 -/
 
 namespace MojoGrimoire.Parse
@@ -35,11 +36,16 @@ struct Owner:
 
     def __init__(out self, *, copy: Self):
         self._cell = copy._cell
+        Enter(0, 1, self._cell[]._count)
         self._cell[]._count += 1
+        Leave(0, 2, self._cell[]._count)
 
     def __deinit__(deinit self):
+        Enter(3, 1, self._cell[]._count)
         self._cell[]._count -= 1
-        if self._cell[]._count == 0:
+        var left = self._cell[]._count
+        Leave(3, 2, self._cell[]._count)
+        if left == 0:
             self._cell.unsafe_deinit_pointee()
             self._cell._free()
 
@@ -47,7 +53,10 @@ struct Owner:
         return self._cell[].value
 
     def count(self) -> UInt64:
-        return self._cell[]._count
+        Enter(0, 1, self._cell[]._count)
+        var owners = self._cell[]._count
+        Leave(0, 0, self._cell[]._count)
+        return owners
 
     def ptr(ref self) -> ImmPointer[T, origin_of(self)]:
         return Pointer(to=self[])
@@ -89,7 +98,8 @@ def sharedCellDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := d
 /-- The struct of the shared owners of a value of the type `t`, named `s`. -/
 def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
   let read := fromSource [("T", t), ("Owner", .struct s), ("Self", .struct s), ("Hasher", .struct hasherName),
-    ("Cell", .struct (appliedName sharedCell [Print.tyText t]))] []
+    ("Cell", .struct (appliedName sharedCell [Print.tyText t])),
+    ("Enter", .struct (numberCallee "enter" (.int .uint64))), ("Leave", .struct (numberCallee "leave" (.int .uint64)))] []
   let equal := t != .noneType && equatable prog t
   let hashes := hashable prog t
   let writes := printable prog t

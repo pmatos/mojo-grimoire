@@ -35,14 +35,15 @@ A division by 0 ends a program with a signal, so it is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.sleepFor
-*Definition: sleep.* `nanosleep` moves the clock on by the time that is asked for.
+*Definition: sleep.* `nanosleep` waits for the time that is asked for, in which
+other threads run.
 :::
 
-:::readable MojoGrimoire.Interp.joinThread
-*Definition: the end of a thread.* `pthread_join` waits for a thread. A thread
-runs to its end when it is made, so there is nothing to wait for. The function
-stores what the thread gave, unless the address for it is 0. A second wait for
-one thread is outside the subset.
+:::readable MojoGrimoire.Interp.unended MojoGrimoire.Interp.joinThread
+*Definition: the end of a thread.* `pthread_join` waits for a thread, and the
+others go on until that one has ended. The function stores what the thread gave,
+unless the address for it is 0. A second wait for one thread is outside the
+subset.
 :::
 
 :::readable MojoGrimoire.Interp.memoryFunctions MojoGrimoire.Interp.runOnMemory
@@ -66,11 +67,13 @@ MojoGrimoire.Interp.readBig 17707895147620200627
 
 MojoGrimoire.Interp.runBig 6921108718175748276
 
-MojoGrimoire.Interp.sleepFor 3069772157024007685
+MojoGrimoire.Interp.sleepFor 14470255089545801168
 
-MojoGrimoire.Interp.joinThread 8878514997309733328
+MojoGrimoire.Interp.joinThread 4365131781696380605
 
 MojoGrimoire.Interp.memoryFunctions 4864009773023106236
 
 MojoGrimoire.Interp.runOnMemory 15778740366430321137
+
+MojoGrimoire.Interp.unended 13510521016707366619
 ```

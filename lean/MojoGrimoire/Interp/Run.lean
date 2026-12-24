@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Eval
+import MojoGrimoire.Interp.Threads
 import MojoGrimoire.Check.Instantiate
 import MojoGrimoire.Elab.Program
 
@@ -49,11 +49,11 @@ def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := ma
     (parts : List String → List String := printedLines) : Outcome × System :=
   let prog := prog.indexed
   let m : Machine :=
-    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators⟩
+    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators, {}⟩
   match findFun prog "main" with
   | none => (.failed (.stuck "no main") [], system)
   | some fd =>
-    let (result, m') := (callFun prog fuel fd []).run m
+    let (result, m') := runThreads prog fuel (callFun prog fuel fd []) m
     let s := m'.system.getD {}
     -- What C still keeps of its output comes out at the end.
     let last := (String.fromUTF8? s.foreign.output).getD ""

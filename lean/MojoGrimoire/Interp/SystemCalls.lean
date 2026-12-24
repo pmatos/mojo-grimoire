@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.SystemCalls
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.Turn
 
 /-!
 What a call of a function of the environment or of the clock does (#1906,
@@ -34,12 +34,7 @@ def systemResult (f : Name) (args : List Value) (s : System) : Answer (Value × 
     | none => .outside "a `sleep` for no number of seconds"
   | _, _ => .outside s!"a call of `{f}` on such arguments"
 where
-  /-- A wait for so many seconds. A thread runs to its end before the others go
-  on (#2069), so one that waits for them would never end. -/
-  waited (seconds : Rat) : Answer (Value × System) :=
-    match s.foreign.sleeps with
-    | some 0 => .outside "a thread that waits for another one"
-    | left => .done (.none, { s.wait seconds with foreign.sleeps := left.map (· - 1) })
+  waited (seconds : Rat) : Answer (Value × System) := .done (.none, s.wait seconds)
   slept : FloatNumber → Answer (Value × System)
     | .finite q => waited q
     | .negativeZero | .infinity true => .done (.none, s)
@@ -48,8 +43,15 @@ where
 /-- Runs the function `f` on the arguments `args`. None of these functions
 fails as an operation on a file does. -/
 def systemStep (f : Name) (args : List Value) : EvalM Value := do
+  let clock : EvalM Nat := do pure (((← get).system.map (·.clock)).getD 0)
+  let before ← clock
   match ← onSystem (systemResult f args) with
-  | .ok v => pure v
+  | .ok v =>
+    if f.startsWith "sleep" then
+      let slept := (← clock) - before
+      discard (onSystem fun s => .done ((), { s with clock := before }))
+      waitFor slept
+    pure v
   | .error _ => throw (.error (.stuck s!"`{f}` failed"))
 
 end MojoGrimoire.Interp

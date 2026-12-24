@@ -104,7 +104,7 @@ def importLines (prog : Program) : List String :=
     ("std.sys", prog.imported.filter (layoutFunctions ++ exitFunctions ++ adviceFunctions).contains),
     ("std.testing", prog.imported.filter assertFunctions.contains),
     ("std.time", prog.imported.filter clockFunctions.contains), ("std.ffi", foreign ++ prog.imported.filter (foreignTextName :: errorNames).contains),
-    ("std.atomic", prog.imported.filter (· == "Atomic"))]
+    ("std.atomic", prog.imported.filter ["Atomic", "Ordering", "fence"].contains)]
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 

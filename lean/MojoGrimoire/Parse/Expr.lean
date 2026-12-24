@@ -205,8 +205,7 @@ def chain (fuel : Nat) : P Term :=
   | n + 1 => do
     trailers n (← primary n)
 
-/-- Reads the postfix forms after the term `t` in source order. The method
-`x.cast[DType.int8]()` is the conversion `Int8(x)` (#1028). A name
+/-- Reads the postfix forms after the term `t` in source order. A name
 with arguments in brackets that are no index, `f[A, B]`, is the name of an
 instance of `f` (`MojoGrimoire.Parse.appliedPlace`, #1333); with one, it
 stays an index until the generic functions are
@@ -220,7 +219,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
+      if ← castNext f then
         let u ← simdArguments "Scalar"
         noArguments
         return ← trailers n (.expr (.call u.name [t.toExpr]))
@@ -230,6 +229,10 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let u ← pointerCast f (annotation n) n
         noArguments
         return ← trailers n (.expr (.list u [.method p f []]))
+      if ← orderingNext f then
+        let k ← orderingArgument f
+        expectSym "("
+        return ← trailers n (.expr (.method p (orderedForm f) (.int k :: (← argList n))))
       if ← acceptSym "(" then
         let args ← argList n
         if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
@@ -338,6 +341,7 @@ def primary (fuel : Nat) : P Term :=
         return ← appliedTerm x t (exprList n ")") (argList n)
       if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
         return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
+      if ← fenceNext x then return .expr (← fenceCall)
       if ← foreignHere x then return .expr (← foreignMade x (annotation n) (argList n))
       if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← bracketsFollow x) then

@@ -46,10 +46,10 @@ private def growing (ls : List String) (restarts : Bool := false) : Bool := Id.r
     let some r' := if restarts || (r.grown now).isSome then some (r.follow now) else none | return false
     r := r'
     for fd in raw.funs do
-      let fd := { fd with name := valueName }
+      let fd := { fd with name := MojoGrimoire.Comptime.valueName }
       let one := (r.infer fd).1
-      unless (inferRaw { now with funs := now.funs ++ [fd] }).funs.find? (·.name == valueName) == some one do
-        return false
+      let whole := inferRaw { now with funs := now.funs ++ [fd] }
+      unless whole.funs.find? (·.name == MojoGrimoire.Comptime.valueName) == some one do return false
       -- The types that one function needs stay for the next.
       r := (r.infer fd).2
   return true

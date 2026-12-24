@@ -73,6 +73,25 @@ variable has it. The program keeps all three of the second kind when the file
 imports one, because its text says of each such type what it may do.
 :::
 
+:::readable MojoGrimoire.Parse.orderingNext MojoGrimoire.Parse.orderingArgument MojoGrimoire.Parse.fenceNext MojoGrimoire.Parse.fenceCall
+*Definition: orderings of atomic operations.*
+
+$$`\begin{array}{lcl}
+\mathit{ordering} & ::= & [\mathsf{ordering} = \mathsf{Ordering}^? . x] \\
+\mathit{fence} & ::= & \mathsf{fence}~([\mathsf{Ordering}^? . x])^?~()
+\end{array}`
+
+The ordering stands between the name of an operation of an `Atomic` and its
+arguments. A `load` cannot release, a `store` cannot acquire, and a `fence` cannot
+be `relaxed`, so these are outside the subset.
+A name that is no ordering is an unknown attribute.
+:::
+
+:::readable MojoGrimoire.Parse.castNext
+*Definition: the conversion `cast`.* `x.cast[DType.t]()` is a conversion unless
+the program declares a method `cast` of its own.
+:::
+
 ```pins
 MojoGrimoire.Parse.namedOrigin? 18295576585456522020
 
@@ -103,4 +122,14 @@ MojoGrimoire.Parse.foreignHere 17089979884321121035
 MojoGrimoire.Parse.foreignMade 9192567448167818276
 
 MojoGrimoire.Parse.opaqueImports 12333020448051110341
+
+MojoGrimoire.Parse.orderingNext 808374084982224458
+
+MojoGrimoire.Parse.orderingArgument 12942055258014358593
+
+MojoGrimoire.Parse.fenceNext 735889989253213215
+
+MojoGrimoire.Parse.fenceCall 14177893277649164363
+
+MojoGrimoire.Parse.castNext 13554644677948137034
 ```

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.AddressBook
+import MojoGrimoire.Interp.InitReturns
 import MojoGrimoire.Interp.Pausing
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Check.Quick.Callees
@@ -108,6 +109,27 @@ inductive Signal where
 /-- The signal of an `Error` of the library with the text `message`. -/
 def raiseText (message : String) : Signal := .raised (.error message) builtinErrorType
 
+/-- What a thread waits for: the end of the thread whose result comes to the
+location `result`, or the time `time` on the clock. -/
+inductive Wait where
+  | thread (result : Nat)
+  | clock (time : Nat)
+
+/-- A thread that has been made and has not run yet: its function, the
+locations of its arguments, and the one that its result comes to. -/
+structure NewThread where
+  fd : FunDecl
+  args : List Ref
+  result : Nat
+
+/-- What the thread that runs tells about the threads (#2069): how many
+others have not ended, those that it has made since its turn began, and what
+it waits for at the end of its turn. -/
+structure Threads where
+  others : Nat := 0
+  made : List NewThread := []
+  wait : Option Wait := none
+
 /-- The machine: the store, the lines printed so far, and how many more
 levels of the depth of calls are left (`nested`). -/
 structure Machine where
@@ -125,6 +147,8 @@ structure Machine where
   system : Option System
   /-- Which address belongs to which place (#1903). -/
   book : AddressBook
+  /-- What the other threads need to know (#2069). -/
+  threads : Threads
 
 /-- The evaluation of a part of the program. It can pause, so that other
 threads run before it goes on (#2069). -/
@@ -141,73 +165,6 @@ abbrev StepM := ExceptT Signal (StateM Machine)
 /-- Stops the run in a state that a checked program never reaches. -/
 @[always_inline, inline] def stuck {m : Type → Type} [MonadExceptOf Signal m] {α : Type}
     (what : String) : m α := fail (.stuck what)
-
-mutual
-/-- Whether the place `p` reads the variable `x`, along its path or in an
-index. -/
-def placeReads (x : Name) : Place → Bool
-  | .var y => y == x
-  | .field p _ | .transferred p => placeReads x p
-  | .index p i => placeReads x p || exprReads x i
-  | .deref _ e => exprReads x e
-
-/-- Whether the expression `e` reads the variable `x` anywhere: a place
-of it, a receiver, or an index. -/
-def exprReads (x : Name) : Expr → Bool
-  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
-  | .place p | .transfer p | .copy p => placeReads x p
-  | .call _ args | .list _ args | .listInit _ args => args.any (exprReads x)
-  | .method q _ args => placeReads x q || args.any (exprReads x)
-  | .unary _ a | .temp _ a => exprReads x a
-  | .binary _ a b => exprReads x a || exprReads x b
-  | .withDrops a _ _ _ => exprReads x a
-  | .callValue _ c args => exprReads x c || args.any (exprReads x)
-end
-
-/-- Whether the expression `e` reads one of the variables `xs`. -/
-def readsAny (xs : List Name) (e : Expr) : Bool := xs.any fun x => exprReads x e
-
-/-- Whether the expression `e` of a `ref` binding in an initializer may
-read `self`: it reads `self`, or a reference already bound to it. Such a
-binding aliases `self`, so a later use of it reads `self`. -/
-def aliasesSelf (aliases : List Name) (e : Expr) : Bool :=
-  exprReads "self" e || readsAny aliases e
-
-/-- The aliases of `self` after the `ref` binding `x = e`, which adds `x`
-when `e` may read `self`. -/
-def withAlias (aliases : List Name) (x : Name) (e : Expr) : List Name :=
-  if aliasesSelf aliases e then x :: aliases else aliases
-
-/-- The statements that give `self` the value of the returned expression of
-an initializer. When the expression reads `self`, directly or through a
-reference bound to it, it is evaluated first, into a temporary, so that it
-sees the old `self` as the compiler does; then the old `self`, if it holds
-a value, dies, and the value becomes `self`. Otherwise the old `self` dies
-first, as the pin records. -/
-def initStore (reads : Bool) (e : Expr) : List Stmt :=
-  if reads then
-    [.decl "%init" .unknown (some e), .dropIfPresent (.var "self"),
-     .assign (.var "self") (.transfer (.var "%init"))]
-  else
-    [.dropIfPresent (.var "self"), .assign (.var "self") e]
-
-/-- The block `b` with each `return e` made the initialization of `self`
-that it is (#437): `initStore` of whether `e` reads `self`, through the
-`ref` bindings in scope `aliases` that alias it, then a bare `return`. -/
-def initBody (aliases : List Name) : List Stmt → List Stmt
-  | [] => []
-  | .ret (some e) :: rest =>
-    initStore (aliasesSelf aliases e) e ++ .ret none :: initBody aliases rest
-  | .refDecl x e :: rest => .refDecl x e :: initBody (withAlias aliases x e) rest
-  | .ifElse c a b :: rest =>
-    .ifElse c (initBody aliases a) (initBody aliases b) :: initBody aliases rest
-  | .whileLoop c body :: rest => .whileLoop c (initBody aliases body) :: initBody aliases rest
-  | s :: rest => s :: initBody aliases rest
-
-/-- The initializer `fd`, its body run by `initBody`: the checker accepts a
-`return e` there only when it initializes the struct's type, so the
-assignment stores it. -/
-def initReturns (fd : FunDecl) : FunDecl := { fd with body := initBody [] fd.body }
 
 /-- A new location holding `v`. The store is changed in place: no other
 reference to the machine is held while it changes, so the array is not
