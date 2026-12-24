@@ -60,6 +60,14 @@ This keeps even a scalar referent alive until its last use. -/
 def tempParams (os : List Name) (params : List Param) : List (Option Ty) :=
   params.map fun prm => if os.contains prm.name && prm.conv != .owned then some prm.ty else none
 
+/-- The type of the value of `e`, which a declaration calls `t`: the origins in
+the type of a pointer are those of `e`, since the parameters of a callee have
+no meaning where it is called (#1822). -/
+def givenTy (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : Ty :=
+  if holdsPointer t then
+    (exprTyAt prog (fun x => (env.lookup x).map (⟨·, .parts [⟨x, []⟩], .changing⟩)) e).getD t
+  else t
+
 /-- The type of the value that the call `e` gives, when a member is taken
 from it: a call of a function or a method that returns a value, but for a
 search of a list, whose result is fresh storage of its own, or a literal
@@ -71,9 +79,7 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
       | .method p m _ => searchResult (placeTyOf prog env p) m
       | _ => false
     if sig.origin.isNone && !search then
-      some (if holdsPointer sig.result then
-        (exprTyAt prog (fun x => (env.lookup x).map (⟨·, .parts [⟨x, []⟩], .changing⟩)) e).getD sig.result
-        else sig.result)
+      some (givenTy prog env sig.result e)
     else none
   | .copy p => placeTyOf prog env p
   | .list t _ => some t
@@ -84,13 +90,13 @@ and the number and type of each, the last made first. -/
 abbrev Temps := Nat × List (Nat × Ty)
 
 /-- The argument `a`, elaborated inside as `a'`, passed to a parameter
-for which `tempParams` gives `o`: a temporary of the type `t` when `o` is
+for which `tempParams` gives `o`: a temporary of the type `t` (`givenTy`) when `o` is
 `some t` and `a` is one (`isTempArg`), and else `a'` itself. -/
 def wrapTemp (prog : Program) (env : TyEnv) (o : Option Ty) (a a' : Expr) (acc : Temps) :
     Expr × Temps :=
   match o with
   | some t =>
-    if isTempArg prog env a then (.temp (tempName acc.1) a', (acc.1 + 1, (acc.1, t) :: acc.2))
+    if isTempArg prog env a then (.temp (tempName acc.1) a', (acc.1 + 1, (acc.1, givenTy prog env t a) :: acc.2))
     else (a', acc)
   | none => (a', acc)
 

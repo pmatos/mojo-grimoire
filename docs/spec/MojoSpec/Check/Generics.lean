@@ -131,7 +131,7 @@ MojoGrimoire.Check.boolTraits 9705158589051177863
 
 MojoGrimoire.Check.stringTraits 14380346994831778134
 
-MojoGrimoire.Check.conformsTo 16458503550669006417
+MojoGrimoire.Check.conformsTo 17451195067001157455
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

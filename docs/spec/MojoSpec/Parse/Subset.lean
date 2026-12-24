@@ -202,9 +202,11 @@ MojoGrimoire.Parse.subsetProgram 12559710965196536740
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 16531436380803911507
+MojoGrimoire.Parse.comptimeLine 7822246990088423184
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
+
+MojoGrimoire.Parse.passesOrigins 6391250332148008101
 ```

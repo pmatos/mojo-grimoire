@@ -60,27 +60,29 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 16463636103739306670
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.construct 10081942396512845095
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 11051368017949026983
+MojoGrimoire.Comptime.constructOpen 1140319164384898127
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
 MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 16043044390621559766
+MojoGrimoire.Comptime.callOpen 6283774684520785023
 
-MojoGrimoire.Comptime.methodOpen 11402010423440502443
+MojoGrimoire.Comptime.methodOpen 12836914816102769698
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 17655003789651360770
+MojoGrimoire.Comptime.placeStep 951136026777077627
 
 MojoGrimoire.Comptime.conforms 17970536078396594006
+
+MojoGrimoire.Comptime.checkGivenOrigins 1117603015099257941
 ```

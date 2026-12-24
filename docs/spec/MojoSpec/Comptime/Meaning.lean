@@ -74,7 +74,7 @@ MojoGrimoire.Comptime.knownStep 5665861325486118787
 
 MojoGrimoire.Comptime.meaningStep 10763275435655861045
 
-MojoGrimoire.Comptime.tyStep 11669401483098528024
+MojoGrimoire.Comptime.tyStep 6444871447309970626
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 ```

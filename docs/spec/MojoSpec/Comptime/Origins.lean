@@ -37,3 +37,28 @@ come before those that its types bring.
 name that is no type and no value is an origin parameter, and `_` leaves the
 origin to the argument.
 :::
+
+```pins
+
+MojoGrimoire.Comptime.originsIn 8699890816621875810
+
+MojoGrimoire.Comptime.paramOrigins 4541364146078053858
+
+MojoGrimoire.Comptime.broughtName 9368159875766085542
+
+MojoGrimoire.Comptime.broughtOrigin 9002202953568939743
+
+MojoGrimoire.Comptime.closedTy 6615011716514037240
+
+MojoGrimoire.Comptime.closedParams 7442247709542319854
+
+MojoGrimoire.Comptime.State.ownStruct 6284970535104091651
+
+MojoGrimoire.Comptime.withOrigins 3563317612459642548
+
+MojoGrimoire.Comptime.State.settled 18035630480601004465
+
+MojoGrimoire.Comptime.originPart? 2488884621644242398
+
+MojoGrimoire.Comptime.givenOrigin? 8980223864633625641
+```

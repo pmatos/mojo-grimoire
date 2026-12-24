@@ -77,7 +77,7 @@ MojoGrimoire.Comptime.paramName 3362934714494985796
 
 MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
-MojoGrimoire.Comptime.matchTy 10677382711536956176
+MojoGrimoire.Comptime.matchTy 17448525859429222534
 
 MojoGrimoire.Comptime.matchAll 5624205009082076937
 
@@ -95,9 +95,9 @@ MojoGrimoire.Comptime.paramTy 1099369371294787228
 
 MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
-MojoGrimoire.Comptime.checkBounds 10200488990265247920
+MojoGrimoire.Comptime.checkBounds 13569318981809715174
 
-MojoGrimoire.Comptime.argumentFor 8345487979063168822
+MojoGrimoire.Comptime.argumentFor 14788155580432849222
 
 MojoGrimoire.Comptime.bindParams 6365572809481419088
 
@@ -106,4 +106,6 @@ MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
 MojoGrimoire.Comptime.literalText? 6004532326584160982
 
 MojoGrimoire.Comptime.inferDefaults 4315915758876733906
+
+MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 ```
