@@ -155,7 +155,7 @@ theorem initCall {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
     fun _ _ s'' S'' g ⟨v, is, fits, m₃⟩ => ?_
   · simp only [finishCall_self (Pure.pure Value.none)]
     exact (finishSim (s₀ := { s with store := s.store.push v }) (S₀ := { S with store := S.store.push v }) (by simp [g.size]) (push_moves g sc v v).scope g₂ m₂ k₅
-      flat_none false no (fun N => (right N).1) (by simpa using given₂) (ys.imp fun _ _ _ y => y.goes) (Ys.imp fun _ _ _ y => y.goes)).weaken
+      flat_none false false no (fun N => (right N).1) (by simpa using given₂) (ys.imp fun _ _ _ y => y.goes) (Ys.imp fun _ _ _ y => y.goes)).weaken
       fun _ _ s₁ S₁ _ m₁ => ⟨is, fits, m₁⟩
   · have whole : Whole q v := partsOf_whole parts fits
     have shown : isStruct v.blank = false → Plain v.blank := by

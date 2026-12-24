@@ -40,30 +40,30 @@ theorem detListArg {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
 omit [NoCopies q] in
 /-- The end of a call that gave a value with no parts, and the ends after it. -/
 theorem endStep {n : Nat} {early post : List Place} (g : Good s S) (sc : Scope s.store S.store h env) (k : drops (early ++ post) h = some h')
-    {w : Value} (f : Flat w) (d : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid) (no' : ∀ N, NoTemps (hid' N))
-    {u : Value} (fu : Flat u) {r r' : Result} (e : r = .value u) (e' : r' = .value u) :
+    {w : Value} (f : Flat w) (d D : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid) (no' : ∀ N, NoTemps (hid' N))
+    {u v v' : Value} (fu : Flat u) {r r' : Result} (e : r = .value v) (e' : r' = .value v') (a : Stays d v u) (a' : Stays D v' u) :
     Sim t T (do
         Interp.finishCall (destroy q n) (dropAll q n env) early [] d hid [] 0 [] (Pure.pure w) []
         dropAll q n env post
         Pure.pure r)
       (fun N => do
-        Interp.finishCall (destroy (stripProgram q) N) (dropAll (stripProgram q) N env) [] [] d (hid' N) [] 0 [] (Pure.pure w) []
+        Interp.finishCall (destroy (stripProgram q) N) (dropAll (stripProgram q) N env) [] [] D (hid' N) [] 0 [] (Pure.pure w) []
         dropAll (stripProgram q) N env []
-        Pure.pure r') s S (RessQ h h' env s S) := by
+        Pure.pure r') s S (DropQ d D h h' env s S) := by
   rw [drops_append] at k
   obtain ⟨h₁, k, k'⟩ := Option.bind_eq_some_iff.mp k
-  refine (finishSim g.size sc g (.refl sc) k f d no no' .nil .nil .nil).bind fun _ _ s' S' g m => ?_
+  refine (finishSim g.size sc g (.refl sc) k f d D no no' .nil .nil .nil).bind fun _ _ s' S' g m => ?_
   refine Sim.bindLeft (ownDropAll m.scope k' n) fun _ st fewer => ?_
   refine Sim.bindRight detDropNone ?_
-  exact .pure (fewer.good g rfl rfl) ⟨u, e, e', fu, m.trans fewer.moves⟩
+  exact .pure (fewer.good g rfl rfl) ⟨v, v', u, e, e', a, a', fu, m.trans fewer.moves⟩
 
 omit [NoCopies q] in
 /-- `len` of a variable in both runs. -/
 theorem lenStep {n : Nat} (plain : plainCallee q "len" = true) (k : findFun q "len" = none) {args : List Expr} {pre early post : List Place}
-    (temps : tempsList args = []) (d : Bool) (acc : (lenOf h args >>= drops (pre ++ (early ++ post))) = some h')
+    (temps : tempsList args = []) (d D : Bool) (acc : (lenOf h args >>= drops (pre ++ (early ++ post))) = some h')
     (g : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (evalCall q (n + 1) env (.call "len" args) pre early post d)
-      (fun N => evalCall (stripProgram q) (N + 1) env (.call "len" (stripExprs args)) [] [] [] d) s S (RessQ h h' env s S) := by
+      (fun N => evalCall (stripProgram q) (N + 1) env (.call "len" (stripExprs args)) [] [] [] D) s S (DropQ d D h h' env s S) := by
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at acc
   obtain ⟨h₁, k₁, acc⟩ := acc
   unfold lenOf at k₁
@@ -76,7 +76,7 @@ theorem lenStep {n : Nat} (plain : plainCallee q "len" = true) (k : findFun q "l
     rw [same]
     obtain ⟨hid, no, e⟩ := evalCall_len (env := env) plain pre early post (.inl temps) k d n
     obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_len (env := env) (a := .place (.var x)) (strip_plain plain) [] [] [] (.inr rfl)
-      (by rw [strip_findFun, k]; rfl) d N
+      (by rw [strip_findFun, k]; rfl) D N
     rw [e]
     simp only [fun N => (right N).2]
     refine Sim.level ?_
@@ -94,10 +94,9 @@ theorem lenStep {n : Nat} (plain : plainCallee q "len" = true) (k : findFun q "l
       simp only [pure_bind]
       refine Sim.bindLeft (ownDropAll sc k₂ n) fun _ st fewer => ?_
       refine Sim.bindRight detDropNone ?_
-      have f : Flat (if d then .none else u) := by cases d <;> first | exact fu | exact flat_none
-      refine (endStep (fewer.good g rfl rfl) fewer.scope k₃ flat_none d no (fun N => (right N).1) f rfl rfl).weaken
-        fun r r' s' S' _ ⟨w, e, e', f, m⟩ => ?_
-      exact ⟨w, e, e', f, fewer.moves.trans m⟩
+      refine (endStep (fewer.good g rfl rfl) fewer.scope k₃ flat_none d D no (fun N => (right N).1) fu rfl rfl (.dropped fu) (.dropped fu)).weaken
+        fun r r' s' S' _ ⟨v, v', w, e, e', a, a', f, m⟩ => ?_
+      exact ⟨v, v', w, e, e', a, a', f, fewer.moves.trans m⟩
   · cases k₁
 
 /-- What a method of a list reads of an argument. -/
@@ -228,30 +227,29 @@ theorem changeStep {n : Nat} {x m : Name} {b : Binding} {vs : List Value} {ty ty
 
 omit [NoCopies q] in
 theorem endMethod {n : Nat} {early post : List Place} (g : Good s S) (sc : Scope s.store S.store h env) (k : drops (early ++ post) h = some h')
-    {w : Value} (f : Flat w) (d : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid) (no' : ∀ N, NoTemps (hid' N)) :
+    {w : Value} (f : Flat w) (d D : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid) (no' : ∀ N, NoTemps (hid' N)) :
     Sim t T (do
         Interp.finishCall (destroy q (n + 1)) (dropAll q (n + 1) env) early [] d hid [] 0 [] (Pure.pure (Result.value w).owned) []
         ([] : List Value).forM (destroy q n)
         dropAll q (n + 1) env post
         Pure.pure (if (d && true) = true then .value .none else .value w))
       (fun N => do
-        Interp.finishCall (destroy (stripProgram q) (N + 1)) (dropAll (stripProgram q) (N + 1) env) [] [] d (hid' N) [] 0 [] (Pure.pure (Result.value w).owned) []
+        Interp.finishCall (destroy (stripProgram q) (N + 1)) (dropAll (stripProgram q) (N + 1) env) [] [] D (hid' N) [] 0 [] (Pure.pure (Result.value w).owned) []
         ([] : List Value).forM (destroy (stripProgram q) N)
         dropAll (stripProgram q) (N + 1) env []
-        Pure.pure (if (d && true) = true then .value .none else .value w)) s S (RessQ h h' env s S) := by
+        Pure.pure (if (D && true) = true then .value .none else .value w)) s S (DropQ d D h h' env s S) := by
   have none (f : Value → EvalM Unit) : ([] : List Value).forM f = Pure.pure () := rfl
   simp only [none, pure_bind]
-  have same : (if (d && true) = true then Result.value .none else .value w) = .value (if d then .none else w) := by cases d <;> rfl
-  have fu : Flat (if d then .none else w) := by cases d <;> first | exact f | exact flat_none
-  rw [same]
-  exact (endStep (n := n + 1) (hid' := fun N => hid' (N - 1)) g sc k f d no (fun N => no' _) fu rfl rfl).up
+  have same (d : Bool) : (if (d && true) = true then Result.value .none else .value w) = .value (if d then .none else w) := by cases d <;> rfl
+  rw [same, same]
+  exact (endStep (n := n + 1) (hid' := fun N => hid' (N - 1)) g sc k f d D no (fun N => no' _) f rfl rfl (.dropped f) (.dropped f)).up
 
 /-- A call of `append` or `pop` in both runs. -/
 theorem methodStep {n : Nat} (O : ∀ m ≤ n, OperandOk q m) {x m : Name} {args : List Expr} {pre early post : List Place}
-    (d : Bool) (acc : method q h x m args pre (early ++ post) = some h')
+    (d D : Bool) (acc : method q h x m args pre (early ++ post) = some h')
     (g : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (evalCall q (n + 1) env (.method (.var x) m args) pre early post d)
-      (fun N => evalCall (stripProgram q) (N + 2) env (.method (.var x) m (stripExprs args)) [] [] [] d) s S (RessQ h h' env s S) := by
+      (fun N => evalCall (stripProgram q) (N + 2) env (.method (.var x) m (stripExprs args)) [] [] [] D) s S (DropQ d D h h' env s S) := by
   obtain ⟨temps, list, is, full, moves, h₁, ls, h₂, h₃, k₁, k₂, k₃, full', k₄⟩ := method_acc acc
   cases n with
   | zero =>
@@ -262,7 +260,7 @@ theorem methodStep {n : Nat} (O : ∀ m ≤ n, OperandOk q m) {x m : Name} {args
     have length := written_length k₁
     have is' : listMethod m (stripExprs args).length = true := by rw [strip_length]; exact is
     obtain ⟨hid, F, no, e, on, off⟩ := evalCall_method moves look ty is pre early post (.inl temps) d n
-    obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_method (strip_moves moves) look ty is' [] [] [] (.inr rfl) d N
+    obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_method (strip_moves moves) look ty is' [] [] [] (.inr rfl) D N
     obtain ⟨F', right⟩ := Classical.skolem.mp right
     rw [e]
     simp only [fun N => (right N).2.1]
@@ -302,8 +300,8 @@ theorem methodStep {n : Nat} (O : ∀ m ≤ n, OperandOk q m) {x m : Name} {args
         refine Sim.bindRight (Det.up detDropNone) ?_
         refine ((changeStep size flat look full' (fewer.good g₂ rfl rfl) fewer.scope).releasing).bind fun r r' s₁ S₁ g₁ ⟨w, e, e', fw, mv'⟩ => ?_
         subst e e'
-        exact (endMethod g₁ mv'.scope k₄ fw d no fun N => (right N).1).weaken fun r r' s' S' _ ⟨w, e, e', f', m'⟩ =>
-          ⟨w, e, e', f', ((mv.trans f.moves).trans (fewer.moves.trans mv')).trans m'⟩
+        exact (endMethod g₁ mv'.scope k₄ fw d D no fun N => (right N).1).weaken fun r r' s' S' _ ⟨v, v', w, e, e', a, a', f', m'⟩ =>
+          ⟨v, v', w, e, e', a, a', f', ((mv.trans f.moves).trans (fewer.moves.trans mv')).trans m'⟩
     · have no : ∀ es cap, w ≠ .list es cap := fun es cap e => isList ⟨es, cap, e⟩
       simp only [off b.ref w at1.flat no, fun N => (right N).2.2.2 b.ref w at1.flat no]
       exact Sim.stuckRight
