@@ -36,6 +36,14 @@ structure InferredPlace where
   ty : Option Ty
   computed : Bool
 
+/-- The place `p` read as a view, when its type names the view's origin
+(`shownView`). -/
+def InferredPlace.shown (p : InferredPlace) : InferredPlace :=
+  if p.ty.any isHeldView then
+    let (e, t) := shownView (.place p.place, p.ty)
+    ⟨.deref "$refHeld" e, t, false⟩
+  else p
+
 /-- Infer the index using the receiver's type once. A range uses
 the generic index parameter. A String also keeps the index's own
 type, so `[0]` cannot become an integer index in an assignment.
@@ -46,7 +54,7 @@ method's (`offsetPlaceOf`). -/
 def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     (infer : Ty → Expr) : InferredPlace :=
   if let some (q, u) := tupleElement prog p t infer then ⟨q, u, false⟩ else
-  if let some (u, _) := t.bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
+  if let some (u, _) := (t.filter namesPlaces).bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
   let (result, computed) := env.indexInfo t
   let i := infer (if computed || t == some .string || t.any isTupleTy then .unknown else .int)
   let result := match p, i with

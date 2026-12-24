@@ -83,7 +83,7 @@ share, when they may change what they point to: each may then change what
 another points to. -/
 def checkSharedAccess (t : Ty) (es : List Expr) : CheckM Unit := do
   let held := match t with
-    | .listIter _ (.pointer k o) => [(k, o)]
+    | .listIter _ (.pointer k o) | .listIter _ (.held k o) => [(k, o)]
     | .struct s => (heldParts s).2
     | _ => []
   if let some p := held.findSome? fun (k, o) => if k == .changing then o.places.head? else none then
@@ -94,7 +94,7 @@ whether they may be changed through it; none for any other method. -/
 def pointeesOf (m : Name) (t : Ty) : Option (List Place × Bool) := do
   guard (pointeeMethod m)
   let (_, k, o) ← pointerTy? t
-  return ((o.places.filter (·.root != consumedRoot)).map (·.place), k == .changing)
+  return (((pointedPlaces t o).filter (·.root != consumedRoot)).map (·.place), k == .changing)
 
 /-- The places that the method `m` of a pointer in the place `p` may give
 (`pointeesOf`). -/

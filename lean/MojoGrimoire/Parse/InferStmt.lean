@@ -47,8 +47,8 @@ a `ref` binds or a function that returns a reference returns. A subscript
 of a user struct stays a place. A range subscript gives a fresh value. -/
 def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   match e with
-  | .place (.var x) => nameValue prog env x
-  | .place p => let q := inferPlace prog env p; (q.read, q.ty)
+  | .place (.var x) => shownView (nameValue prog env x)
+  | .place p => let q := inferPlace prog env p; shownView (q.read, q.ty)
   | e => inferExpr prog env exp e
 
 /-- Infers inside the condition `c` of an `if` or a loop, which tests a
@@ -167,7 +167,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
     (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
-    let ⟨q', qt, _⟩ := inferPlace prog env q
+    let ⟨q', qt, _⟩ := (inferPlace prog env q).shown
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
     | some (_, gd), some (s, fd) =>
       let args := match inferArgs prog env fd.params.tail [i, e] with

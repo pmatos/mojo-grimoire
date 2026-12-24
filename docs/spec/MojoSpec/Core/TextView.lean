@@ -17,6 +17,11 @@ A `StaticString` is a view of a literal, which never dies, so it is a value that
 refers to no variable. The view of the bytes of a text is a `Span[UInt8, _]`.
 :::
 
+:::readable MojoGrimoire.Core.heldViewTy
+*Definition: the view in a field.* A field `StringSpan[Self.o]` holds a view of a
+text, and a field `Span[T, Self.o]` one of elements.
+:::
+
 ```pins
 
 MojoGrimoire.Core.textSpan 829099476318690073
@@ -30,4 +35,6 @@ MojoGrimoire.Core.staticText 5789413544331565879
 MojoGrimoire.Core.staticField 4680251049652388342
 
 MojoGrimoire.Core.byteSpan 2028856590466753834
+
+MojoGrimoire.Core.heldViewTy 16569168651830801882
 ```

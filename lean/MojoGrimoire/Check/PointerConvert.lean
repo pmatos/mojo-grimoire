@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Held
+import MojoGrimoire.Core.TextView
 
 /-!
 Pointer types (#1822): the origins that a type names, and which pointers
@@ -10,6 +11,9 @@ pointer to the same type of value in two cases. Either both may change their
 targets, or neither may, and every place of the first origin is in the
 second. Or the second only reads, and both name the same places. So one
 conversion widens the origin or gives up changing, but not both.
+
+A view whose type names its origin, `Span[T, Self.o]`, follows the same rules:
+it counts as a pointer to a view of that origin (`isHeldView`).
 -/
 
 namespace MojoGrimoire.Check
@@ -17,17 +21,32 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- What a pointer type says: the type of its target, whether it may change
-it, and its origin. -/
+it, and its origin. The target of a view that names its origin is the view. -/
 def pointerTy? : Ty → Option (Ty × PointerKind × PointerOrigin)
   | .listIter t (.pointer k o) => some (t, k, o)
+  | .listIter t (.held k o) => some (heldViewTy t, k, o)
   | _ => none
 
-/-- Whether a value of type `t` is a pointer. -/
+/-- Whether `t` is the type of a view that names its origin. -/
+def isHeldView (t : Ty) : Bool := t matches .listIter _ (.held ..)
+
+/-- Whether a value of type `t` is a pointer, or a view that names its origin. -/
 def isPointer (t : Ty) : Bool := (pointerTy? t).isSome
+
+/-- Whether a value of type `t` is a pointer that a program can index, compare
+and move, not a view. -/
+def namesPlaces (t : Ty) : Bool := isPointer t && !isHeldView t
+
+/-- The type of a pointer to a value of type `t`, or of the view `t` that names
+its origin. -/
+def pointerOf (t : Ty) (k : PointerKind) (o : PointerOrigin) : Ty :=
+  match t with
+  | .listIter u (.view _) => .listIter u (.held k o)
+  | t => .listIter t (.pointer k o)
 
 /-- Whether a value of type `t` holds a pointer, itself or in its elements. -/
 def holdsPointer : Ty → Bool
-  | .listIter _ (.pointer ..) => true
+  | .listIter _ (.pointer ..) | .listIter _ (.held ..) => true
   | .struct s => !(heldParts s).2.isEmpty
   | .list t | .array t _ | .listIter t _ => holdsPointer t
   | _ => false
@@ -36,13 +55,13 @@ def holdsPointer : Ty → Bool
 its elements, so that no program sees its end. A struct that holds a pointer
 may have a destructor, and fields of other types. -/
 def onlyPointers : Ty → Bool
-  | .listIter _ (.pointer ..) => true
+  | .listIter _ (.pointer ..) | .listIter _ (.held ..) => true
   | .list t | .array t _ | .listIter t _ => onlyPointers t
   | _ => false
 
 /-- The places that the pointers in a value of type `t` may point to. -/
 def originParts : Ty → List OriginPart
-  | .listIter t (.pointer _ o) => o.places ++ originParts t
+  | .listIter t (.pointer _ o) | .listIter t (.held _ o) => o.places ++ originParts t
   | .struct s => (heldParts s).2.flatMap (·.2.places)
   | .list t | .array t _ | .listIter t _ => originParts t
   | _ => []
@@ -50,7 +69,7 @@ def originParts : Ty → List OriginPart
 /-- The places that the pointers in a value of type `t` may point to, each with
 what its pointer may do. -/
 def pointedParts : Ty → List (PointerKind × OriginPart)
-  | .listIter t (.pointer k o) => o.places.map (k, ·) ++ pointedParts t
+  | .listIter t (.pointer k o) | .listIter t (.held k o) => o.places.map (k, ·) ++ pointedParts t
   | .struct s => (heldParts s).2.flatMap fun (k, o) => o.places.map (k, ·)
   | .list t | .array t _ | .listIter t _ => pointedParts t
   | _ => []
@@ -60,7 +79,7 @@ type `u` of the pointer that it is made of. -/
 def fillPointer (t u : Ty) : Ty :=
   match pointerTy? t, pointerTy? u with
   | some (a, k, .open), some (b, l, o) =>
-    .listIter (if a == .unknown then b else a) (.pointer (if k == .inferred then l else k) o)
+    pointerOf (if a == .unknown then b else a) (if k == .inferred then l else k) o
   | none, none => match t, u with
     | .struct s, .struct v =>
       let (b, os) := heldParts s
@@ -73,6 +92,7 @@ def fillPointer (t u : Ty) : Ty :=
 /-- The type `t` with what each pointer in it says replaced as `f` gives. -/
 def mapOrigins (f : PointerKind → PointerOrigin → PointerKind × PointerOrigin) : Ty → Ty
   | .listIter t (.pointer k o) => let (k, o) := f k o; .listIter (mapOrigins f t) (.pointer k o)
+  | .listIter t (.held k o) => let (k, o) := f k o; .listIter (mapOrigins f t) (.held k o)
   | .struct s => let (b, os) := heldParts s; .struct (heldName b (os.map fun (k, o) => f k o))
   | .list t => .list (mapOrigins f t)
   | .array t n => .array (mapOrigins f t) n
@@ -82,7 +102,7 @@ def mapOrigins (f : PointerKind → PointerOrigin → PointerKind × PointerOrig
 /-- Whether the pointer type `t`, as a program writes it, leaves its origin to
 the value. -/
 def leavesOrigin : Ty → Bool
-  | .listIter _ (.pointer _ .open) => true
+  | .listIter _ (.pointer _ .open) | .listIter _ (.held _ .open) => true
   | .struct s => (heldParts s).2.any (·.2 == .open)
   | _ => false
 
@@ -137,7 +157,7 @@ have. -/
 def joinPointers (t u : Ty) : Option Ty :=
   match pointerTy? t, pointerTy? u with
   | some (t, k, a), some (u, l, b) =>
-    if t == u then some (.listIter t (.pointer (k.join l) (a.join b))) else none
+    if t == u then some (pointerOf t (k.join l) (a.join b)) else none
   | _, _ => none
 
 end MojoGrimoire.Check

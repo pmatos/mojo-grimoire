@@ -75,13 +75,13 @@ MojoGrimoire.Check.settledSig 14989339396212750340
 
 MojoGrimoire.Check.settledResult 6112678022377261870
 
-MojoGrimoire.Check.pointeesOf 17394410987643976395
+MojoGrimoire.Check.pointeesOf 1221940985135905293
 
 MojoGrimoire.Check.pointees 14385332462896665297
 
 MojoGrimoire.Check.sharedPointer 18038108195261053079
 
-MojoGrimoire.Check.checkSharedAccess 414688972580279333
+MojoGrimoire.Check.checkSharedAccess 5892415147056615813
 
 MojoGrimoire.Check.givenPointer 17073119822075653255
 

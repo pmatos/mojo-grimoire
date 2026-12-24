@@ -37,6 +37,12 @@ of a view $`a` only reads the elements. A parameter
 taken `mut` accepts no converted argument.
 :::
 
+:::readable MojoGrimoire.Parse.heldView MojoGrimoire.Parse.shownView
+*Rule: views that name their origin.* Where a field or a parameter of the type
+`Span[T, Self.o]` is expected, a view of elements of type $`T` is taken as one
+with that origin. Every read of such a field gives a plain view.
+:::
+
 :::readable MojoGrimoire.Parse.balanced MojoGrimoire.Parse.float64 (pin := MojoGrimoire.Parse.given)
 *Rule: a literal beside a number.* A literal operand takes the type of the
 other operand, on either side of the operator, but for a power.
@@ -91,7 +97,7 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 11905088797058969367
+MojoGrimoire.Parse.given 6482091082504533886
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
@@ -131,17 +137,21 @@ MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
 MojoGrimoire.Core.FloatFormat.maxFinite 9759899685804441055
 
-MojoGrimoire.Parse.viewable 5072155147125462541
+MojoGrimoire.Parse.viewable 14104252344805578396
 
-MojoGrimoire.Core.Param.keepsPlace 6430304888679221215
+MojoGrimoire.Core.Param.keepsPlace 2442911207965524022
 
 MojoGrimoire.Parse.wholeSlice 2135124133628709844
 
-MojoGrimoire.Parse.wholeView 1469891141094916111
+MojoGrimoire.Parse.wholeView 12940774463698990773
 
 MojoGrimoire.Parse.takenAsList 4326356162506300392
 
 MojoGrimoire.Parse.readingView 14683855632774569090
 
 MojoGrimoire.Parse.laneGiven 4109783016742841306
+
+MojoGrimoire.Parse.heldView 7037350830413873380
+
+MojoGrimoire.Parse.shownView 9590438256713581447
 ```

@@ -48,11 +48,15 @@ def signatureOf (prog : Program) (key : Name) : CtSig :=
   (prog.signatures.lookup key).getD
     { params := ((prog.generics.lookup key).getD []).map fun (t, bs) => { name := t, bounds := bs } }
 
-/-- The origin parameters that the pointers in a type name, each with what
-such a pointer may do. -/
+/-- The origin parameters that the pointers and the views in a type name, each with
+what such a pointer may do. A view of a text only reads, also when its origin is a
+parameter that may change what it names (`MojoGrimoire.Parse.namedByParam`). -/
 def typeOrigins : Ty → List (Name × PointerKind)
   | .listIter t (.pointer k (.parts ps)) =>
     ps.filterMap (fun p => (originName? p.root).map (·, k)) ++ typeOrigins t
+  | .listIter t (.held k (.parts ps)) =>
+    ps.filterMap (fun p => (originName? p.root).map (·, if p.canChange? == some false then .inferred else k)) ++
+      typeOrigins t
   | .list t | .array t _ | .listIter t _ => typeOrigins t
   | .struct s => (heldParts s).2.flatMap fun (k, o) => match o with
     | .parts ps => ps.filterMap fun p => (originName? p.root).map (·, k)

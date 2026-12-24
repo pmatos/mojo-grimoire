@@ -105,7 +105,7 @@ MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 8756888280199931293
 
 MojoGrimoire.Parse.inferExpr 575792163600843821
 

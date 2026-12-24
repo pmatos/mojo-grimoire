@@ -98,7 +98,7 @@ that a call with one positional argument can run: it has a parameter after
 ```pins
 MojoGrimoire.Parse.sharedParams 10814870316490536135
 
-MojoGrimoire.Parse.withShared 9742951312511623976
+MojoGrimoire.Parse.withShared 7201669554107178135
 
 MojoGrimoire.Parse.funDecl 2243766768532368931
 

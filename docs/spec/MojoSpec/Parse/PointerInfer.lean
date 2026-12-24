@@ -45,13 +45,13 @@ MojoGrimoire.Parse.pointerMade 14902998576299473584
 
 MojoGrimoire.Parse.pointerCreation? 2510326995380615639
 
-MojoGrimoire.Parse.typedArguments 9540650330006724060
+MojoGrimoire.Parse.typedArguments 12189289601158879075
 
 MojoGrimoire.Parse.TyEnv.settle 2166847070122451087
 
-MojoGrimoire.Parse.TyEnv.givenAs 775532989968680067
+MojoGrimoire.Parse.TyEnv.givenAs 9419436181716972512
 
 MojoGrimoire.Parse.offsetPlaceOf 1355005870397756579
 
-MojoGrimoire.Parse.TyEnv.pointerOperation 6099313455711016159
+MojoGrimoire.Parse.TyEnv.pointerOperation 4014605772600357208
 ```

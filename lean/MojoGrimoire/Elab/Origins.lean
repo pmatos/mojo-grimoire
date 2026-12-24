@@ -88,7 +88,10 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
       let os := sig.originNames
-      union (union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then sl.of p else [])
+      let self := match pointeeSlots prog sl env p m with
+        | some ps => ps
+        | none => if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then sl.of p else []
+      union (union self
           ((sig.self.elim [] fun self => openedBy prog sl env os self (.place p)).flatMap fun q => sl.of q.place))
         (union (originArgs prog sl env os sig.params args) (givenPointed prog sl env sig (.method p m args)))
     | none => []

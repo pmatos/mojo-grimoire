@@ -24,6 +24,10 @@ def isTextSpan : Ty → Bool
   | .listIter (.struct "$text") (.view _) => true
   | _ => false
 
+/-- The type of a view of elements of type `t`, once it is read from one whose type
+names its origin: a view of a text only reads. -/
+def heldViewTy (t : Ty) : Ty := if t == .struct "$text" then textSpan else .listIter t (.view .inferred)
+
 /-- The name of the struct that `StaticString` is, which no program can
 write. -/
 def staticName : Name := "StaticString[]"

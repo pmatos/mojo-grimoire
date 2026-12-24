@@ -287,6 +287,7 @@ declarations are known. -/
 def textView (x : Name) (fuel : Nat) : P Ty := do
   unless ← acceptSym "[" do return if x == "StringSlice" then .struct "StringSlice[]" else textSpan
   let _ ← viewMut
+  if let some (_, o) := ← namedByParam fuel (text := true) then return .listIter (.struct "$text") (.held .reading o)
   if let some (.ident x) ← peek then
     if ["ImmStaticOrigin", "StaticConstantOrigin"].contains x && (← peek2) == some (.sym "]") then
       let _ ← next
@@ -355,6 +356,11 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           unless ← acceptSym "," do
             expectSym "]"
             return appliedTy "Span" [t]
+          if let some (k, o) := ← namedByParam fuel then
+            return .listIter t (.held (match access with
+              | .inferred => k
+              | .changing => .changing
+              | .reading => .reading) o)
           let os ← viewOrigin fuel
           expectSym "]"
           modify fun s => { s with viewOrigin := os }

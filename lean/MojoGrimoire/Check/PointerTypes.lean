@@ -33,7 +33,7 @@ def pointerNames : List (Name × PointerKind) :=
 argument, of the type `actual`: for each name that stands for one, the
 argument's origin and what its pointer may do. -/
 def bindOpen : Ty → Ty → List (Name × PointerOrigin × PointerKind)
-  | .listIter t (.pointer _ o), .listIter u (.pointer l a) =>
+  | .listIter t (.pointer _ o), .listIter u (.pointer l a) | .listIter t (.held _ o), .listIter u (.held l a) =>
     (match o with
       | .parts [⟨x, []⟩] => if isOpenRoot x then [(x, a, l)] else []
       | _ => []) ++ bindOpen t u
@@ -78,6 +78,15 @@ def _root_.MojoGrimoire.Core.OriginPart.below (p : OriginPart) (q : Place) : Pla
 
 /-- The place that the part `p` of an origin is. -/
 def _root_.MojoGrimoire.Core.OriginPart.place (p : OriginPart) : Place := p.below (.var p.root)
+
+/-- The place that a view of the origin part `p` is a view of: the list whose
+elements it shows, or what holds them in place. -/
+def _root_.MojoGrimoire.Core.OriginPart.viewed (p : OriginPart) : OriginPart :=
+  if p.steps.getLast? == some .element then { p with steps := p.steps.dropLast } else p
+
+/-- The places of the origin `o` that a pointer of type `t` names. -/
+def pointedPlaces (t : Ty) (o : PointerOrigin) : List OriginPart :=
+  if isHeldView t then o.places.map (·.viewed) else o.places
 
 /-- The parts of the places `ps`, passed for the parameter `x`, that the origin
 `os` of a result names. -/

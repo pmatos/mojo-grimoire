@@ -226,6 +226,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   if m == pointerMaker then return ← give (.value (.pointer (.place r)))
   if seqMethodCall prog env p m then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
+  if m == viewHeld || m == heldShown then
+    let v ← readRef r
+    return ← give (← if m == viewHeld then pure (.value v) else do pure (.ref (← alloc v)))
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>

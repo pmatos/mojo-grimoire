@@ -42,6 +42,7 @@ def Located.element (l : Located) : Option Located :=
   | .list t => some (l.below .element t)
   | .array t _ => some { l with ty := t }
   | .listIter t (.pointer k o) => some ⟨t, o, k⟩
+  | .listIter t (.held k o) => some ⟨heldViewTy t, o, k⟩
   | .listIter t _ => some { l with ty := t }
   | _ => none
 
@@ -85,6 +86,15 @@ def referred (sig : Signature) (os : List OriginPart) (passed : List PassedOrigi
   | [] => none
   | l :: ls => some (ls.foldl .join l)
 
+/-- The view of the type `t` that an operation on the text `a` gives: of the bytes of
+a `String`, or of what a view shows, and of memory that never ends when no
+place holds the text, which a literal does not need. A view of a `String`
+may only read. -/
+def _root_.MojoGrimoire.Check.PassedOrigin.viewed (a : PassedOrigin) (t : Ty) : Located :=
+  let origin : PointerOrigin := if a.places.isEmpty then .static
+    else .of (if isView a.ty then a.places else a.places.map fun p => { p with steps := p.steps ++ [.element] })
+  ⟨t, origin, .reading⟩
+
 mutual
 /-- The place `p`, if its type is known. -/
 def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
@@ -108,6 +118,7 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let sig ← (callSig prog f).toOption
     let os ← sig.origin
     let passed := passedArgs prog env sig.params args
+    if (stringOp f).isSome && isView sig.result then return ← passed.head?.map (·.viewed sig.result)
     referred sig os passed
   | .method p m args => do
     let l ← placeAt prog env p
@@ -115,7 +126,8 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let os ← sig.origin
     if isPointer l.ty && pointeeMethod m then return ← l.element
     if isIterator sig.result then
-      return { (if isView sig.result && !isIterator l.ty then l.element.getD l else l) with ty := sig.result }
+      let shown := if isView sig.result && !isIterator l.ty then l.element.getD l else l
+      return { shown with ty := sig.result, kind := if sig.result matches .listIter _ (.view .reading) then .reading else shown.kind }
     let self ← sig.self
     let given := l.held prog
     let passed := ⟨self.name, l.ty, given.origin.places, passedKind self.conv (some l)⟩ ::

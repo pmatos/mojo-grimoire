@@ -34,8 +34,22 @@ def anyPointer (t : Ty) (x : Name) : Param :=
 def pointerMakerSig (t : Ty) : Signature :=
   ⟨some ⟨.ref, "self", t⟩, [], pointerTo t "self", none, false⟩
 
-/-- Whether the method `m` gives a place that a pointer names. -/
-def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace
+/-- The method that makes a view of what the view `s` shows one whose type names
+its origin, as a field `Span[T, Self.o]` takes it. No program can write its
+name, nor that of `heldShown`. -/
+def viewHeld : Name := "$hold"
+
+/-- The method of a view whose type names its origin that reads it as a view. -/
+def heldShown : Name := "$shown"
+
+/-- The method `viewHeld` of a view of elements of type `t`. -/
+def viewHeldSig (t : Ty) : Signature :=
+  ⟨some ⟨.ref, "self", heldViewTy t⟩, [],
+    .listIter t (.held (.same ["self"]) (.parts [⟨"self", []⟩])), none, false⟩
+
+/-- Whether the method `m` gives a place that a pointer names, or the view
+that one whose type names its origin is. -/
+def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == heldShown
 
 /-- The signature of the method `m` of a pointer to a value of type `t`,
 called with `n` arguments, when `k` is a pointer's: none for a method that it
@@ -56,6 +70,8 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
     if ["__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"].contains m then
       some ⟨some read, [anyPointer t "rhs"], .bool, none, false⟩
     else none
+  | .held .., "$shown" => some ⟨some read, [], heldViewTy t, some ["self"], false⟩
+  | .held .., "copy" => some ⟨some read, [], self, none, false⟩
   | _, _ => none
 
 end MojoGrimoire.Check

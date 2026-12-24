@@ -145,7 +145,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 109399138497047254
+MojoGrimoire.Parse.ty 5993285057130847210
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -187,7 +187,7 @@ MojoGrimoire.Parse.functionTrait 3401585425185642271
 
 MojoGrimoire.Parse.writtenParams 16753078746495571188
 
-MojoGrimoire.Parse.textView 15546385681446800892
+MojoGrimoire.Parse.textView 3903496020390283278
 
 MojoGrimoire.Parse.bareTextView 16998758143144136241
 

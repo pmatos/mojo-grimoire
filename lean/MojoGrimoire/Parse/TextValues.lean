@@ -15,7 +15,8 @@ open MojoGrimoire.Core MojoGrimoire.Check
 def textTy (t : Option Ty) : Bool := t matches some .string | some (.str _)
 
 /-- Whether `t` is the type of a view of a text or `StaticString`. -/
-def viewsText (t : Option Ty) : Bool := t.any fun t => isTextSpan t || t == staticText
+def viewsText (t : Option Ty) : Bool := t.any fun t =>
+  isTextSpan t || t == staticText || t matches .listIter (.struct "$text") (.held ..)
 
 /-- The inferred operand `r` as a `String`, when it is a `StaticString`: the
 text that it holds. -/

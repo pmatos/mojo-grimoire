@@ -146,13 +146,13 @@ MojoGrimoire.Parse.inferPrint 9505285367010519178
 
 MojoGrimoire.Parse.inferCond 13009120242761653497
 
-MojoGrimoire.Parse.inferTarget 17015891652558678423
+MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 17231591406909926918
+MojoGrimoire.Parse.inferSimpleStmt 143974506317602299
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 8756888280199931293
 
 MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
 

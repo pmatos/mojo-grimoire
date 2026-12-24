@@ -50,7 +50,7 @@ def withShared (refs : List (Name × List OriginPart)) (os : List OriginPart) : 
       given.map fun p => { p with steps := p.steps ++ o.steps }).eraseDups
   os ++ (refs.filterMap fun (x, ps) =>
     if os.any (·.root == x) || ps.isEmpty then none else do
-      let within ← ps.mapM fun p => os.find? fun o => p.bare.within o.bare
+      let within ← ps.mapM fun p => os.find? fun o => p.within o
       let access := (within.findSome? (·.canChange?)).toList.map .mut
       return ⟨x, access⟩)
 

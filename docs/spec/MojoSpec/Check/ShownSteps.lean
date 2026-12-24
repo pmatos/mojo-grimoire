@@ -18,13 +18,14 @@ shows elements of a part of its origins that only the callee knows. So a
 change of the length of a list ends each view of it, as it ends a reference
 to an element.
 
-A view of a text shows the bytes of the text. They are to a `String` what the elements
+A view in a field of a struct shows what its origin names. A view of a text shows
+the bytes of the text. They are to a `String` what the elements
 are to a list, so a call that may change the text invalidates the view.
 :::
 
 ```pins
 
-MojoGrimoire.Check.viewSteps 16572374665486274592
+MojoGrimoire.Check.viewSteps 5626648811531790925
 
 MojoGrimoire.Check.shownSteps 18181382278489061085
 

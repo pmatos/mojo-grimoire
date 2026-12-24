@@ -146,6 +146,29 @@ or a reference may point into, and is a part of its type:
      when one of them is a struct that points to it (`sg_tw_same`, `sg_op_eq`,
      `sg_es_mut*`).
 
+10. **Structs that hold a view**, with a field `Span[T, Self.o]` (`vi_*`, `vo_*`).
+   - The field behaves as a pointer to the elements: rule 9 holds with the
+     elements of the list as the target. So `a.append(1)` before a later use is
+     `invalidatedReference` (`vi_*_outapp`, `vi_*_retpbad`). The type of the
+     struct is written with that origin, `V[origin_of(a[0])]`; with
+     `V[origin_of(a)]` it is `typeMismatch` (`vi_*_annel`, `vi_*_ann`). The
+     target of a view of an array is the array.
+   - A slice of the field has the field's origin. A method may return it or set
+     the field to it (`vi_*_mrest`, `vi_*_mnxtset`).
+   - When a struct that holds a pointer or a view has its last use in
+     `v.p[]` or `v.s[i]`, it is destroyed right after the field is read, before the
+     operands to its right are evaluated. The target lives on
+     (`vo_dp_*`, `vo_dv_*`).
+   - In `V(Span([T(1)]))` no variable holds the list. It lives as long as the
+     struct is used, and can only be read through it (`vo_tm_*`).
+11. **Structs that hold a view of a text**, `StringSpan[Self.o]` (`vt_*`, `vo_st*`).
+   - Only `[o: ImmOrigin]` works. With `Origin` or `MutOrigin` no call of the
+     initializer matches, and a function `f[o: Origin](s: StringSpan[o])` takes
+     no argument (`vt_txo*`, `vt_txm*`, `vt_tg_*`).
+   - The origin is the bytes of the `String`. Appending to it before a later use
+     is `invalidatedReference`. A view of another text cannot be set
+     (`unprovenConstraint`). A literal has the static origin.
+
 ## Not recorded
 
 | Program | The compiler's error |
@@ -173,6 +196,10 @@ under `pointers/`.
   own, by bound: `or` for `Origin`, `mu` for `MutOrigin`, `im` for `ImmOrigin`, `pm` for
   `Origin[mut=m]`. `sg_`: one program for each question. `sc_`: beside
   compile-time code and generic functions.
+- `vi_`: forms of a struct with a view, by bound as for `sh_`, and the lifetime of
+  the elements (`lt`). `vo_`: when the struct dies (`dp` with a pointer, `dv` with a
+  view), temporaries (`tm`) and texts (`st`). `vt_`: views of a text, `txf` with a
+  fieldwise initializer, `txo` with its own, `tg` in functions.
 - `cv_CONTEXT_ok_SOURCE`: every target that this source converts to, in one
   program. `cv_CONTEXT_no_SOURCE_to_TARGET`: a sample of the conversions that
   are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and

@@ -52,9 +52,14 @@ def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr �
     | e => e
   (e, (exprTyAt prog env.located e).orElse fun _ => r.2)
 
-/-- `MojoGrimoire.Parse.given`, and the origins in the type of the result. -/
+/-- `MojoGrimoire.Parse.given`, and the origins in the type of the result. A view
+whose type names its origin is read as a view (`shownView`), and one of a type
+that names it is made where such a type is expected. -/
 def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
-  env.settle prog (MojoGrimoire.Parse.given exp r)
+  let r := match r.1 with
+    | .method _ "$hold" _ => r
+    | _ => MojoGrimoire.Parse.given exp (shownView r)
+  env.settle prog r
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
@@ -77,7 +82,7 @@ def pointerCreation? (f : Name) (hidden : Bool) (args : List Expr) : Option Expr
 /-- The arguments `args` of the type `t` before them, `t(…)`: those of a
 pointer type are the pointer that they make. -/
 def typedArguments (t : Ty) (args : List Expr) : List Expr :=
-  if !isPointer t then args else
+  if !namesPlaces t then args else
   match args.map splitKeyword with
   | [(some "to", e)] => [pointerMade e]
   | es => [.call (noMatchName "Pointer") (es.map (·.2))]
@@ -91,7 +96,7 @@ difference. -/
 def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
     Option (Expr × Option Ty) := do
   let t ← a.2
-  guard (isPointer t)
+  guard (namesPlaces t)
   guard (compares op || op == .add || op == .sub)
   let p := match a.1 with
     | .place p => p
@@ -100,7 +105,7 @@ def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Ex
   let e := Expr.method p m [b.1]
   let sig ← (methodSig prog t m 1).toOption
   -- Only a pointer is taken from a pointer.
-  if op == .sub && !b.2.any isPointer then return (e, none)
+  if op == .sub && !b.2.any namesPlaces then return (e, none)
   return env.settle prog (e, some sig.result)
 
 end MojoGrimoire.Parse

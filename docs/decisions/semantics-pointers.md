@@ -44,6 +44,21 @@ has a slot of its own, and what it points to is kept under a second name
 Rejected: a list of arguments in `Ty.struct`. It would change about 290 places,
 nearly all of which have no use for it.
 
+## A view in a field
+
+The type of a view has no origin in the model: a variable that holds a view is an
+alias of what it shows. A field `Span[T, Self.o]` needs one. So it has a type of its
+own, `ListTraversal.held kind origin`, which every check reads as a pointer to a view
+(`MojoGrimoire.Check.pointerTy?`). The rules of pointers for conversion, validity,
+exclusive use and destruction then hold with no second version.
+
+Inference adds two hidden methods where the types meet: `$hold` makes the type with
+an origin from a view, and `$shown` reads it as a view. Both keep the value. No
+other part of the model sees the type.
+
+Rejected: an origin in the type of every view. The checks of views work on aliases,
+and all of them would change for a case that only fields need.
+
 ## The value of a pointer
 
 A pointer holds a `PointerTarget`. Its one case so far is `place`, a location of

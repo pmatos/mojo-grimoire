@@ -256,7 +256,7 @@ MojoGrimoire.Check.fieldOf 11906964074518471643
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 693293718123223019
+MojoGrimoire.Check.typeName 1464303115138656191
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -266,7 +266,7 @@ MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 5241005391487881032
 
-MojoGrimoire.Check.methodSig 13364380705120332208
+MojoGrimoire.Check.methodSig 2120011092482577665
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 

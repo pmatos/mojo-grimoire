@@ -48,9 +48,10 @@ def typeName : Ty → Name
   | .unknown => "unknown"
   | .struct s => (rangeType? (.struct s)).elim (heldStruct s) (·.baseName)
   | .list _ => "List"
-  | .listIter (.struct "$text") (.view _) => "StringSpan"
+  | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) => "StringSpan"
   | .listIter _ (.view _) => "Span"
   | .listIter _ (.pointer ..) => "Pointer"
+  | .listIter _ (.held ..) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -231,6 +232,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t) else
+  if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with

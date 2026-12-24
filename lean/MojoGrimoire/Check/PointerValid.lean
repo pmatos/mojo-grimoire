@@ -33,7 +33,7 @@ that no name reaches. A struct with origin parameters has the targets of its
 fields. -/
 def openTargets (prog : Program) : Nat → Ty → List VarState
   | 0, _ => []
-  | n + 1, .listIter t (.pointer k (.parts ps)) =>
+  | n + 1, .listIter t (.pointer k (.parts ps)) | n + 1, .listIter t (.held k (.parts ps)) =>
     let access : Access := match k with
       | .changing => .mutable
       | .reading => .readOnly

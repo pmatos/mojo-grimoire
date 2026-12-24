@@ -59,7 +59,9 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   if f == "List" then return (.listInit u [borrowedTransfer e], some (.list u))
   let view := Ty.listIter u (.view .inferred)
   if isView t then return (readingView e, some (.listIter u (.view .reading)))
-  guard (e matches .place _ | .call .. | .method ..)
+  let e := match e with
+    | .list .unknown es => .list (.list u) es
+    | e => e
   return (wholeView e, some view)
 
 /-- The conversion that a call of the prelude's type `f` with the inferred

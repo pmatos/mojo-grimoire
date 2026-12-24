@@ -34,6 +34,11 @@ fields. An element stands for every element of its list. When a call passes a
 place for the variable, the same path leads on from that place.
 :::
 
+:::readable MojoGrimoire.Core.OriginPart.viewed MojoGrimoire.Check.pointedPlaces
+*Definition: the places of a view.* The origin of `Span(xs)` is the elements of
+the list `xs`. A use of the view is a use of the list.
+:::
+
 :::readable MojoGrimoire.Check.pointerConv
 *Definition: how a pointer argument uses its target.* It counts as an access
 that changes the target, unless the pointer or the type of the parameter only
@@ -76,7 +81,7 @@ MojoGrimoire.Check.namedParts 2374227566469455708
 
 MojoGrimoire.Check.PassedOrigin 4426855026316526903
 
-MojoGrimoire.Check.bindOpen 6152344736574406758
+MojoGrimoire.Check.bindOpen 2471273364344792025
 
 MojoGrimoire.Check.substOrigins 8060351142368669869
 
@@ -93,4 +98,8 @@ MojoGrimoire.Check.ownDeinit 14458682588099570613
 MojoGrimoire.Check.inHeld 14439538875558744537
 
 MojoGrimoire.Check.reachesHeld 2997353654405468956
+
+MojoGrimoire.Core.OriginPart.viewed 13089532790299610602
+
+MojoGrimoire.Check.pointedPlaces 9495768056216251036
 ```

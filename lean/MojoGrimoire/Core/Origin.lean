@@ -89,14 +89,16 @@ def PointerOrigin.places : PointerOrigin → List OriginPart
   | .parts ps => ps
   | _ => []
 
-/-- Whether the place `p` is the place `q` or a part of it. -/
-def OriginPart.within (p q : OriginPart) : Bool :=
-  p.root == q.root && q.steps.isPrefixOf p.steps &&
-    (p.steps.drop q.steps.length).all (· matches .field _)
-
 /-- The place `p` as its origin names it, with nothing said of its changes. -/
 def OriginPart.bare (p : OriginPart) : OriginPart :=
   { p with steps := p.steps.filter fun s => !(s matches .mut _) }
+
+/-- Whether the place `p` is the place `q` or a part of it, whatever each says of
+changes. -/
+def OriginPart.within (p q : OriginPart) : Bool :=
+  let (p, q) := (p.bare, q.bare)
+  p.root == q.root && q.steps.isPrefixOf p.steps &&
+    (p.steps.drop q.steps.length).all (· matches .field _)
 
 /-- What the origin itself says of changes to the place `p`, if anything. -/
 def OriginPart.canChange? (p : OriginPart) : Option Bool :=

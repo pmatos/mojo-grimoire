@@ -116,13 +116,17 @@ inductive ViewAccess where
 /-- A list traversal borrows a list in either direction or takes
 ownership and yields its elements in order (#1214). A view is Mojo's
 `Span`: it borrows consecutive elements, which it can also index (#1225).
-A pointer is Mojo's `Pointer`: the place of one value (#1822). -/
+A pointer is Mojo's `Pointer`: the place of one value (#1822). `held k o` is a
+view whose type names its origin, as that of a struct's field does,
+`Span[T, Self.o]`: it is read as a view of the places of `o`, which it may
+change as `k` says. -/
 inductive ListTraversal where
   | forward
   | backward
   | consuming
   | view (access : ViewAccess)
   | pointer (kind : PointerKind) (origin : PointerOrigin)
+  | held (kind : PointerKind) (origin : PointerOrigin)
   deriving DecidableEq, Repr
 
 /-- What a function, or the type of one, says of its calls beside their
@@ -152,7 +156,8 @@ elements. `unknown` is no Mojo type: it stands for a type that the parser
 leaves for inference, and stays where inference finds none (#131).
 `listIter t traversal` yields elements of type `t` from a list (#1214), and
 `listIter t (.view a)` is a view of such elements (#1225), and
-`listIter t (.pointer k o)` a pointer to a value of type `t` (#1822).
+`listIter t (.pointer k o)` a pointer to a value of type `t`, and
+`listIter t (.held k o)` a view whose origin is `o` (#1822).
 `fn ps r effect` is the type of a function used as a value, Mojo's
 `def(ps) thin -> r`, with its effect (#418, #1907): a thin
 function pointer, which captures nothing and which Mojo copies as it
@@ -243,7 +248,7 @@ use its location: a number, a `Bool`, `None`, a pointer or a function, which Moj
 copies when it is passed to a `read` parameter, and does not move with `^`
 (#131, #418). -/
 def Ty.byValue : Ty → Bool
-  | .num _ | .bool | .noneType | .fn .. | .listIter _ (.pointer ..) => true
+  | .num _ | .bool | .noneType | .fn .. | .listIter _ (.pointer ..) | .listIter _ (.held ..) => true
   | _ => false
 
 /-- The parameters `ps` as a list of their names, conventions and types. -/

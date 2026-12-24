@@ -96,7 +96,7 @@ def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
   if getterSubscript prog env p then
     let (e, t) := inferExpr prog env .unknown (.place p)
     ⟨.deref "$refItem" e, t, false⟩
-  else inferPlace prog env p
+  else (inferPlace prog env p).shown
   termination_by (1 + sizeOf p, 2)
 
 /-- Whether the place `p` is a subscript of a struct that declares
@@ -194,6 +194,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (.call f (args' ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
         else sig.elim (unsignedResult prog f) (some ·.result))
+  | .method p "$shown" args =>
+    have := sizeOf_args_pos args
+    let q := inferBase prog env p
+    (match q.place with | .deref _ e => e | p => .place p, q.ty)
   | .method p m args =>
     have := sizeOf_args_pos args
     if let some g := boundName? m then boundMethod prog (inferExpr prog env .unknown (.place p)) g

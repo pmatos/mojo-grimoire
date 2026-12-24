@@ -37,6 +37,10 @@ private def value : List String :=
    "    def __deinit__(deinit self):",
    "        print(\"del\", self.n)"]
 
+/-- A struct that holds a view. -/
+private def view : List String :=
+  ["@fieldwise_init", "struct V[o: Origin]:", "    var s: Span[Int, Self.o]"]
+
 -- One conversion widens the origin or gives up changing the target, but not both.
 #guard prints ["var a = 1", "var b = 2", "var p: Pointer[Int, origin_of(a, b)] = Pointer(to=a)",
     "var q: ImmPointer[Int, origin_of(a)] = Pointer(to=a)", "print(p[], q[])"]
@@ -88,5 +92,14 @@ private def value : List String :=
 #guard rejects ["var a = 1", "var p = Pointer(a)"] (· matches .noMatchingInit _)
 #guard rejects ["var xs: List[Int] = [1, 2]", "var p = Pointer(to=xs[1])", "var q = p - 1",
     "print(q[])"] (· matches .typeMismatch ..)
+
+-- The type of a struct that holds a view names the elements that the view shows.
+#guard rejects ["var a: List[Int] = [1]", "var v = V(Span(a))", "a.append(2)",
+    "print(v.s[0])"] (· matches .invalidatedReference _) view
+#guard rejects ["var a: List[Int] = [1]", "var v: V[origin_of(a)] = V(Span(a))",
+    "print(v.s[0])"] (· matches .typeMismatch ..) view
+#guard prints ["var a: List[Int] = [1]", "var v: V[origin_of(a[0])] = V(Span(a))",
+    "print(v.s[0])"]
+  ["1"] view
 
 end MojoGrimoireTest.Check.Pointers

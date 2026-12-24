@@ -6,7 +6,6 @@
     "view-types/cv_copy_T": 1225,
     "view-types/cv_ctor_empty": 1225,
     "view-types/cv_ctor_float": 1225,
-    "view-types/cv_ctor_lit": 1225,
     "view-types/cv_in_T": 1225,
     "view-types/cv_notin": 1225,
     "view-types/cv_sized": 1225,

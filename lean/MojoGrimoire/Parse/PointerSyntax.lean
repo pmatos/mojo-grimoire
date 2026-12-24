@@ -172,6 +172,23 @@ def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
   if ← atSym "." then return (.inferred, .parts [⟨x, ← pointerPath fuel⟩])
   paramOrigin x (((← get).originParams.lookup x).getD .inferred)
 
+/-- Reads the origin of a view and the `]` after it, when it is an origin
+parameter, `o` or `Self.o`, and nothing for any other. The origin of a view of a
+`text` only reads, and what a caller passes never gives it to a parameter
+that may change what it names. -/
+def namedByParam (fuel : Nat) (text : Bool := false) : P (Option (PointerKind × PointerOrigin)) := do
+  let next4 : List Tok := ((← get).toks.take 4).map (·.tok)
+  let named? : Option Name := match next4 with
+    | .ident x :: .sym "]" :: _ => some x
+    | [.ident "Self", .sym ".", .ident o, .sym "]"] => some ("Self." ++ o)
+    | _ => none
+  let known := (← get).originParams
+  unless named?.any fun x => (known.lookup x).isSome do return none
+  let (k, o) ← pointerOrigin fuel
+  expectSym "]"
+  let reads := !text || k == .reading
+  return some (k, if reads then o else .parts (o.places.map fun p => { p with steps := p.steps ++ [.mut false] }))
+
 /-- Reads the arguments of a pointer type after its `[` and up to its `]`:
 `inner` reads the type of the target, and `written` says what the pointer's
 name or its `mut` gives. A type with no origin is none. -/

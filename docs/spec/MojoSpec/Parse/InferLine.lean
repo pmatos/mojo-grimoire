@@ -22,7 +22,7 @@ with its program, the type that it returns and its `out` parameter, if that
 is its result.
 :::
 
-:::readable MojoGrimoire.Parse.offsetTarget MojoGrimoire.Parse.bindPointed MojoGrimoire.Parse.bindTargets MojoGrimoire.Parse.bindWrites
+:::readable MojoGrimoire.Parse.offsetTarget MojoGrimoire.Parse.heldTarget MojoGrimoire.Parse.bindPointed MojoGrimoire.Parse.bindTargets MojoGrimoire.Parse.bindWrites
 *Rule: a destination in its block.* The values that a write saves before
 it runs, as *Destinations of writes* says, are declared in order in the
 block of the write, each in scope for the next and for the write. The
@@ -30,7 +30,8 @@ element that `p op= e` reads through a getter, to write it through a
 setter, is read after the value (`lateStore`). The target of a pointer is found
 first, once (`bindPointed`): `q()[].n += 1` calls `q` once. The offset in
 `p[unsafe_offset=i] = e` is read before `e` in the same way (`offsetTarget`), so
-an `e` that changes `i` still writes where the pointer led before. A value that
+an `e` that changes `i` still writes where the pointer led before. The view
+`v.s` in `v.s[i] = e` is read first too (`heldTarget`). A value that
 is saved too is made after them.
 :::
 
@@ -48,9 +49,9 @@ those before it. Any other stands for itself.
 :::
 
 ```pins
-MojoGrimoire.Parse.offsetTarget 1207818360913266933
+MojoGrimoire.Parse.offsetTarget 1420825432373076744
 
-MojoGrimoire.Parse.bindPointed 4295185818080782243
+MojoGrimoire.Parse.bindPointed 5621462085377953616
 
 MojoGrimoire.Parse.inferWrites 3151589341881937885
 
@@ -63,4 +64,6 @@ MojoGrimoire.Parse.BodyScope.returned 3612152368030214977
 MojoGrimoire.Parse.BodyScope.inferLine 10994571980036277118
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
+
+MojoGrimoire.Parse.heldTarget 12058213061792990458
 ```

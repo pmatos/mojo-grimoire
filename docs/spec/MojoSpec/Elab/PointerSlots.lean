@@ -38,6 +38,19 @@ points to. So the target of the pointer stays alive while the reference is
 used.
 :::
 
+:::readable MojoGrimoire.Elab.pointeeSlots
+*Rule: the end of a struct that holds a pointer.* To reach the target of `v.p[]`, or an
+element of the view `v.s`, the pointer or the view is read from `v` first. When
+this is the last use of `v`, `v` is destroyed right after that read, before the
+rest of the expression is evaluated. The target lives until its own last use. In
+
+```
+print(v.s[0], f())
+```
+
+the destructor of `v` runs before `f`.
+:::
+
 ```pins
 MojoGrimoire.Elab.openedBy 8944046358804599676
 
@@ -51,9 +64,11 @@ MojoGrimoire.Elab.pointedBy 10361495398584217684
 
 MojoGrimoire.Elab.givenPointed 15390133923597872578
 
-MojoGrimoire.Elab.pointeeOrigins 11679490267005208339
+MojoGrimoire.Elab.pointeeOrigins 13129636970041221122
 
 MojoGrimoire.Elab.Slots.pointers 1240138359878620847
 
 MojoGrimoire.Elab.aliasName 17014450240126534770
+
+MojoGrimoire.Elab.pointeeSlots 3473334808920764730
 ```

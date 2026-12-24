@@ -64,8 +64,19 @@ for any other method. -/
 def pointeeOrigins (prog : Program) (sl : Slots) (env : List (Name × Ty)) (p : Place) (m : Name) :
     Option (List Origin) := do
   guard (pointeeMethod m)
-  let (_, _, o) ← pointerTy? (← placeAt prog (originEnv sl env) p).ty
-  return o.places.map partOrigin
+  let t := (← placeAt prog (originEnv sl env) p).ty
+  let (_, _, o) ← pointerTy? t
+  return (pointedPlaces t o).map partOrigin
+
+/-- The slots of the places that the method `m` of the pointer in `p` gives; none
+for any other method. The call is done with the pointer once it has read it, so
+the value that holds it is not among them. -/
+def pointeeSlots (prog : Program) (sl : Slots) (env : List (Name × Ty)) (p : Place) (m : Name) :
+    Option (List Place) := do
+  guard (pointeeMethod m)
+  let t := (← placeAt prog (originEnv sl env) p).ty
+  guard (isPointer t)
+  return sl.pointed t
 
 /-- The name under which `Slots.aliases` keeps what the variable `x` of type `t`
 points to: its own, or `heldAlias` for a value that has an end. -/

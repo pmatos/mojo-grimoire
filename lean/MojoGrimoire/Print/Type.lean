@@ -101,6 +101,8 @@ def tyText : Ty → String
       | .changing => "MutPointer["
       | .reading => "ImmPointer["
       | _ => "Pointer[") ++ tyText t ++ ", " ++ originText k o ++ "]"
+  | .listIter (.struct "$text") (.held k o) => "StringSpan[" ++ originText k o ++ "]"
+  | .listIter t (.held k o) => "Span[" ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"

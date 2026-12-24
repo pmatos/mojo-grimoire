@@ -1,0 +1,44 @@
+struct P[o: ImmOrigin]:
+    var s: StringSpan[Self.o]
+    var at: Int
+
+    def __init__(out self, s: StringSpan[Self.o]):
+        self.s = s
+        self.at = 0
+
+    def size(self) -> Int:
+        return self.s.byte_length()
+
+    def rest(self) -> StringSpan[Self.o]:
+        return self.s[byte=1:]
+
+    def adv(mut self):
+        self.s = self.s[byte=1:]
+        self.at += 1
+
+    def text(self) -> String:
+        return String(self.s)
+
+
+def f(s: StringSpan) -> Int:
+    return s.byte_length()
+
+
+def g(s: String) -> Int:
+    return s.byte_length()
+
+
+def mk() -> String:
+    return String("pqr")
+
+
+def h(t: String):
+    var p = P(t)
+    print(p.size())
+
+
+def main():
+    var a = String("abc")
+#each
+    $body
+#end

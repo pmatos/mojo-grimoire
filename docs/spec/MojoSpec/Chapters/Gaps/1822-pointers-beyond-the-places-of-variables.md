@@ -17,8 +17,7 @@ types and origins, and when they are valid. It has none of these
   origin.
 - The types `OwnedPointer` and `ArcPointer`.
 - A pointer in a tuple or in an optional value.
-- A struct that holds a view, `Span[Int, Self.o]`, one that takes an origin
-  among other parameters, `struct V[o: Origin, n: Int]`, and a static method
+- A struct that takes an origin among other parameters, `struct V[o: Origin, n: Int]`, and a static method
   that is called with the origins, `V[origin_of(x)].make(x)`.
 - A pointer, or a struct that holds one, as the argument for a type parameter,
   as in `f(p)` with `def f[T: Copyable](x: T)`.

@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A struct that holds a pointer names the pointer's origin by a parameter:
+A struct that holds a pointer or a view names its origin by a parameter:
 
 ```
 struct V[o: Origin]:
     var p: Pointer[Int, Self.o]
+    var s: Span[Int, Self.o]
 ```
 
 :::readable MojoGrimoire.Core.HeldOrigin MojoGrimoire.Core.heldName MojoGrimoire.Core.heldParts MojoGrimoire.Core.heldStruct

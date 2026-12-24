@@ -143,11 +143,16 @@ def BodyScope.keepPlace (sc : BodyScope) (p : Place) (t : Ty := .unknown) : Lowe
   sc.emit (.decl h (if part (.var h) == .var h then t else .unknown) (some e))
   sc.hoistPlace (part (.var h))
 
-/-- The argument `e` of the parameter `prm`, with its value in a hidden variable. -/
+/-- The argument `e` of the parameter `prm`, with its value in a hidden variable, or
+what it shows when it is a view (`TyEnv.viewedValue?`). -/
 def BodyScope.keepValue (sc : BodyScope) (prm : Param) : Expr → LowerM Expr
   | .place p => do pure (.place (← sc.keepPlace p (keptTy prm)))
   | e => do
     let h ← hiddenName
+    if isHeldView prm.ty then
+      if let some (v, view) := (← get).env.viewedValue? sc.prog e then
+        sc.emit (.decl h .unknown (some v))
+        return view (.var h)
     sc.emit (.decl h (keptTy prm) (some e))
     pure (.place (.var h))
 

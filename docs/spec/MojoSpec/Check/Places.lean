@@ -168,7 +168,7 @@ MojoGrimoire.Check.iteratorArrayAccess 11495845769476770006
 
 MojoGrimoire.Check.iteratorSources 11078957149660612303
 
-MojoGrimoire.Check.iteratorArray 14575953183581165998
+MojoGrimoire.Check.iteratorArray 17575490714977334107
 
 MojoGrimoire.Check.findVar 9969240668472142703
 
@@ -219,7 +219,7 @@ MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
 MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
-MojoGrimoire.Check.subscriptType 15409164397495447654
+MojoGrimoire.Check.subscriptType 2738321715179322728
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

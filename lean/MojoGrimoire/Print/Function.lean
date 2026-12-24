@@ -235,7 +235,7 @@ def resultText (refs : List (Name × List OriginPart)) (fd : FunDecl) : String :
     | some x => if fd.params.any (·.name == x) then x ++ ".origin" else x
     | none => originPartText o
   let shared (os : List OriginPart) (o : OriginPart) := (refs.lookup o.root).any
-    (·.all fun p => os.any fun q => q.root != o.root && p.bare.within q.bare)
+    (·.all fun p => os.any fun q => q.root != o.root && p.within q)
   let origin := fd.origin.map fun os => os.filter (!shared os ·)
   match origin, fd.result with
   | some os, .listIter (.struct "$text") _ =>

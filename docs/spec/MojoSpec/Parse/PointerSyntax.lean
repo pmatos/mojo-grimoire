@@ -64,6 +64,14 @@ struct before its declaration.
 parameter $`o` is written `Self.o`.
 :::
 
+:::readable MojoGrimoire.Parse.namedByParam
+*Definition: views with an origin parameter.* `Span[T, o]` and `StringSpan[o]`, with
+an origin parameter $`o` of the function or `Self.o` of the struct, name the origin
+of the view. A view of a text only reads. So an argument never gives its
+origin to a parameter $`o` with the bound `Origin` or `MutOrigin`, only to one with
+the bound `ImmOrigin`.
+:::
+
 :::readable MojoGrimoire.Parse.heldArgs MojoGrimoire.Parse.heldType? MojoGrimoire.Parse.selfType
 *Definition: the arguments of such a struct.* In brackets after its name, a
 struct takes one origin for each origin parameter, by position or by name.
@@ -106,4 +114,6 @@ MojoGrimoire.Parse.heldArgs 4051319398425512067
 MojoGrimoire.Parse.heldType? 2680732381385993218
 
 MojoGrimoire.Parse.selfType 9597787737876792744
+
+MojoGrimoire.Parse.namedByParam 7969316138050396847
 ```

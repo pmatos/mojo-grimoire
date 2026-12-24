@@ -61,7 +61,8 @@ def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedL
   let env := scopeOrigins (← get).vars
   let some t := exprTyAt prog env a | return []
   let held : List (HeldOrigin × HeldOrigin) := match prm.ty, t with
-    | .listIter _ (.pointer l b), .listIter _ (.pointer k a) => [((l, b), (k, a))]
+    | .listIter _ (.pointer l b), .listIter _ (.pointer k a)
+    | .listIter _ (.held l b), .listIter _ (.held k a) => [((l, b), (k, a))]
     | .struct s, .struct u => (heldParts s).2.zip (heldParts u).2
     | _, _ => []
   held.filterMapM fun ((declared, wanted), (kind, given)) => do

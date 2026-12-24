@@ -33,6 +33,12 @@ whose origin has the places of all. The arguments of a call are matched with its
 parameters in order, each with its origin.
 :::
 
+:::readable MojoGrimoire.Check.PassedOrigin.viewed
+*Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
+text as its origin, and can only read them. A part of a view has the origin of
+that view. A view of a literal has the static origin, which never ends.
+:::
+
 :::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
 *Rule: what a call passes.* A parameter passed `mut`, and a `var` parameter,
 can be changed through a pointer to it. A `read` parameter can only be read.
@@ -57,7 +63,7 @@ MojoGrimoire.Check.OriginEnv 11596591183919807194
 
 MojoGrimoire.Check.Located.below 14509759448455072853
 
-MojoGrimoire.Check.Located.element 7018652031977837166
+MojoGrimoire.Check.Located.element 4538183386072834139
 
 MojoGrimoire.Check.Located.held 8305290703680477088
 
@@ -67,7 +73,7 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 5578149218713190068
 
-MojoGrimoire.Check.exprAt 12824874964434650233
+MojoGrimoire.Check.exprAt 5670099175607442961
 
 MojoGrimoire.Check.exprTyAt 5563009709775108027
 
@@ -84,4 +90,6 @@ MojoGrimoire.Check.Signature.settled 10011707921833589196
 MojoGrimoire.Core.OriginPart.resolve 2077095875169846055
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
+
+MojoGrimoire.Check.PassedOrigin.viewed 11045625731139599760
 ```
