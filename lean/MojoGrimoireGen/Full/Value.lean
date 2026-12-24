@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.Functions
+import MojoGrimoireGen.Full.Dicts
 
 /-!
 Expressions of every type of the subset, nested at most a given depth
@@ -19,28 +19,6 @@ namespace MojoGrimoireGen.Full
 
 open MojoGrimoire.Core MojoGrimoireGen
 
-/-- One of the generators `gs`, drawn by weight, or the leaf of type `t`
-when the one drawn cannot make an expression here. -/
-def orLeaf (env : Env) (t : Ty) (gs : List (Nat × GC (Option Expr))) : GC Expr := do
-  let g ← lift (weighted (gs.map fun (w, g) => (w, pure g)) (pure (pure none)))
-  match ← attempt g with
-  | some e => pure e
-  | none => leaf env t env.fuel
-
-/-- The functions that the statement may call: one that is declared
-`raises` only where an error may leave. -/
-def callable (env : Env) (c : Ctx) : List FInfo :=
-  (env.funs.filter fun fi => !fi.raises || c.raises).flatMap env.instances
-
-/-- A call of the function or instance `fi`, whose type argument is
-sometimes written when there is one, `f[S](…)`. -/
-def callExpr (fi : FInfo) (args : List Expr) : GC Expr := do
-  match fi.typeArgs with
-  | [s] => if ← lift (chance 1 3) then
-      return .callValue .unknown (.place (.index (.var fi.name) (.place (.var s)))) args
-  | _ => pure ()
-  pure (.call fi.name args)
-
 mutual
 /-- An expression of the type `t`, at most `d` levels deep. -/
 def genE (env : Env) (t : Ty) : Nat → GC Expr
@@ -52,6 +30,8 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
       if let some e ← attempt (viewValue env t) then return e
     if env.features.library && (← lift (chance 1 6)) then
       if let some e ← attempt (libraryValue env t (genE env · d)) then return e
+    if env.features.dicts && (← lift (chance 1 5)) then
+      if let some e ← attempt (dictValue env t (genE env · d)) then return e
     if env.features.conditionals && (← lift (chance 1 7)) then
       if let some e ← attempt (conditionalOf env t d) then return e
     let calls := if env.features.calls then 2 else 0
@@ -84,7 +64,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (.method r (← lift (pick textCounts "byte_length")) []))),
         (calls, callOf env .int d),
         (traits, traitCallOf env .int d),
-        (2, getterOf env .int)]
+        (4, getterOf env .int)]
     | .num n => orLeaf env t [
         (3, pure none),
         (5, do
@@ -109,7 +89,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (convert n (.place p)))),
         (calls, callOf env t d),
         (traits, traitCallOf env t d),
-        (2, getterOf env t)]
+        (4, getterOf env t)]
     | .bool => orLeaf env t [
         (2, pure none),
         (2 * numbers, do
@@ -166,7 +146,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (1, do pure (some (.unary .not (← genE env .bool d)))),
         (calls, callOf env .bool d),
         (traits, traitCallOf env .bool d),
-        (2, getterOf env .bool)]
+        (4, getterOf env .bool)]
     | .string => orLeaf env t [
         (3, pure none),
         (4, do
@@ -211,7 +191,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (traits, traitCallOf env t d),
         (1, transferOf env t),
         (1, copyOf env t),
-        (2, getterOf env t)]
+        (4, getterOf env t)]
     | .struct s => orLeaf env t [
         (2, pure none),
         (3, do
@@ -246,7 +226,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
             (2, transferOf env t),
             (1, copyOf env t),
             (calls, callOf env t d)]
-        | none => leaf env t env.fuel
+        | none => orLeaf env t [(4, dictOf env t (genE env · d)), (calls, callOf env t d)]
 termination_by d => (d, 0)
 
 /-- A value of the type `t` out of an optional place that holds or may hold
