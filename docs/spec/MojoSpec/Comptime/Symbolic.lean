@@ -38,7 +38,7 @@ MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 4331371012323338093
+MojoGrimoire.Comptime.declaredPromises 5001214560590385892
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 

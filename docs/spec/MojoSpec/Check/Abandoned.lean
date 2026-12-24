@@ -131,7 +131,7 @@ MojoGrimoire.Check.abandonedValue 3568340309384042593
 
 MojoGrimoire.Check.takenBodies 6495393542706800329
 
-MojoGrimoire.Check.uncheckedEnds 7178808054149823336
+MojoGrimoire.Check.uncheckedEnds 18380946044113484082
 
 MojoGrimoire.Check.endsUnread 15500814003417057658
 
