@@ -3,14 +3,18 @@
 A feature of the rule loop (#1820)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): what
 programs do with text beyond the `String` that the model has (#238). It has
-four folders, each with its part of the rule:
+six folders, each with its part of the rule:
 
 - this one: what the methods and the subscripts of a text compute;
 - [string-spans](../string-spans/README.md): the views that they give, their
   lifetime, and assignments such as `s = String(s.strip())`;
 - [t-strings](../t-strings/README.md): `t"..."`;
 - [characters](../characters/README.md): loops over characters, `Codepoint`,
-  `ord`, `chr`, `ascii`, and numbers read from text.
+  `ord`, `chr`, `ascii`, and numbers read from text;
+- [text-iterators](../text-iterators/README.md): the iterators behind those
+  loops as values, and lists of views;
+- [text-bytes](../text-bytes/README.md): texts made from bytes, and pointers to
+  the bytes of a text.
 
 It combines with settled rules: the steps of an operation
 ([operand-order](../operand-order/README.md), #1582), views

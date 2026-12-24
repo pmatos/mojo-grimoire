@@ -18,7 +18,6 @@
     "layout/ca_tuple": 1903,
     "layout/ca_views": 1903,
     "layout/ln_load_volatile": 1903,
-    "layout/ln_static_text": 1903,
     "layout/of_text_slice": 1903,
     "layout/st_list_swap": 1903,
     "layout/st_text_built": 1903,
@@ -47,7 +46,6 @@
     "layout/sz_vectors": 1903,
     "layout/sz_wide": 1903,
     "layout/sz_words": 1903,
-    "layout/ts_equal": 1225,
-    "layout/ts_text": 1820
+    "layout/ts_equal": 1225
   }
 }

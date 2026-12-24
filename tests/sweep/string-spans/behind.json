@@ -13,8 +13,6 @@
     "string-spans/sp_list_infer": 1820,
     "string-spans/sp_repr": 1820,
     "string-spans/sp_unpack": 1820,
-    "string-spans/span_ctor": 1820,
-    "string-spans/span_ctor4": 1820,
     "string-spans/span_ops": 1820,
     "string-spans/ternary_span_string": 1820,
     "string-spans/ternary_span_string2": 1820,
