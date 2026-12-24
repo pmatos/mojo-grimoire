@@ -49,4 +49,6 @@ MojoGrimoire.Parse.keptPart 2557558169914698118
 MojoGrimoire.Parse.keptIndex 14985091213504310730
 
 MojoGrimoire.Parse.foundPlace 15639293478454536573
+
+MojoGrimoire.Parse.storedLate 3145517534469916355
 ```

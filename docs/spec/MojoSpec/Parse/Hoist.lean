@@ -107,5 +107,7 @@ MojoGrimoire.Parse.inParamOrder 14670492378232981562
 
 MojoGrimoire.Parse.BodyScope.loadTuple 4811843000029068583
 
-MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
+MojoGrimoire.Parse.BodyScope.twoUses 8540445712881990720
+
+MojoGrimoire.Parse.BodyScope.ownsRight 12458175747549713475
 ```

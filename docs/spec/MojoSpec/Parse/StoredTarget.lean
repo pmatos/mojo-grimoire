@@ -19,5 +19,7 @@ A literal, or what a call returns by value, is no place to assign to:
 :::
 
 ```pins
-MojoGrimoire.Parse.storedTarget 2770403768706392518
+MojoGrimoire.Parse.storedTarget 2975257813399934024
+
+MojoGrimoire.Parse.isStored 4399845273080579209
 ```

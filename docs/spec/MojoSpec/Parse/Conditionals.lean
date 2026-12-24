@@ -59,11 +59,11 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 13564367771405892171
 
 MojoGrimoire.Parse.BodyScope.comprehend 11632319575116478418
 
-MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
+MojoGrimoire.Parse.BodyScope.lowerChain 15921560384272780498
 
 MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
 
-MojoGrimoire.Parse.BodyScope.lowerLink 6884023619641567230
+MojoGrimoire.Parse.BodyScope.lowerLink 9795917116541868152
 
 MojoGrimoire.Parse.BodyScope.findReceiver 12646595814878692557
 

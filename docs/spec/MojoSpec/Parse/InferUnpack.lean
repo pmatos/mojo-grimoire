@@ -144,4 +144,6 @@ MojoGrimoire.Parse.TyEnv.loopTuple 17203268273216930335
 MojoGrimoire.Parse.TyEnv.gotten 570680178991439409
 
 MojoGrimoire.Parse.unpackedTy 15867013448707627636
+
+MojoGrimoire.Parse.loopKept 16753278150689624895
 ```

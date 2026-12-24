@@ -91,4 +91,8 @@ MojoGrimoire.Parse.TyEnv.containerLoop 12074736469935262230
 MojoGrimoire.Parse.ForLoop.located 18032764039092826848
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
+
+MojoGrimoire.Parse.bindsPlace 2534968827495801431
+
+MojoGrimoire.Parse.ForLoop.run 15368473838125193212
 ```
