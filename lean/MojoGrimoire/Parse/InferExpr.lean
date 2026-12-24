@@ -1,10 +1,11 @@
+import MojoGrimoire.Parse.ValueTransfer
 import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
-import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.NamedCalls
 import MojoGrimoire.Parse.DictValues
 import MojoGrimoire.Parse.GetterCalls
@@ -71,7 +72,9 @@ mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
   | .var x => ⟨.var x, env.lookup x, false⟩
-  | .deref x e => valuePlace x (inferExpr prog env .unknown e)
+  | .deref x e =>
+    let r := inferExpr prog env .unknown e
+    valuePlace x (if r.1 matches .list .unknown _ then env.retype prog (r.2.getD .unknown) r.1 else r)
   | .field p f =>
     have := sizeOf_name_pos f
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
@@ -85,7 +88,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) && !isCondValue (.transferred p) then q
+    if env.keepsTransferred prog p q && !isCondValue (.transferred p) then q
     else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
@@ -135,7 +138,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) && !constantPlace p then (q.read, q.ty) else (.transfer q.place, q.ty)
+    env.transferOf prog p q
   | .copy p =>
     match p with
     | .index q i => let ⟨q', qt, _⟩ := inferBase prog env q; match indexGetter prog env q' qt i with
@@ -202,7 +205,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | _ => none
     if let some r := element then r else
     let ⟨p', pt, _⟩ := inferBase prog env p
-    if let some r := env.structSlice prog p' pt m typed then r else
+    if let some r := env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else

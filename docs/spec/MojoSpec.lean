@@ -8,6 +8,7 @@ import MojoSpec.Comptime
 import MojoSpec.FirstError
 import MojoSpec.Implicit
 import MojoSpec.Patterns
+import MojoSpec.Writing
 import MojoSpec.Validation
 import MojoSpec.Elaboration
 import MojoSpec.Destruction
@@ -63,7 +64,7 @@ The chapters follow the life of a program. Structure gives the syntax of
 programs, and programs of several files says how their files become one. Calls
 says which parameter gets which argument. Compile-time code says what runs
 before the program does, and what is left of it. What a program leaves implicit fills in the types and calls that
-a program does not write out. Validation decides which programs are valid,
+a program does not write out. The chapter on writing says how a value becomes text. Validation decides which programs are valid,
 and which of its errors of types an invalid one reports, and the chapter after
 it where a syntax error stands among these. Destruction of values says where a
 valid program destroys each value, and execution says what it does when it
@@ -87,6 +88,8 @@ describes.
 {include 1 MojoSpec.Implicit}
 
 {include 1 MojoSpec.Patterns}
+
+{include 1 MojoSpec.Writing}
 
 {include 1 MojoSpec.Validation}
 

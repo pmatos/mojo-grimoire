@@ -42,6 +42,7 @@ import MojoSpec.Core.StringCase
 import MojoSpec.Core.StringAffix
 import MojoSpec.Core.TextRepr
 import MojoSpec.Core.TextNumbers
+import MojoSpec.Core.TextPieces
 import MojoSpec.Core.TextSearch
 import MojoSpec.Core.TextView
 import MojoSpec.Core.TextParts
@@ -104,7 +105,6 @@ import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.Decorators
 import MojoSpec.Parse.Params
 import MojoSpec.Parse.Nested
-import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.CaseMember
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.StructMembers
@@ -122,10 +122,10 @@ import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
 import MojoSpec.Parse.OverloadCalls
+import MojoSpec.Parse.ValueTransfer
 import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
-import MojoSpec.Parse.Writers
 import MojoSpec.Parse.Generics
 import MojoSpec.Parse.Raised
 import MojoSpec.Parse.Handlers
@@ -229,6 +229,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.TextRepr "How a text is shown" MojoSpec.Core.TextRepr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextNumbers "Numbers read from text" MojoSpec.Core.TextNumbers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextPieces "The pieces of a number" MojoSpec.Core.TextPieces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextSearch "What a text holds" MojoSpec.Core.TextSearch (level := 1)}
 
@@ -352,8 +354,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.FunDecl "The syntax of function declarations" MojoSpec.Parse.FunDecl (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.WriteTo "Writer and hasher parameters" MojoSpec.Parse.WriteTo (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.CaseMember "The syntax of the cases of a type" MojoSpec.Parse.CaseMember (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StructMembers "The traits and members of a struct" MojoSpec.Parse.StructMembers (level := 1)}
@@ -387,14 +387,13 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OverloadCalls "Calls of overloads" MojoSpec.Parse.OverloadCalls (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.ValueTransfer "Transfers out of values" MojoSpec.Parse.ValueTransfer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SequenceCalls "Calls of sequence methods" MojoSpec.Parse.SequenceCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Defaults "Comparison defaults" MojoSpec.Parse.Defaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TraitDefaults "Methods from traits" MojoSpec.Parse.TraitDefaults (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Writers "The writers of structs" MojoSpec.Parse.Writers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
 

@@ -71,6 +71,11 @@ bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
 
+/-- The error of a transfer out of the place `p`, which has no origin of its
+own (`noOwnOrigin`): a constant is known at compile time (#2056). -/
+def originless (p : Place) : CheckError :=
+  if constantPlace p then .transferFromConstant p else .transferFromElement p
+
 /-- The error of `p^` once typing `p` fails with `e`. A subscript of a
 struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
@@ -107,7 +112,7 @@ A value of a type parameter moves only under a bound that gives
 def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  if ← noOwnOrigin p then throw (originless p)
   let t ← readPlace prog p
   unless (← lookup (splitPlace p).1).access.canEnd do
     throw (CheckError.transferFromBorrowed p)

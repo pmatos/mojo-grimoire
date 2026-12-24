@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.Made
 import MojoGrimoire.Comptime.Opened

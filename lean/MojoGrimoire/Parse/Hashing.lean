@@ -4,26 +4,44 @@ import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.Writers
 
 /-!
 What takes a value into a hasher (#1770): `x.__hash__(hasher)` is a call of
 the type's own `__hash__` for a struct, as is the library's hidden
 `hasher.$update(x)`, and `hash(x)` gives the hash of `x` alone. A struct that declares
-`Hashable` without a `__hash__` of its own gives its fields in order.
+`Hashable` without a `__hash__` of its own that fits gives its fields in order.
 -/
 
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- `Hashable`'s default for the struct `s`, named `m`, with the body `body`. -/
+def hashDefault (s m : Name) (body : List Stmt) : FunDecl :=
+  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "hasher", .struct hasherName⟩], .noneType, body, none, false⟩
+
+/-- The method `__hash__` of the struct `sd` that fits `Hashable`'s, which may be
+one of several of its name. -/
+def fittingHash? (sd : StructDecl) : Option FunDecl :=
+  sd.methods.find? fun fd => baseName fd.name == "__hash__" && !fd.raises && fd.result == .noneType &&
+    fd.params.map (fun p => (p.conv, p.ty)) == (hashDefault sd.name "" []).params.map fun p => (p.conv, p.ty)
+
+/-- What hashes a value of the type `t`, a struct or the archetype of a type
+parameter that has a `__hash__`. -/
+def ownHash? (prog : Program) (t : Ty) : Option Name := do
+  let .struct s := t | none
+  let sd ← findStruct prog s
+  let fd ← fittingHash? sd <|> findMethod sd "__hash__"
+  pure (methodCallee s fd.name)
+
 /-- The call that takes the value `r` into the hasher `h`. -/
 def hashUpdate (prog : Program) (h : Expr) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   let t ← materialized r.1 r.2
   if let some f := hashCall t then return (.call f [h, r.1], some .noneType)
-  if let some (s, _) := declaredMethod prog (some t) "__hash__" then
-    return (.call (methodCallee s "__hash__") [borrowedTransfer r.1, h], some .noneType)
-  -- A struct has its own `__hash__` unless a field has no hash; the archetype
-  -- of a type parameter, which never runs, stands for types that have one.
+  if let some f := ownHash? prog t then return (.call f [borrowedTransfer r.1, h], some .noneType)
+  -- A struct has its own `__hash__`; the archetype of a type parameter, which
+  -- never runs, stands for types that have one.
   let hashed := match t with
     | .struct s => isAppliedName s || isArchetype prog s
     | _ => true
@@ -41,20 +59,28 @@ into a hasher. -/
 def hashingCall (prog : Program) (p : Expr × Option Ty) (m : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   let hasher := some (Ty.struct hasherName)
-  if m == "$update" && p.2 == hasher then
+  if ["$update", "_update_with_simd"].contains m && p.2 == hasher then
     let [r] := args.get | none
     hashUpdate prog p.1 r
-  else if p.1 matches .str _ then none else do
+  else if m == "update" && p.2 == hasher then
+    return (.call hashBytes (p.1 :: args.get.map fun r => (given byteSpan (borrowedTransfer r.1, r.2)).1), some .noneType)
+  else if p.1 matches .str _ | .int _ | .num (.literal _) then none else do
     guard (m == "__hash__" && (declaredMethod prog p.2 m).isNone)
     let [h] := args.get | none
     guard (h.2 == hasher)
     hashUpdate prog h.1 p
 
-/-- The call `hash(x)` of the prelude's function `f`. That of a vector is
-outside the subset. -/
+/-- The names of the prelude's `hash` in a call of it, which may give the type of
+the hashers of the library as its parameter (#2056). -/
+def hashNames : List Name := ["hash", s!"hash[{defaultHasher}]", s!"hash[HasherType={defaultHasher}]"]
+
+/-- The call `hash(x)` of the prelude's function `f`, or a new hasher
+`DefaultHasher()`. The hash of a vector is outside the subset. -/
 def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
-  guard (f == "hash" && builtinName prog f)
+  if f == defaultHasher && prog.imported.contains f && args.get.isEmpty then
+    return (.call hasherName [], some (.struct hasherName))
+  guard (hashNames.contains f && builtinName prog "hash" && (f == "hash" || prog.imported.contains defaultHasher))
   let [r] := args.get | none
   let t ← materialized r.1 r.2
   if t.lanes?.isSome then return (.call vectorOutside [borrowedTransfer r.1], some (.num (.int .uint64)))
@@ -62,27 +88,21 @@ def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
   pure (.call (methodCallee ("Hasher[" ++ Print.tyText t ++ "]") "$of") [borrowedTransfer r.1],
     some (.num (.int .uint64)))
 
-/-- Whether a value of the type `t` can be hashed as a field: a struct that
-declares no `__hash__` when each of its fields can; `fuel` bounds how deep
-the structs are looked into. -/
-def hashedField (prog : Program) : Nat → Ty → Bool
-  | 0, _ => false
-  | fuel + 1, t => match t with
-    | .struct s => isAppliedName s || (hashable prog t &&
-      (findStruct prog s).any fun sd => sd.methods.any (·.name == "__hash__") ||
-        sd.fields.all (hashedField prog fuel ·.2))
-    | t => hashable prog t
+/-- Whether a value of the type `t` can be hashed as a field. An applied type
+of the library shows that only once it is declared. -/
+def hashedField (prog : Program) (t : Ty) : Bool :=
+  hashable prog t || (match t with
+    | .struct s => isAppliedName s
+    | _ => false)
 
 /-- The struct `sd` with the `__hash__` that it derives, when it declares
-`Hashable` and has none. A field without a hash leaves it without one, which
-only a use of it shows. -/
+`Hashable` and has none that fits (`withDefault`). In place of a field without a hash stands what shows
+that (`lacking`), once the method is used. -/
 def withHash (prog : Program) (sd : StructDecl) : StructDecl :=
-  if sd.trait || sd.archetype || isAppliedName sd.name || !conformsTo prog (.struct sd.name) "Hashable" ||
-      sd.methods.any (·.name == "__hash__") ||
-      !sd.fields.all (hashedField prog (prog.structs.length + 1) ·.2) then sd
+  if sd.trait || sd.archetype || isAppliedName sd.name || !conformsTo prog (.struct sd.name) "Hashable" then sd
   else
-    let part (f : Name) := Stmt.expr (.method (.var "hasher") "$update" [.place (.field (.var "self") f)])
-    { sd with methods := sd.methods ++ [⟨"__hash__", [⟨.read, "self", .struct sd.name⟩,
-        ⟨.mutable, "hasher", .struct hasherName⟩], .noneType, sd.fields.map (part ·.1), none, false⟩] }
+    let part (f : Name) (t : Ty) := Stmt.expr (if hashedField prog t
+      then .method (.var "hasher") "$update" [.place (.field (.var "self") f)] else .call (lacking "Hashable") [])
+    (withDefault sd "__hash__" (fittingHash? sd) (hashDefault sd.name · (sd.fields.map fun (f, t) => part f t))).2
 
 end MojoGrimoire.Parse

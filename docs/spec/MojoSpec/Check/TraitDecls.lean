@@ -64,6 +64,9 @@ before the traits of the program:
 - `Intable` requires `def __int__(self) -> Int`.
 - `Floatable` requires `def __float__(self) -> Float64`.
 - `Identifiable` requires `def __is__(self, other: Self) -> Bool`.
+- `Writer` requires `def write_string(mut self, string: StringSpan)`.
+
+A trait of the program with one of these names requires what it declares instead.
 
 Under `SizedRaising`, `IntableRaising` and `FloatableRaising` the same method
 may raise.
@@ -87,11 +90,11 @@ MojoGrimoire.Check.convFits 12371108438776378521
 
 MojoGrimoire.Check.fitsRequirement 10987225221619663724
 
-MojoGrimoire.Check.preludeRequirement 14480355705907997331
+MojoGrimoire.Check.preludeRequirement 11316620864977318133
 
-MojoGrimoire.Check.unmetTrait 12586680189529407596
+MojoGrimoire.Check.unmetTrait 17213148108225408852
 
-MojoGrimoire.Check.checkTraitRequirements 11979388288009385650
+MojoGrimoire.Check.checkTraitRequirements 13289309754754804988
 
 MojoGrimoire.Check.methodMarkers 1962634437350394372
 

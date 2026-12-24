@@ -186,7 +186,4 @@ MojoGrimoire.Check.variantTypes? 6001181936901989265
 MojoGrimoire.Check.typeTextTy 15249924115222325508
 
 MojoGrimoire.Check.typeNameTy 342476938732280691
-
-
-
 ```

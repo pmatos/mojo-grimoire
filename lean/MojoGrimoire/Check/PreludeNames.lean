@@ -213,7 +213,7 @@ def boolTraits : List Name :=
 /-- The traits of the prelude that `String` conforms to. -/
 def stringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
-   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
+   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement", "Writer"]
 
 /-- The traits of the prelude that `Error` conforms to. -/
 def errorTraits : List Name :=

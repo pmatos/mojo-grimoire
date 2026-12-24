@@ -55,7 +55,7 @@ MojoGrimoire.Parse.equalOwnerSource 18111904885928778961
 
 MojoGrimoire.Parse.hashedOwnerSource 18048972907618757821
 
-MojoGrimoire.Parse.writtenOwnerSource 7580015961557103850
+MojoGrimoire.Parse.writtenOwnerSource 5246422392613452810
 
 MojoGrimoire.Parse.sharedCellDecl 17636787846458538140
 

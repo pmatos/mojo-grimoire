@@ -13,6 +13,9 @@ be unrecognized.
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- A program's own hashers, structs that conform to `Hasher`, and the hash
+  of a dictionary
+  ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - Of `Variant` the methods `deinit_with` and `is_type_supported`, the
   constructors with `copy=`, `move=` and `init_with=`, the type without its
   arguments, and a constant or a default value that is one

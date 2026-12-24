@@ -74,7 +74,8 @@ returned reference bound to a `mut` or `ref` parameter fits when its type
 differs only in the names of the parameters of functions in it, at any
 depth, including in collection elements. Array lengths must agree. A
 value of a literal's type bound to a `mut` `String` parameter does not
-fit, since it does not convert to a place. A parameter that takes only
+fit, since it does not convert to a place. A `mut` parameter that takes any
+writer is bound to a place of any type that conforms to `Writer`. A parameter that takes only
 a literal, the fill of a padding method or the argument of a literal's
 `__add__` called by name, gives `typeMismatch` for any argument whose
 type is not a literal's (`literalOnly`, `staticArg`). A number of no
@@ -176,7 +177,7 @@ MojoGrimoire.Check.notPlaceError 18065505512673640015
 
 MojoGrimoire.Check.rejectTypeName 10254031970043312516
 
-MojoGrimoire.Check.expectBound 12155327121141819856
+MojoGrimoire.Check.expectBound 10572504783260065496
 
 MojoGrimoire.Check.lateFnConversion 6386265134472807737
 

@@ -65,12 +65,11 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         lenCall prog args (typeArgs prog args)
           (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
-      | "$String$write", _ :: ps, _ => do
+      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
         let construct := f == "String"
-        let r ← checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
-        if let ("$String$write", .place p :: _) := (f, args) then changePlace prog p
-        pure r
+        checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+      | f, w :: ps, _ =>
+        if writesText f then checkWriter prog f w ps (ownArgs prog ps) (printArgs prog ps) else builtin
       | _, _, _ => builtin
   | .method p m args => do
     rejectLackedMember prog p m
@@ -294,8 +293,7 @@ index, or at the parameter `p^` is passed to, or a struct's getter
 (`subscriptTransfer`). -/
 def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
   tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
-  if constantPlace p then throw (CheckError.transferFromConstant p)
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  if ← noOwnOrigin p then throw (originless p)
   termination_by (sizeOf p, 1)
 
 /-- Type the place from its root out, checking each subscript and

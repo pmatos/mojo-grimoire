@@ -261,13 +261,13 @@ struct Elements:
 /-- What a set has whose elements can be written. -/
 def writtenSetSource : String := "
 struct Elements:
-    def write_to(self, mut w: String):
-        w.write(\"{\")
+    def write_to(self, mut w: Some[Writer]):
+        w._writeOne(\"{\")
         for i in range(len(self._entries)):
             if i > 0:
-                w.write(\", \")
-            w.write(self._entries[_tableAt(self._table, i)])
-        w.write(\"}\")
+                w._writeOne(\", \")
+            w._writeOne(self._entries[_tableAt(self._table, i)])
+        w._writeOne(\"}\")
 "
 
 end MojoGrimoire.Parse

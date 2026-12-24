@@ -93,7 +93,8 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
 
 /-- What a prelude trait of one method requires of the type `a`: `Sized` a
 `__len__` that reads the value and gives an `Int`, and so on for the method of
-each other trait, which may raise under a `Raising` one (#2047). -/
+each other trait, which may raise under a `Raising` one (#2047). `Writer` requires a
+`write_string` that takes a view of a text (#2056). -/
 def preludeRequirement (a k : Name) : Option FunDecl :=
   let self : Param := ⟨.read, "self", .struct a⟩
   let gives (m : Name) (t : Ty) (raises : Bool := false) : Option FunDecl :=
@@ -107,6 +108,7 @@ def preludeRequirement (a k : Name) : Option FunDecl :=
   | "Floatable" => gives "__float__" (.num (.float .float64))
   | "FloatableRaising" => gives "__float__" (.num (.float .float64)) true
   | "Identifiable" => some ⟨"__is__", [self, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
+  | "Writer" => some ⟨"write_string", [⟨.mutable, "self", .struct a⟩, ⟨.read, "string", textSpan⟩], .noneType, [], none, false⟩
   | _ => none
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
@@ -116,7 +118,7 @@ other by a method that is not static. The traits come in the order `conformedTra
 requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
-    (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
+    !prog.structs.any (·.name == k) && (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
       fitsRequirement prog k sd.name req fd && !sd.statics.contains (baseName fd.name)
   prelude <|> (conformedTraits prog sd).findSome? fun t =>
     let reqs := t.methods.filter fun fd => t.required.contains fd.name
@@ -129,7 +131,7 @@ declarations, that does not meet a requirement of a trait it conforms to
 (`unmetTrait`), as `traitConformance`, at the struct (#1333). -/
 def checkTraitRequirements (prog : Program) : Except Rejection Unit :=
   for sd in prog.structs do
-    if sd.trait then continue
+    if sd.trait || sd.archetype then continue
     if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
 
 end MojoGrimoire.Check

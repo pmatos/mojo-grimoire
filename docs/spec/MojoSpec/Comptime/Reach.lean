@@ -27,11 +27,11 @@ finds the declaration that fits best where several have the name.
 :::
 
 ```pins
-MojoGrimoire.Comptime.writesValue 12862985960329144170
+MojoGrimoire.Comptime.writesValue 8011538979604478181
 
 MojoGrimoire.Comptime.reachable 4105472276717046827
 
-MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
+MojoGrimoire.Comptime.calledByLanguage 13852820636237649599
 
 MojoGrimoire.Comptime.namesFunction 10184343448069579539
 

@@ -59,7 +59,7 @@ MojoGrimoire.Parse.memoryNames 8271367291170183349
 
 MojoGrimoire.Parse.layoutSource 10699360872840055589
 
-MojoGrimoire.Parse.writtenLayoutSource 15649558071482891868
+MojoGrimoire.Parse.writtenLayoutSource 9062646390138329493
 
 MojoGrimoire.Parse.layoutDecl 7361245474400673091
 

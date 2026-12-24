@@ -42,6 +42,7 @@ import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.AssertSource
 import MojoSpec.Parse.TestingSource
+import MojoSpec.Core.HelperNames
 import MojoSpec.Parse.BenchmarkSource
 import MojoSpec.Parse.SuiteTokens
 import MojoSpec.Parse.BitSource
@@ -51,7 +52,6 @@ import MojoSpec.Parse.SystemSource
 import MojoSpec.Parse.TemporarySource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.SortSource
-import MojoSpec.Parse.Representation
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
 import MojoSpec.Parse.DictLoops
@@ -235,6 +235,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.TestingSource "Test suites and values held back" MojoSpec.Parse.TestingSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.HelperNames "Names that test and measure" MojoSpec.Core.HelperNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.BenchmarkSource "Measuring how long a function takes" MojoSpec.Parse.BenchmarkSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SuiteTokens "The functions of a test suite" MojoSpec.Parse.SuiteTokens (level := 1)}
@@ -242,8 +244,6 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.BitSource "The functions of std.bit" MojoSpec.Parse.BitSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Representation "Representations" MojoSpec.Parse.Representation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionDefaults "Default values of the library's parameters" MojoSpec.Parse.FunctionDefaults (level := 1)}
 

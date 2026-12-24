@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Print.Function
 import MojoGrimoire.Print.Printable
 import MojoGrimoire.Parse.Generics

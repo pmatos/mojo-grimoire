@@ -21,6 +21,13 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The declaration of the type of the parameters that take any writer: a type
+of which a program knows only that it conforms to `Writer` (#2056). -/
+def anyWriter : StructDecl :=
+  let methods := (preludeRequirement writerName "Writer").toList
+  { name := writerName, fields := [], fieldwiseInit := false, init := none, deinit := none, copying := .none
+    methods, conformances := ["Writer"], archetype := true, required := methods.map (·.name) }
+
 /-- The type `Never`: a struct that nothing can make a value of. -/
 def neverDecl : StructDecl :=
   { name := neverName, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none,
@@ -54,6 +61,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "CounterLiteral", [.array k n] => counterLiteralDecl s k n
   | some "CountTuple", [k] => countedDecl prog s k
   | some "Hasher", [] => hasherDecl
+  | some "Writer", [] => some anyWriter
   | some "Atomic", [t] => atomicDecl s t
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl

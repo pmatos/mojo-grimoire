@@ -70,9 +70,10 @@ def constantKind : Expr → Option ConstantKind
 /-- Whether `e` is a constant (`constantKind`). -/
 def constantOperand (e : Expr) : Bool := (constantKind e).isSome
 
-/-- Whether `p` is where the value of a constant stands. -/
+/-- Whether `p` is where the value of a constant stands, or a member of one. -/
 def constantPlace : Place → Bool
   | .deref _ e => constantOperand e
+  | .field p _ | .index p _ | .transferred p => constantPlace p
   | _ => false
 
 end MojoGrimoire.Check

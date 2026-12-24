@@ -27,21 +27,13 @@ def Term.toExpr : Term → Expr
   | .expr e => e
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
-the location that a call names, at the point of use. The result of an
-operator or of a value called is such a value only before a `member` or an index
-(#238, #1813). Any other value is `message`. A call `f[a](…)` is one of a value only when `f` is no
-function with parameters in brackets, and is then outside the subset
-(`outsideValueCall`). -/
-def Term.asPlace (message : String) (member := false) : Term → P Place
-  | .place p => pure p
-  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.callValue _ (.place (.index (.var _) _)) _)
-  | .expr e@(.callValue _ (.place (.index (.field _ _) _)) _) => callPlace e
-  | .expr e@(.unary ..) | .expr e@(.binary ..) | .expr e@(.callValue ..) => if member then callPlace e else fail message
-  -- Parentheses around a place keep it a place.
-  | .expr (.place p) => pure p
-  | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
-  | .expr _ => fail message
+the location that a call names, at the point of use, as is that of a literal
+or of the result of an operator (#238, #2056). A call `f[a](…)` is one of a
+value only when `f` is no function with parameters in brackets, and is then
+outside the subset (`outsideValueCall`). -/
+def Term.asPlace : Term → P Place
+  | .place p | .expr (.place p) => pure p
+  | .expr e => callPlace e
 
 /-- Whether the applied type just read ends an index in brackets, where the
 file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked

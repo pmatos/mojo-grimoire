@@ -31,6 +31,11 @@ A list literal of one element converts as that element does.
 Any other value has no conversion, and the program is rejected.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.errorOfValues
+*Rule: an error of values.* `Error(a, b)` has the text of `String(a, b)`, and
+writes its arguments as often as that does.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
@@ -54,11 +59,6 @@ variable's type. A type of vectors has the bound of its lanes in every lane, and
 two ways, and so are the constants of `String` (`TyEnv.textMember`).
 :::
 
-:::readable MojoGrimoire.Parse.writtenError
-*Rule: an error made of a value.* `Error(x)` of a struct that can be written, or of
-a text for C, holds what `String(x)` gives.
-:::
-
 ```pins
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
@@ -66,8 +66,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 11643584265998964789
-
+MojoGrimoire.Parse.TyEnv.conversion 14261384623470138135
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
@@ -77,5 +76,5 @@ MojoGrimoire.Parse.numberBound 2317873488837550321
 
 MojoGrimoire.Parse.elementsConversion 3134453499216491084
 
-MojoGrimoire.Parse.writtenError 5281563263822852
+MojoGrimoire.Parse.TyEnv.errorOfValues 923725861094762842
 ```

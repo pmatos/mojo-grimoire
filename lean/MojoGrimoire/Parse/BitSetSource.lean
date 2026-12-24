@@ -74,16 +74,16 @@ struct Bits:
             result._entries[i] = self._entries[i] and not other._entries[i]
         return result^
 
-    def write_to(self, mut w: String):
-        w.write(\"{\")
+    def write_to(self, mut w: Some[Writer]):
+        w._writeOne(\"{\")
         var first = True
         for i in range(N):
             if self._entries[i]:
                 if not first:
-                    w.write(\", \")
+                    w._writeOne(\", \")
                 first = False
-                w.write(i)
-        w.write(\"}\")
+                w._writeOne(i)
+        w._writeOne(\"}\")
 "
 
 end MojoGrimoire.Parse

@@ -23,10 +23,9 @@ $`x \cdot y + z`, rounded once for floating-point lanes. Zero is no power of
 two.
 :::
 
-:::readable MojoGrimoire.Interp.recastLanes MojoGrimoire.Interp.lanesText
-*Definition: bits and texts.* `bitcast` reads the bits of all lanes again as
-those of another type. The text of a vector is `[1, 2]`, and its representation
-the name of its type with the lanes in parentheses.
+:::readable MojoGrimoire.Interp.recastLanes
+*Definition: bits.* `bitcast` reads the bits of all lanes again as
+those of another type.
 :::
 
 :::readable MojoGrimoire.Interp.laneIndex
@@ -51,7 +50,6 @@ one of them, such as a division by the integer zero, has none for the vectors.
 :::
 
 ```pins
-
 MojoGrimoire.Interp.Value.lanes? 3933330069314567579
 
 MojoGrimoire.Interp.Value.ofLanes 6861314487551065020
@@ -74,13 +72,11 @@ MojoGrimoire.Interp.isPowerOfTwo 1472214754794405824
 
 MojoGrimoire.Interp.recastLanes 8683791635541894031
 
-MojoGrimoire.Interp.lanesText 2704754511393211537
-
 MojoGrimoire.Interp.laneIndex 5815158310719324216
 
 MojoGrimoire.Interp.laneResult 1141397937403162569
 
 MojoGrimoire.Interp.pairResult? 14786827255655616360
 
-MojoGrimoire.Interp.vectorResult 8486823620534210308
+MojoGrimoire.Interp.vectorResult 1409624142047182907
 ```

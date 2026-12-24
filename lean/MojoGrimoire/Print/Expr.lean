@@ -183,7 +183,8 @@ def placeText : Place → String
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
   | .deref "$refNone" _ => "NoneType()"
-  | .deref _ e => exprText 13 e
+  -- The dot after a number would be read as part of it.
+  | .deref _ e => parenIf (e matches .int _ | .num _) (exprText 13 e)
 
 /-- The text of an expression that stands where the grammar reads an
 expression of precedence `ctx` or tighter: in parentheses when it binds

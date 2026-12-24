@@ -138,13 +138,13 @@ struct Links:
 /-- What a linked list has whose elements can be written. -/
 def writtenLinkedListSource : String := "
 struct Links:
-    def write_to(self, mut w: String):
-        w.write(\"[\")
+    def write_to(self, mut w: Some[Writer]):
+        w._writeOne(\"[\")
         for i in range(len(self._entries)):
             if i > 0:
-                w.write(\", \")
-            w.write(self._entries[i])
-        w.write(\"]\")
+                w._writeOne(\", \")
+            w._writeOne(self._entries[i])
+        w._writeOne(\"]\")
 "
 
 end MojoGrimoire.Parse
