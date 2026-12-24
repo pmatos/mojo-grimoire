@@ -15,7 +15,7 @@ theorem printStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List (O
     (k : written q h args = some (h', ls)) (k' : loads ls h' = some h'')
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.print args)) (fun N => execStmt (stripProgram q) (N + 1) false env (.print (stripExprs args))) s S
-      (Left κ (some h'') env s.store.size) (Back κ s.store.size) := by
+      (Left κ (some h'') env s.store S.store) (Back κ s.store S.store) := by
   simp only [execStmt, Stmt.unmade?, printStmt, printLine_unmarked (written_unmarked k).1,
     printLine_unmarked (written_unmarked k).2, bind_assoc, pure_bind]
   refine Sim.level (Sim.noReturn ?_)
@@ -85,7 +85,7 @@ omit [NoCopies q] in
 theorem effectVar {n : Nat} {x : Name} (known : (h.full x).isSome = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.expr (.place (.var x)))) (fun N => execStmt (stripProgram q) (N + 1) false env
-      (.expr (stripExpr (.place (.var x))))) s S (Left κ (some h) env s.store.size) (Back κ s.store.size) := by
+      (.expr (stripExpr (.place (.var x))))) s S (Left κ (some h) env s.store S.store) (Back κ s.store S.store) := by
   obtain ⟨c, known⟩ := Option.isSome_iff_exists.mp known
   obtain ⟨b, look, -⟩ := sc.lookup known
   simp only [stripExpr, stripPlace, execStmt, Stmt.unmade?]
@@ -102,14 +102,14 @@ theorem effectVar {n : Nat} {x : Name} (known : (h.full x).isSome = true)
 theorem effectStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (R : ResultOk q n) {e : Expr} (k : expr q h e = some h')
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.expr e)) (fun N => execStmt (stripProgram q) (N + 1) false env (.expr (stripExpr e))) s S
-      (Left κ (some h') env s.store.size) (Back κ s.store.size) := by
+      (Left κ (some h') env s.store S.store) (Back κ s.store S.store) := by
   by_cases bare : ∃ p, e = .place p
   · obtain ⟨p, rfl⟩ := bare
     obtain ⟨x, is, full⟩ := place_acc k
     simp only [stripExpr, execStmt, Stmt.unmade?]
     refine Sim.level (Sim.noReturn ?_)
-    exact (simPlace (fun m hm => E m (Nat.le_of_lt hm)) is full g sc).bind
-      fun a A s' S' g' ⟨_, _, _, _, _, _, _, _, _, _, _, m⟩ => .pure g' (m.ended sc i f)
+    exact (simSight (fun m hm => E m (Nat.le_of_lt hm)) is full g sc).bind
+      fun a A s' S' g' ⟨_, _, _, _, _, _, _, _, _, _, m⟩ => .pure g' (m.ended sc i f)
   have noT : ∀ p, e ≠ .transfer p := by rintro p rfl; cases shape k with | bare b => cases b
   rw [expr_effect (fun p is => bare ⟨p, is⟩) noT]
   by_cases place : ∃ p, stripExpr e = .place p
@@ -135,9 +135,9 @@ omit [NoCopies q] in
 theorem retNone {n : Nat} (k : Ended.ends κ.muts h = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.ret none)) (fun N => execStmt (stripProgram q) (N + 1) false env (.ret none)) s S
-      (Left κ none env s.store.size) (Back κ s.store.size) := by
+      (Left κ none env s.store S.store) (Back κ s.store S.store) := by
   simp only [execStmt, Stmt.unmade?, returnStmt, pure_bind]
-  exact Sim.level (.throwReturned g ⟨Nat.le_refl _, .none, rfl, rfl, flat_none, Ctx.ends i sc k, f⟩)
+  exact Sim.level (.throwReturned g ⟨.refl, .none, rfl, rfl, flat_none, Ctx.ends i sc k, f⟩)
 
 /-- What `return` gives of a variable. -/
 def fromVar (prog : Program) (n : Nat) (env : Env) (b : Binding) : EvalM Result := do
@@ -161,10 +161,7 @@ theorem ownFromVar {x : Name} {b : Binding} (at1 : At1 s.store env x b v) (n : N
     subst e
     cases (congrArg St.store e' : st = _)
     rw [at1.flat.moved]
-    refine .pure ⟨rfl, c.size, fun l => ?_, fun l no => c.rest l fun e => no (e ▸ own)⟩
-    by_cases is : l = b.ref.loc
-    · subst is; exact .inr (c.gone _ at1.cell)
-    · exact .inl (c.rest l is)
+    exact .pure ⟨rfl, c.purged at1.cell at1.flat.plain.other own⟩
   | false =>
     simp only [Bool.false_eq_true, ite_false]
     refine (detRead at1.path at1.cell at1.flat true).own.and fun a st ⟨e, e'⟩ => ?_
@@ -180,14 +177,11 @@ theorem detFromVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
   | true =>
     have c := cleared_set (s := S.store) (l := b.ref.loc)
     have own : Owned env b.ref.loc := ⟨_, mem_of_lookup at1.look, o, rfl⟩
-    refine ⟨S.store.set! b.ref.loc .uninit, ?_, c.size, fun l => ?_, fun l no => c.rest l fun e => no (e ▸ own)⟩
-    · simp only [ite_true]
-      refine (detTake at1.path at1.cell at1.flat).det.bind ?_
-      simp only [at1.flat.moved]
-      exact .pure
-    · by_cases is : l = b.ref.loc
-      · subst is; exact .inr (c.gone _ at1.cell)
-      · exact .inl (c.rest l is)
+    refine ⟨S.store.set! b.ref.loc .uninit, ?_, c.purged at1.cell at1.flat.plain.other own⟩
+    simp only [ite_true]
+    refine (detTake at1.path at1.cell at1.flat).det.bind ?_
+    simp only [at1.flat.moved]
+    exact .pure
   | false =>
     refine ⟨S.store, ?_, .refl⟩
     simp only [Bool.false_eq_true, ite_false]
@@ -237,11 +231,12 @@ theorem Sim.known {α β : Type} {x : EvalM α} {y : Nat → EvalM β} {b : β} 
 omit [NoCopies q] in
 /-- A variable that is read, with ends around it or none, holds a value. -/
 theorem read_full {e : Expr} {x : Name} (k : expr q h e = some h') (is : stripExpr e = .place (.var x)) : h.full x = some true := by
-  have named {p : Place} {y : Name} {g : Held} (i : Names q h p y g) (f : g.full y = some true) (is : stripPlace p = .var x) :
+  have named {p : Place} {y : Name} {g : Held} (i : Names q h p y g) (f : Seen g y p) (is : stripPlace p = .var x) :
       h.full x = some true := by
     cases i with
-    | var => rw [stripPlace] at is; cases is; exact f
+    | var => rw [stripPlace] at is; cases is; exact f.elim id fun ⟨_, _, e⟩ => by cases e
     | elem => rw [stripPlace, stripPlace] at is; cases is
+    | field => rw [stripPlace] at is; cases is
   cases shape k with
   | bare b =>
     cases b with
@@ -256,21 +251,21 @@ theorem read_full {e : Expr} {x : Name} (k : expr q h e = some h') (is : stripEx
     | place =>
       obtain ⟨_, _, _, i, f, -⟩ := place_ends k
       rw [stripExpr] at is
-      exact named i f (by simpa using is)
+      exact named i (.inl f) (by simpa using is)
     | _ => rw [stripExpr] at is; cases is
   | twice kn =>
     rw [ends_strip, ends_strip, stripExpr] at is
     obtain ⟨_, k, -⟩ := place_twice kn k
     obtain ⟨_, _, _, i, f, -⟩ := place_ends k
-    exact named i f (by simpa using is)
+    exact named i (.inl f) (by simpa using is)
 
 theorem returnStep {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some h') (k' :
     Ended.ends κ.muts h' = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
-    Sim t T (evalReturn q (n + 1) env e) (fun N => evalReturn (stripProgram q) (N + 1) env (stripExpr e)) s S (Back κ s.store.size) := by
+    Sim t T (evalReturn q (n + 1) env e) (fun N => evalReturn (stripProgram q) (N + 1) env (stripExpr e)) s S (Back κ s.store S.store) := by
   have back : ∀ {w : Value} {s' S' : St}, Good s' S' → Flat w → Moves h h' env s.store S.store s'.store S'.store →
-      Back κ s.store.size (.value w) (.value w) s' S' := fun g fl m =>
-    ⟨m.size, _, rfl, rfl, fl, Ctx.ends i m.scope k', m.frame sc i f⟩
+      Back κ s.store S.store (.value w) (.value w) s' S' := fun g fl m =>
+    ⟨⟨m.grown, m.grown'⟩, _, rfl, rfl, fl, Ctx.ends i m.scope k', m.frame sc i f⟩
   have sim := (E (t := t) (T := T) true true k g sc)
   by_cases isL : ∃ x, e = .place (.var x)
   · obtain ⟨x, rfl⟩ := isL
@@ -313,7 +308,7 @@ theorem retSome {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} (no : (Stmt.r
     (no' : (Stmt.ret (some (stripExpr e))).unmade? = none) (k : expr q h e = some h') (k' : Ended.ends κ.muts h' = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.ret (some e))) (fun N => execStmt (stripProgram q) (N + 1) false env (.ret (some (stripExpr e)))) s S
-      (Left κ none env s.store.size) (Back κ s.store.size) := by
+      (Left κ none env s.store S.store) (Back κ s.store S.store) := by
   simp only [execStmt, no, no', returnStmt, Bool.false_eq_true, ite_false]
   refine Sim.level ?_
   cases n with

@@ -79,10 +79,10 @@ def cleanup (prog : Program) (n : Nat) (env : Env) : EvalM Unit := do
   later.forM (destroy prog n)
   destroyOwned prog n (unwindOrder env).1
 
-theorem ownCleanup (prog : Program) (n : Nat) (fit : Fit env s.store.size)
-    (plain : ∀ (l : Nat) v, s.store[l]? = some v → Plain v) :
+theorem ownCleanup (prog : Program) (n : Nat) (fit : Fit env s.store)
+    (plain : ∀ (l : Nat) v, s.store[l]? = some v → isStruct v = false → Plain v) :
     Own t (cleanup prog n env) s fun _ s' => Purged (Owned env) s.store s'.store := by
-  have each : ∀ (bs : Env) (s : St), (∀ p ∈ bs, p ∈ env) → Fit env s.store.size → (∀ (l : Nat) v, s.store[l]? = some v → Plain v) →
+  have each : ∀ (bs : Env) (s : St), (∀ p ∈ bs, p ∈ env) → Fit env s.store → (∀ (l : Nat) v, s.store[l]? = some v → isStruct v = false → Plain v) →
       Own t (bs.forM fun b => destroyOwned prog n [b]) s fun _ s' => Purged (Owned env) s.store s'.store := by
     intro bs
     induction bs with
@@ -91,21 +91,21 @@ theorem ownCleanup (prog : Program) (n : Nat) (fit : Fit env s.store.size)
       intro s sub fit plain
       have sub' : ∀ p ∈ [b], p ∈ env := fun p hp => by
         rw [List.mem_singleton] at hp; subst hp; exact sub _ (.head _)
-      refine Own.and ((ownDestroyOwned prog n (fit_sub fit sub' (Nat.le_refl _)) (L := Owned env) (fun l ⟨p, hp, o⟩ =>
+      refine Own.and ((ownDestroyOwned prog n (fit_sub fit sub' .refl) (L := Owned env) (fun l ⟨p, hp, o⟩ =>
         ⟨p, sub' p hp, o⟩) plain)) fun _ st p => ?_
       refine (ih { s with store := st } (fun p hp => sub p (.tail _ hp)) ?_ (p.plain plain)).weaken fun _ _ p' => p.trans p'
-      exact fit_sub fit (fun _ h => h) (Nat.le_of_eq p.size.symm)
+      exact fit_sub fit (fun _ h => h) p.grown
   have sub := unwindOrder_sub env
   unfold cleanup
   refine (each _ s (fun p hp => sub.2 p (List.mem_reverse.mp hp)) fit plain).and fun _ st p => ?_
   have last := ownDestroyOwned (t := t) (s := { s with store := st }) prog n
-    (fit_sub fit sub.1 (Nat.le_of_eq p.size.symm)) (L := Owned env) (fun l ⟨p, hp, o⟩ => ⟨p, sub.1 p hp, o⟩) (p.plain plain)
+    (fit_sub fit sub.1 p.grown) (L := Owned env) (fun l ⟨p, hp, o⟩ => ⟨p, sub.1 p hp, o⟩) (p.plain plain)
   exact Own.weaken (P := fun _ s' => Purged (Owned env) st s'.store) last fun _ _ p' => p.trans p'
 
-theorem detCleanup (prog : Program) (fit : Fit env S.store.size)
-    (plain : ∀ (l : Nat) v, S.store[l]? = some v → Plain v) :
+theorem detCleanup (prog : Program) (fit : Fit env S.store)
+    (plain : ∀ (l : Nat) v, S.store[l]? = some v → isStruct v = false → Plain v) :
     ∃ st, Det T (fun n => cleanup prog n env) S () { S with store := st } ∧ Purged (Owned env) S.store st := by
-  have each : ∀ (bs : Env) (S : St), (∀ p ∈ bs, p ∈ env) → Fit env S.store.size → (∀ (l : Nat) v, S.store[l]? = some v → Plain v) →
+  have each : ∀ (bs : Env) (S : St), (∀ p ∈ bs, p ∈ env) → Fit env S.store → (∀ (l : Nat) v, S.store[l]? = some v → isStruct v = false → Plain v) →
       ∃ st, Det T (fun n => bs.forM fun b => destroyOwned prog n [b]) S () { S with store := st } ∧ Purged (Owned env) S.store st := by
     intro bs
     induction bs with
@@ -114,15 +114,15 @@ theorem detCleanup (prog : Program) (fit : Fit env S.store.size)
       intro S sub fit plain
       have sub' : ∀ p ∈ [b], p ∈ env := fun p hp => by
         rw [List.mem_singleton] at hp; subst hp; exact sub _ (.head _)
-      obtain ⟨st, d, p⟩ := detDestroyOwned (T := T) prog (fit_sub fit sub' (Nat.le_refl _)) (L := Owned env) (fun l
+      obtain ⟨st, d, p⟩ := detDestroyOwned (T := T) prog (fit_sub fit sub' .refl) (L := Owned env) (fun l
           ⟨p, hp, o⟩ => ⟨p, sub' p hp, o⟩) plain
       obtain ⟨st', d', p'⟩ := ih { S with store := st } (fun p hp => sub p (.tail _ hp))
-        (fit_sub fit (fun _ h => h) (Nat.le_of_eq p.size.symm)) (p.plain plain)
+        (fit_sub fit (fun _ h => h) p.grown) (p.plain plain)
       exact ⟨st', d.bind d', p.trans p'⟩
   have sub := unwindOrder_sub env
   obtain ⟨st, d, p⟩ := each _ S (fun p hp => sub.2 p (List.mem_reverse.mp hp)) fit plain
   obtain ⟨st', d', p'⟩ := detDestroyOwned (T := T) (S := { S with store := st }) prog
-    (fit_sub fit sub.1 (Nat.le_of_eq p.size.symm)) (L := Owned env) (fun l ⟨p, hp, o⟩ => ⟨p, sub.1 p hp, o⟩) (p.plain plain)
+    (fit_sub fit sub.1 p.grown) (L := Owned env) (fun l ⟨p, hp, o⟩ => ⟨p, sub.1 p hp, o⟩) (p.plain plain)
   exact ⟨st', d.bind d', p.trans p'⟩
 
 omit [NoCopies q] [NoCopies prog] in
@@ -130,7 +130,7 @@ omit [NoCopies q] [NoCopies prog] in
 theorem Sim.unwind {step : EvalM Env} {step' : Nat → EvalM Env} {n : Nat} {drop : List Place → EvalM Unit}
     {drop' : Nat → List Place → EvalM Unit} {st st' : Stmt} {rest rest' : List Stmt}
     {Q : Post Env Env} {R R' : RetPost} (sim : Sim t T step step' s S Q R)
-    (after : ∀ r r' s' S', Good s' S' → R r r' s' S' → Fit env s'.store.size ∧ ∀ a A, Purged (Owned env) s'.store a →
+    (after : ∀ r r' s' S', Good s' S' → R r r' s' S' → (Fit env s'.store ∧ Fit env S'.store) ∧ ∀ a A, Purged (Owned env) s'.store a →
     Purged (Owned env) S'.store A →
       R' r r' { s' with store := a } { S' with store := A }) :
     Sim t T (unwindStep env (destroyOwned q n) (destroy q n) drop st rest step)
@@ -166,9 +166,9 @@ theorem Sim.unwind {step : EvalM Env} {step' : Nat → EvalM Env} {n : Nat} {dro
       unfold cleanup
       simp only [bind_assoc]
     rw [both, runReadBind]
-    rcases ownCleanup (t := t) q n fit g.left d with ⟨m, e⟩ | ⟨_, a, e, p⟩
+    rcases ownCleanup (t := t) q n fit.1 g.left d with ⟨m, e⟩ | ⟨_, a, e, p⟩
     · rw [e]; exact ⟨0, .fuel⟩
-    · obtain ⟨A, ⟨K', det⟩, P⟩ := detCleanup (T := T) prog (g.size ▸ fit) g.right
+    · obtain ⟨A, ⟨K', det⟩, P⟩ := detCleanup (T := T) prog fit.2 g.right
       rw [e]
       refine ⟨max K K', .returned (s := { s' with store := a }) (S := { S' with store := A }) ⟨g.output, g.system, ?_,
         p.plain g.left, P.plain g.right⟩ (k a A p P) fun N D hN hD => ?_⟩

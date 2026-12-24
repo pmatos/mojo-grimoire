@@ -127,7 +127,7 @@ abbrev RessQ (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun r 
 
 /-- What an operand gives. -/
 abbrev OpQ (l : Option Late) (h h' : Held) (env : Env) (s S : St) : Post Operand Operand := fun o O s' S' =>
-  Pair S'.store h' env l o O ∧ Moves h h' env s.store S.store s'.store S'.store
+  Pair s'.store S'.store h' env l o O ∧ Moves h h' env s.store S.store s'.store S'.store
 
 /-- What the check accepts of a value that the explicit run reads from a variable with ends around it. -/
 theorem expr_ends {p : Program} {x : Name} {pre early post : List Place}

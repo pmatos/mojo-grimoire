@@ -35,10 +35,22 @@ def Ctx.cells (κ : Ctx) : List Nat := mutCells κ.muts κ.bound
 
 /-- A call changes no cell of its callers but those of its `mut` arguments. -/
 structure Frame (κ : Ctx) (s S : Array Value) : Prop where
-  size : κ.left.size ≤ s.size
-  size' : κ.right.size ≤ S.size
+  grown : Grown κ.left s
+  grown' : Grown κ.right S
   left : ∀ l, l < κ.left.size → l ∉ κ.cells → s[l]? = κ.left[l]?
   right : ∀ l, l < κ.right.size → l ∉ κ.cells → S[l]? = κ.right[l]?
+
+theorem Frame.size {s S : Array Value} (f : Frame κ s S) : κ.left.size ≤ s.size := f.grown.size
+
+theorem Frame.size' {s S : Array Value} (f : Frame κ s S) : κ.right.size ≤ S.size := f.grown'.size
+
+/-- What the stores of both runs keep. -/
+def Both (a A s S : Array Value) : Prop := Grown a s ∧ Grown A S
+
+theorem Both.refl {s S : Array Value} : Both s S s S := ⟨.refl, .refl⟩
+
+theorem Both.trans {a A s S s' S' : Array Value} (x : Both a A s S) (y : Both s S s' S') : Both a A s' S' :=
+  ⟨x.1.trans y.1, x.2.trans y.2⟩
 
 /-- The variables `env` of a call: its parameters and its own. -/
 structure In (κ : Ctx) (env : Env) : Prop where
@@ -46,25 +58,25 @@ structure In (κ : Ctx) (env : Env) : Prop where
   owned : ∀ l, Owned env l → κ.left.size ≤ l
   under : ∃ ext, env = ext ++ ("$frame", κ.mark) :: κ.bound
 
-/-- What a `return` gives in both runs, once there are at least `k` cells. -/
-def Back (κ : Ctx) (k : Nat) : RetPost := fun r r' s S => k ≤ s.store.size ∧ ∃ w, r = .value w ∧ r' = .value w ∧ Flat w ∧
+/-- What a `return` gives in both runs, in a block that started with the stores `a` and `A`. -/
+def Back (κ : Ctx) (a A : Array Value) : RetPost := fun r r' s S => Both a A s.store S.store ∧ ∃ w, r = .value w ∧ r' = .value w ∧ Flat w ∧
   (∀ l ∈ κ.cells, Same s.store S.store l) ∧ Frame κ s.store S.store
 
 /-- How a block that starts in the variables `env` leaves them in both runs. -/
-def Left (κ : Ctx) (a : After) (env : Env) (k : Nat) : Post Env Env := fun e E s S => ∃ h, a = some h ∧ E = e ∧ (∃ ext, e = ext ++ env) ∧
-  Scope s.store S.store h e ∧ In κ e ∧ Frame κ s.store S.store ∧ k ≤ s.store.size
+def Left (κ : Ctx) (a : After) (env : Env) (k K : Array Value) : Post Env Env := fun e E s S => ∃ h, a = some h ∧ E = e ∧ (∃ ext, e = ext ++ env) ∧
+  Scope s.store S.store h e ∧ In κ e ∧ Frame κ s.store S.store ∧ Both k K s.store S.store
 
 def BlockOk (q : Program) (n : Nat) : Prop := ∀ {κ : Ctx} {env : Env} {h : Held} {b :
     List Stmt} {a : After} {s S : St}
   {t T : Thunk (List Name)}, block q κ.muts h b = some a → Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store →
   Sim t T (execBlock q n false env b) (fun N => execBlock (stripProgram q) N false env (stripBlock b)) s S
-    (Left κ a env s.store.size) (Back κ s.store.size)
+    (Left κ a env s.store S.store) (Back κ s.store S.store)
 
-theorem Frame.next (f : Frame κ s.store S.store) (i : In κ env) (size : s.store.size ≤ s'.store.size) (size' : S.store.size ≤ S'.store.size)
+theorem Frame.next (f : Frame κ s.store S.store) (i : In κ env) (size : Grown s.store s'.store) (size' : Grown S.store S'.store)
     (left : ∀ l, l < s.store.size → l ∉ cells env → s'.store[l]? = s.store[l]?)
     (right : ∀ l, l < S.store.size → l ∉ cells env → S'.store[l]? = S.store[l]?) : Frame κ s'.store S'.store where
-  size := Nat.le_trans f.size size
-  size' := Nat.le_trans f.size' size'
+  grown := f.grown.trans size
+  grown' := f.grown'.trans size'
   left l lt no := (left l (Nat.lt_of_lt_of_le lt f.size) fun h => (i.cells l h).elim no fun h => by omega).trans
     (f.left l lt no)
   right l lt no := (right l (Nat.lt_of_lt_of_le lt f.size') fun h => (i.cells l h).elim no fun h => by
@@ -73,17 +85,17 @@ theorem Frame.next (f : Frame κ s.store S.store) (i : In κ env) (size : s.stor
 
 theorem Moves.frame (m : Moves h h' env s.store S.store s'.store S'.store) (sc : Scope s.store S.store h env) (i : In κ env)
     (f : Frame κ s.store S.store) : Frame κ s'.store S'.store :=
-  f.next i m.size m.size' (fun l lt no => m.left l lt fun h => no (held_sub sc l h)) fun l lt no =>
+  f.next i m.grown m.grown' (fun l lt no => m.left l lt fun h => no (held_sub sc l h)) fun l lt no =>
     m.right l lt fun h => no (held_sub sc l h)
 
-theorem Purged.back {k : Nat} {r r' : Result} (o : ∀ l, Owned env l → κ.left.size ≤ l) (b : Back κ k r r' s S) {a A : Array Value}
-    (p : Purged (Owned env) s.store a) (P : Purged (Owned env) S.store A) : Back κ k r r' { s with store := a } { S with store := A } := by
+theorem Purged.back {k K : Array Value} {r r' : Result} (o : ∀ l, Owned env l → κ.left.size ≤ l) (b : Back κ k K r r' s S) {a A : Array Value}
+    (p : Purged (Owned env) s.store a) (P : Purged (Owned env) S.store A) : Back κ k K r r' { s with store := a } { S with store := A } := by
   obtain ⟨le, w, e, e', f, same, fr⟩ := b
   have no : ∀ l, l < κ.left.size → ¬ Owned env l := fun l lt h => by have := o l h; omega
-  refine ⟨Nat.le_trans le (Nat.le_of_eq p.size.symm), w, e, e', f, fun l hl => ?_, ?_⟩
+  refine ⟨le.trans ⟨p.grown, P.grown⟩, w, e, e', f, fun l hl => ?_, ?_⟩
   · obtain ⟨v, f, x, y⟩ := same l hl
     exact ⟨v, f, (p.rest l (no l (κ.small l hl))).trans x, (P.rest l (no l (κ.small l hl))).trans y⟩
-  · exact ⟨Nat.le_trans fr.size (Nat.le_of_eq p.size.symm), Nat.le_trans fr.size' (Nat.le_of_eq P.size.symm),
+  · exact ⟨fr.grown.trans p.grown, fr.grown'.trans P.grown,
       fun l lt hl => (p.rest l (no l lt)).trans (fr.left l lt hl),
       fun l lt hl => (P.rest l (no l (κ.size ▸ lt))).trans (fr.right l lt hl)⟩
 
@@ -94,7 +106,10 @@ theorem Scope.under {s S : Array Value} : ∀ {ext : Env} {h : Held}, Scope s S 
   | p :: ext, h, sc => by
     cases sc with
     | mark b o sc => exact sc.under
-    | var hx hp ha ht hl hs hn sc =>
+    | var _ _ _ _ _ _ _ _ sc =>
+      obtain ⟨h₁, h₂, rfl, sc'⟩ := sc.under
+      exact ⟨_ :: h₁, h₂, rfl, sc'⟩
+    | lent _ _ _ _ _ _ _ sc =>
       obtain ⟨h₁, h₂, rfl, sc'⟩ := sc.under
       exact ⟨_ :: h₁, h₂, rfl, sc'⟩
 
@@ -105,7 +120,7 @@ theorem ends_same {s S : Array Value} : ∀ {muts : List Bool} {h : Held} {env :
     cases sc with
     | nil => simp [mutCells] at hl
     | mark b o sc => exact absurd rfl (named _ (.head _))
-    | @var h env x c b hx hp ha ty lt same hn sc =>
+    | @var h env x c b hx hp ha ty own lt same hn sc =>
       simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at k
       rw [mutCells, List.mem_append] at hl
       rcases hl with hl | hl
@@ -116,6 +131,10 @@ theorem ends_same {s S : Array Value} : ∀ {muts : List Bool} {h : Held} {env :
           subst hl
           exact same (by simpa using k.1)
       · exact ends_same sc (fun p hp => named p (.tail _ hp)) k.2 l hl
+    | @lent h env x c t b hx ha ho hb hc ht hv sc =>
+      simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true, hc.1, Bool.or_false] at k
+      rw [mutCells, show m = false by simpa using k.1] at hl
+      exact ends_same sc (fun p hp => named p (.tail _ hp)) k.2 l (by simpa using hl)
 
 theorem Ctx.ends (i : In κ env) {s S : Array Value} (sc : Scope s S h env) (k : Ended.ends κ.muts h = true) :
     ∀ l ∈ κ.cells, Same s S l := by
@@ -124,6 +143,7 @@ theorem Ctx.ends (i : In κ env) {s S : Array Value} (sc : Scope s S h env) (k :
   clear sc
   cases sc' with
   | var hx => exact absurd rfl hx
+  | lent hx => exact absurd rfl hx
   | mark b o sc =>
     have len : h₂.length = κ.muts.length := by
       rw [← κ.length, ← sc.length]

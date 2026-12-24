@@ -11,12 +11,6 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
 variable {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
-theorem find_map {α : Type} {f : α → α} {p : α → Bool} (same : ∀ a, p (f a) = p a) (xs : List α) :
-    (xs.map f).find? p = (xs.find? p).map f := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => rw [List.map_cons, List.find?_cons, List.find?_cons, same, ih]; cases p x <;> rfl
-
 omit [NoCopies q] in
 theorem strip_findStruct (s : Name) (no : findStruct q s = none) : findStruct (stripProgram q) s = none := by
   unfold findStruct at no ⊢

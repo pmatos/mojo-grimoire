@@ -150,6 +150,7 @@ theorem Known.strip {p : Place} (is : Known p) : Known (stripPlace p) := by
   cases is with
   | var => rw [stripPlace]; constructor
   | elem => rw [stripPlace, stripPlace]; constructor
+  | field => rw [stripPlace]; constructor
 
 theorem Bare.strip {e : Expr} (b : Bare e) : Bare (stripExpr e) := by
   cases b with

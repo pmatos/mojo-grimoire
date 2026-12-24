@@ -11,14 +11,9 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
 variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
-theorem mem_cells {p : Name × Binding} : ∀ {env : Env}, p ∈ env → p.1 ≠ "$frame" → p.2.ref.loc ∈ cells env := by
-  intro env hp hx
-  unfold cells
-  exact List.mem_map.mpr ⟨p, List.mem_filter.mpr ⟨hp, by simpa using hx⟩, rfl⟩
-
 /-- Two variables have two cells. -/
 theorem Scope.apart {s S : Array Value} (sc : Scope s S h env) {x y : Name} {b b' : Binding} (ne : x ≠ y) (hx : x ≠ "$frame")
-    (hy : y ≠ "$frame") (k : env.lookup x = some b) (k' : env.lookup y = some b') : b.ref.loc ≠ b'.ref.loc := by
+    (hy : y ≠ "$frame") (own : Ended.lent b = false) (own' : Ended.lent b' = false) (k : env.lookup x = some b) (k' : env.lookup y = some b') : b.ref.loc ≠ b'.ref.loc := by
   induction sc with
   | nil => cases k
   | mark m o sc ih =>
@@ -27,7 +22,7 @@ theorem Scope.apart {s S : Array Value} (sc : Scope s S h env) {x y : Name} {b b
     have e' : (y == "$frame") = false := by simpa using hy
     rw [e] at k; rw [e'] at k'
     exact ih k k'
-  | @var h env z c m hz hp ha ht hl hs hn sc ih =>
+  | @var h env z c m hz hp ha ht hw hl hs hn sc ih =>
     rw [List.lookup_cons] at k k'
     by_cases e : x = z
     · have e' : (y == z) = false := by simpa using fun h : y = z => ne (e.trans h.symm)
@@ -36,7 +31,7 @@ theorem Scope.apart {s S : Array Value} (sc : Scope s S h env) {x y : Name} {b b
       simp only [beq_self_eq_true, Option.some.injEq] at k
       subst k
       intro same
-      exact hn (same ▸ mem_cells (mem_of_lookup k') hy)
+      exact hn (same ▸ mem_cells (mem_of_lookup k') hy own')
     · have e₁ : (x == z) = false := by simpa using e
       rw [e₁] at k
       by_cases e' : y = z
@@ -44,18 +39,32 @@ theorem Scope.apart {s S : Array Value} (sc : Scope s S h env) {x y : Name} {b b
         simp only [beq_self_eq_true, Option.some.injEq] at k'
         subst k'
         intro same
-        exact hn (same ▸ mem_cells (mem_of_lookup k) hx)
+        exact hn (same ▸ mem_cells (mem_of_lookup k) hx own)
       · have e₂ : (y == z) = false := by simpa using e'
         rw [e₂] at k'
         exact ih k k'
+  | @lent h env z c u m hz ha ho hb hc ht hv sc ih =>
+    rw [List.lookup_cons] at k k'
+    split at k
+    · cases k; rw [hb] at own; cases own
+    · split at k'
+      · cases k'; rw [hb] at own'; cases own'
+      · exact ih k k'
+
+theorem scalar_lent {prm : Param} (k : scalarParam prm = true) {b : Binding} (ty : b.ty = prm.ty := by rfl) : lent b = false := by
+  unfold lent
+  split
+  · rename_i e; rw [ty] at e; simp [scalarParam, e] at k
+  · rfl
 
 theorem discard_eq {α : Type} (x : EvalM α) : Functor.discard x = (x >>= fun _ => Pure.pure ()) := rfl
 
 /-- What the parameters `ps` are bound to: `mut` ones to the cells of the variables `ms` of the caller,
 others to new cells. -/
-structure Bound (h : Held) (env : Env) (ps : List Param) (ms : List Name) (s S : St) (e : Env) (s' S' : St) : Prop where
-  scope : Scope s'.store S'.store (ps.map fun prm => (prm.name, ⟨true, false⟩)) e
-  size : s.store.size ≤ s'.store.size
+structure Bound (g : Held) (env : Env) (ps : List Param) (ms : List Name) (s S : St) (e : Env) (s' S' : St) : Prop where
+  scope : Scope s'.store S'.store g e
+  grown : Grown s.store s'.store
+  grown' : Grown S.store S'.store
   left : ∀ l, l < s.store.size → s'.store[l]? = s.store[l]?
   right : ∀ l, l < S.store.size → S'.store[l]? = S.store[l]?
   cells : ∀ l ∈ Ended.cells e, l ∈ mutCells (ps.map (·.conv == .mutable)) e ∨ s.store.size ≤ l
@@ -64,28 +73,83 @@ structure Bound (h : Held) (env : Env) (ps : List Param) (ms : List Name) (s S :
   named : ∀ p ∈ e, p.1 ≠ "$frame"
   length : e.length = ps.length
 
+theorem Bound.size {g : Held} {ps : List Param} {ms : List Name} {e : Env} (b : Bound g env ps ms s S e s' S') :
+    s.store.size ≤ s'.store.size := b.grown.size
+
 theorem push_get {a : Array Value} {w : Value} : (∀ l, l < a.size → (a.push w)[l]? = a[l]?) ∧ (a.push w)[a.size]? = some w :=
   ⟨fun l lt => by rw [Array.getElem?_push]; simp [Nat.ne_of_lt lt], by simp⟩
 
 omit [NoCopies q] [NoCopies prog] in
-theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (given : Given env ps ms as) :
-    (∀ prm ∈ ps, prm.name ≠ "$frame" ∧ prm.conv ≠ .out) → (∀ x ∈ ms, h.full x = some true) → ms.Nodup → Good s S →
+theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k : Nat} (given : Given q s.store S.store env k ps ms as) :
+    ∀ {g₀ : Held}, Ended.params q ps = some g₀ → (∀ x ∈ ms, h.full x = some true) → ms.Nodup → Good s S →
     Scope s.store S.store h env → Sim t T (bindParams q n ps as) (fun N => bindParams prog N ps as) s S
-      fun e E s' S' => E = e ∧ Bound h env ps ms s S e s' S' := by
+      fun e E s' S' => E = e ∧ Bound g₀ env ps ms s S e s' S' := by
   induction given with
   | nil =>
-    intro _ _ _ g _
+    intro g₀ known _ _ g _
+    cases known
     simp only [bindParams]
-    exact .pure g ⟨rfl, .nil, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, by simp [Ended.cells], fun l ⟨_, h, _⟩ => (by cases h),
+    exact .pure g ⟨rfl, .nil, .refl, .refl, fun _ _ => rfl, fun _ _ => rfl, by simp [Ended.cells], fun l ⟨_, h, _⟩ => (by cases h),
       by simp [mutCells], by simp, rfl⟩
-  | @place prm ps ms as x b conv look path frame given ih =>
-    intro names all nodup g₀ sc
-    obtain ⟨name, out⟩ := names _ (.head _)
-    have out : (prm.conv == .out) = false := by simpa using out
+  | @struct k k' prm ps ms as a r p one l b given ih =>
+    intro g₀ known all nodup start sc
+    obtain ⟨c, g₁, name, one', rest, rfl⟩ := params_cons known
+    rw [one] at one'
+    cases one'
+    obtain ⟨-, e⟩ | ⟨sn, _, ty, conv, -, -⟩ := param_cases one
+    · cases e
+    have mt : (prm.conv == .mutable) = false := by rw [conv]; rfl
+    have out : (prm.conv == .out) = false := by rw [conv]; rfl
+    have own : (prm.conv == .owned) = false := by rw [conv]; rfl
+    simp only [bindParams, out, Bool.false_and, Bool.false_eq_true, ite_false]
+    refine (ih rest all nodup start sc).bind fun e E s' S' g ⟨eq, b'⟩ => ?_
+    subst eq
+    have l' := l.grown b'.grown b'.grown'
+    have done : Bound ((prm.name, { full := false, parts := some p }) :: g₁) env (prm :: ps) ms s S
+        ((prm.name, ⟨r, false, prm.ty, false, prm.conv⟩) :: E) s' S' := by
+      have is : lent ⟨r, false, prm.ty, false, prm.conv⟩ = true := by unfold lent; rw [ty]
+      refine ⟨.lent name rfl rfl is ⟨rfl, rfl⟩ rfl l' b'.scope, b'.grown, b'.grown', b'.left, b'.right, ?_, ?_, ?_, ?_, by simp [b'.length]⟩
+      · rw [cells_lent is, List.map_cons, mutCells, mt]; exact b'.cells
+      · rintro l ⟨p, hp, o, eq⟩
+        cases hp with
+        | head => cases o
+        | tail _ hp => exact b'.owned l ⟨p, hp, o, eq⟩
+      · intro l hl
+        rw [List.map_cons, mutCells, mt] at hl
+        exact b'.muts l hl
+      · intro p hp
+        cases hp with
+        | head => exact name
+        | tail _ hp => exact b'.named p hp
+    cases b with
+    | temp path le =>
+      simp only [pure_bind]
+      exact .pure g ⟨rfl, done⟩
+    | place =>
+      obtain ⟨v, w, a, a', -, part, fits⟩ := l'
+      have whole := (param_whole one fits).facts.1
+      refine Sim.apart (b := (prm.name, ⟨r, false, prm.ty, false, prm.conv⟩) :: E) (S' := S')
+        (P := fun e s'' => e = (prm.name, ⟨r, false, prm.ty, false, prm.conv⟩) :: E ∧ s'' = s')
+        (Sure.own (st := s'.store) ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
+      · simp only [own, discard_eq, bind_assoc, pure_bind]
+        exact (Has.readWhole ⟨v, a, part⟩ whole false).bind .pure
+      · simp only [own, discard_eq, bind_assoc, pure_bind]
+        exact (Has.readWhole ⟨v, a', part⟩ whole false).bind .pure
+      · have eq' : st = s'.store := congrArg St.store eq'
+        subst eq eq'
+        exact ⟨g, rfl, done⟩
+  | @place k prm ps ms as x b conv look path frame given ih =>
+    intro g₀ known all nodup start sc
+    obtain ⟨c, g₁, name, one, rest, rfl⟩ := params_cons known
+    obtain ⟨scalar, rfl⟩ | ⟨_, _, -, conv', -⟩ := param_cases one
+    rotate_left
+    · rw [conv] at conv'; cases conv'
+    have flat : lent ⟨b.ref, false, prm.ty, false, prm.conv⟩ = false := scalar_lent scalar
+    have out : (prm.conv == .out) = false := by rw [conv]; rfl
     have own : (prm.conv == .owned) = false := by rw [conv]; rfl
     have mt : (prm.conv == .mutable) = true := by rw [conv]; rfl
     simp only [bindParams, out, Bool.false_and, Bool.false_eq_true, ite_false]
-    refine (ih (fun p hp => names p (.tail _ hp)) (fun x hx => all x (.tail _ hx)) (List.nodup_cons.mp nodup).2 g₀ sc).bind
+    refine (ih rest (fun x hx => all x (.tail _ hx)) (List.nodup_cons.mp nodup).2 start sc).bind
       fun e E s' S' g ⟨eq, b'⟩ => ?_
     subst eq
     obtain ⟨b₀, look', -, -, mem, hc, -⟩ := sc.lookup (all x (.head _))
@@ -93,7 +157,7 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (giv
     obtain ⟨v, f, a, a'⟩ := sc.same _ (hc rfl)
     have lt : b.ref.loc < s.store.size := sc.lt _ mem
     have cell : s'.store[b.ref.loc]? = some v := (b'.left _ lt).trans a
-    have cell' : S'.store[b.ref.loc]? = some v := (b'.right _ (g₀.size ▸ lt)).trans a'
+    have cell' : S'.store[b.ref.loc]? = some v := (b'.right _ (start.size ▸ lt)).trans a'
     refine Sim.apart (b := (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E) (S' := S')
       (P := fun e s'' => e = (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E ∧ s'' = s')
       (Sure.own (st := s'.store) ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
@@ -106,16 +170,20 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (giv
       have fresh : b.ref.loc ∉ cells E := fun h => by
         rcases b'.cells _ h with h | h
         · obtain ⟨y, hy, b₂, look₂, hy', e⟩ := b'.muts _ h
-          exact sc.apart (fun e : x = y => (List.nodup_cons.mp nodup).1 (e ▸ hy)) frame hy' look look₂ e.symm
+          exact sc.apart (fun e : x = y => (List.nodup_cons.mp nodup).1 (e ▸ hy)) frame hy' (sc.owns (all x (.head _)) look)
+            (sc.owns (all y (.tail _ hy)) look₂) look look₂ e.symm
         · omega
       refine ⟨g, rfl, ?_⟩
       constructor
-      · exact .var name path rfl (fun h => by cases h) (Nat.lt_of_lt_of_le lt b'.size) (fun _ => ⟨v, f, cell, cell'⟩) fresh b'.scope
-      · exact b'.size
+      · have other := f.1.plain.other
+        exact .var name path rfl (fun h => by cases h) ⟨rfl, flat⟩ ⟨⟨v, cell, other⟩, v, cell', other⟩ (fun _ => ⟨v, f, cell, cell'⟩)
+          fresh b'.scope
+      · exact b'.grown
+      · exact b'.grown'
       · exact b'.left
       · exact b'.right
       · intro l hl
-        rw [cells_cons name] at hl
+        rw [cells_cons name flat] at hl
         rw [List.map_cons, mutCells, mt]
         cases hl with
         | head => exact .inl (by simp)
@@ -135,13 +203,17 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (giv
         | head => exact name
         | tail _ hp => exact b'.named p hp
       · simp [b'.length]
-  | @value prm ps ms as w conv f given ih =>
-    intro names all nodup g₀ sc
-    obtain ⟨name, out⟩ := names _ (.head _)
-    have out : (prm.conv == .out) = false := by simpa using out
-    have mt : (prm.conv == .mutable) = false := by simpa using conv
+  | @value k prm ps ms as w conv f given ih =>
+    intro g₀ known all nodup start sc
+    have out : (prm.conv == .out) = false := by simpa using params_ins known _ (.head _)
+    obtain ⟨c, g₁, name, one, rest, rfl⟩ := params_cons known
+    obtain ⟨-, rfl⟩ | ⟨_, _, ty, -⟩ := param_cases one
+    rotate_left
+    · have := conv.2; simp [scalarParam, ty] at this
+    have flat (r : Ref) : lent ⟨r, prm.conv == .owned, prm.ty, false, prm.conv⟩ = false := scalar_lent conv.2
+    have mt : (prm.conv == .mutable) = false := by simpa using conv.1
     simp only [bindParams, out, Bool.false_and, Bool.false_eq_true, ite_false]
-    refine (ih (fun p hp => names p (.tail _ hp)) all nodup g₀ sc).bind fun e E s' S' g ⟨eq, b'⟩ => ?_
+    refine (ih rest all nodup start sc).bind fun e E s' S' g ⟨eq, b'⟩ => ?_
     subst eq
     have new := push_get (a := s'.store) (w := w.narrow)
     have new' := push_get (a := S'.store) (w := w.narrow)
@@ -159,20 +231,23 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (giv
       subst eq eq'
       have size : (s'.store.push w.narrow).size = s'.store.size + 1 := by simp
       have old := b'.size
-      have old' : S.store.size ≤ S'.store.size := g₀.size ▸ g.size ▸ b'.size
-      have good := g.push f.narrow.plain f.narrow.plain
+      have old' : S.store.size ≤ S'.store.size := start.size ▸ g.size ▸ b'.size
+      have good := g.push (fun _ => f.narrow.plain) fun _ => f.narrow.plain
       refine ⟨good, rfl, ?_⟩
       constructor
-      · refine .var name rfl rfl (fun h => by cases h) (by simp) (fun _ => ⟨_, f.kept, new.2, by rw [g.size]; exact new'.2⟩)
-          (fun h => absurd (b'.scope.lt _ h) (Nat.lt_irrefl _)) (b'.scope.keep (by simp) fun l hl => ?_)
+      · refine .var name rfl rfl (fun h => by cases h) ⟨rfl, flat _⟩
+          ⟨⟨_, new.2, f.narrow.plain.other⟩, _, by rw [g.size]; exact new'.2, f.narrow.plain.other⟩
+          (fun _ => ⟨_, f.kept, new.2, by rw [g.size]; exact new'.2⟩)
+          (fun h => absurd (b'.scope.lt _ h) (Nat.lt_irrefl _)) (b'.scope.keep .push .push fun l hl => ?_)
         obtain ⟨v, f, a, a'⟩ := b'.scope.same l hl
         have lt := b'.scope.lt l (held_sub b'.scope l hl)
         exact ⟨v, f, (new.1 l lt).trans a, (new'.1 l (g.size ▸ lt)).trans a'⟩
-      · simp only [size]; omega
+      · exact b'.grown.trans .push
+      · exact b'.grown'.trans .push
       · intro l lt; exact (new.1 l (by omega)).trans (b'.left l lt)
       · intro l lt; exact (new'.1 l (by omega)).trans (b'.right l lt)
       · intro l hl
-        rw [cells_cons name] at hl
+        rw [cells_cons name (flat _)] at hl
         rw [List.map_cons, mutCells, mt]
         cases hl with
         | head => exact .inr old

@@ -13,9 +13,9 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 
 /-! # Branches and loops -/
 
-theorem Left.leave {x : After} {k : Nat} {e E : Env} (l : Left κ x env k e E s S) (i : In κ env) (len :
+theorem Left.leave {x : After} {k K : Array Value} {e E : Env} (l : Left κ x env k K e E s S) (i : In κ env) (len :
     (env.filter (·.1 != "$frame")).length = h.length) :
-    Left κ (leave h x) env k env env s S := by
+    Left κ (leave h x) env k K env env s S := by
   obtain ⟨g, rfl, -, ⟨ext, rfl⟩, sc, -, f, le⟩ := l
   obtain ⟨h₁, h₂, rfl, sc'⟩ := sc.under
   refine ⟨h₂, ?_, rfl, ⟨[], rfl⟩, sc', i, f, le⟩
@@ -23,8 +23,8 @@ theorem Left.leave {x : After} {k : Nat} {e E : Env} (l : Left κ x env k e E s 
   simp only [Ended.leave, Option.map_some, List.length_append]
   rw [show h₁.length + h₂.length - h.length = h₁.length by omega, List.drop_left]
 
-theorem Left.joinLeft {a b r : After} {k : Nat} (l : Left κ a env k env env s S) (j : joinAfter a b = some r) :
-    Left κ r env k env env s S := by
+theorem Left.joinLeft {a b r : After} {k K : Array Value} (l : Left κ a env k K env env s S) (j : joinAfter a b = some r) :
+    Left κ r env k K env env s S := by
   obtain ⟨g, rfl, e, u, sc, i, f, le⟩ := l
   cases b with
   | none => cases j; exact ⟨g, rfl, e, u, sc, i, f, le⟩
@@ -34,8 +34,8 @@ theorem Left.joinLeft {a b r : After} {k : Nat} (l : Left κ a env k env env s S
     obtain ⟨rfl, names⟩ := joined_some j
     exact ⟨_, rfl, e, u, sc.join names, i, f, le⟩
 
-theorem Left.joinRight {a b r : After} {k : Nat} (l : Left κ b env k env env s S) (j : joinAfter a b = some r) :
-    Left κ r env k env env s S := by
+theorem Left.joinRight {a b r : After} {k K : Array Value} (l : Left κ b env k K env env s S) (j : joinAfter a b = some r) :
+    Left κ r env k K env env s S := by
   obtain ⟨g, rfl, e, u, sc, i, f, le⟩ := l
   cases a with
   | none => cases j; exact ⟨g, rfl, e, u, sc, i, f, le⟩
@@ -45,11 +45,13 @@ theorem Left.joinRight {a b r : After} {k : Nat} (l : Left κ b env k env env s 
     obtain ⟨rfl, names⟩ := joined_some j
     exact ⟨_, rfl, e, u, join_comm names ▸ sc.join names.symm, i, f, le⟩
 
-theorem Back.more {k k' : Nat} {r r' : Result} (b : Back κ k r r' s S) (le : k' ≤ k) : Back κ k' r r' s S := ⟨Nat.le_trans le b.1, b.2⟩
+theorem Back.more {k K k' K' : Array Value} {r r' : Result} (b : Back κ k K r r' s S) (le : Both k' K' k K) : Back κ k' K' r r' s S :=
+  ⟨le.trans b.1, b.2⟩
 
-theorem Left.more {a : After} {k k' : Nat} {e E : Env} (b : Left κ a env k e E s S) (le : k' ≤ k) : Left κ a env k' e E s S := by
+theorem Left.more {a : After} {k K k' K' : Array Value} {e E : Env} (b : Left κ a env k K e E s S) (le : Both k' K' k K) :
+    Left κ a env k' K' e E s S := by
   obtain ⟨g, e, e', u, sc, i, f, le'⟩ := b
-  exact ⟨g, e, e', u, sc, i, f, Nat.le_trans le le'⟩
+  exact ⟨g, e, e', u, sc, i, f, le.trans le'⟩
 
 /-- The test of a branch or of a loop. -/
 theorem testCond {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some h') (g : Good s S)
@@ -106,7 +108,7 @@ theorem ifStep {n : Nat} (E : ExprOk q n) (B : BlockOk q n) {e : Expr} {a b : Li
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.ifElse e a b)) (fun N => execStmt (stripProgram q) (N + 1) false env (.ifElse
     (stripExpr e) (stripBlock a) (stripBlock b))) s S
-      (Left κ r env s.store.size) (Back κ s.store.size) := by
+      (Left κ r env s.store S.store) (Back κ s.store S.store) := by
   simp only [execStmt, Stmt.unmade?]
   rw [runBranches_plain (plain_cond k).1]
   simp only [runBranches_plain (plain_cond k).2]
@@ -114,19 +116,19 @@ theorem ifStep {n : Nat} (E : ExprOk q n) (B : BlockOk q n) {e : Expr} {a b : Li
   subst e₁
   have f' := m.frame sc i f
   have key : ∀ {b : List Stmt} {x : After}, block q κ.muts h' b = some x →
-      (∀ {s'' S''}, Left κ (leave h' x) env s'.store.size env env s'' S'' →
-      Left κ r env s'.store.size env env s'' S'') →
+      (∀ {s'' S''}, Left κ (leave h' x) env s'.store S'.store env env s'' S'' →
+      Left κ r env s'.store S'.store env env s'' S'') →
       Sim t T (do Functor.discard (nested 1 (execBlock q n false env b)); Pure.pure env)
         (fun N => do Functor.discard (nested 1 (execBlock (stripProgram q) N false env (stripBlock b))); Pure.pure env) s' S'
-        (Left κ r env s.store.size) (Back κ s.store.size) := by
+        (Left κ r env s.store S.store) (Back κ s.store S.store) := by
     intro b x k to
     have sim := (B (t := t) (T := T) k g' m.scope i f')
     have sim := Sim.nested 1 1 (sim.mono (fun e E s S _ l => Left.leave (h :=
-        h') l i m.scope.length) fun _ _ _ _ _ b => Back.more b m.size)
+        h') l i m.scope.length) fun _ _ _ _ _ b => Back.more b ⟨m.grown, m.grown'⟩)
     have eq : ∀ x : EvalM Env, (do Functor.discard x; Pure.pure env) = (do let _ ← x; Pure.pure env) := fun x => by
       simp only [Functor.discard, LawfulFunctor.map_const, Function.comp, bind_map_left]
     simp only [eq]
-    exact sim.bind fun _ _ s'' S'' g'' l => .pure g'' ((to l).more m.size)
+    exact sim.bind fun _ _ s'' S'' g'' l => .pure g'' ((to l).more ⟨m.grown, m.grown'⟩)
   cases u' with
   | true =>
     rw [may] at ka
@@ -180,13 +182,13 @@ theorem Sim.iterate {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} {R : 
 /-- The rounds of a loop whose state `h` each round keeps. -/
 theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : expr q h e = some g₀)
     (kb : (if mayGive e true then block q κ.muts g₀ b else some none) = some x) (j : joinAfter (some h)
-    (leave h x) = some (some h)) {k₀ : Nat} : ∀ {n : Nat},
+    (leave h x) = some (some h)) {k₀ K₀ : Array Value} : ∀ {n : Nat},
     (∀ m ≤ n, ExprOk q m ∧ BlockOk q m) → ∀ {s S : St},
-    Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store → k₀ ≤ s.store.size →
+    Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store → Both k₀ K₀ s.store S.store →
     Sim t T (loopTest env (evalExpr q n env e) (execBlock q n false env b) (execWhile q n false env e b))
       (fun N => loopTest env (evalExpr (stripProgram q) N env (stripExpr e)) (execBlock (stripProgram q) N false env (stripBlock b))
         (execWhile (stripProgram q) N false env (stripExpr e) (stripBlock b))) s S
-      (Left κ (if mayGive e false then some g₀ else none) env k₀) (Back κ k₀)
+      (Left κ (if mayGive e false then some g₀ else none) env k₀ K₀) (Back κ k₀ K₀)
   | 0, _, s, S, _, _, _, _, _ => Sim.fuel
   | n + 1, ok, s, S, g, sc, i, f, le => by
     have eq : ∀ {test : EvalM Value} {body next : EvalM Env}, loopTest env test body next = (do
@@ -206,8 +208,8 @@ theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : exp
       rw [may] at kb
       simp only [ite_true] at kb ⊢
       have sim := ((ok _ (Nat.le_refl _)).2 (t := t) (T := T) kb g' m.scope i f')
-      have sim := Sim.iterate (sim.mono (fun e E s S _ l => ((Left.leave (h := h) l i sc.length).joinRight j).more (Nat.le_trans le m.size))
-        fun _ _ _ _ _ b => Back.more b (Nat.le_trans le m.size))
+      have sim := Sim.iterate (sim.mono (fun e E s S _ l => ((Left.leave (h := h) l i sc.length).joinRight j).more (le.trans ⟨m.grown, m.grown'⟩))
+        fun _ _ _ _ _ b => Back.more b (le.trans ⟨m.grown, m.grown'⟩))
       refine sim.bind fun u u' s'' S'' g'' ⟨e₁, e₂, _, _, l⟩ => ?_
       subst e₁ e₂
       obtain ⟨h₁, e₁, -, -, sc'', -, f'', le''⟩ := l
@@ -222,7 +224,7 @@ theorem whileStep {n : Nat} (ok : ∀ m ≤ n, ExprOk q m ∧ BlockOk q m) {e : 
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.whileLoop e b)) (fun N => execStmt (stripProgram q) (N + 1) false env (.whileLoop
     (stripExpr e) (stripBlock b))) s S
-      (Left κ a env s.store.size) (Back κ s.store.size) := by
+      (Left κ a env s.store S.store) (Back κ s.store S.store) := by
   simp only [stmt, Stmt.unmade?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at k
   obtain ⟨⟨g₁, a₁⟩, -, head, j, ⟨g₂, a₂⟩, ⟨g₃, k, x, kb, e₁⟩, k'⟩ := k
   cases e₁
@@ -238,7 +240,7 @@ theorem whileStep {n : Nat} (ok : ∀ m ≤ n, ExprOk q m ∧ BlockOk q m) {e : 
         obtain ⟨rfl, names⟩ := joined_some j
         exact sc.join names
     simp only [execStmt, Stmt.unmade?]
-    exact Sim.level (Sim.nested 1 1 (roundsStep k kb (by simpa using j') ok g sc' i f (Nat.le_refl _)))
+    exact Sim.level (Sim.nested 1 1 (roundsStep k kb (by simpa using j') ok g sc' i f .refl))
   · cases k'
 
 end MojoGrimoire.Soundness.Ended

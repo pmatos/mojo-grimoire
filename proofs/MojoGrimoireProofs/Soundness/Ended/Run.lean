@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.Ended.Blocks
+import MojoGrimoireProofs.Soundness.Ended.Construct
 import MojoGrimoire.Elab.Source
 
 /-!
@@ -22,6 +23,7 @@ structure AllOk (q : Program) (n : Nat) : Prop where
   result : ResultOk q n
   operand : OperandOk q n
   literal : LiteralOk q n
+  made : MadeOk q n
   call : CallOk q n
   function : FunOk q n
   block : BlockOk q n
@@ -33,7 +35,7 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
   | ind n ih =>
     cases n with
     | zero =>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro env h h' e s S t T st st' _ _ _
         exact Sim.fuel
       · intro env h h' op a b pre post s S t T _ _ _ _
@@ -43,9 +45,11 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
       · intro env h h' e l s S t T _ _ _
         exact Sim.fuel
       · exact literalStep fun _ _ _ => Sim.fuel
+      · intro env h h' c p e s S t T st st' _ _ _ _
+        exact Sim.fuel
       · intro env h h' e pre early post s S t T d _ _ _
         exact Sim.fuel
-      · intro env h fd ms as s S t T fin fin' raised raised' Q _ _ _ _ _ _ _
+      · intro env h fd ms as s S t T fin fin' raised raised' Q k _ _ _ _ _ _ _
         exact Sim.fuel
       · intro κ env h b a s S t T _ _ _ _ _
         exact Sim.fuel
@@ -57,7 +61,8 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
       exact ⟨exprStep (fun m hm => ⟨(all m hm).expr, (all m hm).logic⟩) p.result p.operand p.literal,
         logicStep exprs fun m hm => (all m (Nat.le_of_lt hm)).result,
         resultStep exprs p.logic p.call, operand, literalStep operand,
-        callStep good (fun m hm => ⟨(all m hm).expr, (all m hm).result, (all m hm).operand⟩) p.function,
+        madeStep (fun m hm => (all m (Nat.le_of_lt hm)).operand) fun m hm => (all m (Nat.le_of_lt hm)).made,
+        callStep good (fun m hm => ⟨(all m hm).expr, (all m hm).result, (all m hm).operand, (all m hm).made⟩) p.function,
         funStep fun m hm => (all m (Nat.le_of_lt hm)).block,
         blockStep fun m hm => ⟨(all m hm).expr, (all m hm).logic, (all m hm).result, (all m hm).operand, (all m hm).block⟩⟩
 
@@ -92,7 +97,7 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
     let T : Thunk (List Name) := Thunk.mk fun _ => trivialStructs (stripProgram q).structs
     obtain ⟨K, sim⟩ := (allOk good n).function (t := t) (T := T)
       (fin := fun _ _ => pure ()) (fin' := fun _ _ _ => pure ())
-      (raised := fun _ => pure ()) (raised' := fun _ _ => pure ()) (Q := fun r r' s' S' => True) fine (none ▸ Given.nil)
+      (raised := fun _ => pure ()) (raised' := fun _ _ => pure ()) (Q := fun r r' s' S' => True) fine (none ▸ Given.nil (k := 0))
       (by simp) .nil g (.nil)
       (fun w s' S' _ g _ => .pure g trivial) d
     refine ⟨K, fun N D hN hD => ?_⟩

@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Passing
+import MojoGrimoireProofs.Soundness.Ended.Lending
 
 /-!
 All arguments of a call in both runs.
@@ -24,15 +24,15 @@ theorem evalArgs_cons (n : Nat) (prm : Param) (ps : List Param) (a : Expr) (args
   rfl
 
 /-- The arguments of a call: what waits to be read is what the check says. -/
-theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m)
-    {ps : List Param} (_ : ps.all scalarParam = true) {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
+theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m)
+    {ps : List Param} {g₀ : Held} (_ : Ended.params q ps = some g₀) {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
     (_ : arguments q h ps args = some (h', ls, ms)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env) (acc acc' : List Pending),
     Sim t T (evalArgs q n env ps args acc f) (fun N => evalArgs (stripProgram q) N env ps (stripExprs args) acc' f) s S
-      fun r R s' S' => ∃ qs Qs, r = acc.reverse ++ qs ∧ R = acc'.reverse ++ Qs ∧ Args S'.store h' env ps ls ms qs Qs ∧
+      fun r R s' S' => ∃ qs Qs, r = acc.reverse ++ qs ∧ R = acc'.reverse ++ Qs ∧ Args q s'.store S'.store h' env s.store.size ps ls ms qs Qs ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   induction args with
   | nil =>
-    intro n _ ps _ h h' ls ms k s S g sc acc acc'
+    intro n _ ps _ _ h h' ls ms k s S g sc acc acc'
     rw [arguments] at k
     cases ps with
     | cons => cases k
@@ -45,7 +45,7 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
         simp only [evalArgs]
         exact Sim.nested 1 1 (.pure g ⟨[], [], by simp, by simp, .nil, .refl sc⟩)
   | cons a args ih =>
-    intro n oks ps scalar h h' ls ms k s S g sc acc acc'
+    intro n oks ps g₀ known h h' ls ms k s S g sc acc acc'
     cases ps with
     | nil => rw [arguments] at k; cases k
     | cons prm ps =>
@@ -53,7 +53,7 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
       | zero => exact Sim.fuel
       | succ n =>
         refine Sim.succ ?_
-        simp only [List.all_cons, Bool.and_eq_true] at scalar
+        obtain ⟨c, g₁, -, known₁, known, -⟩ := params_cons known
         rw [arguments.eq_def] at k
         simp only at k
         by_cases conv : prm.conv = .mutable
@@ -76,21 +76,44 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
                 (by exact ⟨by rw [e.1], e.2⟩)) ((detPlaceRef look).bind .pure) fun p st ⟨e, e'⟩ => by
                   rw [e']; exact ⟨g, e, rfl, rfl, rfl⟩
             · rintro p P s' S' g ⟨rfl, rfl, rfl, rfl⟩
-              refine (ih (fun m hm => oks m (by omega)) scalar.2 k g sc _ _).weaken fun r R s' S' g ⟨qs, Qs, e, e', as, m⟩ => ?_
+              refine (ih (fun m hm => oks m (by omega)) known k g sc _ _).weaken fun r R s' S' g ⟨qs, Qs, e, e', as, m⟩ => ?_
               exact ⟨_ :: qs, _ :: Qs, by simp [e], by simp [e'], .place conv look path frame as, m⟩
           · split at k
             · exact absurd ⟨_, rfl⟩ is
             · cases k
         · have conv' : (prm.conv == .mutable) = false := by simpa using conv
-          simp only [conv', Bool.false_eq_true, ite_false, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
+          rcases param_cases known₁ with ⟨scalar, -⟩ | ⟨c, p, ty, conv, parts, -⟩
+          rotate_left
+          · replace k : (lend q h c a >>= fun h => arguments q h ps args >>= fun (h, ls, ms) =>
+                some (h, (false, none) :: ls, ms)) = some (h', ls, ms) := by
+              simp only [ty, conv] at k
+              exact k
+            simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at k
+            obtain ⟨h₁, k₁, ⟨h₂, ls', ms'⟩, k₂, e⟩ := k
+            cases e
+            rw [stripExprs]
+            simp only [evalArgs_cons]
+            refine Sim.bind (Sim.level (lendStep (oks n (by omega)).2.2.2 ty conv plain parts k₁ g sc (fun _ => rfl) (fun _ _ => rfl)))
+              fun P P' s' S' g ⟨a, r, k', e, e', l, b, le, m⟩ => ?_
+            subst e e'
+            refine (ih (fun m hm => oks m (by omega)) known k₂ g m.scope _ _).weaken fun r R s' S' g ⟨qs, Qs, e, e', as, m'⟩ => ?_
+            exact ⟨_ :: qs, _ :: Qs, by simp [e], by simp [e'],
+              .struct (lent_param ty conv parts).2.2 (l.grown m'.grown m'.grown') b (as.from le), m.trans m'⟩
+          have noStruct : ∀ s, prm.ty ≠ .struct s := by
+            intro s e; simp [scalarParam, e] at scalar
+          have k : (operand q h a >>= fun (h, l) => arguments q h ps args >>= fun (h, ls, ms) =>
+              some (h, (prm.conv == .owned, l) :: ls, ms)) = some (h', ls, ms) := by
+            simp only [conv', Bool.false_eq_true, ite_false] at k
+            exact k
+          simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at k
           obtain ⟨⟨h₁, l⟩, k₁, ⟨h₂, ls', ms'⟩, k₂, e⟩ := k
           cases e
           rw [stripExprs]
           simp only [evalArgs_cons]
-          refine Sim.bind (Sim.level (argStep (fun m hm => (oks m (by omega)).1) (oks n (by omega)).2.2 (oks n (by omega)).2.1 (fun k e => (oks k (by omega)).2.1)
-            scalar.1 conv plain k₁ g sc (fun _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))) fun p P s' S' g ⟨o, O, w, w', pair, m⟩ => ?_
-          refine (ih (fun m hm => oks m (by omega)) scalar.2 k₂ g m.scope _ _).weaken fun r R s' S' g ⟨qs,
+          refine Sim.bind (Sim.level (argStep (fun m hm => (oks m (by omega)).1) (oks n (by omega)).2.2.1 (oks n (by omega)).2.1 (fun k e => (oks k (by omega)).2.1)
+            scalar conv plain k₁ g sc (fun _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))) fun p P s' S' g ⟨o, O, w, w', pair, m⟩ => ?_
+          refine (ih (fun m hm => oks m (by omega)) known k₂ g m.scope _ _).weaken fun r R s' S' g ⟨qs,
             Qs, e, e', as, m'⟩ => ?_
-          exact ⟨_ :: qs, _ :: Qs, by simp [e], by simp [e'], .value conv w w' (pair.move m') as, m.trans m'⟩
+          exact ⟨_ :: qs, _ :: Qs, by simp [e], by simp [e'], .value ⟨conv, scalar⟩ w w' (pair.move m') (as.from m.size), m.trans m'⟩
 
 end MojoGrimoire.Soundness.Ended

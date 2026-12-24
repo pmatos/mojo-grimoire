@@ -79,7 +79,8 @@ theorem simStore {n : Nat} (moves : ownsInits q false = false) (g : Good s S) (s
   refine Sim.bindRight (sureWrite (is.1 ▸ at1.cell) set).det ?_
   refine Sim.apart (P := fun _ st => st = { s with store := s.store.set! r.loc v' }) ((f.ownEnd n).and fun _ _ e => .pure e) (f.detEnd.bind .pure) fun _ st e => ?_
   cases (congrArg St.store e : st = _)
-  exact ⟨⟨g.output, g.system, a.size.trans (g.size.trans a'.size.symm), a.plain kept.1.plain g.left, a'.plain kept.1.plain g.right⟩,
+  exact ⟨⟨g.output, g.system, a.size.trans (g.size.trans a'.size.symm), a.plain (fun _ => kept.1.plain) g.left,
+    a'.plain (fun _ => kept.1.plain) g.right⟩,
     .write sc look k kept a a'⟩
 
 /-- An element is never assigned to itself: the program may move its elements. -/
@@ -252,17 +253,25 @@ theorem simElem {n : Nat} {x : Name} (k : h.full x = some true) (i : Int)
 
 omit [NoCopies q] in
 /-- The check knows whether a list holds a value. -/
-theorem list_full {x : Name} (k : h.list x = true) : ∃ c, h.full x = some c := by
-  induction h with
+theorem list_full {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.list x = true) : ∃ c, h.full x = some c := by
+  induction sc with
   | nil => simp [Held.list] at k
-  | cons p h ih =>
-    obtain ⟨y, c⟩ := p
+  | mark _ _ _ ih => exact ih k
+  | @var h env y c b _ _ _ _ hw _ _ _ _ ih =>
     rw [list_cons] at k
-    rw [full_cons]
+    rw [full_cons, hw.1]
     split
     · exact ⟨_, rfl⟩
     · rename_i no
       rw [ite_eq_right no] at k
+      exact ih k
+  | @lent h env y c t b _ _ _ _ hc _ _ _ ih =>
+    rw [list_cons, hc.2] at k
+    rw [full_cons]
+    split at k
+    · cases k
+    · rename_i no
+      rw [ite_eq_right no]
       exact ih k
 
 omit [NoCopies q] in
@@ -272,13 +281,13 @@ theorem elementStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (moves : ownsInits q
     (k : (expr q h i >>= read x >>= fun h => value q h e >>= read x) = some h') (g : Good s S) (sc : Scope s.store S.store h env)
     (inn : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.assign (.index (.var x) i) e)) (fun N => execStmt (stripProgram q) (N + 1) false env
-      (.assign (.index (.var x) (stripExpr i)) (stripExpr e))) s S (Left κ (some h') env s.store.size) (Back κ s.store.size) := by
+      (.assign (.index (.var x) (stripExpr i)) (stripExpr e))) s S (Left κ (some h') env s.store S.store) (Back κ s.store S.store) := by
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at k
   obtain ⟨_, ⟨g₁, ki, r₁⟩, g₂, ke, r₂⟩ := k
   obtain ⟨rfl, full⟩ := read_some r₁
   obtain ⟨rfl, full'⟩ := read_some r₂
   obtain ⟨b, u, look, ty⟩ := sc.isList list
-  obtain ⟨b', look', -, al, -⟩ := sc.lookup (list_full list).choose_spec
+  obtain ⟨b', look', -, al, -⟩ := sc.lookup (list_full sc list).choose_spec
   cases look'.symm.trans look
   have unmade : ∀ i e, (Stmt.assign (.index (.var x) i) e).unmade? = none := fun _ _ => by simp [Stmt.unmade?]
   have right : ∀ p i j, locatedDrops (.index p i) j (stripExpr e) = stripExpr e := fun _ _ _ => (value_bare ke).drops

@@ -58,15 +58,15 @@ theorem ownDropStmt (sc : Scope s.store S.store h env) {p : Place} (k : Ended.dr
 
 omit [NoCopies q] in
 /-- The statement that ends a variable if it holds a value. -/
-theorem ownDropPresent (sc : Scope s.store S.store h env) (all : ∀ (l : Nat) v, s.store[l]? = some v → Plain v) {x : Name} {b : Binding}
-    (look : env.lookup x = some b) (hx : x ≠ "$frame") (n : Nat) :
+theorem ownDropPresent (sc : Scope s.store S.store h env) (all : ∀ (l : Nat) v, s.store[l]? = some v → isStruct v = false → Plain v) {x : Name} {b : Binding}
+    (look : env.lookup x = some b) (hx : x ≠ "$frame") (own : lent b = false) (n : Nat) :
     Own t (execStmt q n false env (.dropIfPresent (.var x))) s fun e s' => e = env ∧ Cleared s.store s'.store b.ref.loc := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
-    obtain ⟨path, mem⟩ := sc.bound _ _ (mem_of_lookup look) hx
-    obtain ⟨v, cell⟩ := sc.cell mem
-    have plain := all _ _ cell
+    obtain ⟨path, mem⟩ := sc.bound _ _ (mem_of_lookup look) hx own
+    obtain ⟨⟨v, cell, no⟩, -⟩ := sc.loose _ mem
+    have plain := all _ _ cell no
     simp only [execStmt, Stmt.unmade?, dropPresent, bind_assoc]
     refine Own.nested 1 ((ownPlaceRef look n).and fun r st ⟨e, e'⟩ => ?_)
     subst e
@@ -91,8 +91,8 @@ theorem simVar {x : EvalM α} {P : α → Prop} (own : Own t x s fun a s' => P a
     Moves h h' env s.store S.store s'.store S'.store := by
   obtain ⟨c, k⟩ := Option.isSome_iff_exists.mp k
   obtain ⟨b, look, path, -, mem, -, hx⟩ := sc.lookup k
-  have cell := Array.getElem?_eq_getElem (g.size ▸ sc.lt _ mem)
-  rcases g.right _ _ cell with is | fl
+  obtain ⟨-, v, cell, no⟩ := sc.loose _ mem
+  rcases g.right _ _ cell no with is | fl
   · refine Sim.succ ?_
     simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer]
     refine Sim.rightNested 1 (Sim.bindRight (detPlaceResult look) ?_)
@@ -203,7 +203,7 @@ theorem discardStep {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : 
     rw [stripExpr]
     refine .leftNested 1 (Sim.placeRight st' ?_)
     simp only [discardWith, bind_assoc, pure_bind]
-    refine (simPlace before is full g sc).bind fun a A s' S' g' ⟨_, _, w, _, _, _, e, e', _, has, fl, m⟩ => ?_
+    refine (simSight before is full g sc).bind fun a A s' S' g' ⟨_, _, w, _, _, e, e', _, has, fl, m⟩ => ?_
     subst e'
     exact Sim.apart (P := fun a st => a = env ∧ st = s') (.pure ⟨rfl, rfl⟩) (has.read fl true).det fun a st ⟨e, e'⟩ => by
       rw [e']; exact ⟨g', e, fl, m⟩

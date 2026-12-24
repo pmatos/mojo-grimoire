@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Shapes
+import MojoGrimoireProofs.Soundness.Ended.StructPlaces
 
 /-!
 What the proof shows of each evaluator of the interpreter (`ExprOk` and the
@@ -83,7 +83,7 @@ theorem simIndexed (g : Good s S) {b : Binding} (path : b.ref.path = []) (kept :
     exact .ok g ⟨⟨r, w, e, e, rest⟩, rfl, rfl⟩ fun N D _ _ => run T S D cell'
 
 omit [NoCopies q] in
-/-- Where a place leads. -/
+/-- Where a variable or an element of one leads. -/
 theorem simPlace {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} {g : Held} (is : Names q h p x g) (k : g.full x = some true)
     (good : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (placeResult q n env p) (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (Spot x h g env s S) := by
@@ -116,6 +116,32 @@ theorem simPlace {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} {g
       refine (simIndexed good at1.path at1.kept cell at1.cell _).weaken fun a A s' S' _ ⟨⟨r, w, e, e', w', get, f⟩, e₁, e₂⟩ => ?_
       subst e₁ e₂
       exact ⟨b, r, w, look, at1.path, w', e, e', ⟨v, w'.1 ▸ cell, get⟩, ⟨v, w'.1 ▸ at1.cell, get⟩, f, m⟩
+  | @field p f leaf =>
+    have none : h.full (root p) = none := full_struct (at_root (p := .field p f) leaf)
+    rw [none] at k; cases k
+
+/-- Where a place that is read leads in both runs, and what is there. -/
+abbrev Sight (x : Name) (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun a A s' S' =>
+  ∃ b r w, env.lookup x = some b ∧ Leads s'.store S'.store b r ∧ a = .ref r ∧ A = .ref r ∧ Has s'.store r w ∧ Has S'.store r w ∧
+    Flat w ∧ Moves h h' env s.store S.store s'.store S'.store
+
+omit [NoCopies q] in
+/-- Where a place that is read leads. -/
+theorem simSight {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} {g : Held} (is : Names q h p x g) (k : Seen g x p)
+    (good : Good s S) (sc : Scope s.store S.store h env) :
+    Sim t T (placeResult q n env p) (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (Sight x h g env s S) := by
+  rcases k with k | ⟨p, f, rfl⟩
+  · refine (simPlace E is k good sc).weaken fun a A s' S' _ ⟨b, r, w, look, path, wi, e, e', has, has', f, m⟩ => ?_
+    obtain ⟨b', look', -⟩ := m.scope.lookup k
+    rw [look] at look'; cases look'
+    exact ⟨b, r, w, look, .inl ⟨path, m.scope.owns k look, wi⟩, e, e', has, has', f, m⟩
+  · cases is with
+    | field leaf =>
+      obtain ⟨b, r, look, l, own, det⟩ := lentPlace (t' := t) (T := T) (q := q) (prog := stripProgram q) sc leaf
+      refine Sim.apart (own n) det fun a st ⟨e, e'⟩ => ?_
+      rw [e']
+      have ⟨v, w, c, c', _, part, fits⟩ := l
+      exact ⟨good, b, r, w, look, .inr l, e, rfl, ⟨v, c, part⟩, ⟨v, c', part⟩, (by simpa [Fits] using fits : Kept w).1, .refl sc⟩
 
 /-- What is at a place stays there in the explicit run while its variable has a value. -/
 theorem Has.after {s' S : Array Value} {x : Name} {b : Binding} {r : Ref} {w : Value} (sc : Scope s' S h env) (k : h.full x = some true)
@@ -128,10 +154,10 @@ theorem Has.after {s' S : Array Value} {x : Name} {b : Binding} {r : Ref} {w : V
 def readAt (prog : Program) (n : Nat) (env : Env) (p : Place) : EvalM Value := do (← placeResult prog n env p).read
 
 omit [NoCopies q] in
-theorem simRead {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} {g : Held} (is : Names q h p x g) (k : g.full x = some true)
+theorem simRead {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} {g : Held} (is : Names q h p x g) (k : Seen g x p)
     (good : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (readAt q n env p) (fun N => readAt (stripProgram q) N env (stripPlace p)) s S (ValQ h g env s S) := by
-  refine (simPlace E is k good sc).bind fun a A s' S' g ⟨b, r, w, _, _, _, e, e', has, has', f, m⟩ => ?_
+  refine (simSight E is k good sc).bind fun a A s' S' g ⟨b, r, w, _, _, e, e', has, has', f, m⟩ => ?_
   subst e e'
   exact Sim.apart (has.read f true).own (has'.read f true).det fun a st ⟨e, e'⟩ => by
     rw [e']; exact ⟨g, e, e ▸ f, m⟩

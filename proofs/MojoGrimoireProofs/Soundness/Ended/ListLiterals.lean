@@ -48,7 +48,7 @@ theorem elementsStep {n : Nat} (O : OperandOk q n) (st st' : Bool) (args : List 
     (_ : written q h args = some (h', ls)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env),
     Sim t T (operandsReleasing.go (evalOperand q n env · st) args made)
       (fun N => operandsReleasing.go (evalOperand (stripProgram q) N env · st') (stripExprs args) Made) s S
-      fun os Os s' S' => ∃ xs Xs, os = made.reverse ++ xs ∧ Os = Made.reverse ++ Xs ∧ Opers Eq S'.store h' env ls xs Xs ∧
+      fun os Os s' S' => ∃ xs Xs, os = made.reverse ++ xs ∧ Os = Made.reverse ++ Xs ∧ Opers Eq s'.store S'.store h' env ls xs Xs ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   induction args with
   | nil =>

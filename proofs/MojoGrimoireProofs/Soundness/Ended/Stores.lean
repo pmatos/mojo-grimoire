@@ -13,25 +13,32 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 /-! # Declarations and assignments -/
 
 theorem Moves.ended (m : Moves h h' env s.store S.store s'.store S'.store) (sc : Scope s.store S.store h env) (i : In κ env)
-    (f : Frame κ s.store S.store) : Left κ (some h') env s.store.size env env s' S' :=
-  ⟨h', rfl, rfl, ⟨[], rfl⟩, m.scope, i, m.frame sc i f, m.size⟩
+    (f : Frame κ s.store S.store) : Left κ (some h') env s.store S.store env env s' S' :=
+  ⟨h', rfl, rfl, ⟨[], rfl⟩, m.scope, i, m.frame sc i f, m.grown, m.grown'⟩
 
 /-- The variables once a declaration adds one. -/
 theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) {x : Name}
-    (hx : x ≠ "$frame") {v V : Value} (t : Ty) {c : Slot} (ty : c.list = true → ∃ u, t = .list u) (same : c.full = true → v = V ∧ Kept v) {k : Nat} (le : k ≤ s.store.size) :
-    Left κ (some ((x, c) :: h)) env k ((x, ⟨⟨s.store.size, []⟩, true, t, false, none⟩) :: env)
+    (hx : x ≠ "$frame") {v V : Value} (t : Ty) (flat : ∀ sn, t ≠ .struct sn) {c : Slot} (bare : c.parts = none) (ty : c.list = true → ∃ u, t = .list u) (same : c.full = true → v = V ∧ Kept v)
+    (loose : isStruct v = false ∧ isStruct V = false) {k K : Array Value} (le : Both k K s.store S.store) :
+    Left κ (some ((x, c) :: h)) env k K ((x, ⟨⟨s.store.size, []⟩, true, t, false, none⟩) :: env)
       ((x, ⟨⟨S.store.size, []⟩, true, t, false, none⟩) :: env) { s with store := s.store.push v } { S with store := S.store.push V } := by
   have old : ∀ l, l < s.store.size → (s.store.push v)[l]? = s.store[l]? := push_get.1
   have old' : ∀ l, l < S.store.size → (S.store.push V)[l]? = S.store[l]? := push_get.1
-  refine ⟨_, rfl, by rw [g.size], ⟨[_], rfl⟩, ?_, ⟨?_, ?_, ?_⟩, ?_, by simp; omega⟩
-  · refine .var hx rfl rfl ty (by simp) (fun e => ?_) (fun mem => Nat.lt_irrefl _ (sc.lt _ mem)) (sc.keep (by simp) fun l hl => ?_)
+  have own (r : Ref) : lent ⟨r, true, t, false, none⟩ = false := by
+    unfold lent
+    split
+    · rename_i e; exact absurd e (flat _)
+    · rfl
+  refine ⟨_, rfl, by rw [g.size], ⟨[_], rfl⟩, ?_, ⟨?_, ?_, ?_⟩, ?_, le.trans ⟨.push, .push⟩⟩
+  · refine .var hx rfl rfl ty ⟨bare, own _⟩ ⟨⟨v, by simp, loose.1⟩, V, by simp [g.size], loose.2⟩ (fun e => ?_)
+      (fun mem => Nat.lt_irrefl _ (sc.lt _ mem)) (sc.keep .push .push fun l hl => ?_)
     · obtain ⟨rfl, fl⟩ := same e
       exact ⟨v, fl, by simp, by simp [g.size]⟩
     · obtain ⟨w, fl, a, a'⟩ := sc.same l hl
       have lt := sc.lt l (held_sub sc l hl)
       exact ⟨w, fl, (old l lt).trans a, (old' l (g.size ▸ lt)).trans a'⟩
   · intro l hl
-    rw [cells_cons hx, List.mem_cons] at hl
+    rw [cells_cons hx (own _), List.mem_cons] at hl
     rcases hl with rfl | hl
     · exact .inr f.size
     · exact i.cells l hl
@@ -41,7 +48,7 @@ theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In 
     | tail _ hp => exact i.owned l ⟨p, hp, o, e⟩
   · obtain ⟨ext, e⟩ := i.under
     exact ⟨_ :: ext, by rw [e]; rfl⟩
-  · exact f.next i (by simp) (by simp) (fun l lt _ => old l lt) fun l lt _ => old' l lt
+  · exact f.next i .push .push (fun l lt _ => old l lt) fun l lt _ => old' l lt
 
 omit [NoCopies prog] in
 theorem Flat.ownEnd (h : Flat v) (n : Nat) : Own t ((evaluators prog n env).destroy v) s fun _ s' => s' = s := by
@@ -152,8 +159,5 @@ theorem detSelf {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v)
   refine (detTake path cell f).det.bind ?_
   simp only [f.moved, pure_bind]
   exact (detWrite (S := { S with store := S.store.set! r.loc .uninit }) path out.new v).det
-
-theorem Scope.cell {s S : Array Value} (sc : Scope s S h env) {b : Binding} (mem : b.ref.loc ∈ cells env) : ∃ w, s[b.ref.loc]? = some w :=
-  ⟨_, Array.getElem?_eq_getElem (sc.lt _ mem)⟩
 
 end MojoGrimoire.Soundness.Ended

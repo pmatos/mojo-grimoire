@@ -120,4 +120,42 @@ private def after (a : List Place) : Program := programOf
 -- The list ends while its length still waits to be read.
 #guard !passes (after [.var "xs"]) && stuck (after [.var "xs"])
 
+/-! # Structs -/
+
+private def fieldwise (s : Name) (fields : List (Name × Ty)) : StructDecl :=
+  { name := s, fields, copying := .none, fieldwiseInit := true, init := none, deinit := none, methods := [] }
+
+/-- `def area(b: Box) -> Int: return b.size.w * b.size.h + b.edge`. -/
+private def area : FunDecl :=
+  let part (fs : List Name) : Expr := .place (fs.foldl .field (.var "b"))
+  ⟨"area", [⟨.read, "b", .struct "Box"⟩], .int,
+    [.ret (some (.binary .add (.binary .mul (part ["size", "w"]) (part ["size", "h"])) (part ["edge"])))], none, false⟩
+
+/-- A program with the structs `Size` and `Box`, which holds a `Size`, and the function `area`. -/
+private def withStructs (body : List Stmt) : Program :=
+  { structs := [fieldwise "Size" [("w", .int), ("h", .int)], fieldwise "Box" [("size", .struct "Size"), ("edge", .int)]],
+    funs := [area, ⟨"main", [], .noneType, body, none, false⟩],
+    order := [.struct 0 [.field 0, .field 1], .struct 1 [.field 0, .field 1], .func 0, .func 1] }
+
+/-- The area of a new box whose operands are `w`, `h` and `edge`. -/
+private def areaOf (w h edge : Expr) : Expr := .call "area" [.call "Box" [.call "Size" [w, h], edge]]
+
+/-- Boxes made of variables, one of which is read for the last time in the second. -/
+private def boxes : Program := withStructs
+  [.decl "x" .int (some (.int 2)), .print [areaOf x (.int 3) x], .decl "y" .int (some (areaOf x x (.int 1))), .print [y]]
+
+#guard (checkProgram boxes).isOk
+#guard passes (elabProgram boxes)
+#guard
+  let printed := Outcome.finished ["8", "5"]
+  prints (elabProgram boxes) == (printed, printed)
+
+/-- The area of a box with two operands `x`, the first with the ends `a`, the second with `b`. -/
+private def boxed (a b : List Place) : Program := withStructs
+  [.decl "x" .int (some (.int 2)), .print [areaOf (ended x a) (.int 3) (ended x b)]]
+
+#guard passes (boxed [] [.var "x"])
+-- The inner struct ends the variable that the outer one reads later.
+#guard !passes (boxed [.var "x"] []) && stuck (boxed [.var "x"] [])
+
 end MojoGrimoireTest.Soundness.EndedValues

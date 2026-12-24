@@ -69,7 +69,7 @@ theorem simBinary {n : Nat} (O : OperandOk q n) {op : BinOp} {a b : Expr} {ga gb
   cases k₃
   refine (simLoad g₂ m'.scope p k₁ n).bind fun v w s₃ S₃ g₃ ⟨e, fl, e', f⟩ => ?_
   subst e e'
-  refine (simLoad g₃ f.scope p' k₂ n).bind fun v' w s₄ S₄ g₄ ⟨e, fl', e', f'⟩ => ?_
+  refine (simLoad g₃ f.scope (p'.grown f.grown) k₂ n).bind fun v' w s₄ S₄ g₄ ⟨e, fl', e', f'⟩ => ?_
   subst e e'
   rw [con]
   have f := f.trans f'

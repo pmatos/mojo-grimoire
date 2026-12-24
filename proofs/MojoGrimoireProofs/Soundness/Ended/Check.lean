@@ -1,12 +1,11 @@
-import MojoGrimoire.Elab.Strip
-import MojoGrimoire.Interp.Eval
-import MojoGrimoire.Soundness.Statement
+import MojoGrimoireProofs.Soundness.Ended.Slots
 
 /-!
 Whether every end that a program writes meets a value, and no read follows an
-end: a check of the programs of the fragments of scalar functions and of lists
-of numbers and truth values, in the form that the elaborator gives them, with
-the ends of their values written out (`drop`, `withDrops`). It follows the variables in scope in the order in which the
+end: a check of the programs of the fragments of scalar functions, of lists of
+numbers and truth values, and of structs built field by field, in the form that
+the elaborator gives them, with the ends of their values written out (`drop`,
+`withDrops`). It follows the variables in scope in the order in which the
 interpreter runs the program, and knows of each whether it surely holds a value
 (`Held`). An end of a variable that may hold none, or a read of one, is
 rejected; at a join of two ways a variable holds a value only if it does on
@@ -20,60 +19,6 @@ runs as it does without its ends.
 namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Elab
-
-/-- What the check knows of a variable: whether it surely holds a value, and whether its type is a list. -/
-structure Slot where
-  full : Bool
-  list : Bool := false
-  deriving DecidableEq
-
-/-- The variables in scope, innermost first. -/
-abbrev Held := List (Name × Slot)
-
-/-- Whether the variable `x` surely holds a value: none when no variable has that name. -/
-def Held.full : Held → Name → Option Bool
-  | [], _ => none
-  | (y, c) :: h, x => if x == y then some c.full else Held.full h x
-
-/-- Whether the type of the variable `x` is a list. -/
-def Held.list : Held → Name → Bool
-  | [], _ => false
-  | (y, c) :: h, x => if x == y then c.list else Held.list h x
-
-/-- A read of `x`, which must hold a value. -/
-def read (x : Name) (h : Held) : Option Held := if h.full x == some true then some h else none
-
-/-- The variable `x`, the innermost of that name, holds a value or none. -/
-def set (x : Name) (b : Bool) : Held → Held
-  | [] => []
-  | (y, c) :: h => if x == y then (y, { c with full := b }) :: h else (y, c) :: set x b h
-
-/-- The end of a place, which must be a variable that holds a value. -/
-def drop (h : Held) (p : Place) : Option Held :=
-  match p with | .var x => (read x h).map (set x false) | _ => none
-
-/-- The ends of places, in turn. -/
-def drops (ps : List Place) (h : Held) : Option Held := ps.foldlM drop h
-
-/-- What surely holds in both of two states of the same variables. -/
-def join (a b : Held) : Held := a.zipWith (fun (x, c) (_, d) => (x, ⟨c.full && d.full, c.list && d.list⟩)) b
-
-/-- What holds after either of two ways, which have the same variables. -/
-def joined (a b : Held) : Option Held := if a.map (·.1) = b.map (·.1) then some (join a b) else none
-
-/-- What is left to read of an operand once every operand is evaluated. -/
-structure Late where
-  name : Name
-  ends : List Place
-
-/-- The late read of an operand and the ends after it. -/
-def Late.load (l : Late) (h : Held) : Option Held := read l.name h >>= drops l.ends
-
-/-- The late reads of operands, in turn. -/
-def loads : List (Option Late) → Held → Option Held
-  | [], h => some h
-  | none :: ls, h => loads ls h
-  | some l :: ls, h => l.load h >>= loads ls
 
 /-- What a computation gives that needs nothing of the machine. -/
 def given (x : EvalM Value) : Option Value :=
@@ -118,6 +63,7 @@ mutual
 def expr (p : Program) (h : Held) : Expr → Option Held
   | .int _ | .bool _ => some h
   | .place (.var x) => read x h
+  | .place (.field q f) => if h.at (.field q f) == some (.leaf true) then some h else none
   | .place (.index (.var x) i) => if h.list x then expr p h i >>= read x else none
   | .list (.list _) es => written p h es >>= fun (h, ls) => loads ls h
   | .method (.var x) m args => method p h x m args [] []
@@ -146,7 +92,7 @@ def expr (p : Program) (h : Held) : Expr → Option Held
     expr p h (.withDrops (.place (.var x)) a b c) >>= drops (pre ++ early ++ post)
   | .withDrops (.withDrops (.place (.index (.var x) i)) a b c) pre early post =>
     expr p h (.withDrops (.place (.index (.var x) i)) a b c) >>= drops (pre ++ early ++ post)
-  | .withDrops (.withDrops ..) .. => none
+  | .withDrops (.withDrops ..) .. | .withDrops (.place _) .. => none
   | .withDrops e pre early post => expr p h e >>= drops (pre ++ early ++ post)
   | _ => none
 termination_by e => (sizeOf e, 0)
@@ -156,6 +102,7 @@ evaluated. -/
 def operand (p : Program) (h : Held) : Expr → Option (Held × Option Late)
   | .place (.var x) => if (h.full x).isSome then some (h, some ⟨x, []⟩) else none
   | .place (.index (.var x) i) => (expr p h (.place (.index (.var x) i))).map (·, some ⟨x, []⟩)
+  | .place (.field q f) => (expr p h (.place (.field q f))).map (·, some ⟨root q, []⟩)
   | .withDrops (.withDrops a [] [] d) [] [] (_ :: _) => match a, d with
     | .place (.var x), _ :: _ => if (h.full x).isSome then some (h, some ⟨x, d⟩) else none
     | .place (.index (.var x) i), _ :: _ => (expr p h (.place (.index (.var x) i))).map (·, some ⟨x, d⟩)
@@ -220,7 +167,7 @@ def written (p : Program) (h : Held) : List Expr → Option (Held × List (Optio
 termination_by args => (sizeOf args, 1)
 
 /-- The arguments of the parameters `ps`: what is read late, with whether its
-parameter owns it, and the variables passed `mut`. -/
+parameter owns it, and the variables passed `mut`. A struct is a place that holds one, or a new one. -/
 def arguments (p : Program) (h : Held) (ps : List Param) (args : List Expr) :
     Option (Held × List (Bool × Option Late) × List Name) :=
   match args with
@@ -233,10 +180,54 @@ def arguments (p : Program) (h : Held) (ps : List Param) (args : List Expr) :
         | .place (.var x) => if (h.full x).isNone then none else
           (arguments p h ps args).map fun (h, ls, ms) => (h, (false, none) :: ls, x :: ms)
         | _ => none
-      else do
+      else match prm.ty with
+        | .struct s => if prm.conv != .read then none else do
+          let h ← lend p h s a
+          let (h, ls, ms) ← arguments p h ps args
+          some (h, (false, none) :: ls, ms)
+        | _ => do
+          let (h, l) ← operand p h a
+          let (h, ls, ms) ← arguments p h ps args
+          some (h, (prm.conv == .owned, l) :: ls, ms)
+termination_by (sizeOf args, 1)
+
+/-- The variables after a value of the struct `s` that a call borrows: a place that holds one, or a new one. -/
+def lend (p : Program) (h : Held) (s : Name) (a : Expr) : Option Held := match a with
+  | .place q => if (h.at q).isSome && h.at q == structParts p s then some h else none
+  | a => made p h s a
+termination_by (sizeOf a, 2)
+
+/-- The variables after a new value of the struct `s`. -/
+def made (p : Program) (h : Held) (s : Name) : Expr → Option Held
+  | .call f args => if f == s then construct p h s args [] [] else none
+  | .withDrops (.call f args) pre early post => if f == s then construct p h s args pre (early ++ post) else none
+  | _ => none
+termination_by e => (sizeOf e, 1)
+
+/-- The variables after a struct `s` is made field by field. -/
+def construct (p : Program) (h : Held) (s : Name) (args : List Expr) (pre post : List Place) : Option Held := do
+  if !(tempsList args).isEmpty || s.startsWith "#" || (calleeMethod s).isSome || ownsInits p false || (structParts p s).isNone then none else
+  let sd ← plainStruct p s
+  if sd.init.isSome then none else
+  let (h, ls) ← fields p h sd.fields args
+  loads ls h >>= drops pre >>= drops post
+termination_by (sizeOf args, 2)
+
+/-- The operands of the fields `fs` of a new struct. -/
+def fields (p : Program) (h : Held) (fs : List (Name × Ty)) (args : List Expr) : Option (Held × List (Option Late)) :=
+  match args with
+  | [] => if fs.isEmpty then some (h, []) else none
+  | a :: args => match fs with
+    | [] => none
+    | (_, t) :: fs => match t with
+      | .struct s => do
+        let h ← made p h s a
+        let (h, ls) ← fields p h fs args
+        some (h, none :: ls)
+      | _ => do
         let (h, l) ← operand p h a
-        let (h, ls, ms) ← arguments p h ps args
-        some (h, (prm.conv == .owned, l) :: ls, ms)
+        let (h, ls) ← fields p h fs args
+        some (h, l :: ls)
 termination_by (sizeOf args, 1)
 end
 
@@ -272,7 +263,18 @@ value or a list of them, under a name that means nothing else. -/
 def declared (x : Name) (t : Ty) : Bool := x != "$frame" && x != "_" && !isTempName x && (t == .int || t == .bool || t == .list .int || t == .list .bool)
 
 /-- What the check knows of a new variable of the type `t`. -/
-def slot (b : Bool) (t : Ty) : Slot := ⟨b, t matches .list _⟩
+def slot (b : Bool) (t : Ty) : Slot := { full := b, list := t matches .list _ }
+
+/-- What the check knows of a parameter where the function starts. -/
+def param (p : Program) (prm : Param) : Option Slot :=
+  if scalarParam prm then some { full := true } else match prm.ty with
+    | .struct s => if prm.conv == .read then (structParts p s).map fun t => { full := false, parts := some t } else none
+    | _ => none
+
+/-- The variables where a function starts. -/
+def params (p : Program) : List Param → Option Held
+  | [] => some []
+  | prm :: ps => if prm.name == "$frame" then none else (param p prm).bind fun c => (params p ps).map ((prm.name, c) :: ·)
 
 mutual
 
@@ -325,8 +327,7 @@ end
 /-- Whether every end in the function `fd` meets a value and no read follows one. -/
 def function (p : Program) (fd : FunDecl) : Bool :=
   let muts := fd.params.map (·.conv == .mutable)
-  fd.origin.isNone && fd.params.all (fun prm => scalarParam prm && prm.name != "$frame") &&
-  match block p muts (fd.params.map fun prm => (prm.name, ⟨true, false⟩)) fd.body with
+  fd.origin.isNone && match (params p fd.params).bind fun h => block p muts h fd.body with
   | none => false
   | some none => true
   | some (some h) => ends muts h
