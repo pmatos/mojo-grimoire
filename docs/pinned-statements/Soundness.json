@@ -6,8 +6,8 @@
         "source": "/-- A permitted outcome of running an accepted program. The program can\nfinish or encounter a resource or bounds error. -/\ndef Allowed : Outcome → Prop\n  | .finished _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True\n  | .rejected _ | .failed (.stuck _) _ => False"
       },
       {
-        "fingerprint": "7863501302970401963",
-        "source": "/-- A permitted outcome of running an accepted program. The program can\nfinish, propagate an unhandled error, encounter a resource or bounds\nerror or a negative exponent, or stop at an operation outside the subset,\nfor which the model gives no result. -/\ndef Allowed : Outcome → Prop\n  | .finished _ | .outside .. | .failed (.raised _) _ | .failed .outOfFuel _\n  | .failed .indexOutOfBounds _ | .failed .negativePower _ => True\n  | .rejected _ | .failed (.stuck _) _ => False"
+        "fingerprint": "12497683755964366814",
+        "source": "/-- A permitted outcome of running an accepted program. The program can\nfinish, end itself with a code other than 0, propagate an unhandled error,\nencounter a resource or bounds error or a negative exponent, or stop at an\noperation outside the subset, for which the model gives no result. -/\ndef Allowed : Outcome → Prop\n  | .finished _ | .outside .. | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _\n  | .failed .negativePower _ | .failed (.exited _) _ => True\n  | .rejected _ | .failed (.stuck _) _ | .failed (.noValueAt ..) _ => False"
       }
     ],
     "MojoGrimoire.Soundness.ScalarFunctions": [

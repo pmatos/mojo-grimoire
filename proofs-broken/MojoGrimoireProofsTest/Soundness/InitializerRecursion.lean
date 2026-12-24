@@ -36,9 +36,9 @@ example (ok : checkProgram prog = .ok ()) (src : prog.IsSource) (fragment : OpFu
       (.recur fragment ordinary (by simp; exact fun _ => value)
         (by simp [initializerForward, initializerBorrow_false (opArg_of_expr value.operand)]) (by simp [n]) .nil) .nil rest
   have firstPath : ReceiverField prog "Box" first .int :=
-    ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [typeOfPath, first]; rfl⟩
+    ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [pathTy, first]; rfl⟩
   have lastPath : ReceiverField prog "Box" last .int :=
-    ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [typeOfPath, last]; rfl⟩
+    ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [pathTy, last]; rfl⟩
   have previous : InitializerExpr prog "Box" [n] (.place first) :=
     .field (by simp [first, fieldRead, initializerPlaces, placeRoot, pathTy]; rfl)
   have filled : InitializerExpr prog "Box" [n] (.place last) :=

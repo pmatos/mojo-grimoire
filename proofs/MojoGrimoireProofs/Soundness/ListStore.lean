@@ -7,6 +7,18 @@ at a fixed index update one list root and preserve the other cells. Only writabl
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- The buffer of a list, by which a program finds its memory, holds none of
+its elements. -/
+theorem toList_buffer (es : Storage Value) (b : Nat) : ({es with buffer := b} : Storage Value).toList = es.toList := by
+  rw [Storage.toList_eq, Storage.toList_eq]
+  rfl
+
+theorem counted_buffer {es : Storage Value} (counted : es.Counted) (b : Nat) :
+    ({es with buffer := b} : Storage Value).Counted := by
+  unfold Storage.Counted
+  rw [toList_buffer]
+  exact counted
+
 /-- Reading a complete scalar changes nothing. -/
 theorem readScalarValue {m : Machine} {u : Ty} {v : Value} (scalar : ScalarValue u v) :
     ReadOnly (readValue v) m v := by
@@ -69,8 +81,8 @@ theorem writeListElem {m : Machine} {loc : Nat} {es : Storage Value} {cap j : Na
   have set : (Value.list es cap).put [.elem j] w = some (.list (es.set j w) cap) := by
     simp [Value.put, lt]
   intro depth writable
-  rw [writeRun (r := ⟨loc, [.elem j]⟩) (m := {m with depth}) slot set writable]
-  exact ⟨⟨rfl, writable⟩, rfl⟩
+  rw [writeRun (r := ⟨loc, [.elem j]⟩) (m := {m with depth, deferred := []}) slot set writable]
+  exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- Replacing the first occurrence of an already found variable with
 itself leaves the frame's variable list as it was. -/
@@ -97,8 +109,8 @@ theorem ScalarCell.replaceList {v : VarState} {u : Ty} {es ws : Storage Value} {
 /-- A writable binding shares its cell with no other variable that is
 no reference. Replacing the list preserves the frame. -/
 theorem ScalarFrame.writeSame {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    {v : VarState} {loc cap : Nat} {ws : Storage Value} (frame : ScalarFrame prog store vars env)
-    (found : vars.find? (·.name == v.name) = some v) (lookup : env.lookup v.name = some (varBinding loc v))
+    {v : VarState} {loc cap : Nat} {conv : Option Conv} {ws : Storage Value} (frame : ScalarFrame prog store vars env)
+    (found : vars.find? (·.name == v.name) = some v) (lookup : env.lookup v.name = some (varBinding loc v conv))
     (writable : v.access ≠ .readOnly) (cell : ScalarCell v (.list ws cap)) :
     ScalarFrame prog (store.set! loc (.list ws cap)) vars env :=
   setVar_found_self found ▸ frame.writeVar (List.mem_of_find?_eq_some found) rfl rfl rfl

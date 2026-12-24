@@ -1,11 +1,8 @@
 import MojoGrimoireProofs.Check.ListPassing
-import MojoGrimoireProofs.Soundness.ListStore
-import MojoGrimoireProofs.Soundness.ScalarRead
-import MojoGrimoireProofs.Soundness.ScalarScope
+import MojoGrimoireProofs.Soundness.ListElementWrite
 import MojoGrimoireProofs.Soundness.ListIndexCheck
 import MojoGrimoireProofs.Soundness.ScalarMutCheck
-import MojoGrimoireProofs.Soundness.ScalarArgCheck
-import MojoGrimoireProofs.Check.ElementRead
+import MojoGrimoireProofs.Soundness.StructArgument
 import MojoGrimoireProofs.Soundness.ScalarEval
 
 /-!

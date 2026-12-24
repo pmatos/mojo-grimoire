@@ -15,42 +15,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program} {fd : FunDecl} {m : Machine} {env : Env} {fuel : Nat}
 
-/-- The block executes at smaller fuel from its parameter frame. It
-can only fall through for a function returning nothing. The same
-mutable bindings govern a normal exit and an early return. -/
-def FieldBlock (prog : Program) (fd : FunDecl) (fuel : Nat) : Prop :=
-  ∀ n < fuel, ∀ (m : Machine) (inner : Env),
-    ParamCellsAt true prog fd.params m.store inner →
-    ScalarFrameAt true prog m.store (funStart prog fd .flow).vars inner →
-    ∃ (live : Bool) (after : List VarState), (live = true → fd.result = .noneType) ∧
-      Executes (execBlock prog n false inner fd.body) m
-        (fun result store => live = true ∧ ScopePostAt true (parameterWrites fd.params inner)
-          prog (funStart prog fd .flow).vars after inner m.store result store)
-        (ReturnPostAt (parameterWrites fd.params inner) prog fd.result inner m.store)
-
-/-- The parameter frame suffices to run the body and clean up its
-locals, preserving the borrowed parts and their types. -/
-theorem FieldBlock.run {n : Nat} {inner : Env} (block : FieldBlock prog fd fuel)
-    (lt : n < fuel) (origin : fd.origin = none)
-    (each : ∀ p ∈ fd.params, FieldParam prog p)
-    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) (structs : PlainStructs prog)
-    (cells : ParamCellsAt true prog fd.params m.store inner) :
-    Executes (runBody prog n fd.origin.isSome inner fd.body) m
-      (ReturnPostAt (parameterWrites fd.params inner) prog fd.result inner m.store) := by
-  cases n with
-  | zero => exact Executes.out _ _
-  | succ k =>
-    have frame := cells.frameOf (fd := fd) .flow
-      (fun p mem => (each p mem).mode.imp_right Or.inr)
-      (fun p mem S ty => by
-        rcases each p mem with ⟨borrow, -⟩ | ⟨_, scalar⟩
-        · exact borrow
-        · simp [ty] at scalar)
-      distinct noDeinit structs
-    obtain ⟨_, _, ends, body⟩ := block k (by omega) m inner cells frame
-    simp only [origin, Option.isSome_none]
-    exact runScopedBody (k + 1) (fun n eq => by cases eq; exact body) ends
-
 /-- Direct arguments have no temporaries to release. When the result
 is discarded its destruction also leaves the caller's store intact. -/
 theorem callEnd_fields {base : Array Value} {outer : Env} {writes : List Ref}
@@ -116,8 +80,9 @@ theorem evalCall_fields {s out : Check.State} {callee : Name} {args : List Expr}
         (returned := fun r store => Returns fd.result r ∧ effect store)
         j (by rw [List.find?_eq_none]; intro p mem; simp [noOut p mem]) (bind (j - 1))
       · intro n inner machine eq bound
-        have distinct := accepted_params_distinct accepted (findCallee_mem free found)
-        exact (body.run (n := n) (m := machine) (by omega) origin each distinct frame.noDeinit frame.structs
+        have distinct := accepted_params_distinct structs accepted (findCallee_mem free found)
+        exact (body.run (n := n) (m := machine) (by omega) origin each
+          (frame.structs.unmarkedFun fd (findCallee_mem free found)) distinct frame.noDeinit frame.structs
           bound.cells).weaken fun _ _ h => ⟨h.1, bound.overwrites each h.2.1 h.2.2⟩
       · rintro n r state _ ⟨typed, changes⟩
         exact (callEnd_fields (m := state) frame.noDeinit loads noTemps typed changes).weaken

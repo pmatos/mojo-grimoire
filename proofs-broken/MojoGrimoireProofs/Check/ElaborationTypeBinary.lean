@@ -28,6 +28,17 @@ theorem arith_wrapped (p : Program) (s mid : State) (asRef : Bool) (op : BinOp) 
   obtain ⟨out,frame,closed⟩ := end_target p mid (pre ++ (early ++ post)) t none quiet phase (.inl eligible)
   exact ⟨out,frame,by rw [arith_drops p asRef op a b pre early post late target scalar arith,bind_value value]; exact closed⟩
 
+theorem join_aligned (a b : State) (h : Aligned a.vars b.vars) : Aligned a.vars (joinStates a b).vars := by
+  unfold joinStates
+  by_cases la : a.live = true
+  · by_cases lb : b.live = true
+    · simp only [la,lb,Bool.not_true,Bool.false_eq_true,ite_false]
+      exact zip_aligned _ a.vars b.vars h (fun v w _ => rfl)
+    · simp only [la,lb,Bool.not_true,Bool.false_eq_true,ite_false]
+      simp only [Bool.not_eq_true] at lb
+      simp only [Bool.not_false,ite_true]; exact Aligned.refl _
+  · simp at la; simp [la]; exact h
+
 /-- A short-circuit operation's lifetime check in a quiet state outside
 instantiation. Its legal releases on both paths keep every visible
 declaration, and its right operand is checked after the releases of the
