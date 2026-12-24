@@ -59,9 +59,7 @@ MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
-MojoGrimoire.Comptime.addTask 0
-
-MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
+MojoGrimoire.Comptime.addTask 768727512570905145
 
 MojoGrimoire.Comptime.stub 4627069483560461051
 

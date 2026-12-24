@@ -109,7 +109,7 @@ MojoGrimoire.Parse.effects 15802651642519748467
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 0
+MojoGrimoire.Parse.ty 17549339879310545893
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 

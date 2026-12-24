@@ -94,7 +94,7 @@ MojoGrimoire.Interp.foreignInt 7843030707880239408
 
 MojoGrimoire.Interp.foreignNumbers 2152679686039833885
 
-MojoGrimoire.Interp.callForeign 0
+MojoGrimoire.Interp.callForeign 12222383947956828736
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 

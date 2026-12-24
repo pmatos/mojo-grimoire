@@ -127,7 +127,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 0
+MojoGrimoire.Parse.TypedScope.memberOutside 7716571196477580788
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -141,7 +141,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 0
+MojoGrimoire.Parse.primary 8156044132279207676
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -151,7 +151,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 0
+MojoGrimoire.Parse.Expr.typedOutside 5712819877136360630
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 

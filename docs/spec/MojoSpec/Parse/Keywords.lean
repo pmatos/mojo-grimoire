@@ -90,7 +90,7 @@ MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 0
+MojoGrimoire.Parse.bindCall 2175001768622110479
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 

@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/system-calls/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "system-calls/f_ct": 1907,
-    "system-calls/f_ctif": 1907,
     "system-calls/f_ptr": 1907,
     "system-calls/f_unknown": 1907,
     "system-calls/g_populate_ro": 1907,

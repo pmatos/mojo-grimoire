@@ -96,10 +96,9 @@ MojoGrimoire.Parse.pointerCast 11143356371588834118
 
 MojoGrimoire.Parse.foreignPointer? 8775039136595647737
 
+MojoGrimoire.Parse.bracketsFollow 2261783017131079770
 
-MojoGrimoire.Parse.bracketsFollow 0
-
-MojoGrimoire.Parse.foreignHere 0
+MojoGrimoire.Parse.foreignHere 17089979884321121035
 
 MojoGrimoire.Parse.foreignMade 9192567448167818276
 
