@@ -84,8 +84,8 @@ characters from `$`, `{`, `}`, `a`, `b`, `1` and `/`.
 
 | What | Result |
 | --- | --- |
-| `normpath` or `splitroot` of a path whose first character is not ASCII | the program stops: a likely compiler bug, [issue-2048-path-first-character.json](../../../docs/conformance/compiler-bugs/issue-2048-path-first-character.json) |
-| `expandvars` of `${` and one of `*#$@!?-` or a digit | text is lost: a likely compiler bug, [issue-2048-expandvars-brace.json](../../../docs/conformance/compiler-bugs/issue-2048-expandvars-brace.json) |
+| `normpath` or `splitroot` of a path whose first character is not ASCII | the program stops: a likely compiler bug, [issue-1821-normpath.json](../../../docs/conformance/compiler-bugs/issue-1821-normpath.json) |
+| `expandvars` of `${` and one of `*#$@!?-` or a digit | text is lost: a likely compiler bug, [issue-1821-expandvars.json](../../../docs/conformance/compiler-bugs/issue-1821-expandvars.json) |
 | `expanduser("~//a")` | `/a`, without the home folder: a likely compiler bug, reported with #177 |
 | `HOME` empty or not set, and `~name` of a user that exists | the home folder in the machine's list of users |
 | `abspath`, `splitext`, `isabs` | rejected with a message that has no class; there are no such functions |

@@ -2,6 +2,7 @@
   "note": "Probes of tests/sweep/pointers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "pointers/ex_meth_unt": 1822,
+    "pointers/ex_ord_idx": 1822,
     "pointers/ex_print2": 1822,
     "pointers/ex_printimm": 1822,
     "pointers/ex_tuple": 1822,
