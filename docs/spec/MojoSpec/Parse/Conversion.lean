@@ -66,7 +66,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 1645539038379111723
+MojoGrimoire.Parse.TyEnv.conversion 11643584265998964789
 
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514

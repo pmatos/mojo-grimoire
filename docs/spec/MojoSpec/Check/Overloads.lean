@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.textConversions MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.packRank MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.packRank MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -162,11 +162,11 @@ MojoGrimoire.Check.Score 13397836074924919445
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 4506917287617887710
+MojoGrimoire.Check.argConversions 12269098248066461551
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 8528764980354667532
+MojoGrimoire.Check.argMismatches 15134956728905009261
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
@@ -182,9 +182,9 @@ MojoGrimoire.Check.funCandidates 7047399105977546629
 
 MojoGrimoire.Check.methodCandidates 2636779788388213453
 
-MojoGrimoire.Check.ResArg.madeTemporary 10733790068682404271
+MojoGrimoire.Check.ResArg.madeTemporary 11599445837300636312
 
-MojoGrimoire.Check.convertedMismatches 13876400231299012613
+MojoGrimoire.Check.convertedMismatches 12439582743819070152
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
@@ -192,7 +192,6 @@ MojoGrimoire.Check.pickBound 14501754219111396715
 
 MojoGrimoire.Check.boundParams 1978717908002995374
 
-MojoGrimoire.Check.textConversions 11947997173296384739
 
 MojoGrimoire.Check.packRank 10564326551093952155
 

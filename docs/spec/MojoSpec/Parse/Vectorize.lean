@@ -58,9 +58,9 @@ argument.
 
 ```pins
 
-MojoGrimoire.Parse.vectorizeLines 827208418885789887
+MojoGrimoire.Parse.vectorizeLines 9953500439059022098
 
-MojoGrimoire.Parse.groupArity 4142139899184593447
+MojoGrimoire.Parse.groupArity 17312976294914149883
 
 MojoGrimoire.Parse.misfitsVectorize 11229498084759836958
 
@@ -70,7 +70,7 @@ MojoGrimoire.Parse.withoutVectorize 8981170950381840259
 
 MojoGrimoire.Parse.vectorizeCall 11861008141577113044
 
-MojoGrimoire.Parse.argumentParts 10431346226850065395
+MojoGrimoire.Parse.argumentParts 10142317596882666851
 
-MojoGrimoire.Parse.partName 10148310778689000725
+MojoGrimoire.Parse.partName 7500670855754542604
 ```

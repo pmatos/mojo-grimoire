@@ -54,7 +54,7 @@ MojoGrimoire.Parse.leading 1168414775373922641
 
 MojoGrimoire.Parse.bindLibrary 18313011417559220635
 
-MojoGrimoire.Parse.bindText 16465718710493877845
+MojoGrimoire.Parse.bindText 13070852987243053864
 
 MojoGrimoire.Parse.fillers 5797976319766128661
 

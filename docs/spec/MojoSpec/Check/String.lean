@@ -152,7 +152,7 @@ MojoGrimoire.Check.stringInPlace 654483890710416237
 
 MojoGrimoire.Check.inPlaceCall 1784333262541732157
 
-MojoGrimoire.Check.unmodelledStringMembers 9583021681408729530
+MojoGrimoire.Check.unmodelledStringMembers 12521882864190920334
 
 MojoGrimoire.Check.stringHasMember 8766850790232919229
 

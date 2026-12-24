@@ -83,7 +83,7 @@ what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
 :::
 
 ```pins
-MojoGrimoire.Parse.structText 15147876453177801231
+MojoGrimoire.Parse.structText 11459399845795119800
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -99,7 +99,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 16888145853760212115
+MojoGrimoire.Parse.reprSource 11385182947747355112
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 

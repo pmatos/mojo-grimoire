@@ -131,7 +131,7 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 16693812377980496921
+MojoGrimoire.Parse.TypedScope.memberOutside 15293149475492864373
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -155,7 +155,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 1440784085636019750
 
-MojoGrimoire.Parse.Expr.typedOutside 16488415400860665966
+MojoGrimoire.Parse.Expr.typedOutside 7861360021222669410
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
@@ -185,7 +185,7 @@ MojoGrimoire.Parse.foreignTaken 2209396998078946760
 
 MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
 
-MojoGrimoire.Parse.viewListOutside 4985706770234207561
+MojoGrimoire.Parse.viewListOutside 11408787597220223918
 
 MojoGrimoire.Parse.holdsViews 7002583954608872122
 
@@ -199,7 +199,7 @@ MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
 
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
-MojoGrimoire.Parse.heldView 16395811249451274057
+MojoGrimoire.Parse.heldView 13089945254682010796
 
 MojoGrimoire.Parse.TyEnv.takesIterator 12612300741895710895
 

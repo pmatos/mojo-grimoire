@@ -44,7 +44,7 @@ meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
 `Movable` and `Deinitable` unless it is marked as not so. A struct that is
 `TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
-around. The
+around, and one that is `Comparable` is also `Equatable`. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
@@ -140,7 +140,7 @@ MojoGrimoire.Check.tyKey 12107539151270095902
 
 MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.conformsTo 16222403767469430369
+MojoGrimoire.Check.conformsTo 3662162760088715069
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

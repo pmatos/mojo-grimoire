@@ -61,11 +61,11 @@ MojoGrimoire.Check.numberFunctions 914286931921423341
 
 MojoGrimoire.Check.numberSig 13208656818749311930
 
-MojoGrimoire.Check.unfitSig 2611838602897288813
+MojoGrimoire.Check.unfitSig 15253027320706023789
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 10949959337826495765
+MojoGrimoire.Check.mathSig 5919654055108182855
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 

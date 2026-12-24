@@ -129,7 +129,7 @@ MojoGrimoire.Check.danglingPointer 12058928834611158674
 
 MojoGrimoire.Check.elementsPointer 1330700582987872042
 
-MojoGrimoire.Check.textPointer 2651631559718267157
+MojoGrimoire.Check.textPointer 12155340427652346168
 
 MojoGrimoire.Check.layoutMethods 5662649640466169279
 
@@ -139,7 +139,7 @@ MojoGrimoire.Check.castResult 18112774990283240805
 
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
-MojoGrimoire.Check.changesTarget 2820031523366080668
+MojoGrimoire.Check.changesTarget 7617802476960643246
 
 MojoGrimoire.Check.bytePointer 6324585373965334464
 

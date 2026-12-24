@@ -162,9 +162,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 14009881508335769254
+MojoGrimoire.Core.libraryGenerics 8174392063506830660
 
-MojoGrimoire.Core.isLibraryName 9134774204532716985
+MojoGrimoire.Core.isLibraryName 6023383146891352518
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -180,7 +180,7 @@ MojoGrimoire.Core.mathFunctions 6708662531802972853
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 132100063115517727
+MojoGrimoire.Core.importedFunctions 4513854158836045328
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
@@ -200,7 +200,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 13335518251177885376
+MojoGrimoire.Core.hiddenFileTypes 15823273616944479605
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
