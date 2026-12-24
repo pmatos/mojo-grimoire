@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "range_end", "statements": ["def main():\n    comptime for i in range(end=2):\n        print(i)"], "outcome": "finished", "stdout": ["0", "1"]},
+{"name": "range_start_end", "statements": ["def main():\n    comptime for i in range(start=1, end=3):\n        print(i)"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "range_step", "statements": ["def main():\n    comptime for i in range(0, 5, step=2):\n        print(i)"], "outcome": "finished", "stdout": ["0", "2", "4"]},
+{"name": "range_end_constant", "statements": ["comptime C: Int = 3\ndef main():\n    comptime for i in range(1, end=C):\n        print(i)"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "range_end_run_time", "statements": ["comptime C: Int = 3\ndef main():\n    for i in range(1, end=C):\n        print(i)"], "outcome": "finished", "stdout": ["1", "2"]}
+]}
