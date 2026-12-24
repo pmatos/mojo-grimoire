@@ -1,0 +1,22 @@
+{"template": "plain_main.template", "cases": [
+{"name": "bs_all", "statements": ["var b = BitSet[10]()\nb.set_all()\nprint(b, len(b))\nb.toggle_all()\nprint(b, len(b))\nb.set(1)\nb.clear_all()\nprint(b)"], "outcome": "finished", "stdout": ["{0, 1, 2, 3, 4, 5, 6, 7, 8, 9} 10", "{} 0", "{}"]},
+{"name": "bs_all_big", "statements": ["var b = BitSet[70]()\nb.set_all()\nprint(len(b))\nb.toggle_all()\nprint(len(b))"], "outcome": "finished", "stdout": ["70", "0"]},
+{"name": "bs_bad_arg", "statements": ["var b = BitSet[50]()\nb.set(\"a\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'set': value passed to 'idx' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
+{"name": "bs_basic", "statements": ["var b = BitSet[10]()\nb.set(3)\nb.set(7)\nb.set(3)\nprint(len(b), b.test(3), b.test(4), b, repr(b))\nb.clear(3)\nb.toggle(7)\nb.toggle(8)\nprint(b, len(b))\nif b:\n    print(\"yes\")"], "outcome": "finished", "stdout": ["2 True False {3, 7} BitSet[10]({3, 7})", "{8} 1", "yes"]},
+{"name": "bs_copy", "statements": ["var b = BitSet[4]()\nvar c = b\nc.set(1)\nprint(b, c)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'BitSet[Int(4)]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "bs_copy_m", "statements": ["var b = BitSet[4]()\nvar c = b.copy()\nc.set(1)\nprint(b, c)"], "outcome": "finished", "stdout": ["{} {1}"]},
+{"name": "bs_eq", "statements": ["var a = BitSet[8]()\nprint(a == a)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'BitSet[Int(8)]' does not implement the '__eq__' method"},
+{"name": "bs_in", "statements": ["var b = BitSet[4]()\nprint(1 in b)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'BitSet[Int(4)]' does not implement the '__contains__' method"},
+{"name": "bs_iter", "statements": ["var b = BitSet[4]()\nfor x in b:\n    print(x)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'BitSet[Int(4)]' does not implement the '__iter__' method"},
+{"name": "bs_neg", "statements": ["var b = BitSet[-1]()\nprint(len(b))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "bs_oob_const", "statements": ["var b = BitSet[10]()\nb.set(10)"], "outcome": "failed", "diagnostic": "index 10 is out of bounds, valid range is 0 to 9"},
+{"name": "bs_operators", "statements": ["var a = BitSet[8]()\nprint(a | a)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'BitSet[Int(8)]' does not implement the '__or__' method"},
+{"name": "bs_ops", "statements": ["var a = BitSet[8]()\nvar b = BitSet[8]()\na.set(1)\na.set(2)\nb.set(2)\nb.set(3)\nprint(a.union(b), a.intersection(b), a.difference(b))"], "outcome": "finished", "stdout": ["{1, 2, 3} {2} {1}"]},
+{"name": "bs_range", "statements": ["var b = BitSet[10]()\nb.set(2)\nb.set(3)\nprint(b.test_range[True, lo=2, hi=4](), b.test_range[True](), b.test_range[False, lo=4](), b.test_range[False]())"], "outcome": "finished", "stdout": ["True False True False"]},
+{"name": "bs_resize", "statements": ["var b = BitSet[10]()\nb.set(9)\nvar c = BitSet[20](resized_from=b)\nprint(c)\nvar d = BitSet[5](resized_from=b, truncate_set_bits=())\nprint(d)"], "outcome": "finished", "stdout": ["{9}", "{}"]},
+{"name": "bs_resize_trunc", "statements": ["var b = BitSet[10]()\nb.set(9)\nvar d = BitSet[5](resized_from=b)\nprint(d)"], "outcome": "finished", "stdout": ["{}"]},
+{"name": "bs_sieve", "statements": ["var b = BitSet[50]()\nb.set_all()\nb.clear(0)\nb.clear(1)\nfor i in range(2, 50):\n    if b.test(i):\n        for j in range(i * i, 50, i):\n            b.clear(j)\nprint(b)"], "outcome": "finished", "stdout": ["{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47}"]},
+{"name": "bs_simd", "statements": ["var b = BitSet(SIMD[DType.bool, 4](True, False, True, True))\nprint(b)"], "outcome": "finished", "stdout": ["{0, 2, 3}"]},
+{"name": "bs_size", "statements": ["var b = BitSet[50]()\nprint(b.size)"], "outcome": "finished", "stdout": ["50"]},
+{"name": "bs_zero", "statements": ["var b = BitSet[0]()\nprint(len(b), b)"], "outcome": "finished", "stdout": ["0 {}"]}
+]}

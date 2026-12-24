@@ -13,10 +13,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-theorem passPlace_read (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
-    passPlace prog fit callee .read t p = (do expectArg fit t (← readPlace prog p)) := by
-  first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
-
 theorem passPlace_owned (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
     passPlace prog fit callee .owned t p = (do expectArg fit t (← copyPlace prog p)) := by
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
@@ -89,15 +85,6 @@ theorem changedArgs_nil (prog : Program) (args : List Expr) : changedArgs prog [
 theorem changedArgs_cons_nil (prog : Program) (prm : Param) (prms : List Param) :
     changedArgs prog (prm :: prms) [] = pure [] := by
   first | (rw [changedArgs.eq_def]; done) | (rw [changedArgs.eq_def]; rfl) | (unfold changedArgs; rfl) | (rw [changedArgs.eq_def] <;> (intros; contradiction))
-
-/-- A call that reads no getter late, and gives no view of a string, is
-read late from where it is located. -/
-theorem lateLocs_call (prog : Program) {f : Name} (args : List Expr) (h : lateGetter prog f = false)
-    (noText : stringOp f = none) : lateLocs prog (.call f args) = locsOf prog (.call f args) := by
-  have still (ps : List Place) : viewedLocs prog (.call f args) ps = pure ps := by
-    unfold viewedLocs
-    split <;> simp_all
-  rw [lateLocs]; simp [h, still]
 
 theorem recheckLocs_nil (prog : Program) : recheckLocs prog [] = pure () := by
   rw [recheckLocs]; rfl

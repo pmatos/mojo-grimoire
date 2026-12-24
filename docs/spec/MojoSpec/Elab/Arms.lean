@@ -31,8 +31,9 @@ a value that only an error would still use dies first.
 of its two arms, makes the condition's destruction explicit, and releases
 values on each edge in ownership order. A slot that dies as the run takes one
 of two ways must be whole there, so its assigned parts live until the condition
-is read (`edgesLive`). In a protected body, a statement that raises goes to
-the slots live where the handler starts, or to
+is read (`edgesLive`). A value that dies when a case of a `match` fails dies
+before the jump to the cases after it. In a protected body, a statement that
+raises goes to the slots live where the handler starts, or to
 those live where the cleanup starts when the error goes on after it, so
 the values that neither reads die before the error leaves. The normal end of
 the body goes on to the cleanup or to the `else` clause, when there is one. A `return`, a
@@ -68,7 +69,7 @@ MojoGrimoire.Elab.elabCleanup 14039388367422939858
 
 MojoGrimoire.Elab.atWay 3047240621541220635
 
-MojoGrimoire.Elab.elabIfWith 15779596336374773306
+MojoGrimoire.Elab.elabIfWith 1912714380389544813
 
 MojoGrimoire.Elab.firstArm 374996087020708865
 

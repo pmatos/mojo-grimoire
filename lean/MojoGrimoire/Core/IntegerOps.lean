@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Integer
+import MojoGrimoire.Core.Quick.Integer
 
 /-!
 Integer operations before and after literal conversion (#1331).

@@ -24,7 +24,8 @@ itself or through a trait, and either writes itself or has only fields
 that can be written. Declaring `write_to` without `Writable` is not
 enough: `print` of such a value is `notPrintable`. A tuple can be written
 when all of its elements can.
-A view can be written when its elements can.
+A view can be written when its elements can. A pointer can always be written,
+but its text is outside the subset.
 :::
 
 :::readable MojoGrimoire.Check.writtenStructs MojoGrimoire.Check.writesUncopyable
@@ -62,7 +63,7 @@ MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
 MojoGrimoire.Check.printable 16385775086804750166
 
-MojoGrimoire.Check.printableIn 8139945198123066026
+MojoGrimoire.Check.printableIn 14143638195534979211
 
 MojoGrimoire.Check.writesItself 11631596084231196530
 

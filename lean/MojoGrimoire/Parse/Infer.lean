@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.ConditionalStmts
+import MojoGrimoire.Parse.Matching
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
@@ -7,6 +8,7 @@ import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
+import MojoGrimoire.Parse.NeverReturns
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
@@ -35,6 +37,7 @@ def testedLoop (first : List Stmt) (test : Expr) (body : List Stmt) : Stmt :=
   if first.isEmpty then .whileLoop test body
   else .whileLoop (.bool true) (first ++ .ifElse test [] [.loopExit .breakLoop] :: body)
 
+mutual
 /-- Infers inside the statements of a block, in order, each simple one as
 `BodyScope.inferSimple` says, once the calls in it are bound (`bindCalls`,
 #1740). What the condition of an `if` or the iterable
@@ -50,21 +53,25 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     List Stmt → List Stmt
   | [] => []
   | .whileLoop c body :: rest =>
+    if let some loop := BodyScope.matchLoop { prog, result, out } env c body
+        fun env => inferBlock prog result out env body then
+      loop :: inferBlock prog result out env rest
+    else
     let plain := fun (_ : Unit) =>
-      let (first, inner, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
+      let (first, inner, c) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env c)
       testedLoop first (inferCond prog inner c) (inferBlock prog result out inner body) ::
         inferBlock prog result out env rest
     match c, body with
     | .call f [source], .decl x _ none :: body' =>
       match loopBinding? f with
       | some b =>
-        let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
+        let (first, env, source) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env source)
         if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
           first ++ loop.setup ++ (.whileLoop loop.more
             (loop.next ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
-        let (source, t) := inferExpr prog env .unknown source
+        let (source, t) := env.loopSource prog source
         let t := t.getD .unknown
         let (x, b) := env.loopTuple prog x source t b body'
         let loop := env.forLoop prog x source t b |>.located prog
@@ -77,16 +84,34 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
   | .ifElse c a b :: rest =>
     if c == withHead then .ifElse (.bool true) (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else if let .call "$within" [.place m] := c then
-      BodyScope.within ⟨prog, result, out⟩ env m (inferBlock prog result out env a) ++ inferBlock prog result out env rest
+      BodyScope.within { prog, result, out } env m (inferBlock prog result out env a) ++ inferBlock prog result out env rest
+    else if c == .call "$else" [] && a matches [.whileLoop (.call "$ifcase" _) _] then
+      .ifElse caseElse (inferBlock prog result out env a) (inferBlock prog result out env b) ::
+        inferBlock prog result out env rest
     else if c matches .call "$body" _ then .ifElse c (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else
-    let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
+    if let some (here, env) := BodyScope.matchStmt { prog, result, out } env c a rest
+        (fun env => inferBlock prog result out env a) (fun env => inferBlock prog result out env b)
+        (inferCases prog result out a) then
+      here ++ inferBlock prog result out env rest
+    else
+    let (first, env, c) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env c)
     let inner := if c == .call "$try" [] then { env with guarded := true } else env
     first ++ .ifElse (inferCond prog env c) (inferBlock prog result out inner a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | s :: rest =>
-    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env (env.entering prog s)) rest
+    let (here, env) := (BodyScope.caseStmt { prog, result, out } env s rest).getD
+      (BodyScope.inferSimple { prog, result, out } env (bindCalls prog env (env.entering prog s)) rest)
     here ++ inferBlock prog result out env rest
+
+/-- What inference makes of the block of each case of a `match`, whose
+statements are `cases`, where its names stand for known parts (#1810). -/
+def inferCases (prog : Program) (result : Ty) (out : Option Name) :
+    List Stmt → List (TyEnv → List Stmt)
+  | .ifElse _ b _ :: rest => (fun env => inferBlock prog result out env b) :: inferCases prog result out rest
+  | _ :: rest => (fun _ => []) :: inferCases prog result out rest
+  | [] => []
+end
 
 mutual
 /-- The statement `s` of a function that returns a reference, but with each
@@ -166,8 +191,9 @@ inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
   inferRounds inferDeclared (writtenTuples prog) roundLimit
 
-/-- Infers inside every declaration of a program (`inferWithTuples`). -/
-def inferProgram (prog : Program) : Program := (inferWithTuples prog).2
+/-- Infers inside every declaration of a program (`inferWithTuples`), and then
+writes out what its calls that never return use (`withNever`). -/
+def inferProgram (prog : Program) : Program := withNever (inferWithTuples prog).2
 
 /-- The program `raw`, as parsed, before the origins in its signatures are
 found: the types that a variable hides are marked (`markHidden`) and

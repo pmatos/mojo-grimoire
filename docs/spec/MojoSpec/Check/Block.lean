@@ -59,6 +59,10 @@ in a program that holds a constant test that makes code dead
   `continue` of a loop nested in the body belongs to
   that loop alone.
 
+* A case of a `match` is a scope. The cases after it start from what the case
+  leaves where it fails, joined, and cannot be reached when it never fails. The
+  state after the `match` joins what each case leaves at its end.
+
 A block checks its statements in order, and the changes recorded for
 operands start afresh with each statement, and no change that a late
 getter makes waits for an operation then (`operation`): its empty case succeeds and
@@ -106,6 +110,11 @@ A statement that uses the target of a pointer needs every place that the pointer
 may point to whole.
 :::
 
+:::readable MojoGrimoire.Check.checkCases
+*Definition: a case and those after it.* They are checked in the order of the
+text, each from the failures of the one before it.
+:::
+
 ```pins
 MojoGrimoire.Check.checkGuarded 10582379116367721114
 
@@ -113,7 +122,7 @@ MojoGrimoire.Check.guardedHead 2088635954109061725
 
 MojoGrimoire.Check.checkCond 7909191457462506766
 
-MojoGrimoire.Check.checkStmt 13149571370269837133
+MojoGrimoire.Check.checkStmt 4473116723452581430
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -139,8 +148,10 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 1798338354225325586
+MojoGrimoire.Check.prepareRefs 9610514573468545947
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
 
+
+MojoGrimoire.Check.checkCases 14067683465522617173
 ```

@@ -1,0 +1,4 @@
+{"template": "mixed_top_bare.template", "cases": [
+{"name": "ac_fillwith_MV", "statements": ["def f(i: Int) -> MV:\n    print(\"f\", i)\n    return MV(i)\n\n\ndef main():\n    var a = Array[MV, 2](fill_with=f)\n    print(\"--\", a[1].n)"], "outcome": "finished", "stdout": ["f 0", "new 0", "f 1", "new 1", "-- 1", "del 0", "del 1"]},
+{"name": "am_deinit_with", "statements": ["def g(var m: MV):\n    print(\"g\", m.n)\n\n\ndef main():\n    var a: Array[MV, 2] = [MV(1), MV(2)]\n    print(\"--\")\n    a^.deinit_with(g)\n    print(\"--\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "move 1", "move 2", "--", "g 1", "del 1", "g 2", "del 2", "--"]}
+]}

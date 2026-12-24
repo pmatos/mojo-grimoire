@@ -1,0 +1,7 @@
+from std.utils import Variant
+
+
+def main() raises:
+#each
+    $body
+#end

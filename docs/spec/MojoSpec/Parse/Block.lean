@@ -43,7 +43,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.loopElse MojoGrimoire.Parse.storedTarget MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.loopElse MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.condition MojoGrimoire.Parse.matchRest MojoGrimoire.Parse.matchCases MojoGrimoire.Parse.guardRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -54,6 +54,7 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{comptime}~x~(:\mathit{type})^? = e \mid \mathsf{comptime~assert}~e~(,~e)^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{while}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \mid \mathit{nested} \\
+ & \mid & \mathsf{match}~e :~\mathsf{newline}~\mathit{case}^+ \mid \mathsf{guard}~e~\mathsf{else}~\mathit{block} \\
  & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{pattern}~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
@@ -61,6 +62,7 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
  & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
 \mathit{item} & ::= & e~(\mathsf{as}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{target})^? \\
+\mathit{case} & ::= & \mathsf{case}~\mathit{pattern}~(\mathsf{if}~e)^?~\mathit{block} \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
 \end{array}`
@@ -124,6 +126,12 @@ block, a `finally` block or both in that order. The `except` may name
 the error before the colon. Only that block sees the binding. An
 `else` can follow the handler, before any `finally`.
 
+After `if`, `elif`, `while` and `guard` may stand `case p = e` in place of a
+condition. The cases of a `match` are indented, or stand at the column of the
+`match`, and nothing else stands between them. The names of a pattern are
+declared at the start of the block of its case, before the `if` clause, and
+those of a `guard case` after the `guard`.
+
 A $`\mathit{target}` is a name, names in parentheses, or, with neither
 `var` nor `ref`, an expression that names a place. It has no type: in
 `with M as x: Int`, the body is the statement `Int`. No comma may follow the
@@ -138,17 +146,15 @@ name declares a constant, which is described with the constants of a file.
 ```pins
 MojoGrimoire.Parse.block 15126637836297061548
 
-MojoGrimoire.Parse.simpleStmt 14061816462510427165
+MojoGrimoire.Parse.simpleStmt 3031041984708648126
 
 MojoGrimoire.Parse.exprTail 5547303874886648305
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 5832710863157795707
+MojoGrimoire.Parse.stmt 5278510045275428205
 
-
-
-MojoGrimoire.Parse.ifRest 10226904547485807929
+MojoGrimoire.Parse.ifRest 12985681914934364457
 
 MojoGrimoire.Parse.stmts 6823830832748999153
 
@@ -160,5 +166,11 @@ MojoGrimoire.Parse.withTarget 14771965273433007421
 
 MojoGrimoire.Parse.loopElse 9093201280918117381
 
-MojoGrimoire.Parse.storedTarget 8373484910169569045
+MojoGrimoire.Parse.condition 13314631735035448484
+
+MojoGrimoire.Parse.matchRest 6745490528970366584
+
+MojoGrimoire.Parse.matchCases 4280872141688784528
+
+MojoGrimoire.Parse.guardRest 16691738756304893301
 ```
