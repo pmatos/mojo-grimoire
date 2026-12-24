@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Quick.Names
 
 /-!
 Byte layout on the reference target (#1218). A completed layout includes

@@ -125,6 +125,7 @@ import MojoSpec.Parse.Generics
 import MojoSpec.Parse.DefaultValues
 import MojoSpec.Check.Binding
 import MojoSpec.Parse.BoundCalls
+import MojoSpec.Parse.GenericArgs
 import MojoSpec.Parse.Callees
 import MojoSpec.Parse.Keywords
 import MojoSpec.Parse.Subscripts
@@ -375,6 +376,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.DefaultValues "Default values of parameters" MojoSpec.Parse.DefaultValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Binding "Binding arguments to parameters" MojoSpec.Check.Binding (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.GenericArgs "The arguments of a generic call" MojoSpec.Parse.GenericArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BoundCalls "The types of bound calls" MojoSpec.Parse.BoundCalls (level := 1)}
 

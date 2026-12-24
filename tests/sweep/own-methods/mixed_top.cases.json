@@ -1,0 +1,3 @@
+{"template": "mixed_top.template", "cases": [
+{"name": "ca_conv", "statements": ["@fieldwise_init\nstruct F(Movable):\n    var n: Int\n    def __call__(self, i: Im) -> Int: return i.n\n\n\ndef main():\n    print(F(2)(3))"], "outcome": "finished", "stdout": ["conv 3", "3"]}
+]}

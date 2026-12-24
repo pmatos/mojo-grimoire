@@ -1,0 +1,89 @@
+# Feature: how often a value is written, and defaults beside own methods
+
+A feature of the rule loop (#2056)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): what
+`print`, `String`, `repr`, `format`, `join`, `Error` and the asserts do with a
+struct that declares `Writable`, and what a trait's default method does beside
+an own method of its name that does not fit. What a writer is, and the pieces
+it is given, is in [writers](../writers/README.md). `write_to` in the probes
+prints when it runs, so that the times it runs can be counted.
+
+In one sentence: a `String` that is built from values writes them all once only
+to count, and then again to keep the text.
+
+## Rule
+
+### How often
+
+1. **`print` writes each argument once** (`st_print`, `st_print_long`,
+   `fm_print_owner_*`), and so does `repr`, and `format` for each `{}` or
+   `{!r}` that names it (`fm_repr_owner`, `fm_format_owner*`,
+   `ps_format_rep`). A t-string writes each part once where it is
+   itself written, in `String(t"…")` too (`ps_t_string`).
+2. **`String(a, b, …)` and `Error(a, b, …)` write all their arguments twice**:
+   all of them to count, then all again, even a single one (`st_one`,
+   `st_two`, `fm_string_owner`, `st_err1`, `ps_err`, `ps_raise_err`).
+3. **`s.write(a, b, …)` of a String** writes one argument once, and two or more
+   twice as in point 2 (`st_write1`, `st_write`).
+4. **`w.write(a, …)` where `w` is a writer of any type** and stands for a
+   String writes its arguments twice, one alone included
+   (`ps_write_nested_one`, `ps_three_deep`, `ps_generic_w`). `a.write_to(w)`
+   writes once (`xb_own_nested`), and so does each call when `w` stands for
+   the line of `print`, for the counter of points 2 to 4, or for a writer of
+   the program (`ps_buf`, `ps_print_file`).
+5. **So writes within writes multiply**: with `w.write(self.inner)` in
+   `write_to`, `String(x)` writes `inner` once while counting and twice
+   afterwards (`ps_three_deep`, `xb_str_nested*`). Collections, `Optional` and
+   the default for structs write their parts one by one and never double them
+   (`ps_list`, `ps_opt`, `ps_tup`, `ps_dict`, `ps_default_nested`).
+6. **`sep.join(xs)`** first writes every element to count, then the first with
+   `s.write(x)` and each other one with `s.write(sep, x)`, twice by point 3
+   (`jn_*`, `ps_join4`, `ps_join_empty_sep`).
+7. **An `assert_equal` that fails** writes `String(lhs)`, then `String(rhs)`
+   (`xb_assert_fail*`, `ps_assert`).
+8. **The arguments are made in order, written, and die after the call** in the
+   reverse order (`st_two`, `fm_print_owner_*`, `st_getter`).
+
+### What cannot be written
+
+9. A value with no `Writable` is `notPrintable` in `print` and `format`,
+   `noMatchingInit` in `String(…)` and `repr(…)`, `noMatchingMethod` in
+   `s.write(…)` of a String, and `typeMismatch` in `join` (`fm_*_notw`,
+   `xb_write_none`). A generic function
+   needs the bound (`gn_nobound`).
+10. A struct that declares `Writable` and has a field that cannot be written is
+    an error only where it is written (`df_bad_field_*`), after every other
+    check; a list of elements that cannot be copied likewise
+    (`df_noncopy_list`).
+
+### A default beside an own method of its name
+
+This holds for every trait with a default method, `Writable` with `write_to`
+and `write_repr_to` among them.
+
+11. **An own method that fits the trait's stands for the default.** `read self`
+    fits `mut self`, and the names of the parameters by position are free
+    (`rq_name`, `rq_kw_default_name`, `td_kwname`).
+12. **Otherwise the default is there as well, as another overload**:
+    - with other parameter types, or another number of them, a call takes the
+      one whose arguments fit (`td_type`, `td_extra`, `rq_extra`, `rd_extra`,
+      `rq_two*`, `rd_string`);
+    - when the two differ only in `raises`, a call takes the default
+      (`td_raises`, `rq_raises*`);
+    - when they differ in the result, in `mut self`, or in an extra parameter
+      with a default value, a direct call is `ambiguousCall` (`td_result_call`,
+      `td_mutself`, `rd_result*`, `rd_mutself`, `rd_extra_def`), but the struct
+      may still be used where the trait is asked for, which takes the default
+      (`td_mutself_nocall`, `rq_result`, `rq_mutself`);
+    - a static method, or one whose type parameters ask for more, stands
+      beside the default as well (`td_static`, `rq_static`,
+      `td_generic_method*`).
+13. **What asks for the trait always takes the default then**: `print`,
+    `String`, a generic function, another default (`rd_both`, `rq_raises`,
+    `rd_inner`). `write_to(self, mut w: String)` is therefore not what `print`
+    runs, but a direct call with a `String` runs it (`rq_string`,
+    `rd_string`).
+14. `write_repr_to` with no own version writes the default form with each
+    field's `repr`, whatever `write_to` does (`xe_repr_to_only`,
+    `df_only_repr*`, `rq_two_repr`). The two defaults do not call each other;
+    own ones may (`xe_repr_to_calls_to`, `xe_mutual`).

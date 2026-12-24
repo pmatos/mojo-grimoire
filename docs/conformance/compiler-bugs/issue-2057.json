@@ -1,0 +1,44 @@
+{
+  "issue": 2057,
+  "title": "a trait's default for an associated type is not checked against another trait that asks for the same member",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct M:\n    pass\n\n\ntrait P:\n    comptime E: Defaultable & Writable & Movable & Deinitable\n\n\ntrait Q(P):\n    comptime E: AnyType = M\n\n\nstruct A(Q):\n    pass\n\n\ndef show[X: P]():\n    print(X.E())\n\n\ndef main():\n    show[A]()\n",
+  "compiler": "accepts `struct A(Q)`, and rejects the program only when it makes `show[A]`, with \"function instantiation failed\" and the note \"struct 'M' does not have witness table for trait 'Defaultable'\"; without the call of `show` the program is accepted. The same at the default level and with -O0",
+  "fixed": "rejects `struct A(Q)`: \"'A' does not implement all requirements for 'P'\", as it does when `A` itself has `comptime E = M`",
+  "model": "has no associated types yet; the probes leave the case out (tests/sweep/associated-types/README.md)",
+  "upstream": {
+    "status": "not-filed",
+    "draft": null,
+    "draft_text": null,
+    "tracking": [
+      "https://github.com/modular/modular/issues/7486"
+    ],
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7486",
+      "https://github.com/modular/modular/issues/7487",
+      "https://github.com/modular/modular/issues/7613",
+      "https://github.com/modular/modular/issues/7863"
+    ],
+    "notes": "2026-12-23: nothing to file, since modular/modular#7486, open, reports this bug and expects the struct to be rejected. 2026-12-23, checked read-only: modular/modular#7487 (closed), modular/modular#7613 (closed as fixed on 2026-12-01) and modular/modular#7863 (open) are about other checks of the members and the defaults of traits."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. Others reported this one first, so it has a record and no draft. Found while probing associated types (#2057).",
+    "2026-12-23: the two traits need not be parent and child, and the member may be a value: a default `comptime k: Int = 3` is accepted for a trait that asks for `comptime k: Bool`."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: a member that the struct gives itself is checked against every trait that asks for it"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the program is rejected only where `show[A]` is made; no newer nightly was run"
+  }
+}
