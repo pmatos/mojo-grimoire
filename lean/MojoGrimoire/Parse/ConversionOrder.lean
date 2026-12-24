@@ -9,6 +9,9 @@ parameters. So in `f(e(1), e(2))`, where both arguments are converted, both
 calls of `e` run first. An element of a list or a tuple literal is converted
 as soon as it is evaluated instead.
 
+A constant of compile-time code and a default value (`madeConstant`) are made
+after all of these, in the order of the parameters (#1689).
+
 In `q[i] = v`, which calls the setter of a struct, the value `v` first takes
 the type that the getter gives. Only then are the index and the value
 converted, as the arguments of the setter.
@@ -29,11 +32,19 @@ def TyEnv.convertsArg (prog : Program) (env : TyEnv) (raw arg : Expr) : Bool :=
       (inferExpr prog env .unknown raw).2 != some (.struct sd.name)
   | _ => false
 
+/-- The order of the arguments `es` of a call, whose turns are `turns`, once
+those that do something are evaluated: that of the parameters, but for the
+constants, which are made last. It gives the turn of each. -/
+def constantTurns (turns : List Nat) (es : List Expr) : List Nat :=
+  let given := (if turns.isEmpty then List.range es.length else turns).zip (es.map madeConstant)
+  let sorted (made : Bool) := ((given.filter (·.2 == made)).map (·.1)).mergeSort
+  sorted false ++ sorted true
+
 /-- Whether the call `e` converts an argument that stands before one that
 does something: the conversion waits for it. One of a call whose arguments
-stand in another order than the parameters (`calleeTurns`) waits for its
-parameter's turn. So does the getter of a field of a subscript read late
-(`gettersWait`), the receiver of a method included. -/
+stand in another order than the parameters (`calleeTurns`), or whose constants
+do not stand last, waits for its turn. So does the getter of a field of a
+subscript read late (`gettersWait`), the receiver of a method included. -/
 def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   let late (es : List Expr) (turned : Bool := false) : Bool :=
     let args := match e, (inferExpr prog env .unknown e).1 with
@@ -41,7 +52,8 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
       | _, .call _ as | _, .method _ _ as => as
       | _, _ => []
     let converts := List.zipWith (env.convertsArg prog) es args
-    (converts.zipIdx.any fun (c, i) => c && (turned || (es.drop (i + 1)).any (!env.inert prog false ·)))
+    let acts (e : Expr) := !madeConstant e && !env.inert prog false e
+    (converts.zipIdx.any fun (c, i) => c && (turned || (es.drop (i + 1)).any acts))
   let getters := match e with
     | .call f es => f != condCall && (augOps.lookup f).isNone &&
         (env.gettersWait prog es || env.loadsWait prog e es)
@@ -49,8 +61,10 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
     | _ => false
   if getters then true else if !hasConversions prog then false else
   match e with
-  | .call f es => f != condCall && f != tupleCall && es.length ≥ 2 &&
-      late es ((boundName? f).any fun g => !(calleeTurns g).1.isEmpty)
+  | .call f es => f != condCall && f != typedRefCall && f != tupleCall && es.length ≥ 2 &&
+      late es ((boundName? f).any fun g =>
+        let ts := (calleeTurns g).1
+        !ts.isEmpty && ts != constantTurns ts es)
   | .method _ _ es => es.length ≥ 2 && late es
   | _ => false
 
