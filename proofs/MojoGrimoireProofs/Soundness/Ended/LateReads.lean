@@ -11,14 +11,19 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
 variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env}
 
-theorem Args.gone {S : Array Value} {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name}
-    {qs Qs : List Pending} (a : Args S h env ps ls ms qs Qs) (g : ∃ q ∈ qs, Gone S q) : ∃ Q ∈ Qs, Gone S Q := by
+theorem Args.gone {q : Program} {k : Nat} {s S : Array Value} {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name}
+    {qs Qs : List Pending} (a : Args q s S h env k ps ls ms qs Qs) (g : ∃ q ∈ qs, Gone S q) : ∃ Q ∈ Qs, Gone S Q := by
   induction a with
   | nil => simp at g
+  | struct _ _ b _ ih =>
+    obtain ⟨q, hq, g⟩ := g
+    rcases List.mem_cons.mp hq with rfl | hq
+    · obtain ⟨_, _, w, -⟩ := g; exact (w.noFixed b.fixed).elim
+    · obtain ⟨Q, hQ, G⟩ := ih ⟨q, hq, g⟩; exact ⟨Q, .tail _ hQ, G⟩
   | place _ _ _ _ _ ih =>
     obtain ⟨q, hq, g⟩ := g
     rcases List.mem_cons.mp hq with rfl | hq
-    · obtain ⟨_, _, w, -⟩ := g; exact w.noPlace.elim
+    · obtain ⟨_, _, w, -⟩ := g; exact (w.noFixed (.inl ⟨_, rfl⟩)).elim
     · obtain ⟨Q, hQ, G⟩ := ih ⟨q, hq, g⟩; exact ⟨Q, .tail _ hQ, G⟩
   | value _ w w' p _ ih =>
     obtain ⟨q, hq, g⟩ := g
@@ -35,7 +40,7 @@ theorem set_true {x y : Name} : ∀ {h : Held}, (Ended.set y false h).full x = s
     split at e
     · rw [full_cons] at e ⊢
       split at e
-      · cases e
+      · split at e <;> cases e
       · rename_i no; rw [ite_eq_right no]; exact e
     · rw [full_cons] at e ⊢
       split at e
@@ -57,6 +62,27 @@ theorem drops_true {x : Name} : ∀ {ps : List Place} {h g : Held}, drops ps h =
       exact set_true e
     | _ => simp [Ended.drop] at k
 
+theorem set_parts {x y : Name} {c : Bool} : ∀ {h : Held}, (Ended.set y c h).parts x = h.parts x
+  | [] => rfl
+  | (z, d) :: h => by
+    simp only [Ended.set]
+    split <;> rw [parts_cons, parts_cons]
+    rw [set_parts]
+
+theorem drops_parts {x : Name} : ∀ {ps : List Place} {h g : Held}, drops ps h = some g → g.parts x = h.parts x
+  | [], h, g, k => by cases k; rfl
+  | p :: ps, h, g, k => by
+    simp only [drops, List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
+    obtain ⟨h₁, k, k'⟩ := k
+    rw [drops_parts k']
+    cases p with
+    | var y =>
+      simp only [Ended.drop, Option.map_eq_some_iff] at k
+      obtain ⟨h₂, k, rfl⟩ := k
+      obtain ⟨rfl, -⟩ := read_some k
+      exact set_parts
+    | _ => simp [Ended.drop] at k
+
 theorem afterLoad_true {l : Option Late} {h g : Held} (k : afterLoad l h = some g) {x : Name} (e : g.full x = some true) :
     h.full x = some true := by
   cases l with
@@ -64,60 +90,70 @@ theorem afterLoad_true {l : Option Late} {h g : Held} (k : afterLoad l h = some 
   | some l =>
     simp only [afterLoad, Late.load, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
     obtain ⟨_, k, k'⟩ := k
-    obtain ⟨rfl, -⟩ := read_some k
+    obtain ⟨rfl, -⟩ := reads_some k
     exact drops_true k' e
 
-/-- What is read late has a value before, and what has one after late reads. -/
-theorem loads_true : ∀ {ls : List (Option Late)} {h h' : Held}, loads ls h = some h' →
-    (∀ l, some l ∈ ls → h.full l.name = some true) ∧ ∀ x, h'.full x = some true → h.full x = some true
+theorem afterLoad_parts {l : Option Late} {h g : Held} (k : afterLoad l h = some g) {x : Name} : g.parts x = h.parts x := by
+  cases l with
+  | none => cases k; rfl
+  | some l =>
+    simp only [afterLoad, Late.load, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
+    obtain ⟨_, k, k'⟩ := k
+    obtain ⟨rfl, -⟩ := reads_some k
+    exact drops_parts k'
+
+/-- What is read late may be read before, and what may be read after late reads. -/
+theorem loads_ready : ∀ {ls : List (Option Late)} {h h' : Held}, loads ls h = some h' →
+    (∀ l, some l ∈ ls → Ready h l.name) ∧ ∀ x, Ready h' x → Ready h x
   | [], h, h', k => by cases k; exact ⟨by simp, fun _ e => e⟩
   | l :: ls, h, h', k => by
     rw [loads_cons, Option.bind_eq_some_iff] at k
     obtain ⟨g, k, k'⟩ := k
-    obtain ⟨now, back⟩ := loads_true k'
-    refine ⟨fun m hm => ?_, fun x e => afterLoad_true k (back x e)⟩
+    obtain ⟨now, back⟩ := loads_ready k'
+    have one {x : Name} : Ready g x → Ready h x := Or.imp (afterLoad_true k) (by rw [afterLoad_parts k]; exact id)
+    refine ⟨fun m hm => ?_, fun x e => one (back x e)⟩
     rcases List.mem_cons.mp hm with rfl | hm
     · simp only [afterLoad, Late.load, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
       obtain ⟨_, k, -⟩ := k
-      exact (read_some k).2
-    · exact afterLoad_true k (now m hm)
+      exact (reads_some k).2
+    · exact one (now m hm)
 
 /-- What the other run finds of an operand that is read late. -/
-theorem Pair.known {S : Array Value} {s : Array Value} (sc : Scope s S h env) {l : Option Late} {o O : Operand} (p : Pair S h'' env l o O)
-    (k : ∀ l', l = some l' → h.full l'.name = some true) : (∃ w, Flat w ∧ Gives S O w) ∨ Missing S O := by
+theorem Pair.known {s₀ s S : Array Value} (sc : Scope s S h env) {l : Option Late} {o O : Operand} (p : Pair s₀ S h'' env l o O)
+    (grown : Grown s₀ s) (k : ∀ l', l = some l' → Ready h l'.name) : (∃ w, Flat w ∧ Gives S O w) ∨ Missing S O := by
   cases l with
   | none =>
     obtain ⟨w, f, -, r⟩ := p
     exact .inl ⟨w, f, r.imp id fun ⟨r, a, b, _⟩ => ⟨r, .inl a, b⟩⟩
   | some l =>
-    obtain ⟨b, r, look, path, within, rfl, -⟩ := p
-    obtain ⟨b', look', -, -, -, hc, -⟩ := sc.lookup (k l rfl)
-    rw [look] at look'; cases look'
-    obtain ⟨v, f, -, a'⟩ := sc.same _ (hc rfl)
-    exact (within.cases f.1 a').imp (fun ⟨w, a, b⟩ => ⟨w, b, .inr ⟨r, .inl rfl, a⟩⟩) fun a => ⟨r, .inl rfl, a⟩
+    obtain ⟨b, r, look, leads, rfl, -⟩ := p
+    exact ((leads.grown grown .refl).cases sc look (k l rfl)).2.imp (fun ⟨w, a, b⟩ => ⟨w, b, .inr ⟨r, .inl rfl, a⟩⟩) fun a => ⟨r, .inl rfl, a⟩
 
-theorem Args.known {S : Array Value} {s : Array Value} (sc : Scope s S h env) {ps : List Param} {ls : List (Bool × Option Late)}
-    {ms : List Name} {qs Qs : List Pending} (a : Args S h'' env ps ls ms qs Qs) (k : ∀ own l, (own, some l) ∈ ls → h.full l.name = some true) :
+theorem Args.known {q : Program} {k : Nat} {s S : Array Value} (sc : Scope s S h env) {ps : List Param} {ls : List (Bool × Option Late)}
+    {ms : List Name} {qs Qs : List Pending} (a : Args q s S h'' env k ps ls ms qs Qs) (ready : ∀ own l, (own, some l) ∈ ls → Ready h l.name) :
     ∀ Q ∈ Qs, (∃ a, Yields S Q a) ∨ Gone S Q := by
   induction a with
   | nil => simp
+  | struct _ _ b _ ih =>
+    exact List.forall_mem_cons.mpr ⟨.inl ⟨_, .inl ⟨rfl, b.fixed⟩⟩, ih fun own l m => ready own l (.tail _ m)⟩
   | place _ _ _ _ _ ih =>
-    exact List.forall_mem_cons.mpr ⟨.inl ⟨_, .inl ⟨_, rfl, rfl⟩⟩, ih fun own l m => k own l (.tail _ m)⟩
+    exact List.forall_mem_cons.mpr ⟨.inl ⟨_, .inl ⟨rfl, .inl ⟨_, rfl⟩⟩⟩, ih fun own l m => ready own l (.tail _ m)⟩
   | value _ _ w p _ ih =>
-    refine List.forall_mem_cons.mpr ⟨?_, ih fun own l m => k own l (.tail _ m)⟩
-    exact (p.known sc fun l e => k _ l (by rw [← e]; exact .head _)).imp (fun ⟨v, f, g⟩ => ⟨_, .inr ⟨_, _, v, w, rfl, f, g⟩⟩) fun m => ⟨_, _, w, m⟩
+    refine List.forall_mem_cons.mpr ⟨?_, ih fun own l m => ready own l (.tail _ m)⟩
+    exact (p.known sc .refl fun l e => ready _ l (by rw [← e]; exact .head _)).imp (fun ⟨v, f, g⟩ => ⟨_, .inr ⟨_, _, v, w, rfl, f, g⟩⟩) fun m => ⟨_, _, w, m⟩
 
 /-- Both runs read the same arguments, or fail. -/
-theorem simArgs {q q' : Program} [NoCopies q] [NoCopies q'] {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name}
+theorem simArgs {q q' p : Program} {c : Nat} [NoCopies q] [NoCopies q'] {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name}
     {qs Qs : List Pending} (good : Good s S)
-    (sc : Scope s.store S.store h env) (a : Args S.store h env ps ls ms qs Qs) (k : loads (ownLate ls) h = some h')
+    (sc : Scope s.store S.store h env) (a : Args p s.store S.store h env c ps ls ms qs Qs) (k : loads (ownLate ls) h = some h')
     (k' : loads (otherLate ls) h' = some h'') (n : Nat) :
     Sim t T (loadArgs q n env qs) (fun N => loadArgs q' N env Qs) s S fun as As s' S' =>
-      as = As ∧ Given env ps ms as ∧ S' = S ∧ Fewer h h'' env S.store s.store s'.store := by
+      as = As ∧ Given p s'.store S'.store env c ps ms as ∧ (Each (Yields S.store) qs as ∧ Each (Yields S.store) Qs as) ∧ S' = S ∧
+        Fewer h h'' env S.store s.store s'.store := by
   have known := a.known sc fun own l m => by
     cases own with
-    | true => exact (loads_true k).1 l (List.mem_map.mpr ⟨_, m, rfl⟩)
-    | false => exact (loads_true k).2 _ ((loads_true k').1 l (List.mem_map.mpr ⟨_, m, rfl⟩))
+    | true => exact (loads_ready k).1 l (List.mem_map.mpr ⟨_, m, rfl⟩)
+    | false => exact (loads_ready k).2 _ ((loads_ready k').1 l (List.mem_map.mpr ⟨_, m, rfl⟩))
   have left : Tri true t (fun _ => loadArgs q n env qs) s (fun as s' => Each (Yields S.store) qs as ∧ At S.store env h s h'' s')
       (Stopped s (∃ q ∈ qs, Gone S.store q)) := by
     cases n with
@@ -156,7 +192,7 @@ theorem simArgs {q q' : Program} [NoCopies q] [NoCopies q'] {ps : List Param} {l
     fun m M a b => ⟨a.2.1.trans (good.output.trans b.2.1.symm), a.2.2.trans (good.system.trans b.2.2.symm)⟩
   rintro as _ As S' ⟨e, f, st, rfl⟩ ⟨e', same⟩
   subst same
-  obtain ⟨g, e⟩ := a.given e
-  exact ⟨f.good good rfl rfl, Each.unique (G := Yields S'.store) (fun _ _ _ _ x y => x.unique y) e e', g, rfl, f⟩
+  obtain ⟨g, e''⟩ := a.given e
+  exact ⟨f.good good rfl rfl, Each.unique (G := Yields S'.store) (fun _ _ _ _ x y => x.unique y) e'' e', g.grown f.grown .refl, ⟨e, e''⟩, rfl, f⟩
 
 end MojoGrimoire.Soundness.Ended

@@ -52,12 +52,24 @@ a place nor a call of a function or a method that returns a reference. A
 subscript that Mojo reads late (`lateGetter`) is one too: its getter
 fills the hidden variable when the operand is read. An origin temporary
 gets a hidden variable even if it is an integer, since the returned
-reference needs the same live storage. A `var` origin gets no hidden
+reference needs the same live storage. With `all`, so does each borrowed
+argument that may stay. A `var` origin gets no hidden
 variable this way because the callee consumes its argument.
 The `k`th temporary of a body is the place `tempName k`,
 and `wrapTemp` replaces the argument with `temp (tempName k) a'`. Here `a'`
 is the argument with its own temporaries named, and it records `k` and the
 parameter's type.
+:::
+
+:::readable MojoGrimoire.Elab.endsHere MojoGrimoire.Elab.keepsStmt MojoGrimoire.Elab.keepsBlock MojoGrimoire.Elab.showsEnd MojoGrimoire.Elab.keptTy MojoGrimoire.Elab.operandTemps MojoGrimoire.Elab.tempUnused
+*Definition: the temporaries that may stay.* When a statement, or one after it
+in its block, holds a call that never returns, its temporaries can live longer
+than their operations (`keepBlock`). So each borrowed argument of the
+statement that is a temporary gets a hidden variable too, when the program can
+see its end: when its type is a struct, or an array or a list of such values.
+The same holds for the value that a statement leaves unused, as in
+`_ = T(1)`. Where nothing keeps such a variable, it dies as the unnamed value
+would.
 :::
 
 :::readable MojoGrimoire.Elab.intElemPlace (pin := MojoGrimoire.Check.computedElement)
@@ -73,7 +85,7 @@ order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself; a call of a value names those of its
 callee before those of its arguments. A call or a method call that returns
 a reference passes its arguments through `wrapTemp` with the parameters
-that `tempParams` gives, from its signature (`refCallee`). A subscript
+that `operandTemps` gives, from its signature (`refCallee`). A subscript
 that Mojo reads late is named after the arguments after it, since its
 getter is called once they are evaluated (`wrapLateGetters`); a call
 whose signature has no origin names none (`wrapLateGetters_nil`). Inside a
@@ -105,15 +117,31 @@ includes the condition of an `if` or a `while`. The blocks a statement holds
 name their own temporaries. Numbers run on through the body, so that each
 hidden variable is declared once. Each declaration kills its slot for
 liveness. On each iteration of a loop the body declares its temporaries
-again, so that none of them lives across the back edge.
+again, so that none of them lives across the back edge. With `keep`, the
+temporaries that may stay have hidden variables too, in each statement that
+such a call is in or follows in its block.
 :::
 
 ```pins
+MojoGrimoire.Elab.endsHere 17492054585520969599
+
+MojoGrimoire.Elab.keepsStmt 9633016875759326971
+
+MojoGrimoire.Elab.keepsBlock 14603908353092787784
+
+MojoGrimoire.Elab.showsEnd 11177599989214035881
+
+MojoGrimoire.Elab.keptTy 14480221612919325260
+
+MojoGrimoire.Elab.operandTemps 3553719513256532521
+
+MojoGrimoire.Elab.tempUnused 7688758466544231634
+
 MojoGrimoire.Elab.valueRootTy 3541091944675992606
 
 MojoGrimoire.Elab.isTempArg 452870463063557742
 
-MojoGrimoire.Elab.tempParams 11619002517782206806
+MojoGrimoire.Elab.tempParams 4700441165644082645
 
 MojoGrimoire.Elab.Temps 1413253150785387039
 
@@ -121,19 +149,19 @@ MojoGrimoire.Elab.wrapTemp 18429620837649448093
 
 MojoGrimoire.Elab.intElemPlace 10330907777839933515
 
-MojoGrimoire.Elab.tempPlace 11862229850688754584
+MojoGrimoire.Elab.tempPlace 6308599881764820847
 
-MojoGrimoire.Elab.tempExpr 14176685898712800133
+MojoGrimoire.Elab.tempExpr 11664484124710298102
 
-MojoGrimoire.Elab.tempArgs 13138677414949734228
+MojoGrimoire.Elab.tempArgs 7230409961423136137
 
 MojoGrimoire.Elab.tempDecls 8931579115374811654
 
 MojoGrimoire.Elab.withTemps 15160033427945691899
 
-MojoGrimoire.Elab.tempStmt 10345878718632278648
+MojoGrimoire.Elab.tempStmt 15259053959711981092
 
-MojoGrimoire.Elab.tempBlock 12782434361860043172
+MojoGrimoire.Elab.tempBlock 14666870581262641400
 
 MojoGrimoire.Elab.wrapLateGetters 11397184581297453235
 

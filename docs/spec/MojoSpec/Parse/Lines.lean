@@ -39,6 +39,12 @@ or of a `return` is an expression, or a tuple written without parentheses,
 $`e, e` or $`e,`.
 :::
 
+:::readable MojoGrimoire.Parse.elseBlock
+*Definition: an `if` alone after `else:`.* It is not an `elif`, since its test
+belongs to the `else` block (`MojoGrimoire.Core.isElif`), so a `pass` follows
+it there. In `elif` the test is a block of its own.
+:::
+
 :::readable MojoGrimoire.Parse.starsPart MojoGrimoire.Parse.startsElements MojoGrimoire.Parse.targetPattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
 *Definition: assigning to parts.* What a statement binds is a pattern whose
 parts may be places that exist already. In $`p_1, \ldots, p_n = e`, with neither
@@ -70,6 +76,8 @@ MojoGrimoire.Parse.exprsRest 7185271855475213826
 MojoGrimoire.Parse.namedParts 4337103160776162966
 
 MojoGrimoire.Parse.markParts 6673509662565716501
+
+MojoGrimoire.Parse.elseBlock 3735160091627707633
 
 MojoGrimoire.Parse.atEnd 5584173104322144393
 
