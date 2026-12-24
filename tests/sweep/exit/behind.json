@@ -2,9 +2,6 @@
   "note": "Probes of tests/sweep/exit/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "exit/funval": 1906,
-    "exit/r0_18_0": 1592,
-    "exit/r0_18_2": 1592,
-    "exit/r0_3_2": 1592,
     "exit/t_with_exit": 1906,
     "exit/tempord": 1906
   }

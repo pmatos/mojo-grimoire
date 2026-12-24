@@ -90,7 +90,5 @@ and writes the place of the call in the source file, so it is not recorded.
 The model has the rule, but for these, in `behind.json`: the manager of a
 `with` that ended before the call (`t_with_exit`), `tempord`, where an `Int` is
 `Intable`, and the function `exit` as a value (`funval`). `temps_random` has 44
-of the runs of random programs; the names are `rFILE_FUNCTION_ARGUMENT`. Three
-of them (`r0_3_2`, `r0_18_0`, `r0_18_2`) show a gap that has nothing to do with
-`exit`: after `var y = x.copy()`, with neither used again, the copy dies before
-the original (#1592). `lifetimes/` has the numbers for the variables.
+of the runs of random programs; the names are `rFILE_FUNCTION_ARGUMENT`.
+`lifetimes/` has the numbers for the variables.
