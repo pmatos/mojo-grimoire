@@ -121,14 +121,21 @@ def explicitCall (prog : Program) (e : Expr) : Expr :=
 
 /-- The names of the types and calls in a declaration with the type
 names `σ` replaced: the construction of a type, the type arguments of
-an instance's name and the type that a static call `T.m(…)` names. -/
+an instance's name, the type that a static call `T.m(…)` names, and the types
+that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). -/
 def renameCall (σ : List (Name × String)) : Expr → Expr
   | .call f args =>
     match σ.lookup f, decodeInstance f with
     | some g, _ => .call g args
     | none, some (g, as) => .call (instanceName g (as.map (renameTypes σ [] ·.toList))) args
     | none, none => .call f args
-  | .method (.var t) m args => .method (.var ((σ.lookup t).getD t)) m args
+  | .method p m args =>
+    let p := match p with
+      | .var t => .var ((σ.lookup t).getD t)
+      | p => p
+    let g := (m.takeWhile (· != '[')).toString
+    .method p (if isVariantMethod m && m != g then g ++ renameTypes σ [] (m.drop g.length).toString.toList else m) args
+  | .place (.var t) => .place (.var ((σ.lookup t).getD t))
   | e => e
 
 /-- The methods that the archetype `a` with the bounds `bs` has: each
@@ -255,7 +262,7 @@ mutual
 /-- The names of the functions that the place `p` calls, and of the structs
 in the types written there. -/
 def Place.callNames : Place → List Name
-  | .var _ => []
+  | .var x => if isLibraryName x then [x] else []
   | .field p _ | .transferred p => Place.callNames p
   | .index p i => Place.callNames p ++ Expr.callNames i
   | .deref _ e => Expr.callNames e

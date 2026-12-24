@@ -36,6 +36,18 @@ def elementTy (prog : Program) : Ty → Bool
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 
+/-- Whether values of the type `t` are ordered by `<`. -/
+def ordered (prog : Program) : Ty → Bool
+  | .noneType => false
+  | t => conformsTo prog t "Comparable"
+
+/-- Whether `t` is a type such as one of tuples that `declareTuple` has not
+declared yet. -/
+def undeclaredIn (prog : Program) (t : Ty) : Bool :=
+  match t with
+  | .struct s => isAppliedName s && !declaresStruct prog s
+  | _ => false
+
 mutual
 /-- The type `t` with each tuple type written in it as the struct that it
 names (`tupleName`), when all its arguments are types, and with `Slice` and
@@ -52,8 +64,18 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       .struct (tupleName (ps.types.map Print.tyText))
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
       .struct (optionalName ((ps.types.map Print.tyText).headD ""))
-    else if let some g := (appliedGeneric? r).filter fun g => libraryArity g == some ps.types.length && ps.types.all (elementTy prog) then
-      if ["Dict", "DictEntry", "Set"].contains g && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
+    else if let (some "StaticTuple", [t, n]) := (appliedGeneric? r, ps.types) then
+      match typeNumber? n with
+      | some k => if elementTy prog t && staticElement prog 64 t then .struct (staticTupleName (Print.tyText t) k) else hiddenTy "$indexType"
+      | none => .fn ps r effect
+    else if let (some "IndexList", [n]) := (appliedGeneric? r, ps.types) then
+      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
+    else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
+      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
+    else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
+      if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
+      else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
+        hiddenTy "$indexType"
       else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t
@@ -133,11 +155,6 @@ def tupleWriter (s : Name) (n : Nat) : FunDecl :=
   ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
     [.expr (.method (.var "w") "write" parts)], none, false⟩
 
-/-- Whether values of the type `t` are ordered by `<`. -/
-def ordered (prog : Program) : Ty → Bool
-  | .noneType => false
-  | t => conformsTo prog t "Comparable"
-
 /-- The struct of the tuples named `s`, whose elements have the types
 `ts`. -/
 def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
@@ -177,6 +194,7 @@ def declareTuple : Nat → Program → Name → Program
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple fuel) prog
+      if isStaticTupleName s && (libraryDecl prog s ts).isNone then prog else
       let sd := if isOptionalName s then
           let sd := optionalDecl prog s (ts.headD .unknown)
           if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
@@ -192,9 +210,10 @@ def programTuples (prog : Program) : List Name :=
   let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
-  -- A static call `T.m(…)` names the type `T`.
+  -- A static call `T.m(…)` names the type `T`, and `Array[E, n]()` the type `E`.
   let called := (programCallNames prog).flatMap fun f =>
     if let some op := stringOp f then Ty.structNames op.signature.result
+    else if f.startsWith "Array[" then ((appliedArguments prog (tupleName [f])).getD []).flatMap Ty.structNames
     else [if f.contains '$' then (calleeMethod f).elim f (·.1) else f]
   ((declared ++ called).filter isAppliedName).eraseDups
 

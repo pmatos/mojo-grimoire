@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
-takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
+takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
+and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides.
 
@@ -92,8 +93,7 @@ MojoGrimoire.Comptime.Found.add 7975054571568858716
 
 MojoGrimoire.Comptime.paramName 3362934714494985796
 
-MojoGrimoire.Comptime.matchTy 13532879577245647349
-
+MojoGrimoire.Comptime.matchTy 1174404732196016068
 MojoGrimoire.Comptime.matchAll 5624205009082076937
 
 MojoGrimoire.Comptime.matchArg 16628884705901815354
@@ -119,4 +119,6 @@ MojoGrimoire.Comptime.bindParams 16691438815677910795
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.inferDefaults 4315915758876733906
+
+MojoGrimoire.Comptime.writtenArguments 7948343682011016938
 ```

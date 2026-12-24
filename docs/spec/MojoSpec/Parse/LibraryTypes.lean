@@ -16,7 +16,8 @@ of dictionaries that it uses, after the type of its pairs, each type of sets, an
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
 owners comes after that of what they share, and `Allocation[T]` after `Layout[T]`.
 It declares each type `Atomic[T]` that it uses too. A type of vectors is
-declared once.
+declared once, and so is one of static tuples or of another collection. A
+counter is declared after the type of a key with its count.
 :::
 
 :::readable MojoGrimoire.Parse.neverDecl
@@ -25,9 +26,8 @@ of. It converts to no other type, and can be neither printed nor tested.
 :::
 
 ```pins
-MojoGrimoire.Parse.libraryDecl 4639478769226608546
+MojoGrimoire.Parse.libraryDecl 7449116799854626332
 
-MojoGrimoire.Parse.libraryParts 13895561636761351452
-
+MojoGrimoire.Parse.libraryParts 11989241106086003852
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

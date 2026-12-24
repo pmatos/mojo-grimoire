@@ -127,6 +127,16 @@ def pairsText (args : List String) : String :=
   let n := args.length / 2
   "{" ++ ", ".intercalate (((args.take n).zip (args.drop n)).map fun (k, v) => k ++ ": " ++ v) ++ "}"
 
+/-- The types of the library a construction of which fits no initializer as soon
+as it is read. -/
+def misfitNames : List Name := "StaticTuple" :: Parse.collectionNames
+
+/-- The text of the call `f` with arguments of the texts `args`. A construction
+that fits no initializer is written with keywords that no initializer has. -/
+def callText (f : Name) (args : List String) : String :=
+  match misfitNames.find? (noMatchName · == f) with
+  | some g => g ++ "(" ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
+  | none => f ++ "(" ++ ", ".intercalate args ++ ")"
 /-- What the cast `m` of a pointer has in its brackets when it makes one of
 the type `t` (`MojoGrimoire.Parse.pointerCast`). -/
 def castText (m : Name) : Ty → String
@@ -164,6 +174,7 @@ def placeText : Place → String
       | .var g => if Parse.importedGenerics.contains g then " " else ""
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
+  | .deref "$refNone" _ => "NoneType()"
   | .deref _ e => exprText 13 e
 
 /-- The text of an expression that stands where the grammar reads an
@@ -190,11 +201,14 @@ def exprText (ctx : Nat) : Expr → String
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == linkedListCall then "LinkedList(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == setTypeCall then "Set(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
-    else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else callText f [exprText 0 a, exprText 0 b]
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   -- A name declared where a value stands, which the checker rejects.
@@ -217,12 +231,17 @@ def exprText (ctx : Nat) : Expr → String
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == setCall then "{" ++ argsText args ++ "}"
+    else if f == counterCall then "Counter(" ++ argsText args ++ ")"
+    else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
+    else if f == linkedListCall then "LinkedList(" ++ argsText args ++ ")"
+    else if let some (t, names) := keywordMaker? f then
+      t ++ "(" ++ ", ".intercalate ((names.zip (argTexts args)).map fun (x, e) => x ++ "=" ++ e) ++ ")"
     else if f == setTypeCall then "Set(" ++ argsText args ++ ")"
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == templateCall then templateText args (argTexts args)
-    else f ++ "(" ++ argsText args ++ ")"
+    else callText f (argTexts args)
   | .method (.deref x (.list t es)) m [] =>
     match layoutName? m, t with
     | some f, .listIter u _ => s!"{f}[{tyText u}]()"

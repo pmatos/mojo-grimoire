@@ -34,7 +34,9 @@ Arguments in brackets after anything else are an error.
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
-be copied. A number or a vector `x` has the constants `x.dtype`, a `DType`, and
+be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
+`IndexList[n]` and `BitSet[n]` is a constant.
+A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
 :::
 
@@ -64,7 +66,7 @@ MojoGrimoire.Comptime.headOf 5557197975825591304
 
 MojoGrimoire.Comptime.memberMeaning 2394621294960479239
 
-MojoGrimoire.Comptime.knownStep 2399797081002288081
+MojoGrimoire.Comptime.knownStep 11987854828048885495
 
 MojoGrimoire.Comptime.meaningStep 10993609874226464935
 

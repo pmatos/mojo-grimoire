@@ -7,6 +7,7 @@ import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.VectorTypes
+import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.MadeStructs
@@ -82,6 +83,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.VectorTypes "Vectors whose lanes are counted at compile time" MojoSpec.Comptime.VectorTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.StaticTuple "The types of static tuples" MojoSpec.Core.StaticTuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 

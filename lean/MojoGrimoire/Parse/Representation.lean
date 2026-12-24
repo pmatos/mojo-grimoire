@@ -34,7 +34,7 @@ def tableText (depth : Nat) (m g : String) (args : List String) : String :=
 
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
-and that of a tuple the types of its elements, which it does not say inside
+and that of a tuple or a variant its types, which it does not say inside
 another type. A `StaticString` is named as the view that it is. A struct with
 parameters has the name that says them (`Program.shownName`), and deep in
 another type a struct of the program names its file. -/
@@ -44,9 +44,32 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isTupleName s || isOptionalName s || genericOf? s == some sharedOwner then do
+    else if isVariantName s && depth ≥ 1 then
+      some (namedInModule depth "std.utils.variant" "Variant" ++ "[<unprintable>, {}]")
+    else if isBitSetTy (.struct s) then do
+      let [n] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"BitSet[{← typeNumber? n}]"
+    else if isSequenceTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"{(genericOf? s).getD ""}[{← typeText (structText prog fuel) 1 k}]"
+    else if isCounterTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
+    else if isIndexListName s then do
+      let [n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
+        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
+    else if isStaticTupleName s then do
+      let [t, n] ← appliedArguments prog s | none
+      let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
+      pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
+    else if isTupleName s || isOptionalName s || isVariantName s || genericOf? s == some sharedOwner then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple"
+      let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant"
         else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
         else namedInModule depth "std.memory.arc_pointer" sharedOwner
       pure s!"{g}[{", ".intercalate args}]"
@@ -154,6 +177,31 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a variant of `n` types, written as `head`: that of the value that
+it holds, in parentheses. -/
+def reprVariantSource (head : String) (n : Nat) : String :=
+  s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+{String.join ((List.range n).map fun k =>
+    s!"    if len(x._held{k}) != 0:\n        w.write(R{k}(x._held{k}[0]))\n")}    w.write(\")\")
+    return w
+"
+
+/-- `repr` of a counter whose type is named `head`: its pairs, the greatest
+count first. -/
+def reprCounterSource (head : String) : String := s!"
+def F(x: T) -> String:
+    var ranks = x._ranked()
+    var w = String(\"{head}(\" + \"{'{'}\")
+    for i in range(len(ranks)):
+        if i != 0:
+            w.write(\", \")
+        w.write(R0(x._entries[ranks[i]].key), \": Int(\", x._entries[ranks[i]].value, \")\")
+    w.write(\"{'}'})\")
+    return w
+"
+
 /-- `repr` of a value of the type with cases `t`, whose struct is `sd`: the
 name of its case, and for a `union` the representations of what it holds in
 parentheses (#1810). `R1` is that of the value in the field `A1`. -/
@@ -183,6 +231,19 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
     else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
+    else if let some ts := variantTypes? prog t then
+      pure (reprVariantSource head ts.length, parts ts)
+    else if isSequenceTy t then
+      pure ((reprListSource head).replace "x[" "x._entries[", parts (← appliedArguments prog s))
+    else if isCounterTy t then pure (reprCounterSource head, parts (← appliedArguments prog s))
+    else if isIndexListName s || isBitSetTy t then pure (s!"
+def F(x: T) -> String:
+    return \"{head}(\" + String(x) + \")\"
+", [])
+    else if isStaticTupleName s then
+      let [t, n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
     else if genericOf? s == some "Dict" then
       pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
     else if genericOf? s == some "Set" then
@@ -216,7 +277,7 @@ def representable (prog : Program) : Nat → Ty → Bool
     | .list u | .array u _ => representable prog fuel u
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
-      else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
+      else if isAppliedName s then ((appliedArguments prog s).getD []).all fun u => (typeNumber? u).isSome || representable prog fuel u
       else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
     | _ => true
 

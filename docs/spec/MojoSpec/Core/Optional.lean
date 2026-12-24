@@ -26,7 +26,7 @@ optional value returns points there. For a dictionary the reference points
 to the value of one of its pairs. Such a place lies in a part of the struct
 that its user cannot name (`insideHidden`). An optional value can be copied when
 what it holds can. The lanes of a vector are held in the same way, and so are
-the values of the cases of a `union`.
+the value of a variant and the values of the cases of a `union`.
 :::
 
 :::readable MojoGrimoire.Core.isCall MojoGrimoire.Core.isNotCall

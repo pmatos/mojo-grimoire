@@ -34,15 +34,21 @@ def layoutOwner : Name := "Layout"
 
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
-share, memory and a request for it, and an atomic value, with the number of
-their arguments. -/
+share, memory and a request for it, an atomic value, a fixed number of values,
+and the collections of #2061, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1)]
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1),
+   ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
+
+/-- Whether the generic type `g` of the library takes `n` types: as many as
+`libraryGenerics` says, and a variant any number (#2059). -/
+def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g == "Variant" && n != 0
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
@@ -51,6 +57,9 @@ def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
+    s.startsWith "Variant[" || s.startsWith "StaticTuple[" || s.startsWith "IndexList[" ||
+    s.startsWith "Counter[" || s.startsWith "CountTuple[" || s.startsWith "CounterLiteral[" ||
+    s.startsWith "Deque[" || s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[" ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/
@@ -173,13 +182,13 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge", "otherType"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "arrayFilled"]
+   "listFind", "listEach", "listEachRead", "arrayFilled", "arrayDefault", "arrayBuilt"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

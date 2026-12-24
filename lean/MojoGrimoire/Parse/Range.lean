@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.TupleValues
+import MojoGrimoire.Parse.VariantValues
 
 /-!
 The subscript of a range, and the remaining uses of
@@ -37,6 +38,13 @@ structure InferredPlace where
   ty : Option Ty
   computed : Bool
 
+/-- The place `p` of the type `t`, or, for a deque, the list that holds its
+elements, which a subscript of the deque reads. -/
+def dequeEntries (prog : Program) (p : Place) (t : Option Ty) : Place × Option Ty :=
+  match (t.filter isDequeTy).bind (sequenceType? prog) with
+  | some u => (.field p entriesField, some (.list u))
+  | none => (p, t)
+
 /-- The location `x` that the value `e` names, inferred as `r`: the place
 itself when `e` is one. The temporary that holds a literal list has the
 type of the literal (`Elab.valueRootTy`). -/
@@ -51,11 +59,15 @@ the generic index parameter. A String also keeps the index's own
 type, so `[0]` cannot become an integer index in an assignment.
 During the subset walk a type-shaped index already known to be
 invalid (#232) yields no integer to exclude a later loop. An element of
-a tuple is a field (`tupleElement`), and the place after a pointer a
-method's (`offsetPlaceOf`). -/
+a tuple is a field (`tupleElement`), the value of a variant the element of a
+hidden list (`variantPlace?`), that of a deque the element of the list that
+holds them (`dequeEntries`), and the place after a pointer a method's
+(`offsetPlaceOf`). -/
 def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     (infer : Ty → Expr) : InferredPlace :=
+  let (p, t) := dequeEntries prog p t
   if let some (q, u) := tupleElement prog p t infer then ⟨q, u, false⟩ else
+  if let some (q, u) := variantPlace? prog p t (Thunk.mk fun _ => infer .unknown) then ⟨q, u, false⟩ else
   if let some (u, _) := t.bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
   let (result, computed) := env.indexInfo t
   let i := infer (if computed || t == some .string || t.any isTupleTy then .unknown else .int)

@@ -151,7 +151,9 @@ def patternTy (env : TyEnv) (prog : Program) (t u : Ty) : Ty :=
 /-- The condition that the value at `p`, of the type `u`, has the case `c`,
 and the places of what the case holds with their types. `parens` says whether
 the pattern has parentheses, which only `Optional` leaves out for a case that
-holds a value: then nothing is asked of that. -/
+holds a value: then nothing is asked of that. With them, a type without cases
+gives the case no type to be of (`untyped`); without them, the name is a
+member that the type lacks. -/
 def caseTest (prog : Program) (p : Place) (u : Ty) (c : Name) (parens : Bool) :
     Except CaseFault (Expr × List (Place × Ty)) := do
   if let some v := heldTy? prog u then
@@ -161,7 +163,7 @@ def caseTest (prog : Program) (p : Place) (u : Ty) (c : Name) (parens : Bool) :
       if parens then throw (.pattern "a value for a case that holds none")
       return (.unary .not full, [])
     throw (.member (typeName u) c)
-  let some t := casesOf? prog u | throw (.member (typeName u) c)
+  let some t := casesOf? prog u | throw (if parens && u != .bool then .untyped else .member (typeName u) c)
   let some sd := findStruct prog t.name | throw (.member (typeName u) c)
   let some k := t.cases.findIdx? (·.1 == c) | throw (.member (typeName u) c)
   if !t.union && parens then throw (.pattern "a value for a case that holds none")

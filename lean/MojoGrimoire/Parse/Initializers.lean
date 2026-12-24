@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.StaticTupleTypes
 
 /-!
 The initializers of a struct that declares several.
@@ -68,9 +69,16 @@ def implicitInit? (prog : Program) (u t : Ty) : Option (Name × Param × List Ex
 
 /-- The inferred value `r` converted to the type `t` by an initializer of
 that type (`implicitInit?`), if one converts it. The initializer borrows a
-transfer that its parameter does not take. -/
+transfer that its parameter does not take. A variant that has no type for the
+value fails when it is instantiated (`otherType`); `None` is no value of
+`NoneType` there. -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
-  let (name, prm, rest) ← implicitInit? prog (← r.2) t
+  let u ← r.2
+  if let some ts := variantTypes? prog t then
+    let none := r.1 matches .call "$none" []
+    if u != t && !(r.1 matches .list .unknown _) && (none || !ts.contains (textual u)) then return (otherType t, some t)
+  if let some n := indexCount? t then return ← indexListFrom t n u r.1
+  let (name, prm, rest) ← implicitInit? prog u t
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e
   pure (.call name (e :: rest), some t)

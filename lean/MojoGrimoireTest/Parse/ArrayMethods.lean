@@ -147,7 +147,7 @@ private def ints : String := "var a = [1, 2, 3]"
 #guard rejects ((List.range 30).map (fun i => s!"var a{i} = [{if i % 2 == 0 then "1" else "True"}]") ++
   ["var c = " ++ String.join ((List.range 29).map (fun i => s!"a{i}^.concat(")) ++ "a29^" ++
     String.join (List.replicate 29 ")")]) (· matches .typeMismatch ..)
--- The compile-time members are not modelled yet (#982).
-#guard rejects [ints, "print(a.length)"] (· matches .unknownAttribute "Array" "length")
+-- The number of elements is a compile-time member of the type (#982, #2060).
+#guard prints [ints, "print(a.length)"] ["3"]
 
 end MojoGrimoireTest.Parse.ArrayMethods

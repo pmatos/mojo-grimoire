@@ -57,13 +57,11 @@ import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
-import MojoSpec.Core.Hash
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
 import MojoSpec.Core.ParameterText
 import MojoSpec.Core.Vector
 import MojoSpec.Core.TypeText
-import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
 import MojoSpec.Core.Way
@@ -255,8 +253,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.TypeLayout "The layout of each type" MojoSpec.Core.TypeLayout (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
@@ -266,8 +262,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ParameterText "Numbers in the name of a struct" MojoSpec.Core.ParameterText (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Source "Source syntax and explicit ownership" MojoSpec.Core.Source (level := 1)}
 

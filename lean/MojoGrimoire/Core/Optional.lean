@@ -5,6 +5,7 @@ import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Core.TextView
+import MojoGrimoire.Core.Variant
 import MojoGrimoire.Core.Vector
 
 /-!
@@ -63,8 +64,8 @@ def insideHidden : Place → Bool
   | _ => false
 
 /-- The type of the values that the field `f` of the type `t` holds for its
-struct: the elements of the hidden list of an optional value or of a case of
-a `union` (`isHeldField`), the lanes of a vector, and `t` for any other
+struct: the elements of the hidden list of an optional value, of a variant or
+of a case of a `union` (`isHeldField`), the lanes of a vector, and `t` for any other
 field. -/
 def heldBy (f : Name) : Ty → Ty
   | .list t => if isHeldField f then t else .list t

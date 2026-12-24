@@ -8,6 +8,8 @@
 {"name": "p_int_ctor_arg", "statements": ["match 1:\n    case Int(x): print(x)\n    case _: pass"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "cannot match value of type 'IntLiteral[1]' against pattern type 'Int'"},
 {"name": "p_type_name", "statements": ["match 1:\n    case Int: print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "p_dot_int", "statements": ["match 1:\n    case .foo: print(1)\n    case _: pass"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'foo'"},
+{"name": "p_dot_bool_held", "statements": ["match True:\n    case .foo(1): print(1)\n    case _: pass"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'foo' is not a case of 'Bool'"},
+{"name": "p_dot_int_held", "statements": ["match 1:\n    case .foo(x): print(1)\n    case _: pass"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"},
 {"name": "p_wild_read", "statements": ["match 1:\n    case _: print(_)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "cannot read from discard pattern '_'"},
 {"name": "p_name_after", "statements": ["match 1:\n    case x: print(x)\nprint(x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'x'"},
 {"name": "p_ellipsis", "statements": ["match 1:\n    case ...: print(1)\n    case _: pass"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "expression is not a valid match pattern; use '==' to compare against its value"},

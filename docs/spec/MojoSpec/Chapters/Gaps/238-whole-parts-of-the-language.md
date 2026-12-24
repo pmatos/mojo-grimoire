@@ -11,6 +11,21 @@ be unrecognized.
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- Of `Variant` the methods `deinit_with` and `is_type_supported`, the
+  constructors with `copy=`, `move=` and `init_with=`, the type without its
+  arguments, and a constant or a default value that is one
+  ([#2059](https://github.com/pmatos/mojo-grimoire/issues/2059)).
+- Of an array the methods `repeat` and `deinit_with`, the constructors with
+  `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
+  static tuple or a list of indices a constant or a default value that is one,
+  an assignment to a part of an element, `t[0].x = 1`, an `element_type`, and
+  the hash. `StaticTuple[T, n]()` for an element that is no number and no `Bool`
+  ([#2060](https://github.com/pmatos/mojo-grimoire/issues/2060)).
+- Of a deque and a linked list the method `deinit_with`. A reference to an element of a linked list or
+  of a heap stays usable after the collection has changed, which is an error in Mojo. `Counter(xs)` of an array.
+  Of `BitSet` the method `test_range`, the constructor from a vector, `truncate_set_bits`, and
+  a size below 0
+  ([#2061](https://github.com/pmatos/mojo-grimoire/issues/2061)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop

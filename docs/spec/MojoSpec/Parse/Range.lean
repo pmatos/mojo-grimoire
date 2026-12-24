@@ -14,6 +14,11 @@ open MojoSpecSite
 The library function `range` gives a value whose type follows its
 arguments. A local declaration of the same name takes precedence.
 
+:::readable MojoGrimoire.Parse.dequeEntries
+*Rule: a subscript of a deque.* `d[i]` is a reference to an element, as for a list. A
+negative constant is an error, and another index that is out of range stops the program.
+:::
+
 :::readable MojoGrimoire.Parse.InferredPlace MojoGrimoire.Parse.valuePlace MojoGrimoire.Parse.TyEnv.rangeRead MojoGrimoire.Parse.InferredPlace.read (pin := MojoGrimoire.Parse.TyEnv.indexInfo) (pin := MojoGrimoire.Check.subscriptType) (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Check.typeNameError) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
 *Subscripts.* For a range `r`, the expression `r[i]` reads
 `r.__getitem__(i)`, even where a reference is expected. The type
@@ -21,7 +26,8 @@ of the receiver determines this choice. An integer result alone
 could also be a list element or an integer lane. The range index
 is inferred without an expected type. So is an index into a String or a
 tuple. An index into a tuple that is known before the program runs names a
-field (`tupleElement`). A member of a type, such as a case or `Int.MAX`, is a
+field (`tupleElement`), and one into a variant names a type (`variantPlace?`).
+A member of a type, such as a case or `Int.MAX`, is a
 value too, also where it stands at the start of a longer place.
 In particular, `s[[0]]` fails to match the positional getter even in
 an assignment or reference binding. When a range hides the name
@@ -67,7 +73,7 @@ MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
@@ -98,6 +104,6 @@ MojoGrimoire.Parse.sizeOf_name_pos 7187730299064532334
 MojoGrimoire.Parse.sizeOf_expr_pos 18232738722171236386
 
 MojoGrimoire.Parse.typeMemberMark 15771493292600711086
-
 MojoGrimoire.Parse.TyEnv.memberPlace 13658220388536139834
+MojoGrimoire.Parse.dequeEntries 9994622563342470797
 ```

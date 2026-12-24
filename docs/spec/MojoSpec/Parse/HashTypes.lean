@@ -27,7 +27,8 @@ and the structs that conform to `Hashable`.
 and gives the hash of its state. A list, an array and a tuple give their
 elements in order, without their number. So `hash((1, 2))` equals
 `hash([1, 2])` for a `List[Int]`. An optional value gives 1 and then what it
-holds, or 0 when it is empty. A set gives the exclusive or of the hashes of
+holds, or 0 when it is empty. A variant gives the number of the type of its
+value, counted from 0, as a `UInt8`, and then the value. A set gives the exclusive or of the hashes of
 its elements, so their order does not count.
 :::
 
@@ -39,7 +40,7 @@ MojoGrimoire.Parse.hasherDecl 10839014413173682934
 
 MojoGrimoire.Parse.hashable 5687222711704880127
 
-MojoGrimoire.Parse.hashParts 11847170698597460350
+MojoGrimoire.Parse.hashParts 9426105003107600515
 
 MojoGrimoire.Parse.hashSource 6738393493002757500
 

@@ -1,0 +1,44 @@
+import MojoGrimoire.Parse.DictValues
+import MojoGrimoire.Parse.Functions
+
+/-!
+Making a deque or a linked list (#2061) from its elements or from a list.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The deque or linked list of the type `t`, of elements of the type `u`,
+that `n` arguments make: its elements. -/
+def sequenceOf (prog : Program) (env : TyEnv) (t u : Ty) (n : Nat) (typed : List Ty → List TypedArg) : Expr × Option Ty :=
+  if n == 0 then (.call (typeName t) [], some t) else
+  let rs := typed (List.replicate n u)
+  match rs.mapM (argumentFor prog env u) with
+  | some es => (.call (methodCallee (typeName t) "$of") [.list (.list u) es], some t)
+  | none =>
+    if rs.any (·.2.isNone) then (.list t (rs.map (·.1)), some t)
+    else (.call (noMatchName (methodCallee (typeName t) "__init__")) (rs.map (borrowedTransfer ·.1)), some t)
+
+/-- `Deque(x, y)` and `LinkedList(x, y)`, whose first argument gives the type of
+the elements, `Deque(elements=xs)`, whose list does, and
+`BitSet[n](resized_from=b)`, which reads the entries of `b`. -/
+def sequenceCall? (prog : Program) (env : TyEnv) (f : Name) (n : Nat) (typed : List Ty → List TypedArg) :
+    Option (Expr × Option Ty) := do
+  if f == dequeCall || f == linkedListCall then
+    let (e, u) ← (typed []).head?
+    let u ← materialized e u
+    let t := Ty.struct (appliedName (f.drop 1).toString [Print.tyText u])
+    return sequenceOf prog env t u n typed
+  if f == heldDequeCall then
+    let es := typed []
+    let .list u ← (← es.head?).2 | none
+    let s := appliedName "Deque" [Print.tyText u]
+    return (.call (methodCallee s "$holding") (es.map (·.1)), some (.struct s))
+  let (s, "$from", _) ← calleeMethod f | none
+  guard (genericOf? s == some "BitSet")
+  let [(.place p, some (.struct given))] := typed [] | none
+  guard (genericOf? given == some "BitSet")
+  pure (.call f [.place (.field p entriesField)], some (.struct s))
+
+end MojoGrimoire.Parse

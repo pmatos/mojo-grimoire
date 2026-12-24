@@ -41,6 +41,7 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .string => if declaresStruct prog "String" then .struct "String" else .string
   | .struct "Never" => .struct (if declaresStruct prog "Never" then "Never" else neverName)
   | .struct "StaticString" => if declaresStruct prog "StaticString" then .struct "StaticString" else staticText
+  | .struct "NoneType" => if declaresStruct prog "NoneType" then .struct "NoneType" else .noneType
   | .struct "Codepoint" => if declaresStruct prog "Codepoint" then .struct "Codepoint" else codepointTy
   | .struct "Byte" => if declaresStruct prog "Byte" then .struct "Byte" else .num (.int .uint8)
   | .list t => .list (Ty.bindBuiltin prog t)

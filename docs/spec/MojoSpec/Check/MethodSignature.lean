@@ -117,6 +117,8 @@ bounds check runs when the reference is formed. A copy of the value
 still requires an implicitly copyable element.
 `byte_length`, named with the size of the element type
 (`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
+The hidden methods `$take` and `$put` of the lists that hold the elements of
+a collection have the signatures of `pop` and `insert`.
 A slice is also a method of the list, with the signature above.
 :::
 
@@ -181,7 +183,7 @@ MojoGrimoire.Check.extendSpanLength 11851466956067629482
 
 MojoGrimoire.Check.listMethodName 676142662835736493
 
-MojoGrimoire.Check.listMethod 11675322889158227197
+MojoGrimoire.Check.listMethod 10401298077053040062
 
 MojoGrimoire.Check.arrayMethod 16626535127687182997
 

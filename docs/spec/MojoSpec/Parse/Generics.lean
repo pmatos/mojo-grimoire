@@ -30,8 +30,8 @@ type and expression its body holds, inner ones first.
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
 instance `g[S]`, and `g[](x)` is `g(x)`. A type's name in a call, a construction, a type
-argument of an instance, the type of an element of a tuple or the type of
-a static call `T.m(…)`, is
+argument of an instance, the type of an element of a tuple, a type that
+a variant is asked for or the type of a static call `T.m(…)`, is
 renamed with the type.
 :::
 
@@ -67,8 +67,9 @@ of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
-The types of vectors that a call takes or gives count as names it calls, and
-so does the type before a method, as in `Atomic[Int].load(p)`.
+The types of vectors that a call takes or gives count as names it calls, and so
+does a type of the library before a member that the program names, as in
+`Atomic[Int].load(p)`.
 :::
 
 ```pins
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.mapFuns 12855530497966901021
 
 MojoGrimoire.Parse.explicitCall 4990404834385370014
 
-MojoGrimoire.Parse.renameCall 17572488661185619091
+MojoGrimoire.Parse.renameCall 2278758076363327281
 
 MojoGrimoire.Parse.boundMethods 3215310281064131877
 
@@ -100,7 +101,7 @@ MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 
 MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
-MojoGrimoire.Parse.Place.callNames 11885760813733680880
+MojoGrimoire.Parse.Place.callNames 9115865160885608926
 
 MojoGrimoire.Parse.Expr.callNames 11288625127869915391
 

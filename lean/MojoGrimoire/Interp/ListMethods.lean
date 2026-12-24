@@ -222,6 +222,11 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     let i ← position (es.length + 1) (← asInt k)
     writeRef r (.refilled es cap (.ofList (es.toList.insertIdx i v)) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
+  | "$put", [k, v] => do
+    let i ← position (es.length + 1) (← asInt k)
+    let es' := if i == es.length then es.push v else .ofList (es.toList.insertIdx i v)
+    writeRef r (.list es' (grownCapacity cap (es.length + 1)))
+    pure (.value .none)
   | "clear", [] | "__deinit__", [] => do
     writeRef r (.refilled es cap .empty (if m == "clear" then cap else 0))
     es.forM drop
@@ -287,7 +292,8 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     writeRef r (.list (es.set i v) cap)
     drop old
     pure (.value .none)
-  | "extend$int", [v] => listMethodOn r es cap "append" [v]
+  | "$build", [v] | "extend$int", [v] => listMethodOn r es cap "append" [v]
+  | "$take", [k] => listMethodOn r es cap "pop" [k]
   | m, [k] =>
     if m == "extend" || extendsBySpan m then do
       let .list other _ := k | stuck "extend needs a list or an array"

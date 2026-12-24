@@ -202,6 +202,14 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    if !generic && isVariantMethod m && !brackets.isEmpty then
+      let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
+        | some (.type t) => Print.tyText t
+        | _ => ""
+      return .method q (m ++ "[" ++ ", ".intercalate ts ++ "]") args
+    if !generic && m == "get" then if let [(_, e)] := brackets then
+      if let .value e _ ← r.meaning { sc with static := true } .int e then
+        return .method q (m ++ "[" ++ Print.exprText 0 e ++ "]") args
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
     if !generic && structs.eraseDups.length < 2 && (← get).refs.isEmpty then finish "" q args else
