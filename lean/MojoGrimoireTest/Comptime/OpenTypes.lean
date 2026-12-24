@@ -586,6 +586,34 @@ def main():
 "
   "invalidType"
 
+#guard prints "def f(x: Scalar):
+    print(x.dtype, x)
+def main():
+    f([4])
+    f([2.5])
+"
+  ["int 4", "float64 2.5"]
+
+-- A default value that names an open parameter, in the type of a variable.
+
+#guard prints "def main():
+    var x: Z[_] = Z[3, 9](1)
+    print(x.a, x.b)
+"
+  ["3 9"]
+
+#guard rejected "def main():
+    var x: Z[3] = Z[3, 9](1)
+    print(x.a, x.b)
+"
+  "typeMismatch"
+
+#guard rejected "def main():
+    var x: D[_] = D[3, 9](1)
+    print(x.a, x.b)
+"
+  "typeMismatch"
+
 -- A constant that leaves a type of the library open, in the type of an argument.
 
 #guard prints "comptime V4 = SIMD[_, 4]

@@ -28,6 +28,23 @@ def holdsOpen (p : Program) (owner : Option Name) (t : Ty) : Bool :=
   | .struct s => (splitText s).2.any (·.any fun (_, e) => (writtenType? e).any open_)
   | _ => false
 
+/-- Whether the types `v` and `u` differ only in parameters whose default values
+name one that `p`, an open type whose open parameters have names, leaves open
+itself. `v` is `p` with those default values, and `u` the type of the first value of
+a variable declared with `p`. -/
+def fitsLoosely (r : Reader) (sc : Scope) (p v u : Ty) : M Bool := do
+  let .struct s := p | return false
+  let some (g, sig, given, pairs) ← appliedOf r sc s | return false
+  let st ← get
+  let (some vs, some us) := (valuesOf st g v, valuesOf st g u) | return false
+  let opened := pairs.filterMap fun (q, e) => match e with
+    | .place (.var x) => if isOpened x then some q else none
+    | _ => none
+  let isFree (q : CtParam) := (given.lookup q.name).isNone && (pairs.lookup q.name).isNone &&
+    q.default.any fun e => opened.any (Expr.names · e)
+  let text (values : List (Name × Meaning)) (q : CtParam) := (values.lookup q.name).map (meaningText st.table)
+  pure (sig.params.all fun q => isFree q || text vs q == text us q)
+
 /-- The type of a variable that is declared with the type `t` and has the
 first value `e`, read already, when `t` leaves parameters open. A bare type of
 a list or a vector is left to `MojoGrimoire.Parse.bareDecl`. -/
@@ -46,10 +63,13 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
   let lengths := (qs.filter (·.bounds == ["SIMDLength"])).map (·.name)
   let found ← matchOrConvert r static p (settledTy u) e { names, lengths }
   if found.misfit || names.any fun x => (found.got.lookup x).isNone then
+    -- An error of the brackets comes first.
+    if let .struct s := t then let _ ← r.known static (.var s)
     -- A literal of a list is no vector of an unknown length.
     let literal := e matches .list .. && !(splitText (Print.tyText p)).2.isEmpty && (Print.tyText p).startsWith "SIMD["
     reject sc (if literal then .noMatchingInit t else .typeMismatch t u)
-  r.ty { static with names := found.got ++ sc.names } p
+  let v ← r.ty { static with names := found.got ++ sc.names } p
+  pure (if ← fitsLoosely r static p v u then u else v)
 
 /-- The type `t` and the first value `e` of a variable. -/
 def openVariable (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M (Ty × Expr) := do

@@ -48,7 +48,8 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
    (`al_kw_unknown*`, `al_kw_bound`, `al_under_dup`, `al_arg_dup_kw`). A value
    of another type is a `typeMismatch` (`al_wrong_type*`, `ar_err_value_type`,
    `pa_wrong_arg`), an unknown name an `unknownVariable`
-   (`al_bad_unused_deep`, `ar_err_unknown*`).
+   (`al_bad_unused_deep`, `ar_err_unknown*`). An error of the brackets comes
+   before one of the value (`va_err_brackets`).
 6. **A variadic parameter** `*ns` is opened by `...` or by the bare name. `_`
    and `*_` are errors there (`ar_star_params*`, `va_tuple_*`).
 
@@ -100,7 +101,7 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     - Brackets of a call do not reach them (`ar_explicit*`).
     - An argument of another type converts when that determines all that is
       open: `3` to an `Optional`, or to a `Scalar` (`ar_opt_lit`, `ar_scalar`,
-      `ar_simd_int*`, `ar_open_convert*`, `ar_list_bare`).
+      `ar_simd_int*`, `ar_scalar_list`, `ar_open_convert*`, `ar_list_bare`).
     - It holds for every kind of function and argument: methods, `__init__`,
       operators, nested functions, `mut`, `var`, `ref`, `*xs`, by name
       (`ar_method`, `ar_static`, `ar_init`, `ar_op`, `ar_closure`, `ar_mut`,
@@ -130,6 +131,11 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     (`va_conv*`, `va_open_convert*`, `va_array_lit*`, `va_num_*`, `va_list_*`,
     `va_opt*`). Afterwards the variable has that one type (`va_then_assign`).
     `ref y: P = x` too (`va_ref_open`).
+    - A default value that names an open parameter is not compared with the
+      value: `var x: Z[_] = Z[3, 9](1)` gives `x` the type `Z[3, 9]`, although
+      `b` is `a + 1` by default. Any other default is, `D[_]` for a `D[3, 9]`,
+      and the type of an argument compares both (`va_dep_default*`,
+      `va_default_not_dep`, `ar_dep_default_bad`).
 16. **A call** infers what is open: `V[_, 2](3)`, `P[3, _]` never, since no
     argument tells `b` (`va_call_*`, `al_infer*`, `pa_infer`). What stays open
     is a `noMatchingInit`. A static method of a bare name works alike, but for
@@ -172,7 +178,7 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 
 ## What the model does not do
 
-443 of the 479 probes agree with the model. The others, in
+453 of the 489 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - `type_of(x)` as a type, #1946 (`ar_two_same*`, `ar_result_typeof`,

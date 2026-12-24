@@ -18,7 +18,7 @@ with the type of the parameter that it fills, and each tells what its type tells
 :::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
 *Rule: conversion to an open type.* An argument whose own type tells nothing may
 convert, when that determines all that is open: `3` to an `Optional`, `[1, 2]` to
-a `SIMD[_, 2]`, and any value by an `@implicit` initializer of the struct.
+a `SIMD[_, 2]`, `[4]` to a `Scalar`, and any value by an `@implicit` initializer of the struct.
 :::
 
 :::readable MojoGrimoire.Comptime.inferDefaults
@@ -97,7 +97,7 @@ MojoGrimoire.Comptime.inferDefaults 16596241481018172157
 
 MojoGrimoire.Comptime.isOpened 4974265094577434042
 
-MojoGrimoire.Comptime.matchConverted 2543691411354423201
+MojoGrimoire.Comptime.matchConverted 5961004252005401973
 
 MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
 

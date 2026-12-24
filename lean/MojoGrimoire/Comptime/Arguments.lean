@@ -228,7 +228,7 @@ def isOpened (x : Name) : Bool := x.startsWith "_" && (x.toList[1]?).any (·.isD
 
 /-- What an argument or a first value `e` of the type `u` tells of the
 parameters that the type `p` leaves open, when it converts to `p`: `3` to an
-`Optional`, a literal of a list to a vector, and any value by an `@implicit`
+`Optional`, a literal of a list to a vector or, with one element, to a number, and any value by an `@implicit`
 initializer. `own` is the scope of `p`. -/
 def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) : M Found := do
   let st ← get
@@ -238,6 +238,9 @@ def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
       matchTy r own 100 t u f
     | _, _ => pure f
   | .struct s, .array u _ => match nameParts s, e with
+    | some ("Scalar", [.brackets [(_, t)]]), .list _ [_] => match u with
+      | .num v => matchArg r own 100 t (.value (st.dtypeOf v) dtypeTy) f
+      | _ => pure f
     | some ("SIMD", [.brackets [(_, t), (_, k)]]), .list .. => do
       let some v := u.vector? | return f
       if k matches .place (.var _) then return f
