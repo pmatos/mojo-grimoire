@@ -192,28 +192,9 @@ that the destruction of values names gets the hidden variable $`\%k`
 a variable of the program, and a name that starts with `%` is one.
 :::
 
-:::readable MojoGrimoire.Core.movedOf MojoGrimoire.Core.Expr.movedVar? MojoGrimoire.Core.movedVar?_movedOf MojoGrimoire.Core.takenReceiver MojoGrimoire.Core.Place.heldIn MojoGrimoire.Core.Expr.takenReceiver? MojoGrimoire.Core.Expr.asTransfer
-*Definition: a move at a last use.* The value of a variable $`x` that
-dies as it is read, `movedOf x`, is $`x` moved out: the destination takes
-the value of $`x`, as it takes that of the transfer `x^`, and no copy is
-made. Only the destruction of values writes it, where a copy into a
-destination that owns it would be the last use of $`x`. A call $`x.m(\ldots)`
-whose `self` is a `var` parameter takes the value of $`x` in the same way,
-written `x^` at the head of the places that die once its operands are read.
-So does a call on the whole value of another call, held in the temporary
-$`x` (`Place.heldIn`).
-:::
-
 :::readable MojoGrimoire.Core.resultName
 The value of a `return` waits in a hidden variable, `$result`, while the
 cleanups on its way out of the function run.
-:::
-
-:::readable MojoGrimoire.Core.dyingAfter MojoGrimoire.Core.Expr.dyingAfter?
-*Definition: a copy that ends its source.* `dyingAfter e ds`, an operand of
-an operation, is a copy made in its turn of the place $`e`, or of what the
-reference that the call $`e` returns points to, right after which the places
-`ds` die. Only the destruction of values writes it.
 :::
 
 :::readable MojoGrimoire.Core.forHeader MojoGrimoire.Core.rangeMore MojoGrimoire.Core.rangeNext
@@ -261,8 +242,6 @@ have their own lists. Listing a call does not evaluate it.
 :::
 
 ```pins
-MojoGrimoire.Core.Place.heldIn 15813650761545884037
-
 MojoGrimoire.Core.Place 3049627717320149117
 
 MojoGrimoire.Core.Expr 16997033209503428269
@@ -299,6 +278,9 @@ MojoGrimoire.Core.Stmt.refCalls 16973743379636357744
 
 MojoGrimoire.Core.rootTemps 13947122692679895703
 
+MojoGrimoire.Core.setterCallee 12877042547002268821
+
+MojoGrimoire.Core.reflectedCallee 15181925190670606095
 MojoGrimoire.Core.movedOf 11073819981294418232
 
 MojoGrimoire.Core.Expr.movedVar? 253905761558441845
@@ -317,6 +299,9 @@ MojoGrimoire.Core.LoopBinding.keyword 1353674779386939106
 
 MojoGrimoire.Core.LoopBinding.bind 2694361579532358079
 
+MojoGrimoire.Core.inPlaceOperator 189283520860108739
+
+MojoGrimoire.Core.operandTurns 16966069897498059438
 MojoGrimoire.Core.dyingAfter 13671543161485451750
 
 MojoGrimoire.Core.Expr.dyingAfter? 7780444565312237995

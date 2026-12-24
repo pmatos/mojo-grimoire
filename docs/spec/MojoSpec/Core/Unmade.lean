@@ -18,9 +18,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 :::readable MojoGrimoire.Core.unmadeOf MojoGrimoire.Core.unreadOf MojoGrimoire.Core.Expr.unmade? MojoGrimoire.Core.Stmt.unmade?
 *Definition: a copy that is not made.* A declaration or an assignment that
-copies a value into a variable that dies at once is written `unmadeOf y e`.
-What $`e` reads to find the value still runs, and the variable $`y` is left
-with no value. So is a `return` whose value no caller reads, since a cleanup
+copies a value into a variable that dies at once, or into a field that is
+assigned again before anything reads it, is written `unmadeOf y e`.
+What $`e` reads to find the value still runs, and $`y` is left with no value. So is a `return` whose value no caller reads, since a cleanup
 on its way always leaves another way.
 
 *Definition: a result that is not read.* A declaration whose call gives its

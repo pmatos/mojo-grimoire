@@ -44,10 +44,10 @@ def buildsResult (prog : Program) : Expr → Bool
   | .copy _ | .listInit _ [_] => true
   | _ => false
 
-/-- The statements `rest` without the destruction of the variable `y`, if it
-is among the destructions that they start with. -/
-def withoutDrop (y : Name) : List Stmt → Option (List Stmt)
-  | .drop p :: rest => if p == .var y then some rest else (withoutDrop y rest).map (.drop p :: ·)
+/-- The statements `rest` without the destruction of the variable or field `y`,
+if it is among the destructions that they start with. -/
+def withoutDrop (y : Place) : List Stmt → Option (List Stmt)
+  | .drop p :: rest => if p == y then some rest else (withoutDrop y rest).map (.drop p :: ·)
   | _ => none
 
 /-- Whether `e` copies through a pointer that may point to the variable `y`
@@ -67,19 +67,19 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
   match s with
   | .decl y t (some e) =>
     if copiesFrom prog env e && !isTempName y && !bitCopied prog t then
-      (withoutDrop y rest).map (.decl y t (some (unmadeOf y e)) :: ·)
+      (withoutDrop (.var y) rest).map (.decl y t (some (unmadeOf (.var y) e)) :: ·)
     else if buildsResult prog e && !copiesFrom prog env e && !isTempName y then
-      (withoutDrop y rest).map (.decl y t (some (unreadOf y e)) :: ·)
+      (withoutDrop (.var y) rest).map (.decl y t (some (unreadOf (.var y) e)) :: ·)
     else none
-  | .assign (.var y) e =>
-    if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) && !copiesItself prog env y e &&
-        !assignsSelf (.var y) e then
-      (withoutDrop y rest).map (.assign (.var y) (unmadeOf y e) :: ·)
+  | .assign p e =>
+    if p.isPath && copiesFrom prog env e && !(placeTyOf prog env p).any (bitCopied prog) &&
+        !copiesItself prog env (rootOf p) e && !assignsSelf p e then
+      (withoutDrop p rest).map (.assign p (unmadeOf p e) :: ·)
     else none
   | _ => none
 
 /-- Leaving out a destruction leaves what erasing them all leaves. -/
-theorem stripBlock_withoutDrop {y : Name} {rest rest' : List Stmt} (h : withoutDrop y rest = some rest') :
+theorem stripBlock_withoutDrop {y : Place} {rest rest' : List Stmt} (h : withoutDrop y rest = some rest') :
     stripBlock rest' = stripBlock rest := by
   induction rest generalizing rest' with
   | nil => cases h

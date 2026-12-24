@@ -19,53 +19,84 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether the variable `x`, of the type that `env` gives it, moves at
-its last use: it is no hidden variable, and its copy is no bit copy of a
-type that is not register-passable (`bitCopied`). A value that needs no
-destruction is left a copy, which a move of it does nothing more than. -/
-def movable (prog : Program) (env : TyEnv) (x : Name) : Bool :=
-  !isTempName x && (env.lookup x).any fun t =>
-    !bitCopied prog t && !trivialType (trivialStructs prog.structs) t
+mutual
+/-- Whether the place `q` names a place that shares a part with the variable or
+field `p` (`overlaps`). -/
+def placeMeets (p : Place) : Place → Bool
+  | .var y => overlaps p (.var y)
+  | .field q f => if q.isPath then overlaps p (.field q f) else placeMeets p q
+  | .index q i => placeMeets p q || exprMeets p i
+  | .transferred q => placeMeets p q
+  | .deref _ e => exprMeets p e
 
-/-- Whether an operation with the parameters `prms` reads the variable `x`,
-once its operands `args` are evaluated, only to copy it into parameters that
-own it: no other operand is or refers to a part of `x`. -/
-def copiedOnly (prog : Program) (env : TyEnv) (prms : List Param) (args : List Expr) (x : Name) : Bool :=
+/-- Whether `e` names a place that shares a part with `p`. -/
+def exprMeets (p : Place) : Expr → Bool
+  | .place q | .transfer q | .copy q => placeMeets p q
+  | .call _ es | .list _ es | .listInit _ es => exprsMeet p es
+  | .method q _ es => placeMeets p q || exprsMeet p es
+  | .callValue _ c es => exprMeets p c || exprsMeet p es
+  | .temp _ a | .unary _ a | .withDrops a _ _ _ => exprMeets p a
+  | .binary _ a b => exprMeets p a || exprMeets p b
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
+
+/-- Whether one of `es` names a place that shares a part with `p`. -/
+def exprsMeet (p : Place) : List Expr → Bool
+  | [] => false
+  | e :: es => exprMeets p e || exprsMeet p es
+end
+
+/-- Whether an operation with the parameters `prms` reads the variable or
+field `p`, once its operands `args` are evaluated, only to copy it into
+parameters that own it: no other operand is or refers to a part of `p`. -/
+def copiedOnly (prog : Program) (env : TyEnv) (prms : List Param) (args : List Expr) (p : Place) : Bool :=
   (prms.zip args).all fun (prm, a) => match a with
-    | .place (.var y) => y != x || owns prm
-    | a => exprMentions x a == 0 || madeBefore prog env a
+    | .place q => if q.samePath p then owns prm else !placeMeets p q
+    | a => !exprMeets p a || madeBefore prog env a
 
-/-- Whether the variable `x`, an argument of an operation that destroys
+/-- Whether the operand `a` is or refers to a part of the variable that holds
+`p`, other than `p` itself. -/
+def readsBeside (prog : Program) (env : TyEnv) (p : Place) (a : Expr) : Bool :=
+  !(a matches .place _ && exprMeets p a) && exprMentions (rootOf p) a != 0 && !madeBefore prog env a
+
+/-- Whether the variable or field `p`, an argument of an operation that destroys
 `pre` once its operands are read, given to the parameter `prm`, moves:
 `prm` owns it, it dies then, the operation only copies it, as `only` says
 (`copiedOnly`), and copies it into none of the later arguments `rest`, and
 it is `movable`. -/
-def movesTo (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) (prm : Param)
-    (rest : List Expr) (x : Name) : Bool :=
-  owns prm && pre.contains (.var x) && only x &&
-    !rest.any (fun a => match a with | .place (.var y) => y == x | _ => false) && movable prog env x
+def movesTo (prog : Program) (env : TyEnv) (only : Place → Bool) (pre : List Place) (prm : Param)
+    (rest : List Expr) (p : Place) : Bool :=
+  owns prm && pre.any (·.samePath p) && only p &&
+    !rest.any (fun a => match a with | .place q => q.samePath p | _ => false) && movable prog env p
 
-/-- The argument `a` given to `prm`, a move when it moves there (`movesTo`). -/
-def moveArg (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) (prm : Param)
+/-- The argument `a` given to `prm`, a move when it moves there (`movesTo`),
+into a temporary first when `beside` says that an operand read later reads
+another part of the same variable. -/
+def moveArg (prog : Program) (env : TyEnv) (only beside : Place → Bool) (pre : List Place) (prm : Param)
     (rest : List Expr) : Expr → Expr
-  | .place (.var x) => if movesTo prog env only pre prm rest x then movedOf x else .place (.var x)
+  | .place p =>
+    if movesTo prog env only pre prm rest p then if beside p then movedApart p else movedOf p else .place p
   | a => a
 
-/-- The variable that the argument `a` given to `prm` moves (`movesTo`). -/
-def movedArg (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) (prm : Param)
+/-- The variable or field that the argument `a` given to `prm` moves (`movesTo`). -/
+def movedArg (prog : Program) (env : TyEnv) (only : Place → Bool) (pre : List Place) (prm : Param)
     (rest : List Expr) : Expr → List Place
-  | .place (.var x) => if movesTo prog env only pre prm rest x then [.var x] else []
+  | .place p => if movesTo prog env only pre prm rest p then [p] else []
   | _ => []
 
-/-- The arguments `args` of an operation passed to `params`, each
-variable that moves there turned into a move (`moveArg`). -/
-def moveArgs (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) :
-    List Param → List Expr → List Expr
-  | prm :: prms, a :: args => moveArg prog env only pre prm args a :: moveArgs prog env only pre prms args
+/-- The arguments `args` of an operation passed to `params`, each variable or
+field that moves there turned into a move (`moveArg`). `read` says whether an
+operand before these is read once the copies are made, and reads another part
+of the variable. The elements of a `literal` move in their turn anyway. -/
+def moveArgs (prog : Program) (env : TyEnv) (only : Place → Bool) (literal : Bool) (read : Place → Bool)
+    (pre : List Place) : List Param → List Expr → List Expr
+  | prm :: prms, a :: args =>
+    let beside p := !literal && (read p || args.any (readsBeside prog env p))
+    moveArg prog env only beside pre prm args a ::
+      moveArgs prog env only literal (fun p => read p || (!owns prm && readsBeside prog env p a)) pre prms args
   | _, args => args
 
 /-- The variables that move among the arguments `args` (`movedArg`). -/
-def movedArgs (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) :
+def movedArgs (prog : Program) (env : TyEnv) (only : Place → Bool) (pre : List Place) :
     List Param → List Expr → List Place
   | prm :: prms, a :: args => movedArg prog env only pre prm args a ++ movedArgs prog env only pre prms args
   | _, _ => []
@@ -82,13 +113,17 @@ structure Deaths where
 
 /-- How an operation passes its operands: the parameters `prms`, `inTurn`
 those that a copy fills in its operand's turn (`LoadOrder.rank`), the
-variables that it `only` copies (`copiedOnly`), and those of which it holds a
-part by other means than these operands, `held`. -/
+variables and fields that it `only` copies (`copiedOnly`), those variables of
+which it holds a part by other means than these operands, `held`, those places
+whose variable a receiver that is no copy reads another part of, `beside`, and
+whether it is a `literal`. -/
 structure Passing where
   prms : List Param
   inTurn : List Param := prms
-  only : Name → Bool
+  only : Place → Bool
   held : Name → Bool := fun _ => false
+  beside : Place → Bool := fun _ => false
+  literal : Bool := false
 
 /-- The variable whose value moves into the `self` of a call of the method
 `m` on the receiver `q` with the arguments `es`, which destroys `dying` once
@@ -96,12 +131,14 @@ its operands are read: a variable that moves there as an argument would
 that comes before `es` (`movesTo`), or the hidden variable that holds the
 value of a call, which a `self` that owns it takes whole (#1599). -/
 def takesReceiver (prog : Program) (env : TyEnv) (dying : List Place) (q : Place) (m : Name)
-    (es : List Expr) : Option Name :=
+    (es : List Expr) : Option (Place × Bool) :=
   match q, methodSigOn prog env q m es.length with
-  | .var x, some { self := some self, params, .. } =>
-    if movesTo prog env (copiedOnly prog env params es) dying self es x then some x else none
   | .deref _ (.temp x _), some { self := some self, .. } =>
-    if owns self && dying.contains (.var x) then some x else none
+    if owns self && dying.contains (.var x) then some (.var x, false) else none
+  | q, some { self := some self, params, .. } =>
+    if movesTo prog env (copiedOnly prog env params es) dying self es q then
+      some (q, es.any (readsBeside prog env q))
+    else none
   | _, _ => none
 
 /-- The deaths of an operation with the operands `args`, which destroys `pre`
@@ -120,7 +157,7 @@ parameter that owns it whose source dies then is a move (`moveArgs`), and a
 variable that settles dies at its copy (`settleFrom`). -/
 def Passing.settle (p : Passing) (prog : Program) (env : TyEnv) (d : Deaths) (args : List Expr) :
     List Expr :=
-  (settleFrom prog env p.held d.settled p.inTurn (moveArgs prog env p.only d.dying p.prms args)).1
+  (settleFrom prog env p.held d.settled p.inTurn (moveArgs prog env p.only p.literal p.beside d.dying p.prms args)).1
 
 /-- The parameters `prms` of the callee `f` that a copy fills in its
 operand's turn: none of a call whose operands have turns (`operandTurns`),
@@ -143,16 +180,17 @@ def passing (prog : Program) (env : TyEnv) : Expr → Passing
   | .method p m args =>
     let sig := methodSigOn prog env p m args.length
     let prms := (sig.map (·.params)).getD []
-    let copied := (sig.bind (·.self)).any owns && p matches .var _
-    { prms, only := fun x => (copied || placeMentions x p == 0) && copiedOnly prog env prms args x
-      held := fun x => !clearOf prog env x (.place p) }
+    let copied := (sig.bind (·.self)).any owns && p.isPath
+    { prms, only := fun q => (copied || !placeMeets q p) && copiedOnly prog env prms args q
+      held := fun x => !clearOf prog env x (.place p)
+      beside := fun q => !copied && readsBeside prog env q (.place p) }
   | .callValue t c args =>
     let prms := valueParams t
-    { prms, only := fun x => exprMentions x c == 0 && copiedOnly prog env prms args x
+    { prms, only := fun q => exprMentions (rootOf q) c == 0 && copiedOnly prog env prms args q
       held := fun x => !clearOf prog env x c }
   | .list t es =>
     let prms := es.map fun _ => (⟨.owned, "", t⟩ : Param)
-    { prms, only := copiedOnly prog env prms es }
+    { prms, only := copiedOnly prog env prms es, literal := true }
   | _ => { prms := [], only := fun _ => false }
 
 mutual
@@ -176,9 +214,9 @@ def moveOp (prog : Program) (env : TyEnv) (gone pre : List Place) : Expr → Exp
     let p := passing prog env (.method q m es)
     let d := p.deaths prog env es pre
     let taken := takesReceiver prog env d.dying q m es
-    let gone' := match taken with | some x => .var x :: d.gone | none => d.gone
+    let gone' := match taken with | some (q, _) => q :: d.gone | none => d.gone
     (.method (movePlace prog env gone q) m (p.settle prog env d (moveOps prog env (gone ++ gone') es)),
-      (taken.map takenReceiver).toList ++ pre.filter (!gone'.contains ·))
+      (taken.map fun (q, beside) => takenReceiver q beside).toList ++ pre.filter (!gone'.contains ·))
   | .callValue t c es =>
     let p := passing prog env (.callValue t c es)
     let d := p.deaths prog env es pre
@@ -222,22 +260,22 @@ def moveExprs (prog : Program) (env : TyEnv) (es : List Expr) : List Expr := mov
 
 /-- Turning a copy into a move leaves the argument that erasing the drops
 leaves. -/
-theorem stripExpr_moveArg (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place)
+theorem stripExpr_moveArg (prog : Program) (env : TyEnv) (only beside : Place → Bool) (pre : List Place)
     (prm : Param) (rest : List Expr) (a : Expr) :
-    stripExpr (moveArg prog env only pre prm rest a) = stripExpr a := by
+    stripExpr (moveArg prog env only beside pre prm rest a) = stripExpr a := by
   unfold moveArg
-  split
-  · split <;> simp [movedOf, stripExpr]
-  · rfl
+  repeat' split
+  all_goals simp [movedOf, movedApart, stripExpr]
 
 /-- So do the arguments of an operation (`moveArgs`). -/
-theorem stripExprs_moveArgs (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) :
+theorem stripExprs_moveArgs (prog : Program) (env : TyEnv) (only : Place → Bool) (literal : Bool)
+    (read : Place → Bool) (pre : List Place) :
     ∀ (prms : List Param) (args : List Expr),
-      stripExprs (moveArgs prog env only pre prms args) = stripExprs args
+      stripExprs (moveArgs prog env only literal read pre prms args) = stripExprs args
   | _ :: _, [] => rfl
   | [], _ => rfl
   | prm :: prms, a :: args => by
-    simp [moveArgs, stripExprs, stripExpr_moveArg, stripExprs_moveArgs prog env only pre prms args]
+    simp [moveArgs, stripExprs, stripExpr_moveArg, stripExprs_moveArgs prog env only literal _ pre prms args]
 
 /-- So does settling the deaths too (`Passing.settle`). -/
 theorem stripExprs_settle (p : Passing) (prog : Program) (env : TyEnv) (d : Deaths) (args : List Expr) :

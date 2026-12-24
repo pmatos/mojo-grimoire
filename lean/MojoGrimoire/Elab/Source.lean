@@ -156,7 +156,7 @@ termination_by structural es
 end
 
 /-- A source expression holds no copy that is not made. -/
-theorem unmade_source_expr (y : Name) {e : Expr} (h : e.sourceSyntax = true) : e.unmade? y = none := by
+theorem unmade_source_expr (y : Place) {e : Expr} (h : e.sourceSyntax = true) : e.unmade? y = none := by
   cases e <;> first | rfl | simp [Expr.sourceSyntax] at h
 
 /-- So does no source statement make one. -/

@@ -136,9 +136,11 @@ def methodParams (fd : FunDecl) (args : List Expr) : Option (Param × List Param
 `self` is moved, out of the hidden variable that holds it when `q` is the
 value of a call, or taken in place when `fd`'s origin names a `var` `self`
 (`inPlace`); any other receiver is copied to those, and is borrowed
-otherwise, but loaded when it is used by value. -/
+otherwise, but loaded when it is used by value. `q^^` moves into a temporary
+first (`Core.takenReceiver`). -/
 def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (r : Ref) : Pending :=
   match consumedReceiver self.conv p with
+  | some (.transferred _) => .copy (.apart r)
   | some q => if self.conv == .owned && (fd.origin.getD []).contains self.name then .arg (.place r)
     else .move (match q with | .deref _ (.temp x _) => .var x | q => q)
   | none => if self.conv == .owned || self.conv == .deinit then .copy (.loc r)

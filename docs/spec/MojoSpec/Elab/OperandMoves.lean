@@ -10,33 +10,37 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.movable
-*Definition: a variable that can move.* A
-variable can move at its last use unless it is a hidden variable, its
-copy is a bit copy of a struct that is not register-passable, or its
-type needs no destruction, where a copy and a move cannot be told
-apart.
-:::
-
-:::readable MojoGrimoire.Elab.copiedOnly MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs
+:::readable MojoGrimoire.Elab.placeMeets MojoGrimoire.Elab.exprMeets MojoGrimoire.Elab.exprsMeet MojoGrimoire.Elab.copiedOnly MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs
 *Rule: moves into arguments.* An argument of a call, a method call, a
-call of a function value or a list literal that is a variable itself,
-not a field, an element or a reference, moves when the parameter that
+call of a function value or a list literal that is a variable or a field,
+not an element or a reference, moves when the parameter that
 takes it owns it, a `var` or a `deinit` parameter or an element of the
-literal, the variable dies as the operation reads its operands, and it can
-move. It then no longer dies
+literal, it dies as the operation reads its operands, and it can move. A field
+dies there only when it is assigned again before it is read: otherwise it dies
+with its variable, and is copied. What moves no longer dies
 there: the parameter has its value. When the operation takes the variable
 several times, each destination but the last gets a copy, and the last one
 the value: `f(x, x)` copies `x` once. An operation that also borrows the
 variable, or reads a part of it once its operands are evaluated, copies it.
 :::
 
+:::readable MojoGrimoire.Elab.readsBeside
+*Rule: a field moves apart.* A field may move while the operation still reads
+another part of its variable, a part that it borrows or copies later. The
+field then moves into a temporary first, in the turn that its copy would have,
+and once more into its parameter: `f(h.t, h.n)` moves `h.t` twice, `f(h.t, 3)`
+once, and so does `f(h.u, h.t)` when both parameters are `var`, since the copy
+of `h.u` is made by then. The elements of a list literal move in their turn
+anyway.
+:::
+
 :::readable MojoGrimoire.Elab.takesReceiver
 *Rule: moves into a `var self`.* The receiver of a method whose `self` is a
 `var` parameter moves as an argument before the others would: `x.f(3)`, the
 last use of the variable `x`, gives its value to `self`, while `x.f(x)` gives
-`self` a copy and the value to the argument. A receiver that is a field or an
-element is copied. The whole value of a call, `mk(1).f(3)`, is held in a
+`self` a copy and the value to the argument. A field that dies there moves in
+the same way, and moves apart when an argument reads another part of its
+variable. A receiver that is an element is copied. The whole value of a call, `mk(1).f(3)`, is held in a
 temporary that the receiver is the only use of, and moves into a `var` or
 `deinit` `self` with no copy.
 :::
