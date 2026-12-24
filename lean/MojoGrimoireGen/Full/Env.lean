@@ -69,6 +69,7 @@ structure Features where
   conditionals : Bool := false
   raising : Bool := false
   traits : Bool := false
+  keywords : Bool := false
   deriving Repr
 
 /-- What a method of a trait does with its receiver: reads it, changes it,
