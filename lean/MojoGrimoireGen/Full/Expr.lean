@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.Numbers
+import MojoGrimoireGen.Full.Comptime
 import MojoGrimoireGen.Full.Tuples
 import MojoGrimoireGen.Full.Strings
 import MojoGrimoireGen.Checksum
@@ -19,9 +19,6 @@ namespace MojoGrimoireGen.Full
 
 open MojoGrimoire.Core MojoGrimoireGen
 
-/-- Lifts a generator into `GC`. -/
-def lift {α : Type} (g : G α) : GC α := liftM g
-
 /-- Runs `g`, and undoes what it did to the context when it gives
 `none`. -/
 def attempt {α : Type} (g : GC (Option α)) : GC (Option α) := do
@@ -29,10 +26,6 @@ def attempt {α : Type} (g : GC (Option α)) : GC (Option α) := do
   match ← g with
   | some a => pure (some a)
   | none => set saved; pure none
-
-/-- One of `xs` drawn uniformly, or `none` when it is empty. -/
-def choose? {α : Type} (xs : List α) : GC (Option α) := do
-  if xs.isEmpty then pure none else pure xs[← lift (below xs.length)]?
 
 /-- A place of type `t` that the statement may read, marked busy. -/
 def readPlace (env : Env) (t : Ty) : GC (Option Place) := do
@@ -151,12 +144,12 @@ def leaf (env : Env) (t : Ty) : Nat → GC Expr
   | 0 => pure (defaultValue env t env.fuel)
   | fuel + 1 => do
     let found ← match t with
-      | .int => firstOf [readPlace env .int |>.map (·.map .place), element .int, lenOf env,
+      | .int => firstOf [readPlace env .int |>.map (·.map .place), element .int, lenOf env, constOf .int,
           do pure (some (.int (← lift Scalar.intLit)))]
       | .num n => firstOf [readPlace env t |>.map (·.map .place),
           readPlace env t |>.map (·.map .place), element t,
           do pure (some (convert n (← lift (numberLit n))))]
-      | .bool => firstOf [readPlace env .bool |>.map (·.map .place), element .bool,
+      | .bool => firstOf [readPlace env .bool |>.map (·.map .place), element .bool, constOf .bool,
           do pure (some (.bool (← lift (chance 1 2))))]
       | .string => firstOf [readPlace env t |>.map (·.map .place), element t, transferOf env t,
           do pure (some (← lift typedText)), do pure (some (toText (← leaf env .int fuel)))]
@@ -226,12 +219,14 @@ def callable (env : Env) (c : Ctx) : List FInfo :=
   (env.funs.filter fun fi => !fi.raises || c.raises).flatMap env.instances
 
 /-- A call of the function or instance `fi`, whose type argument is
-sometimes written when there is one, `f[S](…)`. -/
+sometimes written when there is one, `f[S](…)`, and whose values always are,
+`f[2](…)`. -/
 def callExpr (fi : FInfo) (args : List Expr) : GC Expr := do
   match fi.typeArgs with
   | [s] => if ← lift (chance 1 3) then
       return .callValue .unknown (.place (.index (.var fi.name) (.place (.var s)))) args
   | _ => pure ()
+  if !fi.values.isEmpty then return ← withValues fi.name fi.values args
   pure (.call fi.name args)
 
 end MojoGrimoireGen.Full

@@ -1,0 +1,37 @@
+{
+  "issue": 1814,
+  "title": "in the block of a `comptime if` that is not taken, `var x: Int = Int(True)` is rejected as an implicit conversion",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    comptime if False:\n        var x: Int = Int(True)\n        print(x)\n    print(\"end\")\n",
+  "compiler": "rejects the program with \"cannot implicitly convert 'Scalar[DType.bool]' value to 'Int'\", at the default level and with -O0",
+  "fixed": "builds the program, which prints `end`, as it does with `comptime if True:` (which prints `1` too) or `if False:`",
+  "model": "prints `end`; the probe is not recorded, since the compiler gives no result, and no generated program converts a `Bool` or a text to a number in a `comptime if`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `var x: Int = Int(True)` is rejected as an implicit conversion in the block of a `comptime if` that is not taken\n\n### Bug description\n\nIn the block of a `comptime if` whose condition is false, the explicit conversion of a `Bool` to a number, where a type is expected, is rejected as if it were an implicit conversion. The same statement is accepted in a block that is taken, and anywhere else.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    comptime if False:\n        var x: Int = Int(True)\n        print(x)\n    print(\"end\")\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `end`, as it does with `if False:`. With `comptime if True:` it prints `1` and `end`.\n\n### Actual behavior\n\n```\nerror: cannot implicitly convert 'Scalar[DType.bool]' value to 'Int'\n        var x: Int = Int(True)\n                     ~~~^~~~~~\n```\n\nThe same at the default level and with `-O0`.\n\nIt also happens with `UInt8(True)` and `Float64(True)` for a variable of that type, with any expression of type `Bool` as the argument, in an assignment `x = Int(True)`, in a list `[UInt8(n == 3)]` for a `List[UInt8]`, and in the condition's block when a constant of the file makes it false.\n\nIt does not happen:\n\n- without the type, `var x = Int(True)`;\n- with the argument by keyword, `Int(value=True)`;\n- with an argument of another type, such as `UInt8(Int32(3))`, `Float64(3)` or `String(True)`.\n\nThe conversion of a text, `Int(s)` or `Float64(s)` for a `String`, or `Int(\"12\")`, is rejected in such a block too, with `ambiguous call to '__init__'`, with or without the type of the variable. It is accepted in a block that is taken.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only on 2026-12-24 with three searches of the issues of modular/modular, for `comptime if` with this error and with `finally`: no report of this."
+  },
+  "notes": [
+    "2026-12-24: the human asked on 2026-12-22 that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by programs of the random program generator (#2046)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the same program with a run-time `if` or `for` is accepted"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "as above, at the default level and with -O0; no newer nightly was run"
+  }
+}

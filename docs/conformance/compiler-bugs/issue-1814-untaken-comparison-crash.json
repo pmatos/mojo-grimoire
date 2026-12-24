@@ -1,0 +1,37 @@
+{
+  "issue": 1814,
+  "title": "in the block of a `comptime if` that is not taken, comparing a slice with a list crashes the compiler",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var xs: List[Int] = [1, 2, 3]\n    var ys: List[Int] = [1, 2]\n    comptime if False:\n        print(xs[0:2] != ys)\n    print(len(ys))\n",
+  "compiler": "dies with a segmentation fault (exit status 139) while it reads the comparison, at the default level and with -O0; the stack dump repeats the same frames, more than 250 of them",
+  "fixed": "builds the program, which prints `2`, as it does with `comptime if True:` (which prints `False` too) or `if False:`",
+  "model": "prints `2`; the probe is not recorded, since the compiler gives no result, and no generated program compares a slice with a list in a `comptime if`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults on a comparison of a slice with a list in the block of a `comptime if` that is not taken\n\n### Bug description\n\nIn the block of a `comptime if` whose condition is false, `xs[0:2] != ys` for two lists crashes the compiler. The stack dump repeats the same frames, so it looks like a recursion without an end. The same comparison builds in a block that is taken, and anywhere else.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var xs: List[Int] = [1, 2, 3]\n    var ys: List[Int] = [1, 2]\n    comptime if False:\n        print(xs[0:2] != ys)\n    print(len(ys))\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `2`. With `comptime if True:` it builds and prints `False` and `2`.\n\n### Actual behavior\n\nA stack dump and exit status 139, at the default level and with `-O0`:\n\n```\n1.\tCrash resolving decl body at loc(\"repro.mojo\":1:5)\n2.\tCrash parsing statement at loc(\"repro.mojo\":4:5)\n3.\tCrash parsing statement at loc(\"repro.mojo\":5:9)\n4.\tCrash CallParamInf::inferForCall at loc(\"repro.mojo\":5:26)\n```\n\nIt also crashes with `==`, with `ys != xs[0:2]`, with `xs[0:2] or ys`, and when the slice is a variable.\n\nIt does not crash when both sides are slices, when the list is a literal, or with `if False:`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only on 2026-12-24 with three searches of the issues of modular/modular about `comptime if`: no report of this. `issue-1814-untaken-conversion.json` is another fault of conversions in such a block and may share the cause."
+  },
+  "notes": [
+    "2026-12-24: the human asked on 2026-12-22 that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by one of 800 programs of the random program generator (#2046)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the same program with a run-time `if` or `for` is accepted"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "as above, at the default level and with -O0; no newer nightly was run"
+  }
+}

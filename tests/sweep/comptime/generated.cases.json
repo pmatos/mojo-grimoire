@@ -1,0 +1,11 @@
+{"template": "whole.template", "cases": [
+{"name": "comp_key_constant", "statements": ["comptime C: Int = 9\ndef main():\n    print({C: i for i in range(3)})"], "outcome": "finished", "stdout": ["{9: 2}"]},
+{"name": "comp_key_part", "statements": ["comptime C: Int = 9\ndef main():\n    print({C % 4: i for i in range(3)})"], "outcome": "finished", "stdout": ["{1: 2}"]},
+{"name": "comp_key_local", "statements": ["def main():\n    comptime k: Int = 9\n    print({k: i for i in range(3)})"], "outcome": "finished", "stdout": ["{9: 2}"]},
+{"name": "comp_key_parameter", "statements": ["def f[n: Int]():\n    print({n: i for i in range(3)})\ndef main():\n    f[9]()"], "outcome": "finished", "stdout": ["{9: 2}"]},
+{"name": "comp_set_constant", "statements": ["comptime C: Int = 9\ndef main():\n    print({C for i in range(3)})"], "outcome": "finished", "stdout": ["{9}"]},
+{"name": "comp_key_converted", "statements": ["comptime C: Int = 9\ndef main():\n    print({Int(C): i for i in range(3)})"], "outcome": "finished", "stdout": ["{9: 2}"]},
+{"name": "comp_key_sum", "statements": ["comptime C: Int = 9\ndef main():\n    print({C + i: C for i in range(3)})"], "outcome": "finished", "stdout": ["{9: 9, 10: 9, 11: 9}"]},
+{"name": "comp_key_bool", "statements": ["comptime C: Bool = True\ndef main():\n    print({C: i for i in range(3)})"], "outcome": "finished", "stdout": ["{True: 2}"]},
+{"name": "comp_key_none", "statements": ["comptime C: Int = 9\ndef main():\n    print({C: 1, C + 1: 2})"], "outcome": "finished", "stdout": ["{9: 1, 10: 2}"]}
+]}
