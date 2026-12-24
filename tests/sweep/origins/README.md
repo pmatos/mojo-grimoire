@@ -168,8 +168,31 @@ or a reference may point into, and is a part of its type:
    - The origin is the bytes of the `String`. Appending to it before a later use
      is `invalidatedReference`. A view of another text cannot be set
      (`unprovenConstraint`). A literal has the static origin.
+12. **The variable of a loop has the origin of the whole list** (`lo_*`), as rule 2 of
+    `pointers/` says of a pointer to it.
+    - So an assignment to the variable of `for ref x in l`, `x = 5` or `x += 5`, and
+      a call that takes `x` as `mut`, is a change of all of `l`. It invalidates every
+      reference, pointer and view into `l` (`lo_int_*_forset`, `lo_int_*_formut`),
+      but not `x`, nor a pointer to `x`, nor a reference to `l` itself. `l[0] = 5`, and `x = 5`
+      after `ref x = l[0]` or in a loop over a view, do not.
+    - A part of `x` has the origin of that part of `l`. So `x.a = 5` invalidates nothing
+      (`lo_one_*_fld`), and with a list of lists `x[0] = 5` invalidates only what refers into
+      the inner lists (`lo_lst_loop_elt_*`).
+    - `for x in reversed(l)`, a loop over `f(l)` that returns `ref [l]`, and one over
+      `h.xs` follow the same rule.
+    - Every loop over an array that may change is a change of the whole array, even
+      one that only reads (`lo_arr_loop_rd_ee`, `lo_a_*`). It invalidates a reference into a list
+      in the array, but not one to an element. A loop over a `read` parameter does not.
+    - `enumerate(l)` changes `l` in the same way, and so does `enumerate(reversed(l))`;
+      `zip` does not, nor does `enumerate(Span(l))` (`lo_en*`, `lo_zip*`).
+13. **`Span[T](x)`** is `Span(x)` with the type of the elements written, which converts
+    the elements of a literal (`se_*`). `MutSpan[T](x)` needs an `x` that may change. Any misfit
+    is `noMatchingInit`.
 
 ## Not recorded
+
+A program that reads an element after `l.append(…)` or `l = […]` in a loop over `l`
+compiles, and reads freed memory.
 
 | Program | The compiler's error |
 |---|---|
@@ -200,6 +223,8 @@ under `pointers/`.
   the elements (`lt`). `vo_`: when the struct dies (`dp` with a pointer, `dv` with a
   view), temporaries (`tm`) and texts (`st`). `vt_`: views of a text, `txf` with a
   fieldwise initializer, `txo` with its own, `tg` in functions.
+- `lo_`: loops, by the type of the list, the reference that stands before the loop, and what
+  the loop does. `se_`: `Span[T](x)`.
 - `cv_CONTEXT_ok_SOURCE`: every target that this source converts to, in one
   program. `cv_CONTEXT_no_SOURCE_to_TARGET`: a sample of the conversions that
   are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and

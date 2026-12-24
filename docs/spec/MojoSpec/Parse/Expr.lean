@@ -149,7 +149,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 15722143107952898222
 
-MojoGrimoire.Parse.primary 1626219447151884839
+MojoGrimoire.Parse.primary 2707953917850109141
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

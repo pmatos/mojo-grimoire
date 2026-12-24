@@ -125,6 +125,13 @@ def iterated? (prog : Program) (t : Ty) : Option Ty :=
   | .list u | .array u _ | .listIter u _ => some u
   | t => (rangeType? t).map (·.elem) <|> (iteratorElement? prog t).map (·.2)
 
+/-- The statement `s` that makes the iterator of a list, where the list is one
+that may change, as it is for `enumerate`: that changes all of it. -/
+def changingIterator : Stmt → Stmt
+  | .refDecl x (.method p "__iter__" []) => .refDecl x (.method p "$iterate" [])
+  | .refDecl x (.method p "__reversed__" []) => .refDecl x (.method p "$reverse" [])
+  | s => s
+
 /-- The steps that take an element out of the iterable `e` of the type `t`,
 `fuel` iterators deep at most, where `used` are the names that the round has
 declared already. -/
@@ -141,6 +148,7 @@ def TyEnv.steps (prog : Program) : Nat → TyEnv → List (Name × Ty) → Expr 
     | "enumerate", [a, start] => do
       let (a, u) ← typed a
       let s := (← env.steps prog fuel used a u).moved 1
+      let s := if a matches .call .. then s else { s with setup := s.setup.map changingIterator }
       let count := "$count" ++ toString s.env.vars.length
       let n := "$got" ++ toString (s.env.vars.length + 1 + s.names.length)
       pure { s with

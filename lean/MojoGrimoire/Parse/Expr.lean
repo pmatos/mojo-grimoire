@@ -320,6 +320,15 @@ def primary (fuel : Nat) : P Term :=
         let t := pointerApplied (← annotation n)
         expectSym "("
         return .expr (.list t (← argList n))
+      if let some access := viewName? x then
+        if (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+          let start : List Tok := (((← get).toks.drop 2).take 3).map (·.tok)
+          let written : ViewAccess := match start with
+            | [.ident "mut", .sym "=", .ident b] => if b == "True" then .changing else .reading
+            | _ => access
+          let t := viewApplied written (← annotation n)
+          expectSym "("
+          return .expr (.call typedSpan (.list t [] :: (← argList n)))
       if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then
         let s := (← get).ownStruct
         let _ ← next

@@ -249,4 +249,16 @@ def pointerApplied (t : Ty) : Ty :=
     if appliedGeneric? r == some "Pointer" then .listIter u (.pointer .inferred .open) else t
   | t => t
 
+/-- The callee of `Span[T](x)`, whose first argument is the empty list of the
+view's type and whose second is `x`. -/
+def typedSpan : Name := "$span"
+
+/-- The type `t` before the arguments of a view's initializer, where `Span[T]`
+leaves the origin to the value. `access` is what the view's name or its `mut`
+says. -/
+def viewApplied (access : ViewAccess) (t : Ty) : Ty :=
+  match t with
+  | .fn (.cons _ _ u .nil) r _ => if appliedGeneric? r == some "Span" then .listIter u (.view access) else t
+  | t => t
+
 end MojoGrimoire.Parse

@@ -103,7 +103,13 @@ def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
     let l ← placeAt prog env p
     let t ← (fieldOf prog l.ty f).toOption
     return l.below (.field f) t
-  | .index p _ => do (← placeAt prog env p).element
+  | .index p i => do
+    let l ← placeAt prog env p
+    -- The name of a `for ref` over a list has the origin of the list.
+    match l.ty with
+    | .list t => if (loopedOver? (.index p i)).isSome then return { l with ty := t }
+    | _ => pure ()
+    l.element
   | .transferred p => placeAt prog env p
   | .deref x e => env x <|> exprAt prog env e <|> do
     let t ← exprTyAt prog env e

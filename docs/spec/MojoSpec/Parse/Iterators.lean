@@ -60,6 +60,11 @@ those it was made from.
 held in a variable or given to a function, is outside the subset.
 :::
 
+:::readable MojoGrimoire.Parse.changingIterator
+*Rule: `enumerate` changes its list.* `enumerate(xs)` takes $`xs` as a list that may change,
+so the loop invalidates the references into $`xs`. `zip`, `map` and `filter` do not.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace?
 *Rule: one list twice.* An iterator refers to the places that it walks. That
 of `enumerate(xs)`, of `reversed(xs)` or of a slice can change `xs`, if `xs`
@@ -113,7 +118,7 @@ MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
 MojoGrimoire.Parse.iterated? 13135849711279192345
 
-MojoGrimoire.Parse.TyEnv.steps 3911613642589226781
+MojoGrimoire.Parse.TyEnv.steps 8465368680471308592
 
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862
 
@@ -132,4 +137,6 @@ MojoGrimoire.Parse.TyEnv.bindable 5741431920292117820
 MojoGrimoire.Parse.namedElement 15175936285368971068
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
+
+MojoGrimoire.Parse.changingIterator 16719668944225530837
 ```

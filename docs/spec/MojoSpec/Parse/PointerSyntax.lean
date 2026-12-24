@@ -47,7 +47,7 @@ are separated by commas. Each is a parameter or a part of one, an origin
 parameter, or `origin_of(…)` with such places.
 :::
 
-:::readable MojoGrimoire.Parse.pointerArgs MojoGrimoire.Parse.pointerApplied
+:::readable MojoGrimoire.Parse.pointerArgs MojoGrimoire.Parse.pointerApplied MojoGrimoire.Parse.typedSpan MojoGrimoire.Parse.viewApplied
 *Definition: the arguments of a pointer type.* `Pointer[T]` with no origin can
 stand before the arguments of an initializer, as in `Pointer[T](to=x)`, and
 nowhere else.
@@ -116,4 +116,8 @@ MojoGrimoire.Parse.heldType? 2680732381385993218
 MojoGrimoire.Parse.selfType 9597787737876792744
 
 MojoGrimoire.Parse.namedByParam 7969316138050396847
+
+MojoGrimoire.Parse.typedSpan 10534331818392372070
+
+MojoGrimoire.Parse.viewApplied 13923033560290463498
 ```

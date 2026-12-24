@@ -64,6 +64,29 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
     | e => e
   return (wholeView e, some view)
 
+/-- The view `Span[T](x)` of the elements of the inferred `x` (`typedSpan`),
+which have the type that it names. A view that may change them needs an `x`
+that may change; what fits no initializer keeps the type, which has none. -/
+def TyEnv.typedSpanOf (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == typedSpan)
+  let (.list t@(.listIter u (.view access)) [], _) :: xs := args.get | none
+  let read (e : Expr) : Expr := if let .place p := e then .copy p else e
+  let given := xs.map fun x => read x.1
+  -- No number of arguments but one fits, and no `Int` does.
+  let one : Expr := match given with
+    | [] => .int 0
+    | [e] => e
+    | es => .list .unknown es
+  let misfit := some (.list t [one], some t)
+  let [(e, v)] := xs | misfit
+  let (e, v) := if e matches .list .unknown _ then env.retype prog (.list u) e else (e, v)
+  let some (view, some w) := elementsConversion prog "Span" [(e, v)] | misfit
+  let .listIter u' (.view own) := w | misfit
+  if u != u' || (access == .changing && (own == .reading || !env.mutableAt prog e)) then misfit
+  else if access == .reading && own != .reading then some (readingView view, some t)
+  else some (view, some w)
+
 /-- The conversion that a call of the prelude's type `f` with the inferred
 arguments `args` is, if it is one that the model has. The name is not
 hidden by a variable, and a declaration of the program takes precedence.
@@ -72,7 +95,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
   if let some r := vectorConversion prog f args then some r else
-  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
+  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
       hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with

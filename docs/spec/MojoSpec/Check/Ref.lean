@@ -72,6 +72,15 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
+:::readable MojoGrimoire.Check.mayChange
+*Rule: a loop that changes what it walks.* A loop over an array, and `enumerate` of
+a list or an array, take what they walk as a place that may change. Even when the body only
+reads, the loop counts as a change of the whole place, if that can change. So a
+reference into a list that is an element of the array is invalid after a loop over the array.
+The parameters and variables that nobody may change are not affected, and neither are
+the references to the elements of an array themselves.
+:::
+
 :::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
@@ -229,4 +238,5 @@ MojoGrimoire.Check.registerValue 7489020698177068489
 
 MojoGrimoire.Check.returnsHeld 12875574370223737325
 
+MojoGrimoire.Check.mayChange 13313962968467880936
 ```

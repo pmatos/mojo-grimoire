@@ -320,7 +320,14 @@ def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
   let ps ← match e with
     | .transfer p => originPlaces prog (.place p)
     | _ => originPlaces prog e
-  for p in ps do shapes := shapes ++ (← placeShapesOr prog p)
+  for p in ps do
+    -- The name of a `for ref` has the origin of the whole list or array.
+    let p ← match loopedOver? p with
+      | some q => do
+        let t ← tryCatch (placeTy prog q) fun _ => pure .unknown
+        pure (if t matches .list _ | .array .. then q else p)
+      | none => pure p
+    shapes := shapes ++ (← placeShapesOr prog p)
   pure shapes
 
 /-- The arguments among `args` that are passed as locations: every located

@@ -110,6 +110,16 @@ def refAccess (vars : List VarState) (p : Place) (allowed : Access → Bool) : B
   (vars.find? (·.name == (splitPlace p).1)).any fun v =>
     mutableBinding p (allowed v.access) (v.access == .iteration)
 
+/-- Whether a caller or a statement may change the place `p`, also one through a
+`ref` parameter, which itself may not. An iterator that takes its list or array
+as one that may change counts as a change of all of it: that of a loop over an
+array, and that of `enumerate`. -/
+def mayChange (p : Place) : CheckM Bool := do
+  pure <| ((← get).vars.find? (·.name == (splitPlace p).1)).any fun v => match v.access with
+    | .readOnly | .iteration => false
+    | .alias _ _ m _ => m
+    | _ => true
+
 /-- The reference that a read place gives, from the variables in scope: its
 type `t`, the places it may be, and whether it may be changed. It may be
 when its variable may be, through `q^.f` too, but not through an element

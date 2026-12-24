@@ -242,6 +242,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
     if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
+    if let .method q g [] := e then
+      if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
     bindReference prog x e t origins m
   | .assign p e => checkAssign prog p e
   | .expr e => match e with

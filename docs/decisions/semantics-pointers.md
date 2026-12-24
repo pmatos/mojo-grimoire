@@ -59,6 +59,15 @@ other part of the model sees the type.
 Rejected: an origin in the type of every view. The checks of views work on aliases,
 and all of them would change for a case that only fields need.
 
+## The variable of a loop
+
+The variable of `for ref x in xs` is a reference to the place `xs[i]`, so that all reads
+and writes work as for any reference. Mojo gives it the origin of `xs` as a
+whole. The model keeps both: the reference points to the element, and the shapes that decide
+which references a change invalidates are those of `xs`
+(`MojoGrimoire.Check.refShapes`), as is the origin in the type of a pointer to `x`
+(`MojoGrimoire.Check.placeAt`).
+
 ## The value of a pointer
 
 A pointer holds a `PointerTarget`. Its one case so far is `place`, a location of

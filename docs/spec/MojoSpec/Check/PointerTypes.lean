@@ -39,6 +39,26 @@ place for the variable, the same path leads on from that place.
 the list `xs`. A use of the view is a use of the list.
 :::
 
+:::readable MojoGrimoire.Check.loopedOver?
+*Rule: the origin of a loop variable.* The variable of a loop over a list stands
+for an element, but its origin is that of the whole list. So a pointer to it has
+the type `Pointer[T, origin_of(xs)]`, and a pointer to `xs[0]` is of another type.
+With `for ref`, an assignment to the variable, or a call that takes it as `mut`,
+is a change of the whole list, which invalidates every other reference, pointer and view into the list, but not
+the variable itself. In
+
+```
+var v = Span(xs)
+for ref x in xs:
+    x = 5
+print(v[0])
+```
+
+the last line is `invalidatedReference`. After `xs[0] = 5` it is not, and neither is
+it after an assignment to a field, `x.a = 5`, or a loop that only reads `x`. In a
+list of lists, `x[0] = 5` invalidates what refers into the inner lists.
+:::
+
 :::readable MojoGrimoire.Check.pointerConv
 *Definition: how a pointer argument uses its target.* It counts as an access
 that changes the target, unless the pointer or the type of the parameter only
@@ -102,4 +122,6 @@ MojoGrimoire.Check.reachesHeld 2997353654405468956
 MojoGrimoire.Core.OriginPart.viewed 13089532790299610602
 
 MojoGrimoire.Check.pointedPlaces 9495768056216251036
+
+MojoGrimoire.Check.loopedOver? 17544898329277141717
 ```

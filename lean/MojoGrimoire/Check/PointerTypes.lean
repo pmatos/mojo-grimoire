@@ -150,4 +150,11 @@ it only reads. -/
 def pointerConv (declared actual : PointerKind) : Conv :=
   if declared == .reading || actual == .reading then .read else .mutable
 
+/-- The list or array that the place `p` takes the next element of, when it is
+what the name of a `for ref` stands for. -/
+def loopedOver? (p : Place) : Option Place :=
+  match p with
+  | .index q (.call rangeNext _) | .index q (.binary .sub _ (.call rangeNext _)) => some q
+  | _ => none
+
 end MojoGrimoire.Check
