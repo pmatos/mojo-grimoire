@@ -19,11 +19,12 @@ runs, and no destructor for the variable. A copy that copies the bits of a
 type that is not register-passable is made all the same, and so is the copy of
 the target of a pointer into the variable that the pointer may point to.
 
-*Rule: a result that is not read.* A call that cannot raise itself builds its
-result in the new variable that it initializes. When the variable dies right
-after its declaration, the result dies as the call ends, before the
-temporaries that the call borrowed. An assignment, a call that may raise and
-a literal that holds the result end their temporaries first.
+*Rule: a result that is not read.* A call that returns no reference and
+cannot raise itself builds its result in the new variable that it
+initializes. When the variable dies right after its declaration, the result
+dies as the call ends, before the temporaries that the call borrowed. An
+assignment, a call that may raise and a literal that holds the result end
+their temporaries first.
 :::
 
 :::readable MojoGrimoire.Elab.buildsResult
@@ -43,7 +44,7 @@ written.
 
 MojoGrimoire.Elab.withoutDrop 5124192080700293996
 
-MojoGrimoire.Elab.unmadeCopy 14444892339516405521
+MojoGrimoire.Elab.unmadeCopy 10072698068244411568
 
 MojoGrimoire.Elab.buildsResult 6904697189167276212
 

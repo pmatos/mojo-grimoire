@@ -17,7 +17,10 @@ private def decls : List String := ["@fieldwise_init", "struct T(Movable):", "  
   "@fieldwise_init", "struct R(Copyable, Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(\"R\", self.n)",
   "def f(t: T) -> R:", "    return R(t.n)",
-  "def g(t: T) raises -> R:", "    return R(t.n)"]
+  "def g(t: T) raises -> R:", "    return R(t.n)",
+  "@fieldwise_init", "struct W(ImplicitlyCopyable):", "    var n: Int",
+  "    def __deinit__(deinit self):", "        print(\"W\", self.n)",
+  "def first(ref a: W) -> ref [a] W:", "    return a"]
 
 private def prog (ls : List String) : Option Program :=
   (parse ("\n".intercalate (decls ++ "def main() raises:" :: ls))).toOption
@@ -32,6 +35,9 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
 #guard inMain ["    var v = [f(T(1))]"] == some (.finished ["T 1", "R 1"])
 #guard inMain ["    var v = g(T(1))"] == some (.finished ["T 1", "R 1"])
 #guard inMain ["    var v = f(T(1))", "    print(v.n)"] == some (.finished ["T 1", "1", "R 1"])
+
+-- A call that returns a reference builds no value: the bits are copied after it.
+#guard inMain ["    var w = W(1)", "    var v = first(w)", "    print(2)"] == some (.finished ["W 1", "W 1", "2"])
 
 -- The explicit program is checked as one that makes the result and then
 -- destroys it.

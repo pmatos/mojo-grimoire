@@ -58,13 +58,14 @@ def copiesItself (prog : Program) (env : TyEnv) (y : Name) : Expr → Bool
 
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
-(`unmadeOf`). -/
+(`unmadeOf`), or when a call builds the value there (`unreadOf`). A bit copy of
+what a returned reference points to is made once the call is done. -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl y t (some e) =>
     if copiesFrom prog env e && !isTempName y && !bitCopied prog t then
       (withoutDrop y rest).map (.decl y t (some (unmadeOf y e)) :: ·)
-    else if buildsResult prog e && !isTempName y then
+    else if buildsResult prog e && !copiesFrom prog env e && !isTempName y then
       (withoutDrop y rest).map (.decl y t (some (unreadOf y e)) :: ·)
     else none
   | .assign (.var y) e =>
