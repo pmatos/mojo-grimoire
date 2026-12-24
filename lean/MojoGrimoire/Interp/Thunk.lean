@@ -54,7 +54,7 @@ def callValueWith (prog : Program)
     (destroy : Value → EvalM Unit) (fin : List Pending → EvalM Value → List Arg → EvalM Unit)
     (t : Ty) (c : Expr) (args : List Expr) : EvalM Result := do
   let .fn tps result _ := t | stuck "a call of a value with no function type"
-  let params := fnParamList tps
+  let params := (fnParamList tps).map standing
   let ps ← prepare (⟨.read, "%value", t⟩ :: params) (c :: args)
   let .value (.fn f) :: as ← load ps | stuck "a call of a value that is no function"
   if let some g := foreignFunction? f then

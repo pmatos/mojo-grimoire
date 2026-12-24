@@ -43,7 +43,7 @@ MojoGrimoire.Parse.Stmt.callShapes 8526989252922506583
 
 MojoGrimoire.Parse.Stmt.blockCallShapes 70136811740910333
 
-MojoGrimoire.Parse.programCalls 4540414205929262948
+MojoGrimoire.Parse.programCalls 16443801160260824479
 
 MojoGrimoire.Parse.programCallSizes 9062163925663381341
 ```

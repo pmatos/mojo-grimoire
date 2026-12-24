@@ -37,6 +37,12 @@ f(1, 7, A(8), 9)  # makes A(8), then A(7), A(9), and last A(1)
 ```
 :::
 
+:::readable MojoGrimoire.Core.valueMaker MojoGrimoire.Core.typeMark
+*Notation: such a function as a value.* A type such as `def(*Int) thin` stands for a struct, whose name
+begins with `typeMark`, and the name of a function that takes any number of
+arguments, used as a value, is a call of the function `valueMaker` names, which makes a value of that struct.
+:::
+
 :::readable MojoGrimoire.Core.packTy MojoGrimoire.Core.packTyName? MojoGrimoire.Core.packSlot
 *Notation: arguments of several types.* The function that a call of one with
 `*a: *Ts` runs has the parameters `a*of0`, `a*of1` and so on, each with a type of
@@ -91,4 +97,8 @@ MojoGrimoire.Core.keywordsOf? 13185082364159550847
 MojoGrimoire.Core.keywordsCopy 18286205697371888596
 
 MojoGrimoire.Core.keywordSlot 7682238368389708932
+
+MojoGrimoire.Core.valueMaker 3739478933923111107
+
+MojoGrimoire.Core.typeMark 1431634094286904957
 ```

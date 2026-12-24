@@ -79,14 +79,19 @@ def Stmt.blockCallShapes : List Stmt → List CallShape
 end
 
 /-- The calls in the program (`Place.callShapes`). A call of a name that is a
-declaration's or `String`'s calls the value of no variable. -/
+declaration's or `String`'s calls the value of no variable, and one of the name of a field may
+call its value. -/
 def programCalls (prog : Program) : List CallShape :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  let declared := "String" :: (prog.funs.map (·.name) ++ prog.structs.map (·.name))
+  -- A variable may have the name of a function that is used as a value too.
+  let made := prog.funs.map (·.name)
+  let declared := "String" :: (made.filter (fun f => !made.contains (valueMaker f)) ++ prog.structs.map (·.name))
   let values := declared.map valueName
-  (bodies.flatMap Stmt.blockCallShapes).eraseDups.filterMap fun (f, call) =>
-    if !f.startsWith (valueName "") then some (f, call) else if values.contains f then none else some ("__call__", call)
+  let fields := prog.structs.flatMap fun sd => sd.fields.map (·.1)
+  (bodies.flatMap Stmt.blockCallShapes).eraseDups.flatMap fun (f, call) =>
+    if f.startsWith (valueName "") then if values.contains f then [] else [("__call__", call)]
+    else (f, call) :: if fields.contains f then [("__call__", call)] else []
 
 /-- The calls in the program, each with the number of its arguments given by position. -/
 def programCallSizes (prog : Program) : List (Name × Nat) :=

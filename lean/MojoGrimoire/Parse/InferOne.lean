@@ -88,11 +88,11 @@ def needsCopies (prog : Program) (fd : FunDecl) : Bool :=
 declarations of `r`, and these with the declarations that it needs, for the
 next function. What its calls that never return use is written out at the end,
 as in the whole program (`withNever`). Where a parameter `*xs` may take arguments, the
-whole program is inferred. -/
+whole program is inferred. Its function types stay as written. -/
 def Ready.infer (r : Ready) (fd : FunDecl) : FunDecl × Ready :=
   if needsCopies r.raw fd then
-    let prog := inferRaw { r.raw with funs := r.raw.funs ++ [fd] }
-    ((prog.funs.find? (·.name == fd.name)).getD fd, r) else
+    let raw := { r.raw with funs := r.raw.funs ++ [fd] }
+    (withFunctionTypes raw (((inferRaw raw).funs.find? (·.name == fd.name)).getD fd), r) else
   let (q, r) := Ready.rounds (FunDecl.withTuples r.base (loweredFun r.raw fd)) roundLimit r
   (if r.named.structs.any (·.name == neverName) then neverFun r.named q else q, r)
 

@@ -278,7 +278,7 @@ def badOrderInParams (named : Bool) : FnParams → Bool
   | .nil => false
   | .cons x _ t ps =>
     let p := typeFormal x
-    (p.name == "" && (named || p.kind != .positional)) || badParamOrder t ||
+    (p.name == "" && (named || p.kind == .regular || p.kind == .keyword)) || badParamOrder t ||
       badOrderInParams (p.name != "") ps
 end
 

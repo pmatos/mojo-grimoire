@@ -216,7 +216,7 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <|
     loadArgWith env (loadOperand prog n env) (loadGetter prog n env) (dropAll prog n env)
-      (placeRef prog n env) p
+      (placeRef prog n env) (moved prog n (evaluators prog n env)) p
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as `logicWith` says. -/
 def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Expr)

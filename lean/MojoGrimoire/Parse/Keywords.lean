@@ -189,6 +189,20 @@ def copyOrMove (prog : Program) (env : TyEnv) (sd : StructDecl) (x : Name) (e : 
     if (inferPlace prog env p).ty == some t then some (.transfer p) else none
   | _, _ => none
 
+/-- The place and the method that the call `p.m(…)` calls: when `m` is a field whose struct has a `__call__`
+that takes any number of arguments, that method of `p.m` (#1917). -/
+def calledField (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Place × Name :=
+  let same := (p, m)
+  if (boundName? m).isSome || !prog.structs.any (·.fields.any (·.1 == m)) then same else
+  match (inferPlace prog env p).ty with
+  | some t@(.struct s) =>
+    if (declaredMethod prog (some t) m).isSome || (viewCallees prog [] s m).length != 0 then same else
+    match declaredMethod prog (fieldOf prog t m).toOption "__call__" with
+    | some (u, fd) => if fd.params.any (isPack ·.name) || ((prog.markers.lookup (u ++ ".__call__")).bind (·.keywords)).isSome then
+        (.field p m, "__call__") else same
+    | none => same
+  | _ => same
+
 /-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
 `Codepoint(t)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
 method of a value; or of a value that a field holds. A method of the

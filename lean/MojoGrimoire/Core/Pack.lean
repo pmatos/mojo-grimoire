@@ -30,6 +30,15 @@ given by a name that no other parameter has, `var **x: X`. -/
 def keywordsOf? (x : Name) : Option Name :=
   if x.startsWith keywordsMark then some (x.drop 2).toString else none
 
+/-- The function that gives the function `f` of the program, which takes any number of arguments,
+as a value of the struct that stands for its type. The name `f`, where it is a value, is a call of it
+(`MojoGrimoire.Parse.nameValue`). -/
+def valueMaker (f : Name) : Name := "$value of " ++ f
+
+/-- The start of the names of the structs that stand for function types which take any number of arguments
+(`MojoGrimoire.Parse.withCalledValues`). -/
+def typeMark : Name := "called__"
+
 /-- The name of the parameter `x` in the body of its function. -/
 def bareName (x : Name) : Name := ((packOf? x).orElse fun _ => keywordsOf? x).getD x
 

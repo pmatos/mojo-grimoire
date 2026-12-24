@@ -156,7 +156,28 @@ the errors would name a call of a dictionary's method.
 (`Core.Hasher.ofKeyword`), which is known exactly, so that the entries die in the right
 order.
 
+## Such a function as a value
+
+A value of the type `def(*Int) thin -> Int` can be called with any number of arguments, while
+the program has one copy of the function for each number. So the type stands for a
+struct (`Parse.withCalledValues`). Its one field is the number of the function that the value is, and its
+`__call__` has the parameters of the type and calls that function with `*xs`. Then the
+copies, conversions, names and default values are those of an ordinary method. A type that converts to
+another one gives the struct of the other an `@implicit` initializer.
+
+The alternative was a function value in the calculus that stands for all the copies.
+Each check and each step of a run that knows function values would then have had to choose a copy.
+
+A `var` parameter of a call through a value, and one that stands for `*xs`, moves a
+variable given at its last use. Elaboration already marks that use (`Core.movedOf`), so
+the change is where a run reads the arguments (`Interp.prepareCallArg`).
+
+A copy has the parameters for `*xs` first, since they are converted first, but its
+parameters die in the order of the text. So elaboration looks up the declaration for the order
+in which they die (`Elab.writtenParams`).
+
 ## What is left
 
-A function with `*xs` or `**k` as a value, and a pack passed on as one value. The
+A function value that differs from its type in more than names where there is only `**k`,
+an overloaded function as a value, and a pack passed on as one value. The
 [status](../../tests/sweep/variadics/README.md#status) lists the probes.

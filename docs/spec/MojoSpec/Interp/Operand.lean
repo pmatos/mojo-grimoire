@@ -153,6 +153,13 @@ wherever the literal stands: in a declaration, an argument or another
 literal.
 :::
 
+:::readable MojoGrimoire.Interp.standing
+*Rule: a place that the call makes.* A `var` parameter takes a variable given at its last use as it
+is. One that stands for an argument of `*xs`, and any one in a call through a value of a function type, gets a
+place that the call makes instead. The variable is moved there, which runs its move initializer, in its turn
+among the copies. `x^` is moved as before, and so is an argument for `**k`.
+:::
+
 :::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
 *Definition: reading the operands.* An operation's operands are read in
 three rounds, each in order. The first has the subscripts read late,
@@ -195,7 +202,7 @@ MojoGrimoire.Interp.lateCall 10611120651383344152
 
 MojoGrimoire.Interp.Operand.rank 4078627100033154730
 
-MojoGrimoire.Interp.Pending.rank 8830270943397278284
+MojoGrimoire.Interp.Pending.rank 2312623422796052598
 
 MojoGrimoire.Interp.fieldRank 12628336995969015616
 
@@ -240,4 +247,6 @@ MojoGrimoire.Interp.Operand.temps 7576016641820500657
 MojoGrimoire.Interp.Pending.tempsAll 18343211726505544120
 
 MojoGrimoire.Interp.lastCopy 16541210224732760579
+
+MojoGrimoire.Interp.standing 14142994676410055290
 ```

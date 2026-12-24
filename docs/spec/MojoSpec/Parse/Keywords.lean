@@ -65,6 +65,11 @@ A call of a variable whose `__call__` takes
 such a struct that gives an argument by name or leaves one out.
 :::
 
+:::readable MojoGrimoire.Parse.calledField
+*Rule: a field that is called.* `p.m(…)`, where `m` is a field and not a method, calls the value of the field. When
+that value takes any number of arguments, the call binds its arguments as one of the `__call__` of `p.m`.
+:::
+
 :::readable MojoGrimoire.Parse.copyOrMove
 *Rule: copying and moving by an initializer's keyword.* `S(copy=x)` is the copy
 of `x`, and `S(move=x^)` its move, of a value of the struct `S`.
@@ -104,4 +109,6 @@ MojoGrimoire.Parse.bindsValue 5527565460325080314
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 
 MojoGrimoire.Parse.bindCalled 12654932895626925009
+
+MojoGrimoire.Parse.calledField 7421387775655761971
 ```

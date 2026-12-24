@@ -32,6 +32,9 @@ structure Formal where
   kind : ParamKind := .regular
   default : Option Expr := none
 
+/-- Whether the parameter takes any number of arguments. -/
+def Formal.takesMany (p : Formal) : Bool := p.kind == .variadic || p.kind == .keywords
+
 /-- The text of the default value `e` in a function type, if it is one that
 a type can hold: an integer literal, maybe negated, or a Boolean literal. -/
 def defaultText? : Expr → Option String
@@ -83,9 +86,10 @@ def FnParams.formals (ps : FnParams) : List Formal := ps.toList.map (typeFormal 
 
 /-- Whether the parameters for which two function types hold the names `x`
 and `y` agree: they have the same name when one of the two takes an argument
-by its name alone. -/
+by its name alone. One that takes any number of arguments agrees only with another such. -/
 def keywordsAgree (x y : Option Name) : Bool :=
   let (p, q) := (typeFormal x, typeFormal y)
-  p.name == q.name || p.kind != .keyword && q.kind != .keyword
+  if p.takesMany || q.takesMany then p.kind == q.kind else
+    p.name == q.name || p.kind != .keyword && q.kind != .keyword
 
 end MojoGrimoire.Core

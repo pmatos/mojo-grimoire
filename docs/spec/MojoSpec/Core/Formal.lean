@@ -33,7 +33,7 @@ positional-only. No parameter of such a type takes any number of arguments. A
 default value in a type is an integer or a Boolean literal.
 :::
 
-:::readable MojoGrimoire.Core.keywordsAgree
+:::readable MojoGrimoire.Core.keywordsAgree MojoGrimoire.Core.Formal.takesMany
 *Definition: names that agree.* The names of two parameters agree when they are
 the same, or when neither of the two is keyword-only.
 :::
@@ -55,5 +55,7 @@ MojoGrimoire.Core.typeParamName? 11565883164935382618
 
 MojoGrimoire.Core.FnParams.formals 6002810260347583212
 
-MojoGrimoire.Core.keywordsAgree 11438239569456650906
+MojoGrimoire.Core.keywordsAgree 15022359314761536707
+
+MojoGrimoire.Core.Formal.takesMany 7335429686300957188
 ```

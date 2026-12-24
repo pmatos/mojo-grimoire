@@ -118,7 +118,7 @@ MojoGrimoire.Parse.inferStruct 1130725438402214616
 
 MojoGrimoire.Parse.inferProgram 3436192318865490020
 
-MojoGrimoire.Parse.inferRaw 604279422163108156
+MojoGrimoire.Parse.inferRaw 6168603920247392898
 
 MojoGrimoire.Parse.lowered 16750777477956912390
 

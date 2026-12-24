@@ -146,6 +146,34 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
     implicit copy, which the type does not allow (`kw_fwd*`, `kc_fwd*`, `ua_*`). A `Dict`
     or a literal cannot be used so (`kc_dict*`, `ua_wrong*`).
 
+### As a value
+
+14. **The type.** The type of such a function is `def(*Int) thin -> Int`, with a convention
+    before the `*` or `var **k: Int` too. `*Int` without a name comes first, and only
+    parameters with a name may follow it (`vl_s*`). A value is called as
+    the function is, with conversions, names, default values and `*e` (`vl_a*`, `vl_b*`).
+    One function converts to the type of another when only the names of `*xs` and of parameters
+    that also take an argument by position differ, or default values are left out. A
+    difference in anything else is an error where there is a `*xs`, also `raises` alone and the
+    name of `**k` (`vl_d11`, `vl_j17`). That is a likely bug, with a draft
+    ([issue-1917-variadic-conversion](../../../docs/conformance/compiler-bugs/issue-1917-variadic-conversion.json)).
+    With `**k` alone, the name of a function converts as that of any other function does,
+    and a variable that holds one does not (`vl_d9`, `vl_d14`, `vl_d19`).
+
+15. **A move more.** A `var` parameter takes a variable given at its last use
+    as it is. Not so where the call makes a place for the argument: for `var *xs` and
+    `var *a: *Ts`, in any call, and for every `var` parameter in a call through a value of a
+    function type. There the variable is moved, which runs its move
+    initializer, in its turn among the copies (`vl_d1` to `vl_d5`, `vl_e*`, `vl_h*`). `x^`
+    runs none, nor does an argument for `**k`, nor a call of a closure, of a struct's
+    `__call__` or of a function whose type is a parameter (`vl_d3`, `vl_e19`).
+
+16. **Two functions in one place.** The name of a function has a type of its own, with the names and default
+    values of its parameters. It converts to a type `def(…) thin`, never the other way. So
+    `f if c else g` needs the same names and defaults in both, unless a declaration or an assignment
+    gives the type, or only one may raise. Beside a variable the name converts (`vl_j*`). The
+    elements of a list follow the same rule (`vl_j13`).
+
 ## Errors
 
 `*e` or `**e` in a call that cannot take it has the class `badUnpack`: for fixed
@@ -187,7 +215,7 @@ the end of a list.
 
 `rd_` read `*xs`, `va_` the other conventions, `ty_` what `xs` can do, `sp_`
 passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
-`in_` special methods, `tr_` traits, `fv_` function values, `nf_` nested
+`in_` special methods, `tr_` traits, `fv_` and `vl_` function values, `vl_random*` generated programs with them, `nf_` nested
 functions, `co_` the order of conversions, `us_` larger programs, `rt_`
 returning elements, `ex_` overlap of arguments, `er_`
 declarations, `lt_` deaths, `kw_` `**k`, with `kd_` its declarations, `km_` and `kc_`
@@ -198,11 +226,11 @@ values and types passed on in brackets, `co_lit_` a conversion beside a copy.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done, and rules 1 to 13 are modelled
+Steps 1 to 3 of #1917 are done, and rules 1 to 16 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- of `**k`: a function with it as a value (`km_fval`), a call of it for a constant, which is an error (`kc_ctime`), its private
+- of `**k`: a call of it for a constant, which is an error (`kc_ctime`), its private
   members (`ko__insert`, `ko_dictkw`), `enumerate(k)` and `List(k.keys())` (`ko_enumerate`,
   `ko_listk`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
   some errors;
@@ -210,8 +238,11 @@ lists the probes on which the model disagrees, by cause:
   of a tuple's type among the types of a pack
   (`pk_b_list`), `S[]` before a static method (`sb_b4`), and `in` or `List(…)` on
   values in brackets (`vp_v20`, `vp_v23`);
-- a function with `*xs` as a value or as a type (`fv_*`), and nested functions
-  (`nf_*`, #937);
+- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`, `vl_b30`), a parameter in
+  brackets that is one (`vl_a28`), a pack in a function type (`vl_b40`), the names of two functions that differ in a list
+  (`vl_j13`, `vl_j15`), a loop variable that is called, which is an error (`vl_b13`), the conversions
+  of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
+  parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
 - comprehensions and `in` on `xs` (`ty_compr`, `ty_in`), `consume_elements`
   (`lt_consume`), and `ref [xs.origin]` (`rt_ref2`);
 - `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed

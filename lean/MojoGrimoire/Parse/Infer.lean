@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Matching
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.KeywordPacks
+import MojoGrimoire.Parse.VariadicValues
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.InputSource
@@ -256,10 +257,11 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: inference fills in what the program leaves open, from the
-program that `lowered` gives. The parser has already
+program that `lowered` gives, where a struct stands for each type of functions that take any
+number of arguments (`withCalledValues`). The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
-def inferRaw (raw : Program) : Program := inferProgram (lowered raw)
+def inferRaw (raw : Program) : Program := inferProgram (lowered (withCalledValues raw))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

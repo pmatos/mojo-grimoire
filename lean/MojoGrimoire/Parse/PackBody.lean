@@ -89,8 +89,11 @@ def unpackIn (prog : Program) (ds : List PackDecl) (other : Expr) (f : Name) (ar
   | none => args
   | some i =>
     let place (es : List Expr) := es.countP fun e => (splitKeyword e).1.isNone
+    -- What the program does not declare is a variable, whose value is called.
+    let called := if prog.funs.any (baseName ·.name == calledName f) || (findStruct prog f).isSome ||
+      ds.any (·.called == calledName f) then calledName f else "__call__"
     let fits := ds.filter fun d =>
-      d.called == calledName f && d.takes (place (args.take i)) && place (args.drop (i + 1)) == 0
+      d.called == called && d.takes (place (args.take i)) && place (args.drop (i + 1)) == 0
     let given (e : Expr) : List Expr := if fits.isEmpty then [misusedUnpack prog (calledName f) e] else
       (fits.findSome? (spread · e)).getD [other]
     args.flatMap fun e => ((unpack? e).map given).getD [e]
