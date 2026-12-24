@@ -132,13 +132,13 @@ A position is always a number of bytes, except with `codepoint=` and
 
 Steps 1 to 3 of the loop are done: 810 probes in the four folders are recorded
 at both of the suite's compiler settings. The model has most of the rule
-and agrees on 734 of them. It has `chr`, `ord`, `ascii`, `atol`,
+and agrees on 739 of them. It has `chr`, `ord`, `ascii`, `atol`,
 `atof` and `Float64(t)`, `find` and `rfind`, `count_graphemes()`,
 `is_ascii_whitespace()`, `is_ascii_printable()`, the constants of `String`, the
 views of a `String` (`strip`, `removeprefix`, subscripts with a unit,
 `as_bytes()`, `StringSpan` and `StaticString`), `split` and `splitlines`, loops
 over the characters, the codepoints and the bytes of a text, `Codepoint`, and
-t-strings, written or held by a variable. The other 77 are in the folders'
+t-strings, written or held by a variable. The other 71 are in the folders'
 `behind.json` under #1820. They wait for:
 
 - t-strings that a list, a tuple or an Optional holds, and an import of

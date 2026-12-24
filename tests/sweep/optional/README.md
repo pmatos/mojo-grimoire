@@ -134,7 +134,7 @@ nor moved.
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on 290 of the 300 probes, all
+element, which gives rules 4 and 6. It agrees on 294 of the 300 probes, all
 but the ones that `behind.json` lists, and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
 `Optional`. The rest, by cause:

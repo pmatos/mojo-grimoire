@@ -104,7 +104,6 @@ for the literal `None` (`bd_none`, `bv_none`), `DType` (`at_dt`, `be_dt`;
 #1813), `Indexer` (`br_indexer`), two methods `__round__` in one struct
 (`bs_round_struct`), an assignment to a `mut` parameter whose type is not
 `Deinitable` (`bd_reset_kept`), a `Dict` as a key (`by_dict_key`; #1770),
-`RegisterPassable` of texts, tuples and Optionals (`by_register_static`,
-`by_register_parts`), an `Error` as a field (`di_error_field`), and `T()` in a
+`RegisterPassable` of texts (`by_register_static`), an `Error` as a field (`di_error_field`), and `T()` in a
 generic body where the derived initializer stands beside one with default
 values (`br_default_values`, `di_defaults_generic`).

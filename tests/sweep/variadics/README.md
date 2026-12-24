@@ -179,6 +179,4 @@ lists the probes on which the model disagrees, by cause:
 - `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed
   parameters fits the number of elements (`sp_unp_*`);
 - a value of the wrong type assigned to a subscript with several indices, and a
-  member of one (`in_x_*`, `in_t*`, #1740);
-- a conversion beside a copy into a `var` parameter, which run in the order of
-  the parameters, where the model converts first (`co_a15`, `co_a16`, #1753).
+  member of one (`in_x_*`, `in_t*`, #1740).
