@@ -86,15 +86,6 @@ theorem changedArgs_cons_nil (prog : Program) (prm : Param) (prms : List Param) 
     changedArgs prog (prm :: prms) [] = pure [] := by
   first | (rw [changedArgs.eq_def]; done) | (rw [changedArgs.eq_def]; rfl) | (unfold changedArgs; rfl) | (rw [changedArgs.eq_def] <;> (intros; contradiction))
 
-/-- A call that reads no getter late, and gives no view of a string, is
-read late from where it is located. -/
-theorem lateLocs_call (prog : Program) {f : Name} (args : List Expr) (h : lateGetter prog f = false)
-    (noText : stringOp f = none) : lateLocs prog (.call f args) = locsOf prog (.call f args) := by
-  have still (ps : List Place) : viewedLocs prog (.call f args) ps = pure ps := by
-    unfold viewedLocs
-    split <;> simp_all
-  rw [lateLocs]; simp [h, still]
-
 theorem recheckLocs_nil (prog : Program) : recheckLocs prog [] = pure () := by
   rw [recheckLocs]; rfl
 

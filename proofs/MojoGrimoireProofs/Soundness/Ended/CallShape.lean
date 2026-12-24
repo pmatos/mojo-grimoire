@@ -9,8 +9,9 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
+omit [NoCopies prog] in
 /-- What a call of a function of the program does. -/
 theorem evalCall_fun {f : Name} {args : List Expr} {fd : FunDecl} (plain : plainCallee prog f = true)
     (pre early post : List Place) (temps : tempsList args = [] ∨ post = [])
@@ -55,6 +56,7 @@ theorem evalCall_fun {f : Name} {args : List Expr} {fd : FunDecl} (plain : plain
     Bool.false_eq_true, ite_false]
   rfl
 
+omit [NoCopies prog] in
 /-- What a call of `print` does. -/
 theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = true) (unmarked : Unmarked args)
     (pre early post : List Place)
