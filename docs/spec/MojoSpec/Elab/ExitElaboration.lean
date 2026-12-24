@@ -92,4 +92,6 @@ MojoGrimoire.Elab.replacesField_exits 18341955403170436744
 MojoGrimoire.Elab.copiesLast_exits 6695097826120800492
 
 MojoGrimoire.Elab.stored_exits 6561285207932833011
+
+MojoGrimoire.Elab.bound_exits 888233517883410422
 ```

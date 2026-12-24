@@ -120,4 +120,6 @@ MojoGrimoire.Elab.MustCtx.backs 17082194040405992436
 MojoGrimoire.Elab.MustCtx.built 11590698271023422634
 
 MojoGrimoire.Elab.MustCtx.stored 4082051404684550997
+
+MojoGrimoire.Elab.MustCtx.bound 16304795498779072636
 ```

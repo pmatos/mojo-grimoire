@@ -213,4 +213,6 @@ MojoGrimoire.Elab.literalMoved 6428830715317314853
 MojoGrimoire.Elab.Ctx.ownedAfter 8975250214680570052
 
 MojoGrimoire.Elab.Ctx.stored 732555023207181775
+
+MojoGrimoire.Elab.Ctx.bound 9285442180369127840
 ```
