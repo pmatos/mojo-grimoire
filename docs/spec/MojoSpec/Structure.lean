@@ -14,6 +14,7 @@ import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
+import MojoSpec.Core.Chain
 import MojoSpec.Core.Integer
 import MojoSpec.Core.IntegerOps
 import MojoSpec.Core.Number
@@ -66,6 +67,7 @@ import MojoSpec.Parse.Operators
 import MojoSpec.Parse.Brackets
 import MojoSpec.Parse.CollectionArguments
 import MojoSpec.Parse.ArgNames
+import MojoSpec.Parse.Term
 import MojoSpec.Parse.Expr
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
@@ -163,6 +165,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Decorator "Decorators" MojoSpec.Core.Decorator (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Chain "Chained comparisons" MojoSpec.Core.Chain (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
 
@@ -271,6 +275,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.RefCalls "Fields of calls that return references" MojoSpec.Parse.RefCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ArgNames "The syntax of arguments given by keyword" MojoSpec.Parse.ArgNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Term "What a postfix chain reads" MojoSpec.Parse.Term (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
 
