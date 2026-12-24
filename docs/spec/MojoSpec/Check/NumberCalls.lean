@@ -18,7 +18,8 @@ two, the digits of an integer, a power by a modulus, and the text of the
 codepoint with a number, or say whether there is such a power or such a
 codepoint. Others count, reverse or turn the bits of an integer. They read
 arguments of that one type, but the exponent of a power of two is an `Int32`,
-and the places of a turn are an `Int`. No program can name them: the functions of the
+and the places of a turn are an `Int`. One more ends the program with an
+integer as its code. No program can name them: the functions of the
 standard library are written with them.
 :::
 
@@ -32,8 +33,8 @@ also be places that can change, or the call is an `immutablePlace`.
 
 :::readable MojoGrimoire.Check.misfitMark MojoGrimoire.Check.mathSig MojoGrimoire.Check.mathSig.numbers MojoGrimoire.Check.mathSig.number MojoGrimoire.Check.mathSig.closeness
 *Rule: a call that does not fit an imported function.* The functions of
-`std.math`, `std.testing` and `std.bit` that have one declaration follow the
-same rule:
+`std.math`, `std.testing`, `std.bit`, `std.os` and `std.time` that have one
+declaration follow the same rule:
 `arityMismatch` for the number of arguments, and `typeMismatch` for a value of
 another type. A turn of bits with no count in brackets is an `arityMismatch`
 too. `ceildiv`, `gcd`, `lcm`, `assert_equal` and `assert_not_equal`
@@ -53,15 +54,15 @@ MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 15785227025470156752
+MojoGrimoire.Check.numberFunctions 17658560250827145050
 
-MojoGrimoire.Check.numberSig 1403128513736485818
+MojoGrimoire.Check.numberSig 7236106665025564624
 
 MojoGrimoire.Check.unfitSig 16825792846227633388
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 6813887233339443611
+MojoGrimoire.Check.mathSig 17096241381384975491
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 

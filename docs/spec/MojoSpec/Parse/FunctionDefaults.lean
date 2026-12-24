@@ -19,8 +19,10 @@ before the digits; `prefix` replaces it, and must be a string literal.
 and `equal_nan` `False`, and an assert has an empty message. `perm(n)` counts
 the orders of all $`n` things. `sort` need not keep the order of equal elements.
 The count of a turn of bits has no default value: a call without it is an error.
+`exit()` has the code 0. `getenv(name)` gives the empty text when there is no
+such variable, and `setenv(name, value)` replaces one that is there.
 :::
 
 ```pins
-MojoGrimoire.Parse.settled 9282477760615597784
+MojoGrimoire.Parse.settled 7882465927005427369
 ```

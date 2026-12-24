@@ -129,6 +129,10 @@ means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
+MojoGrimoire.Parse.abiEffect 9273732734901484451
+
+MojoGrimoire.Parse.effects 18043837504134737374
+
 MojoGrimoire.Core.Name.keywords 16705694696628628281
 
 MojoGrimoire.Parse.loopExits 504114154156664219
@@ -147,7 +151,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 18024458139830193070
+MojoGrimoire.Parse.ty 5344334811317051113
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -179,21 +183,16 @@ MojoGrimoire.Parse.originPath 7601396701157422426
 
 MojoGrimoire.Parse.originPlaces 2316204971265821610
 
-MojoGrimoire.Parse.viewOrigin 1312474595681935654
+MojoGrimoire.Parse.viewOrigin 16443094036557579664
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
-MojoGrimoire.Parse.word 14161192423671903780
-
 MojoGrimoire.Parse.functionTrait 3401585425185642271
+MojoGrimoire.Parse.word 14161192423671903780
 
 MojoGrimoire.Parse.writtenParams 16753078746495571188
 
 MojoGrimoire.Parse.textView 15546385681446800892
 
 MojoGrimoire.Parse.bareTextView 16998758143144136241
-
-MojoGrimoire.Parse.abiEffect 9273732734901484451
-
-MojoGrimoire.Parse.effects 18043837504134737374
 ```
