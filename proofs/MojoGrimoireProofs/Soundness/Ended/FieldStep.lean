@@ -174,11 +174,11 @@ theorem fieldStep {n : Nat} {p : Place} {f : Name} {e : Expr} {x : After} (moves
 
 theorem set_set_part {w u : Value} : ∀ {fs : List Name} {v v₁ v₂ : Value}, v.set (fs.map .field) u = some v₁ → v.set (fs.map .field) w = some v₂ →
     v₁.set (fs.map .field) w = some v₂
-  | [], v, v₁, v₂, _, k => by simpa [Value.set] using k
+  | [], v, v₁, v₂, _, k => by simpa [Value.set_nil] using k
   | f :: fs, v, v₁, v₂, k, k' => by
     cases v with
     | struct s gs =>
-      simp only [List.map_cons, Value.set, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at k k'
+      simp only [List.map_cons, Value.set_field, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at k k'
       obtain ⟨o, look, n₁, e₁, rfl⟩ := k
       obtain ⟨o', look', n₂, e₂, rfl⟩ := k'
       rw [look] at look'; cases look'
@@ -196,11 +196,11 @@ theorem set_set_part {w u : Value} : ∀ {fs : List Name} {v v₁ v₂ : Value},
             rw [e] at look
             simp only [show (g == f) = false by simpa using same, Bool.false_eq_true, ite_false, List.lookup_cons, e]
             exact ih look
-      simp only [List.map_cons, Value.set, look₁, set_set_part e₁ e₂, Option.bind_eq_bind, Option.bind_some, Option.pure_def, List.map_map]
+      simp only [List.map_cons, Value.set_field, look₁, set_set_part e₁ e₂, Option.bind_eq_bind, Option.bind_some, Option.pure_def, List.map_map]
       congr 3
       funext ⟨g, u⟩
       by_cases same : g = f <;> simp [same]
-    | _ => simp [Value.set] at k
+    | _ => simp [Value.set_field] at k
 
 /-- A value that is taken out of a part of a struct and put back. -/
 theorem sureSelf (moves : ownsInits prog false = false) {n : Nat} {ev : Evaluators} {r : Ref} {w v' : Value} {fs : List Name} (cell : S.store[r.loc]? = some v)

@@ -130,15 +130,18 @@ theorem inspectRoot {m : Machine} {loc w} (slot : m.store[loc]? = some w) :
   intro depth
   left
   have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.get]
+  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.get, Value.follow]
   rfl
 
 /-- Writing an allocated root gives precisely the store used by frame preservation. -/
 theorem writeRoot {m : Machine} {loc old} (slot : m.store[loc]? = some old) (w : Value) :
     Executes (writeRef ⟨loc, []⟩ w) m (fun _ store => store = m.store.set! loc w) := by
-  intro depth
-  have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
-  simp [writeRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.set]
-  exact ⟨rfl, rfl⟩
+  intro depth writable
+  unfold writeRef
+  rw [runReadBind, runGet]
+  simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
+  rw [runReadBind, runGet]
+  simp only [slot]
+  exact ⟨⟨rfl, writable⟩, rfl⟩
 
 end MojoGrimoire.Soundness
