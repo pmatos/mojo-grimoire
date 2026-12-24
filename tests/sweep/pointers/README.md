@@ -131,7 +131,7 @@ four differences of rule 2.
 8. **Order.** `p[]` is read late, as a place is: `two(p[], g(p))` prints the
    value that `g` stored (`ex_call_in_arg`). In `g(p)[] = num(2)` the call
    that gives the pointer runs first, then the value (`ex_ord`), and
-   `p[unsafe_offset=i()] = v()` runs `i` before `v` (`ex_ord_idx`).
+   `p[unsafe_offset=i()] = v()` runs `i` before `v` (`ex_ord_idx`, `of_*`).
 9. **Two errors.** Types and mutability are checked in the order of the text,
    then uninitialized and invalid values over the whole body
    (`ms_two_errs*`).
@@ -216,6 +216,8 @@ move.
   pointer, and what a returned pointer to a temporary keeps alive.
 - `ho_`: a field read through a pointer to a temporary, before an operand that
   is evaluated in a branch.
+- `of_`: a write to `p[unsafe_offset=i]` whose value uses or changes `i`, beside
+  the same writes through a function that gives its argument back.
 - `im_`: the pointer that a call returns, used at once, when the call may change
   what it points into.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end

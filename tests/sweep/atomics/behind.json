@@ -6,10 +6,8 @@
     "atomics/dtype": 1906,
     "atomics/fence": 1906,
     "atomics/fencerel": 1906,
-    "atomics/gen": 1906,
     "atomics/kw": 1906,
     "atomics/len": 1906,
-    "atomics/lit_arr": 1906,
     "atomics/loadrel": 1906,
     "atomics/mod": 1906,
     "atomics/noparam": 1906,
@@ -23,8 +21,6 @@
     "atomics/ordvals": 1906,
     "atomics/scope": 1906,
     "atomics/st_noT": 1906,
-    "atomics/storeacqrel": 1906,
-    "atomics/tmpadd": 1906,
-    "atomics/tmpload": 1906
+    "atomics/storeacqrel": 1906
   }
 }
