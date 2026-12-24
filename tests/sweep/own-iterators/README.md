@@ -113,4 +113,4 @@ printed the same. 30 are `random_*`.
 ## In the model
 
 The model has no loop over an iterator of the program, nor the typed error of
-its `__next__` (#1918): [behind.json](behind.json) lists all 98 probes.
+its `__next__` (#1918): [behind.json](behind.json) lists 91 of the 98 probes.

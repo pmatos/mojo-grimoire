@@ -4,14 +4,18 @@ import MojoSpec.Comptime.Norm
 import MojoSpec.Comptime.Claims
 import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Bind
+import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.AddedInits
+import MojoSpec.Comptime.Reach
+import MojoSpec.Comptime.Choice
+import MojoSpec.Comptime.Construct
 import MojoSpec.Comptime.MadeStructs
-import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
@@ -31,6 +35,7 @@ import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
+import MojoSpec.Comptime.Declaration
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
@@ -87,6 +92,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Bind "Arguments in brackets and their parameters" MojoSpec.Comptime.Bind (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Turns "Checks of compile-time code and their turns" MojoSpec.Comptime.Turns (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
@@ -106,6 +113,14 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Choice "Which of several declarations a call runs" MojoSpec.Comptime.Choice (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Reach "What a run at compile time may reach" MojoSpec.Comptime.Reach (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.AddedInits "The initializers of an instance" MojoSpec.Comptime.AddedInits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Construct "Constructing a value of a struct" MojoSpec.Comptime.Construct (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
@@ -140,6 +155,7 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Declared "Statements checked for all values" MojoSpec.Comptime.Declared (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Conformance "What a struct owes its traits" MojoSpec.Comptime.Conformance (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Declaration "The constants of a declaration" MojoSpec.Comptime.Declaration (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 

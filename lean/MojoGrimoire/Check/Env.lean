@@ -1,11 +1,12 @@
 import MojoGrimoire.Core.Chain
+import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
-import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
@@ -151,7 +152,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
     | none =>
-      if sd.fieldwiseInit then
+      if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
+      else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
       else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
       -- Only the initializers that move and copy a value are left.
@@ -175,6 +177,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
+        else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
     | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD (.unknownVariable f))
 
@@ -182,6 +185,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
 and is chosen separately. -/
 def declaredResult (prog : Program) (f : Name) : Option Ty :=
+  if (typeValue? f).isSome then some (.struct f) else
   match callSig prog f with
   | .ok sig => some sig.result
   | .error _ => if f == "len" then some .int else if f == "String" then some .string else none
@@ -253,7 +257,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s m)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
@@ -267,46 +271,6 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     pure (funSig fd true)
   | _ => noMethod
 
-/-- Whether the name `x` is one of the standard library's prelude
-(`preludeNames`) that the program does not hide with a struct or a function
-of its own. Such a struct or function is the declaration that the name
-finds instead, and `declarationTarget` (`MojoGrimoire.Check.Target`)
-reports an assignment to it as `immutablePlace` too (#431). The checker
-also needs that no variable in scope has that name. -/
-def builtinName (prog : Program) (x : Name) : Bool :=
-  preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
-
-/-- Whether a call of `f` is one of the standard library's `range`: `f` is
-`range`, and the program declares no struct and no function of that name
-(#121). The checker also needs that no variable in scope has that name. -/
-def builtinRange (prog : Program) (f : Name) : Bool :=
-  f == "range" && builtinName prog f
-
-/-- A standard iterator function that the program does not declare.
-As with `range`, a local binding can still hide it. -/
-def builtinIteration (prog : Program) (f : Name) : Bool :=
-  (f == "iter" || f == "next") && builtinName prog f
-
-/-- The result of a standard iterator function applied to a range.
-`iter` keeps its type. `next` gives one element. -/
-def iterationResult (f : Name) (t : Ty) : Option Ty := do
-  let r ← rangeType? t
-  let method := if f == "next" then "__next__" else "__iter__"
-  return (← rangeMethod r method 0).result
-
-/-- A scalar or `None` is never an iterator. Other iterables have
-their own rules, such as a list's (#1214). -/
-def iterationMisfit : Ty → Bool
-  | .num _ | .bool | .noneType => true
-  | _ => false
-
-/-- Whether the program declares no struct and no function named `print`,
-so that a call of `print` on a line of its own is the `print` statement,
-unless a variable in scope has that name. A struct or a function of that
-name hides the standard library's `print`, as for `range` (#244). -/
-def builtinPrint (prog : Program) : Bool :=
-  builtinName prog "print"
-
 /-- The type of the field `f` of a value of type `t`. A list exposes its
 integer length. Struct fields have their declared types. A view of a text
 has methods alone (`boundSpanMember`). -/
@@ -314,7 +278,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)

@@ -121,8 +121,11 @@ def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
 /-- Checks the declaration of the variable `x`, of the type `t`, with an
 optional initializer, and introduces its slot. A value from `$rangeNext`, or from
 `$takeFirst` of a list that is no field of a `union` (`isHeldField`),
-is the binding of one iteration of a `for` (#1029). -/
+is the binding of one iteration of a `for` (#1029), and the current error may be
+missing (`State.holding`, #1918). The name of a type is no value of a variable
+(`typeAsValue`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
+  if isTypeValueTy t then throw (.typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
@@ -136,7 +139,10 @@ def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM
   let access ← match init with
     | some e => if iteratorArray t then iteratorArrayAccess t e else pure access
     | none => pure access
-  modify fun s => { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
+  let caught := init matches some (.call "$caught" _)
+  modify fun s =>
+    let s := { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
+    if caught then s.holding else s
 
 /-- Whether `e` is a list literal whose element type is not known yet: a
 value that no initializer of a struct takes. -/
@@ -275,7 +281,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     requireDroppable prog e t
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
-    operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog) *> checkPointerAccess prog args)
+    operation (deferMatch? (some fun _ => pure ())
+        ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
       (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
       (finishText prog false args)
     recordPrint

@@ -84,7 +84,6 @@
     "own-operators/random_8": 2047,
     "own-operators/rf_matmul": 2047,
     "own-operators/static_op": 2047,
-    "own-operators/tr_op_default": 2047,
-    "own-operators/variadic_op": 2047
+    "own-operators/tr_op_default": 2047
   }
 }

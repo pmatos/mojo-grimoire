@@ -105,11 +105,11 @@ means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 ```pins
 MojoGrimoire.Parse.abiEffect 9273732734901484451
 
-MojoGrimoire.Parse.effects 18043837504134737374
+MojoGrimoire.Parse.effects 15802651642519748467
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 5228675174830936366
+MojoGrimoire.Parse.ty 9769130738834845365
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -134,6 +134,7 @@ MojoGrimoire.Parse.viewOrigin 16443094036557579664
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
+
 MojoGrimoire.Parse.writtenParams 16753078746495571188
 
 MojoGrimoire.Parse.textView 15546385681446800892

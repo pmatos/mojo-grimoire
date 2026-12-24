@@ -19,7 +19,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- The value that reading the operand `o` gives from `store`. -/
 def operandValue (store : Array Value) : Operand → Value
   | .val v => v
-  | .loc r => ((store[r.loc]?).bind (·.get r.path)).getD .none
+  | .loc r => ((store[r.loc]?).bind (·.part r.path)).getD .none
   | _ => .none
 
 /-- The value that reading the evaluated argument `p` gives from `store`. -/

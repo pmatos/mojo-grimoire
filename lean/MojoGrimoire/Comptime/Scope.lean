@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Comptime.Claims
 import MojoGrimoire.Parse.InferOne
@@ -229,12 +229,22 @@ structure State where
   unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
+  /-- The functions that check the constants, by the keys of those. -/
+  checkers : List (Name × Name) := []
+  /-- The declarations with the code that those and other such functions check. -/
+  owners : List (Name × Name) := []
+  /-- When those functions have their turns, and which signatures need them. -/
+  checks : Checks := {}
   /-- What tells the body being read from others in both passes. -/
   current : String := ""
   /-- The method calls on a value of a type parameter, by the bodies that they
   stand in and their texts, each with the trait whose default values it
   takes. -/
   viaTrait : List (String × Name) := []
+  /-- The calls of a name with several declarations, some with parameters in
+  brackets, by the bodies that they stand in and their texts, each with the
+  place of the declaration that it runs (`chosenRival`). -/
+  chosen : List (String × Nat) := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)
@@ -280,13 +290,18 @@ def caught {α : Type} (x : M α) (other : CheckError → M α) : M α := do
   | .error (.rejected r) => other r.error
   | .error e => throw e
 
-/-- The rejection `r` of the program that the pass gives, where `marks`
-gives the errors that its marks stand for. -/
-def unmarked (marks : List (Name × CheckError)) (r : Rejection) : Rejection :=
+/-- The rejection `r` of the program that the pass gives, whose marks stand
+for their errors, and whose functions that check compile-time code stand for
+the declarations with that code. -/
+def unmarked (st : State) (r : Rejection) : Rejection :=
   let x := match r.error with
     | .unknownVariable x | .unknownStruct x | .invalidType (.struct x) | .valueAsType x => x
     | _ => ""
-  (marks.lookup x <|> marks.lookup ("$" ++ x)).elim r fun e => { r with error := e }
+  let named (f : Name) : Name := (st.owners.lookup f).getD f
+  let error := match r.error with
+    | .recursiveStruct f => .recursiveStruct (named f)
+    | e => e
+  ⟨named r.decl, (st.marks.lookup x <|> st.marks.lookup ("$" ++ x)).getD error⟩
 
 /-- The first mark of an error in the expressions `es`. -/
 def markIn? (es : List Expr) : Option Expr :=
@@ -321,7 +336,8 @@ def symbolFor (n : Norm) (t : Ty) : M Expr := do
   let fd : FunDecl := ⟨f, [], t, [.whileLoop (.bool true) [.pass]], none, false⟩
   set { st with
     symbols := (key, f) :: st.symbols, norms := (f, n) :: st.norms
-    out := { st.out with funs := st.out.funs ++ [fd] } }
+    out := { st.out with funs := st.out.funs ++ [fd] }
+    checks := { st.checks with turns := st.checks.turns ++ [(f, Turn.used)] } }
   return .call f []
 
 /-- The normal form of the unknown value of the type `t` that has the name

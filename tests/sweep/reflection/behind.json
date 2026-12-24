@@ -38,6 +38,7 @@
     "reflection/nm_enum": 1946,
     "reflection/nm_fnparam": 1946,
     "reflection/nm_fnty2": 1946,
+    "reflection/nm_handle_val": 1946,
     "reflection/nm_list": 1946,
     "reflection/nm_ptr": 1946,
     "reflection/nm_span": 1946,

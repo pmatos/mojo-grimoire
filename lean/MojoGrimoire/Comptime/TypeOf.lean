@@ -38,11 +38,14 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
     pure (⟨conv, x, (← typeOf sc (.place (.var x))).getD .unknown⟩ : Param)
   let out := (← get).out
   let bare (fd : FunDecl) : FunDecl := { fd with body := stubBody }
-  let fd : FunDecl := { name := valueName, params := ps, result := .noneType, body := [.discard e], effect := .mayRaise }
+  -- The type of a field may not be read yet.
+  let isRead (t : Ty) := !(Ty.structNames t).any isTypeOf
+  let fd : FunDecl := { name := valueName, params := ps, result := .noneType, body := [.discard e], raises := true }
   let prog : Program := { out with
     funs := out.funs.map bare ++ [fd]
     structs := out.structs.map fun sd => if sd.trait then sd else
-      { sd with init := sd.init.map bare, methods := sd.methods.map bare, replacedInits := sd.replacedInits.map bare
+      { sd with fields := sd.fields.filter (isRead ·.2)
+                init := sd.init.map bare, methods := sd.methods.map bare, replacedInits := sd.replacedInits.map bare
                 deinit := sd.deinit.map fun _ => stubBody }
     order := [.func out.funs.length] }
   let terms := inferRaw prog

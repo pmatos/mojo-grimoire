@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises
+:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.declaredFields
 *Rule: constants and fields.* A struct has a constant of the right type for each
 one that its traits promise without a value, or it is `traitConformance`. A field
 whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.conditionHolds 3483252373244794127
 
 MojoGrimoire.Comptime.destroyed 8263084626781099956
 
-MojoGrimoire.Comptime.declaredPromises 3033401442490022227
+MojoGrimoire.Comptime.declaredPromises 13631049881417255642
 
 MojoGrimoire.Comptime.hasConditions 16948041332083700681
 
@@ -54,4 +54,6 @@ MojoGrimoire.Comptime.headAgrees 1862478446932262253
 MojoGrimoire.Comptime.addLate 16408523626414732111
 
 MojoGrimoire.Comptime.declaredConformances 15673993728685128164
+
+MojoGrimoire.Comptime.declaredFields 10526172442035179707
 ```

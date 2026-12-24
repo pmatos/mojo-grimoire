@@ -16,7 +16,7 @@ parameters is an ordinary function or struct for each set of values that its
 parameters take, with a name of its own.
 :::
 
-:::readable MojoGrimoire.Comptime.calledByLanguage MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.signature MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
+:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.signature MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
 *Rule: functions that are reached.* `main` is reached, and so is each function
 that the code of a reached one calls, once for each set of values of its
 parameters, whether or not the call runs. Errors that only values tell, such as
@@ -30,28 +30,36 @@ of the machine gets its body for each set of values. A program that reaches an
 instruction that has no meaning here is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
+:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
-trait promises, come with it, and so do the cases of an `enum` or a `union`; any
-other method is reached when something calls it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
-called. A struct whose operators name it with ever larger arguments is outside
-this semantics, after `mostInstances` types.
+trait promises, come with it, and so do the cases of an `enum` or a `union`; any other method, and an initializer with parameters
+in brackets of its own, is reached when something calls
+it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+called. In a struct with parameters, its own name as the type of a parameter, such
+as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
+has the closure's name.
+An operator, a loop or a `with` calls a method that the program does not name. When
+several have that name and one has parameters in brackets, this specification does
+not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
+An operator of `P[n]` that gives a `P[n + 1]`
+needs ever more structs: such a program is outside this semantics, after
+`mostInstances` of them.
 :::
 
-:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
+:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.drainFor
 *Definition: the order of expansion.* The bodies that wait are read one by
 one until none is left. A constant that calls a function needs its body, and
 the bodies that this may run, before the others.
 :::
 
 ```pins
+MojoGrimoire.Comptime.selfName 6851403333555694376
+
 MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517
-
-MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
 
 MojoGrimoire.Comptime.addTask 2490696285524851686
 
@@ -61,27 +69,25 @@ MojoGrimoire.Comptime.requestFun 14365359061412683930
 
 MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
-MojoGrimoire.Comptime.setStruct 13829556814565452560
-
-MojoGrimoire.Comptime.installMethod 1854145932844617865
+MojoGrimoire.Comptime.installMethod 1661617222567326653
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 16243707954902566899
+MojoGrimoire.Comptime.requestStruct 11458672269343443586
 
-MojoGrimoire.Comptime.requestMethod 8756982542832918550
+MojoGrimoire.Comptime.requestMethod 15481453046384499233
 
 MojoGrimoire.Comptime.readTask 5578105737377968534
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
-MojoGrimoire.Comptime.mayCall 2684821139519972312
-
-MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
-
-MojoGrimoire.Comptime.drainFor 7512722856835985281
+MojoGrimoire.Comptime.drainFor 1558710109297027444
 
 MojoGrimoire.Comptime.signature 4654701159532102078
+
+MojoGrimoire.Comptime.withSelf 7472261009514382392
+
+MojoGrimoire.Comptime.requestInit 9372747856685644069
 
 MojoGrimoire.Comptime.calledIn 15691668759741839749
 

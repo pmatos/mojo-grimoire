@@ -37,9 +37,9 @@
     "notes": "provisional ruling, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-14",
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
     "reproduces": false,
-    "result": "no longer reproduces: the nightly rejects it, \"aliasing values passed immutably to 'l' argument and constructed as a result in 'lfirst' call\" (argumentExclusivity). Retired at the move of the pin to the nightly 1.4.0.dev2026121305, as the human ruled (#1392, #1393, #1396); known.json no longer lists its programs"
+    "result": "accepted again, and right (run 51495674456 of `nightly-mojo.yml`): prints `init 5`, `init 1`, `init 2`, `lfirst 1 5`, `init 6`, `del 5`, `del 1`, `l 6`, `del 6`, `del 2`, `end` at the default level and with -O0, which is the output in `fixed`, as first ruled. The pin 1.4.0.dev2026121305 rejects the program (argumentExclusivity), which the human ruled the language on 2026-12-14 (#1393). So that ruling needs another look when the pin moves. On the pin: rejected, \"aliasing values passed immutably to 'l' argument and constructed as a result in 'lfirst' call\" (argumentExclusivity). Retired at the move of the pin to the nightly 1.4.0.dev2026121305, as the human ruled (#1392, #1393, #1396); known.json no longer lists its programs"
   }
 }

@@ -27,7 +27,7 @@ or a result of a literal type is outside this semantics, and so is such a field 
 a struct that is made from the values of its fields.
 :::
 
-:::readable MojoGrimoire.Comptime.unknownType MojoGrimoire.Comptime.asksForType MojoGrimoire.Comptime.constructed
+:::readable MojoGrimoire.Comptime.unknownType MojoGrimoire.Comptime.asksForType MojoGrimoire.Comptime.madeLiteral
 *Rule: constructing.* `type_of(3)()` is `3`. A literal type takes no argument:
 `type_of(3)(5)` is `noMatchingInit`.
 :::
@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.unknownType 2853947193867797370
 
 MojoGrimoire.Comptime.asksForType 4684370237881404331
 
-MojoGrimoire.Comptime.constructed 2892586217512126513
-
 MojoGrimoire.Comptime.storedField 15311514150774905544
+
+MojoGrimoire.Comptime.madeLiteral 766526189803315223
 ```

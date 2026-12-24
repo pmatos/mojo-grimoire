@@ -26,15 +26,18 @@ def checkExpr (prog : Program) (e : Expr) : CheckM Ty := checkExprAs prog false 
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
 to, uncopied. What stands in the hole of a t-string (`hole`) is an argument
-of its initializer (#1820). -/
+of its initializer (#1820), and no name of a type (`typeAsValue`). -/
 def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
   match e with
   | .str _ => pure ()
   | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner hole
-  | e => if unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _) then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
+  | e =>
+    let open_ := unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _)
+    if open_ || unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
+    if hole then if let .struct s := t then if let some x := typeValue? s then throw (.typeAsValue x)
     unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t
 
@@ -67,6 +70,7 @@ def valueOwn (prog : Program) : Expr → CheckM Unit
   | e@(.list .unknown _) => do let _ ← checkExpr prog e
   | e@(.call ..) => discard (checkExprAs prog true e)
   | .list _ es => ownArgs prog es true
+  | .funRef _ => pure ()
   | e => argOwn prog e
 
 /-- Checks the value `e` that initializes a value of the type `t`, given

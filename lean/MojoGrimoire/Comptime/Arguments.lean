@@ -280,21 +280,16 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     | none => if st.checking then reject sc (.unprovenConstraint g)
   pure all
 
-/-- Each parameter of `ps` that one of the arguments `args` of a call fills, by
-its place or its name, with that argument, in the order of the parameters; the
-others take their default values. `key` is the name of the declaration in
-`Program.defaults`. -/
-def boundParams (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
-    Except Misbinding (List (Param × Expr)) := do
-  let (names, values) := (args.map splitKeyword).unzip
-  let filled ← bindArgs (formals ((p.markers.lookup key).getD {}) ((p.defaults.lookup key).getD []) ps) names
-  pure (((ps.filter (·.conv != .out)).zip filled).filterMap fun (q, i) => (i.bind (values[·]?)).map (q, ·))
-
-/-- The type of each parameter of `ps` that an argument fills, with that
-argument (`boundParams`). -/
+/-- The type of each parameter of `ps` that one of the arguments `args` of a
+call fills, by its place or its name, with that argument, in the order of the
+parameters; the others take their default values. `key` is the name of the
+declaration in `Program.defaults`. -/
 def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
     Except Misbinding (List (Ty × Expr)) := do
-  pure ((← boundParams p key ps args).map fun (q, e) => (q.ty, e))
+  let (names, values) := (args.map splitKeyword).unzip
+  let params := spreadFormals names (formalParams p key ps)
+  let filled ← bindArgs (params.map (·.2)) names
+  pure ((params.zip filled).filterMap fun ((q, _), i) => (i.bind (values[·]?)).map (q.ty, ·))
 
 /-- The error of a call of `g`, with `n` arguments for its `k` parameters,
 that `why` says do not fit. -/
@@ -339,9 +334,11 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
     (f : Found) : M Found := do
   let source := (← get).source
   let some ds := source.defaults.lookup key | return f
-  let .ok taken := bindArgs (formals ((source.markers.lookup key).getD {}) ds ps) (args.map (splitKeyword · |>.1)) | return f
+  let names := args.map (splitKeyword · |>.1)
+  let params := spreadFormals names (formalParams source key ps)
+  let .ok taken := bindArgs (params.map (·.2)) names | return f
   let mut f := f
-  for (q, i) in (ps.filter (·.conv != .out)).zip taken do
+  for ((q, _), i) in params.zip taken do
     if f.got.length == f.names.length then break
     if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
       let st ← get

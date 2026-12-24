@@ -113,7 +113,9 @@ such value.
   $`t` (`checkInitValue`) when $`t` is declared, a call by reference,
   and anything else as an argument's own expression. Any other conversion
   to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
-  that its own error, such as an unknown field, is reported, as Mojo does;
+  that its own error, such as an unknown field, is reported, as Mojo does.
+  When $`t` is the type of the name of a type or of a module, the declaration is
+  `typeAsValue` before anything else;
 * The implicit declaration at the start of each `for` iteration
   binds a range counter or an element taken from a consumed list with
   `iteration` access. A value that a case takes out of a `union` or an
@@ -270,7 +272,7 @@ MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
 MojoGrimoire.Check.checkDeclInput 8399501925616797347
 
-MojoGrimoire.Check.checkDecl 17559472169603460197
+MojoGrimoire.Check.checkDecl 13569045349200666409
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
@@ -278,7 +280,7 @@ MojoGrimoire.Check.checkAssign 185417831217421211
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 14977126283421702081
+MojoGrimoire.Check.checkSimple 9471267720928369116
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

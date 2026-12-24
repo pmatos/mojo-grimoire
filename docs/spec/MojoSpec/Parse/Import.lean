@@ -57,6 +57,11 @@ other names above are known in every file, but for `Reflected`. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::
 
+:::readable MojoGrimoire.Parse.structNames
+*Definition: names that a handler takes for a type.* After `except`, a name alone
+is a type when a struct of the program, of the prelude or an imported `Set` has it.
+:::
+
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
 *Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
@@ -96,4 +101,6 @@ MojoGrimoire.Parse.importedTwice 1745131527304208445
 MojoGrimoire.Parse.withBuildImports 3982451345451886558
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
+
+MojoGrimoire.Parse.structNames 2250063276337367416
 ```

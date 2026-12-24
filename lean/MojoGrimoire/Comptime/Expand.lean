@@ -86,7 +86,7 @@ them, and otherwise what is known of each path. A field that cannot be copied
 comes before what the traits of a struct require. -/
 def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rejection) := do
   let field := st.late.find? (·.error matches .uncopyableField ..)
-  let missing ← checkDecls terms false fun _ =>
+  let missing ← checkDecls terms false st.checks fun _ =>
     unless field.isSome do checkTraitRequirements { terms with structs := terms.structs.map (unconditional st) }
   if let some r := field then throw r
   pure missing
@@ -116,7 +116,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
         | none => .error r
       | _ => .error r
     | .ok () => .ok ()
-  checked.mapError fun r => closureError st (lackingWhere st (unmarked st.marks r))
+  checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
   pure st
 
 /-- The first error of the types of the program `source` that its declarations
@@ -128,16 +128,21 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
   | .ok (prog, st) =>
     if (uncovered (withStrings prog)).isSome then none else
     match declarationTypes st (inferRaw (withStrings prog)) with
-    | .error r => some (lackingWhere st (unmarked st.marks r))
+    | .error r => some (lackingWhere st (unmarked st r))
     | .ok _ => none
 
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
   let source := numbered source
+  for sd in source.structs do
+    -- Which argument such an initializer converts is known only after this pass.
+    if (initSignatures source sd).zipIdx.any fun ((_, sig), i) => sig != {} && sd.implicitInits.contains i then
+      throw (.outside "a conversion by an initializer with parameters in brackets")
   let found ← checkDeclared uncovered (withOpened source)
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
+    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait
+      chosen := found.chosen }
   let prog := withStrings prog
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)

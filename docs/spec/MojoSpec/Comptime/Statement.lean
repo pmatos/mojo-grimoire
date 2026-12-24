@@ -19,7 +19,8 @@ branch that is not chosen.
 :::readable MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
 *Rule: values that another branch uses.* Unless its condition is known in
 every instance, a `comptime if` is an `if` for the death of values: a variable
-that only another branch reads dies where the chosen one begins. When the
+that only another branch reads dies where the chosen one begins, but not the
+`self` that an initializer makes. When the
 chosen branch does not go on, what follows the `comptime if` is read by the
 others.
 :::
@@ -31,17 +32,18 @@ or an array known at compile time, with the variable of the loop as a constant.
 variables declared in the body die at the end of each round.
 :::
 
-:::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.isNoValue MojoGrimoire.Comptime.isText MojoGrimoire.Comptime.stmtStep
+:::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.isNoValue MojoGrimoire.Comptime.isText MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
-assign to it. A constant that is discarded, `_ = N`, is not made. A branch of an
+assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made. A branch of an
 `if` whose condition is known is not reached. A variable of a literal type is
 a name for the literal: assigning it any other value is `typeMismatch`. A type
 alone does nothing as a statement, and printing one is `notPrintable`. A
 variable that holds the name of a type is a `StaticString`. A `def` in a block
 declares a plain function or makes a closure. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
+A handler takes its error before anything else in it.
 :::
 
 :::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.blockStep
@@ -52,7 +54,6 @@ constant that follows is.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.truth 11726049586092721566
 
 MojoGrimoire.Comptime.Arm 6307352101634534089
@@ -61,7 +62,7 @@ MojoGrimoire.Comptime.armsOf 12495596135554359949
 
 MojoGrimoire.Comptime.chooseArm 9401049110678183650
 
-MojoGrimoire.Comptime.usesOf 6252713433652058417
+MojoGrimoire.Comptime.usesOf 11198057357803292542
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
@@ -71,17 +72,19 @@ MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.stmtStep 4327582315147599218
+MojoGrimoire.Comptime.stmtStep 452801160336617959
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
 MojoGrimoire.Comptime.blockStep 8780697426941010741
 
-MojoGrimoire.Comptime.isNoValue 16086819675609431976
+MojoGrimoire.Comptime.isNoValue 259464028416176414
 
 MojoGrimoire.Comptime.isText 561085264433481777
 
 MojoGrimoire.Comptime.nestedStep 8849150365578306870
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
+
+MojoGrimoire.Comptime.errorFirst 9840702635363010128
 ```

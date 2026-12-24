@@ -55,9 +55,9 @@ types and 18 traits, with no difference.
 
 `String` is `ImplicitlyCopyable`. So a generic function bounded by that trait
 takes one, and may now fit beside another function. The choice between
-functions with parameters in brackets follows the costs of
+functions with parameters in brackets follows the rule for all overloads of
 [variadic-overloads](../../tests/sweep/variadic-overloads/README.md)
-(`MojoGrimoire.Comptime.argumentCost`).
+(`MojoGrimoire.Comptime.chosenRival`).
 
 ## What waits
 

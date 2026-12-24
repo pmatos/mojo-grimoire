@@ -79,16 +79,12 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
 /-- Declares a function that holds the statements that check what stands in no
 body, if there are any, next in the order of the program. They are of the
 declaration `owner`, which names the function when it is of a file that the
-main one imports (`importedCheck`). -/
-def declareChecks (owner : Name := "") : M Unit := do
+main one imports (`importedCheck`). They have the turn `turn`. -/
+def declareChecks (owner : Name := "") (turn : Turn := .file) : M Unit := do
   let ss ← takeExtra
   if ss.isEmpty then return
-  modify fun st =>
-    let i := st.out.funs.length
-    let mark := st.source.mark
-    let name := if isImported mark owner then importedCheck mark owner i else s!"checks__v{i}"
-    let fd : FunDecl := ⟨name, [], .noneType, ss, none, false⟩
-    { st with out := { st.out with funs := st.out.funs ++ [fd], order := st.out.order ++ [.func i] } }
+  let (_, i) ← declareCheck owner turn ss
+  modify fun st => { st with out := { st.out with order := st.out.order ++ [.func i] } }
 
 /-- Rejects a second function with the name `x` inside one function, the one
 with the head of `fd`, when both are closures, as `closure` says of this one, or

@@ -58,8 +58,9 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
- & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
+ & \mid & \mathsf{try}~\mathit{block}~(\mathit{except}^+~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
  & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
+\mathit{except} & ::= & \mathsf{except}~(\mathit{type}~(\mathsf{as}~x)^? \mid \mathsf{as}~x \mid x)^?~\mathit{block} \\
 \mathit{item} & ::= & e~(\mathsf{as}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{target})^? \\
 \mathit{case} & ::= & \mathsf{case}~\mathit{pattern}~(\mathsf{if}~e)^?~\mathit{block} \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
@@ -78,7 +79,7 @@ may end it; a `;` where a statement starts, so also `;;`, is a syntax
 error, as is $`\mathsf{return}~;` on one line, since `;` cannot start the
 returned value. After a `return` with no value, a `;` may start the next line. A block
 is empty only where the file ends, and an empty one anywhere else is a syntax
-error on the line of its `:`. A `var` pattern of several names needs a value. A variable first enters scope after its declaration, also
+error on the line of its `:`. A `var` pattern of several names needs a value. The body of a function knows `*xs` as `xs`. A variable first enters scope after its declaration, also
 when the next statement is on the same line. Its scope ends with the
 block. A type annotation on a variable or a discard sees the same
 bindings. For example, after `var List = 5`, the brackets in
@@ -116,10 +117,13 @@ $`\mathsf{ref}~\_ = e`. The declaration named `_` that
 $`\_ : \mathit{type}~(= e)^?` and $`\mathsf{var}~\_ : \mathit{type}~(= e)^?`
 make declares nothing either.
 
-A `raise` takes an optional expression. A `try` block takes an `except`
-block, a `finally` block or both in that order. The `except` may name
-the error before the colon. Only that block sees the binding. An
-`else` can follow the handler, before any `finally`.
+A `raise` takes an optional expression. A `try` block takes `except`
+blocks, a `finally` block or both in that order. An `except` may name a type of
+error, and the error after `as`. A single name is the type when a struct of the
+file or of the library has it and no variable hides it, and otherwise names the
+error. So `except String:` takes a `String`, but `except Int:` takes every error
+and calls it `Int`, which is only another name for a type. Only that
+block sees the binding. An `else` can follow the handlers, before any `finally`.
 
 After `if`, `elif`, `while` and `guard` may stand `case p = e` in place of a
 condition. The cases of a `match` are indented, or stand at the column of the
@@ -145,17 +149,17 @@ MojoGrimoire.Parse.simpleStmt 1210785584711593531
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 15045186362969044537
+MojoGrimoire.Parse.stmt 12410889367742402914
 
 MojoGrimoire.Parse.ifRest 16605302224698217248
-
-MojoGrimoire.Parse.stmts 6823830832748999153
 
 MojoGrimoire.Parse.withRest 16013317879976728832
 
 MojoGrimoire.Parse.withTarget 5427270807018941857
 
 MojoGrimoire.Parse.loopElse 9093201280918117381
+
+MojoGrimoire.Parse.stmts 6823830832748999153
 
 MojoGrimoire.Parse.condition 13314631735035448484
 

@@ -81,7 +81,7 @@ end
 replaced by `b`'s in its parameters, its result and its body. -/
 def FunDecl.renameStruct (a b : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := Ty.renameStruct a b p.ty },
-            result := Ty.renameStruct a b fd.result,
+            result := Ty.renameStruct a b fd.result, raises := fd.raises.map (Ty.renameStruct a b),
             body := Stmt.blockRenameStruct a b fd.body }
 
 /-- The methods that `sd` takes from the traits `ts`: each method of a

@@ -131,8 +131,9 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
     firstOf (reject sc (.unknownVariable g)) one (← candidates g)
 
 /-- What the name `x` with no brackets is, if that is known at compile time,
-where `sc` holds the names in scope. A constant is not computed. -/
-def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
+where `sc` holds the names in scope. A constant is not computed. Of the functions
+of a name, brackets after it, `applied`, mean one that takes them. -/
+def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (Option Meaning) := do
   if let some m := sc.names.lookup x then
     let .nested g := m | return some m
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g))
@@ -146,7 +147,8 @@ def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
   let cs ← candidates x
   if cs.isEmpty then
     return if x == reflectWord || (p.imported.contains x && x == "Reflected") then some (.family reflectWord) else none
-  if cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
+  let open_ := applied && cs.any fun (_, _, sig) => sig != {}
+  if !open_ && cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x)
 
 /-- The declaration of the member `k` of the type `t`, whatever the arguments of
@@ -176,7 +178,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
     if k == "length" then return some (.value (← fieldCount sc t) .int)
     reject sc (.unknownAttribute "TypeList" k)
   | .type t => match ← memberOf t k, t with
-    | some m, _ => some <$> forceOf r sc (← memberKey t k) m
+    | some m, _ => some <$> forceOf r sc (← memberKey t k) m (← isGiven sc t)
     | none, .array _ n =>
       if k == "length" then return some (.value ((← get).sizeValue n) .int)
       pure none
@@ -208,7 +210,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let some m ← headOf r sc x | pure none
       some <$> force r sc m
     | some (h, parts) => do
-      let start ← headOf r sc h
+      let start ← headOf r sc h (parts.head? matches some (.brackets _))
       let first ← match start, parts with
         | none, .brackets args :: rest => match h, args with
           | "Array", [(_, t), (_, n)] => do
@@ -216,7 +218,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
             match ← r.meaning { sc with static := true } .int n with
             | .value e _ => match (plainNorm e).int? with
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))
-              | none => pure (some (Meaning.type (.array t (← sizeOf e)), rest))
+              | none =>
+                if ← isCheck e then addExtra (.expr e)
+                pure (some (Meaning.type (.array t (← sizeOf e)), rest))
             | _ => reject sc (.typeMismatch .int .unknown)
           | "StaticTuple", [(_, t), (_, n)] => do
             let .type t ← r.meaning sc .unknown t | notType sc t
@@ -263,7 +267,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       | some t => memberMeaning r sc (.type t) k
       | none => pure none
     | some m => memberMeaning r sc m k
-  | .index (.var g) i => match ← headOf r sc g with
+  | .index (.var g) i => match ← headOf r sc g true with
     | some m => match ← force r sc m with
       | m@(.family _) | m@(.fieldTypes _) => some <$> applied r sc m (indexArgs i)
       | _ => pure none
@@ -274,7 +278,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
   | _ => pure none
 
 /-- One step of finding what an expression is at compile time, where the type
-`t` is expected of it. -/
+`t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
   if t == lengthTy then
@@ -309,7 +313,12 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if let some (.traits ks) ← typeOrTraits? r sc a then
         if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
-    | some m@(.value _ u) => if t == .unknown || t == u then return m
+    | some m@(.value v u) =>
+      if ← isCheck v then
+        addExtra (.expr v)
+        return m
+      if (markIn? [v]).isSome then return m
+      if t == .unknown || t == u then return m
     | some m@(.family _) | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
     | some .dynamic | some (.held _) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
@@ -327,7 +336,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family _) => if sc.open_ then pure .unknown else reject sc (.invalidType t)
-    | some (.value ..) => reject sc (.valueAsType s)
+    | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
     | _ => pure t
   | .list u => .list <$> ordinaryType <$> r.ty sc u
   | .array u n => (.array · n) <$> ordinaryType <$> r.ty sc u

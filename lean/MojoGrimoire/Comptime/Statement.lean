@@ -25,7 +25,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 the blocks reads. -/
 def usesOf (sc : Scope) (blocks : List (List Stmt)) : List Stmt :=
   let reads (x : Name) := blocks.any fun ss => (Stmt.blockReadsFirst x ss).1
-  let xs := (sc.names.filter fun (x, m) => m.isVariable && reads x).map (·.1)
+  let made (x : Name) := sc.within.params.any fun p => p.name == x && p.conv == .out
+  let xs := (sc.names.filter fun (x, m) => m.isVariable && reads x && !made x).map (·.1)
   xs.eraseDups.map fun x => .discard (.place (.var x))
 
 /-- A condition that is false, but not known to be before the program runs. -/
@@ -117,15 +118,17 @@ def roundsLoop (k : Name) (rounds : List (List Stmt)) (unread : List Stmt) : Lis
         (.assign (.var k) (.binary .add at_ (.int 1)) :: body (rounds.zipIdx.map fun (ss, i) => (i, ss)))]
 
 /-- Whether `e` is no value but a type, or something else that only code of
-compile time names. -/
-def isNoValue (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
-  match e with
-  | .place p => match ← r.known sc p with
-    | some (.type _) | some (.traits _) | some (.handle _) | some (.question ..) | some (.fieldTypes _) => pure true
-    | some _ => pure false
-    | none => pure ((← typeOrTraits? r sc e).isSome)
-  | .method _ "field_types" [] => pure (← fieldTypes? r sc e).isSome
-  | _ => pure false
+compile time names. An error of `e` is found where it is read. -/
+def isNoValue (r : Reader) (sc : Scope) (e : Expr) : M Bool :=
+  let read : M Bool := match e with
+    | .place p => do
+      match ← r.known sc p with
+      | some (.type _) | some (.traits _) | some (.handle _) | some (.question ..) | some (.fieldTypes _) => pure true
+      | some _ => pure false
+      | none => pure ((← typeOrTraits? r sc e).isSome)
+    | .method _ "field_types" [] => do pure (← fieldTypes? r sc e).isSome
+    | _ => pure false
+  caught read fun _ => pure false
 
 /-- Whether `e` is the name of a type that `reflect` gives, a `StaticString`. -/
 def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
@@ -158,6 +161,13 @@ def keeping (sc : Scope) (read : M Read) : M Read := do
   pure (if done.goesOn then { done with out := done.out ++ uses, scope := uses.foldl Scope.after done.scope }
     else { done with out := uses ++ done.out })
 
+/-- The block `ss` of a handler with the variable of its error first, before the
+checks of what the type of the handler needs. -/
+def errorFirst (ss : List Stmt) : List Stmt :=
+  match ss.span fun s => !(s matches .decl _ _ (some (.call "$caught" _))) with
+  | (checks, x :: rest) => x :: checks ++ rest
+  | _ => ss
+
 /-- One step of the reading of a statement. -/
 def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   let simple (s : Stmt) : Read := { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
@@ -184,7 +194,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { read with scope := { read.scope.dynamics [x] with texts } }
   | .refDecl x e =>
     if let .place p := e then
-      if (← r.known sc p) matches some (.value ..) then reject sc (.escapingReference x)
+      if let some (.value v _) ← r.known sc p then
+        unless v matches .place _ do
+          return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
     let e ← r.expr sc e
     -- A reference to a new closure is a variable that holds it.
     let closures := (← get).closures
@@ -195,12 +207,13 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
     let known ← r.known sc p
-    if let some (.value _ t) := known then
+    if let some (.value v t) := known then
       if isLiteralType t then
         unless isValueOf (← r.expr sc e) t do reject sc (.typeMismatch t .unknown)
         return { out := [], scope := sc }
+      return simple (.expr (.call (← markedUse sc v (.immutablePlace p)) []))
     match known with
-    | some (.value ..) | some (.family _) => reject sc (.immutablePlace p)
+    | some (.family _) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
     let p ← r.place sc p
@@ -213,12 +226,14 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then
       if let some t ← literalPlace? sc p then reject sc (.typeMismatch t .int)
-      if let some m ← r.known sc p then
-        -- A value or a type is no variable, so nothing changes it.
-        unless m matches .dynamic do
-          reject sc (match m with
-            | .value _ t => if isLiteralType t then .typeMismatch t .int else .immutablePlace p
-            | _ => .immutablePlace p)
+      match ← r.known sc p with
+      | some (.value v t) =>
+        if isLiteralType t then reject sc (.typeMismatch t .int)
+        return simple (.expr (.call (← markedUse sc v (.immutablePlace p)) []))
+      -- A type is no variable, so nothing changes it.
+      | some m => unless m.isVariable do
+        return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
+      | none => pure ()
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do
     -- A type alone does nothing.
@@ -244,7 +259,10 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .discard (.call "$ct" _) => pure { out := [], scope := sc }
   | .discard e => do
     if let .place p := e then
-      if (← r.known sc p) matches some (.value ..) then return { out := [], scope := sc }
+      if let some (.value v _) ← r.known sc p then
+        unless v matches .place _ do
+          if ← isCheck v then addExtra (.expr v)
+          return { out := [], scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do
     for e in es do if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
@@ -268,7 +286,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let block (cond : Expr) (ss : List Stmt) : M (List Stmt) := do
       if ss.isEmpty then return []
       let ss ← r.block (sc.inside fun rest => .ifElse cond rest []) ss
-      pure (if ss.isEmpty then [.pass] else ss)
+      pure (if ss.isEmpty then [.pass] else if c matches .call "$except" _ then errorFirst ss else ss)
     let s : Stmt ← match ← decided? n (plainNorm c' true).truth? with
       | some true => pure (.ifElse (.bool true) (← block c' a) [])
       | some false => pure (.ifElse (.bool true) (← block c' b) [])

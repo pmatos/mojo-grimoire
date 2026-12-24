@@ -25,7 +25,8 @@ type parameters too: it is then a generic method.
 *Definition: the archetype of a type parameter.* Each type parameter of a
 generic function stands, in that function, for a type of its own, named
 after the parameter and the function, or the struct and the method, so
-that two functions' parameters of one name stay apart. A function named as an instance of a generic
+that two functions' parameters of one name stay apart, as do those of the copies of
+a function with `*xs`. A function named as an instance of a generic
 function of the program is one.
 :::
 
@@ -127,7 +128,7 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 12491828172452399332
+MojoGrimoire.Check.archetypeName 625419714501270164
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
@@ -141,7 +142,7 @@ MojoGrimoire.Check.boolTraits 9705158589051177863
 
 MojoGrimoire.Check.stringTraits 2448157315219330688
 
-MojoGrimoire.Check.conformsTo 454015007578527364
+MojoGrimoire.Check.conformsTo 9540260723960796738
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

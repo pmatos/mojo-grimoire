@@ -34,8 +34,6 @@
     "variant/none_reflect": 2059,
     "variant/none_repr": 2059,
     "variant/none_type": 2059,
-    "variant/raise_v": 2059,
-    "variant/raise_v2": 2059,
     "variant/replace_kw": 2059,
     "variant/replace_kw_tout": 2059,
     "variant/ret_ref_interior": 2059,

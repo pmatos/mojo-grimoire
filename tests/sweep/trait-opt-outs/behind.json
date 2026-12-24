@@ -47,7 +47,6 @@
     "trait-opt-outs/t_not_not": 2051,
     "trait-opt-outs/t_not_trait_and_unknown": 2051,
     "trait-opt-outs/t_own_deinit_not": 2051,
-    "trait-opt-outs/t_own_deinit_not_raises": 2051,
     "trait-opt-outs/t_trivial_copy": 2051,
     "trait-opt-outs/t_trivial_icopy": 2051,
     "trait-opt-outs/t_trivial_register": 2051,

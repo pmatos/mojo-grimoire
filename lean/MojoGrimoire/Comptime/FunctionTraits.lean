@@ -41,7 +41,7 @@ def traitOf (t : Ty) : StructDecl :=
   let methods : List FunDecl := match t with
     | .fn ps r effect =>
       let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, (typeParamName? x).getD s!"a{i}", t⟩ : Param)
-      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], effect }]
+      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], raises := .ofEffect effect }]
     | _ => []
   { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
     methods, conformances := ["Movable", "Deinitable"], trait := true, required := ["__call__"] }

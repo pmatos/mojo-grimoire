@@ -28,8 +28,8 @@ is known.
 :::
 
 :::readable MojoGrimoire.Comptime.errorStmt MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks
-*Definition: the place of an error.* The errors of a constant, of a parameter and
-of a claim stand where the declaration does.
+*Definition: the place of an error.* An error of a parameter or of a claim
+stands where the declaration does, and one of a constant where it is first used.
 :::
 
 :::readable MojoGrimoire.Comptime.onlyOnce
@@ -52,5 +52,5 @@ MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
 MojoGrimoire.Comptime.addError 14881037303580076214
 
-MojoGrimoire.Comptime.declareChecks 695390271135727560
+MojoGrimoire.Comptime.declareChecks 14145706834961638414
 ```

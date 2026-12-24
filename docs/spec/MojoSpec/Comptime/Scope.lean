@@ -32,7 +32,8 @@ use no variable of the running program.
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
 constant was found to be. It notes the calls whose receiver has the type of a
-parameter, since these take the default values of a trait. A body that is not read yet is one that never ends.
+parameter, since these take the default values of a trait, and which of several
+declarations each call was found to run. A body that is not read yet is one that never ends.
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
 that the closure refers to.
@@ -88,7 +89,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 6499814080401080344
+MojoGrimoire.Comptime.State 7028419911111577303
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -110,7 +111,7 @@ MojoGrimoire.Comptime.marked 17567583268410997368
 
 MojoGrimoire.Comptime.caught 14858946255744907168
 
-MojoGrimoire.Comptime.unmarked 11623576918570153003
+MojoGrimoire.Comptime.unmarked 1773313991697702806
 
 MojoGrimoire.Comptime.markIn? 931305280952561744
 
@@ -118,7 +119,7 @@ MojoGrimoire.Comptime.State.table 17338511939829355688
 
 MojoGrimoire.Comptime.unknownNorm 326316939614879340
 
-MojoGrimoire.Comptime.symbolFor 7055509603171326300
+MojoGrimoire.Comptime.symbolFor 16231575112277644186
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 

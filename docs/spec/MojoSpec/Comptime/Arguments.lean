@@ -47,7 +47,7 @@ vector type among them, or some traits when it is written as one, or when it
 names a constant or a parameter that is one.
 :::
 
-:::readable MojoGrimoire.Comptime.boundParams MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
+:::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
 their types.
@@ -100,7 +100,7 @@ MojoGrimoire.Comptime.inferFrom 5345165052309885421
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
-MojoGrimoire.Comptime.filledBy 4270225180522585641
+MojoGrimoire.Comptime.filledBy 10468265160238593189
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
@@ -116,9 +116,7 @@ MojoGrimoire.Comptime.bindParams 12515630001533642288
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
-MojoGrimoire.Comptime.inferDefaults 4315915758876733906
-
-MojoGrimoire.Comptime.boundParams 851739424432350551
+MojoGrimoire.Comptime.inferDefaults 11133422294378746226
 
 MojoGrimoire.Comptime.writtenArguments 7948343682011016938
 ```

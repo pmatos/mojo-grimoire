@@ -76,10 +76,9 @@ def unknownType (key : String) : M Ty := do
                 out := { st.out with structs := st.out.structs ++ [sd] } }
   return .struct sd.name
 
-/-- Creates a value of the type `t`. A literal type has one value, which no
+/-- Creates a value of the literal type `t`. It has one value, which no
 argument makes. -/
-def constructed (sc : Scope) (t : Ty) (args : List Expr) (plain : Ty → List Expr → Expr) : M Expr := do
-  if !isLiteralType t then return plain t args
+def madeLiteral (sc : Scope) (t : Ty) (args : List Expr) : M Expr := do
   match literalOf? t, args with
   | some e, [] => pure e
   | _, _ => reject sc (.noMatchingInit t)

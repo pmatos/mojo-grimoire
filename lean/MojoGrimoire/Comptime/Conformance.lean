@@ -29,8 +29,7 @@ def destroyed (prog : Program) : Ty → Bool
   | _ => true
 
 /-- Checks the struct `sd` against the constants that its traits promise: each
-that has no value there needs one of its type in the struct. Each
-field needs a type whose values can be destroyed. -/
+that has no value there needs one of its type in the struct. -/
 def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
   let { source, cut, .. } ← get
   let self := Ty.struct sd.name
@@ -48,7 +47,11 @@ def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
             match ← force r sc m with
             | .value _ t => if t == c.ty || c.ty matches .struct _ | .unknown then pure () else reject sc wrong
             | _ => pure ()) fun e => if e == wrong then addError e else pure ()
-  let out := (← get).out
+
+/-- Checks that each field of the struct `sd` has a type whose values can be
+destroyed. -/
+def declaredFields (r : Reader) (sd : StructDecl) : M Unit := do
+  let { source, out, .. } ← get
   let some made := findStruct out sd.name | return
   let fields := made.fields.filter (!destroyed out ·.2)
   -- One that ends only under a condition has fields that end where it holds.
