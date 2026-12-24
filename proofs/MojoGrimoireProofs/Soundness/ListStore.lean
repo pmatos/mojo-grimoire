@@ -21,9 +21,9 @@ theorem appendRoot {m : Machine} {loc : Nat} {es : Storage Value} {cap : Nat}
     (slot : m.store[loc]? = some (.list es cap)) (v : Value) :
     Executes (listMethodOn ⟨loc, []⟩ es cap "append" [v]) m
       (fun r store => r = .value .none ∧
-        store = m.store.set! loc (.list (es.push v) (grownCapacity cap (es.length + 1)))) := by
+        store = m.store.set! loc (.refilled es cap (es.push v) (grownCapacity cap (es.length + 1)))) := by
   unfold listMethodOn
-  exact (writeRoot slot (.list (es.push v) _)).bind fun _ _ stored => Executes.pure ⟨rfl, stored⟩
+  exact (writeRoot slot (.refilled es cap (es.push v) _)).bind fun _ _ stored => Executes.pure ⟨rfl, stored⟩
 
 /-- Popping the last element yields its scalar and rewrites just the list
 root. If the list is empty, the operation stops out of bounds. -/
@@ -47,7 +47,7 @@ theorem popIndexRoot {m : Machine} {loc : Nat} {es : Storage Value} {cap : Nat} 
     (index : ScalarValue .int k) :
     Executes (listMethodOn ⟨loc, []⟩ es cap "pop" [k]) m
       (fun r store => Returns u r ∧ ∃ j, j < es.length ∧
-        store = m.store.set! loc (.list (.ofList (es.toList.eraseIdx j)) cap)) := by
+        store = m.store.set! loc (.refilled es cap (.ofList (es.toList.eraseIdx j)))) := by
   obtain ⟨i, asI⟩ := index.asInt
   unfold listMethodOn
   simp only [asI, pure_bind]
@@ -57,7 +57,7 @@ theorem popIndexRoot {m : Machine} {loc : Nat} {es : Storage Value} {cap : Nat} 
   | some v =>
     have scalar := typed v (mem_of_getElem? get)
     apply (readScalarValue scalar).bindExec
-    exact (writeRoot (same.symm ▸ slot) (.list (.ofList (es.toList.eraseIdx j)) cap)).bind fun _ _ stored =>
+    exact (writeRoot (same.symm ▸ slot) (.refilled es cap (.ofList (es.toList.eraseIdx j)))).bind fun _ _ stored =>
       Executes.pure ⟨⟨v, rfl, scalar.valueOf⟩, j, lt, stored.trans (by rw [same])⟩
 
 /-- Assigning an in-bounds scalar element stores a list with the element
@@ -66,11 +66,11 @@ theorem writeListElem {m : Machine} {loc : Nat} {es : Storage Value} {cap j : Na
     (slot : m.store[loc]? = some (.list es cap)) (lt : j < es.length) (w : Value) :
     Executes (writeRef ⟨loc, [.elem j]⟩ w) m
       (fun _ store => store = m.store.set! loc (.list (es.set j w) cap)) := by
-  have set : (Value.list es cap).set [.elem j] w = some (.list (es.set j w) cap) := by
-    simp [Value.set, lt]
-  intro depth
-  rw [writeRun (r := ⟨loc, [.elem j]⟩) (m := {m with depth}) slot set]
-  exact ⟨rfl, rfl⟩
+  have set : (Value.list es cap).put [.elem j] w = some (.list (es.set j w) cap) := by
+    simp [Value.put, lt]
+  intro depth writable
+  rw [writeRun (r := ⟨loc, [.elem j]⟩) (m := {m with depth}) slot set writable]
+  exact ⟨⟨rfl, writable⟩, rfl⟩
 
 /-- Replacing the first occurrence of an already found variable with
 itself leaves the frame's variable list as it was. -/

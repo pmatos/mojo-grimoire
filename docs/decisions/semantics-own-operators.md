@@ -33,5 +33,15 @@ that page has the evidence.
   one that the trait calls, also when it is one of several overloads
   (`comparisonNames`).
 
-Left for later: a type parameter on one of several overloads, `*args` in an
-operator's method, `where` on it, and a parameter of the type `NoneType`.
+- **Parameters in brackets.** A method with parameters of its own may be one of
+  several overloads. In a program with compile-time code the pass makes the
+  choice, since it copies the bodies (`operatorStep`), and there an operator
+  becomes the call of the instance. In any other program `chooseBinary` makes
+  it, as for methods without parameters.
+- **`mut` parameters.** One takes the operand's own place. A variable of another
+  type does not fit it, even where its value would convert, so the reflected
+  method is tried and the error is `typeMismatch` (`TyEnv.wrongReference`). An
+  operand that may not change is `immutablePlace` whatever its type.
+
+Left for later: `where` on an operator's method and a static method with an
+operator's name.

@@ -18,12 +18,17 @@ hypothesis was:
 
 It was tested on 140 random calls of a function with `*xs` against the same
 function with fixed parameters: all 140 print the same. A sample is recorded
-as `random_*`. The one difference is rule 3.
+as `random_*`. The differences are rule 3 and the order of the conversions in
+rule 1. The model was then compared with the compiler on 360 random programs
+that do everything of rules 1 to 4 (`random2_*`), and all agree.
 
 ### `*xs: X`
 
-1. **Passing.** Each argument converts to `X` by itself, in the order of the
-   text (`rd_order`, `rd_conv*`). Read (or `imm`), `var` and `mut` are
+1. **Passing.** All arguments of the call are evaluated in the order of the
+   text. Then those for `*xs` are converted to `X`, each by itself, and copied,
+   and only then the others, in the order of their parameters: `f(1, 7, A(8), 9)`
+   for `def f(l: A, *xs: A)` makes `A(8)`, `A(7)`, `A(9)` and last `A(1)`
+   (`co_*`, `rd_order`, `rd_conv*`). A receiver still comes first. Read (or `imm`), `var` and `mut` are
    allowed, and mean for each argument what they mean for one parameter:
    `var` copies a place and takes an owned value (`va_var*`), `mut` needs
    places that can change (`va_mut_lit`), and no two of them may overlap
@@ -42,7 +47,8 @@ as `random_*`. The one difference is rule 3.
      `for var x in xs`, which copies each element, so that it needs a type
      that copies implicitly, even with `xs^` (`rd_T_iter*`, `lt_forown*`);
    - comprehensions, and `print(xs)` as a tuple, `(1, 2)`, when `X` is
-     `Writable` (`ty_compr`, `ty_print*`, `pr_*`);
+     `Writable`, and `repr(xs)` as `VariadicList[Int]((Int(1), Int(2)))`
+     (`ty_compr`, `ty_print*`, `pr_*`);
    - `consume_elements`, which gives each element away in turn
      (`lt_consume`).
 
@@ -52,19 +58,25 @@ as `random_*`. The one difference is rule 3.
 3. **Deaths.** Read arguments belong to the caller and die there, newest
    first, as for fixed parameters (`rd_T*`). The elements of `var *xs` live
    and die *together*: after the last use of `xs`, or at the start if the
-   body never uses it, newest first (`va_var_unused`, `lt_*`). Fixed `var`
+   body never uses it, newest first (`va_var_unused`, `lt_*`). `_ = xs^` and
+   `for x in xs^` are uses of `xs` like any other, after which it still has its
+   elements, while `var ys = xs^` leaves it without a value, and `xs^` is an
+   error when `xs` is not `var` (`lt_use_after*`, `lt_xfer*`). Fixed `var`
    parameters each die after their own last use. An element assigned to
    destroys the old value then (`va_var_assign`).
 
 4. **Passing on.** `g(*xs)` gives all the elements to a `*ys` of the same
    kind (`sp_fwd`). That is all: nothing else may stand in `*ys`'s place
    beside it, and a `List`, a tuple or a function with fixed parameters
-   cannot be used so (`sp_*`).
+   cannot be used so (`sp_*`). A candidate with fixed parameters is not
+   considered at all, even when `xs` has as many elements
+   (`sp_unp_overl_mixed`). The kind includes the convention: a `mut *xs` does
+   not go to a read `*ys` (`sp_unp_read_of_*`).
 
 5. **Beside it.** Parameters after `*xs` are keyword-only (`er_after`,
    `er_star_slash`). `*xs` works in methods, `__init__` (`@implicit` too),
    `__getitem__`, `__setitem__` where the assigned value is the last
-   parameter, `__call__`, nested functions and lambdas (`in_*`, `nf_*`), but
+   parameter and must convert to what the getter gives (`in_x_*`), `__call__`, nested functions and lambdas (`in_*`, `nf_*`), but
    not in `main`, which takes no parameters. A trait's `*xs` needs `*xs` in
    the struct (`tr_var*`), and `def(*Int) -> Int` is the type of such a
    function (`fv_*`).
@@ -108,24 +120,28 @@ as `random_*`. The one difference is rule 3.
     after its last use (`kw_T*`). `f(**k^)` passes it on (`kw_fwd`), and
     without `^` it would be a copy, which it does not allow (`kw_fwd2`).
 
-## Errors with no class yet
+## Errors
 
-These rejections are part of the rule but no class of
-[diagnostics.json](../../conformance/diagnostics.json) fits, so they are not
-recorded. The model step adds the classes, with these names.
+`*e` in a call that cannot take it has the class `badUnpack`: for fixed
+parameters, beside other arguments for `*ys`, and in `print(*xs)`
+(`sp_unp_*`). With several declarations of the name, and for a construction, it
+is `noMatchingInit`.
 
-| Program | Compiler's message | Class to add |
+These rejections are part of the rule but not recorded. The first three are
+errors of the declaration's text, which the model gives as syntax errors
+(tested in `MojoGrimoireTest`). The others wait for their part of the model.
+
+| Program | Compiler's message | Class |
 | --- | --- | --- |
-| `*a: Int, *b: Int`; `*a: Int, *, b: Int` | cannot have two '*' markers in the same argument list | `badVariadic` |
+| `*a: Int, *b: Int`; `*a: Int, *, b: Int` | cannot have two '*' markers in the same argument list | syntax error |
+| `*a: Int = 3`; `*self` | variadic arguments must not have defaults; 'self' argument must not be variadic | syntax error |
+| `out *a: Int`; `ref *a: Int` | 'out' convention must not be variadic; TODO: variadic isn't supported with 'ref' convention yet | syntax error |
 | `**k: Int` | variadic keyword arguments only support the 'var' convention | `badVariadic` |
 | `var **k: Int, b: Int` | '**' marker must be at end of argument list | `badVariadic` |
-| `out *a: Int`; `ref *a: Int` | 'out' convention must not be variadic; TODO: variadic isn't supported with 'ref' convention yet | `badVariadic` |
 | `*a: *Int`; `var **k: *Ts` | pack argument type list must reference a variadic list; variadic unpacking with '*' requires a variadic argument | `badVariadic` |
-| `g(*xs)` for fixed parameters, `g(9, *xs)`, `print(*xs)` | unpack is only supported when the callee accepts a variadic; cannot unpack a value into a variadic argument; cannot unpack value of type 'VariadicList[…]' | `badUnpack` |
 | an argument whose type lacks the pack's trait | an element of 'a' with type 'M' does not conform to trait 'Writable' | `traitNotImplemented`, if it fits |
 | `def main(*a: Int)` | 'main()' does not accept parameters; remove the square brackets | `noMain` |
 | `f[Int](1, "x")` | expected 1 element in variadic pack, got 2 argument values | `arityMismatch` |
-| `xs[0:1]` | cannot be converted from slice literal to 'Int' | `typeMismatch` |
 | `f` with `*a` for a type `def(Int) -> Int` | expected at most 0 compile-time parameters, found 2 | `typeMismatch` |
 
 ## An index out of range
@@ -135,19 +151,34 @@ recorded. The model step adds the classes, with these names.
 that changes with each run at `-O0` and crashes at `-O3`, where a `List`
 stops with a message. Modular knows it and has decided against a check
 (modular/modular#2864, closed as not planned), so it is no draft here, and no
-such program is recorded. The model step has to choose its own way to stop,
-as for a read of freed memory.
+such program is recorded. The model stops the run there, as for an index past
+the end of a list.
 
 ## Probe families
 
 `rd_` read `*xs`, `va_` the other conventions, `ty_` what `xs` can do, `sp_`
 passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
 `in_` special methods, `tr_` traits, `fv_` function values, `nf_` nested
-functions, `rt_` returning elements, `ex_` overlap of arguments, `er_`
+functions, `co_` the order of conversions, `us_` larger programs, `rt_`
+returning elements, `ex_` overlap of arguments, `er_`
 declarations, `lt_` deaths, `kw_` `**k`, `pr_` printing, `random_` generated
 calls.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done. The model has no variadic parameters.
-[behind.json](behind.json) lists the probes on which it disagrees.
+Steps 1 to 3 of #1917 are done, and rules 1 to 5 are modelled
+([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
+lists the probes on which the model disagrees, by cause:
+
+- packs, `[*ns: Int]` and `**k`, rules 6 to 12 (`pk_*`, `vp_*`, `pr_pack`,
+  `kw_*`);
+- a function with `*xs` as a value or as a type (`fv_*`), and nested functions
+  (`nf_*`, #937);
+- comprehensions and `in` on `xs` (`ty_compr`, `ty_in`), `consume_elements`
+  (`lt_consume`), and `ref [xs.origin]` (`rt_ref2`);
+- `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed
+  parameters fits the number of elements (`sp_unp_*`);
+- a value of the wrong type assigned to a subscript with several indices, and a
+  member of one (`in_x_*`, `in_t*`, #1740);
+- a conversion beside a copy into a `var` parameter, which run in the order of
+  the parameters, where the model converts first (`co_a15`, `co_a16`, #1753).

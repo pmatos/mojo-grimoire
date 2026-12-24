@@ -38,12 +38,12 @@ theorem fixIndices_fields (index : Expr → EvalM Int) (locate : Place → EvalM
 
 /-- Descending through an empty receiver by fields finds only empty parts. -/
 theorem emptyFieldPath {old : Value} {path : Path} (empty : val.empty = true)
-    (part : val.get (path.map Step.field) = some old) : old.empty = true := by
+    (part : val.part (path.map Step.field) = some old) : old.empty = true := by
   induction path generalizing val with
   | nil => cases part; exact empty
   | cons f rest ih =>
     cases val with
-    | uninit => cases part; rfl
+    | uninit => exact Value.part_uninit part ▸ rfl
     | struct s fs =>
       simp only [Value.empty, Bool.and_eq_true] at empty
       obtain ⟨w, found, read⟩ := Option.bind_eq_some_iff.mp part
@@ -64,7 +64,7 @@ theorem emptyFieldPath {old : Value} {path : Path} (empty : val.empty = true)
 /-- An empty slot needs no destruction. At a scalar type, a slot that is
 no longer empty always holds a complete value. -/
 theorem oldField {old : Value} {path : Path}
-    (typed : InitializerValue prog t old) (part : val.get (path.map Step.field) = some old)
+    (typed : InitializerValue prog t old) (part : val.part (path.map Step.field) = some old)
     (prior : val.empty = true ∨ t = .int ∨ t = .bool) :
     old.empty = true ∨ ScalarValue t old := by
   rcases prior with empty | scalar

@@ -39,6 +39,12 @@ def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).g
 def mentions (x s : Name) : Bool :=
   (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
 
+/-- The arguments of the generic type `g` in the type `u`, if it applies `g`. -/
+def writtenArguments (g : Name) (u : Ty) : List Ty :=
+  match writtenTy u with
+  | .fn us r _ => if appliedGeneric? r == some g then us.toList.map (·.2.2) else []
+  | _ => []
+
 mutual
 /-- Compares the type `p` of a parameter of a call with the type `u` of its
 argument, and gives what this tells of the open parameters. `structs` and
@@ -49,10 +55,18 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
     | .list p, .list u => matchTy st n p u f
     | .array p k, .array u k' => if k == k' then matchTy st n p u f else f
     | .struct s, u =>
-      if f.names.contains (paramName s) then f.add (paramName s) (.type (settledTy u)) else
+      if f.names.contains (paramName s) then
+        f.add (paramName s) (((typeNumber? u).map fun k => .value (st.sizeValue k) .int).getD (.type (settledTy u))) else
       match nameParts s, u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg st n k (.value (st.sizeValue k') .int) (matchArg st n t (.type u) f)
+      | some ("StaticTuple", [.brackets [(_, t), (_, k)]]), u => match writtenArguments "StaticTuple" u with
+        | [t', k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) (matchArg st n t (.type t') f)
+        | _ => f
+      | some ("IndexList", [.brackets [(_, k)]]), u | some ("BitSet", [.brackets [(_, k)]]), u =>
+        match writtenArguments (if s.startsWith "BitSet" then "BitSet" else "IndexList") u with
+        | [k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) f
+        | _ => f
       | some ("SIMD", [.brackets [(_, t), (_, k)]]), u =>
         let x := match k with
           | .place (.var x) => paramName x
@@ -272,8 +286,9 @@ declaration in `Program.defaults`. -/
 def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
     Except Misbinding (List (Ty × Expr)) := do
   let (names, values) := (args.map splitKeyword).unzip
-  let filled ← bindArgs (formals ((p.markers.lookup key).getD {}) ((p.defaults.lookup key).getD []) ps) names
-  pure (((ps.filter (·.conv != .out)).zip filled).filterMap fun (q, i) => (i.bind (values[·]?)).map (q.ty, ·))
+  let params := spreadFormals names (formalParams p key ps)
+  let filled ← bindArgs (params.map (·.2)) names
+  pure ((params.zip filled).filterMap fun ((q, _), i) => (i.bind (values[·]?)).map (q.ty, ·))
 
 /-- The error of a call of `g`, with `n` arguments for its `k` parameters,
 that `why` says do not fit. -/
@@ -318,9 +333,11 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
     (f : Found) : M Found := do
   let source := (← get).source
   let some ds := source.defaults.lookup key | return f
-  let .ok taken := bindArgs (formals ((source.markers.lookup key).getD {}) ds ps) (args.map (splitKeyword · |>.1)) | return f
+  let names := args.map (splitKeyword · |>.1)
+  let params := spreadFormals names (formalParams source key ps)
+  let .ok taken := bindArgs (params.map (·.2)) names | return f
   let mut f := f
-  for (q, i) in (ps.filter (·.conv != .out)).zip taken do
+  for ((q, _), i) in params.zip taken do
     if f.got.length == f.names.length then break
     if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
       let st ← get

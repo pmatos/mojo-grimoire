@@ -76,7 +76,7 @@ an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.indexResult MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace MojoGrimoire.Parse.genericIndexArg MojoGrimoire.Parse.TyEnv.indexInfo (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Check.subscriptType)
+:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.ErrorScope MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.indexResult MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace MojoGrimoire.Parse.genericIndexArg MojoGrimoire.Parse.TyEnv.indexInfo (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Check.subscriptType)
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change. These include `read` and `ref` parameters, immutable `ref`
@@ -97,8 +97,10 @@ is the element of a number when its outermost index is into one, which a
 subscript of a list is not. A pointer made to a value that no variable holds has
 a type of its own, so what it points to has one too. Inference keeps, too, the
 structs that the program's declarations resolve in their order
-(`resolvedInOrder`), the places that each reference is bound to, and, in a case
-of a `match`, the parts that the names of its pattern stand for.
+(`resolvedInOrder`), the places that each reference is bound to,
+what a `raise` means there, that is, the type that the function raises, whether a
+handler is around it, and the variable of the handler that it stands in, and, in a
+case of a `match`, the parts that the names of its pattern stand for.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
@@ -205,8 +207,7 @@ MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
 MojoGrimoire.Parse.otherParam 14677978631574399620
 
-MojoGrimoire.Parse.TyEnv 13172830266755259256
-
+MojoGrimoire.Parse.TyEnv 10805201356292539304
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
 MojoGrimoire.Parse.TyEnv.push 17850123176534471243
@@ -237,7 +238,7 @@ MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
 MojoGrimoire.Parse.seqTy 7856330407999173995
 
-MojoGrimoire.Parse.unsignedResult 4910926803799964284
+MojoGrimoire.Parse.unsignedResult 15049359835650521024
 
 MojoGrimoire.Parse.borrowedSource 15993921599820255839
 
@@ -252,4 +253,6 @@ MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 
 MojoGrimoire.Parse.operatorCall 1349059559253874890
+
+MojoGrimoire.Parse.ErrorScope 8923418619991769966
 ```

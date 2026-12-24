@@ -117,7 +117,7 @@ MojoGrimoire.Interp.writePosition 5237825300598352927
 
 MojoGrimoire.Interp.readCursor 14359296742855638920
 
-MojoGrimoire.Interp.advanceRange 3441793750697807845
+MojoGrimoire.Interp.advanceRange 9073612417330776427
 
 MojoGrimoire.Interp.rangeList 18330911243531873092
 

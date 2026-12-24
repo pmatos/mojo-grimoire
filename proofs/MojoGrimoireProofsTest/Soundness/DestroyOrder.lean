@@ -34,7 +34,7 @@ example {prog : Program} {env : Env} {p q : Place} {n : Nat} {m : Machine} {lp l
 cell first and then runs `w`'s destruction from there. -/
 example {prog : Program} {env : Env} {x : Name} {b : Binding} {n : Nat} {m : Machine} {v v' w : Value}
     {post : Machine → Prop} (name : env.lookup x = some b) (slot : m.store[b.ref.loc]? = some v)
-    (part : v.get b.ref.path = some w) (set : v.set b.ref.path w.blank = some v')
+    (part : v.part b.ref.path = some w) (set : v.put b.ref.path w.blank = some v')
     (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! b.ref.loc v'} fun _ s => post s) :
     RunsAs (dropAll prog (n + 1) env [.var x]) m fun _ s => post s :=
   dropAllOrder (dropPlace_located (readVariableRef name prog n m)
@@ -44,8 +44,8 @@ example {prog : Program} {env : Env} {x : Name} {b : Binding} {n : Nat} {m : Mac
 `[y, x]`, where `x` holds a value and `y` holds nothing, destroys `x`'s
 value and then skips `y`: it prints only the lines of `x`'s destruction. -/
 example {prog : Program} {n : Nat} {m : Machine} {x y : Name} {rx ry : Ref} {tx ty : Ty} {v v' w u : Value}
-    {lx : String} (slot : m.store[rx.loc]? = some v) (part : v.get rx.path = some w)
-    (set : v.set rx.path w.blank = some v') (present : w.empty = false) (empty : u.empty = true)
+    {lx : String} (slot : m.store[rx.loc]? = some v) (part : v.part rx.path = some w)
+    (set : v.put rx.path w.blank = some v') (present : w.empty = false) (empty : u.empty = true)
     (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! rx.loc v'} fun _ s =>
       s.output = m.output.push lx ∧ partAt s.store ry = some u) :
     RunsAs (destroyOwned prog (n + 1) [(y, ⟨ry, true, ty, false, none⟩), (x, ⟨rx, true, tx, false, none⟩)]) m fun _ s =>

@@ -56,7 +56,9 @@ when that call is ambiguous.
    - Fitting is about types, bounds, `where` conditions and whether a `mut`
      parameter gets a place that can change: a temporary on the left of a
      `mut self` method goes to the reflected one (`mut_self_refl`,
-     `mut_fwd_refl`, `am_where_refl`, `gen_bad_bound`).
+     `mut_fwd_refl`, `am_where_refl`, `gen_bad_bound`). A variable of another
+     type does not fit a `mut` parameter, though its value would convert
+     (`mut_conv_*`).
    - It is **not** about what is found out later. A method that is chosen and
      then needs a copy that the type does not allow, raises where nothing
      may, or is given the same value twice is that error, though the
@@ -146,10 +148,11 @@ rule of overloads. 45 of the programs are `random_*`.
 
 ## In the model
 
-The model agrees with 283 of the 298 probes and with 1,344 random programs
-that combine overloads, conventions and conversions.
-[behind.json](behind.json) lists the other 15: a type parameter on one of
-several overloads (`gen_rhs_ov`, `random_3`), `*args` (`variadic_op`), a
-`where` condition on the method (`am_where_refl`), a parameter of the type
-`NoneType` (`am_none`), a static method with an operator's name (`static_op`),
-and two errors of the parser.
+The model agrees with 312 of the 315 probes and with 2,800 random programs
+that combine overloads, parameters in brackets, conventions and conversions.
+The `ct_*` probes are programs with compile-time code, which resolves such
+operators in another pass. [behind.json](behind.json) lists the others: a
+static method with an operator's name (`static_op`), a subscript with an
+unknown name after an argument of the wrong type (`er_sub_order2`), and
+`a += 1` as an argument, which the parser rejects as a syntax error
+(`ia_expr`).

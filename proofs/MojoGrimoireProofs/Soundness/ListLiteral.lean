@@ -20,7 +20,7 @@ theorem deferTemps (vs : List Value) (m : Machine) : RunsAs (vs.forM defer) m fu
   induction vs generalizing m with
   | nil => exact RunsAs.pure trivial
   | cons v rest ih =>
-    exact RunsAs.bind (q := fun _ _ => True) (fun _ => ⟨rfl, trivial⟩) fun _ s _ => ih s
+    exact RunsAs.bind (q := fun _ _ => True) (fun _ writable => ⟨⟨rfl, writable⟩, trivial⟩) fun _ s _ => ih s
 
 /-- Leaving the temporaries of operands to die later always runs to its
 end. -/

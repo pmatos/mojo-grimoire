@@ -18,6 +18,9 @@ theorem runReadBind {α β : Type} (x : EvalM α) (f : α → EvalM β) (m : Mac
   cases x.run m with
   | mk r s => cases r <;> rfl
 
+/-- Asking for the machine gives it. -/
+theorem runGet (m : Machine) : (get : EvalM Machine).run m = (.ok m, m) := rfl
+
 /-- Two read-only computations in sequence preserve the machine and
 return the second result on successful execution. -/
 theorem ReadsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
