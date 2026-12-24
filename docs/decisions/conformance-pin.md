@@ -235,8 +235,9 @@ on 2026-12-17 (#1503) where it runs and what it may install.
   before it uploads the result, which it reads as that user.
 - A separate report job runs no compiler. It reads the nine files as data
   and comments on #1606. Each string that a compiler printed goes into a
-  code block, and the comment is cut to fit GitHub's limit. A job that
-  failed or timed out shows as a file that did not report.
+  code block, and the comment is cut to fit GitHub's limit. The job's log
+  holds every change, each on a line of JSON. A job that failed or timed out
+  shows as a file that did not report.
 
 `scripts/conformance_nightly.py` does both parts. A program is listed when
 its outcome, output or class differs from the one recorded on the pin, when

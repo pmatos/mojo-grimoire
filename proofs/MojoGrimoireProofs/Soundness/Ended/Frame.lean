@@ -1,0 +1,136 @@
+import MojoGrimoireProofs.Soundness.Ended.Unwind
+
+/-!
+What a call may change of its callers: the cells of its `mut` arguments
+(`Frame`). `BlockOk` says what the proof shows of a block.
+-/
+
+namespace MojoGrimoire.Soundness.Ended
+
+open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
+
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
+  {α β : Type}
+
+/-- The cells of the `mut` parameters, which `muts` tells, of a function whose parameters are `bound`. -/
+def mutCells : List Bool → Env → List Nat
+  | m :: ms, (_, b) :: bound => (if m then [b.ref.loc] else []) ++ mutCells ms bound
+  | _, _ => []
+
+/-- A call under way: the stores of the two runs when it began, and its parameters. -/
+structure Ctx where
+  left : Array Value
+  right : Array Value
+  muts : List Bool
+  mark : Binding
+  bound : Env
+  named : ∀ p ∈ bound, p.1 ≠ "$frame"
+  length : bound.length = muts.length
+  small : ∀ l ∈ mutCells muts bound, l < left.size
+  size : left.size = right.size
+
+variable {κ : Ctx}
+
+def Ctx.cells (κ : Ctx) : List Nat := mutCells κ.muts κ.bound
+
+/-- A call changes no cell of its callers but those of its `mut` arguments. -/
+structure Frame (κ : Ctx) (s S : Array Value) : Prop where
+  size : κ.left.size ≤ s.size
+  size' : κ.right.size ≤ S.size
+  left : ∀ l, l < κ.left.size → l ∉ κ.cells → s[l]? = κ.left[l]?
+  right : ∀ l, l < κ.right.size → l ∉ κ.cells → S[l]? = κ.right[l]?
+
+/-- The variables `env` of a call: its parameters and its own. -/
+structure In (κ : Ctx) (env : Env) : Prop where
+  cells : ∀ l ∈ Ended.cells env, l ∈ κ.cells ∨ κ.left.size ≤ l
+  owned : ∀ l, Owned env l → κ.left.size ≤ l
+  under : ∃ ext, env = ext ++ ("$frame", κ.mark) :: κ.bound
+
+/-- What a `return` gives in both runs, once there are at least `k` cells. -/
+def Back (κ : Ctx) (k : Nat) : RetPost := fun r r' s S => k ≤ s.store.size ∧ ∃ w, r = .value w ∧ r' = .value w ∧ Flat w ∧
+  (∀ l ∈ κ.cells, Same s.store S.store l) ∧ Frame κ s.store S.store
+
+/-- How a block that starts in the variables `env` leaves them in both runs. -/
+def Left (κ : Ctx) (a : After) (env : Env) (k : Nat) : Post Env Env := fun e E s S => ∃ h, a = some h ∧ E = e ∧ (∃ ext, e = ext ++ env) ∧
+  Scope s.store S.store h e ∧ In κ e ∧ Frame κ s.store S.store ∧ k ≤ s.store.size
+
+def BlockOk (q : Program) (n : Nat) : Prop := ∀ {κ : Ctx} {env : Env} {h : Held} {b :
+    List Stmt} {a : After} {s S : St}
+  {t T : Thunk (List Name)}, block q κ.muts h b = some a → Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store →
+  Sim t T (execBlock q n false env b) (fun N => execBlock (stripProgram q) N false env (stripBlock b)) s S
+    (Left κ a env s.store.size) (Back κ s.store.size)
+
+theorem Frame.next (f : Frame κ s.store S.store) (i : In κ env) (size : s.store.size ≤ s'.store.size) (size' : S.store.size ≤ S'.store.size)
+    (left : ∀ l, l < s.store.size → l ∉ cells env → s'.store[l]? = s.store[l]?)
+    (right : ∀ l, l < S.store.size → l ∉ cells env → S'.store[l]? = S.store[l]?) : Frame κ s'.store S'.store where
+  size := Nat.le_trans f.size size
+  size' := Nat.le_trans f.size' size'
+  left l lt no := (left l (Nat.lt_of_lt_of_le lt f.size) fun h => (i.cells l h).elim no fun h => by omega).trans
+    (f.left l lt no)
+  right l lt no := (right l (Nat.lt_of_lt_of_le lt f.size') fun h => (i.cells l h).elim no fun h => by
+    have := κ.size
+    omega).trans (f.right l lt no)
+
+theorem Moves.frame (m : Moves h h' env s.store S.store s'.store S'.store) (sc : Scope s.store S.store h env) (i : In κ env)
+    (f : Frame κ s.store S.store) : Frame κ s'.store S'.store :=
+  f.next i m.size m.size' (fun l lt no => m.left l lt fun h => no (held_sub sc l h)) fun l lt no =>
+    m.right l lt fun h => no (held_sub sc l h)
+
+theorem Purged.back {k : Nat} {r r' : Result} (o : ∀ l, Owned env l → κ.left.size ≤ l) (b : Back κ k r r' s S) {a A : Array Value}
+    (p : Purged (Owned env) s.store a) (P : Purged (Owned env) S.store A) : Back κ k r r' { s with store := a } { S with store := A } := by
+  obtain ⟨le, w, e, e', f, same, fr⟩ := b
+  have no : ∀ l, l < κ.left.size → ¬ Owned env l := fun l lt h => by have := o l h; omega
+  refine ⟨Nat.le_trans le (Nat.le_of_eq p.size.symm), w, e, e', f, fun l hl => ?_, ?_⟩
+  · obtain ⟨v, f, x, y⟩ := same l hl
+    exact ⟨v, f, (p.rest l (no l (κ.small l hl))).trans x, (P.rest l (no l (κ.small l hl))).trans y⟩
+  · exact ⟨Nat.le_trans fr.size (Nat.le_of_eq p.size.symm), Nat.le_trans fr.size' (Nat.le_of_eq P.size.symm),
+      fun l lt hl => (p.rest l (no l lt)).trans (fr.left l lt hl),
+      fun l lt hl => (P.rest l (no l (κ.size ▸ lt))).trans (fr.right l lt hl)⟩
+
+/-- The variables under some that a block declares. -/
+theorem Scope.under {s S : Array Value} : ∀ {ext : Env} {h : Held}, Scope s S h (ext ++ env) →
+    ∃ h₁ h₂, h = h₁ ++ h₂ ∧ Scope s S h₂ env
+  | [], h, sc => ⟨[], h, rfl, sc⟩
+  | p :: ext, h, sc => by
+    cases sc with
+    | mark b o sc => exact sc.under
+    | var hx hp ha ht hl hs hn sc =>
+      obtain ⟨h₁, h₂, rfl, sc'⟩ := sc.under
+      exact ⟨_ :: h₁, h₂, rfl, sc'⟩
+
+theorem ends_same {s S : Array Value} : ∀ {muts : List Bool} {h : Held} {env : Env}, Scope s S h env → (∀ p ∈ env, p.1 ≠ "$frame") →
+    ((muts.zip h).all fun (m, _, c) => !m || c.full) = true → ∀ l ∈ mutCells muts env, Same s S l
+  | [], _, env, _, _, _, l, hl => by simp [mutCells] at hl
+  | m :: muts, h, env, sc, named, k, l, hl => by
+    cases sc with
+    | nil => simp [mutCells] at hl
+    | mark b o sc => exact absurd rfl (named _ (.head _))
+    | @var h env x c b hx hp ha ty lt same hn sc =>
+      simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at k
+      rw [mutCells, List.mem_append] at hl
+      rcases hl with hl | hl
+      · cases m with
+        | false => cases hl
+        | true =>
+          simp only [ite_true, List.mem_singleton] at hl
+          subst hl
+          exact same (by simpa using k.1)
+      · exact ends_same sc (fun p hp => named p (.tail _ hp)) k.2 l hl
+
+theorem Ctx.ends (i : In κ env) {s S : Array Value} (sc : Scope s S h env) (k : Ended.ends κ.muts h = true) :
+    ∀ l ∈ κ.cells, Same s S l := by
+  obtain ⟨ext, rfl⟩ := i.under
+  obtain ⟨h₁, h₂, rfl, sc'⟩ := sc.under
+  clear sc
+  cases sc' with
+  | var hx => exact absurd rfl hx
+  | mark b o sc =>
+    have len : h₂.length = κ.muts.length := by
+      rw [← κ.length, ← sc.length]
+      congr 1
+      exact List.filter_eq_self.mpr fun p hp => by simpa using κ.named p hp
+    unfold Ended.ends at k
+    rw [show (h₁ ++ h₂).length - κ.muts.length = h₁.length by rw [List.length_append]; omega, List.drop_left] at k
+    exact ends_same sc κ.named k
+
+end MojoGrimoire.Soundness.Ended

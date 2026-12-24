@@ -17,7 +17,8 @@ two arguments (`libraryArity`). `Set[T]` is the type of sets. The other kinds of
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one. Another, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
-brackets, as for a type of tuples.
+brackets, as for a type of tuples. The types of t-strings are named so too, with
+numbers in the brackets, which no program can write.
 :::
 
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
@@ -75,7 +76,7 @@ MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 10798960352584966296
 
-MojoGrimoire.Core.isLibraryName 1576535455122366594
+MojoGrimoire.Core.isLibraryName 1608905122261630011
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -85,7 +86,7 @@ MojoGrimoire.Core.libraryFunctions 16963145036136240091
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 9312160774152729725
+MojoGrimoire.Core.libraryHelpers 11099618124650057609
 
 MojoGrimoire.Core.mathFunctions 14738869062811582049
 

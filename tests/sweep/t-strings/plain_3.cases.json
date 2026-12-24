@@ -1,4 +1,5 @@
 {"template": "plain.template", "cases": [
+{"name": "ts_escape_unknown", "statements": ["print(t\"a\\q{1}\\8\", t\"\\q\")"], "outcome": "finished", "stdout": ["aq18 q"]},
 {"name": "tx_paren_tuple", "statements": ["print(t\"{(1, 2)}\")"], "outcome": "finished", "stdout": ["(1, 2)"]},
 {"name": "tx_print_brace", "statements": ["print(t\"{{{1}}}\", t\"{{\", t\"}}\", t\"{{}}\", t\"}}{{\")"], "outcome": "finished", "stdout": ["{1} { } {} }{"]},
 {"name": "tx_rawbrace", "statements": ["print(rt\"\\{1}\\\\\", rt\"{{\\n}}\")"], "outcome": "finished", "stdout": ["\\1\\\\ {\\n}"]},

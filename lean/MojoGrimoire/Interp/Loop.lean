@@ -45,8 +45,10 @@ def iterate {α : Type} (act : EvalM α) : EvalM Bool := do
 
 /-- One test of a loop in the scope `env`: when `test` gives `True`, runs
 `body`, an iteration, and then `next`, the loop's next test, unless a
-`break` left the body; otherwise the loop ends in `env`. -/
-def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := do
+`break` left the body; otherwise the loop ends in `env`. It is compiled into
+the loop itself, so that the next test takes the place of this one on the
+native stack, and a loop of any length runs. -/
+@[inline] def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := do
   if ← asBool (← test) then
     if ← iterate body then next else pure env
   else pure env
@@ -218,6 +220,15 @@ def runHandler (env : Env) (body : EvalM Env) (handler : Env → EvalM Env)
     discard (handler (("$exception", ⟨r, false, .struct "Error", false, none⟩) :: env))
   | pending => rest pending
 
+/-- Runs `body`, a case of a `match`, and `rest`, the cases after it, only
+when the case fails (`LoopExit.nextCase`, #1810). -/
+def runCases (body rest : EvalM Env) : EvalM Unit := do
+  let d := (← get).depth
+  let failed ← tryCatch (do discard body; pure false) fun
+    | .exited .nextCase => do modify ({ · with depth := d }); pure true
+    | s => throw s
+  if failed then discard rest
+
 /-- A guarded statement has two scoped blocks just like a conditional.
 The private head identifies how control passes between them. -/
 def runBranches (env : Env) (test : Expr → EvalM Value)
@@ -233,6 +244,7 @@ def runBranches (env : Env) (test : Expr → EvalM Value)
       | [.ifElse (.call "$leaving" []) body cleanup] => (body, fun pending => runCleanup env pending run cleanup)
       | _ => (a, completed [])
     runHandler env (run (protectedEnv env) body) (fun inner => run inner b) rest
+  | .call "$cases" [] => runCases (nested 1 (run env a)) (nested 1 (run env b))
   | _ =>
     let blk := if ← asBool (← test c) then a else b
     discard (nested 1 (run env blk))
