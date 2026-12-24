@@ -17,6 +17,15 @@ def Access.canChange : Access → Bool
   | .alias _ _ m _ => m
   | _ => true
 
+/-- The steps `s` from a value of the type `t` without the last one, which leads
+to the bytes of a text: a view of a text has the origin of the text, as its
+`unsafe_ptr` does (#1820). -/
+def textSteps (t : Ty) : List ShapeStep → List ShapeStep
+  | [.listElem] => if t matches .list _ then [.listElem] else []
+  | .listElem :: s => .listElem :: textSteps (match t with | .list u => u | _ => .unknown) s
+  | st :: s => st :: textSteps .unknown s
+  | [] => []
+
 /-- The origins of the variables `vars`: a variable is its own place, and a
 reference the places that it is bound to. -/
 def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
@@ -33,11 +42,31 @@ def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
       | .field f => [.field f]
       | .listElem => [.element]
       | .arrayElem | .intElem | .part _ => []
-    some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, s.flatMap steps⟩), kind⟩
+    let shown (y : Name) (s : List ShapeStep) : List ShapeStep :=
+      if isTextSpan v.ty || v.ty == .list textSpan || isTextIter v.ty then
+        textSteps ((vars.find? (·.name == y)).elim .unknown (·.ty)) s
+      else s
+    some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, (shown y s).flatMap steps⟩), kind⟩
   | _ => some ⟨v.ty, own, .changing⟩
 where
   /-- Whether the caller decides whether the variable `y` may change. -/
   byCaller (y : Name) : Bool := vars.any fun w => w.name == y && w.access == .refParam
+
+/-- The shapes that the pointers in a value of type `t` need to stay
+(`originShapes`): a pointer to the bytes of a text, whose origin is that of the
+text, leads into it as one to an element of a list does (#1820). -/
+def neededShapes (prog : Program) (t : Ty) : CheckM (List Shape) :=
+  (originParts t).mapM fun q => do
+    let (x, s) := q.shape
+    if pointsToByte t && (← tryCatch (placeTy prog q.place) fun _ => pure .unknown) == .string then
+      pure (x, s ++ [.listElem])
+    else pure (x, s)
+where
+  /-- Whether `t` is a pointer to a byte, or a value that holds one. -/
+  pointsToByte : Ty → Bool
+    | .listIter t (.pointer ..) => t == .num (.int .uint8) || pointsToByte t
+    | .list t | .array t _ | .listIter t _ => pointsToByte t
+    | _ => false
 
 /-- The signature `sig` as a call that passes `args`, with the receiver
 `self`, meets it (`Signature.settled`). -/

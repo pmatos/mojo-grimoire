@@ -10,7 +10,7 @@
   "reproducer": "@fieldwise_init\nstruct Boom(Movable):\n    var n: Int\n\n    def __deinit__(deinit self):\n        print(\"destroyed\", self.n)\n\n\n@fieldwise_init\nstruct Down(Movable):\n    var i: Int\n\n    def __iter__(self) -> Self:\n        return Self(self.i)\n\n    def __next__(mut self) raises Boom -> Int:\n        if self.i == 0:\n            raise Boom(4)\n        self.i -= 1\n        return self.i\n\n\ndef main():\n    for x in Down(2):\n        print(x)\n    print(\"after\")\n",
   "compiler": "accepts the program and prints `destroyed` before each `1` and `0`, for a value that was never made, and once more for the error that ends the loop; with `-O0` the first two print a number from uninitialized memory",
   "fixed": "proposed, not ruled: rejects the program, as `main` does not raise and the error of `__next__` leaves the loop (modular/modular#6841)",
-  "model": "has no loop over an iterator of the program yet (#2047). No program of the suite or the probes shows the bug, since what it prints is undefined; tests/sweep/own-iterators/README.md lists it under \"Not recorded\"",
+  "model": "puts a loop whose `__next__` raises another error than `StopIteration` outside the subset (#2047). No program of the suite or the probes shows the bug, since what it prints is undefined; tests/sweep/own-iterators/README.md lists it under \"Not recorded\"",
   "upstream": {
     "status": "unfiled",
     "draft": null,

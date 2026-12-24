@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 
 /-!
 Literals passed as views whose elements a later argument changes (#1225).

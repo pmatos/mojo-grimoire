@@ -54,7 +54,7 @@ def hashable (prog : Program) : Ty → Bool
 /-- The statements that take the parts of the `value` of the type `t` into
 the `hasher`: the elements of a list, an array or a tuple in order, 1 and
 the value that an optional value holds or 0, the number of its type and the
-value of a variant, and the combined hashes of the elements of a set. -/
+value of a variant, the text of a `StaticString`, and the combined hashes of the elements of a set. -/
 def hashParts (prog : Program) (t : Ty) : String :=
   let lines (ls : List String) := String.join (ls.map fun l => "        " ++ l ++ "\n")
   match t with
@@ -71,6 +71,7 @@ def hashParts (prog : Program) (t : Ty) : String :=
     else if isTupleName s then
       let fields := ((findStruct prog s).map (·.fields)).getD []
       lines (if fields.isEmpty then ["pass"] else fields.map fun (k, _) => s!"hasher._update(value[{k}])")
+    else if s == staticName then lines ["hasher._update(value._text)"]
     else lines ["hasher._update(value)"]
   | _ => lines ["hasher._update(value)"]
 

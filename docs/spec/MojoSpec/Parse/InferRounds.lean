@@ -50,5 +50,5 @@ MojoGrimoire.Parse.inferRounds 17411390624191120806
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 14556005770644087893
+MojoGrimoire.Parse.functionDecl? 6935798178534570586
 ```

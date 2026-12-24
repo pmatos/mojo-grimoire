@@ -52,8 +52,7 @@ does not for an `Int`.
 :::readable MojoGrimoire.Comptime.vectorParams MojoGrimoire.Comptime.vectorApplied
 *Rule: vector types.* `SIMD[t, n]` takes a type of lanes and a number of them,
 by position or by the names `dtype` and `length`, and `Scalar[t]` the first
-alone. One argument more is `arityMismatch`. One left out is outside the
-subset.
+alone. One argument more or less is `arityMismatch`; `_` leaves one open.
 :::
 
 :::readable MojoGrimoire.Comptime.vectorCallee
@@ -93,7 +92,7 @@ MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
 MojoGrimoire.Comptime.vectorParams 14726237378990137570
 
-MojoGrimoire.Comptime.vectorApplied 4001300954604452605
+MojoGrimoire.Comptime.vectorApplied 5715140589927826025
 
 MojoGrimoire.Comptime.vectorCallee 254737003623789731
 

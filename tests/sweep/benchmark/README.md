@@ -5,8 +5,10 @@ A feature of the rule loop (#2055)
 which calls a function many times and reports how long it took, and `Bench`,
 which prints a table of such reports. `Bench` is in 36 files of 6 public
 repositories and `run` in 26 files of 15. `keep` and `black_box` are in
-[hold-back](../hold-back/README.md). The names are in `std.benchmark`, and
-`Batch` only in `std.benchmark.benchmark` (`b_module`, `r_report`).
+[hold-back](../hold-back/README.md). The names are in `std.benchmark`
+(`b_batch`), and in `std.benchmark.benchmark` or `std.benchmark.bencher`
+(`b_module`, `r_report`). One that a program does not import is free for a
+declaration of its own (`r_ownnames`).
 
 ## Rule
 
@@ -56,7 +58,10 @@ showed the formula. It gave the calls of each of 230 further random settings.
    `b_bencher`). `iter_preproc` calls a second function before each call,
    outside the time (`b_preproc`). `bench_with_input` passes a value on
    (`b_with`). With `fixed_iterations=n` there is one batch of `n` and no
-   warm-up (`b_fixed`, `b_reps2`). With `Mode.test`, `f` is called for one call
+   warm-up (`b_fixed`, `b_reps2`), but a function that takes no `Bencher` is
+   measured as if `fixed_iterations` were not given (`b_plain_fixed`,
+   `b_forms`). `b.iter(g)` can raise only when `g` can (`b_calm`,
+   `b_calm_raise`). With `Mode.test`, `f` is called for one call
    and nothing is kept or printed (`b_mode`).
    The function is read, not copied: what it captured dies after its last use
    (`b_order`).
@@ -64,8 +69,9 @@ showed the formula. It gave the calls of each of 230 further random settings.
    the mean in milliseconds, the calls, and a column for each
    `ThroughputMeasure`, in 10⁹ units a second, `N/A` where a row has none
    (`b_table`, `b_metric`, `b_metric_name`). `format` chooses the layout, and
-   `verbose_timing` adds columns (`b_quiet`). With no row it prints `No
-   benchmarks recorded...` right after the unfinished header (`b_empty`).
+   `verbose_timing` adds columns (`b_quiet`). With no row there are
+   no such columns, and the format `table` prints `No benchmarks recorded...`
+   right after the unfinished header (`b_empty`, `b_empty_formats`).
    `print(m)` prints the same.
 8. **Errors.** An error of `f` leaves `run` and `bench_function` at once
    (`f_raise`, `f_raise2`, `b_raise`), and both raise (`f_noraise`, `r_const`).
@@ -76,6 +82,14 @@ showed the formula. It gave the calls of each of 230 further random settings.
 
 ## In the model
 
-Not modelled yet: `behind.json` lists every probe on which the model is behind.
-The functions of `b_iter` and most others stand inside `main`, so this waits
-for closures (#937).
+`run`, `Bench` and their types are texts in the language itself
+(`Parse/BenchmarkSource`), as
+[semantics-testing.md](../../../docs/decisions/semantics-testing.md) says. A
+call takes a tenth of a millisecond there. `behind.json` lists the probes on
+which the model is behind:
+
+- a closure that owns what it captured, given to `bench_function` without a
+  `Bencher` (`b_order`);
+- `b.iter(g)` where nothing may raise (`b_calm`): the text always lets it raise,
+  since the choice between two bounds that differ in `raises` is not modelled
+  yet (#1917).

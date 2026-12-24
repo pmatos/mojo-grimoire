@@ -37,13 +37,14 @@ def keptPart (prog : Program) (env : TyEnv) (kept : Name) : Place → List Stmt 
   | .index p i =>
     let (ss, q) := keptPart prog env kept p
     let (is, i) := keptIndex prog env (kept ++ "$" ++ toString ss.length) i
-    if lateBase prog env p then (ss ++ is, .index q i) else
+    if lateBase prog env p (getterOf i) then (ss ++ is, .index q i) else
     let x := kept ++ "$" ++ toString (ss.length + is.length)
     (ss ++ is ++ [.refDecl x (.place (.index q i))], .var x)
   | p => ([], p)
 
 /-- The index `i` of a subscript that a setter writes, as `keptPart` gives a
-place: the setter reads it when it is called, so a variable is not kept, an
+place: the setter reads it when it is called, so a variable is not kept, nor the
+name of an attribute, an
 element is kept as a reference to it, and so are the indices of a subscript
 that is itself read late. -/
 def keptIndex (prog : Program) (env : TyEnv) (kept : Name) : Expr → List Stmt × Expr
@@ -52,7 +53,7 @@ def keptIndex (prog : Program) (env : TyEnv) (kept : Name) : Expr → List Stmt 
     if env.lateRead prog p then let (ss, p) := keptPart prog env kept p; (ss, .place p)
     else if hasIndex prog env p then ([.refDecl kept (.place p)], .place (.var kept))
     else ([], .place p)
-  | i => ([.decl kept .unknown (some i)], .place (.var kept))
+  | i => if (attribute? i).isSome then ([], i) else ([.decl kept .unknown (some i)], .place (.var kept))
 end
 
 /-- The place `p`, which takes the element `k` of `h`, in terms of what is
@@ -64,7 +65,7 @@ def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) :
   if env.locatedLast prog p then keptPart prog env kept p else
   match p with
   | .index q i =>
-    if (declaredMethod prog (env.placeTy prog q) "__setitem__").isSome then
+    if (declaredMethod prog (env.placeTy prog q) (setterOf i)).isSome then
       let (ss, i) := keptIndex prog env kept i
       (ss, .index q i)
     else if (env.placeTy prog q).any isTupleTy then ([], p)

@@ -15,13 +15,16 @@ candidates that can take the call, compare these in order. The first that
 differs decides, the lower one wins, and candidates equal in all of them make
 the call `ambiguousCall`.
 
-1. The number of implicit conversions.
+1. The number of implicit conversions, where that of a literal counts once and
+   that of any other value twice ([overload-costs](../overload-costs/README.md)).
 2. A candidate without a `*` parameter comes before one with it.
 3. Among candidates with one, the one whose `*xs` receives at least one
    argument comes before the one whose `*xs` is left empty.
 4. The sum of the costs of the arguments, by the table.
 5. The number of parameters in brackets, with or without a default value. A
    variadic one, `*Ts` or `*ns`, counts as two, and so does each `ref` parameter.
+   A view with an open origin counts too
+   ([text-overloads](../text-overloads/README.md)).
 
 | Argument | read | `var` | generic | `ref` | `*xs` |
 | --- | --- | --- | --- | --- | --- |
@@ -133,7 +136,7 @@ need something that it does not have yet:
   argument one converts is known only after the pass that copies it;
 - the initializer that `Defaultable` gives (`in_d*`, `in_trait_def`), and a trait that
   asks for an initializer (`in_trait*`, `in_t_trait`);
-- the library's trait `Intable` as a bound (`in_intable`, `in_s_bound_ok`), and `Bool(True)`, which the compiler counts as a constant (`co_v7`, `co_w3`);
+- `Bool(True)`, which the compiler counts as a constant (`co_v7`, `co_w3`);
 - several methods of one name that an operator or a `with` calls, one of them generic
   (`x_gen_*` of [with](../with/README.md)); the model says that it does not cover
   them;

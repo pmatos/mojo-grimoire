@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
@@ -169,7 +170,8 @@ where
 /-- Stores the value `v` that the assignment `p = e` makes into its target
 `r`, and then destroys the value that `r` held, if any. The value is built in
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
-or is a call that may raise (`raisesAtTop`), or the target held its old value
+or is a call that may raise (`raisesAtTop`), but that of `__next__` in a loop
+(`isNextElement`), or the target held its old value
 until `e` was done, as in `a = f(a)` and `a = f(a^)` (`heldAtTop`): it then
 moves there last. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
@@ -177,7 +179,8 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
   let old ← inspectRef r
   writeRef r v.narrow
   unless old.empty || (← keepsBytes r old) do ev.destroy old
-  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e || raisesAtTop prog (placeTy prog env) e) then
+  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e ||
+      raisesAtTop prog (placeTy prog env) e && !isNextElement p) then
     writeRef r (← moved prog fuel ev (← take r))
 
 /-- Runs `p = p`, or `p = p^`, where `r` is the place `p`: nothing is copied
@@ -274,12 +277,13 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     fin 0 [] (pure res.owned) []
     pure res
   if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
   if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
     match ← readRef r (elements := false) with
     | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
     | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
     | _ => pure ()
-  if seqMethodCall prog env p m then do
+  if seqMethodCall prog env p m && !(placeTy prog env p).any holdsCompared then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
