@@ -169,6 +169,8 @@ parameters among several of its name whose calls the model resolves
 parameters to a method (`givesMethodTypes`), or declares a struct that conforms
 to one of `iterationTraits`. -/
 def usesComptime (p : Program) : Bool :=
+  -- The text of a helper of the library has parameters in brackets (#2053).
+  if p.imported.any helperNames.contains then true else
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
   if p.structs.any isLibraryDType then true else

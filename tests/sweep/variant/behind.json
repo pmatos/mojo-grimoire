@@ -4,7 +4,6 @@
     "variant/arg_read_set": 2059,
     "variant/comptime_v": 2059,
     "variant/ct_empty_types": 2059,
-    "variant/ct_error": 2059,
     "variant/ct_noparams": 2059,
     "variant/ct_param_explicit": 2059,
     "variant/ct_strliteral_type": 2059,

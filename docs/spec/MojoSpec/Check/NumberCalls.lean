@@ -27,8 +27,10 @@ standard library are written with them.
 *Rule: a call that does not fit a function with one declaration.* `abs`,
 `divmod`, `swap` and `hash` have one declaration each, for every type that has
 what it needs, `chr` has one that takes an `Int`, and `dealloc` one that takes an
-`Allocation`. A call with another number of arguments is an `arityMismatch`,
-and a value of another type a `typeMismatch`. The arguments of `swap` must
+`Allocation`. So have `count` and
+`repeat` of `std.itertools`, for two numbers and for a value that can be copied
+with the number of copies. A call with another number of arguments is an
+`arityMismatch`, and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
 

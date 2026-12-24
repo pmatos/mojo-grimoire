@@ -6,7 +6,7 @@ has a full grid, `NAME_USE`: each of seven names in each of thirty uses. The
 other probes were made for the model (`docs/decisions/semantics-names.md`):
 `value_*` for what the grid leaves out, `need_*` for which error comes first
 when a type's name is used, `more_*` for the causes that random programs
-showed, `generic_*` for functions given to a generic function, and
+showed, `generic_*` for functions and `bound_*` for types given to a generic function, and
 `value_random_*`, forty programs of a generator that uses such names in one or
 two statements beside structs with random methods.
 
@@ -52,6 +52,9 @@ This rule explains the recorded result of every probe of the grid.
    - `T.copy()` is `arityMismatch` when `T` has a `copy`, and `T[0]` is
      `arityMismatch` when `T` takes no parameters.
    - A type's name cannot be the value of a `var`: `typeAsValue`.
+   - It meets no bound of a type parameter, not even `AnyType`, so giving it to a
+     generic function is `typeMismatch` (`bound_*`). A module's name is the same, but
+     `None` and a function's name are values that meet `AnyType`.
    - Naming a struct needs its traits only. An operator, a condition, a `for`, a
      subscript and a member need what the struct holds and the method that they
      look up, so an error there comes before the one of the use.
@@ -75,14 +78,15 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Of the 539 probes here the model agrees with 483: 205 of the 210 in the grid and
-278 of the 329 others. The rest are in this folder's `behind.json`. They are, by
+Of the 552 probes here the model agrees with 498: 205 of the 210 in the grid and
+293 of the 342 others. The rest are in this folder's `behind.json`. They are, by
 cause:
 
 - the name of a generic type or function with no parameters given, and `List[Int]`
   or `Optional` as a value;
 - `Self` and a type parameter as a value;
-- a function given to a generic function (`generic_*`);
+- a function (`generic_*`, `bound_fn`) or `None` (`bound_none`) given to a generic
+  function;
 - calling a method of `Int` or `String` through the type's name, as in
   `Int.__add__(1, 2)`;
 - an overloaded function as an operand, an index or an element of a tuple, where

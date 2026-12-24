@@ -97,12 +97,13 @@ array, with no move. The method that does so has a name that no program can
 write.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.iterationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
 *Definition: the functions that a program must import.* These functions of
 the modules `std.math`, `std.testing`, `std.bit` and `std.sys`, and `alloc` and
 `dealloc` of `std.memory`, are declared by a text in the same way. Those of
 `std.os` on the environment and those of `std.time` on the clock are operations
-on what surrounds the run. `bitcast` and `pack_bits` of `std.memory` are
+on what surrounds the run. Those of `std.itertools` make iterators, which a loop
+walks. `bitcast` and `pack_bits` of `std.memory` are
 operations on vectors, and `size_of` and `align_of` of `std.sys` read the layout
 of a type. A program has all of these only when it imports them, and may
 otherwise use their names for its own.
@@ -126,6 +127,14 @@ these names runs a method of its own, whose first argument is a pointer or an
 gets a declaration of it. The first list asks about the build of the program, and
 the second is the part of it that depends on how a type lies in memory. The last
 runs instructions of the machine.
+:::
+
+:::readable MojoGrimoire.Core.suiteNames MojoGrimoire.Core.heldBackFunctions MojoGrimoire.Core.measuringNames MojoGrimoire.Core.benchNames MojoGrimoire.Core.benchmarkNames MojoGrimoire.Core.helperNames
+*Definition: the names for tests and measurements.* These are the types of
+`std.testing` that run tests and report on them, `assert_raises`, the
+functions of `std.benchmark` that hold a value back, and `run` and `Bench` of
+`std.benchmark` with the types that they use. A text in the language
+declares each of them in a program that imports it.
 :::
 
 ```pins
@@ -256,4 +265,18 @@ MojoGrimoire.Core.smallNames 7327918836199414205
 MojoGrimoire.Core.randomNames 4558647430156373534
 
 MojoGrimoire.Core.crashReport 6986266872778612960
+
+MojoGrimoire.Core.suiteNames 9376817049448738422
+
+MojoGrimoire.Core.heldBackFunctions 13097653450866502685
+
+MojoGrimoire.Core.helperNames 247800102771983521
+
+MojoGrimoire.Core.iterationFunctions 6323366109861720721
+
+MojoGrimoire.Core.measuringNames 1789461072712142969
+
+MojoGrimoire.Core.benchNames 733767540138240621
+
+MojoGrimoire.Core.benchmarkNames 5860060219854556419
 ```

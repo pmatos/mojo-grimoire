@@ -1,5 +1,7 @@
+import MojoGrimoire.Check.SystemCalls
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.LoggerSource
 import MojoGrimoire.Parse.RandomSource
 import MojoGrimoire.Parse.SmallSource
@@ -184,11 +186,11 @@ def methodCounts (toks : List Token) (m : Name) : List Nat :=
   if ns.isEmpty then [1] else ns
 
 /-- The declarations of the library that the names `asked` of a program with the
-tokens `toks` stand for. -/
-def buildLibrary (toks : List Token) (asked : List Name) : Except SyntaxError Program := do
+tokens `toks` stand for, after those of the texts `helpers`. -/
+def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String) : Except SyntaxError Program := do
   let places := asked.contains "Logger" && toks.any (·.tok == .ident "location")
   let (small, build) := asked.partition fun x => smallNames.any (·.1 == x)
-  let texts := build.map (fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget")) ++
+  let texts := helpers ++ build.map (fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget")) ++
     (small.map (smallSource (messageCounts toks))).eraseDups ++
     (if places && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
     (if small.contains "Logger" then [levelSource, loggerSource (methodCounts toks) places]
@@ -214,16 +216,25 @@ def withLogNames (toks : List Token) (prog : Program) : Program :=
   mapFuns prog (FunDecl.mapIn id call)
 
 /-- The program `prog`, parsed from the tokens `toks`, with the declaration of
-each question about the build and each small name of the library that it
-imports (`Program.imported`), after its own. -/
+each question about the build, each small name of the library and each helper
+(`helperSources`) that it imports (`Program.imported`), after its own. -/
 def withBuildSources (toks : List Token) (prog : Program) : Program :=
   let asked := prog.imported.filter fun x =>
     buildFunctions.contains x || machineFunctions.contains x || smallNames.any (·.1 == x)
-  if asked.isEmpty then prog else
+  let helpers := helperSources toks prog
+  if asked.isEmpty && helpers.isEmpty then prog else
   let prog := if asked.contains "Logger" then withLogNames toks prog else prog
-  match buildLibrary toks asked with
+  match buildLibrary toks asked helpers with
   | .error _ => prog
   | .ok own =>
+    let prog := if helpers.isEmpty then prog else mapFuns prog (FunDecl.mapIn id (bindDiscovery toks))
+    -- A suite reads the arguments of the program, and what measures a function
+    -- the clock, which the program itself need not import.
+    let own := mapFuns own (FunDecl.mapIn id fun
+      | .call "_arguments" [] => .call argumentsVar []
+      | .call "perf_counter_ns" [] => .call (Check.systemCallee "perf_counter_ns") []
+      | .call "sleep" [e] => .call (Check.systemCallee "sleep") [e]
+      | e => e)
     let shifted := own.order.map fun
       | .struct i ms => Decl.struct (i + prog.structs.length) ms
       | .func i => .func (i + prog.funs.length)

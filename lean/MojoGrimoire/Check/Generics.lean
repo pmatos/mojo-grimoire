@@ -71,14 +71,14 @@ def boundNames (prog : Program) : Nat → List Name → List Name
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
     | none => []
 
-/-- Whether a value of type `t` meets the bound `k`: every type meets
-`AnyType`; a struct or an archetype the traits it names and those they
-inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
+/-- Whether a value of type `t` meets the bound `k`: the name of a type as a
+value none, and every other type `AnyType`; a struct or an archetype the traits
+it names and those they inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
 so, and a struct also `Movable` and `Deinitable`, and `RegisterPassable` with
 `TrivialRegisterPassable`; a number, `Bool`, `String` and `NoneType` the prelude's
 traits they conform to, and a list those that its elements give it. -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
-  k == "AnyType" || match t with
+  !isTypeValueTy t && (k == "AnyType" || match t with
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
@@ -97,7 +97,7 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
   | t@(.listIter u _) => viewConforms t k (conformsTo prog u k)
-  | _ => false
+  | _ => false)
 
 /-- Whether `s` names the archetype of a type parameter. -/
 def isArchetype (prog : Program) (s : Name) : Bool :=

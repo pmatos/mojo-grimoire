@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
+:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.withLaterDefaults MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
 the one that a variable declared `var N = e` in the same place has. It
-depends on the signatures of the other declarations, not on their bodies.
+depends on the signatures of the other declarations, not on their bodies. Those
+that come later in the file count as well (`withLaterDefaults`).
 :::
 
 :::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.evaluate
@@ -22,6 +23,14 @@ function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
 indexes out of bounds, that crashes (`crashReport`) or that fails in any other way is
 `failedEvaluation`.
+:::
+
+:::readable MojoGrimoire.Comptime.reachedNames MojoGrimoire.Comptime.familyOf MojoGrimoire.Comptime.structLeads MojoGrimoire.Comptime.ledTo MojoGrimoire.Comptime.neededBy
+*Note: what a value needs.* A value depends only on the functions and structs
+that its expression leads to: those that it names, those that their bodies and
+signatures name, and so on. The rest of the program has no influence on it, so
+`evaluate` leaves the rest out. When that smaller program is wrong, the error
+is the one of the whole program.
 :::
 
 :::readable MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
@@ -56,4 +65,16 @@ MojoGrimoire.Comptime.reifyAll 9802743069756503353
 MojoGrimoire.Comptime.reify 5219172672963776885
 
 MojoGrimoire.Comptime.typed 8584177659825172468
+
+MojoGrimoire.Comptime.reachedNames 16763522194246201645
+
+MojoGrimoire.Comptime.familyOf 17262150597868768000
+
+MojoGrimoire.Comptime.structLeads 16270339036872272401
+
+MojoGrimoire.Comptime.ledTo 17010758269713207215
+
+MojoGrimoire.Comptime.neededBy 9182424501234067298
+
+MojoGrimoire.Comptime.withLaterDefaults 14101898075805021907
 ```

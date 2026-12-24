@@ -20,7 +20,6 @@
     "fixed-arrays/am_sort_span": 2060,
     "fixed-arrays/il_eltype": 2060,
     "fixed-arrays/il_hash": 2060,
-    "fixed-arrays/il_product": 2060,
     "fixed-arrays/ow_ar_iter_break": 2060,
     "fixed-arrays/ow_ar_iter_listfield": 2060,
     "fixed-arrays/ow_ar_repeat_copy": 2060,

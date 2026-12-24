@@ -23,8 +23,9 @@ of several functions or methods of a name whose calls are resolved
 (`resolvedName`), an argument declared `Some[K]`, a statement of compile time,
 or a default value that is computed (`computedDefault`), when a call gives a
 method its type parameters in brackets, as in `a.m[Int](x)`, when a struct conforms
-to `Iterable`, `IterableOwned` or `Iterator`, when it imports a question about the
-build, has a value of `DType`, or names a small function or type of the library. Any other program stays as it is.
+to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
+build or a name of `helperNames`, whose text has such parameters, has a value
+of `DType`, or names a small function or type of the library. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened

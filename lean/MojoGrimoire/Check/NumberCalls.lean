@@ -126,6 +126,8 @@ def unfitSig (f : Name) : Option Signature :=
   | "chr" => some ⟨none, [⟨.read, "c", .int⟩], .string, none, false⟩
   | "hash" => some hashFunSig
   | "dealloc" => some ⟨none, [⟨.owned, "allocation", .struct allocationOwner⟩], .noneType, none, false⟩
+  | "count" => some ⟨none, [⟨.read, "start", .int⟩, ⟨.read, "step", .int⟩], .int, none, false⟩
+  | "repeat" => some ⟨none, [⟨.read, "element", .struct "Copyable"⟩, ⟨.read, "times", .int⟩], .int, none, false⟩
   | f => if f.startsWith misfitMark then mathSig (f.drop misfitMark.length).toString else none
 
 end MojoGrimoire.Check

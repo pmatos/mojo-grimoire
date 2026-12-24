@@ -217,6 +217,10 @@ def bitFunctions : List Name :=
    "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
     turnFunctions
 
+/-- The functions of `std.itertools`, which make an iterator (#1825). -/
+def iterationFunctions : List Name :=
+  ["count", "take", "drop", "take_while", "drop_while", "cycle", "repeat", "product"]
+
 /-- The functions of `std.sys` that a text of the library declares. -/
 def exitFunctions : List Name := ["exit"]
 
@@ -245,7 +249,7 @@ def clockFunctions : List Name :=
 /-- The functions of the library that a program must import. -/
 def importedFunctions : List Name :=
   mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ bareAllocation :: stackFunctions ++ blockFunctions ++ exitFunctions ++ adviceFunctions ++
-    environmentFunctions ++ clockFunctions
+    environmentFunctions ++ clockFunctions ++ iterationFunctions
 
 /-- The functions of `std.memory` that are operations on vectors (#1813). Only
 a program that imports one has it. -/
@@ -299,6 +303,29 @@ def buildFunctions : List Name :=
   ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
    "is_apple_gpu", "has_accelerator", "simd_width_of", "simd_byte_width", "simd_bit_width", "bit_width_of", "is_64bit",
    "is_32bit", "_RegisterPackType"]
+
+/-- The names of `std.testing` for test suites (#2053), which a text of the
+library declares (`MojoGrimoire.Parse.helperSources`). -/
+def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSuiteReport"]
+
+/-- The names of `std.benchmark` that hold a value back from the optimizer
+(#2055), which a text of the library declares too. -/
+def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
+
+/-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
+is made of. -/
+def measuringNames : List Name := ["run", "Report", "Unit", "Batch"]
+
+/-- The names of `std.benchmark.bencher` (#2055): `Bench` and its settings. -/
+def benchNames : List Name :=
+  ["Bench", "BenchConfig", "BenchId", "Bencher", "BenchMetric", "BenchmarkInfo", "Format", "Mode", "ThroughputMeasure"]
+
+/-- The names of `std.benchmark` that measure functions, which a text of the
+library declares (`MojoGrimoire.Parse.benchmarkSources`). -/
+def benchmarkNames : List Name := measuringNames ++ benchNames
+
+/-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
+def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
 
 /-- Those whose answer depends on how a type lies in memory. -/
 def layoutQuestions : List Name := ["simd_width_of", "bit_width_of"]

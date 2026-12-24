@@ -60,9 +60,17 @@ def modelled : List (String × List Name) :=
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator", "simd_width_of", "simd_byte_width",
      "simd_bit_width", "bit_width_of", "is_64bit", "is_32bit"] ++ layoutFunctions),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic", "_RegisterPackType"] ++ adviceFunctions),
+   ("std.itertools", iterationFunctions),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.algorithm", ["vectorize"]),
+   ("std.algorithm.functional", ["vectorize"]),
    ("std.bit", bitFunctions),
-   ("std.testing", assertFunctions),
+   ("std.testing", assertFunctions ++ ["TestSuite", "assert_raises"]),
+   ("std.testing.suite", suiteNames),
+   ("std.benchmark", heldBackFunctions ++ benchmarkNames),
+   ("std.benchmark.benchmark", measuringNames),
+   ("std.benchmark.bencher", benchNames),
+   ("std.benchmark.compiler", heldBackFunctions),
    ("std.os", environmentFunctions ++ ["SEEK_CUR", "SEEK_END", "SEEK_SET", "chdir", "isatty", "link", "listdir", "lstat", "makedirs", "mkdir",
      "remove", "removedirs", "rmdir", "stat", "stat_result", "symlink", "unlink"]),
    ("std.os.path", ["basename", "dirname", "exists", "expanduser", "expandvars", "getsize", "is_absolute", "isdir",
@@ -181,12 +189,12 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
-/-- The program `prog` with the names of `std.sys`, `std.reflection` and
-`smallNames` that the lines of its file, whose tokens are `toks`, import and it
-does not declare, among those it imports. A call of `debug_assert` or
-`breakpoint` needs no import, and nor does `InlineLevel`, which is among them
-where a file does more with it than name a level in a decorator or assign to the
-name. -/
+/-- The program `prog` with the names that a text of the library declares, such
+as those of `std.sys`, `std.reflection` and `smallNames`, that the lines of its
+file, whose tokens are `toks`, import and it does not declare, among those it
+imports. A call of `debug_assert` or `breakpoint` needs no import, and nor does
+`InlineLevel`, which is among them where a file does more with it than name a
+level in a decorator or assign to the name. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
   let everywhere := ["debug_assert", "breakpoint"].filter fun x =>
@@ -195,7 +203,7 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
   let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
-  let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).filter fun x =>
+  let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames).filter fun x =>
     (imports.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 

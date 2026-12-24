@@ -98,6 +98,7 @@ import MojoSpec.Parse.Block
 import MojoSpec.Parse.Import
 import MojoSpec.Parse.LibraryFiles
 import MojoSpec.Parse.LibraryPackages
+import MojoSpec.Parse.Vectorize
 import MojoSpec.Parse.OriginMembers
 import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.Decorators
@@ -397,3 +398,5 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Raised "What a statement can raise" MojoSpec.Parse.Raised (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Handlers "Handlers and raise" MojoSpec.Parse.Handlers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Vectorize "Calls of vectorize" MojoSpec.Parse.Vectorize (level := 1)}

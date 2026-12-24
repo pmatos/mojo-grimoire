@@ -38,7 +38,8 @@ inferred. An argument can hold brackets and commas of its own, as in
 :::
 
 :::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
-*Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
+*Rule: a type that meets a bound.* The type of a type's name used as a value
+(`typeValueName`) meets no bound. Every other type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
 `Movable` and `Deinitable` unless it is marked as not so. A struct that is
@@ -136,6 +137,12 @@ MojoGrimoire.Check.archetypesOf 7234469441953373682
 MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.tyKey 12107539151270095902
+
+MojoGrimoire.Check.boundNames 2376638610322132711
+
+MojoGrimoire.Check.conformsTo 16222403767469430369
+
+MojoGrimoire.Check.isArchetype 17180173998674508891
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 

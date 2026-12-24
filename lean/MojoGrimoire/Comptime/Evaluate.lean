@@ -53,14 +53,25 @@ def bodiless (prog : Program) : Program :=
                 replacedInits := sd.replacedInits.map bare, deinit := sd.deinit.map fun _ => [.pass] }
     order := [] }
 
+/-- The program `prog` with the default values that the declarations of `source`
+have and `prog` does not record yet. The pass that checks every declaration
+records them at the turn of each, but a call may come before. `0` stands for
+each value, since a type depends only on which parameters have one. A function
+that is one of several of its name is left out: its key may be another there. -/
+def withLaterDefaults (source prog : Program) : Program :=
+  let later := source.defaults.filter fun (key, _) =>
+    (prog.defaults.lookup key).isNone && source.funs.countP (·.name == baseName key) ≤ 1
+  { prog with defaults := prog.defaults ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
+
 /-- The type that the expression `e` has where the function `within` stands,
 after the statements that `wrap` puts before it, with what inference makes
 of it. The type `t` is expected of it, if it is known. Only the function that
 declares `valueName` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
-  let prog := bodiless prog
-  let r := match (← get).ready with
+  let st ← get
+  let prog := bodiless (if st.checking then withLaterDefaults st.source prog else prog)
+  let r := match st.ready with
     | some r => if r.raw == prog then r else ready prog
     | none => ready prog
   let typed (r : Ready) (e : Expr) :=
@@ -144,9 +155,48 @@ def typed (t : Ty) (e : Expr) : Expr :=
 /-- The fuel of a run at compile time. -/
 def evalFuel : Nat := 1000000
 
+/-- The names in what a body reaches: of functions, and of structs. A static
+method stands there as `S.m`. -/
+def reachedNames (rs : List Reached) : List Name :=
+  rs.flatMap fun
+    | .callee f | .value f => if f.contains '.' then [f, (f.splitOn ".").headD f] else [f]
+    | .method _ => []
+
+/-- The name of a struct or a function without the arguments in brackets. -/
+def familyOf (f : Name) : Name := (f.splitOn "[").headD f
+
+/-- What a value of the struct `sd` leads to: its methods and its fields. -/
+def structLeads (sd : StructDecl) : List Name :=
+  let bodies := (sd.init.toList ++ sd.replacedInits ++ sd.methods).flatMap FunDecl.reaches
+  let deinit := (sd.deinit.map (Stmt.listReaches · [])).getD []
+  reachedNames (sd.fields.foldr (fun f tail => Ty.reaches tail f.2) (bodies ++ deinit))
+
+/-- The names that `todo` leads to in the program `prog`, with those of
+`found`. The first argument bounds the number of steps. -/
+def ledTo (prog : Program) : Nat → List Name → Std.HashSet Name → Std.HashSet Name
+  | 0, _, found | _, [], found => found
+  | n + 1, f :: todo, found =>
+    if found.contains f then ledTo prog n todo found
+    else
+      let funs := (prog.funs.filter (·.name == f)).flatMap fun fd => reachedNames (FunDecl.reaches fd)
+      let structs := (prog.structs.filter fun sd => sd.name == f || familyOf sd.name == f).flatMap structLeads
+      ledTo prog n (funs ++ structs ++ todo) (found.insert f)
+
+/-- The program `prog` with only those of its functions and structs that the
+expression `e`, of the type `t`, leads to. Traits stay. -/
+def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
+  let traits := prog.structs.filter fun sd => sd.trait || sd.archetype
+  let found := ledTo prog 1000000 (reachedNames (Expr.reaches e (Ty.reaches [] t)) ++ traits.flatMap structLeads) {}
+  { prog with
+    funs := prog.funs.filter (found.contains ·.name)
+    structs := prog.structs.filter fun sd =>
+      sd.trait || sd.archetype || found.contains sd.name || found.contains (familyOf sd.name) }
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
-nothing left to look up. -/
+nothing left to look up. What `e` does not need is left out, since
+each value would check all of it again. An error is that of the whole
+program. -/
 def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (sc : Scope) (t : Ty) (e : Expr) :
     M (Expr × Ty) := do
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
@@ -158,11 +208,16 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | .str _, .unknown => return (e', u)
   | .int _, .int => return (typed .int e', u)
   | _, _ => pure ()
-  let program := inferRaw { prog with
+  let whole (prog : Program) : Program := inferRaw { prog with
     funs := prog.funs.filter (·.name != "main") ++
       [main [.ret (some e)] (writtenTy u) valueName, main [.discard (.call valueName [])] .noneType "main"]
     order := [] }
-  match checkedElaboration program with
+  let part := whole (neededBy prog t e)
+  let checked := checkedElaboration part
+  let (program, checked) := if checked.isOk then (part, checked) else
+    let all := whole prog
+    (all, checkedElaboration all)
+  match checked with
   | .error r => throw (.rejected (unmarked (← get) ⟨sc.within.name, r.error⟩))
   | .ok ir =>
     let ir := ir.indexed
