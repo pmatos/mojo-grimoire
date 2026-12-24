@@ -76,6 +76,6 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
 MojoGrimoire.Parse.elementsConversion 5424949523276017007
-```
-MojoGrimoire.Parse.listed 14006080194925017334
 
+MojoGrimoire.Parse.listed 14006080194925017334
+```

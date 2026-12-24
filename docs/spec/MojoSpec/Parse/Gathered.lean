@@ -35,10 +35,10 @@ for x in e:
 MojoGrimoire.Parse.TyEnv.gatherLoop? 12355703130673271184
 
 MojoGrimoire.Parse.gatheredName 8586417806079708936
-```
+
 MojoGrimoire.Parse.TyEnv.gathered? 1588703999893389405
 
 MojoGrimoire.Parse.TyEnv.gathers 11004414591385110623
 
 MojoGrimoire.Parse.BodyScope.gather 8288970527644251182
-
+```
