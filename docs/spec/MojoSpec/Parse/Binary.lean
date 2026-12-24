@@ -10,6 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Parse.typeComparison
+*Rule: comparing types.* $`T == U`, where both name a type, tells whether they
+name the same one, whatever methods the two types have. $`T != U` is its
+opposite. The names of traits and of modules cannot be compared.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.binary (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
 First infer the operands independently. An integer literal beside a number
 then takes the number's type (`balanced`), and an operation on two integer
@@ -59,10 +65,10 @@ and inequality, and has no expected type beside an array.
 These choices preserve the order of a copy error and a type error.
 The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
-`==` and `!=` on an optional value come first, by the rule of optional values,
-and those on a view next, by the rule of views. An operator with a vector as an
-operand is one on vectors. The operators of a pointer are those that the section
-on inference for pointers gives.
+`==` and `!=` between the names of two types come before all this, then those on
+an optional value, by the rule of optional values, and those on a view next, by
+the rule of views. An operator with a vector as an operand is one on vectors. The
+operators of a pointer are those that the section on inference for pointers gives.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.wrongReference
@@ -85,7 +91,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 3463004686142640092
+MojoGrimoire.Parse.TyEnv.binary 9598781683011930022
 
 MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
@@ -104,6 +110,7 @@ MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 MojoGrimoire.Parse.unaryCall 11852180798359755696
 
 MojoGrimoire.Parse.textBinary 5786332389054308693
-
 MojoGrimoire.Parse.TyEnv.wrongReference 15417317077456971782
+
+MojoGrimoire.Parse.typeComparison 9482497943304293822
 ```

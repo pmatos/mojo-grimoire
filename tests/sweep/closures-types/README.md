@@ -165,5 +165,5 @@ A syntax error has no class, so these are not recorded.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 484 probes here, the
-model agrees with 472. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 515 probes here, the
+model agrees with 504. The others are in this folder's `behind.json`.

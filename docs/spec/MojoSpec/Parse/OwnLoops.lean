@@ -38,7 +38,8 @@ One that the body never reads dies before the body.
 :::readable MojoGrimoire.Parse.notAsked? MojoGrimoire.Parse.namedMethods MojoGrimoire.Parse.failing
 *Rule: what a loop asks for.* Only the two methods are needed, and no trait. A
 struct with no `__iter__` is `missingMethod`, also when it has a `__next__` of its
-own, or a `__getitem__` and a `__len__`. Each of the two methods is called on a
+own, or a `__getitem__` and a `__len__`. An error of the value that the loop goes over
+comes before that. Each of the two methods is called on a
 value with no argument, so a static one is `arityMismatch`.
 :::
 
@@ -48,7 +49,7 @@ and its `__next__` a value and no reference. It may raise `StopIteration` only.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.ownLoop? 8423872314021609908
+MojoGrimoire.Parse.TyEnv.ownLoop? 18342822300915394064
 
 MojoGrimoire.Parse.TyEnv.loopOver 17482867819071884621
 

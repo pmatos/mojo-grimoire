@@ -90,7 +90,7 @@ fuel and depth enough. -/
 theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) (parts : List String → List String) :
     ∃ K, ∀ N D, K ≤ N → K ≤ D → Alike (runMainIn q system n d parts) (runMainIn (stripProgram q) system N D parts) := by
   have := noCopies good
-  unfold runMainIn
+  simp only [runMainIn, Program.indexed_eq]
   rw [strip_findFun]
   cases k : findFun q "main" with
   | none => exact ⟨0, fun _ _ _ _ => .same⟩

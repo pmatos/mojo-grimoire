@@ -35,8 +35,7 @@ A declaration can lie outside it for the pointers that its variable holds.
 *Definition: in a block.* The statements are walked in the order of the
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
-may extend. The type that a declaration writes is examined before its value
-(`TyEnv.typeOfOutside`). The condition of an `if` or a `while` is inferred as a
+may extend. The condition of an `if` or a `while` is inferred as a
 condition. A name of a pattern has the type of the part that it stands for. In a `for`, the iterable must give a list, an array, a list iterator, a
 range or a dictionary, whole or a part of it, stored or given by an
 expression. Its type is inferred before the counter
@@ -101,7 +100,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 9035011930477330525
+MojoGrimoire.Parse.Stmt.typedOutside 14766281469267219054
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 8210876648492747807
 
@@ -113,7 +112,7 @@ MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
 MojoGrimoire.Parse.typedOutsideSubset 10863949480503288355
 
-MojoGrimoire.Parse.Declared.typedOutside 1667319480111886520
+MojoGrimoire.Parse.Declared.typedOutside 5997058217375040513
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 

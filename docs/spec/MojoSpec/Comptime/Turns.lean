@@ -1,0 +1,28 @@
+import VersoManual
+import MojoGrimoire.Comptime.Turns
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Checks of compile-time code and their turns: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.declareCheck MojoGrimoire.Comptime.setTurn MojoGrimoire.Comptime.isCheck MojoGrimoire.Comptime.noting
+*Definition: checks.* What compile-time code requires is checked in functions of
+their own, each with a turn. An error in one of them stands at the declaration
+with the code. The checks that a signature or a field needs are
+noted with it.
+:::
+
+```pins
+MojoGrimoire.Comptime.declareCheck 1094408166077422075
+
+MojoGrimoire.Comptime.setTurn 14610038973904638758
+
+MojoGrimoire.Comptime.isCheck 13964032773667418618
+
+MojoGrimoire.Comptime.noting 10123159192126742425
+```

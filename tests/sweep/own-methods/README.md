@@ -159,8 +159,8 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 205 of the 244 probes and [behind.json](behind.json)
-lists the other 39:
+The model agrees with 208 of the 246 probes and [behind.json](behind.json)
+lists the other 38:
 
 - a slice beside another index, `ContiguousSlice` and `StridedSlice`
   (`gi_slice_*`), several indices of an attribute's value as a place
@@ -174,5 +174,5 @@ lists the other 39:
   (`ga_param`, `gi_param_set`, `ga_literal_type`);
 - `Indexer` (`ix_*`, `gi_generic`), and the traits of `std.math` (`dv_*`,
   `mt_round`);
-- the class of some errors (`ga_type`, `ga_dunder`, `gi_static_type`, `ln_mut`),
+- the class of some errors (`ga_type`, `ga_dunder`, `ln_mut`),
   and what has no class yet, listed above.

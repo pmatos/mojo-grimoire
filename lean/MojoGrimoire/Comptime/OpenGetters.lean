@@ -19,14 +19,14 @@ def isOpenMethod (m : Name) : M Bool := do
 
 /-- A part of a value that a method reads or writes, with the struct of the
 value, the value's place and the arguments of the method before a new value. -/
-structure Part where
+structure OpenPart where
   struct : Name
   owner : Place
   named : Bool
   args : List Expr
 
 /-- The method that reads the part, or that writes it. -/
-def Part.method (p : Part) (writes : Bool) : Name :=
+def OpenPart.method (p : OpenPart) (writes : Bool) : Name :=
   match p.named, writes with
   | false, false => "__getitem__"
   | false, true => "__setitem__"
@@ -36,12 +36,12 @@ def Part.method (p : Part) (writes : Bool) : Name :=
 /-- The part of a value that the place `p` names, when a declaration of the
 method that reads it, or writes it (`writes`), has parameters in brackets. A
 member that the struct has is none. -/
-def openPart? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M (Option Part) := do
+def openPart? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M (Option OpenPart) := do
   let some (q, name, args) := (match p with
     | .index q i => some (q, none, (indices? i).getD [i])
     | .field q x => some (q, some x, [.str x])
     | _ => none) | return none
-  let part : Part := { struct := "", owner := q, named := name.isSome, args }
+  let part : OpenPart := { struct := "", owner := q, named := name.isSome, args }
   let m := part.method writes
   if !(← isOpenMethod m) then return none
   match ← r.known sc q with
@@ -50,10 +50,10 @@ def openPart? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M
   let q ← r.place sc q
   let some (.struct x) ← typeOf sc (.place q) | return none
   let some (s, _) := (← get).structs.lookup x | return none
-  let some sd ← sourceStruct? s | return none
+  let some sd ← instanceDecl? x s | return none
   let source := (← get).source
   let declared := (sd.methods.filter (·.name == m)).zipIdx
-  if !declared.any (fun (_, k) => (signature? source (signatureKey (some s) m k)).any (· != {})) then return none
+  if !declared.any (fun (_, k) => (signature? source (signatureKey (some s) m k)).any (!·.params.isEmpty)) then return none
   if name.any fun k => (sd.fields.lookup k).isSome || sd.methods.any (·.name == k) then return none
   return some { part with struct := x, owner := q }
 

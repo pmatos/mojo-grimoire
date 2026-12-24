@@ -16,7 +16,8 @@ How inference gives each error of a `try` to a handler.
 *Rule: `raise`.* `raise v` makes the error in its place and leaves. In a
 function that raises $`u`, outside every `try`, `v` must have the type $`u` or
 convert to it. This holds for every call that raises too, also in code that
-cannot be reached, and is otherwise a `typeMismatch`. `raise v^` moves
+cannot be reached, and is otherwise a `typeMismatch`, before the error of a type
+that cannot be copied. So is `raise Int`, the name of a type. `raise v^` moves
 the error, and `raise v` of a variable copies it. A bare `raise` in a handler
 raises the handler's variable, as it is then, with its own type.
 :::
@@ -62,7 +63,7 @@ passes a `finally` that has no handlers beside it.
 :::
 
 ```pins
-MojoGrimoire.Parse.raiseStmts 14042167668219789817
+MojoGrimoire.Parse.raiseStmts 4422633353989368581
 
 MojoGrimoire.Parse.hiddenError 17644026412473531926
 

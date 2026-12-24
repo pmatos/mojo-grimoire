@@ -87,13 +87,14 @@ def textArg (prog : Program) (f : Name) (r : Expr × Option Ty) : Expr :=
 that type (`implicitInit?`), if one converts it. The initializer borrows a
 transfer that its parameter does not take. Anything that can be written converts
 to an `Error` with its text (#1918). A variant that has no type for the
-value fails when it is instantiated (`otherType`); `None` is no value of
-`NoneType` there. -/
+value fails when it is instantiated (`otherType`), but the name of a type
+converts to none; `None` is no value of `NoneType` there. -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   if t == errorTy prog then
     guard (r.2 != some t && r.2.any (printable prog) && builtinName prog "Error")
     return (.call "Error" [textArg prog "Error" (borrowedTransfer r.1, r.2)], some t)
   let u ← r.2
+  guard !(isTypeValueTy u)
   if let some ts := variantTypes? prog t then
     let none := r.1 matches .call "$none" []
     if u != t && !(r.1 matches .list .unknown _) && (none || !ts.contains (textual u)) then return (otherType t, some t)

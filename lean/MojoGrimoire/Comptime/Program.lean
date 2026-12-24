@@ -25,7 +25,7 @@ def reader : Nat → Reader
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do
-        if (← get).checking then declaredBlock (reader n) sc ss else blockStep (reader n) sc ss }
+        if (← get).checking then do declaredBlock (reader n) sc (← withRepeats (← blockNames sc) ss) else blockStep (reader n) sc ss }
 
 /-- The levels of the pass. -/
 def readerFuel : Nat := 20000
@@ -75,7 +75,7 @@ def openedParams (p : Program) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :
     | .struct s =>
       if let some bounds := someBounds? s then
         (ps ++ [{ a with ty := .struct s!"_{k}_Some" }], qs ++ [{ kind := .inferred, name := s!"_{k}_Some", bounds }]) else
-      match p.structs.any (·.name == s), signature? p s with
+      match p.structs.any (·.name == s), (signature? p s).filter (!·.params.isEmpty) with
       | true, some own =>
         let name (x : Name) := s!"_{k}_{x}"
         let new := own.params.map fun q => { q with name := name q.name, kind := CtKind.inferred, default := none }

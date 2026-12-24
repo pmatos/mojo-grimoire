@@ -22,7 +22,7 @@ change, which is an error of its own (`inPlace`). -/
 def operatorChoice (r : Reader) (sc : Scope) (x m call : Name) (args : List Expr) (inPlace : Bool := false) :
     M (Option (Except Name Name)) := do
   let some (s, _) := (← get).structs.lookup x | pure none
-  let some sd ← sourceStruct? s | pure none
+  let some sd ← instanceDecl? x s | pure none
   let p := (← get).source
   let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
     let params := (withSelf s fd).params.map fun a => if inPlace && a.name == "self" then { a with conv := .read } else a
@@ -42,7 +42,9 @@ def operatorChoice (r : Reader) (sc : Scope) (x m call : Name) (args : List Expr
       callMethod r (some x) m
       return some (.ok m)
     let some (_, i) := all.find? (·.1.index == c.index) | pure none
-    pure (some (.ok (← requestMethod r x i (← bind c))))
+    let m' ← requestMethod r x i (← bind c)
+    callMethod r (some x) m
+    pure (some (.ok m'))
 
 /-- The operator call of no declaration of the method `m` of the struct `x`:
 the misfit of the only one, or that none of several fits, or more than one
@@ -50,9 +52,11 @@ does, as the callee `f` tells. -/
 def operatorMisfit (r : Reader) (sc : Scope) (x m call f : Name) (args : List Expr) : M Expr := do
   let other : Expr := .call (methodCallee x (if isAmbiguousName f then f else operatorNoMatch m)) args
   let some (s, _) := (← get).structs.lookup x | pure other
-  let some sd ← sourceStruct? s | pure other
+  let some sd ← instanceDecl? x s | pure other
   if sd.methods.countP (·.name == m) != 1 then return other
-  caught (do pure (.call (methodCallee x (← methodOpen r sc x m call none [] (args.drop 1))) args)) (erroneous sc)
+  caught (do
+    let m' ← methodOpen r sc x m call none [] (args.drop 1)
+    pure (if m'.startsWith "$error" then .call m' [] else .call (methodCallee x m') args)) (erroneous sc)
 
 /-- The call that `a op b` with the text `call` is, when one of the methods that
 it may call has parameters in brackets: of the left operand's method if it fits,

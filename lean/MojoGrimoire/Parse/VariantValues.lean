@@ -17,10 +17,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The type that the expression `e` in brackets names, if it is one. -/
+/-- The type that the expression `e` in brackets names, if it is one: a type's
+name there may be read as a value (`typeValue?`). -/
 def typeOperand? (prog : Program) (e : Expr) : Option Ty :=
+  let named (x : Name) : Option Ty :=
+    if x.endsWith "]" then ((appliedArguments prog ("Variant[" ++ x ++ "]")).getD []).head? else some (namedType x)
   let t := match e with
-    | .place (.var x) => if x.endsWith "]" then ((appliedArguments prog ("Variant[" ++ x ++ "]")).getD []).head? else some (namedType x)
+    | .place (.var x) => named x
+    | .call f [] => (typeValue? f).bind named
     | .place (.index (.var _) (.list t [])) | .call "$type" [.list t []] => some t
     | _ => none
   t.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog t)

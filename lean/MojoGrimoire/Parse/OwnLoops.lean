@@ -53,9 +53,11 @@ def notAsked? (sd : StructDecl) (t : Ty) (m : Name) : Option CheckError :=
 
 /-- The loop over `source`, whose calls are bound, when it has the type `t` of a
 struct of the program: `x` names each element, as `b` says, in the body `body`.
-It comes with the name that holds the element. -/
+It comes with the name that holds the element. A struct without `__iter__` is
+left to `anyLoop`. -/
 def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding) (body : List Stmt) : Option (Name × ForLoop) := do
+  guard !(lacksIter prog t)
   let sd ← ownIterable? prog t
   let suffix := toString env.vars.length
   let it := iteratorName ++ suffix

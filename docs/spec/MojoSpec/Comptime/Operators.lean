@@ -15,7 +15,7 @@ open MojoSpecSite
 several declarations, and each may have parameters in brackets, as in
 `def __add__[T: Intable](self, o: T)`. Of these the operator runs the one that fits its
 operands best, as a call of the method by name does (`chosenRival`). The operands give
-the parameters their values.
+the parameters their values. A declaration whose `where` does not hold fits nothing.
 :::
 
 :::readable MojoGrimoire.Comptime.operatorStep MojoGrimoire.Comptime.operatorMisfit
@@ -34,11 +34,11 @@ declaration unfit: it is `immutablePlace`.
 
 ```pins
 
-MojoGrimoire.Comptime.operatorChoice 3034681141698356697
+MojoGrimoire.Comptime.operatorChoice 8390698605186330242
 
 MojoGrimoire.Comptime.operatorStep 7056240755939372799
 
-MojoGrimoire.Comptime.operatorMisfit 10123813982163407332
+MojoGrimoire.Comptime.operatorMisfit 2462135116405688637
 
 MojoGrimoire.Comptime.inPlaceStep 12560255933461442582
 ```

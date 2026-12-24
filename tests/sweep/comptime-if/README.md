@@ -34,6 +34,15 @@ does what the same code would do at run time.
    nothing else, and pairs without `elif` agree). What follows the statement
    counts even when the chosen branch returns: a value that only the rest
    uses dies at the start of that branch (`death_return_rest*`).
+   Paths are followed for each field. An initializer may set a field in
+   each branch (`part_init*`), and `p.a`, moved out before, may get a new
+   value in each (`part_local_moved`). What a branch replaces dies at the
+   start of that branch, since the other branches keep it (`again_ct_*`,
+   `again_or_*`, `again_init_again_no_else`). When every branch replaces it,
+   or the condition is known, it dies after its last use, as before any
+   assignment (`again_*_else_sets`, `again_true_*`, `again_cttrue_*`,
+   `again_init_both_again`). A branch that gives `p.a` a value keeps all of `p`
+   alive until there (`part_own_assigned`, `part_plain_assigned`).
 4. **`comptime for x in e:`** runs the body once for each element of a
    constant `e`: a range, a list, a string or a value of a struct with
    `__iter__` (`for_range`, `for_list*`, `error_ctfor_*` in
@@ -74,6 +83,8 @@ does what the same code would do at run time.
   and reads it after, so it is accepted only when the condition is known to
   be true. `known_rt_NAME` is the same with a run-time `if`, and
   `known_sym_NAME` has conditions on parameters.
+- `part_`: branches that read, set or move single fields. `again_`: values
+  that a branch replaces.
 - `death_`: deaths in branches. `random_N`: random programs with constants,
   parameters of functions and structs, and the three statements. The scripts
   that write them, and the same programs in run-time code, are in the
@@ -92,4 +103,6 @@ language does not have. The others have theirs in
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 377 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 431 probes.
+In `again_init_raise_again` one branch raises and the other replaces a field;
+the model destroys the old value too late, with a run-time `if` too (#1592).

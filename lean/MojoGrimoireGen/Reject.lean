@@ -13,7 +13,7 @@ statements at the end of `main`, which may use the program's structs and
 functions, or a declaration of its own when the program has none that
 fits. Every class of the file is reached:
 
-- `duplicate`, `typeMismatch`, `invalidType`, `unknownVariable`, `unknownAttribute`,
+- `duplicate`, `typeMismatch`, `typeAsValue`, `invalidType`, `unknownVariable`, `unknownAttribute`,
   `notAList`, `noMatchingMethod`, `violatedConstraint`, `implicitCopy`,
   `uninitializedUse`, `invalidatedReference`, `transferFromElement`,
   `negativeIndex`, `constantIndexOutOfBounds`, `ambiguousStringLength`,
@@ -107,11 +107,11 @@ def callOf (prog : Program) (fd : FunDecl) (change : List Expr → List Expr) : 
   parts.flatMap (·.1) ++ [if fd.result == .noneType then .expr call else .discard call]
 
 /-- The functions of the program but `main`, the generic ones, whose
-parameters may be of no type that has a value, and those with a parameter
-that only a keyword reaches. -/
+parameters may be of no type that has a value, and those with a view or with a
+parameter that only a keyword reaches. -/
 def funsOf (prog : Program) : List FunDecl :=
   prog.funs.filter fun fd => fd.name != "main" && (prog.generics.lookup fd.name).isNone &&
-    (prog.markers.lookup fd.name).all (·.star.isNone)
+    (prog.markers.lookup fd.name).all (·.star.isNone) && !fd.params.any (Full.isView ·.ty)
 
 /-- `var x: List[Int] = [1]`. -/
 def oneList (x : Name) : Stmt := .decl x (.list .int) (some (.list .unknown [.int 1]))
@@ -127,6 +127,7 @@ program. -/
 def inMain : List (String × (Program → Program)) := [
   ("duplicate", fun p => atEnd p [.decl "m0" .int (some (.int 0)), .decl "m0" .int (some (.int 0))]),
   ("typeMismatch", fun p => atEnd p [.decl "m0" .int (some (.bool true))]),
+  ("typeAsValue", fun p => atEnd p [.decl "m0" .unknown (some (.place (.var "Int")))]),
   ("invalidType", fun p => atEnd p [.decl "m0" .unknown (some (.list .unknown []))]),
   ("unknownVariable", fun p => atEnd p [.print [.place (.var "m0")]]),
   ("unknownAttribute", fun p =>
