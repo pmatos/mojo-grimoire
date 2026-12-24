@@ -12,7 +12,6 @@
     "closures-types/sc_nested_mut_in_var": 937,
     "closures-types/th_list": 937,
     "closures-types/ty_t23": 937,
-    "closures-types/ty_t28": 937,
-    "closures-types/vt_assign_value": 937
+    "closures-types/ty_t28": 937
   }
 }

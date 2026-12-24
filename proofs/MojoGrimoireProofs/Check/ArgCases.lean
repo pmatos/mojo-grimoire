@@ -13,10 +13,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-theorem passPlace_read (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
-    passPlace prog fit callee .read t p = (do expectArg fit t (← readPlace prog p)) := by
-  first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
-
 theorem passPlace_owned (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
     passPlace prog fit callee .owned t p = (do expectArg fit t (← copyPlace prog p)) := by
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
