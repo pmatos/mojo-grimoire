@@ -73,3 +73,31 @@ two parts only: no instruction in the list gives another number.
 - A static method called through a value, `CompilationTarget().is_linux()`.
 - The number of processors and the optimization level depend on more than the
   build that the model is.
+
+## Small names of the library
+
+`debug_assert`, `global_constant`, `source_location` and their like (#2079,
+[tests/sweep/library-names](../../tests/sweep/library-names/README.md)) take the
+same way: `smallSource` declares each as a text in the language.
+
+- `platform_map`, `get_function_name` and the limits of numbers take all that
+  they need in brackets, so `smallCalls` puts an expression in the place of the
+  call. A declaration would need a parameter whose type is another parameter.
+- What a program does with a failed `debug_assert`, or with the path of its own
+  file, depends on where the file is. It is outside the subset.
+- `global_constant[c]()` is a hidden variable of the block that asks for it.
+  Rejected: a variable of the whole program, which the model does not have. A
+  function that returns the reference is outside until it does.
+- Which module offers which name is a table read from the library's files, not a
+  rule. A new pin needs a new one.
+- `Logger` (#2048, [tests/sweep/logger](../../tests/sweep/logger/README.md)) has a
+  method for each number of values that a file passes. Its messages have places
+  only where a file asks for them, and those are outside the subset.
+- `std.random` (#2048, [tests/sweep/random](../../tests/sweep/random/README.md)) draws
+  from a state that is part of what surrounds the run (`SharedRandom`), since no
+  text in the language can hold a variable of the whole program. Only the block
+  function is Lean; what is made of its words is text.
+- The functions of `std.os.path` that work on the text of a path (#2048,
+  [tests/sweep/paths](../../tests/sweep/paths/README.md)) are Lean functions on
+  texts (`Core/PathText`), behind hidden calls: each is one rule about a text,
+  which a loop in the language would hide.

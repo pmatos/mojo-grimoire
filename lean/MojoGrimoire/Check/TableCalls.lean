@@ -26,6 +26,7 @@ def tableCalls : List (Name × List Ty × Ty) :=
    ("$tableCleared", [table], table),
    ("$tableAt", [table, .int], .int),
    ("$tableHash", [table, .int], .int),
+   ("$keywordHash", [.string], .int),
    ("$textIn", [.string, .string], .bool),
    (typeMissing, [], .noneType)]
 

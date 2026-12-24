@@ -12,7 +12,7 @@ The big-step evaluation of elaborated programs.
 
 A method callee `S.m` takes its receiver first (#191); `and`/`or`
 give the deciding operand, and `not`/`truth` destroy a temporary once
-tested (`testedResult`, #187). Evaluation order and fuel:
+tested (`testedResult`, #187). Order and fuel:
 `semantics-interpreter.md`.
 -/
 
@@ -147,7 +147,7 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
     let r ← placeRef prog n env p
     unless ← nothingAt prog r do destroyRef r (destroy prog n)
 
-/-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
+/-- The operand `e`, located or evaluated as `Operand` says. A `standing` literal is built
 (`standingOperand`), and an element of an `Int` read (`lateElem`). -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Operand :=
@@ -218,7 +218,7 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <|
     loadArgWith env (loadOperand prog n env) (loadGetter prog n env) (dropAll prog n env)
-      (placeRef prog n env) p
+      (placeRef prog n env) (moved prog n (evaluators prog n env)) p
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as `logicWith` says. -/
 def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Expr)
@@ -246,8 +246,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- The functions of evaluation that a method call and the copy and move
-initializers use (`Evaluators`). -/
+/-- What a method call and the copy and move initializers use (`Evaluators`). -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
@@ -296,7 +295,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | none, none, "print", args | none, none, "String", args | none, none, "$String$write", args =>
         writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
       | none, none, _, _ =>
-        builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)
+        builtinResult prog n env f args (evalRef prog n env) (evalListArg prog n env · false)
           (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
     | .method p m args => methodCallWith prog env n (evaluators prog n env) ends (dropAll prog n env pre) p m args
     | .callValue t c args =>

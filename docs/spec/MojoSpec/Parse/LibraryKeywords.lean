@@ -28,17 +28,20 @@ and no parameter is left out before one that is given.
 :::readable MojoGrimoire.Parse.fillers
 *Rule: parameters that only a keyword reaches.* A function that has some may be
 given any of them, and may lack a parameter with a default value before them:
-`assert_almost_equal(a, b, atol=0.1)` has no message. A call of a
+`assert_almost_equal(a, b, atol=0.1)` has no message. The same holds for
+`count` of `std.itertools`, both of whose parameters have a default value:
+`count(step=2)` starts at 0. A call of a
 function on blocks of memory gives every parameter, so it leaves none out.
 :::
 
-:::readable MojoGrimoire.Parse.bindText
+:::readable MojoGrimoire.Parse.bindText MojoGrimoire.Parse.staticBytes
 *Rule: `print` and `String`.* Both take any number of values, `sep` and `end`, and
 `print` takes `flush`, which must be a literal here. The values and the keywords
 run in the order of the text. Any other keyword is unexpected for `print`, and
-no form of `String` matches it, but for `unsafe_from_utf8` and `from_utf8`, each
-of which alone gives the bytes of the new text, and `unsafe_from_utf8_ptr`, which
-gives a pointer to them, with a zero byte after the last.
+no form of `String` matches it, but for `unsafe_from_utf8`, `from_utf8` and
+`from_utf8_lossy`, each of which alone gives the bytes of the new text, and
+`unsafe_from_utf8_ptr`, which gives a pointer to them, with a zero byte after the
+last. `StringSpan` and `StaticString` take the first two.
 :::
 
 :::readable MojoGrimoire.Parse.bindSplit
@@ -51,9 +54,11 @@ MojoGrimoire.Parse.leading 1168414775373922641
 
 MojoGrimoire.Parse.bindLibrary 18313011417559220635
 
-MojoGrimoire.Parse.bindText 18297440863556370493
+MojoGrimoire.Parse.bindText 13070852987243053864
 
-MojoGrimoire.Parse.fillers 15408190604008401643
+MojoGrimoire.Parse.fillers 5797976319766128661
 
 MojoGrimoire.Parse.bindSplit 15850434848161964860
+
+MojoGrimoire.Parse.staticBytes 7298404620516485471
 ```

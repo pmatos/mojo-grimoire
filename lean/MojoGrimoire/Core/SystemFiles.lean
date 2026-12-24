@@ -13,7 +13,7 @@ def System.isThere (s : System) (path : String) : Answer (Unit × System) :=
   | .failed e => .failed e
   | .outside what => .outside what
   | .done p => match s.entry p with
-    | .missing => .failed .noSuchFile
+    | .missing | .link _ => .failed .noSuchFile
     | .file _ => if path.endsWith "/" then .failed .notADirectory else .done ((), s)
     | .directory => .done ((), s)
 

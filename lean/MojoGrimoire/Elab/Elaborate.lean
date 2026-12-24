@@ -295,6 +295,20 @@ theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
     | transferred q => simp [skipEntry, ih]
     | deref x e => simp [skipEntry, ih]
 
+/-- The parameters of `fd` in the order of the text. A copy of a function for some number of arguments has
+those that stand for `*xs` first (`packFirst`), where the declaration, which the program keeps, has them in
+their place. -/
+def writtenParams (prog : Program) (fd : FunDecl) : List Param :=
+  if !fd.params.any (standsForPack ·.name) || !fd.name.contains '*' then fd.params else
+    let base := (fd.name.takeWhile (· != '*')).toString
+    let others (ps : List Param) := ps.filter fun p => !standsForPack p.name
+    let same (d : FunDecl) := d.name == base && d.params.any (standsForPack ·.name) &&
+      (others d.params).map (·.name) == (others fd.params).map (·.name) &&
+      ((d.params.head?.filter (·.name == "self")).all fun self => fd.params.head? == some self)
+    match (prog.funs ++ prog.structs.flatMap (·.methods)).find? same with
+    | some d => packWritten (·.name) (d.params.takeWhile fun p => !standsForPack p.name).length fd.params
+    | none => fd.params
+
 /-- Elaborates a function, method or initializer. An `out` result is the
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies
 field by field, each field a slot of its own, and the fields of one such
@@ -315,7 +329,7 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
     if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
   let elaborated := withEdges prog (fun body =>
     elabBody prog { slots with kept, returned, result, refResult := fd.origin.isSome }
-      (env ++ [(resultName, fd.result)]) (ownedSlots prog fd.params ++ out) body
+      (env ++ [(resultName, fd.result)]) (ownedSlots prog (writtenParams prog fd) ++ out) body
       (paramParts [.owned, .mutable, .deinit] fd.params parts)) body
   let ordered := if dying.isEmpty then elaborated else
     readBlock { dying := dying.map (·.1), prog, slots, env } [] elaborated

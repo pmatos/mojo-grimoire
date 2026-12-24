@@ -2,7 +2,7 @@ import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 
 /-!
 Dictionary literals, and the operators `in` and `not in` (#1770).
@@ -32,10 +32,13 @@ def counterKey? (prog : Program) (t : Ty) : Option Ty := do
   let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
   (← findStruct prog entry).fields.lookup "key"
 
-/-- Whether the inferred values `rs` fit the types `ts` in order: each has
-that type, or becomes a value of it as an argument does. -/
-def TyEnv.fitAll (prog : Program) (env : TyEnv) (ts : List Ty) (rs : List (Expr × Option Ty)) : Bool :=
-  (ts.zip rs).all fun (t, e, u) =>
+/-- Whether the values that `elements` gives fit the types `ts` in order: each
+has that type, or becomes a value of it as an argument does. A tuple must have
+it by itself: its elements do not convert. -/
+def TyEnv.fitAll (prog : Program) (env : TyEnv) (ts : List Ty) (elements : List Ty → List (Expr × Option Ty)) : Bool :=
+  let own := if ts.any isTupleTy then elements [] else []
+  (ts.zip own).all (fun (t, r) => !isTupleTy t || materialized r.1 r.2 == some t) &&
+  (ts.zip (elements ts)).all fun (t, e, u) =>
     u == some t || (argConversions (env.resArg prog e u) ⟨.owned, "x", t⟩).isSome
 
 /-- The dictionary literal with the `n` keys and `n` values that `elements`
@@ -50,7 +53,7 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     let own (r : Expr × Option Ty) := (materialized r.1 r.2).filter (· != Ty.unknown)
     pure (← es[0]?.bind own, ← es[n]?.bind own)
   let expected := fun (k, v) => List.replicate n k ++ List.replicate n v
-  match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) (elements (expected ts)) with
+  match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) elements with
   | some (k, v) =>
     let t := Ty.struct (appliedName "Dict" [Print.tyText k, Print.tyText v])
     let es := (elements (expected (k, v))).map fun r => eagerValue prog r.1
@@ -116,14 +119,14 @@ def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
 
 /-- The set literal of the `n` elements that `elements` gives, where the
 type `exp` is expected: a value of that type, made as a call of it is, or a
-set whose elements take one type together. Those that cannot are an error
-as in a list, and empty braces of no expected type have none, as an empty
-list has. -/
+set whose elements take one type together. Those that cannot, among them
+tuples of different types, are an error as in a list, and empty braces of no
+expected type have none, as an empty list has. -/
 def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   if let some u := setType? prog exp then
     let es := elements (List.replicate n u)
-    if env.fitAll prog (List.replicate n u) es then setValue prog exp u es
+    if env.fitAll prog (List.replicate n u) elements then setValue prog exp u es
     else (.call setCall (es.map Prod.fst), none)
   else if exp.isNum && n == 1 then (elements [exp]).headD (.call setCall [], none)
   else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst), some exp)
@@ -132,7 +135,9 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
   else
     let es := mergedElems (elements (List.replicate n .unknown))
-    if mixedNumbers es then (.list .unknown (es.map Prod.fst), none) else
+    let own := (elements []).map fun r => materialized r.1 r.2
+    let mixedTuples := (own.head?.join.any isTupleTy) && own.any (some · != own.head?)
+    if mixedNumbers es || mixedTuples then (.list .unknown (es.map Prod.fst), none) else
     match setOf? prog n elements with
     | some (t, u) => setValue prog t u (elements (List.replicate n u))
     | none => (.call setCall ((elements []).map Prod.fst), none)
@@ -145,18 +150,25 @@ tests. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
+    let expected := ((fd.params[1]?).map (·.ty)).getD .unknown
+    let a := if isTupleTy expected then a else (elements [expected]).headD a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
+    (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
       let [a, b] := elements [t, row] | none
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with
-  | .list t => search (.list t) t
+  | .list t =>
+    if isTextSpan t then pure (.call (stringCallee GatherOp.has.method) [borrowedTransfer b.1, borrowedTransfer a.1], some .bool)
+    else search (.list t) t
   | .array t n => search (.array t n) t
-  | .string => pure (.call "$textIn" [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+  | .string => pure (textIn a b)
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do
+    if viewsText (some t) then return textIn a b
     guard (isTupleTy t)
     let u ← materialized a.1 a.2
     let [a, b] := elements [u, t] | none

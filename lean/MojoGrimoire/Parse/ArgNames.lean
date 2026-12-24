@@ -10,9 +10,13 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- What `*` before an argument is read as. -/
+def valuesMark : Name := "*"
+
 /-- Reads `x=` where the name of a parameter starts an argument, after
-those that name the parameters `seen`. Between brackets, where the call is
-`mixed`, a positional argument may follow a keyword. -/
+those that name the parameters `seen`, or the `*` or `**` before one. Between brackets, where the call is
+`mixed`, a positional argument may follow a keyword. After `**e`, which is among the `seen` as
+`keywordsMark`, none may. -/
 def argName (seen : List Name) (mixed := false) : P (Option Name) := do
   match ← peek, ← peek2 with
   | some (.ident x), some (.sym "=") =>
@@ -22,8 +26,21 @@ def argName (seen : List Name) (mixed := false) : P (Option Name) := do
     let _ ← next
     pure (some x)
   | _, _ =>
-    unless mixed || seen.isEmpty do fail "positional argument must not follow a keyword argument"
+    if seen.contains keywordsMark && !(← atSym keywordsMark) then
+      fail "positional argument must not follow keyword unpacking"
+    unless mixed || seen.isEmpty || (← atSym keywordsMark) do
+      fail "positional argument must not follow a keyword argument"
+    if ← acceptSym valuesMark then return some valuesMark
+    if ← acceptSym keywordsMark then return some keywordsMark
     pure none
+
+/-- The argument `e` after `x=`, `*` or `**`, or after none of them (`argName`). `*e`
+gives each value of a parameter `*xs` (`unpackCall`), and `**e` those of a parameter
+`**k` as its value (#1917). -/
+def argument (x? : Option Name) (e : Expr) : Expr :=
+  match x? with
+  | none => e
+  | some x => if x == valuesMark then .call unpackCall [e] else keywordArg x e
 
 /-- Whether an index given by keyword, `x=e`, is next. -/
 def atIndexName : P Bool := do

@@ -12,9 +12,8 @@ open MojoGrimoire.Core
 
 /-- The members of a view of a text that no operation here covers. -/
 def unmodelledSpanMembers : List Name :=
-  ["__add__", "as_imm", "bytes", "_check_valid_index", "_codepoint_byte_offset", "codepoint_slices",
-   "codepoint_slices_reversed", "codepoints", "copy", "count_graphemes", "__fspath__",
-   "grapheme_indices", "graphemes", "graphemes_reversed", "__hash__", "_interleave",
+  ["__add__", "as_imm", "_check_valid_index", "_codepoint_byte_offset", "copy", "count_graphemes", "__fspath__",
+   "grapheme_indices", "__hash__", "_interleave",
    "_justify",
    "_kgen_niched_field_name", "__merge_with__", "origin", "__radd__", "__reversed__",
    "split_at_grapheme", "_strip", "to_python_object", "_unchecked_get_byte",
@@ -31,7 +30,7 @@ def overloadedSpanMembers : List Name :=
 those that change the text, and the copy, which is another view. -/
 def onView (m : Name) : Bool :=
   m == "split" || match StringOp.ofMethod m with
-  | none | some .append | some .copy => false
+  | none | some .append | some .copy | some (.change _) => false
   | _ => true
 
 /-- Whether a view of a text has the member `m`. -/

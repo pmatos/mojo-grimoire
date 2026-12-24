@@ -2,9 +2,11 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Core.Variant
 import MojoSpec.Parse.CaseTypes
+import MojoSpec.Parse.CaseMethods
 import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
 import MojoSpec.Parse.ListPatterns
+import MojoSpec.Parse.InferElements
 import MojoSpec.Parse.PatternTests
 import MojoSpec.Parse.MatchTree
 import MojoSpec.Parse.MatchTake
@@ -38,11 +40,15 @@ is stored as the values of a `union` are.
 
 {includeReadable "." MojoGrimoire.Parse.CaseTypes "The members of an enum and a union" MojoSpec.Parse.CaseTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.CaseMethods "Comparing and writing values with cases" MojoSpec.Parse.CaseMethods (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.CaseErrors "Valid declarations of an enum and a union" MojoSpec.Parse.CaseErrors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CaseValues "Naming a case" MojoSpec.Parse.CaseValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListPatterns "The parts of a list pattern" MojoSpec.Parse.ListPatterns (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InferElements "Taking a sequence apart" MojoSpec.Parse.InferElements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PatternTests "What a pattern tests" MojoSpec.Parse.PatternTests (level := 1)}
 

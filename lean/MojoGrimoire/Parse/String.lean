@@ -2,7 +2,7 @@ import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Check.HashCalls
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Parse.ForeignTexts
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.TextValues
 
 /-!
@@ -26,9 +26,9 @@ postfix. Preserve its getter as the operand, with the same timing
 as a subscript in the argument list. -/
 def TyEnv.stringGetter (prog : Program) (env : TyEnv) : Place → Option Expr
   | .index p i => do
-    let (s, fd) ← declaredMethod prog (env.placeTy prog p) "__getitem__"
+    let (s, fd) ← declaredMethod prog (env.placeTy prog p) (getterOf i)
     guard (fd.result == .string)
-    return .call (methodCallee s "__getitem__") [.place p, i]
+    return .call (methodCallee s (getterOf i)) [.place p, indexValue i]
   | _ => none
 
 /-- Supply the byte bounds left implicit in an affix test. Retain the
@@ -110,6 +110,11 @@ def plainFormat (e : Expr) : Bool :=
   | .str s => (s.splitOn "!r").length == 1
   | _ => false
 
+/-- The name of the operation that the method `m` of a receiver of the type `t`
+is, when that is an iterator over a text, which a place may have `held`. -/
+def iterMember? (t : Option Ty) (m : Name) (held := true) : Option Name :=
+  ((t.bind textIter?).bind (·.member held m)).map (·.method)
+
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
 of a literal is a literal of the same text, and a slice of one is as
@@ -125,7 +130,8 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
-  let m := if textTy t && t != some .string && (PieceOp.ofMethod m).isSome then m ++ lastingMark else m
+  let m := if textTy t && t != some .string && ((PieceOp.ofMethod m).isSome || (IterOp.ofMethod m).isSome) then m ++ lastingMark
+    else (iterMember? t m (receiver matches .place _)).getD m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
   | some (.str s), _, _ =>
@@ -147,9 +153,9 @@ def unkeptPieces : Expr → Expr
   | e => e
 
 /-- Whether the method `m` of a receiver of the type `t` is an operation on
-its text. -/
+its text, or on an iterator over one. -/
 def textMethod (t : Option Ty) (m : Name) : Bool :=
-  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m
+  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m || (iterMember? t m).isSome
 
 /-- The subscript with the one index `i` of the receiver of the type `t`, a
 text: which unit it counts is not said. A view has no message for that. -/

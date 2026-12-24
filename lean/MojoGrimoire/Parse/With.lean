@@ -102,10 +102,6 @@ def TyEnv.enteringBody (env : TyEnv) : TyEnv :=
   | some t => { env with errors := { env.errors with goal := some t, guarded := false, exits := none } }
   | none => env
 
-/-- A declaration that is rejected with the error `err`: its type stands for
-it (`indexErrorType`). -/
-def failing (err : CheckError) : Stmt := .decl failedName (indexErrorType err) none
-
 /-- Why the manager at the place `m` cannot be entered, if it cannot: its type
 has no `__enter__`, or only one that consumes it and an `__exit__` too, which
 would then have nothing to leave. -/
@@ -146,7 +142,7 @@ def TyEnv.entering (prog : Program) (env : TyEnv) (s : Stmt) : Stmt :=
         | _ => true) then .pass else entered (fun e =>
     let place := x.startsWith managerName && match e with
       | .place (.index q i) =>
-        (declaredMethod prog (env.placeTy prog q) "__getitem__").isNone || getsReference prog env q i
+        (declaredMethod prog (env.placeTy prog q) (getterOf i)).isNone || getsReference prog env q i
       | .place _ => true
       | _ => false
     if place || (x.startsWith managerName || x.startsWith enteredName) && env.refResult prog e then .refDecl x e

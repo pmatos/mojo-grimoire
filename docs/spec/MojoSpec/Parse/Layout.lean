@@ -158,7 +158,6 @@ is the sequence of its tokens.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.wordsBeforeOperand 3863139061048694839
 
 MojoGrimoire.Parse.endsOperand 3348282700599927586
@@ -171,7 +170,7 @@ MojoGrimoire.Parse.fileWords 5325373545760558547
 
 MojoGrimoire.Parse.Head 10034890814376057558
 
-MojoGrimoire.Parse.headOf 18361374924088982015
+MojoGrimoire.Parse.headOf 2508898111228313860
 
 MojoGrimoire.Parse.Bracket 17301108245425959616
 
@@ -199,7 +198,7 @@ MojoGrimoire.Parse.closeBlocks 5085196706209022852
 
 MojoGrimoire.Parse.Layout.newLine 686773425266952559
 
-MojoGrimoire.Parse.Layout.step 16447853014791891694
+MojoGrimoire.Parse.Layout.step 12668164860968924856
 
 MojoGrimoire.Parse.Layout.close 15524577071971141406
 
@@ -207,7 +206,7 @@ MojoGrimoire.Parse.layoutLines 1574522906834745032
 
 MojoGrimoire.Parse.layout 18164303547620604763
 
-MojoGrimoire.Parse.lexAll 10957067248036163745
+MojoGrimoire.Parse.lexAll 2352056378478856248
 
 MojoGrimoire.Parse.lex 7842317872575579965
 

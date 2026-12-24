@@ -1,18 +1,19 @@
 import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Matching
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Shadows
-import MojoGrimoire.Parse.Packs
+import MojoGrimoire.Parse.KeywordPacks
+import MojoGrimoire.Parse.VariadicValues
 import MojoGrimoire.Parse.BorrowedArgs
-import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.NeverReturns
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
-import MojoGrimoire.Parse.DictLoops
+import MojoGrimoire.Parse.OwnLoops
 import MojoGrimoire.Check.ErrorTypes
 
 /-!
@@ -72,10 +73,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
             (loop.next ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
-        let (source, t) := env.loopSource prog source
-        let t := t.getD .unknown
-        let (x, b) := env.loopTuple prog x source t b body'
-        let loop := env.forLoop prog x source t b |>.located prog
+        let (x, loop) := env.loopOver prog x source b body'
+        let loop := loop.located prog
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
         first ++ loop.setup ++ (.whileLoop loop.more
           (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
@@ -122,7 +121,7 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
   | s :: rest =>
     let (here, env') := (BodyScope.caseStmt { prog, result, out } env s rest).getD
-      (BodyScope.inferSimple { prog, result, out } env (bindCalls prog env (env.entering prog s)) rest)
+      (BodyScope.inferSimple { prog, result, out } env (env.takeElement prog (bindCalls prog env (env.entering prog s))) rest)
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
 
 /-- The handlers of a `try` that the parser leaves in its second block, with
@@ -202,9 +201,9 @@ def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : Stru
 names (`renameOverloads`), then with the methods of traits
 (`supplyTraitMethods`) and each comparison default (`supplyComparisons`)
 supplied, and with a copy of each function with `*xs` for each number of
-arguments (`withPacks`), so that each declaration of one name stands alone. -/
+arguments, and of each with `**k` for the names of those (`withPacks`, `withKeywords`), so that each declaration of one name stands alone. -/
 def supplied (prog : Program) : Program :=
-  withPacks (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog))))
+  withPacks (withKeywords (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog)))))
 
 /-- Infers inside every declaration of a program (`supplied`), so that
 each call of an overloaded name names the declaration it runs. The structs that the declarations
@@ -223,9 +222,9 @@ def inferDeclared (prog : Program) : Program :=
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what
-inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
+inference makes of it (`inferDeclared`, `neededRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
-  inferRounds inferDeclared (writtenTuples prog) roundLimit
+  neededRounds inferDeclared (writtenTuples prog) roundLimit
 
 /-- Infers inside every declaration of a program (`inferWithTuples`), and then
 writes out what its calls that never return use (`withNever`). -/
@@ -256,10 +255,11 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: inference fills in what the program leaves open, from the
-program that `lowered` gives. The parser has already
+program that `lowered` gives, where a struct stands for each type of functions that take any
+number of arguments (`withCalledValues`). The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
-def inferRaw (raw : Program) : Program := inferProgram (lowered raw)
+def inferRaw (raw : Program) : Program := inferProgram (lowered (withCalledValues raw))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

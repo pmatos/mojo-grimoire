@@ -17,8 +17,8 @@ without a default value may not follow one that has one, unless it is given by
 name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
 parameters. Neither may use an argument of the call (`valueAsType`). A
 parameter of the type `SIMDLength` stands as an unknown number, and one of the
-type `DType` as an unknown member of it. In the body, the claims are known to
-hold.
+type `DType` as an unknown member of it. A parameter `*Ts` stands as one unknown type for
+each text that is an index of it. In the body, the claims are known to hold.
 :::
 
 :::readable MojoGrimoire.Comptime.conditionClaim
@@ -35,14 +35,14 @@ stands where the declaration does, and one of a constant where it is first used.
 :::readable MojoGrimoire.Comptime.onlyOnce
 *Rule: one name, one closure.* Two functions with one name inside one function are
 `duplicate` when their parameters have the same types, and two closures always
-are. It does not matter that they stand in separate blocks.
+are. It does not matter that they stand in separate blocks. A type that names a
+parameter in brackets of the function counts as it is written.
 :::
 
 ```pins
+MojoGrimoire.Comptime.onlyOnce 8166044225239448937
 
-MojoGrimoire.Comptime.onlyOnce 8203426722464964622
-
-MojoGrimoire.Comptime.unknownParams 7130716652801675377
+MojoGrimoire.Comptime.unknownParams 96890253527173813
 
 MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 

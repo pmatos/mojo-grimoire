@@ -48,6 +48,12 @@ address.
 - A cast of a pointer leaves its address as it is.
 :::
 
+:::readable MojoGrimoire.Interp.shownBytesName MojoGrimoire.Interp.shownPointer
+*Rule: a pointer to the bytes of a view.* `v.unsafe_ptr()` leads to the bytes that $`v` shows. In a
+`StaticString` a byte 0 follows them. The address of such a byte is outside the subset, and so
+is a comparison of two of these pointers.
+:::
+
 ```pins
 MojoGrimoire.Interp.newMemory 9272987291993292189
 
@@ -58,6 +64,10 @@ MojoGrimoire.Interp.ValueSteps 2763794302852336570
 MojoGrimoire.Interp.pointerRun 14344231350453065275
 
 MojoGrimoire.Interp.pointerCall 17055418269512199376
+
+MojoGrimoire.Interp.shownBytesName 862422530692876954
+
+MojoGrimoire.Interp.shownPointer 4116596436696541583
 
 MojoGrimoire.Interp.pointees 8477838180355677439
 

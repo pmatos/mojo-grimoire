@@ -17,7 +17,7 @@ takes `var self` or `deinit self` consumes the manager. A new value is moved
 into it, and a variable is copied, or moved at its last use, as in any call.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.notEntered? MojoGrimoire.Parse.failing
+:::readable MojoGrimoire.Parse.TyEnv.notEntered?
 *Rule: a manager that cannot be entered.* A type with no `__enter__` gives
 `missingMethod`. When each `__enter__` of the type consumes the manager and
 the type has an `__exit__` too, nothing would be left to call it on, which is
@@ -99,9 +99,7 @@ MojoGrimoire.Parse.structOf 13980478851819239508
 
 MojoGrimoire.Parse.TyEnv.notEntered? 4617286237512257272
 
-MojoGrimoire.Parse.failing 15595395581184601151
-
-MojoGrimoire.Parse.TyEnv.entering 1820076797104982076
+MojoGrimoire.Parse.TyEnv.entering 4069412629534967746
 
 MojoGrimoire.Parse.TyEnv.entersInRegisters 17166591056399310258
 

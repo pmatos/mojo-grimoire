@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Print.Type
 
@@ -20,13 +21,6 @@ types that meet the bounds; the call of any other names the error
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- The name of the archetype of the type parameter `t` of the generic
-function `g`: an identifier of the parameter and the function, as any
-type's name is; a generic method `S.m` gives `S_m`, and a copy of a function
-for a number of arguments (`packCopy`) a name with that number. -/
-def archetypeName (g t : Name) : Name :=
-  "_" ++ t ++ "_" ++ ((g.replace "." "_").replace "*" "_star_").replace "$gather " "_gather_"
 
 /-- The declaration of the generic function `g`: a function of the
 program, or for `S.m`, a generic method, the method `m` of the struct `S`,
@@ -63,48 +57,23 @@ def decodeInstance (f : Name) : Option (Name × List String) :=
   | _ => none
 
 /-- The traits `ks` with those they inherit, by the traits of the
-program, `fuel` levels deep. -/
+program, `fuel` levels deep, and by those of the prelude
+(`preludeParents`). -/
 def boundNames (prog : Program) : Nat → List Name → List Name
   | 0, ks => ks
   | n + 1, ks => ks ++ ks.flatMap fun k => match findStruct prog k with
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
-    | none => []
+    | none => preludeParents k
 
-/-- The traits of the prelude that `Int` and the other number types conform to. -/
-def intTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
-   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
-   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized"]
-
-/-- The traits of the prelude that `Bool` conforms to. -/
-def boolTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
-   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Defaultable",
-   "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
-
-/-- The traits of the prelude that `String` conforms to. -/
-def stringTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
-   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
-
-/-- The traits of the prelude that `Error` conforms to. -/
-def errorTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable"]
-
-/-- The traits of the prelude that `StaticString`, the type of a text of the
-compiler, conforms to. -/
-def staticStringTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
-   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
-
-/-- Whether a value of type `t` meets the bound `k`: every type meets
-`AnyType`; a struct or an archetype the traits it names and those they
-inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
+/-- Whether a value of type `t` meets the bound `k`, where it stands for no
+others: the name of a type as a value none, and every other type `AnyType`; a
+struct or an archetype the traits it names and those they inherit, and
+`Copyable` or `ImplicitlyCopyable` when its values are copied
 so, and a struct also `Movable` and `Deinitable`, and `RegisterPassable` with
 `TrivialRegisterPassable`; a number, `Bool`, `String` and `NoneType` the prelude's
 traits they conform to, and a list those that its elements give it. -/
-def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
-  k == "AnyType" || match t with
+def conformsToOne (prog : Program) (t : Ty) (k : Name) : Bool :=
+  !isTypeValueTy t && (k == "AnyType" || match t with
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
@@ -117,11 +86,18 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
     | none => (s == "Error" && errorTraits.contains k) || (s == "StaticString" && staticStringTraits.contains k)
   | .list u | .array u _ =>
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
-      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||
+      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsToOne prog u k) ||
       ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
-  | _ => false
+  | t@(.listIter u _) => viewConforms t k (conformsToOne prog u k)
+  | _ => false)
+
+/-- Whether a value of type `t` meets the bound `k` (`conformsToOne`). A
+`KeyElement` is any type that meets the traits it combines, whether or not
+its declaration names it. -/
+def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
+  (if k == "KeyElement" then preludeParents k else [k]).all (conformsToOne prog t)
 
 /-- Whether `s` names the archetype of a type parameter. -/
 def isArchetype (prog : Program) (s : Name) : Bool :=
@@ -136,6 +112,8 @@ def tyKey : Ty → String
   | .struct s => s
   | .list t => s!"List[{tyKey t}]"
   | .array t n => s!"Array[{tyKey t}, {n}]"
+  | t@(.listIter u (.view _)) =>
+    if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
   | _ => "?"
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
@@ -185,6 +163,8 @@ def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
     | some ("Array", [t, n]) => match n.toNat? with
       | some n => (.array · n) <$> typeTextTy prog fuel t
       | none => throw typeArgumentMismatch
+    | some ("StringSpan", ["_"]) => pure textSpan
+    | some ("Span", [t]) => (.listIter · (.view .reading)) <$> typeTextTy prog fuel t
     | _ => typeNameTy prog a
 
 /-- The type that the type argument `a` of an instance denotes
@@ -387,6 +367,10 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
       (binds.lookup a).isSome)
     pure (instanceName g ["?"], ps, fd.result)
   | some us =>
+    -- No instance changes the elements of a view.
+    let us := us.map fun
+      | .listIter u (.view _) => Ty.listIter u (.view .reading)
+      | u => u
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
     let σ := arch.zip us
     pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },

@@ -17,6 +17,7 @@ def binOpText : BinOp → String
   | .add => "+"
   | .sub => "-"
   | .mul => "*"
+  | .matMul => "@"
   | .floorDiv => "//"
   | .mod => "%"
   | .div => "/"
@@ -47,7 +48,7 @@ def binOpPrec : BinOp → Nat
   | .bitAnd => 7
   | .shiftLeft | .shiftRight => 8
   | .add | .sub => 9
-  | .mul | .floorDiv | .mod | .div => 10
+  | .mul | .matMul | .floorDiv | .mod | .div => 10
   | .pow => 12
 
 /-- The precedences at which the left and the right operands of a binary
@@ -136,7 +137,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "StaticTuple" :: Parse.collectionNames
+def misfitNames : List Name := "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the call `f` with arguments of the texts `args`. A construction
 that fits no initializer is written with keywords that no initializer has. -/
@@ -207,6 +208,7 @@ def exprText (ctx : Nat) : Expr → String
         (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == elementsPart then "[" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "]"
     else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
     else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
@@ -221,6 +223,8 @@ def exprText (ctx : Nat) : Expr → String
   -- A name declared where a value stands, which the checker rejects.
   | .call "$var" [e] => "(var " ++ exprText 14 e ++ ")"
   | .call "$ref" [e] => "(ref " ++ exprText 14 e ++ ")"
+  -- The part `*p` of a list pattern in a comprehension.
+  | .call "$star" [e] => "*" ++ exprText 14 e
   | .call "$comp" [e] =>
     let (element, clauses) := compText e
     if compMethod e == "append" then "[" ++ element ++ clauses ++ "]" else "{" ++ element ++ clauses ++ "}"
@@ -238,7 +242,8 @@ def exprText (ctx : Nat) : Expr → String
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
-    else if let some x := keywordName? f then x ++ "=" ++ argsText args
+    else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
+    else if f == elementsPart then "[" ++ argsText args ++ "]"
     else if f == setCall then "{" ++ argsText args ++ "}"
     else if f == counterCall then "Counter(" ++ argsText args ++ ")"
     else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
@@ -294,6 +299,11 @@ def exprText (ctx : Nat) : Expr → String
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
   | .funRef f => baseName f
+  -- `p.f(x)` is a method call, so the call of the value `p.f` has parentheses,
+  -- unless type arguments, as in `p.f[T](x)`, already tell the two apart.
+  | .callValue _ (.place (.field p f)) args =>
+    let called := exprText 14 (.place (.field p f))
+    (if f.endsWith "]" then called else "(" ++ called ++ ")") ++ "(" ++ argsText args ++ ")"
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
 
 /-- The text of the comparisons `es` of a chain after the first

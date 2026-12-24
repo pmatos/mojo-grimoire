@@ -4,7 +4,7 @@ import MojoGrimoire.Parse.Unpacking
 
 /-!
 The names that `var`, `ref` and `for` bind: one, or those of a pattern that
-takes a tuple apart (#1332).
+takes a tuple (#1332) or a sequence (#1810) apart.
 -/
 
 namespace MojoGrimoire.Parse
@@ -22,7 +22,7 @@ def targetPlace (e : Expr) : P Place := do
 /-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
 tells, before which a comma may stand: a name, or a pattern `a, (b, c), _` as the tuple literal of its
 parts. The compiler has no pattern `*b`: its part is a name that no element
-of a tuple is bound to. `value` reads a place that exists already, as `s.a`. -/
+of a tuple is bound to, but for a pattern in brackets. `value` reads a place that exists already, as `s.a`. -/
 def namePattern (value : P Expr) (stop : Tok → Bool) : Nat → P Expr
   | 0 => fail "a pattern too long"
   | n + 1 => do
@@ -43,9 +43,17 @@ where
       let p ← namePattern value (· == .sym ")") n
       expectSym ")"
       pure p
+    else if ← atSym "[" then
+      let line ← curLine
+      let _ ← next
+      let ps ← elements n
+      expectSym "]"
+      if (ps.filter (· matches .call "$star" _)).length > 1 then
+        throw ⟨line, "multiple starred expressions in list pattern"⟩
+      pure (.call elementsPart ps)
     else if ← acceptSym "*" then pure (.place (.var ("*" ++ (← declName))))
     else if (← peek2) == some (.sym ".") || (← peek2) == some (.sym "[") then
-      return .place (← targetPlace (← value))
+      value
     else pure (.place (.var (← declName)))
   /-- Reads the parts after the first, where a comma may follow the last. -/
   rest : Nat → P (List Expr)
@@ -55,6 +63,16 @@ where
       if (← peek).any stop then return []
       let p ← part n
       pure (p :: (← rest n))
+
+  /-- Reads the parts of a pattern in brackets, where a comma may follow the last
+  and one part may be `*` and what takes the other elements. -/
+  elements : Nat → P (List Expr)
+    | 0 => fail "a pattern too long"
+    | n + 1 => do
+      if ← atSym "]" then return []
+      let p ← if ← acceptSym "*" then pure (.call starPart [← part n]) else part n
+      if ← acceptSym "," then return p :: (← elements n)
+      return [p]
 
 /-- Reads how a `for` binds its names, before them. -/
 def loopKeyword : P LoopBinding := do
@@ -69,12 +87,18 @@ def ownBinding (b : LoopBinding) : Expr → LoopBinding × Expr
   | p => (b, p)
 
 /-- The variable that a `for` which binds the pattern `bound` as `b` says gives
-each element, and the statements that take the element apart, a tuple held by
-the hidden variable `h`, or that store it into a place that exists already. -/
+each element, and the statements that take the element apart, a tuple or a sequence held by
+a hidden variable, `h` for a tuple, or that store it into a place that exists already. -/
 def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name × List Stmt :=
   match bound with
   | .place (.var x) => (x, [])
   | .place p => (targetName, [.assign p (.place (.var targetName))])
+  | .call "$elements" ps =>
+    let h := nestedName sequenceName h 0
+    -- A view of the elements that `*` takes is a value of its own.
+    (h, (elementsInto (if b == .var then .var else .ref) unpackDepth h ps).map fun
+      | .refDecl x e => if e matches .place (.index _ (.call "$rest" _)) then .decl x .unknown (some e) else .refDecl x e
+      | s => s)
   | .call _ ps => (h, unpackInto (if b == .var then .var else .ref) unpackDepth h ps)
   | _ => ("_", [])
 

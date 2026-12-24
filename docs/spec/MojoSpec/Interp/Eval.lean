@@ -254,11 +254,11 @@ MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.advanceRange 9073612417330776427
+MojoGrimoire.Interp.advanceRange 3949150942939899021
 
-MojoGrimoire.Interp.rangeCall 12946095687513579011
+MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 9618917705388128760
+MojoGrimoire.Interp.builtinResult 9980416004692281766
 
 MojoGrimoire.Interp.destroy 18140888596386349364
 
@@ -282,7 +282,7 @@ MojoGrimoire.Interp.loadGetter 6738697720365926269
 
 MojoGrimoire.Interp.loadArgs 5438733524306867090
 
-MojoGrimoire.Interp.loadArg 8595968033702607881
+MojoGrimoire.Interp.loadArg 5910732563539671768
 
 MojoGrimoire.Interp.evalLogic 12520126890713791872
 
@@ -290,7 +290,7 @@ MojoGrimoire.Interp.evalArgs 9013943958594975111
 
 MojoGrimoire.Interp.callFun 1630530398807813500
 
-MojoGrimoire.Interp.evalCall 8109018654121845666
+MojoGrimoire.Interp.evalCall 4877368940833495767
 
 MojoGrimoire.Interp.evalListArg 16010487382337151689
 

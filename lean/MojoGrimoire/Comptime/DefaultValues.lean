@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.Levels
 import MojoGrimoire.Comptime.LiteralType
 
 /-!
@@ -32,8 +33,17 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     | .value e' u => if u == dtypeTy then r.expr sc e else pure e'
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
+  let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')
+  let isOpen := words.any fun x => x.startsWith "_" && (sc.names.lookup x).isSome
   if !own then
-    match (do read (← r.ty sc p.ty)).run (← get) with
+    let given : M Expr := do
+      let t ← r.ty sc p.ty
+      if !isOpen then return ← read t
+      -- The value gives what the type leaves open, but not where an argument does.
+      match ← r.meaning sc .unknown e with
+      | .value e u => if t == u then pure e else reject sc (.typeMismatch t u)
+      | _ => reject sc (.typeMismatch t .unknown)
+    match given.run (← get) with
     | .ok (e, st) => set st; return e
     | .error (.rejected why) => return .call (← marked why.error) []
     | .error e => throw e
@@ -42,7 +52,7 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   modify fun st => { st with extra := [] }
   let e ← caught (do
     let t ← r.ty sc p.ty
-    if !(Ty.structNames t).any (isArchetype out) then return ← read t
+    if !isOpen && !(Ty.structNames t).any (isArchetype out) then return ← read t
     -- Whether it is a value of a type that a parameter in brackets gives is
     -- known where that has a value.
     let _ ← read (if t matches .struct _ then .unknown else t)
@@ -61,7 +71,8 @@ a stub for its body. A type may ask for the type of a parameter before it
 def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "") : M FunDecl := do
   let after (params : List Param) : Scope :=
     { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true }
-  let params ← fd.params.foldlM (init := []) fun (ps : List Param) p => do
+  let params ← (← withSlots r (after []) fd.params).foldlM (init := []) fun (ps : List Param) p => do
+    if standsForPack p.name && !isPack p.name then return ps ++ [p]
     pure (ps ++ [{ p with ty := ← noting site p.name do storedType (← r.ty (after ps) p.ty) }])
   let result ← noting site "" do storedType (← r.ty (after params) fd.result)
   let raises ← match fd.raises with
@@ -81,8 +92,11 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
   let source := (← get).source
   let out := (← get).out
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    let m ← withSlotMarkers r { names, within := declScope key } ps m
     modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
+    let struct := source.structs.any (·.name == key)
+    let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)
     modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then

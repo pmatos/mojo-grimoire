@@ -1,7 +1,7 @@
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.InputSource
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
@@ -10,6 +10,7 @@ import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
 import MojoGrimoire.Comptime.Expand
+import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
 
 /-!
@@ -283,20 +284,9 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
   prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
     (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
 
-/-- The line of the first vector type among the tokens whose parameters are not
-written out (`simdArguments`). -/
-def openVectorLine : List Token → Option Nat
-  | [] => none
-  | t :: ts =>
-    let written (x : Name) : Bool := (simdArguments x).run { toks := ts, lines := [], bodies := [] } matches .ok _
-    match t.tok with
-    | .ident x => if isSimdName x && ts.head?.any (·.tok == .sym "[") && (closedBrackets 0 ts).isSome && !written x then
-        some t.line else openVectorLine ts
-    | _ => openVectorLine ts
-
 /-- The line of the first code of compile time, whose tokens are `toks`: a
-word `comptime` that names no method, a call of `materialize` or of
-`conforms_to`, a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
+word `comptime` that names no method, a call of `materialize`, of `conforms_to` or of `rebind`,
+a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
 are such code (#1814), that of a vector type with such code in its
 brackets, or that of a type argument that needs it (`appliedArgumentLine`). -/
@@ -306,9 +296,9 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let before := (.newline : Tok) :: toks.map (·.tok)
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
-    (t.tok == .ident "comptime" || (["materialize", "conforms_to", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
+    (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
-    openVectorLine toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
+    openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
     if Comptime.usesComptime prog then some 1 else none
 
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
@@ -339,7 +329,6 @@ reported where such code first stands. Functions inside functions are replaced
 there too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  if let some o := outsideCases toks then throw (.outside o)
   let (raw, bodies, library) := withLibrary toks raw bodies
   let raw ← (withCases raw).mapError ReadError.rejected
   if let some line := comptimeLine raw declared toks then

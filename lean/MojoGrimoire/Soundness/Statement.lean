@@ -252,6 +252,21 @@ theorem allowed_of_empty {result : Except Signal Result} (output : List String)
     Allowed (runMainIn.outcome result output) := by
   rcases ended with rfl | rfl <;> trivial
 
+/-- An empty function of a program is elaborated to itself. -/
+theorem elabFun_empty (prog : Program) (f : Name) (raises : Core.Raising)
+    (h : ∃ order, prog = { structs := [], funs := [⟨f, [], .noneType, [], none, raises⟩], order }) :
+    elabFun prog ⟨f, [], .noneType, [], none, raises⟩ = ⟨f, [], .noneType, [], none, raises⟩ := by
+  obtain ⟨order, h⟩ := h
+  subst h
+  rfl
+
+/-- The program of an empty main is elaborated to itself. -/
+theorem elabProgram_empty (order : List Decl) (raises : Core.Raising) :
+    elabProgram { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order } =
+      { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order } := by
+  simp only [elabProgram, elabMoved, List.map, elabFun_empty _ "main" raises ⟨order, rfl⟩]
+  rfl
+
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>
@@ -264,6 +279,7 @@ theorem soundEmptyMain : SoundOn (fun p =>
     (.ofStructs [] prog.indexed.decorators) (by decide)
   dsimp only at ended
   rw [← runThreads_alone _ fuel _ _ rfl rfl rfl (empty_alone _ "main" raises fuel _ _ _ (by decide))] at ended
+  rw [elabProgram_empty]
   exact allowed_of_empty _ ended
 
 end MojoGrimoire.Soundness

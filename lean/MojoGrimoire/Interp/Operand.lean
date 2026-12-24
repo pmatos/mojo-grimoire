@@ -149,6 +149,11 @@ def Operand.ofResult : Result → Operand
   | .ref r => .loc r
   | .value v => .val v
 
+/-- The parameter `p` of a function that is called through a value. Like one that stands for `*xs`
+(`standsForPack`), a `var` parameter takes a variable given at its last use by a move into a place that
+the call makes, which runs its move initializer. An argument that `**k` takes has no such place. -/
+def standing (p : Param) : Param := if p.name.contains '=' then p else { p with name := p.name ++ "*" }
+
 /-- When the element `o` of a literal is read once the literal is built:
 the elements in source order, `2`, as `Operand.rank` ranks a plain
 operand, a variable moved at its last use among them, and a place that a
@@ -178,8 +183,11 @@ def Operand.copyRank : Operand → Nat
 /-- When the pending argument `p` is read among its call's: a copy into a
 `var` parameter, a subscript read late and a literal, `1`, in operand
 order, then any other, a subscript read late passed `mut` among them, and
-last a transfer, which moves once every argument is read. -/
+last a transfer, which moves once every argument is read. A variable given at
+its last use to a parameter that moves it (`standing`) moves in its turn
+among the copies. -/
 def Pending.rank : Pending → Nat
+  | .copy (.moved ..) => 1
   | .copy o => o.copyRank
   | .load o | .temp o | .literal o _ => o.rank
   | .arg _ | .mutLate .. => 2
@@ -275,9 +283,8 @@ whose getter is `f`, passed `mut` (`Pending.mutLate`, #1582): none when the
 getter returns a reference through a `mut` or `ref` `self`, which may change
 and is passed as it is. -/
 def lateSetter (prog : Program) (f : Name) : Option FunDecl := do
-  let (s, _, _) ← calleeMethod f
   if refElement prog f then none
-  findCallee prog (methodCallee s "__setitem__")
+  findCallee prog (← pairedMethod prog setterFor f)
 
 /-- The base, the index and the drops of the operand `e` when it is an
 element of an `Int`, `q[i]`, that elaboration marks as read late, with what

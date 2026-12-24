@@ -211,7 +211,7 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (if env.optionals.isEmpty then 0 else 5, optionalStmt env sh),
     (if env.features.lists then 2 else 0, appendStmt env sh),
     (if env.features.calls then 2 else 0, callStmt env sh),
-    (if env.features.methods then 2 else 0, setterStmt env sh),
+    (if env.features.methods then 4 else 0, setterStmt env sh),
     (if env.features.raising then 12 else 0, raisingStmt env sh),
     (if env.traits.isEmpty then 0 else 3, traitStmt env sh),
     (if env.structs.any (·.archetype) then 4 else 0, archetypeStmt env),
@@ -219,7 +219,8 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (if env.tuples.isEmpty then 0 else 2, unpackStmt env sh),
     (if env.tuples.isEmpty then 0 else 1, swapStmt env),
     (if env.features.views then 12 else 0, viewStmt env (genE env · sh.exprDepth)),
-    (if env.features.library then 5 else 0, libraryStmt env (varTypes env)),
+    (if env.features.library then 9 else 0, libraryStmt env (varTypes env)),
+    (if env.dicts.isEmpty then 0 else 9, dictStmt env (genE env · sh.exprDepth)),
     (2, foldStmt env sh),
     (3, do pure (some (← printStmt env sh))),
     (1, pure (some [.pass]))]

@@ -40,7 +40,7 @@ statement outside every block. These lines are errors there:
 : a statement
 
   an expression, a string literal, `var`, `alias`, `return`, `class`, a
-  compound statement, a `comptime if`, `for`, `while` or `assert`, and `async`
+  compound statement, a `comptime if`, `for`, `while`, `match`, `guard` or `assert`, and `async`
   before anything but `def`. When the statement is itself a syntax error, that
   error is the one reported;
 
@@ -102,7 +102,7 @@ MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-MojoGrimoire.Parse.fileLineError 15220893983901441922
+MojoGrimoire.Parse.fileLineError 11517851601953915177
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 

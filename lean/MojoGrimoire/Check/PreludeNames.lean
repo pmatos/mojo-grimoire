@@ -97,6 +97,12 @@ def preludeGenerics : List Name :=
    "Some", "Span", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
    "VariadicList", "VariadicPack", "reflect"]
 
+/-- The generic types that a file must import, which are like those of the
+prelude there. In a file that does not, the parser gives their names a mark,
+so that they are of nothing. -/
+def collectionGenerics : List Name :=
+  ["BinaryHeap", "BitSet", "Counter", "Deque", "IndexList", "LinkedList", "Set", "StaticTuple"]
+
 /-- The names of the prelude's types that are structs of their own. The others,
 such as `Int` and `StringSlice`, are other names for a type. Only these name a
 type where they stand alone after `except`, each probed there (#1918). -/
@@ -184,5 +190,39 @@ def rangeParams (n : Nat) (elem : Ty := .int) : List Param :=
     | 0 | 1 => ["end"]
     | 2 => ["start", "end"]
     | _ => ["start", "end", "step"]).map (⟨.read, ·, elem⟩)
+
+/-- The traits that the trait `k` of the prelude inherits: `Comparable` is
+`Equatable`, and a `KeyElement` can be moved, hashed and compared for
+equality. -/
+def preludeParents (k : Name) : List Name :=
+  if k == "Comparable" then ["Equatable"]
+  else if k == "KeyElement" then ["Movable", "Hashable", "Equatable"] else []
+
+/-- The traits of the prelude that `Int` and the other number types conform to. -/
+def intTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
+   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized"]
+
+/-- The traits of the prelude that `Bool` conforms to. -/
+def boolTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Defaultable",
+   "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+
+/-- The traits of the prelude that `String` conforms to. -/
+def stringTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
+   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
+
+/-- The traits of the prelude that `Error` conforms to. -/
+def errorTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable"]
+
+/-- The traits of the prelude that `StaticString`, the type of a text of the
+compiler, conforms to. -/
+def staticStringTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
+   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
 end MojoGrimoire.Check

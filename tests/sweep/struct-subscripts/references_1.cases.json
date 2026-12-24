@@ -1,0 +1,15 @@
+{"template": "references.template", "cases": [
+{"name": "wr_set", "statements": ["ref h = q[1]\nh.n = 9\nprint(h.n, q.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 1", "new 4", "9 3", "del 4", "end 1 4", "del 4"]},
+{"name": "wr_rd2", "statements": ["ref h = q[1]\nprint(h.n)\nprint(q.n)\nprint(h.t.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 1", "new 4", "4", "3", "4", "del 4", "end 1 4", "del 4"]},
+{"name": "wr_vrd", "statements": ["ref h = va[1]\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "vget 1", "new 201", "201", "del 201", "end 1 4", "del 4"]},
+{"name": "wr_vset", "statements": ["ref h = va[1]\nh.n = 9\nprint(h.n, va.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "vget 1", "new 201", "9 200", "del 201", "end 1 4", "del 4"]},
+{"name": "wr_int", "statements": ["ref h = ii[1]\nprint(h)\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "wr_intset", "statements": ["ref h = ii[1]\nh = 7\nprint(h, ii.n)\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "wr_intaug", "statements": ["ref h = ii[1]\nh += 7\nprint(h, ii.n)\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'Int' doesn't have a memory origin in 'ref' binding"},
+{"name": "wr_j", "statements": ["ref h = jj[1]\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "jget 1", "new 401", "401", "del 401", "end 1 4", "del 4"]},
+{"name": "wr_jc", "statements": ["ref h = jj[1]\nvar kk = h\nprint(kk.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "jget 1", "new 401", "copy 401", "del 401", "501", "del 501", "end 1 4", "del 4"]},
+{"name": "wr_jset", "statements": ["ref h = jj[1]\nh.n += 1\nprint(h.n)\nprint(jj.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "jget 1", "new 401", "402", "del 402", "400", "end 1 4", "del 4"]},
+{"name": "wr_jas", "statements": ["ref h = jj[1]\nh = T(3)\nprint(h.n, jj.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "jget 1", "new 401", "del 401", "new 3", "3 400", "del 3", "end 1 4", "del 4"]},
+{"name": "wr_un", "statements": ["ref h = q[1]\nprint(3)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 1", "new 4", "del 4", "3", "end 1 4", "del 4"]},
+{"name": "wr_chg", "statements": ["ref h = q[1]\nq.n = 50\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 1", "new 4", "4", "del 4", "end 1 4", "del 4"]}
+]}

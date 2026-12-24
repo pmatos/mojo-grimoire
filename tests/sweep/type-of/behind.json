@@ -5,15 +5,10 @@
     "type-of/ta_dtype": 1946,
     "type-of/ta_gen_nm": 1946,
     "type-of/ta_noparen": 1946,
-    "type-of/ta_simd": 1946,
-    "type-of/ta_simd2": 1946,
-    "type-of/ta_slice_str": 1946,
     "type-of/ta_star": 1946,
     "type-of/ty_int_as_arg": 1946,
     "type-of/ty_iter": 1946,
     "type-of/ty_module": 1946,
-    "type-of/ty_view": 1946,
-    "type-of/use_kw": 1946,
-    "type-of/use_ret_param": 1946
+    "type-of/use_kw": 1946
   }
 }

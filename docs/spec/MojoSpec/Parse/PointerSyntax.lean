@@ -93,7 +93,7 @@ the program declares a method `cast` of its own.
 :::
 
 ```pins
-MojoGrimoire.Parse.namedOrigin? 15026830487540578729
+MojoGrimoire.Parse.namedOrigin? 18295576585456522020
 
 MojoGrimoire.Parse.originBound? 7183903736984859640
 

@@ -1,8 +1,9 @@
 import MojoGrimoire.Comptime.Closures
+import MojoGrimoire.Comptime.Construct
 
 /-!
 Functions without a name (#937). A `lambda` that captures nothing is a plain
-function, and any other one is a closure, made where the `lambda` stands. The
+function, which a constant may be too, and any other one is a closure, made where the `lambda` stands. The
 type of a parameter that it leaves out is the one that the function type
 expected of it gives (`tests/sweep/closures-types/README.md`, point 10).
 -/
@@ -14,7 +15,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- One step of the reading of a `lambda`. -/
 def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
   let some (h, body) := (Expr.call lambdaCall es).lambda? | outside "a `lambda` with no body"
-  if sc.static then outside "a `lambda` in compile-time code"
   if h.params.any (·.ty == .unknown) then
     reject sc (.invalidType .unknown)
   let cs ← capturedBy sc (h.captures.getD [{ mode := "imm" }]) (exprUses (h.params.map (·.name)) body)
@@ -22,6 +22,10 @@ def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
     let g ← declarePlain r sc h (.inr body)
     requestPlain r g
     return .place (.var g)
+  if sc.static then
+    -- A constant is a plain function.
+    let some x := cs.head? | outside "a `lambda` with a list in compile-time code"
+    return ← erroneous sc (dynamicError (placeRoot x.place))
   let c ← declareClosure r sc h (.inr body) cs true
   let places := ((← get).refs.lookup c).getD []
   modify fun st => { st with kept := st.kept ++ places.map (c, ·) }
@@ -66,5 +70,22 @@ def withLambdas (callees : M (List (Name × List Param × CtSig))) (args : List 
     match filled.find? (·.2 == e) with
     | some (t, _) => x.elim (withTypes t e) (keywordArg · (withTypes t e))
     | none => a
+
+/-- The declarations that a call of `g` may run, as `withLambdas` takes them. -/
+def calleesOf (g : Name) : M (List (Name × List Param × CtSig)) := do
+  let source := (← get).source
+  match ← sourceStruct? g with
+  | some sd => pure ((initParams sd).map fun (key, ps) => (key, ps, (signature? source g).getD {}))
+  | none => do
+    pure ((← candidates g).zipIdx.map fun ((_, fd, sig), k) => (overloadName g k, fd.params, sig))
+
+/-- The methods named `m` that a call may run, as `withLambdas` takes them. -/
+def methodsOf (m : Name) : M (List (Name × List Param × CtSig)) := do
+  let source := (← get).source
+  pure <| source.structs.flatMap fun sd =>
+    ((sd.methods.filter (·.name == m)).zipIdx.map fun (fd, k) =>
+      let own := (signature? source (signatureKey (some sd.name) m k)).getD {}
+      let all := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
+      (sd.name ++ "." ++ overloadName m k, if sd.statics.contains m then fd.params else fd.params.drop 1, all))
 
 end MojoGrimoire.Comptime

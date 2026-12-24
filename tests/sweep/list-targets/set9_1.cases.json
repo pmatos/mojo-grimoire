@@ -1,0 +1,11 @@
+{"template": "set9.template", "cases": [
+{"name": "ls_var", "statements": ["var Pt(x=a, y=b) = Pt(1, 2)\nprint(a, b)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "ls_varin", "statements": ["Pt(x=var a, y=var b) = Pt(1, 2)\nprint(a, b)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'a' without a contextual type from its initializer"},
+{"name": "ls_varin2", "statements": ["var Pt(x=var a, y=var b) = Pt(1, 2)\nprint(a, b)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'a' without a contextual type from its initializer"},
+{"name": "ls_brace", "statements": ["var {x=a, y=b} = Pt(1, 2)\nprint(a, b)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "ls_brace2", "statements": ["var {x=var a, y=var b} = Pt(1, 2)\nprint(a, b)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'a' without a contextual type from its initializer"},
+{"name": "ls_set", "statements": ["var a = 0\nvar b = 0\nPt(x=a, y=b) = Pt(1, 2)\nprint(a, b)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "ls_set1", "statements": ["var a = 0\n{x=a} = Pt(1, 2)\nprint(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "ls_ref", "statements": ["var p = Pt(1, 2)\nref Pt(x=a) = p\na = 3\nprint(p.x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
+{"name": "ls_for", "statements": ["for Pt(x=a, y=b) in [Pt(1, 2)]: print(a, b)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"}
+]}

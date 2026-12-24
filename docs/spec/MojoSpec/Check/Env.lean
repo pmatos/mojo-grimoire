@@ -50,15 +50,6 @@ sees its inputs in the order of the arguments. An `out` result
 stays in its declared position and takes no operand.
 :::
 
-:::readable MojoGrimoire.Check.lateGetter
-*Definition: subscripts read late.* A call of $`S.\mathtt{\_\_getitem\_\_}`
-that inference makes of a subscript $`p[i]` is read late when $`S` also
-declares `__setitem__`: the subscript is then a place of its own, which
-Mojo reads, as it reads a place operand, once every operand of its
-operation is evaluated, when it calls the getter. With no setter the
-subscript is a value, and the getter is called in order.
-:::
-
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
@@ -129,8 +120,9 @@ The methods of a pointer have the signatures that the section on them gives, and
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
-*Equality of fields and elements.* The number types, `Bool` and `String` conform to `Equatable`.
-A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
+*Equality of fields and elements.* The number types, `Bool`, `String` and a view of a text conform to `Equatable`.
+A function value does not. A struct conforms if it declares `Equatable`, `Comparable` or
+`KeyElement`. A list or an
 array conforms if its element type does. The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
 It takes the two values by reference and gives a Boolean.
@@ -211,17 +203,15 @@ MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 4404053807430594616
+MojoGrimoire.Check.typeName 16441361753950961861
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.lateGetter 9655625791494604006
-
 MojoGrimoire.Check.callSig 9181452774549476312
 
-MojoGrimoire.Check.methodSig 1691843187558503450
+MojoGrimoire.Check.methodSig 10472824553504934753
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
@@ -237,7 +227,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 8806868057305850712
+MojoGrimoire.Check.equatable 16337252764494340866
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
@@ -247,7 +237,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 1634616406187346239
+MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
-MojoGrimoire.Check.keptByTransfer 11712107525016448614
+MojoGrimoire.Check.keptByTransfer 14634347513381568848
 ```

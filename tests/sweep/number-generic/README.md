@@ -38,7 +38,8 @@ that is a number type but not known to be any one.
    `sc_dt_narrow`, `bo_vec_narrow`). One writes `Scalar[dt](n)`, `Int(x)`,
    `x.cast[b]()`, or `rebind[Int8](x)`, which is an error for another type
    (`sc_from_int`, `bo_mix_int_conv`, `sc_to_*`, `sc_cast*`, `sc_eq_cast`,
-   `bo_bits`, `bo_ctor_self`, `sc_dt_rebind*`). `x.cast[DType.int]()` is an
+   `bo_bits`, `bo_ctor_self`, `sc_dt_rebind*`). `rebind` does the same for a vector,
+   below a condition on its lanes too (`rb_*`). `x.cast[DType.int]()` is an
    `Int` (`dt_cast_*`). A `Bool` becomes a `Scalar[dt]` only for integer types
    and `DType.bool` (`sc_from_bool`, `bo_ctor_bool`, `nl_intable_bool*`).
    As an index, any integer type will do (`sc_index*`, `bo_index_*`).
@@ -117,22 +118,20 @@ them.
 
 ## What the model does not do
 
-245 of the 267 probes agree with the model. The others, in
+256 of the 267 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
-- brackets that a signature leaves out, `x: SIMD` and `SIMD[_, 4]`, the rule of
-  [open-types](../open-types/README.md) (`ve_alias`, `ve_auto*`, `ve_cast`,
-  `ve_reduce_doc`);
+- a number of lanes that is half or twice an unknown one (`ve_auto_dtype`,
+  `ve_len_other`), or a value (`ve_reduce_doc`);
 - overloads that differ in their brackets, #1917 (`bo_overload_dt`,
   `bo_overload_int`);
 - a literal as an operand of an operator of the program's own struct
-  (`dt_mix_dunder`, `sc_struct_ops`);
+  (`dt_mix_dunder`);
 - a trait's constant in the signature of its methods (`bo_trait`), and `match`
   on types (`dt_match`);
-- the static methods of `DType`, `size_of`, three more types of numbers, `join`
-  of vectors with an unknown number of lanes, and `Scalar[dt](x, x)`
-  (`dt_static`, `dt_from_str2`, `bo_size`, `dt_size`, `dt_all_f`,
-  `ve_len_other`, `bo_ctor_two`).
+- the static methods of `DType`, `size_of`, three more types of numbers, and
+  `Scalar[dt](x, x)` (`dt_static`, `dt_from_str2`, `dt_size`,
+  `dt_all_f`, `bo_ctor_two`).
 
 ## Probes
 

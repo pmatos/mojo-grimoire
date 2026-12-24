@@ -16,8 +16,7 @@ Tier: direction; area: semantics
 - No program with a race enters the suite or the sweep. A generated program that
   has one is dropped, not counted as a disagreement.
 
-The coordinator of the project's threads chose this on 2026-12-23. The human has
-not ruled on it yet, and can change it.
+The human ruled this on 2026-12-24.
 
 ## Why
 

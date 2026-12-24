@@ -10,12 +10,18 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.declaredFields
+:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.heldError MojoGrimoire.Comptime.declaredFields
 *Rule: constants and fields.* A struct has a constant of the right type for each
-one that its traits promise without a value, or it is `traitConformance`. A field
+one that its traits promise without a value, or it is `traitConformance`.
+`Iterable` promises `IteratorType` and asks for the method `__iter__`,
+`IterableOwned` for `IteratorOwnedType` and `__iter__`, and `Iterator` for
+`Element` and `__next__`. A field
 whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
 writes a destructor, `missingExplicitDestruction`. In a struct that is
 `Deinitable` under a condition, the fields need to be so only where that holds.
+What a case of a `union` or an `enum` holds must have a type that says how to
+destroy it and how to move it, or the declaration is `invalidCase`. A case that
+holds a value of the type itself makes it `recursiveStruct`.
 :::
 
 :::readable MojoGrimoire.Comptime.hasConditions MojoGrimoire.Comptime.unconditional MojoGrimoire.Comptime.headAgrees
@@ -43,7 +49,9 @@ MojoGrimoire.Comptime.conditionHolds 3483252373244794127
 
 MojoGrimoire.Comptime.destroyed 8263084626781099956
 
-MojoGrimoire.Comptime.declaredPromises 13631049881417255642
+MojoGrimoire.Comptime.declaredPromises 14645842276241525674
+
+MojoGrimoire.Comptime.heldError 10294690219700746348
 
 MojoGrimoire.Comptime.hasConditions 16948041332083700681
 
@@ -55,5 +63,5 @@ MojoGrimoire.Comptime.addLate 16408523626414732111
 
 MojoGrimoire.Comptime.declaredConformances 15673993728685128164
 
-MojoGrimoire.Comptime.declaredFields 10526172442035179707
+MojoGrimoire.Comptime.declaredFields 18144517493831919249
 ```

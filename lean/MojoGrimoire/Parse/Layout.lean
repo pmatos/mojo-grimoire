@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.Places
 
 /-!
 The layout: which lines go on with a statement, and which blocks they form
@@ -79,7 +79,7 @@ is `u`. -/
 def headOf (t : Tok) (u : Option Tok) : Head :=
   match t, u with
   | .ident "comptime", some (.ident k) =>
-    if k == "if" || k == "for" || k == "while" then .clause else if k == "assert" then .asserts else .constant
+    if ["if", "for", "while", "match", "guard"].contains k then .clause else if k == "assert" then .asserts else .constant
   | .ident "comptime", some (.sym "(") => .plain
   | .ident "comptime", _ => .constant
   | .ident k, _ =>
@@ -303,7 +303,7 @@ def Layout.step (st : Layout) (t : Tok) (ts : List Token) : Layout :=
         h == .constant && st.blocks.length == 1
       { st with start := false, head := h, waits := [Head.clause, .function, .type].contains h, limits,
                 limit := if whole && !st.oneLine then some st.column else st.limit
-                constant := [Tok.ident "var", .ident "case", .ident "comptime"].contains t, conditions := if t == .ident "guard" then 1 else 0,
+                constant := [Tok.ident "var", .ident "case", .ident "comptime"].contains t, conditions := if t == .ident "guard" || t == .ident "comptime" && next == some (.ident "guard") then 1 else 0,
                 target := t == .ident "for" || t == .ident "comptime" && next == some (.ident "for") }
     else st
   let outside := st.brackets.isEmpty
@@ -374,10 +374,11 @@ def layout (last : Nat) : List Token → List Token
   | [] => [⟨.newline, last⟩]
   | t :: ts => ⟨.indent 0, t.line⟩ :: layoutLines last {} (t :: ts)
 
-/-- The tokens of a `.mojo` file, with the error in its text. -/
+/-- The tokens of a `.mojo` file, with the error in its text. Each call
+`source_location()` has its place (`placeCalls`). -/
 def lexAll (source : String) : Lexed :=
   let lexed := lexLines source
-  { lexed with tokens := layout (source.toList.count '\n' + 1) lexed.tokens }
+  { lexed with tokens := placeCalls source (layout (source.toList.count '\n' + 1) lexed.tokens) }
 
 /-- The tokens of a `.mojo` file that has no error in its text. -/
 def lex (source : String) : Except SyntaxError (List Token) :=

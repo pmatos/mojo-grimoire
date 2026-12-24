@@ -1,5 +1,7 @@
+import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
+import MojoGrimoire.Comptime.OpenGetters
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -44,10 +46,12 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     else erroneous sc (.notMaterializable t)
   | .type t => named (Print.tyText t)
   | .traits _ => named x
-  | .family g => erroneous sc (.arityMismatch g 0 0)
+  | .types .. => erroneous sc (.valueAsType x)
+  | .family g .. => erroneous sc (.arityMismatch g 0 0)
   | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
+  | .pack .. => if sc.static then erroneous sc (dynamicError x) else outside s!"`{x}` as a value, which holds arguments of several types"
   | .held p => if sc.static then erroneous sc (dynamicError x) else pure (.place p)
   | .uncaptured => erroneous sc (.notCaptured x)
   | .nested g => outside s!"the function `{g}`"
@@ -65,24 +69,49 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .listIter _ (.pointer ..) => .list t args
   | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
-/-- Tries each of the readings `xs` in order, and gives the first that is not
-rejected, or the error of the last. -/
-def firstOf {α β : Type} (other : M β) (f : α → M β) : List α → M β
-  | [] => other
-  | [a] => f a
-  | a :: as => do
-    let st ← get
-    match (f a).run st with
-    | .ok (b, st) => set st; pure b
-    | .error (.rejected _) => firstOf other f as
-    | .error e => throw e
+/-- Whether the argument `a` of the type `v` cannot be passed as the type `u`:
+instances of one generic type that differ, or types of which none converts to
+the other. The elements of a literal still convert, but no text to a number. -/
+def misfits (st : State) (u v : Ty) (a : Expr) : Bool :=
+  -- A value converts to an `Optional` as to what that holds.
+  let u := if genericIn? u == some "Optional" && !(genericIn? v == some "Optional") then
+      (((valuesOf st "Optional" u).getD []).findSome? fun | (_, .type t) => some t | _ => none).getD u
+    else u
+  let literal : Bool := match a with
+    | .list t _ => t == .unknown
+    | .call f _ => f.startsWith "$"
+    | _ => false
+  let ofProgram (t : Ty) : Bool := match t with
+    | .struct s => (st.structs.lookup s).isSome
+    | _ => false
+  let plain (t : Ty) := t matches .num _ | .bool | .string
+  let texts (t t' : Ty) : Bool := match t, t' with
+    | .string, .num _ | .num _, .string => true
+    | _, _ => false
+  match u, v, genericIn? u, genericIn? v with
+  | .struct x, .struct y, none, none =>
+    x != y && (st.structs.lookup x).any fun a => (st.structs.lookup y).any (·.1 == a.1)
+  | u, v, some g, some g' =>
+    if literal && g != g' && !(["List", "Array"].contains g' && ["List", "Array", "Deque", "LinkedList"].contains g) then true else
+    if !literal then g != g' || Print.tyText (settledTy u) != Print.tyText (settledTy v) else
+    let types (t : Ty) := (((genericIn? t).bind (valuesOf st · t)).getD []).filterMap fun | (_, .type t) => some t | _ => none
+    ((types u).zip (types v)).any fun (t, t') => texts t t'
+  | _, _, some _, none => plain v || ofProgram v
+  | u, _, none, some _ => plain u && !literal
+  | u, v, none, none => texts u v || plain u && ofProgram v
 
-/-- The functions of the program named `g`, each with its index and its
-signature in brackets. -/
-def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
-  let p := (← get).source
-  let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
-  pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
+/-- Rejects an argument whose type leaves parameters open there, when what these
+brackets give is not what its own type has: a `P[4, 5]` for a `P[3, _]`. `params`
+are the values of the parameters of the function, which takes `ps`, and `filled`
+its arguments with their types. -/
+def fitsOpened (r : Reader) (sc : Scope) (ps : List Param) (params : List (Name × Meaning)) (filled : List (Ty × Expr)) :
+    M Unit := do
+  for (t, a) in filled do
+    if params.any fun (x, _) => isOpened x && mentions x (Print.tyText t) then
+      let u ← r.ty { sc with names := params, static := true, within := { sc.within with params := ps }, wrap := id } t
+      let some v ← typeOf sc a | continue
+      let st ← get
+      if misfits st u v a then reject sc (.typeMismatch u v)
 
 /-- Checks what the types among the values `params` of a call's brackets need: a
 type that holds values of a struct, such as `Optional[S]`, needs what `S` holds,
@@ -99,9 +128,11 @@ def bracketChecks (params : List (Name × Meaning)) : M Unit := do
         modify fun st => { st with fresh := st.fresh + 1 }
 
 /-- Calls the function `g` of the program, one of whose declarations has
-parameters, with `brackets` in brackets: the one that fits best, where `call` is
+parameters, with `brackets` in brackets after what
+`start` has: the one that fits best, where `call` is
 the text of the call (`chosenRival`). -/
-def callOpen (r : Reader) (sc : Scope) (g call : Name) (brackets : List BracketArg) (args : List Expr) :
+def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
+    (brackets : List BracketArg) (args : List Expr) :
     M Expr := do
   let source := (← get).source
   let key (i : Nat) := overloadName g ((source.funs.take i).countP (·.name == g))
@@ -110,7 +141,11 @@ def callOpen (r : Reader) (sc : Scope) (g call : Name) (brackets : List BracketA
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit g fd.params.length args.length why)
-    bindParams r sc g sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args) (ps := fd.params)
+    let own : Scope := { names := (← envOf g).names, within := declScope g }
+    let params ← bindParams r sc g sig [] brackets (start := start) (ps := fd.params) fun f =>
+      inferFrom r sc own given f >>= inferDefaults r (key i) fd.params [] args
+    fitsOpened r sc fd.params (params ++ own.names) given
+    pure params
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
     let x ← requestFun r i params
     if !brackets.isEmpty then bracketChecks params
@@ -137,14 +172,11 @@ def callOpen (r : Reader) (sc : Scope) (g call : Name) (brackets : List BracketA
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     let places := sig.params.countP (·.kind != .inferred)
     let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
-    if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
+    if fits && e matches .arityMismatch .. | .typeMismatch _ .unknown | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
       if let .ok taken := filled i fd then
         for (t, a) in taken do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
           modify fun st => { st with fresh := st.fresh + 1 }
-        let given := brackets.length
-        if e matches .arityMismatch .. && given < sig.params.length && taken.any (open_ ·.1) then
-          return ← erroneous sc (.typeMismatch (.struct g) .unknown)
     erroneous sc e
 
 /-- The method `m` of the struct `x` of the program that a call with `args` and
@@ -174,7 +206,10 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
-    bindParams r sc m sig names brackets (fun f => inferFrom sc given f >>= inferDefaults r (key i) ps names args) (ps := ps)
+    let params ← bindParams r sc m sig names brackets (ps := ps) fun f =>
+      inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r (key i) ps names args
+    fitsOpened r sc fd.params (params ++ names) given
+    pure params
   let [(i, fd, sig)] := all | do
     let rivals := all.zipIdx.map fun ((i, fd, sig), k) =>
       (({ index := k, key := key i, params := (withSelf s fd).params, sig } : Rival), i, fd)
@@ -188,12 +223,12 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     | .ok c =>
       let some (i, _) := of c | reject sc (.unknownAttribute s m)
       return ← if c.sig == {} then pure m else do requestMethod r x i (← bind c)
-  if !sig.params.isEmpty then return ← requestMethod r x i (← bound i fd sig)
   caught (do requestMethod r x i (← bound i fd sig)) fun e => do
     -- An argument that does not fit comes before a `where` that does not hold.
-    if let .ok given := filled i fd then
+    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
+    if let .ok given := if receiver.isSome then filledBy p (key i) (own fd) args else filled i fd then
       for (t, a) in given do
-        addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
+        if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
         modify fun st => { st with fresh := st.fresh + 1 }
     marked e
 
@@ -223,6 +258,22 @@ def isVariantType (t : Ty) : Bool :=
   match writtenTy t with
   | .fn _ g _ => appliedGeneric? g == some "Variant"
   | _ => false
+
+/-- The call of the method with parameters in brackets that reads the part `p`
+of a value, or that writes `value` to it, and is written `call`. A setter that
+does not fit leaves the element to the getter, which must be there. -/
+def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Option Expr := none) : M Expr := do
+  let m := p.method value.isSome
+  let args ← (p.args ++ value.toList).mapM (r.expr sc)
+  let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
+  if !p.named && value.isSome && (m'.startsWith "$error" || isNoMatchName m') then
+    let sd ← instanceDecl? p.struct (((← get).structs.lookup p.struct).elim p.struct (·.1))
+    if !sd.any (·.methods.any (·.name == p.method false)) then
+      return ← erroneous sc (.missingMethod (.struct p.struct) (p.method false))
+  if m'.startsWith "$error" then return .call m' []
+  callMethod r (some p.struct) m
+  keep sc p.owner
+  pure (.call (methodCallee p.struct m') (.place p.owner :: args))
 
 /-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
 the value of one of them, which no code can change. -/
@@ -254,10 +305,14 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some (.type t) => pure (.var (Print.tyText t))
   | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
-  | none => match p with
+  | none => do
+    if let some part ← openPart? r sc p then return ← heldPlaceOf (← partCall r sc part (Print.exprText 0 (.place p)))
+    match p with
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
     | .index q i => do
+      if let some (.pack a n texts) ← r.known sc q then
+        return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
       if let some t ← typeOf sc (.place q) then

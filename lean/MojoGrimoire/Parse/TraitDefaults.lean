@@ -134,13 +134,14 @@ def takenDecorators (prog : Program) (sd : StructDecl) : List (Name × List Deco
     (ts.findSome? fun t => prog.decorators.lookup (t.name ++ "." ++ fd.name)).map (sd.name ++ "." ++ fd.name, ·)
 
 /-- The program `prog` with the methods that each of its structs and traits
-takes from the traits it conforms to or inherits, and their decorators, then the writers of the
+takes from the traits it conforms to or inherits, and their decorators, then the methods that
+compare the values of a type with cases (`withCaseEquality`), the writers of the
 structs that declare `Writable` (`withWriters`) and the `__hash__` of those
 that declare `Hashable` (`withHash`). -/
 def supplyTraitMethods (prog : Program) : Program :=
   let taken := { prog with
     structs := prog.structs.map (StructDecl.withTraitMethods prog)
     decorators := prog.decorators ++ prog.structs.flatMap (takenDecorators prog) }
-  { taken with structs := taken.structs.map fun sd => withHash taken (withWriters taken sd) }
+  { taken with structs := taken.structs.map fun sd => withHash taken (withWriters taken (withCaseEquality taken sd)) }
 
 end MojoGrimoire.Parse

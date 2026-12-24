@@ -56,8 +56,10 @@ def problems (seed : Nat) : List String :=
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
-  let failures := seeds.filterMap fun seed =>
-    match problems seed with
+  -- The seeds are checked side by side, since this is one of the longest tests.
+  let checks := seeds.map fun seed => Task.spawn fun _ => (seed, problems seed)
+  let failures := (checks.map Task.get).filterMap fun (seed, broken) =>
+    match broken with
     | [] => none
     | ps =>
       let text := ((runG Full.genProgram seed).map (·.print)).getD ""
@@ -103,6 +105,9 @@ def constructs : List (String × String) := [
   ("a quotient with its rest", "divmod("), ("a test of all elements", "all("), ("a test of any element", "any("),
   ("a sorted list", "sort("), ("a list from its end", "reversed("), ("counted elements", "enumerate("),
   ("two lists side by side", "zip("),
+  ("a dictionary", ": Dict["), ("a dictionary literal", "] = {"), ("a value or one instead", ".get("),
+  ("an entry taken out", ".pop("), ("entries added", ".update("), ("two dictionaries joined", " |"),
+  ("a loop over entries", ".items()"), ("a loop over values", ".values()"), ("a key in a dictionary", " in d"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/

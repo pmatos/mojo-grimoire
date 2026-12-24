@@ -28,7 +28,8 @@ theorem storeMoved_still (moves : ownsInits prog false = false) (n : Nat) (ev : 
     storeMoved prog n ev env p e w r = (do
       let old ← inspectRef r
       writeRef r w.narrow
-      if old.empty then Pure.pure () else ev.destroy old) := by
+      let kept ← keepsBytes r old
+      if (old.empty || kept) = true then Pure.pure () else ev.destroy old) := by
   unfold storeMoved
   simp only [moves, Bool.false_and, Bool.false_eq_true, ite_false, bind_pure_unit]
 
@@ -42,12 +43,16 @@ theorem ownPutPart (moves : ownsInits q false = false) {r : Ref} {old w v' : Val
   cases (congrArg St.store e' : st = _)
   refine (sureWrite cell set).own.and fun _ st ⟨_, e⟩ => ?_
   cases (congrArg St.store e : st = _)
+  obtain ⟨b, kept⟩ := sureKept (T := t) (S := { s with store := s.store.set! r.loc v' }) r o
+  refine kept.own.and fun _ st ⟨e, e'⟩ => ?_
+  subst e
+  cases (congrArg St.store e' : st = _)
   split
   · exact .pure rfl
   · rename_i no
     cases n with
     | zero => exact Own.fuel
-    | succ n => exact (quiet.resolve_left no).ownDestroy n
+    | succ n => exact (quiet.resolve_left fun e => no (by rw [e]; rfl)).ownDestroy n
 
 theorem detPutPart (moves : ownsInits q false = false) {r : Ref} {old w v' : Value} (cell : S.store[r.loc]? = some v) (part : v.get r.path = some old)
     (quiet : Quiet q old) (set : v.set r.path w.narrow = some v') (e : Expr) :
@@ -55,10 +60,12 @@ theorem detPutPart (moves : ownsInits q false = false) {r : Ref} {old w v' : Val
   unfold putIn
   simp only [storeMoved_still (strip_moves moves)]
   refine (sureInspect cell part).det.bind ((sureWrite cell set).det.bind ?_)
+  obtain ⟨b, kept⟩ := sureKept (T := T) (S := { S with store := S.store.set! r.loc v' }) r old
+  refine kept.det.bind ?_
   split
   · exact .pure
   · rename_i no
-    exact Det.succ (quiet.resolve_left no).detDestroy
+    exact Det.succ (quiet.resolve_left fun e => no (by rw [e]; rfl)).detDestroy
 
 /-- Both runs write the same value to a part of the struct that an initializer makes. -/
 theorem partStore {n : Nat} {w : Value} (moves : ownsInits q false = false) (is : h.at p = some a) (mine : h.mine (root p) = true)
@@ -209,7 +216,7 @@ theorem sureSelf (moves : ownsInits prog false = false) {n : Nat} {ev : Evaluato
     Sure T (storeSelf prog n ev r) S () { S with store := S.store.set! r.loc v' } := by
   obtain ⟨v₁, blank⟩ := Option.isSome_iff_exists.mp blank
   unfold storeSelf Interp.take Interp.moved
-  simp only [moves, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
+  simp only [moves, Bool.false_eq_true, ite_false, lift_bind, lift_pure, bind_assoc, pure_bind]
   refine (Has.readWhole ⟨v, cell, part⟩ full true).bind ((sureWrite cell blank).bind ?_)
   have lt := (Array.getElem?_eq_some_iff.mp cell).1
   have := sureWrite (T := T) (S := { S with store := S.store.set! r.loc v₁ }) (r := r) (u := w) (v := v₁) (v' := v')

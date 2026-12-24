@@ -20,7 +20,8 @@ of every call that raises and is written in it, in the order of the text. A
 never runs. One in `if False:` does not. The body of an inner `try` with handlers
 adds nothing, since each of its errors has a handler, but its `else` and its
 handlers do. A `try` that has only a `finally` passes on the errors of its body,
-each with its own type, and adds those of its cleanup.
+each with its own type, and adds those of its cleanup. `next(r)` raises
+`StopIteration`.
 :::
 
 :::readable MojoGrimoire.Parse.convertedError? MojoGrimoire.Parse.errorFits
@@ -62,9 +63,9 @@ has a hidden function for each conversion that is needed.
 ```pins
 MojoGrimoire.Parse.errorsOf 5019464466915715030
 
-MojoGrimoire.Parse.callErrors 2382302090326432430
+MojoGrimoire.Parse.callErrors 12070198109350807654
 
-MojoGrimoire.Parse.methodErrors 4851796617901586890
+MojoGrimoire.Parse.methodErrors 6346648241858349915
 
 MojoGrimoire.Parse.exprErrors 267948149635308168
 

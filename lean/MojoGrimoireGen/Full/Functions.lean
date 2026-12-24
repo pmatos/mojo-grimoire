@@ -21,7 +21,8 @@ raises nothing, as a loop there.
 model does not know (`en_ends_*` in `tests/sweep/iterators/`), so none is in
 scope there, and the statement has not read `xs` before, whose element may be
 the operand of a call. The `reversed` of a slice is left out for the same
-reason (`rv_slice`).
+reason (`rv_slice`), as is the `zip` of a list and two slices, whose call the
+compiler takes for ambiguous (`zp_two_slices`).
 -/
 
 namespace MojoGrimoireGen.Full
@@ -123,11 +124,15 @@ def iteratorWalk (env : Env) : GC (Option Walk) := do
       modify fun c => { c with locked := w.borrowed ++ c.locked }
       pure w
     modify fun c => { c with locked }
+    let named := (ws.filter (·.source matches .place (.var _))).length
+    let ranges := (ws.filter (·.source matches .call "range" _)).length
+    if ws.length == 3 && named == 1 && ranges == 0 then return none
     pure (some { source := .call "zip" (ws.map (·.source)), ty := tupleTy (ws.map (·.ty)), borrowed := ws.flatMap (·.borrowed) })
   firstOf [back, counted, counted, zipped]
 
-/-- A comprehension that gives a list of elements of the type `u`. -/
-def comprehensionOf (env : Env) (u : Ty) (value : Ty → GC Expr) : GC (Option Expr) := do
+/-- A comprehension whose last part, the element or the pair that it gives,
+`last` makes. `comprehensionOf` gives a list of elements. -/
+def comprehending (env : Env) (value : Ty → GC Expr) (last : GC Expr) : GC (Option Expr) := do
   let saved ← get
   let some w ← firstOf [do pure (some { source := ← shortRange, ty := .int }), do pure ((← borrowedWalk env).map (·.1)),
     do pure ((← borrowedWalk env).map (·.1)), iteratorWalk env] | pure none
@@ -142,11 +147,10 @@ def comprehensionOf (env : Env) (u : Ty) (value : Ty → GC Expr) : GC (Option E
   for (y, t) in names do
     declare { name := y, ty := t, mutable := own, pinned := !own, depth := saved.depth + 1, roots := if own then [] else w.borrowed }
   let c? ← if ← lift (chance 1 3) then attempt (readingTest (value .bool)) else pure none
-  let e ← value u
+  let last ← last
   let target : Expr := match names with
     | [(y, _)] => .place (.var y)
     | ys => .call tupleCall (ys.map fun (y, _) => .place (.var y))
-  let last : Expr := .call "$each" [e]
   let rest := match c? with
     | some c => .call "$when" [c, last]
     | none => last
@@ -154,6 +158,10 @@ def comprehensionOf (env : Env) (u : Ty) (value : Ty → GC Expr) : GC (Option E
     let vars := ((restrict saved.vars c.vars).zip saved.vars).map fun (v, p) => { v with init := p.init, minLen := p.minLen }
     { c with depth := saved.depth, raises := saved.raises, leaving := saved.leaving, vars }
   pure (some (.call "$comp" [.call (if own then "$for var" else "$for") [target, w.source, rest]]))
+
+/-- A comprehension that gives a list of elements of the type `u`. -/
+def comprehensionOf (env : Env) (u : Ty) (value : Ty → GC Expr) : GC (Option Expr) :=
+  comprehending env value do pure (.call "$each" [← value u])
 
 /-- `any(xs)` or `all(xs)` of a list of `Bool`s, numbers or texts, also of a
 comprehension. -/

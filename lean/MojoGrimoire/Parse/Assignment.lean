@@ -77,6 +77,9 @@ def takesContext : Expr → Bool
 def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   match l.target, l.op with
   | .names .ref (.call "$tuple" ps), none => pure (unpackStmts .ref ps .unknown v)
+  | .names kind (.call "$elements" ps), none => pure (elementStmts kind ps l.ty v)
+  | .value (.call "$elements" ps), none | .value (.list .unknown ps), none =>
+    pure (elementStmts .assign (← namedParts unpackDepth ps) l.ty v)
   | .names .ref (.place (.var "_")), none => pure [.discard v]
   | .names .ref (.place (.var x)), none =>
     pure [.refDecl x (if l.ty == .unknown then v else .call typedRefCall [.list l.ty [], v])]
@@ -151,6 +154,9 @@ def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
 def target (n : Nat) : P ChainLink := do
   if ← acceptKw "var" then namesTarget .var n
   else if ← acceptKw "ref" then namesTarget .ref n
+  else if ← startsElements then
+    let e ← targetPattern (fun t => t == .sym "=" || t == .sym ":") n pure
+    return { target := .value e, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
   else
     let e ← exprs n
     return { target := .value e, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
@@ -181,7 +187,8 @@ def lastTarget (l : ChainLink) : P (List Stmt) := do
 the place of the call. -/
 def ChainLink.placed (l : ChainLink) : P ChainLink :=
   match l.target with
-  | .names .. | .value (.place _) | .value (.call "$tuple" _) => pure l
+  | .names .. | .value (.place _) | .value (.call "$tuple" _) | .value (.call "$elements" _)
+  | .value (.list .unknown _) => pure l
   | .value e => do pure { l with target := .value (.place (← callPlace e)) }
 
 /-- Reads a declaration, an assignment or an expression statement, after

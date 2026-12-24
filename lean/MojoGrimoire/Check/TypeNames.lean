@@ -14,6 +14,13 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The name of the archetype of the type parameter `t` of the generic
+function `g`: both names, with an identifier's characters for the signs in that
+of a method (`S.m`), of a copy for some arguments (`packCopy`), of one of
+several types (`packSlot`) and of one of several functions with a name. -/
+def archetypeName (g t : Name) : Name :=
+  "_" ++ t.replace "*" "_star_" ++ "_" ++ (((g.replace "." "_").replace "," "_and_").replace "*" "_star_").replace "$gather " "_gather_" |>.replace "#" "_of"
+
 /-- The struct named `s`. For a construction, an overload name selects one
 of several initializers (`StructDecl.variant`, #1405). Retain the declared
 struct name and expose only the selected initializer. A source identifier
@@ -168,7 +175,7 @@ def nameKind (prog : Program) (s : Name) : NameKind :=
     else if prog.funs.any (·.name == overloadName s 1) then .overloaded
     else if prog.funs.any (·.name == s) then .function
     else if preludeTraits.contains s then .trait
-    else if preludeGenerics.contains s then .generic
+    else if preludeGenerics.contains s || collectionGenerics.contains s then .generic
     else if preludeValues.contains s then .value
     else if preludeOverloaded.contains s then .overloaded
     else if preludeFunctions.contains s then .function
@@ -215,9 +222,11 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .unknown => some (.unknownVariable s)
 
 /-- The error of `abi(text)` whose text names no conventions: it converts to no
-value of Mojo's `CallingConvention` (#1907). -/
+value of Mojo's `CallingConvention` (#1907), or is `.x` for a member that this
+does not have. -/
 def abiError (text : String) : CheckError :=
-  .typeMismatch (.struct "CallingConvention") (.str text)
+  if text.startsWith "." then .unknownAttribute "CallingConvention" (text.drop 1).toString
+  else .typeMismatch (.struct "CallingConvention") (.str text)
 
 mutual
 /-- Resolve names in source order. A later hidden name must not take
@@ -279,7 +288,7 @@ def badOrderInParams (named : Bool) : FnParams → Bool
   | .nil => false
   | .cons x _ t ps =>
     let p := typeFormal x
-    (p.name == "" && (named || p.kind != .positional)) || badParamOrder t ||
+    (p.name == "" && (named || p.kind == .regular || p.kind == .keyword)) || badParamOrder t ||
       badOrderInParams (p.name != "") ps
 end
 

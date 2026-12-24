@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.LateFields
 import MojoGrimoire.Parse.Unpacking
 
@@ -37,13 +38,14 @@ def keptPart (prog : Program) (env : TyEnv) (kept : Name) : Place → List Stmt 
   | .index p i =>
     let (ss, q) := keptPart prog env kept p
     let (is, i) := keptIndex prog env (kept ++ "$" ++ toString ss.length) i
-    if lateBase prog env p then (ss ++ is, .index q i) else
+    if lateBase prog env p (getterOf i) then (ss ++ is, .index q i) else
     let x := kept ++ "$" ++ toString (ss.length + is.length)
     (ss ++ is ++ [.refDecl x (.place (.index q i))], .var x)
   | p => ([], p)
 
 /-- The index `i` of a subscript that a setter writes, as `keptPart` gives a
-place: the setter reads it when it is called, so a variable is not kept, an
+place: the setter reads it when it is called, so a variable is not kept, nor the
+name of an attribute, an
 element is kept as a reference to it, and so are the indices of a subscript
 that is itself read late. -/
 def keptIndex (prog : Program) (env : TyEnv) (kept : Name) : Expr → List Stmt × Expr
@@ -52,7 +54,19 @@ def keptIndex (prog : Program) (env : TyEnv) (kept : Name) : Expr → List Stmt 
     if env.lateRead prog p then let (ss, p) := keptPart prog env kept p; (ss, .place p)
     else if hasIndex prog env p then ([.refDecl kept (.place p)], .place (.var kept))
     else ([], .place p)
+  | .call f es =>
+    if f == boundIndicesCall then let (ss, es) := keptIndices prog env kept es; (ss, .call f es)
+    else if (attribute? (.call f es)).isSome then ([], .call f es)
+    else ([.decl kept .unknown (some (.call f es))], .place (.var kept))
   | i => ([.decl kept .unknown (some i)], .place (.var kept))
+
+/-- Each of the indices `es` as `keptIndex` gives it. -/
+def keptIndices (prog : Program) (env : TyEnv) (kept : Name) : List Expr → List Stmt × List Expr
+  | [] => ([], [])
+  | e :: es =>
+    let (ss, e) := keptIndex prog env (kept ++ "$" ++ toString es.length) e
+    let (ts, es) := keptIndices prog env kept es
+    (ss ++ ts, e :: es)
 end
 
 /-- The place `p`, which takes the element `k` of `h`, in terms of what is
@@ -64,7 +78,7 @@ def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) :
   if env.locatedLast prog p then keptPart prog env kept p else
   match p with
   | .index q i =>
-    if (declaredMethod prog (env.placeTy prog q) "__setitem__").isSome then
+    if (declaredMethod prog (env.placeTy prog q) (setterOf i)).isSome then
       let (ss, i) := keptIndex prog env kept i
       (ss, .index q i)
     else if (env.placeTy prog q).any isTupleTy then ([], p)
@@ -77,7 +91,7 @@ the text. -/
 def keptTargets (prog : Program) (env : TyEnv) (ms : List Stmt) : List Stmt :=
   ms.flatMap fun
     | .assign p e => match unpackPart? e with
-      | some (h, k) => (keptTarget prog env h k p).1
+      | some (h, k) => (keptTarget prog env h k (memberBase prog env (bindPlace prog env p))).1
       | none => []
     | _ => []
 

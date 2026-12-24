@@ -148,9 +148,9 @@ MojoGrimoire.Check.exprsDrops 12615504915531231823
 
 MojoGrimoire.Check.mark 3295124029763809902
 
-MojoGrimoire.Check.invalidatedBy 9645158915048493760
+MojoGrimoire.Check.invalidatedBy 17005813583253794718
 
-MojoGrimoire.Check.changePlace 11504781537682128672
+MojoGrimoire.Check.changePlace 3818018345960986649
 
 MojoGrimoire.Check.consumedArgs 8755673300956428532
 

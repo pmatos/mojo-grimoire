@@ -10,6 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Check.archetypeName
+*Definition: the name of an archetype.* The type that stands for a type
+parameter of a generic function is named after the parameter and the function, or
+the struct and the method. So two functions' parameters of one name stay apart, as
+do those of the copies of a function with `*xs`.
+:::
+
 :::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct MojoGrimoire.Check.calleeStruct MojoGrimoire.Check.dataStruct
 *Struct names.* A struct name selects the first struct in the program
 declared with that name. In the absence of a declaration, `Error`
@@ -78,7 +85,8 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 :::readable MojoGrimoire.Check.abiError
 *Definition: conventions that do not exist.* The text of an `abi` is converted
 to `CallingConvention`. One that names no conventions does not convert, which
-is `typeMismatch`.
+is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and one
+that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
 :::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
@@ -138,7 +146,7 @@ for a repeated parameter, and with `invalidType` otherwise.
 :::
 
 ```pins
-MojoGrimoire.Check.abiError 9313158401731806181
+MojoGrimoire.Check.abiError 15250179365022808785
 
 MojoGrimoire.Check.errorTy 4380553953132922035
 
@@ -154,7 +162,7 @@ MojoGrimoire.Check.paramNameError 4585491403372800841
 
 MojoGrimoire.Check.badParamOrder 5353927709105295613
 
-MojoGrimoire.Check.badOrderInParams 15220614342578193939
+MojoGrimoire.Check.badOrderInParams 2452938093047342457
 
 MojoGrimoire.Check.typeNameError 12858279880125092598
 
@@ -180,7 +188,7 @@ MojoGrimoire.Check.indexErrorType 8347667622462280786
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
-MojoGrimoire.Check.nameKind 1373587570420750136
+MojoGrimoire.Check.nameKind 15436208175870246359
 
 MojoGrimoire.Check.isTraitName 9181478578262409264
 
@@ -195,4 +203,6 @@ MojoGrimoire.Check.annotationErrorIn 242264641527643898
 MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
+
+MojoGrimoire.Check.archetypeName 15880518158240584641
 ```
