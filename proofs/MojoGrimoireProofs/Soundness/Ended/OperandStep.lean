@@ -22,9 +22,9 @@ theorem Scope.free {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.
     have : (x == "$frame") = false := by simpa using hx
     rw [List.lookup_cons, this] at look
     exact ih k look
-  | @var h env y c' b' hy hp ha _ hl hs hn sc ih =>
+  | @var h env y c' b' hy hp ha _ hw hl hs hn sc ih =>
     simp only [held, hy, ite_false, List.mem_append]
-    simp only [full_cons, List.lookup_cons] at k look
+    simp only [full_cons, List.lookup_cons, hw.1, Option.isSome_none, Bool.false_eq_true, ite_false] at k look
     split at k
     · rename_i e
       rw [e] at look
@@ -43,6 +43,15 @@ theorem Scope.free {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.
           exact hn (m ▸ mem)
         · cases m
       · exact ih k look m
+  | @lent h env y c' t b' hy ha ho hb hc ht hv sc ih =>
+    simp only [held, hy, ite_false, hc.1, Bool.false_eq_true, List.nil_append]
+    simp only [full_cons, List.lookup_cons] at k look
+    split at k
+    · simp [ht] at k
+    · rename_i e
+      have e : (x == y) = false := by simpa using e
+      rw [e] at look
+      exact ih k look
 
 theorem evalOperand_place {prog : Program} (p : Place) (n : Nat) (env : Env) (st : Bool) : evalOperand prog (n + 1) env (.place p) st =
     nested 1 (do Pure.pure (.ofResult (← placeResult prog n env p))) := by
@@ -115,10 +124,21 @@ theorem computed_strip {e : Expr} (is : Computed q e) (plain : ∀ f args, e = .
   | method => rw [stripExpr, stripPlace]; constructor
   | _ => rw [stripExpr]; constructor
 
-/-- A place that is only located, which is a variable that may hold no value, or an element. -/
+/-- A place that is only located, which is a variable that may hold no value, an element or a field. -/
 inductive Located (q : Program) (h : Held) : Place → Name → Held → Prop
   | var {x : Name} {c : Bool} : h.full x = some c → Located q h (.var x) x h
   | elem {x : Name} {i : Expr} {g : Held} : Names q h (.index (.var x) i) x g → g.full x = some true → Located q h (.index (.var x) i) x g
+  | field {p : Place} {f : Name} : h.at (.field p f) = some (.leaf true) → Located q h (.field p f) (root p) h
+
+omit [NoCopies q] in
+/-- A place that is located may be read once the check says so of its variable. -/
+theorem Located.seen {p : Place} {x : Name} {g : Held} (is : Located q h p x g) (k : Ready g x) : Names q h p x g ∧ Seen g x p := by
+  cases is with
+  | var full =>
+    refine ⟨.var _, .inl (k.resolve_right fun k => ?_)⟩
+    rw [full_struct k] at full; cases full
+  | elem is k => exact ⟨is, .inl k⟩
+  | field leaf => exact ⟨.field leaf, .inr ⟨_, _, rfl⟩⟩
 
 /-- What an operand is that the check accepts, and what of it is read late. -/
 inductive Operation (q : Program) (h h' : Held) : Expr → Option Late → Prop
@@ -147,7 +167,11 @@ theorem operand_cases {e : Expr} {l : Option Late} (acc : operand q h e = some (
   have element {x : Name} {i : Expr} (acc : expr q h (.place (.index (.var x) i)) = some h') : Located q h (.index (.var x) i) x h' := by
     obtain ⟨y, is, k⟩ := place_acc acc
     cases is with
-    | elem list acc => exact .elem (.elem list acc) k
+    | elem list acc => exact .elem (.elem list acc) (by simpa [Seen] using k)
+  have field {p : Place} {f : Name} (acc : expr q h (.place (.field p f)) = some h') : Located q h (.field p f) (root p) h' := by
+    obtain ⟨y, is, -⟩ := place_acc acc
+    cases is with
+    | field leaf => exact .field leaf
   unfold operand at acc
   split at acc
   · split at acc
@@ -158,6 +182,9 @@ theorem operand_cases {e : Expr} {l : Option Late} (acc : operand q h e = some (
   · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at acc
     obtain ⟨_, acc, rfl, rfl⟩ := acc
     exact .place (element acc)
+  · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at acc
+    obtain ⟨_, acc, rfl, rfl⟩ := acc
+    exact .place (field acc)
   · split at acc
     · split at acc
       · rename_i some; cases acc
@@ -183,7 +210,7 @@ theorem operand_cases {e : Expr} {l : Option Late} (acc : operand q h e = some (
     · cases k
   · cases acc
   · cases acc
-  · rename_i noVar noElem _ noTwice noEnds noEnds' noList noList'
+  · rename_i noVar noElem noField _ noTwice noEnds noEnds' noList noList'
     simp only [Option.map_eq_some_iff, Prod.mk.injEq] at acc
     obtain ⟨_, acc, rfl, rfl⟩ := acc
     have called {a : Expr} {pre post : List Place} {k : Held} (acc : calls q h a pre post = some k) (f : Name) (args : List Expr)
@@ -193,13 +220,15 @@ theorem operand_cases {e : Expr} {l : Option Late} (acc : operand q h e = some (
     | bare b =>
       have := computed (q := q) b (by rintro p rfl; cases b with | place is => cases is with
           | var => exact noVar _ rfl
-          | elem => exact noElem _ _ rfl) (fun t es e => noList t es e)
+          | elem => exact noElem _ _ rfl
+          | field => exact noField _ _ rfl) (fun t es e => noList t es e)
         fun f args e => called (pre := []) (post := []) (by subst e; simpa only [expr, calls] using acc) f args e
       exact .value acc this.1 this.2 rfl (.inl rfl)
     | @ends a pre early post b =>
       have := computed (q := q) b (by rintro p rfl; cases b with | place is => cases is with
           | var => exact noEnds _ _ _ _ rfl
-          | elem => exact noEnds' _ _ _ _ _ rfl) (fun t es e => noList' t es _ _ _ (by rw [e]))
+          | elem => exact noEnds' _ _ _ _ _ rfl
+          | field => simp [expr] at acc) (fun t es e => noList' t es _ _ _ (by rw [e]))
         fun f args e => called (pre := pre) (post := early ++ post) (by subst e; simpa only [expr, calls] using acc) f args e
       exact .value acc this.1 this.2 ends_strip (.inr ⟨_, _, _, rfl⟩)
 
@@ -208,21 +237,21 @@ omit [NoCopies q] in
 theorem simLocate {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} (is : Located q h p x h')
     (good : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (placeResult q n env p) (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S fun a A s' S' =>
-      ∃ b r, env.lookup x = some b ∧ b.ref.path = [] ∧ Within r b ∧ a = .ref r ∧ A = .ref r ∧
-        (h'.full x = some true → ∃ w, Has s'.store r w ∧ Has S'.store r w ∧ Flat w) ∧ Moves h h' env s.store S.store s'.store S'.store := by
+      ∃ b r, env.lookup x = some b ∧ Leads s'.store S'.store b r ∧ a = .ref r ∧ A = .ref r ∧
+        Moves h h' env s.store S.store s'.store S'.store := by
   cases is with
   | var k =>
     obtain ⟨b, look, path, -⟩ := sc.lookup k
     rw [stripPlace]
     refine Sim.apart (ownPlaceResult look n) (detPlaceResult look) fun a st ⟨e, e'⟩ => ?_
     rw [e']
-    refine ⟨good, b, b.ref, look, path, ⟨rfl, .inl path⟩, e, rfl, fun k => ?_, .refl sc⟩
-    obtain ⟨b', v, at1, cell⟩ := sc.at1 k
-    cases at1.look.symm.trans look
-    exact ⟨v, .whole path cell, .whole path at1.cell, at1.flat⟩
+    exact ⟨good, b, b.ref, look, .inl ⟨path, sc.owns k look, rfl, .inl path⟩, e, rfl, .refl sc⟩
   | elem is k =>
-    exact (simPlace E is k good sc).weaken fun a A s' S' _ ⟨b, r, _, look, path, w, e, e', a, a', f, m⟩ =>
-      ⟨b, r, look, path, w, e, e', fun _ => ⟨_, a, a', f⟩, m⟩
+    exact (simSight E is (.inl k) good sc).weaken fun a A s' S' _ ⟨b, r, _, look, leads, e, e', _, _, _, m⟩ =>
+      ⟨b, r, look, leads, e, e', m⟩
+  | field leaf =>
+    exact (simSight E (.field leaf) (.inr ⟨_, _, rfl⟩) good sc).weaken fun a A s' S' _ ⟨b, r, _, look, leads, e, e', _, _, _, m⟩ =>
+      ⟨b, r, look, leads, e, e', m⟩
 
 omit [NoCopies q] in
 /-- An operand that is evaluated as a result: both runs have its value. -/
@@ -252,6 +281,7 @@ theorem Names.noInt {prog : Program} {p : Place} {x : Name} {g : Held} {pre earl
   | elem list =>
     obtain ⟨b, u, look, ty⟩ := sc.isList list
     simp [lateElem, Interp.placeTy, look, ty, Ty.isNum]
+  | field => rfl
 
 omit [NoCopies q] in
 /-- A place with ends around it is evaluated as a result. -/
@@ -264,9 +294,9 @@ theorem evalOperand_ends {prog : Program} {p : Place} {x : Name} {g : Held} {pre
   simp only [evalOperand, is.noInt sc, same, Interp.lateCall]
 
 /-- The explicit run has the value of an operand that the other run reads late: nothing changes it there any more. -/
-theorem Pair.ends {s S s' S' : Array Value} {x : Name} {b : Binding} {r : Ref} {w : Value} (free : h'.full x = some false)
+theorem Pair.ends {s S s' S' s'' : Array Value} {x : Name} {b : Binding} {r : Ref} {w : Value} (free : h'.full x = some false)
     (look : env.lookup x = some b) (wi : Within r b) (has : Has S' r w) (f : Flat w) (m : Moves h h' env s S s' S') :
-    Pair S' h' env none (.val w) (.loc r) := by
+    Pair s'' S' h' env none (.val w) (.loc r) := by
   refine ⟨w, f, rfl, .inr ⟨r, rfl, has, ?_, ?_⟩⟩
   · rw [wi.1]; exact m.scope.free free look
   · obtain ⟨_, cell, -⟩ := has
@@ -281,9 +311,9 @@ theorem operandStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ResultOk q n) 
     rw [stripExpr]
     simp only [evalOperand_place]
     refine Sim.nested 1 1 ((simLocate (fun m hm => E m (Nat.le_of_lt hm)) is g sc).bind
-      fun a A s' S' g ⟨b, r, look, path, w, e, e', _, m⟩ => ?_)
+      fun a A s' S' g ⟨b, r, look, leads, e, e', m⟩ => ?_)
     subst e e'
-    exact .pure g ⟨⟨b, r, look, path, w, rfl, .inr ⟨rfl, rfl⟩⟩, m⟩
+    exact .pure g ⟨⟨b, r, look, leads, rfl, .inr ⟨rfl, rfl⟩⟩, m⟩
   | @last p d p' x ds ps is =>
     rw [ends_strip, ends_strip, stripExpr]
     have left : evalOperand q (n + 1) env (.withDrops (.withDrops (.place p) [] [] (d :: ds)) [] [] (p' :: ps)) =
@@ -296,13 +326,13 @@ theorem operandStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ResultOk q n) 
     | zero => exact Sim.fuel
     | succ n =>
     rw [evalOperand_place]
-    refine Sim.thenLeft (Q := fun o O s' S' => ∃ b r, env.lookup x = some b ∧ b.ref.path = [] ∧ Within r b ∧ o = .loc r ∧ O = .loc r ∧
+    refine Sim.thenLeft (Q := fun o O s' S' => ∃ b r, env.lookup x = some b ∧ Leads s'.store S'.store b r ∧ o = .loc r ∧ O = .loc r ∧
       Moves h h' env s.store S.store s'.store S'.store) (.leftNested 1 ((simLocate (fun m hm => E m (by omega)) is g sc).bind
-      fun a A s' S' g ⟨b, r, look, path, w, e, e', _, m⟩ => ?_)) fun o O s' S' g ⟨b, r, look, path, w, e, e', m⟩ => ?_
+      fun a A s' S' g ⟨b, r, look, leads, e, e', m⟩ => ?_)) fun o O s' S' g ⟨b, r, look, leads, e, e', m⟩ => ?_
     · subst e e'
-      exact .pure g ⟨b, r, look, path, w, rfl, rfl, m⟩
+      exact .pure g ⟨b, r, look, leads, rfl, rfl, m⟩
     · subst e e'
-      exact .pure ⟨g, ⟨b, r, look, path, w, rfl, .inl rfl⟩, m⟩
+      exact .pure ⟨g, ⟨b, r, look, leads, rfl, .inl rfl⟩, m⟩
   | @ends p pre early post acc' free =>
     obtain ⟨x, g₁, _, is, -, -, -, -, same⟩ := place_ends acc'
     rw [ends_strip, stripExpr, evalOperand_ends is sc (same q env)]
