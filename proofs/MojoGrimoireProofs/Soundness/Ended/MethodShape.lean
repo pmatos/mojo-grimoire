@@ -58,7 +58,7 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     else
     let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
-    let rest ← ev.args ps args
+    let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (Pure.pure r.owned) as) (raised 1 rest)

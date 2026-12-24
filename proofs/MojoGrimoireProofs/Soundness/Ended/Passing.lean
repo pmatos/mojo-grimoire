@@ -31,7 +31,7 @@ variable {prog : Program} [NoCopies prog] {callee : Name} {rest : List Expr} {lo
   {made : List Pending} {prm : Param} {a : Expr}
 
 omit [NoCopies prog] in
-theorem prepare_frame (plain : calleeMethod callee = none) (conv : prm.conv ≠ .ref) :
+theorem prepare_frame (plain : calleeMethod callee = none) (conv : prm.conv ≠ .ref) (still : a.movedVar? = none) :
     prepareCallArg prog env callee rest locate eval opd result copyResult load made prm a =
       (if made.isEmpty then id else releasing (made.forM (dropPendingArg defer)))
         (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) := by
@@ -40,8 +40,8 @@ theorem prepare_frame (plain : calleeMethod callee = none) (conv : prm.conv ≠ 
   have ref : (prm.conv == .ref) = false := by simpa using conv
   have opd' : assignedOperand false rest eval opd = opd := by funext e; simp [assignedOperand]
   unfold prepareCallArg
-  simp only [setter, ref, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false, opd', bind_pure]
-  split <;> rfl
+  simp only [setter, ref, still, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false, opd', bind_pure]
+  cases prm.conv == .owned && standsForPack prm.name <;> split <;> rfl
 
 omit [NoCopies prog] in
 theorem prepare_mut (conv : prm.conv = .mutable) (x : Name) :
@@ -126,6 +126,33 @@ theorem waits_result (own : Bool) (w : Value) : Waits own (waitResult own (.valu
 def lowerResult (prog : Program) (n : Nat) (env : Env) (e : Expr) : EvalM Result :=
   match n with | 0 => fail .outOfFuel | k + 1 => evalResult prog k env e
 
+omit [NoCopies q] in
+/-- No argument that the check follows is a variable given at its last use by a move. -/
+theorem operand_still {l : Option Late} (acc : operand q h a = some (h', l)) :
+    a.movedVar? = none ∧ (stripExpr a).movedVar? = none := by
+  have computed {p : Program} {b : Expr} (is : Computed p b) (pre early post : List Place) :
+      b.movedVar? = none ∧ (Expr.withDrops b pre early post).movedVar? = none := by cases is <;> exact ⟨rfl, rfl⟩
+  have moved {e : Expr} (same : e.asTransfer = e) : e.movedVar? = none := by
+    unfold Expr.movedVar?
+    split
+    · split
+      · rename_i eq; simp [Expr.asTransfer, eq] at same
+      · rfl
+    · rfl
+  cases operand_cases acc with
+  | place => rw [stripExpr]; exact ⟨rfl, rfl⟩
+  | last => rw [ends_strip, ends_strip, stripExpr]; exact ⟨rfl, rfl⟩
+  | ends acc' free =>
+    obtain ⟨_, _, _, _, -, -, -, -, same⟩ := place_ends acc'
+    rw [ends_strip, stripExpr]
+    exact ⟨moved (same q []), rfl⟩
+  | value acc' is plain' strip way =>
+    rw [strip]
+    refine ⟨?_, (computed (computed_strip is plain') [] [] []).1⟩
+    rcases way with rfl | ⟨pre, early, post, rfl⟩
+    · exact (computed is [] [] []).1
+    · exact (computed is pre early post).2
+
 /-- An argument that a parameter takes by value. -/
 theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs : ResultOk q n) (Rs' : ∀ k, n = k + 1 → ResultOk q k)
     (scalar : scalarParam prm = true) (conv : prm.conv ≠ .mutable) (plain : calleeMethod callee = none) {l : Option Late}
@@ -144,7 +171,8 @@ theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs 
   obtain rfl := funext er; obtain rfl := funext ec; obtain rfl := funext fun N => funext (er' N); obtain rfl := funext fun N => funext (ec' N)
   have noRef : prm.conv ≠ .ref := by
     rcases (scalarParam_parts scalar).1 with c | c | c <;> rw [c] <;> decide
-  simp only [prepare_frame plain noRef]
+  obtain ⟨still, still'⟩ := operand_still acc
+  simp only [prepare_frame plain noRef still, prepare_frame plain noRef still']
   refine Sim.framed _ _ ?_
   cases operand_cases acc with
   | place =>

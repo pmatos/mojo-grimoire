@@ -205,6 +205,16 @@ theorem pairedCallee_of_none (among : Name → Option Name) {f : Name} (h : call
     pairedCallee among f = none := by
   simp [pairedCallee, h]
 
+/-- The arguments of an initializer are evaluated for a callee with no name, which is no method. -/
+theorem unnamed_method : calleeMethod "" = none := by
+  have turns : "".startsWith "#" = false := by simp
+  have name : calleeName "" = "" := by unfold calleeName calleeTurns; simp [turns]
+  have split : "".splitOn "." = [""] := by
+    rw [show "".splitOn "." = String.splitOnAux "" "." 0 0 0 [] from rfl, String.splitOnAux, ite_eq_left (show String.Pos.Raw.atEnd "" 0 = true by decide +kernel)]
+    simp only [List.reverse_cons, List.reverse_nil, List.nil_append, show String.Pos.Raw.extract "" 0 0 = "" by decide +kernel]
+  unfold calleeMethod
+  simp only [name, show "".startsWith "~" = false by simp, show "".contains '[' = false by simp, Bool.false_eq_true, ite_false, split]
+
 /-- A callee that names no method reads no getter late. -/
 theorem lateGetter_of_none (prog : Program) {f : Name} (h : calleeMethod f = none) : lateGetter prog f = false := by
   simp [lateGetter, pairedMethod, pairedCallee_of_none setterFor h]
