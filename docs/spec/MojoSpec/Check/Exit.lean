@@ -220,7 +220,5 @@ MojoGrimoire.Check.blockExitFrom 17713415639750351432
 
 MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
-MojoGrimoire.Check.checkJoinEnds 14391913817423670439
-
 MojoGrimoire.Check.inRegisters 311049226773231908
 ```

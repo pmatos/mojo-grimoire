@@ -60,7 +60,7 @@ only prints.
 ```pins
 MojoGrimoire.Check.onEdge 15746674816358881541
 
-MojoGrimoire.Check.leaveEdge 10334271321353557885
+MojoGrimoire.Check.leaveEdge 1479282352705655723
 
 MojoGrimoire.Check.joinTries 7694183001268806690
 
