@@ -43,8 +43,7 @@ def caseTypeError (prog : Program) (t : CaseType) (sd : StructDecl) : Option Che
   else if shapes.any (·.held.contains (.struct t.name)) then some (.recursiveStruct t.name)
   else if !t.union then
     if !sd.fields.isEmpty then bad "a field of an enum"
-    else if sd.deinit.isSome then some (.traitConformance sd.name "ImplicitlyCopyable")
-    else if sd.copyInit.isSome then bad "an enum with a copy initializer"
+    else if sd.deinit.isSome || sd.copyInit.isSome then some (.traitConformance sd.name "ImplicitlyCopyable")
     else none
   else if (holds isFunction).isSome then bad "a case that holds a function"
   else if sd.copying == .none then none
