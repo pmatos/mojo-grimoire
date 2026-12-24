@@ -41,12 +41,6 @@
     "hashers/hr_mutself": 2056,
     "hashers/hr_old": 2056,
     "hashers/hr_raises": 2056,
-    "hashers/kg_derived_all": 2056,
-    "hashers/ky_calls": 2056,
-    "hashers/ky_field_mut": 2056,
-    "hashers/ky_list_key": 2056,
-    "hashers/ky_noeq_set": 2056,
-    "hashers/ky_print": 2056,
-    "hashers/ky_set": 2056
+    "hashers/ky_list_key": 2056
   }
 }
