@@ -50,19 +50,19 @@ $`-1`, while `Int16(UInt8(-1))` is $`255`. Converting the largest
 :::
 
 ```pins
-MojoGrimoire.Core.IntKind 8421904139608728273
+MojoGrimoire.Core.IntKind 12538009696366988942
 
-MojoGrimoire.Core.IntKind.width 3161502578893315509
+MojoGrimoire.Core.IntKind.width 9203908657130596544
 
-MojoGrimoire.Core.IntKind.signed 17426817736479646240
+MojoGrimoire.Core.IntKind.signed 7134836562974369357
 
-MojoGrimoire.Core.IntKind.name 15110424221821919216
+MojoGrimoire.Core.IntKind.name 16626708407628268515
 
 MojoGrimoire.Core.IntKind.all 2611176748517667428
 
-MojoGrimoire.Core.IntKind.ofName? 10221245174874417171
+MojoGrimoire.Core.IntKind.ofName? 7531744460291581496
 
-MojoGrimoire.Core.IntKind.ofDType? 8962077295182083065
+MojoGrimoire.Core.IntKind.ofDType? 8489473890147073034
 
 MojoGrimoire.Core.ScalarInt 3202245971167529006
 

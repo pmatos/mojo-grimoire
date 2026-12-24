@@ -163,7 +163,6 @@ MojoGrimoire.Interp.storeMoved 842547079569826183
 
 MojoGrimoire.Interp.storeSelf 11444926723967677388
 
-MojoGrimoire.Interp.listFrom 17329251770426598402
+MojoGrimoire.Interp.listFrom 16965320703795673725
 
-MojoGrimoire.Interp.listFrom 17329251770426598402
 ```

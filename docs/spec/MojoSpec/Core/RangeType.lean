@@ -72,7 +72,7 @@ MojoGrimoire.Core.RangeType.name 6916377084030774613
 
 MojoGrimoire.Core.RangeType.ty 11596111693978727736
 
-MojoGrimoire.Core.rangeType? 16864213505513417325
+MojoGrimoire.Core.rangeType? 4522822678057239896
 
 MojoGrimoire.Core.RangeType.fields 16212798115197258864
 

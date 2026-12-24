@@ -41,9 +41,9 @@ to the type of `x`.
 
 MojoGrimoire.Comptime.conforms 17970536078396594006
 
-MojoGrimoire.Comptime.sameType 1707496714607045528
+MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.sameDType? 14035291346941999724
+MojoGrimoire.Comptime.sameDType? 13574545489515554208
 
 MojoGrimoire.Comptime.State.isOpenType 6016026553295353337
 

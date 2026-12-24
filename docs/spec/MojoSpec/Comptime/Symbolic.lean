@@ -10,19 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.lateOrder
+:::readable MojoGrimoire.Comptime.ordered
 *Definition: the order of the errors.* Errors are found in the order of the file.
-A variable that is moved away through a reference to it is found after all errors
-of types. A variable that has no value where it is used, and a path without a `return`, are
-found last: first in the closures, the last one made first, then in
-the functions and the methods, and then in the plain functions inside others.
-:::
-
-:::readable MojoGrimoire.Comptime.closureOf? MojoGrimoire.Comptime.withMovable MojoGrimoire.Comptime.closureError
-*Rule: a closure keeps its captures.* The body may not move a `var` capture away
-for good: the closure would be left without it. It is `uninitializedUse` where the
-body uses it after that, and else `uninitializedAtExit`. This specification does
-not say what it means for a body to change a variable that it captures by `var`.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -43,20 +32,9 @@ it calls, so an error in a body is reported once, where it stands, and never for
 a call.
 :::
 
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
-*Rule: programs with compile-time code.* A program is valid when every
-declaration is valid for all values of its parameters, no computation at compile
-time fails in reached code, and each claim and each `comptime assert` that is
-reached holds. All errors of the first kind come before the others. Such a
-program runs as the program does that expansion gives, which has no
-compile-time code.
-:::
-
 ```pins
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
-
-MojoGrimoire.Comptime.withStrings 17695309885062924607
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
@@ -70,11 +48,7 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 3258804080960793202
-
-MojoGrimoire.Comptime.checkDeclared 335247911012301741
-
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.declared 1592036520620309261
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 

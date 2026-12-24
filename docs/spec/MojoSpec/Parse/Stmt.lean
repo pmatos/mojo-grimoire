@@ -106,7 +106,8 @@ the file if it has one. A line of `pass`, `break`, `continue` or `...` alone
 between them is skipped. The program's
 order of declarations records them, each
 struct with the order of its members. Any declaration but an
-import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
+import may have decorators before it (`decorators`). A `pass` or a `...` may stand among them and
+declares nothing. A function declared with `fn` is a syntax error
 (`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
@@ -127,7 +128,7 @@ $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\m
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
 its parentheses are the ones it refines, and its body, which may start with
-a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
+a docstring, holds methods, compile-time constants, `pass`, `...` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
 :::
@@ -159,7 +160,7 @@ MojoGrimoire.Parse.decls 16692900632285877164
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 10455993797254162089
+MojoGrimoire.Parse.parseTokens 15368851741285303218
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 

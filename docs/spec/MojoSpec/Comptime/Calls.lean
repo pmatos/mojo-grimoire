@@ -50,13 +50,13 @@ MojoGrimoire.Comptime.staticOpen 5426593361782556384
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 211868224488859510
+MojoGrimoire.Comptime.methodCall 4778272743021267276
 
-MojoGrimoire.Comptime.methodStep 1199522886708483303
+MojoGrimoire.Comptime.methodStep 3402972861620306480
 
-MojoGrimoire.Comptime.callStep 9285421864316452933
+MojoGrimoire.Comptime.callStep 3531671544572222467
 
-MojoGrimoire.Comptime.exprStep 8154025094164391311
+MojoGrimoire.Comptime.exprStep 16839716886597959474
 
 MojoGrimoire.Comptime.rebound? 5396950023555855006
 

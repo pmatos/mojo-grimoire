@@ -61,12 +61,12 @@ def destroyed (prog : Program) : Ty → Bool
 that has no value there needs one of its type in the struct. Each
 field needs a type whose values can be destroyed. -/
 def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
-  let source := (← get).source
+  let { source, cut, .. } ← get
   let self := Ty.struct sd.name
   let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
   for tr in conformedTraits source sd do
     for c in source.constants do
-      if c.owner == some tr.name && c.value.isNone then
+      if !cut && c.owner == some tr.name && c.value.isNone then
         let wrong : CheckError := .traitConformance sd.name tr.name
         match ← memberOf self c.name with
         | none => addError wrong
@@ -261,93 +261,5 @@ def declared (r : Reader) : M Program := do
     Decl.struct i sd.defaultMembers
   let restFuns := ((List.range out.funs.length).filter (!hasFun ·)).map Decl.func
   pure { out with order := order ++ restStructs ++ restFuns }
-
-/-- The program with `String` for the type of a string literal that is known at
-compile time. -/
-def withStrings (prog : Program) : Program :=
-  let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
-  let prog := mapFuns prog (FunDecl.mapIn ty id)
-  { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
-
-/-- The program `terms` as its errors of what each path does with its variables
-are found: first those of the closures, the last one made first, then those
-of the functions and the methods, then those of the plain functions inside
-others. -/
-def lateOrder (st : State) (terms : Program) : Program :=
-  if st.headCopies.isEmpty then terms else
-  let name (d : Decl) : Name := match d with
-    | .func i => ((terms.funs[i]?).map (·.name)).getD ""
-    | .struct i _ => ((terms.structs[i]?).map (·.name)).getD ""
-  let rest := terms.order.filter fun d => !(st.headCopies ++ st.made ++ st.nestedFuns).contains (name d)
-  { terms with
-    funs := terms.funs.map fun fd => if st.headCopies.contains fd.name then { fd with body := stubBody } else fd
-    order := st.made.filterMap (fun c => terms.order.find? (name · == c)) ++ rest ++
-      st.nestedFuns.reverse.filterMap (fun g => terms.order.find? (name · == g)) ++
-      terms.order.filter (st.headCopies.contains ∘ name) }
-
-/-- The closure whose body, the declaration `d`, has an error at the variable
-at `p` that it captures by `var`, a field of the closure, if one does. -/
-def closureOf? (st : State) (d : Name) (p : Place) : Option Name :=
-  if rootOf p == "self" then st.made.find? fun c => (methodCallee c "").isPrefixOf d else none
-
-/-- What the rejection `r` means where the body of a closure changes a variable
-that it captures by `var`: that is outside the subset (#937). -/
-def closureError (st : State) (r : Rejection) : Stop :=
-  match r.error with
-  | .immutablePlace p =>
-    if (closureOf? st r.decl p).isSome then .outside "a closure that changes a variable that it captures by `var`"
-    else .rejected r
-  | _ => .rejected r
-
-/-- The program `terms` where the body of the closure `c` may move away what the
-closure holds, as a method may move a part of a receiver that it changes, and
-is then left without it. The body stands there as the function `c.body`. -/
-def withMovable (st : State) (terms : Program) (c : Name) : State × Program :=
-  let body := c ++ ".body"
-  ({ st with headCopies := st.headCopies.erase body, made := st.made.map fun d => if d == c then body else d },
-    { terms with
-      funs := terms.funs.map fun fd => if fd.name != body then fd else
-        { fd with params := fd.params.map fun p => if p.name == "self" then { p with conv := .mutable } else p }
-      structs := terms.structs.map fun sd => if sd.name != c then sd else
-        { sd with methods := sd.methods.map ({ · with body := stubBody }) } })
-
-/-- The first error of the program `source` that its declarations have, for
-all values of their parameters: one of the types, or else one of what each
-path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
-`uncovered` finds a construct outside the subset. -/
-def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
-  let (prog, st) ← (declared (reader readerFuel)).run { source, checking := true }
-  if let some what := uncovered (withStrings prog) then throw (.outside what)
-  let terms := inferRaw (withStrings prog)
-  let checks (st : State) (terms : Program) : Except Rejection Unit := do
-    let missing ← checkDecls terms false
-    if let some e := st.moves.head? then throw e
-    let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
-    checkFlow reached false (missing.filter (kept ·.decl))
-  let checked : Except Rejection Unit := match checks st terms with
-    | .error r => match r.error with
-      | .transferFromBorrowed p => match closureOf? st r.decl p with
-        | some c =>
-          let (st, terms) := withMovable st terms c
-          match checks st terms with
-          | .ok () => .error { r with error := .immutablePlace p }
-          | e => e
-        | none => .error r
-      | _ => .error r
-    | .ok () => .ok ()
-  checked.mapError fun r => closureError st (unmarked st.marks r)
-  pure st
-
-/-- The program without compile-time code that runs as `source` does, where
-`uncovered` finds a construct outside the subset. -/
-def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := numbered source
-  let found ← checkDeclared uncovered (withOpened source)
-  let (prog, st) ← (reached (reader readerFuel)).run
-    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
-  if let some r := usedMark prog st.marks then throw (.rejected r)
-  if let some what := uncovered prog then throw (.outside what)
-  if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")
-  pure prog
 
 end MojoGrimoire.Comptime

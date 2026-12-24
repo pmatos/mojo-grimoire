@@ -83,9 +83,10 @@ These are recorded without a class, until the model step gives them one.
 |---|---|---|
 | `var y = type_of(x)` (`use_var`) | dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var' | `typeAsValue`, new |
 
-`type_of x`, `type_of(*[1])`, `type_of(q := 3)`, `type_of(x=x)` are
-errors of syntax (`ta_noparen`, `ta_name_only`, `ta_star`, `ta_walrus`, `use_kw`).
-A lambda without types is `invalidType` (`use_lambda`).
+`type_of x`, `type_of(*[1])`, `type_of(q := 3)`, `type_of(x=x)` and a lambda
+without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
+`use_kw`, `use_lambda`), and so is `var y: type_of = 4`
+(`syntax_prose_ta_name_only` in `tests/parse/`).
 
 ## Probes
 

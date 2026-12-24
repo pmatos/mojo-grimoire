@@ -27,6 +27,13 @@ with neither assigns each element to a place that exists. The name `_`
 takes an element and binds nothing.
 :::
 
+:::readable MojoGrimoire.Parse.varPart MojoGrimoire.Parse.refPart
+*Definition: a part with a word of its own.* In `a, var b = e` the pattern
+assigns to the place $`a`, and the `var` before $`b` declares $`b` alone. A
+`ref` before a part binds that part alone. Before a nested pattern, a `var`
+declares each of its names.
+:::
+
 :::readable MojoGrimoire.Parse.unpackInto MojoGrimoire.Parse.unpackDepth MojoGrimoire.Parse.unpackStmts
 *Definition: nested patterns.* In `var a, (b, c) = e` the second element is
 taken into a hidden variable of its own, and `b` and `c` are the parts of
@@ -57,4 +64,8 @@ MojoGrimoire.Parse.unpackInto 9044970384161147789
 MojoGrimoire.Parse.unpackDepth 14593545953743574491
 
 MojoGrimoire.Parse.unpackStmts 4918982978715944948
+
+MojoGrimoire.Parse.varPart 5390914685092142969
+
+MojoGrimoire.Parse.refPart 15702186107570295399
 ```

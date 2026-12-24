@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.IndexOperand
+import MojoGrimoire.Parse.WrittenIndex
 
 /-!
 Types whose name a variable hides.

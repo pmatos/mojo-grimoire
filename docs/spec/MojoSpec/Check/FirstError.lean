@@ -101,7 +101,8 @@ the first of them.
 *Rule: the first round.* What no use has brought forward is looked at in
 rounds, each in the order of the text. In the first, a function has its
 signature looked at, then its decorators that mean nothing, and then its body,
-one overload after the other, and a struct its traits and what it holds.
+one overload after the other, and a struct its traits and what it holds. A
+trait that declares a field is an error here, whatever the type of the field.
 :::
 
 :::readable MojoGrimoire.Check.secondRound

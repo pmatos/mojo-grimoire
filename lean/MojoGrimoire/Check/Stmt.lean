@@ -234,7 +234,8 @@ statement that returns a reference through one bound to a temporary
 (`tempOrigin`) is `notAPlace`, as the binding was before #80: elaboration
 would destroy its value twice (#379). The result of a call that an
 expression statement, `_ = e` or `print` drops must be one that may be destroyed
-(`requireDeinitable`, #1333). -/
+(`requireDeinitable`, #1333). A `ref` in a pattern gives a reference that
+only reads, whatever the tuple is (`patternPart`, #1600). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
   | .decl x t init => if x == "_" then checkDiscardDecl prog t init else checkDecl prog x t init
@@ -243,7 +244,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
     if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
-    bindReference prog x e t origins m
+    bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
     | .place p => do

@@ -41,8 +41,8 @@ def nestedText (h : NestedHead) : String :=
 (`bindEntered`), after its manager: nothing when the program names none. -/
 def targetText : List Stmt → String
   | .decl "$unpack" _ _ :: ms =>
-    " as " ++ (if ms.any (· matches .decl ..) then "var " else if ms.any (· matches .refDecl ..) then "ref " else "") ++
-      "(" ++ patternText (patternSplit ms).1 unpackDepth unpackName ++ ")"
+    let (word, kind) := patternWord ms
+    " as " ++ word ++ "(" ++ patternText kind (patternSplit ms).1 unpackDepth unpackName ++ ")"
   | .decl "$stored" _ _ :: .assign p _ :: _ => " as " ++ placeText p
   | .decl x _ _ :: _ => if x == enteredName then "" else " as " ++ x
   | .refDecl x _ :: _ => " as ref " ++ x
@@ -88,15 +88,15 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
     line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
-  | .whileLoop (.call "$for" [source]) (.decl "$target" _ none :: .assign p _ :: body) =>
-    line d ("for " ++ placeText p ++ " in " ++ exprText 0 source ++ ":") ++
-      (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
   | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
     match loopBinding? f with
     | some b =>
       -- A suite of skipped string literals has no statements, unlike `pass`.
-      let (ms, own) := if isUnpacked x then patternSplit body else ([], body)
-      let x := if isUnpacked x then patternText ms unpackDepth x else x
+      let (ms, own) := if isUnpacked x then patternSplit body
+        else if x == targetName then (body.take 1, body.drop 1) else ([], body)
+      let kind : PatternKind := if b == .var then .var else .ref
+      let x := if isUnpacked x then wholePattern (patternText kind ms unpackDepth x)
+        else if x == targetName then ", ".intercalate (ms.map fun | .assign p _ => placeText p | _ => "") else x
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
         (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
     | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)

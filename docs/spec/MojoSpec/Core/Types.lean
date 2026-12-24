@@ -293,7 +293,7 @@ MojoGrimoire.Core.Name.loopExits 17269032901325058248
 
 MojoGrimoire.Core.Name.keywords 16705694696628628281
 
-MojoGrimoire.Core.Name.isStructName 8784592340058195556
+MojoGrimoire.Core.Name.isStructName 333205970629894182
 
 MojoGrimoire.Core.Ty 16796035219467713232
 
@@ -377,5 +377,4 @@ MojoGrimoire.Core.isFunctionTrait 10880191887877660559
 
 MojoGrimoire.Core.isFunctionTrait_hidden 17294979018476109602
 
-MojoGrimoire.Core.Effect 2730019298056416347
 ```

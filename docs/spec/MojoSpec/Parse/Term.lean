@@ -29,9 +29,9 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index or a
 transfer reads from a place. After a call or a quoted literal, it reads
 from the location that the value names, and so does a field or a method
-after an operator expression in parentheses. A pointer made by a cast has
-one too. Any other value has none,
-and the program is outside the subset.
+after an operator expression in parentheses and after a list literal. A pointer
+made by a cast has one too. A place in parentheses is that place. Any other value
+has none, and the program is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.atListField
@@ -73,7 +73,14 @@ or a `union`, or a type of numbers where a `DType` is expected. A name follows
 the dot.
 :::
 
+:::readable MojoGrimoire.Parse.declaredHere
+*Definition: a name declared where a value stands.* `var x`, `var (a, b)` and
+`ref x` are read as expressions. No such expression is valid.
+:::
+
 ```pins
+MojoGrimoire.Parse.declaredHere 1000000
+
 MojoGrimoire.Parse.memberOfExpected 8572549951265438737
 
 MojoGrimoire.Parse.noArguments 13750557666787077219

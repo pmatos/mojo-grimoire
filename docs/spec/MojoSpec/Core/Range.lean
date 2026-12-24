@@ -96,13 +96,13 @@ MojoGrimoire.Core.IntRange.get? 2458619547362345291
 
 MojoGrimoire.Core.IntRange.unit 7102963864985044211
 
-MojoGrimoire.Core.IntKind.width 3161502578893315509
+MojoGrimoire.Core.IntKind.width 9203908657130596544
 
 MojoGrimoire.Core.RangeProgression 9162678108600664349
 
 MojoGrimoire.Core.RangeProgression.strided 15996876423554781664
 
-MojoGrimoire.Core.IntKind.signed 17426817736479646240
+MojoGrimoire.Core.IntKind.signed 7134836562974369357
 
 MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 

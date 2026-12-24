@@ -35,7 +35,8 @@ A declaration can lie outside it for the pointers that its variable holds.
 *Definition: in a block.* The statements are walked in the order of the
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
-may extend. The condition of an `if` or a `while` is inferred as a
+may extend. The type that a declaration writes is examined before its value
+(`TyEnv.typeOfOutside`). The condition of an `if` or a `while` is inferred as a
 condition. A name of a pattern has the type of the part that it stands for. In a `for`, the iterable must give a list, an array, a list iterator, a
 range or a dictionary, whole or a part of it, stored or given by an
 expression. Its type is inferred before the counter
@@ -74,7 +75,8 @@ destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
 shadowing variable under its own name. The methods that traits give and
 comparison defaults are available when inferring calls. The walk starts from the
-parameters and reports the first construct at the line of its statement.
+parameters and reports the first construct at the line of its statement. A
+`type_of` outside the subset in a signature is reported at the first statement.
 :::
 
 ```pins

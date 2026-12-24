@@ -16,7 +16,7 @@ those that name the parameters `seen`. Between brackets, where the call is
 def argName (seen : List Name) (mixed := false) : P (Option Name) := do
   match ← peek, ← peek2 with
   | some (.ident x), some (.sym "=") =>
-    if keywords.contains x then return none
+    if keywords.contains x || appliedNames.contains x then return none
     if seen.contains x then fail s!"keyword argument '{x}' was already used"
     let _ ← next
     let _ ← next

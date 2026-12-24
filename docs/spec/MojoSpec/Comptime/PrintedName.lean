@@ -36,7 +36,7 @@ variable.
 
 ```pins
 
-MojoGrimoire.Comptime.valueText 8498185033785839905
+MojoGrimoire.Comptime.valueText 4452541702436124454
 
 MojoGrimoire.Comptime.printedName 13469802899791905555
 

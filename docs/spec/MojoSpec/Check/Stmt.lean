@@ -131,7 +131,9 @@ be destroyed (`checkAbandoned`).
 * $`\mathsf{ref}~x = e` binds $`x` to a reference, as the next section
   says. A binding through a consumed temporary retains its uninitialized
   origin. The name $`x` may not hide a variable in scope either, and the own
-  expression of $`e` is typed before that is reported (`valueOwn`);
+  expression of $`e` is typed before that is reported (`valueOwn`). A
+  $`\mathsf{ref}` in a pattern, as in $`\mathsf{ref}~a, b = t`, gives
+  references that only read, even when $`t` may change (`patternPart`);
 * $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
   $`x` is a struct or a function of the program, or a name of the
   standard library's prelude that the program does not hide, and no

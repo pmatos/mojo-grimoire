@@ -39,8 +39,9 @@ or of a `return` is an expression, or a tuple written without parentheses,
 $`e, e` or $`e,`.
 :::
 
-:::readable MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
-*Definition: assigning to parts.* In $`p_1, \ldots, p_n = e`, with neither
+:::readable MojoGrimoire.Parse.targetPattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
+*Definition: assigning to parts.* What a statement binds is a pattern whose
+parts may be places that exist already. In $`p_1, \ldots, p_n = e`, with neither
 `var` nor `ref`, each part is a place, a call that returns a reference
 included. An augmented operator there applies to the tuple, which has none.
 :::
@@ -69,4 +70,6 @@ MojoGrimoire.Parse.namedParts 2465389705654050976
 MojoGrimoire.Parse.markParts 6673509662565716501
 
 MojoGrimoire.Parse.atEnd 5584173104322144393
+
+MojoGrimoire.Parse.targetPattern 1751705878002853540
 ```

@@ -63,7 +63,7 @@ that assigns to places, what no place takes dies with the tuple.
 
 :::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.unpackedTy
 *Rule: assigning to places.* `a, b = e` expects $`e` to have the type of the
-tuple of its places. The indices of the places are evaluated first, in the
+tuple of its places. A part with a `var` of its own expects no type. The indices of the places are evaluated first, in the
 order of the text, and a place inside an element of a list or an array, or
 in the result of a call, is found then too. The value $`e` comes next, and
 the stores last, from left to right. So `a, b = b, a` swaps two variables.
