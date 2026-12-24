@@ -195,9 +195,9 @@ MojoGrimoire.Check.resolvedInOrder 1540137869547856007
 
 MojoGrimoire.Check.subscriptCallee 1639832414866707903
 
-MojoGrimoire.Check.methodResolution_inOrder 8004784302683562606
+MojoGrimoire.Check.methodResolution_inOrder 11045288443499650549
 
-MojoGrimoire.Check.funResolution_inOrder 16284784208008383826
+MojoGrimoire.Check.funResolution_inOrder 9334490189330086388
 
 MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
 

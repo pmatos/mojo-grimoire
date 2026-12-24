@@ -33,25 +33,25 @@ rounds, as for a program.
 ```pins
 MojoGrimoire.Parse.Ready.follow 3505803573449587175
 
-MojoGrimoire.Parse.Ready.declared 7330989615699461295
+MojoGrimoire.Parse.Ready.declared 2121322815145609892
 
-MojoGrimoire.Parse.Ready.grown 16785415466220342285
+MojoGrimoire.Parse.Ready.grown 14548595710592370233
 
 MojoGrimoire.Parse.Ready.join 11901845003410603217
 
 
-MojoGrimoire.Parse.Ready 8970814407750655641
+MojoGrimoire.Parse.Ready 17792816551448235289
 
 MojoGrimoire.Parse.inferredSignatures 4763485851361742194
 
-MojoGrimoire.Parse.Ready.of 9462743024760301114
+MojoGrimoire.Parse.Ready.of 1098339686562087450
 
-MojoGrimoire.Parse.ready 1868086210951448908
+MojoGrimoire.Parse.ready 6718740304762736541
 
 MojoGrimoire.Parse.Ready.withInstances 14680875846838803951
 
 MojoGrimoire.Parse.Ready.rounds 7221415833792042804
 
-MojoGrimoire.Parse.Ready.infer 14381596266728974550
+MojoGrimoire.Parse.Ready.infer 7584387678360377857
 
 ```
