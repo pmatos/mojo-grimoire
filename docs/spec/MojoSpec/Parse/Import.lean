@@ -23,7 +23,7 @@ An import stands among the declarations of a file. It may name `Atomic`, `Orderi
 and `fence` of the module `std.atomic`, `Hasher`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
 `std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
-`Deque` and `LinkedList` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
+`Deque`, `LinkedList` and `StringDict` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
 and `Deque` from `deque`. `Variant`,
 `StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
 `variant`, `static_tuple` and `index`.
