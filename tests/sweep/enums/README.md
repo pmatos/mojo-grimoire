@@ -78,7 +78,7 @@ says how the new ones were chosen.
 | a union that holds itself | `recursiveStruct` | case 'a' has recursive payload type 'K' | `un_self` |
 | a value that cannot be copied | `uncopyableField` | case 'a' has non-'Copyable' payload type 'M' | `un_copy_decl_bad` |
 | a value that cannot end | `invalidCase` | case 'a' has non-'Deinitable' payload type ... | `un_ref_payload` |
-| a copy initializer in an enum | `invalidCase` | trivial types must not declare explicit copy constructors; ... | `en_copyinit` |
+| a copy initializer in an enum | `traitConformance` | trivial types must not declare explicit copy constructors; ... | `en_copyinit` |
 | `.a` where no type is known | `caseWithoutType` | cannot resolve inferred member without a contextual type | `en_dot_noctx` |
 | a pattern of another type's case | `invalidPattern` | cannot match value of type 'E' against enum case of type 'K' | `en_pat_other` |
 | a pattern for no case | `unknownAttribute` | 'zz' is not a case of 'E' | `en_pat_unknown`, `un_pat_unknown` |
