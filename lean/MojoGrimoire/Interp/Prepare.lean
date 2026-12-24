@@ -66,7 +66,7 @@ that `r` held, if any. -/
 def storeInto (destroy : Value → EvalM Unit) (v : Value) (r : Ref) : EvalM Unit := do
   let old ← inspectRef r
   writeRef r v.narrow
-  unless old.empty do destroy old
+  unless old.empty || (← endsQuietly r old) do destroy old
 
 /-- A reference already has a location. A computed result passed on
 as a place needs storage of its own. -/

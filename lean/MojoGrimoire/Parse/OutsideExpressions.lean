@@ -194,10 +194,12 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
 def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
 
 /-- Whether the type `t` holds a pointer where `holdsPointer` does not see
-it. -/
+it. One to memory that no variable is known to hold keeps nothing alive. -/
 def hidesPointer : Ty → Bool
   -- The owners of a value are structs, whose text ends in the same letters.
-  | .struct s => isAppliedName s && ((s.replace s!"{sharedOwner}[" "[").splitOn "Pointer[").length > 1
+  | .struct s =>
+    let others := ([sharedOwner, singleOwner].foldl (fun s x => s.replace s!"{x}[" "[") s).splitOn "Pointer["
+    isAppliedName s && others.length > 1 + ((s.splitOn "UntrackedOrigin]").length - 1)
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 

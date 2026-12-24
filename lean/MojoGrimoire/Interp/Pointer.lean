@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.PointerTarget
+import MojoGrimoire.Interp.Memory
 import MojoGrimoire.Interp.String
 import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Check.PointerMethods
@@ -22,6 +22,50 @@ def newMemory (t : Ty) (n : Int) (blank : Value) : EvalM Ref := do
 /-- Gives back the memory that `r` is in. A value left there is not
 destroyed, and no place is there any more. -/
 def freeMemory (r : Ref) : EvalM Unit := writeRef ⟨r.loc, []⟩ (.list .empty 0)
+
+/-- The locations of `n` values of the type `t` from `target` on. -/
+def pointees (t : Ty) (target : PointerTarget) (n : Int) (vacant := false) : EvalM (List Ref) :=
+  (List.range n.toNat).mapM fun (i : Nat) => do pointee t (← target.offset t i) vacant
+
+/-- Copies the memory of `n` values of the type `t` from `src` to `target`,
+which may overlap. That runs nothing of the type, and copies too what is not yet
+a value. -/
+def copyMemory (t : Ty) (target src : PointerTarget) (n : Int) : EvalM Unit := do
+  let held ← (← pointees t src n (vacant := true)).mapM fun r => do
+    let some v := ((← get).store[r.loc]?).bind (·.get r.path) | stuck "a copy of no value"
+    pure v
+  for (r, v) in (← pointees t target n (vacant := true)).zip held do writeRef r v
+
+/-- Sets each byte of `n` values of the type `t` at `target` to `byte`. Zero
+bytes make a value of a type with fields too. -/
+def fillMemory (t : Ty) (target : PointerTarget) (byte : Nat) (n : Int) : EvalM Unit := do
+  let size ← strideOf t
+  let filled := match t with
+    | .num _ | .bool => Value.ofBits t ((List.replicate size byte).foldl (fun k b => k * 256 + b) 0)
+    | _ => none
+  match filled with
+  | some v => for r in ← pointees t target n (vacant := true) do writeRef r v
+  | none =>
+    let book := (← get).book
+    match (if byte == 0 then zeroOf book partDepth t else none) with
+    | some v => for r in ← pointees t target n (vacant := true) do writeRef r v
+    | none => writeMemory (addressWord (← target.number t)) ⟨(List.replicate (size * n.toNat) byte.toUInt8).toArray⟩
+
+/-- Compares the memory of `n` values of the type `t`: -1, 0 or 1, as the first
+that differ say. Where the size of a value is a multiple of 4 these are numbers
+of 4 bytes, and single bytes otherwise, both without a sign. -/
+def compareMemory (t : Ty) (a b : PointerTarget) (n : Int) : EvalM Int := do
+  let size ← strideOf t
+  let count := size * n.toNat
+  if count == 0 then return 0
+  let xs ← readMemory (addressWord (← a.number t)) count
+  let ys ← readMemory (addressWord (← b.number t)) count
+  let step := if size % 4 == 0 then 4 else 1
+  let part (bytes : ByteArray) (i : Nat) : Nat :=
+    (List.range step).foldr (fun j k => k * 256 + ((bytes[i * step + j]?).getD 0).toNat) 0
+  let differing := (List.range (count / step)).findSome? fun i =>
+    if part xs i == part ys i then none else some (if part xs i < part ys i then -1 else 1)
+  pure (differing.getD 0)
 
 /-- What the methods of a pointer do with a value: `destroy` destroys one, `move`
 gives what moving it gives, and `blank` is a value of a type that is still to be
@@ -53,9 +97,19 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
     let some n := (← get).book.alignment t
       | throw (.outside s!"the alignment of a value of type {Print.tyText t}")
     pure (.value (.int n))
-  | "$new", [k] => do pure (.value (.pointer (.place (← newMemory t (← asInt k) (← steps.blank t)))))
+  | "$new", k :: alignment | "$stack", k :: alignment => do
+    for a in alignment do
+      if (← asInt a) > 64 then throw (.outside "memory at a multiple of more than 64 bytes")
+    pure (.value (.pointer (.place (← newMemory t (← asInt k) (← steps.blank t)))))
+  | "$copy", [.pointer src, n] => do
+    copyMemory t target src (← asInt n)
+    pure (.value .none)
+  | "$fill", [b, n] => do
+    fillMemory t target (b.bits?.getD 0) (← asInt n)
+    pure (.value .none)
+  | "$compare", [.pointer other, n] => do pure (.value (.int (← compareMemory t target other (← asInt n))))
   | "$held", [] => pure (.value (.pointer target))
-  | "$free", [] => do
+  | "$free", [] | "unsafe_free", [] => do
     freeMemory (← match target with
       -- Memory for nothing has no place.
       | .place ⟨loc, [.elem 0]⟩ => do
@@ -73,6 +127,7 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
     writeRef (← pointee t target (vacant := true)) v
     pure (.value .none)
   | "unsafe_take_pointee", [] => do pure (.value (← steps.move (← take (← pointee t target))))
+  | "$take", [] => do pure (.value (← take (← pointee t target)))
   | "unsafe_load", [] => do pure (.value (← readRef (← pointee t target)))
   | "unsafe_deinit_pointee", [] => do
     destroyRef (← pointee t target) steps.destroy

@@ -32,13 +32,19 @@ def allocationOwner : Name := "Allocation"
 /-- The type of a request for such memory. -/
 def layoutOwner : Name := "Layout"
 
+/-- The type of memory that does not know how large it is. -/
+def thinOwner : Name := "ThinAllocation"
+
+/-- The type of the single owner of a value (#1822). -/
+def singleOwner : Name := "OwnedPointer"
+
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
 share, memory and a request for it, and an atomic value, with the number of
 their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1)]
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -51,6 +57,7 @@ def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
+    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/
@@ -58,17 +65,30 @@ def isSharedOwner : Ty → Bool
   | .struct s => s.startsWith "ArcPointer[" && s.endsWith "]"
   | _ => false
 
+/-- Whether `t` is the type of an owner that shares its value with nothing. -/
+def ownsAlone : Ty → Bool
+  | .struct s => genericOf? s == some singleOwner
+  | _ => false
+
+/-- Whether `s` is the type of the owners of a value, shared or single. -/
+def ownsValue (s : Name) : Bool := genericOf? s == some sharedOwner || genericOf? s == some singleOwner
+
+/-- Whether `s` is the type of an owner of memory: of a value, or of places for
+values. -/
+def ownsMemory (s : Name) : Bool :=
+  ownsValue s || genericOf? s == some allocationOwner || genericOf? s == some thinOwner
+
 /-- Whether `s` is a type of the library with memory of the program's own among
 its arguments, such as `Optional[Allocation[Int]]`, that holds a value of it. -/
 def holdsAllocation (s : Name) : Bool :=
   s.endsWith "]" && !(s.startsWith "$" || s.startsWith "Layout[") &&
-    ((s.splitOn "[Allocation[").length > 1 || (s.splitOn " Allocation[").length > 1)
+    ["[Allocation[", " Allocation[", "[ThinAllocation[", " ThinAllocation["].any fun part => (s.splitOn part).length > 1
 
 /-- Whether a value of the type `t` cannot be destroyed, and must be given away on
 every path (#1822): memory of the program's own, or what the library makes of
 such values. -/
 def givenAway : Ty → Bool
-  | .struct s => s.startsWith "Allocation[" || holdsAllocation s
+  | .struct s => s.startsWith "Allocation[" || s.startsWith "ThinAllocation[" || holdsAllocation s
   | .list t | .array t _ => givenAway t
   | _ => false
 
@@ -119,11 +139,27 @@ def layoutFunctions : List Name := ["size_of", "align_of"]
 
 /-- The types of `std.memory` that own a value. Only a program that imports
 one has it. -/
-def importedOwners : List Name := [sharedOwner, allocationOwner, layoutOwner]
+def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner]
 
 /-- The functions of `std.memory` that give and take back such memory. Only a
 program that imports one has it. -/
 def allocationFunctions : List Name := ["alloc", "dealloc"]
+
+/-- The function of `std.memory.alloc` that gives memory without an owner. -/
+def bareAllocation : Name := "unsafe_alloc"
+
+/-- The functions of `std.memory` that give memory of the function that runs. -/
+def stackFunctions : List Name := ["stack_allocation", "unsafe_stack_allocation"]
+
+/-- The functions of `std.memory` that move or copy values to memory that holds
+none. An argument in brackets says whether the two may overlap. -/
+def fillingFunctions : List Name := ["unsafe_uninit_move_n", "unsafe_uninit_copy_n"]
+
+/-- The functions of `std.memory` that copy, fill, compare and end what is in
+memory (#1822). Only a program that imports one has it. -/
+def blockFunctions : List Name :=
+  ["unsafe_memcpy", "unsafe_memmove", "unsafe_memset", "unsafe_memset_zero", "unsafe_memcmp", "unsafe_destroy_n",
+   "forget_deinit"] ++ fillingFunctions
 
 /-- The functions of `std.bit` that turn the bits of an integer by a count in
 brackets. -/
@@ -163,7 +199,7 @@ def clockFunctions : List Name :=
 
 /-- The functions of the library that a program must import. -/
 def importedFunctions : List Name :=
-  mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ exitFunctions ++ adviceFunctions ++
+  mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ bareAllocation :: stackFunctions ++ blockFunctions ++ exitFunctions ++ adviceFunctions ++
     environmentFunctions ++ clockFunctions
 
 /-- The functions of `std.memory` that are operations on vectors (#1813). Only
@@ -173,7 +209,7 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  ["swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/

@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.ArcSource
 import MojoGrimoire.Parse.AtomicSource
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.TextTypes
 import MojoGrimoire.Parse.VectorTypes
 
@@ -32,6 +33,8 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "ArcCell", [t] => sharedCellDecl prog s t
   | some "Layout", [t] => layoutDecl t
   | some "Allocation", [t] => allocationDecl prog t
+  | some "ThinAllocation", [t] => thinDecl prog t
+  | some "OwnedPointer", [t] => singleOwnerDecl prog s t
   | some "Set", [t] => setDecl prog s t
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
@@ -51,7 +54,8 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
   | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
-  | some "Allocation", [t] => [appliedName layoutOwner [Print.tyText t]]
+  | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
+  | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
   | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
   | some "Atomic", [_] => [hasherName]

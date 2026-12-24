@@ -39,11 +39,12 @@ give different element types. Supplying the same list twice in an array
 literal of iterators violates argument exclusivity.
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace MojoGrimoire.Check.subscriptType
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.elementOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace MojoGrimoire.Check.subscriptType
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way. A list's `_len`
 is an `Int` place with the mutability of the list. Lists and arrays
-have element places. A range subscript gives an element by value.
+have element places. The value that an owner has alone is its one element
+(`elementOf`). A range subscript gives an element by value.
 A String, and a variable of a literal type, has no element place at an
 unspecified unit. An integer
 subscript gives `ambiguousStringIndex`, even for an assignment.
@@ -98,7 +99,7 @@ also applies to augmented assignments with a computed index.
 
 :::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.inPlace MojoGrimoire.Check.dropFields MojoGrimoire.Check.fieldEnds MojoGrimoire.Check.stepRests MojoGrimoire.Check.stepRests.go MojoGrimoire.Check.wholeOrigin MojoGrimoire.Check.wholeOrigin.go MojoGrimoire.Check.invalidates MojoGrimoire.Check.throughPart MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
 *Definition: invalidation.* The shape of $`p[e]` ends in
-$`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
+$`[\cdot]_{\mathsf{list}}` when $`p` is a list or a single owner, in
 $`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
 $`[\cdot]_{\mathsf{array}}` otherwise, and $`p\,\hat{}` has
 the shape of $`p`. Changing a place of
@@ -182,9 +183,11 @@ MojoGrimoire.Check.elemOf 10704604160504220310
 
 MojoGrimoire.Check.indexedOf 3384130234233135905
 
+MojoGrimoire.Check.elementOf 14784689862766686106
+
 MojoGrimoire.Check.fixedLength 3252557218340956237
 
-MojoGrimoire.Check.placeTy 14116248648974578540
+MojoGrimoire.Check.placeTy 7224690499573813312
 
 MojoGrimoire.Check.placeTy.liftM 4470197966998993238
 
@@ -222,7 +225,7 @@ MojoGrimoire.Check.subscriptType 15409164397495447654
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.shapeOf 15969623681825101255
+MojoGrimoire.Check.shapeOf 14272255441786456317
 
 MojoGrimoire.Check.inPlace 6521657489279131
 

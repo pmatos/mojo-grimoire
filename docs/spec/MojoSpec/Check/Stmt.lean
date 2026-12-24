@@ -112,7 +112,12 @@ be destroyed (`checkAbandoned`).
   $`t` (`checkInitValue`) when $`t` is declared, a call by reference,
   and anything else as an argument's own expression. Any other conversion
   to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
-  that its own error, such as an unknown field, is reported, as Mojo does;
+  that its own error, such as an unknown field, is reported, as Mojo does.
+  When $`t` holds a pointer, the declaration uses every place that the
+  origin in $`t` names (`requireTargets`): after `a` has been moved,
+  `var p: Pointer[T, origin_of(a, h.x)] = Pointer(to=h.x)` is rejected.
+  A pointer that elaboration holds in a variable of its own may have a type
+  that no program can write;
 * The implicit declaration at the start of each `for` iteration
   binds a range counter or an element taken from a consumed list with
   `iteration` access. A value that a case takes out of a `union` or an
@@ -265,7 +270,7 @@ MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
-MojoGrimoire.Check.checkDeclInput 8399501925616797347
+MojoGrimoire.Check.checkDeclInput 1766584510460842261
 
 MojoGrimoire.Check.checkDecl 17559472169603460197
 

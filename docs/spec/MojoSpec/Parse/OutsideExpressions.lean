@@ -59,7 +59,8 @@ one of whose values is a view.
 
 :::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
 *Pointers outside the subset.* A pointer in a tuple or in an optional value is
-outside the subset. So is a pointer with an origin of any value, such as
+outside the subset, unless its origin is `MutUntrackedOrigin` or
+`ImmUntrackedOrigin`. So is a pointer with an origin of any value, such as
 `MutAnyOrigin`, in a function with a variable whose destruction runs code: each
 use of such a pointer keeps every variable in scope alive.
 :::
@@ -129,7 +130,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 11685758038975400115
+MojoGrimoire.Parse.primary 15585742564565861407
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -163,7 +164,7 @@ MojoGrimoire.Parse.inferSimpleStmt 17411029542932039759
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
-MojoGrimoire.Parse.hidesPointer 2638910806799051483
+MojoGrimoire.Parse.hidesPointer 17627431126249253488
 
 MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
 

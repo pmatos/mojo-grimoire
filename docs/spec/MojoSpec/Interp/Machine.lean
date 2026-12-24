@@ -97,11 +97,13 @@ them and gives its result, or an error that the evaluation goes on with. At
 compile time there are none, and the operation is outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef
+:::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.endsQuietly MojoGrimoire.Interp.destroyRef
 *Definition: taking a value.* Taking the value out of a reference reads it
 and leaves its blank in its place. Destruction through a reference also
 blanks the slot before running the destructor. Conditional cleanup skips
 a wholly empty slot. An attempt to destroy a partly built struct is stuck.
+In memory with addresses, the end of a struct with trivial destruction changes nothing: its
+bytes stay, and memory that no store has filled needs no value to end.
 :::
 
 :::readable MojoGrimoire.Interp.nested
@@ -225,7 +227,7 @@ MojoGrimoire.Interp.stuck 16448775404317413052
 
 MojoGrimoire.Interp.take 15476577026623410413
 
-MojoGrimoire.Interp.destroyRef 14317075027503483088
+MojoGrimoire.Interp.destroyRef 8014410002477631810
 
 MojoGrimoire.Interp.nested 5144075156208119610
 
@@ -290,4 +292,6 @@ MojoGrimoire.Interp.noteArray 17069079197530089236
 MojoGrimoire.Interp.allocAs 2051904462702429978
 
 MojoGrimoire.Interp.goneAt 2479566967808091974
+
+MojoGrimoire.Interp.endsQuietly 14927652481440863408
 ```

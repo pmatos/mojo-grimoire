@@ -68,6 +68,29 @@ and those that its address is a multiple of, Mojo's `size_of[T]()` and
 `align_of[T]()` (#1903). -/
 def layoutMethods : List (Name × Name) := [("size_of", "$size"), ("align_of", "$align")]
 
+/-- The method of a pointer that gives new memory for values of its type, Mojo's
+`unsafe_alloc[T](n)`: how many, and what its address is a multiple of. -/
+def newMethod : Name := "$new"
+
+/-- That of the memory of the function that runs, Mojo's
+`unsafe_stack_allocation[n, T]()`. -/
+def stackMethod : Name := "$stack"
+
+/-- What stands for a function that is no method of a pointer and takes a named
+argument in brackets, `unsafe_memset_zero[count=n](p)`. -/
+def bracketMark : Name := "$brackets"
+
+/-- The methods that a call of an imported function with arguments in brackets
+stands for. -/
+def typedMethods : List (Name × Name) :=
+  layoutMethods ++ (Core.bareAllocation, newMethod) :: Core.stackFunctions.map (·, stackMethod) ++
+    ("unsafe_memset_zero" :: Core.fillingFunctions).map (·, bracketMark)
+
+/-- The methods of a pointer that stand for others, or for functions of the
+library. -/
+def helperMethods : List Name :=
+  ["write", "$writeCopy", "$writeMade", "unsafe_write_move_from", "swap_pointees", "unsafe_deinit_pointee_with"]
+
 /-- The signature of `unsafe_ptr` of a list, an array or a view of type `t`,
 which gives a pointer to its first element (#1903). -/
 def elementsPointer (t : Ty) : Option Signature :=
@@ -105,7 +128,8 @@ def castResult (m : Name) (t : Ty) (k : PointerKind) (o : PointerOrigin) : Ty :=
 /-- Whether the method `m` of a pointer changes what is in memory at its
 target, and needs no value there before or leaves none (#1903). -/
 def changesTarget (m : Name) : Bool :=
-  ["unsafe_write", "$write", "unsafe_store", "unsafe_take_pointee", "unsafe_deinit_pointee"].contains
+  ["unsafe_write", "$write", "unsafe_store", "unsafe_take_pointee", "$take", "unsafe_deinit_pointee",
+      "unsafe_free", "$copy", "$fill"].contains
     ((laneMove? m).elim m (·.1))
 
 /-- Whether the method `m` gives a place that a pointer names, or a view that
@@ -140,14 +164,19 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
       | _ => .inferred
     some ⟨some read, [⟨.read, "length", .int⟩], .listIter t (.view access), some ["self"], false⟩
   | .pointer .., "$size" | .pointer .., "$align" => some ⟨some read, [], .int, none, false⟩
-  | .pointer .., "$new" =>
-    some ⟨some read, [⟨.read, "length", .int⟩], .listIter t (.pointer .changing .untracked), none, false⟩
+  | .pointer .., "$new" | .pointer .., "$stack" =>
+    let alignment := if n == 2 then [⟨.read, "alignment", .int⟩] else []
+    some ⟨some read, ⟨.read, "count", .int⟩ :: alignment, .listIter t (.pointer .changing .untracked), none, false⟩
+  | .pointer .., "$copy" => some ⟨some read, [anyPointer t "src", ⟨.read, "count", .int⟩], .noneType, none, false⟩
+  | .pointer .., "$fill" =>
+    some ⟨some read, [⟨.read, "value", .num (.int .uint8)⟩, ⟨.read, "count", .int⟩], .noneType, none, false⟩
+  | .pointer .., "$compare" => some ⟨some read, [anyPointer t "other", ⟨.read, "count", .int⟩], .int, none, false⟩
   | .pointer .., "$held" => some ⟨some ⟨.ref, pointedSelf, self⟩, [], pointerTo t pointedSelf, none, false⟩
-  | .pointer .., "$free" => some ⟨some read, [], .noneType, none, false⟩
+  | .pointer .., "$free" | .pointer .., "unsafe_free" => some ⟨some read, [], .noneType, none, false⟩
   | .pointer .., "$address" => some ⟨some read, [], .int, none, false⟩
   | .pointer .., "unsafe_write" | .pointer .., "unsafe_store" | .pointer .., "$write" =>
     some ⟨some read, [⟨.owned, "value", t⟩], .noneType, none, false⟩
-  | .pointer .., "unsafe_take_pointee" | .pointer .., "unsafe_load" => some ⟨some read, [], t, none, false⟩
+  | .pointer .., "unsafe_take_pointee" | .pointer .., "$take" | .pointer .., "unsafe_load" => some ⟨some read, [], t, none, false⟩
   | .pointer .., "unsafe_deinit_pointee" => some ⟨some read, [], .noneType, none, false⟩
   | .pointer .., "copy" => some ⟨some read, [], self, none, false⟩
   | .pointer k o, _ =>

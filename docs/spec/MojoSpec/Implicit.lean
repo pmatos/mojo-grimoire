@@ -11,6 +11,7 @@ import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.AllocationCalls
 import MojoSpec.Parse.AllocationSource
 import MojoSpec.Parse.ArcSource
+import MojoSpec.Parse.OwnerSource
 import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
@@ -128,6 +129,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OwnerSource "Single owners" MojoSpec.Parse.OwnerSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.AllocationSource "Memory of the program's own" MojoSpec.Parse.AllocationSource (level := 1)}
 

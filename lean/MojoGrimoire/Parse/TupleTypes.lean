@@ -33,6 +33,7 @@ def elementTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
   | .struct s => isAppliedName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
   | .list t | .array t _ => t != .noneType && elementTy prog t
+  | .listIter t (.pointer _ .untracked) => t != .noneType && elementTy prog t
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 
@@ -177,6 +178,8 @@ def declareTuple : Nat → Program → Name → Program
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple fuel) prog
+      -- Two types may name each other.
+      if prog.structs.any (·.name == s) then prog else
       let sd := if isOptionalName s then
           let sd := optionalDecl prog s (ts.headD .unknown)
           if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd

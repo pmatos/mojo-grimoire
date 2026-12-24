@@ -117,7 +117,7 @@ MojoGrimoire.Check.printable 16385775086804750166
 
 MojoGrimoire.Check.finishPrint 6443430222214691104
 
-MojoGrimoire.Check.checkSubscriptType 10106208575976545710
+MojoGrimoire.Check.checkSubscriptType 3379370073859829010
 
 MojoGrimoire.Check.sliceMisfit 892760068177364060
 

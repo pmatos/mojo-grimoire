@@ -28,7 +28,8 @@ and no parameter is left out before one that is given.
 :::readable MojoGrimoire.Parse.fillers
 *Rule: parameters that only a keyword reaches.* A function that has some may be
 given any of them, and may lack a parameter with a default value before them:
-`assert_almost_equal(a, b, atol=0.1)` has no message.
+`assert_almost_equal(a, b, atol=0.1)` has no message. A call of a
+function on blocks of memory gives every parameter, so it leaves none out.
 :::
 
 :::readable MojoGrimoire.Parse.bindText
@@ -47,7 +48,7 @@ order. `None` as the separator is none, so the text is cut at whitespace.
 ```pins
 MojoGrimoire.Parse.leading 1168414775373922641
 
-MojoGrimoire.Parse.bindLibrary 3936211888648143577
+MojoGrimoire.Parse.bindLibrary 18313011417559220635
 
 MojoGrimoire.Parse.bindText 3091731079057393329
 

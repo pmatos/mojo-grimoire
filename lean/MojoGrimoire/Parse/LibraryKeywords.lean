@@ -45,7 +45,7 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
   | _, (ps, filled) :: _ => do
     let (order, given) ← fillers ps filled
     guard (!turned order)
-    some (givenCallee given f, order.filterMap (values[·]?))
+    some (if blockFunctions.contains f then f else givenCallee given f, order.filterMap (values[·]?))
   | [ps], [] => match bindArgs ps names with
     | .error why => some (misboundCallee why, values)
     | .ok _ => none

@@ -51,10 +51,13 @@ as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 the struct that it is written in, so a local variable cannot hide the type.
 :::
 
-:::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.layoutQuestion MojoGrimoire.Parse.viewFrom?
+:::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.memoryArguments MojoGrimoire.Parse.stackedType MojoGrimoire.Parse.typedQuestion MojoGrimoire.Parse.viewFrom?
 *Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
 stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none.
-`size_of[T]()` and `align_of[T]()` have no arguments either.
+`size_of[T]()` and `align_of[T]()` have no arguments either. `unsafe_alloc[T](n)` has the
+number of places, and may have an `alignment` by keyword.
+`unsafe_stack_allocation[n, T]()` has the number in brackets, and $`T` may be a member of
+`DType`. `unsafe_memset_zero[count=n](p)` has its number there too.
 `Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
 pointer $`p`.
 :::
@@ -63,7 +66,8 @@ pointer $`p`.
 *Definition: what follows an applied type.* After `T[…]` stand the arguments
 that make a value of the type, in parentheses. After `Atomic[T]` a name may
 stand first, `.m(…)`, which calls that operation. The arguments of `Layout[T]`
-may have names, and `Layout[T].single()` is the layout of one value.
+may have names, and `Layout[T].single()` is the layout of one value. So may those of an
+owner of memory.
 :::
 
 ```pins
@@ -71,11 +75,9 @@ MojoGrimoire.Parse.noArguments 13750557666787077219
 
 MojoGrimoire.Parse.pointerFrom 15535678932829654230
 
-MojoGrimoire.Parse.layoutQuestion 4021447279826787384
-
 MojoGrimoire.Parse.viewFrom? 2941138764722041096
 
-MojoGrimoire.Parse.appliedCall 6923816289890428486
+MojoGrimoire.Parse.appliedCall 4603716878899331234
 
 MojoGrimoire.Parse.Term 12320195242334126305
 
@@ -88,4 +90,10 @@ MojoGrimoire.Parse.atListField 15062524428773369965
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
+
+MojoGrimoire.Parse.memoryArguments 8646765609993870496
+
+MojoGrimoire.Parse.stackedType 6209162131279057537
+
+MojoGrimoire.Parse.typedQuestion 13017182584711659197
 ```

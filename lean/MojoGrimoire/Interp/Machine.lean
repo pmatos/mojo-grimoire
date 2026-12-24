@@ -318,12 +318,20 @@ body catches it (`runBody`). -/
   modify fun m => { m with depth := m.depth + d }
   pure r
 
+/-- Whether the end of `v`, held at `r`, changes nothing: `v` is a struct in memory with
+addresses, and its end runs nothing, so its bytes stay, whether a store has completed them or not. -/
+def endsQuietly (r : Ref) (v : Value) : EvalM Bool := do
+  let .struct s _ := v | return false
+  let m ← get
+  pure (m.book.arrays.contains r.loc && m.trivial.get.contains s)
+
 /-- Removes and destroys the value at `r`. Conditional cleanup, selected
 by `ifPresent`, skips a slot that holds nothing. A partial value is
 still passed to `destroy` to report the ownership error. -/
 def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) : EvalM Unit := do
   let v ← inspectRef r
   if (ifPresent || r.throughBytes) && v.empty then return
+  if ← endsQuietly r v then return
   writeRef r v.blank
   destroy v
 

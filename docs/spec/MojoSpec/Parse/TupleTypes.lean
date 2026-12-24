@@ -39,7 +39,8 @@ comma after it, `(7,)`, and the empty tuple is `()`.
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
-value `None`. A trait is no type of an element.
+value `None`. A trait is no type of an element. A pointer whose origin is
+`MutUntrackedOrigin` or `ImmUntrackedOrigin` may be one.
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
 one of dictionaries, and `Set[K]` one of sets. A $`K` that cannot be the type
@@ -67,7 +68,7 @@ MojoGrimoire.Parse.tupleOrder 4713019183683452646
 
 MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
-MojoGrimoire.Parse.elementTy 3571037289832797104
+MojoGrimoire.Parse.elementTy 1578590598381016882
 
 MojoGrimoire.Parse.Ty.withTuples 15902759372485844303
 
@@ -81,7 +82,7 @@ MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
 MojoGrimoire.Parse.programTuples 3764563751869752364
 
-MojoGrimoire.Parse.declareTuple 2773255723350627250
+MojoGrimoire.Parse.declareTuple 8478651584342093553
 
 MojoGrimoire.Parse.writtenTuples 16442205302628422366
 

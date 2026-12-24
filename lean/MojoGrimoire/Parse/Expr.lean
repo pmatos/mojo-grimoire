@@ -325,9 +325,9 @@ def primary (fuel : Nat) : P Term :=
         return .expr (← appliedCall t (exprList n ")") (argList n))
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
-      if let some m := Check.layoutMethods.lookup x then
+      if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
-          return .expr (← layoutQuestion m (annotation n))
+          return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
       if x == "Span" && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then

@@ -38,10 +38,11 @@ whatever $`T` is. A second struct, which has no name in a program, holds the
 number of owners and the value.
 :::
 
-:::readable MojoGrimoire.Parse.sharedOwnerTy MojoGrimoire.Parse.sharedConversion
+:::readable MojoGrimoire.Parse.sharedConversion
 *Rule: the type of an owner.* `ArcPointer(x)` owns a value of the type that $`x`
 has on its own, so `ArcPointer(1)` is an `ArcPointer[Int]`. With more arguments
-or none the error is `noMatchingInit`.
+or none the error is `noMatchingInit`. `OwnedPointer(x)` has the same rule. It copies the value of
+a place $`x` whose type needs `.copy()`, where `ArcPointer(x)` is an `implicitCopy`.
 :::
 
 ```pins
@@ -59,7 +60,5 @@ MojoGrimoire.Parse.sharedCellDecl 17636787846458538140
 
 MojoGrimoire.Parse.sharedOwnerDecl 13967372257405492545
 
-MojoGrimoire.Parse.sharedOwnerTy 13771118870141648768
-
-MojoGrimoire.Parse.sharedConversion 6359684330058264633
+MojoGrimoire.Parse.sharedConversion 9555856647468864807
 ```

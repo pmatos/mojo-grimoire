@@ -28,8 +28,9 @@ module `std.atomic`, `Hasher`,
 for them. It may also name the functions of `std.math`, `std.testing`,
 `std.bit`, `std.sys`, `std.os` and `std.time` that the section on types of the
 library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
-`pack_bits`, `ArcPointer`, `Allocation`, `Layout`, `alloc` and `dealloc` of
-`std.memory`, the names of `std.ffi` that the section on C
+`pack_bits`, the owners of memory, `Layout`, `alloc`, `dealloc`, the pointers and the functions
+on memory of `std.memory`, the same and `unsafe_alloc` of its inner modules, such as
+`std.memory.alloc`, the names of `std.ffi` that the section on C
 functions lists, and the questions about the build of `std.sys`, which the
 chapter on compile-time code describes. Those stand in inner modules of
 `std.sys` too, `exit` in `std.sys.terminate`, `prefetch` in
@@ -76,7 +77,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 4046057740352710284
+MojoGrimoire.Parse.importable 2885278980794056283
 
 MojoGrimoire.Parse.importsOf 16672648240080267133
 
