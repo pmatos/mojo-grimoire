@@ -125,12 +125,15 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
 
 /-- The imports of the names of `std.sys` and `std.reflection` that `prog`
-imports, one text for each module that declares them. -/
+imports, one text for each module that declares them, and of each of its names
+of `smallNames` but the two functions that every file has. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
+  let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint"].contains x
   ((used.map questionModule).eraseDups.map fun m =>
     [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
-    if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []
+    (if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []) ++
+    small.map fun (x, m) => [s!"from {m} import {x}"]
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
 imports of the generic types of the library that they use: apply, or call as

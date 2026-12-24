@@ -82,13 +82,14 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   pure x
 
 /-- The functions of the program named `x` that have no parameters in
-brackets, all of them, since a call chooses among them. -/
+brackets, all of them, since a call chooses among them, that of texts
+(`textForm`) too. -/
 def requestPlain (r : Reader) (x : Name) : M Unit := do
   let p := (← get).source
   for (fd, i) in p.funs.zipIdx do
-    if fd.name == x then
-      let earlier := (p.funs.take i).countP (·.name == x)
-      if (signature? p (signatureKey none x earlier)).isNone then
+    if fd.name == x || fd.name == textForm x then
+      let earlier := (p.funs.take i).countP (·.name == fd.name)
+      if (signature? p (signatureKey none fd.name earlier)).isNone then
         let _ ← requestFun r i []
 
 /-- The declaration `fd` of the struct `s` with the type `self` for each
@@ -259,7 +260,7 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
 /-- Reads the body of the task `t`, in its place. -/
 def readTask (r : Reader) (t : Task) : M Unit := do
   let st ← get
-  let current := st.current
+  let (places, current) := (st.places, st.current)
   let within := match t.slot with
     | .func i => st.out.funs[i]?
     | .init s => st.out.structs[s]?.bind (·.init)
@@ -271,10 +272,11 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let types := ", ".intercalate ((t.source.params.filter (·.name != "self")).map (Print.tyText ·.ty))
   let refs := t.refs ++ hiddenRefs ((st.passes.lookup (t.slot.place st.out)).getD [])
   set { st with
-    reading := t.slot :: st.reading, refs, kept := [], current := s!"{owner}.{t.source.name}({types})" }
+    reading := t.slot :: st.reading, places := [], refs, kept := [],
+    current := s!"{owner}.{t.source.name}({types})" }
   let body ← r.block { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length } t.source.body
   modify fun st' => { st' with
-    out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, refs := st.refs, kept := st.kept, current }
+    out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, places, refs := st.refs, kept := st.kept, current }
 
 /-- Reads the bodies that wait, the next one first. -/
 def drain (r : Reader) : Nat → M Unit
@@ -296,12 +298,12 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let converted := (st.out.structs.filter fun (sd : StructDecl) => !sd.implicitInits.isEmpty).map (·.name)
     -- Nor does a case of an `enum`, which stands as a place, `E.a`, or as `.a`.
     let cases := st.out.cases.flatMap fun t => t.name :: t.cases.map (·.1)
-    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted ++ cases)
-    if st.reading.any (·.mayRun st.out names) then
+    let (names, writes) := reachable st.out (Expr.callNames e ++ converted ++ cases)
+    if st.reading.any (·.mayRun st.out names writes) then
       outside "a constant that needs the function that it stands in"
     if needsProcessor st names then throw (.rejected ⟨st.current, .failedEvaluation⟩)
     let valued := (st.out.funs.map (·.name)).filter (names.contains <| namedValue ·)
-    let (now, later) := st.pending.partition (·.slot.mayRun st.out (valued ++ names))
+    let (now, later) := st.pending.partition (·.slot.mayRun st.out (valued ++ names) writes)
     if now.isEmpty then return
     set { st with pending := later }
     now.forM (readTask r)

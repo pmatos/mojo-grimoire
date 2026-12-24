@@ -27,7 +27,8 @@ each set of them, since each has a type of its own. The methods that the
 language itself calls, such as `write_to`, stand in every struct that is
 reached. A function that asks about the layout of a type or runs an instruction
 of the machine gets its body for each set of values. A program that reaches an
-instruction that has no meaning here is outside this semantics.
+instruction that has no meaning here is outside this semantics. With a
+function on paths comes its form for a `String`.
 :::
 
 :::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
@@ -67,7 +68,7 @@ MojoGrimoire.Comptime.bodyNames 12644834369614107284
 
 MojoGrimoire.Comptime.requestFun 14365359061412683930
 
-MojoGrimoire.Comptime.requestPlain 2480256666350284445
+MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
 MojoGrimoire.Comptime.installMethod 1661617222567326653
 
@@ -77,11 +78,11 @@ MojoGrimoire.Comptime.requestStruct 2956275201601339620
 
 MojoGrimoire.Comptime.requestMethod 15481453046384499233
 
-MojoGrimoire.Comptime.readTask 5578105737377968534
+MojoGrimoire.Comptime.readTask 10673292113999148393
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
-MojoGrimoire.Comptime.drainFor 1558710109297027444
+MojoGrimoire.Comptime.drainFor 1847815391740034050
 
 MojoGrimoire.Comptime.signature 4654701159532102078
 

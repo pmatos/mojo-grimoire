@@ -23,8 +23,8 @@ of several functions or methods of a name whose calls are resolved
 (`resolvedName`), an argument declared `Some[K]`, a statement of compile time,
 or a default value that is computed (`computedDefault`), when a call gives a
 method its type parameters in brackets, as in `a.m[Int](x)`, when a struct conforms
-to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
-build or has a value of `DType`. Any other program stays as it is.
+to `Iterable`, `IterableOwned` or `Iterator`, when it imports a question about the
+build, has a value of `DType`, or names a small function or type of the library. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -53,7 +53,7 @@ MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 12079478251422530242
+MojoGrimoire.Comptime.usesComptime 4084805766120679324
 
 MojoGrimoire.Comptime.openedParams 17595254867377499391
 

@@ -134,6 +134,12 @@ of `read` arguments, as `print` has, copies, deaths
      work; anything else is `typeMismatch` (`abi_const`, `abi_lower`,
      `abi_case`, `abi_other`, `abi_name`). That error is the first one of its
      signature (`abi_bad_sig`, `abi_bad_first`).
+   - What stands there is a `CallingConvention`, which has the members `c`
+     and `mojo`: `abi(.c)` and `abi(CallingConvention.c)` equal `abi("C")`
+     (`dot_c`, `dot_full`). Another member is `unknownAttribute`
+     (`dot_upper`, `dot_unknown`), and `abi(3)` is `typeMismatch` (`dot_int`).
+     A constant or a conditional works (`dot_const2`, `dot_later`,
+     `dot_ifelse`), a parameter in brackets does not.
    - `abi` is no keyword elsewhere (`abi_local`, `abi_name_var`).
    - A function passed to C may lack `abi("C")` when its arguments and
      result are words (`bsearch_mojo`).

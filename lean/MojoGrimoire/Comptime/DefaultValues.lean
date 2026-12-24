@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.Levels
 import MojoGrimoire.Comptime.LiteralType
 
 /-!
@@ -83,6 +84,8 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
     modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
+    let struct := source.structs.any (·.name == key)
+    let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)
     modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then

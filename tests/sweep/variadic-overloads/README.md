@@ -15,13 +15,18 @@ candidates that can take the call, compare these in order. The first that
 differs decides, the lower one wins, and candidates equal in all of them make
 the call `ambiguousCall`.
 
-1. The number of implicit conversions.
+1. The number of implicit conversions. A literal of a number or a text counts
+   half of one for the type that it has where none is expected, which decides
+   where other arguments convert too
+   ([text-overloads](../text-overloads/README.md)).
 2. A candidate without a `*` parameter comes before one with it.
 3. Among candidates with one, the one whose `*xs` receives at least one
    argument comes before the one whose `*xs` is left empty.
 4. The sum of the costs of the arguments, by the table.
 5. The number of parameters in brackets, with or without a default value. A
    variadic one, `*Ts` or `*ns`, counts as two, and so does each `ref` parameter.
+   A view with an open origin counts too
+   ([text-overloads](../text-overloads/README.md)).
 
 | Argument | read | `var` | generic | `ref` | `*xs` |
 | --- | --- | --- | --- | --- | --- |

@@ -33,12 +33,11 @@ share its name with another member.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
 MojoGrimoire.Comptime.declaredStep 14372443819767903345
 
-MojoGrimoire.Comptime.declaredBlock 17895262583804425303
+MojoGrimoire.Comptime.declaredBlock 9904529725428786768
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 

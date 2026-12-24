@@ -1,8 +1,11 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Core.Philox
 import MojoSpec.Core.System
 import MojoSpec.Core.Directories
+import MojoSpec.Core.Links
 import MojoSpec.Core.FileText
+import MojoSpec.Core.PathText
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.FloatOperators
@@ -62,11 +65,17 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Value "Values" MojoSpec.Interp.Value (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Philox "Random numbers" MojoSpec.Core.Philox (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.System "What surrounds a run" MojoSpec.Core.System (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Directories "Removing files, and directories" MojoSpec.Core.Directories (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Links "Links, the working directory and temporary files" MojoSpec.Core.Links (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.FileText "The texts of files and paths" MojoSpec.Core.FileText (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.PathText "The text of a path" MojoSpec.Core.PathText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
 

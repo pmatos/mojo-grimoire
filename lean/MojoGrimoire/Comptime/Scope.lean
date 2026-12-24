@@ -177,6 +177,9 @@ structure State where
   dtypes : List (String × Expr) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
+  /-- The declarations of the variables that hold the constants of the current
+  statement that are places (`global_constant`). -/
+  places : List Stmt := []
   /-- What surrounds the functions inside others, by their names in `source`. -/
   envs : List (Name × Env) := []
   /-- The variables that each closure refers to, by the name of its struct. -/

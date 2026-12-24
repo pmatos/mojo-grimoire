@@ -170,7 +170,7 @@ parameters to a method (`givesMethodTypes`), or declares a struct that conforms
 to one of `iterationTraits`. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
-  if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
+  if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
   if p.structs.any isLibraryDType then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesSome p || givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||

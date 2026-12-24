@@ -19,6 +19,7 @@ same function is `valueAsType`, and calling a function that raises is
 other default values, is `recursiveStruct`. These are errors of the declaration,
 whether or not anything calls it. For `a: X = 5`, where the type `X` is a
 parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
+The levels that decorators compute (`namedLevels`) are found at the same place.
 What a default value needs is a part of its declaration, after the type of its
 parameter.
 :::
@@ -31,7 +32,7 @@ other: that of a parameter may ask for the type of one before it, `type_of(a)`.
 ```pins
 MojoGrimoire.Comptime.defaultValue 8735627470398572492
 
-MojoGrimoire.Comptime.copyDefaults 17644680482656940185
+MojoGrimoire.Comptime.copyDefaults 17753431330148012172
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 

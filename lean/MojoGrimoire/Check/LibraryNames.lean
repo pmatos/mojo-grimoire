@@ -45,7 +45,7 @@ def formNamed (x : Name) : List Formal := [⟨x, .keyword, none⟩]
 
 /-- The parameters of the function `f` of `std.math`, by which it is called. -/
 def mathParameters : Name → List (List Formal)
-  | "sqrt" | "modf" | "frexp" => [required ["x"]]
+  | "sqrt" | "modf" | "frexp" | "exp" | "log" | "sin" | "cos" => [required ["x"]]
   | "floor" | "ceil" | "trunc" => [required ["value"]]
   | "isnan" | "isinf" | "isfinite" => [required ["val"]]
   | "copysign" => [required ["magnitude", "sign"]]

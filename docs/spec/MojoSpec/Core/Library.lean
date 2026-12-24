@@ -61,10 +61,24 @@ two elements, and one that exchanges them. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
+*Definition: the small names of the library.* These are functions, types and
+constants of the library that a file must import, each with the module that has
+it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
+:::
+
+:::readable MojoGrimoire.Core.crashReport
+*Definition: a crash.* A program ends by a crash at a call of `abort` or
+`breakpoint`, at a `debug_assert` that is on and fails, and after a critical
+message of the logger. What the machine then reports has no meaning here.
+:::
+
 :::readable MojoGrimoire.Core.hiddenFileTypes
-*Definition: the hidden types of files.* A program that uses `open` but does
+*Definition: the hidden types of the library.* A program that uses `open` but does
 not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
-is read with the library's type under a name that no program can write.
+is read with the library's type under a name that no program can write. So is one
+that imports `Logger` but not `Level`, `source_location` but not
+`SourceLocation`, or `stat` but not `stat_result`.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -133,6 +147,7 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 14009881508335769254
+
 MojoGrimoire.Core.isLibraryName 9134774204532716985
 
 MojoGrimoire.Core.hasherName 5916206096141227314
@@ -145,7 +160,7 @@ MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
 MojoGrimoire.Core.libraryHelpers 9075780682802940383
 
-MojoGrimoire.Core.mathFunctions 14738869062811582049
+MojoGrimoire.Core.mathFunctions 6708662531802972853
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
@@ -169,7 +184,8 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+MojoGrimoire.Core.hiddenFileTypes 13335518251177885376
+
 MojoGrimoire.Core.assertCall 16067737951693089794
 
 MojoGrimoire.Core.bitFunctions 17851657688214610024
@@ -195,11 +211,24 @@ MojoGrimoire.Core.isTest 10894566438596775665
 MojoGrimoire.Core.isElif 14162504190089326645
 
 MojoGrimoire.Core.exitFunctions 12784107724853559328
+
 MojoGrimoire.Core.environmentFunctions 4721056029018407674
+
 MojoGrimoire.Core.clockFunctions 13843615247964427736
+
 MojoGrimoire.Core.adviceFunctions 1607128552720472008
+
 MojoGrimoire.Core.atomicOperations 13395633593276958654
+
 MojoGrimoire.Core.pointedForm 13107164597756899862
+
 MojoGrimoire.Core.staticMark 13492627046145836087
+
 MojoGrimoire.Core.libraryTakes 12623007816853997502
+
+MojoGrimoire.Core.smallNames 7327918836199414205
+
+MojoGrimoire.Core.randomNames 4558647430156373534
+
+MojoGrimoire.Core.crashReport 6986266872778612960
 ```

@@ -18,7 +18,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
-:::readable MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
@@ -63,13 +63,15 @@ MojoGrimoire.Comptime.withMovable 15140752837116723855
 
 MojoGrimoire.Comptime.closureError 14480683990864750456
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
+MojoGrimoire.Comptime.mapTypes 10970208769829465614
+
+MojoGrimoire.Comptime.withStrings 6798069267361122469
 
 MojoGrimoire.Comptime.checkDeclared 18155072321647072600
 
 MojoGrimoire.Comptime.declaredTypeError 17815367768509572522
 
-MojoGrimoire.Comptime.expand 944324209146651796
+MojoGrimoire.Comptime.expand 8645983326666007606
 
 MojoGrimoire.Comptime.declarationTypes 8736445164655088168
 

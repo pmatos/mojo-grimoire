@@ -13,13 +13,14 @@ open MojoSpecSite
 :::readable MojoGrimoire.Check.inputSig
 *Definition: the hidden functions on the surroundings.* They open, read, write,
 move in, close and remove a file, make, list and remove directories, say what a
-path leads to, give the parts of a path,
-read a line of standard input, and give the arguments of the program. A file is
+path leads to and what is known of it, give the parts of a path, make links and
+further names, change the working directory, choose the name of a temporary file,
+read a line of standard input, and give the arguments of the program. They also
+draw random numbers. One more stands for what has no meaning here. A file is
 given by its descriptor. No program can name them: `open`, `input`, `argv` and
 the types `FileHandle` and `Path` are written with them.
 :::
 
 ```pins
-
-MojoGrimoire.Check.inputSig 7718778011888831072
+MojoGrimoire.Check.inputSig 1281188672931146721
 ```

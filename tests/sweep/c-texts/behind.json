@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/c-texts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "c-texts/abi_dot": 2086,
     "c-texts/array_ptr": 2086,
     "c-texts/boolean": 2086,
     "c-texts/bound_imm": 2086,

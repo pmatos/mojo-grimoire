@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.StructMembers
-import MojoGrimoire.Parse.Import
+import MojoGrimoire.Parse.FunDecl
+import MojoGrimoire.Parse.SmallCalls
 import MojoGrimoire.Parse.FileScope
 import MojoGrimoire.Parse.OriginMembers
 
@@ -300,6 +301,7 @@ def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let toks := setCalls (withoutOrigins toks)
   let imports := importsOf toks
+  let toks ← smallCalls imports toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports
       structs := structNames imports toks, originNames := originConstants (toks.map (·.tok))

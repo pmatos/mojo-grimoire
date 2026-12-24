@@ -110,6 +110,9 @@ private def documented : List String :=
     ("a", ["@fieldwise_init", "struct List:", "    var n: Int", "def g() -> Int:", "    return List(4).n"])] ==
   .prints ["4 0"]
 
+-- A name that a star import brings from the library and the model lacks is not unknown.
+#guard runFiles [("main", ["from std.os import *"] ++ main ["print(getuid())"])] == .linkError .outside "main.mojo" 3
+
 -- What a name imported by the main file says of itself is checked at the
 -- import, before the bodies that follow it, and its body after them
 -- (`imported_turn_*`).
