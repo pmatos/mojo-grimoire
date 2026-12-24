@@ -84,7 +84,6 @@ method, and recorded with it once the method is read.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.funDecl 16202319992280972621
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936

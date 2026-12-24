@@ -55,4 +55,14 @@ def fromSource (σ : List (Name × Ty)) (texts : List (String × String)) (sourc
     Option StructDecl :=
   (libraryStructs σ (texts.foldl (fun s (a, b) => s.replace a b) source)).head?
 
+/-- The struct that the first of `parts` declares, with the methods of the
+other parts after its own, each static when it is in its part. -/
+def joined : List StructDecl → Option StructDecl
+  | [] => none
+  | sd :: parts =>
+    let methods := parts.flatMap fun part => part.methods.zipIdx.map fun (fd, i) => (fd, part.staticAt i)
+    some (methods.foldl (init := sd) fun sd (fd, static) => { sd with
+      methods := sd.methods ++ [fd]
+      statics := if static then sd.statics ++ [sd.nextName fd.name] else sd.statics })
+
 end MojoGrimoire.Parse

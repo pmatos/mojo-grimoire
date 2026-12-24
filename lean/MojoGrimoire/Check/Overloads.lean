@@ -106,13 +106,15 @@ A text literal fits a `String`, and `None` an optional value, for free too
 `Bool` the boolean scalar (#1331), and a value an optional value
 (`ResArg.wraps`). The conversion of a literal of a number or a text counts one, and
 that of any other argument two (#1819).
-An argument whose type the caller could not find fits any known type. -/
+An argument whose type the caller could not find fits any known type. A
+pointer fits as `pointerCost` says. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   let weight := if a.literal || a.ty matches some (.str _) then 1 else 2
   match a.litFit, a.ty with
   | some fits, _ => if fits p.ty then some 1 else none
   | none, some t =>
     if t == p.ty || (t matches .str _) && p.ty == .string then some 0
+    else if isPointer t && isPointer p.ty then (pointerCost t p.ty).map (weight * ·)
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some weight else some 0
     else if a.wraps p.ty || a.initializes p.ty then
@@ -145,11 +147,11 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   | .out => none
 
 /-- Whether the argument `a`, which fits the parameter `p`, is passed to it as the
-temporary that a conversion makes (#1819). A function value or a view that fits
+temporary that a conversion makes (#1819). A function value, a view or a pointer that fits
 another type of its kind makes none, nor does a list literal, whose type
 `litFit` finds. -/
 def ResArg.madeTemporary (a : ResArg) (p : Param) : Bool :=
-  a.litFit.isNone && a.ty.any fun t => t != p.ty && !(t matches .fn ..) && !isView t
+  a.litFit.isNone && a.ty.any fun t => t != p.ty && !(t matches .fn ..) && !isView t && !isPointer t
 
 /-- Whether the argument `a` is a value outside memory, which a `ref` parameter
 takes converted: a literal, or a value used by value that is no place. -/
@@ -183,12 +185,14 @@ def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :
     | .mutable | .out => none
   else argMismatches prog a p
 
-/-- The number of bound parameters of the declaration `fd`: those a caller
-passes, and an origin for each `ref` parameter, which the compiler binds
-too. -/
-def boundCount (fd : FunDecl) : Nat :=
-  let ps := (funSig fd false).params
-  ps.length + ps.countP (·.conv == .ref)
+/-- The number of bound parameters among the parameters `ps`: those a caller
+passes, an origin for each `ref` parameter, which the compiler binds
+too, and what it gives for the pointers (`pointerBindings`). -/
+def boundParams (ps : List Param) : Nat :=
+  ps.length + ps.countP (·.conv == .ref) + pointerBindings (ps.map (·.ty))
+
+/-- The number of bound parameters of the declaration `fd` (`boundParams`). -/
+def boundCount (fd : FunDecl) : Nat := boundParams (funSig fd false).params
 
 /-- What the implicit conversions of the arguments `args` passed to the parameters
 `ps` count (`argConversions`), the steps that are less than one
@@ -247,7 +251,7 @@ def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, settled, mism) =>
       let static := received && c.static
-      (c, ⟨conv, settled, mism + ownMismatch c.fd, ps.length + ps.countP (·.conv == .ref) + (if static then 1 else 0), static⟩))
+      (c, ⟨conv, settled, mism + ownMismatch c.fd, boundParams ps + (if static then 1 else 0), static⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

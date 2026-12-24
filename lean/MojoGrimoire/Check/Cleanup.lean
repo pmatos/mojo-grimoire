@@ -41,7 +41,7 @@ def leaveBy (prog : Program) : Way → CheckM Unit
   | .exit k => checkLoopExit prog k
   | .raised | .around => do
     modify ({ · with raising := true })
-    leaveEdge
+    leaveEdge prog
 
 /-- Checks a cleanup, `clause`, for the way `w`, which its body leaves by
 `edge`. The result of a `return`, if it is a value, waits in a variable of

@@ -60,4 +60,5 @@ MojoGrimoire.Parse.Declared.valid 1572529461038365232
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
+
 ```

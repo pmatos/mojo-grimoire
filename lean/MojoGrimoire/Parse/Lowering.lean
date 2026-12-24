@@ -86,19 +86,6 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
     sc.emit (.decl h t (some e))
     put (.transfer (.var h))
 
-/-- What the hidden variable of a comprehension of the type `t` starts as: the
-value that the type makes without an argument. A type that has none has no
-`append` either. -/
-def emptyValue : Ty → Option Expr
-  | .list u => some (.list (.list u) [])
-  | .struct s => some (.call s [])
-  | _ => none
-
-/-- Whether a value of the type `t` has a method `append` that takes one
-value. -/
-def appends (prog : Program) (t : Ty) : Bool :=
-  t matches .list _ || (methodSig prog t "append" 1) matches .ok _
-
 /-- What `m` gives, with nothing that it adds kept. -/
 def dryRun {α : Type} (m : LowerM α) : LowerM α := do
   let before ← get
@@ -174,7 +161,7 @@ def BodyScope.assignTo (sc : BodyScope) (p : Place) (t : Ty) (e : Expr) : LowerM
   sc.emit (.assign p (.place (.var h)))
   sc.heldValue h
 
-/-- Whether `p.m(es)` calls a static method (`staticCall`) and finding `p` runs
+/-- Whether `p.m(es)` calls a static method (`throughValueCall`) and finding `p` runs
 something. -/
 def TyEnv.findsForStatic (env : TyEnv) (prog : Program) (p : Place) (m : Name) (es : List Expr) : Bool :=
   !foundFreely p && prog.structs.any (·.statics.contains m) &&
