@@ -56,4 +56,6 @@ MojoGrimoire.Elab.head_endIn 13306886593484479352
 MojoGrimoire.Elab.eraseEdges_endBlock 17361566323250487867
 
 MojoGrimoire.Elab.stripBlock_withEdges 14813077726520492912
+
+MojoGrimoire.Elab.stripExpr_sparingOld 16798925779913929720
 ```

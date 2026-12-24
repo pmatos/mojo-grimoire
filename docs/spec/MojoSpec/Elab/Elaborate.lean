@@ -249,7 +249,7 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 ```pins
 MojoGrimoire.Elab.elabStmt 4050089860297458436
 
-MojoGrimoire.Elab.flatWrites 8132841866419774428
+MojoGrimoire.Elab.flatWrites 4815825038474943925
 
 MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
 
@@ -261,7 +261,7 @@ MojoGrimoire.Elab.elabBlockLive 10772084298854879713
 
 MojoGrimoire.Elab.elabBlock 16508067753363976873
 
-MojoGrimoire.Elab.elabBody 3138331549175833896
+MojoGrimoire.Elab.elabBody 10633417022969481817
 
 MojoGrimoire.Elab.ownedParams 17813571617926097473
 

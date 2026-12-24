@@ -147,7 +147,7 @@ MojoGrimoire.Elab.topReads 10586522573058088970
 
 MojoGrimoire.Elab.topDrops 14128727219849332156
 
-MojoGrimoire.Elab.storeSplit 10897615422548507628
+MojoGrimoire.Elab.storeSplit 14026173644100033141
 
 MojoGrimoire.Elab.beforeStore 5838444273762088771
 
@@ -157,7 +157,7 @@ MojoGrimoire.Elab.dropsAfter 7243756097705669432
 
 MojoGrimoire.Elab.oldKept 12232253906782848437
 
-MojoGrimoire.Elab.elabAssignWith 6206716137056977451
+MojoGrimoire.Elab.elabAssignWith 5439114754004204340
 
 MojoGrimoire.Elab.elabAssign 10561204056110601240
 
@@ -179,4 +179,6 @@ MojoGrimoire.Elab.mayRefer 4409813556330097546
 MojoGrimoire.Elab.replacesField 2953605196572823143
 
 MojoGrimoire.Elab.dropsLast 5049577415066682620
+
+MojoGrimoire.Elab.copiesLast 8357046652764190268
 ```

@@ -55,67 +55,69 @@ future writes leave the same parts in the variable.
 :::
 
 ```pins
-MojoGrimoire.Elab.MustCtx.consumed 10061657860637984002
+MojoGrimoire.Elab.MustCtx.consumed 313577867533529988
 
-MojoGrimoire.Elab.MustCtx.list 12659668394539077336
+MojoGrimoire.Elab.MustCtx.list 10337431022655363504
 
-MojoGrimoire.Elab.MustCtx.index 13333242646346450710
+MojoGrimoire.Elab.MustCtx.index 5212712418279088735
 
-MojoGrimoire.Elab.MustCtx.transferred 4393789960086390757
+MojoGrimoire.Elab.MustCtx.transferred 14647340182424005220
 
-MojoGrimoire.Elab.MustCtx.moved 15174236694092663189
+MojoGrimoire.Elab.MustCtx.moved 17150053116109484533
 
-MojoGrimoire.Elab.MustCtx.direct 4897993521225381523
+MojoGrimoire.Elab.MustCtx.direct 15489920121876148349
 
-MojoGrimoire.Elab.MustCtx.args 12786789556693138181
+MojoGrimoire.Elab.MustCtx.args 17376759094161584834
 
-MojoGrimoire.Elab.MustCtx.places 16775738113189640137
+MojoGrimoire.Elab.MustCtx.places 12352113388570883352
 
-MojoGrimoire.Elab.MustCtx.load 2433730066765091725
+MojoGrimoire.Elab.MustCtx.load 11741683216042749075
 
-MojoGrimoire.Elab.MustCtx.op 16678690252979617834
+MojoGrimoire.Elab.MustCtx.op 6345153160519322600
 
-MojoGrimoire.Elab.MustCtx.expr 7016174102967965338
+MojoGrimoire.Elab.MustCtx.expr 1961405859139891453
 
-MojoGrimoire.Elab.MustCtx.ops 13260822936462430483
+MojoGrimoire.Elab.MustCtx.ops 15441220515804659903
 
-MojoGrimoire.Elab.MustCtx.late 1727575846728608708
+MojoGrimoire.Elab.MustCtx.late 960712892426696263
 
-MojoGrimoire.Elab.MustCtx.placeSum 7318128184313030170
+MojoGrimoire.Elab.MustCtx.placeSum 13564988563146238829
 
-MojoGrimoire.Elab.MustCtx.place 12145671749667422565
+MojoGrimoire.Elab.MustCtx.place 1107843049703043016
 
-MojoGrimoire.Elab.MustCtx.printArgs 8868552128321417545
+MojoGrimoire.Elab.MustCtx.printArgs 12472471953443914678
 
-MojoGrimoire.Elab.MustCtx.ret 9097560797068756502
+MojoGrimoire.Elab.MustCtx.ret 2598596111991694926
 
-MojoGrimoire.Elab.MustCtx.borrow 12051861870884347170
+MojoGrimoire.Elab.MustCtx.borrow 5109168854924340338
 
-MojoGrimoire.Elab.MustCtx.borrowed 15197223752577953831
+MojoGrimoire.Elab.MustCtx.borrowed 253225536268454258
 
-MojoGrimoire.Elab.MustCtx.build 15393922416199839779
+MojoGrimoire.Elab.MustCtx.build 7992689175790681944
 
-MojoGrimoire.Elab.MustCtx.assign 15426485983172824609
+MojoGrimoire.Elab.MustCtx.assign 16728004294728422508
 
-MojoGrimoire.Elab.MustCtx.inTurn 1016071071404034063
+MojoGrimoire.Elab.MustCtx.inTurn 4012654507525562212
 
-MojoGrimoire.Elab.MustCtx.plain 12551912396884432057
+MojoGrimoire.Elab.MustCtx.plain 12818318803803803169
 
-MojoGrimoire.Elab.MustCtx.valueOf 6499417297878784970
+MojoGrimoire.Elab.MustCtx.valueOf 7267839778427584603
 
-MojoGrimoire.Elab.MustCtx.elements 11608414279457763390
+MojoGrimoire.Elab.MustCtx.elements 7216413164527885784
 
-MojoGrimoire.Elab.MustCtx.laterUses 2483638216310688730
+MojoGrimoire.Elab.MustCtx.laterUses 14511892344880695134
 
-MojoGrimoire.Elab.MustCtx.keeps 9647531394494964860
+MojoGrimoire.Elab.MustCtx.keeps 8273178407504938266
 
-MojoGrimoire.Elab.MustCtx.lateIndices 6150945852656129915
+MojoGrimoire.Elab.MustCtx.lateIndices 8897710353625783980
 
-MojoGrimoire.Elab.MustCtx.wrapped 8621023382961479870
+MojoGrimoire.Elab.MustCtx.wrapped 6092564794286451683
 
-MojoGrimoire.Elab.MustCtx.held 5357978194782440047
+MojoGrimoire.Elab.MustCtx.held 17560063935084364621
 
-MojoGrimoire.Elab.MustCtx.backs 13258256898733359358
+MojoGrimoire.Elab.MustCtx.backs 17082194040405992436
 
-MojoGrimoire.Elab.MustCtx.built 15464661240763970989
+MojoGrimoire.Elab.MustCtx.built 11590698271023422634
+
+MojoGrimoire.Elab.MustCtx.stored 4082051404684550997
 ```

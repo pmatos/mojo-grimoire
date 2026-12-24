@@ -139,7 +139,7 @@ MojoGrimoire.Elab.keepingOld 16543619515669672935
 
 MojoGrimoire.Elab.endBeforeStore 9737433848114986179
 
-MojoGrimoire.Elab.endStmt 1462402627177344368
+MojoGrimoire.Elab.endStmt 17025170544551241392
 
 MojoGrimoire.Elab.wayAfter 15609349460763438007
 
@@ -152,4 +152,8 @@ MojoGrimoire.Elab.replacesNeeded 3960244768340940520
 MojoGrimoire.Elab.endBlock 18181852921801930309
 
 MojoGrimoire.Elab.withEdges 9107498966313815812
+
+MojoGrimoire.Elab.sparingOld 1590673812516324106
+
+MojoGrimoire.Elab.endsOldAtTop 905585006418441781
 ```
