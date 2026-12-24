@@ -47,7 +47,7 @@ or none the error is `noMatchingInit`.
 ```pins
 MojoGrimoire.Parse.sharedCellSource 14372437889484794319
 
-MojoGrimoire.Parse.sharedOwnerSource 14659076854182380854
+MojoGrimoire.Parse.sharedOwnerSource 17863861989357316678
 
 MojoGrimoire.Parse.equalOwnerSource 18111904885928778961
 
@@ -57,7 +57,7 @@ MojoGrimoire.Parse.writtenOwnerSource 7580015961557103850
 
 MojoGrimoire.Parse.sharedCellDecl 17636787846458538140
 
-MojoGrimoire.Parse.sharedOwnerDecl 13967372257405492545
+MojoGrimoire.Parse.sharedOwnerDecl 1899190700987941563
 
 MojoGrimoire.Parse.sharedOwnerTy 13771118870141648768
 

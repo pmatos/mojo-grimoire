@@ -315,7 +315,7 @@ Steps 1 to 3 of the loop are done, with 1338 probes here and 563 in
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
   part of point 12, `Parse/FileScope.lean`) are done.
 - Chains of assignments and types on assignments (`Parse/Assignment.lean`),
-  `type_of` (`Parse/TypeOf.lean`) and the other forms of points 7 to 11 are
+  `type_of` (`Comptime/TypeOf.lean`) and the other forms of points 7 to 11 are
   done, but for a pattern, an element or `_` as the value of a chain
   (`as_c_tuple`, `as_c_setitem`, `as_an_disc`), a method of a literal number or of an operator's
   result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
@@ -331,7 +331,7 @@ Steps 1 to 3 of the loop are done, with 1338 probes here and 563 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 214 of the probes here, listed in `behind.json`, and
+The model disagrees with 196 of the probes here, listed in `behind.json`, and
 reports another line for 14 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as closures (#937). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.

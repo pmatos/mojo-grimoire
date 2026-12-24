@@ -74,7 +74,7 @@ def boundNames (prog : Program) : Nat → List Name → List Name
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
-   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized"]
 
 /-- The traits of the prelude that `Bool` conforms to. -/
 def boolTraits : List Name :=
@@ -86,6 +86,16 @@ def boolTraits : List Name :=
 def stringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
    "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
+
+/-- The traits of the prelude that `Error` conforms to. -/
+def errorTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable"]
+
+/-- The traits of the prelude that `StaticString`, the type of a text of the
+compiler, conforms to. -/
+def staticStringTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
+   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
@@ -100,10 +110,11 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   | .string | .str _ => stringTraits.contains k
   | .struct s => match findStruct prog s with
     | some sd => !sd.trait &&
-      ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
-        (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
-        (!sd.archetype && (k == "Movable" || k == "Deinitable" || k == "RegisterPassable" && sd.registerPassable)))
-    | none => false
+      let names := boundNames prog (prog.structs.length + 1) sd.conformances
+      (names.contains k || (k == "RegisterPassable" && (names.contains "TrivialRegisterPassable" || sd.registerPassable && !sd.archetype)) ||
+        ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
+        (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.conformances.contains ("not " ++ k)))
+    | none => (s == "Error" && errorTraits.contains k) || (s == "StaticString" && staticStringTraits.contains k)
   | .list u | .array u _ =>
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
       (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||
@@ -289,7 +300,7 @@ def lacksWithin (prog : Program) (k : Name) : Nat → Ty → Bool
   | fuel + 1, .list u | fuel + 1, .array u _ => k == "Deinitable" && lacksWithin prog k fuel u
   | fuel, t@(.struct s) => match findStruct prog s with
     | some sd =>
-      (sd.archetype && !conformsTo prog t k && !(k == "Movable" && sd.copying != .none)) ||
+      ((sd.archetype || sd.conformances.contains ("not " ++ k)) && !conformsTo prog t k) ||
       match fuel with
       | fuel + 1 => k == "Deinitable" &&
         ((heldTy? prog t).toList ++ (tupleTypes? prog t).getD []).any (lacksWithin prog k fuel)
