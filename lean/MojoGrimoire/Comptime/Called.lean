@@ -52,7 +52,7 @@ def calledValue? (r : Reader) (sc : Scope) (e : Expr) :
       | none => whole p args
     | .field .. => pure none
     | p => whole p args
-  | .callValue _ c args => whole (.deref "$called" c) args
+  | .callValue _ c args => whole (.deref "$refCalled" c) args
   | _ => pure none
 
 end MojoGrimoire.Comptime

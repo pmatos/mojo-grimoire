@@ -23,5 +23,5 @@ MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
 MojoGrimoire.Comptime.calledStruct? 14074410418076994130
 
-MojoGrimoire.Comptime.calledValue? 13011307099866785058
+MojoGrimoire.Comptime.calledValue? 16095696348268000590
 ```

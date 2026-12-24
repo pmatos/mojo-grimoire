@@ -95,7 +95,7 @@ def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Ex
   if cs.length > 1 || (genericMethod prog t "__call__").isSome || cs.any (·.params.any (·.2.default.isSome)) then
     let p := match c with
       | .place p => p
-      | c => .deref "$called" c
+      | c => .deref "$refCalled" c
     bindMethod prog env p "__call__" args
   else match c with
     | .place (.var f) => bindCall prog env f args

@@ -54,7 +54,7 @@ MojoGrimoire.Parse.bindPlace 4390513363716360384
 
 MojoGrimoire.Parse.bindExpr 9800701090489174994
 
-MojoGrimoire.Parse.bindCalled 529752203801460022
+MojoGrimoire.Parse.bindCalled 16452209243019611361
 
 MojoGrimoire.Parse.bindList 106387392243689538
 

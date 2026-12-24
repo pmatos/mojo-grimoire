@@ -115,11 +115,11 @@ private def twoDestructors (n : String) (a b : String) : List String :=
   "        self.v = 0", "    def __deinit__(deinit self):", "        pass",
   "    def __del__(deinit self):", "        pass", "def main():",
   "    print(1)"] == dupDeinit
--- Operators and the other special methods stay outside the subset (#417).
-#guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
+-- The special methods may have overloads too (#2047).
+#guard inSubset ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __getitem__(self, k: Int) -> Int:", "        return k",
   "    def __getitem__(self, k: Bool) -> Int:", "        return 7",
-  "def main():", "    print(1)"] 7 (outsideOverload (some "S") "__getitem__")
+  "def main():", "    print(1)"]
 -- The overload is reported at the second `def`, wherever the functions
 -- stand, and before the constructs of the later bodies.
 #guard inSubset ["def f(k: Int) -> Int:", "    return k", "def main():", "    print(f(3))",
