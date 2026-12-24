@@ -376,5 +376,4 @@ MojoGrimoire.Core.ViewAccess 6625130843439500168
 MojoGrimoire.Core.isFunctionTrait 10880191887877660559
 
 MojoGrimoire.Core.isFunctionTrait_hidden 17294979018476109602
-
 ```

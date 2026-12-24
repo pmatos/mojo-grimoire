@@ -49,7 +49,7 @@ struct Owner:
     def count(self) -> UInt64:
         return self._cell[]._count
 
-    def ptr(self) -> ImmPointer[T, origin_of(self)]:
+    def ptr(ref self) -> ImmPointer[T, origin_of(self)]:
         return Pointer(to=self[])
 
     def _is(self, other: Owner) -> Bool:
@@ -97,7 +97,7 @@ def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := 
     (if hashes then (read hashedOwnerSource).toList else []) ++ (if writes then (read writtenOwnerSource).toList else []))
   pure { sd with
     copying := .implicit
-    conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable"] ++
+    conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable"] ++
       (if equal then ["Equatable"] else []) ++ (if hashes then ["Hashable"] else []) ++ (if writes then ["Writable"] else []) }
 
 /-- The type of the shared owners of a value of the type `t`. -/

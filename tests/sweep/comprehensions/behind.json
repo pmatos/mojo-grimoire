@@ -4,8 +4,6 @@
     "comprehensions/br_err_key": 1826,
     "comprehensions/br_key_const_int": 1826,
     "comprehensions/br_none_val": 1770,
-    "comprehensions/cm_err_iter_type": 1826,
-    "comprehensions/cm_nonit": 1826,
     "comprehensions/cm_ord_err1": 1826,
     "comprehensions/cm_target_elem": 1826,
     "comprehensions/cm_user_gen": 1826,

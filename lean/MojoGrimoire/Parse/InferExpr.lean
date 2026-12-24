@@ -133,7 +133,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | none =>
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       (a.read, a.ty)
-  | .place (.var f) => nameValue prog env f
+  | .place (.var f) => nameValue prog env f exp
   | .place p =>
     let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>

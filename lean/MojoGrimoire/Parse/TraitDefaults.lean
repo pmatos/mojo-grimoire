@@ -97,24 +97,32 @@ def takenMethods (sd : StructDecl) (ts : List StructDecl) : List FunDecl × List
       else (acc.1 ++ [FunDecl.renameStruct t.name sd.name fd],
             if required then acc.2 ++ [fd.name] else acc.2)) acc) ([], [])
 
+/-- Whether `sd` is trivially register-passable once the traits `ts` it conforms
+to are counted: a trait that inherits `TrivialRegisterPassable` makes it so, as
+declaring it does. -/
+def inheritsTrivial (sd : StructDecl) (ts : List StructDecl) : Bool :=
+  sd.registerPassable || ts.any (·.conformances.contains "TrivialRegisterPassable")
+
 /-- How the values of `sd` are copied once the traits `ts` it conforms to
 are counted: a trait that inherits `ImplicitlyCopyable` or `Copyable`
-makes them copyable so, as declaring it does. -/
+makes them copyable so, as declaring it does, and so does one that inherits
+`TrivialRegisterPassable`. -/
 def inheritedCopying (sd : StructDecl) (ts : List StructDecl) : Copying :=
   let names := ts.flatMap (·.conformances)
-  if sd.copying == .implicit || names.contains "ImplicitlyCopyable" then .implicit
+  if sd.copying == .implicit || inheritsTrivial sd ts || names.contains "ImplicitlyCopyable" then .implicit
   else if sd.copying == .explicit || names.contains "Copyable" then .explicit
   else sd.copying
 
 /-- The declaration `sd` with the methods it takes from its traits
 (`takenMethods`) after its own, outside the order of its members, each
 static when its trait's is, and copied as those traits say
-(`inheritedCopying`). -/
+(`inheritedCopying`, `inheritsTrivial`). -/
 def StructDecl.withTraitMethods (prog : Program) (sd : StructDecl) : StructDecl :=
   let ts := conformedTraits prog sd
   let (methods, required) := takenMethods sd ts
   { sd with methods := sd.methods ++ methods, required := sd.required ++ required,
             copying := inheritedCopying sd ts,
+            registerPassable := inheritsTrivial sd ts,
             statics := sd.statics ++ (methods.map (·.name)).filter fun m => ts.any (·.statics.contains m) }
 
 /-- The decorators of the methods that the declaration `sd` takes from its

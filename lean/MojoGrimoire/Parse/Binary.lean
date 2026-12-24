@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
+import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Parse.ListCalls
 
 /-!
@@ -14,6 +15,18 @@ Keep the original literals for choosing each operand's expected type.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The operation `op`, `==` or `!=`, on the names of two types used as values:
+whether they name the same type (#1597). A trait and a module have no such
+comparison. -/
+def typeComparison (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × Option Ty) := do
+  let named (e : Expr) : Option Name := do
+    let .call f [] := e | none
+    let x ← typeValue? f
+    guard (!isModuleName x && !(findStruct prog x).any (·.trait))
+    pure x
+  guard (op == .eq || op == .ne)
+  pure (.bool (((← named a) == (← named b)) == (op == .eq)), some .bool)
 
 /-- The operation `op` on two texts, one of them a view or a `StaticString`
 (#1820), which every other operand of an operator on a text may be too. -/
@@ -30,6 +43,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := textBinary op left right then r else
   let (left, right) := balanced op left right
+  if let some r := typeComparison prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else
   if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else
   let (a₀, ta) := left

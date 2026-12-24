@@ -8,6 +8,7 @@ import MojoSpec.Core.Origin
 import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
+import MojoSpec.Core.TypeValue
 import MojoSpec.Core.Optional
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
@@ -99,6 +100,7 @@ import MojoSpec.Parse.Nested
 import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.CaseMember
 import MojoSpec.Parse.Stmt
+import MojoSpec.Parse.StructMembers
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
@@ -149,6 +151,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Turns "The order of the arguments of a call" MojoSpec.Core.Turns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TypeValue "The names of types as values" MojoSpec.Core.TypeValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Optional "The types of optional values" MojoSpec.Core.Optional (level := 1)}
 
@@ -329,6 +333,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.WriteTo "Writer and hasher parameters" MojoSpec.Parse.WriteTo (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CaseMember "The syntax of the cases of a type" MojoSpec.Parse.CaseMember (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StructMembers "The traits and members of a struct" MojoSpec.Parse.StructMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 
