@@ -1,5 +1,5 @@
 import MojoGrimoire.Elab.Program
-import MojoGrimoire.Elab.StripEdges
+import MojoGrimoire.Elab.StripRaisedEnds
 
 /-!
 Putting the fields of a parameter that dies field by field in the order

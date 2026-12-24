@@ -6,12 +6,6 @@
     "assigned-values/mp_own_copy": 1594,
     "assigned-values/oc_field_l": 1594,
     "assigned-values/oc_id_l": 1594,
-    "assigned-values/rd_assign": 1593,
-    "assigned-values/rd_elem": 1593,
-    "assigned-values/rd_mut_assign": 1593,
-    "assigned-values/rd_mut_elem": 1593,
-    "assigned-values/rd_mut_stmt": 1593,
-    "assigned-values/rd_stmt": 1593,
     "assigned-values/rs_uninit": 1594,
     "assigned-values/ru_out": 1594,
     "assigned-values/ru_twice": 1594

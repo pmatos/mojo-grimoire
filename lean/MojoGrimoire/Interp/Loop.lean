@@ -116,11 +116,14 @@ def unwindOrder (env : Env) : Env × Env :=
   let locals := scope.takeWhile (·.1 != frameMark.1)
   (locals.reverse, scope.drop (locals.length + 1) ++ results)
 
+/-- The operation of `e`, without the places that die around it. -/
+def innermost : Expr → Expr
+  | .withDrops e .. => innermost e
+  | e => e
+
 /-- The call at the top of the statement `s`, if one is. -/
 def topCall : Stmt → Option Expr
-  | .expr e | .discard e | .decl _ _ (some e) | .assign _ e => match e with
-    | .withDrops e .. => some e
-    | e => some e
+  | .expr e | .discard e | .decl _ _ (some e) | .assign _ e => some (innermost e)
   | _ => none
 
 /-- The places that the statements at the start of `rest` destroy. -/

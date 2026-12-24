@@ -38,6 +38,7 @@ import MojoSpec.Elab.Flat
 import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.TryEarly
 import MojoSpec.Elab.RaiseEdges
+import MojoSpec.Elab.RaisedEnds
 import MojoSpec.Elab.Reached
 import MojoSpec.Elab.Arms
 import MojoSpec.Elab.AlikeArms
@@ -53,6 +54,7 @@ import MojoSpec.Elab.ElaborateTree
 import MojoSpec.Elab.InPlace
 import MojoSpec.Elab.Strip
 import MojoSpec.Elab.StripEdges
+import MojoSpec.Elab.StripRaisedEnds
 import MojoSpec.Elab.StripRead
 import MojoSpec.Elab.Source
 
@@ -153,6 +155,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.RaiseEdges "The two ways out of a statement that may raise" MojoSpec.Elab.RaiseEdges (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.RaisedEnds "What dies as the last call that may raise returns" MojoSpec.Elab.RaisedEnds (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies and results that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
@@ -177,6 +181,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.StripEdges "The ways of an error add only drops" MojoSpec.Elab.StripEdges (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.StripRaisedEnds "Ending values early adds only drops" MojoSpec.Elab.StripRaisedEnds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.StripRead "Read order adds only drops" MojoSpec.Elab.StripRead (level := 1)}
 

@@ -124,9 +124,4 @@ def settleBlock (prog : Program) (b : List Stmt) : List Stmt :=
       storedLast s (rest'.takeWhile isDrop) ++ rest'.dropWhile isDrop else rest'
 end
 
-/-- The explicit form that `place` gives the block `b`, found with the ways out
-of each statement that may raise in it. -/
-def withEdges (prog : Program) (place : List Stmt → List Stmt) (b : List Stmt) : List Stmt :=
-  if edgedBlock b then place b else settleBlock prog (clearEdges (place (edgeBlock prog b)))
-
 end MojoGrimoire.Elab

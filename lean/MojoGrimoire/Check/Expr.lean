@@ -117,9 +117,13 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .listInit u args => do
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
-  | .withDrops e pre early post =>
-    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target false
-      (if e matches .call .. | .method .. then project else id))
+  | .withDrops e pre early post => do
+    -- What dies once `e` is done may be gone already (`Elab.endAt`).
+    let held := e matches .withDrops _ [] [] []
+    let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
+      target false (if e matches .call .. | .method .. then project else id))
+    if held then early.forM (checkDrop prog · true)
+    pure t
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)

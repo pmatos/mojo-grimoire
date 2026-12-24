@@ -69,8 +69,8 @@ and moves into $`p`, after everything that the statement destroys before the
 store, in these cases:
 
 - $`p` held its old value while the operation at the top of $`e` ran, as in
-  `a = f(a)`, in `a = f(a^)`, and for every element of a list
-  (`heldAtTop`);
+  `a = f(a)`, in `a = f(a^)`, and for every element of a list, or other
+  values die between that operation and the store (`heldAtTop`);
 - that operation is a call that may raise (`raisesAtTop`), so that $`p` is
   written only when there is a value for it.
 

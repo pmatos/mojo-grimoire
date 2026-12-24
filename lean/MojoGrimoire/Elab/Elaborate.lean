@@ -8,7 +8,7 @@ import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
 import MojoGrimoire.Elab.Arms
-import MojoGrimoire.Elab.RaiseEdges
+import MojoGrimoire.Elab.RaisedEnds
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -312,7 +312,9 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let result := resultSlot fd
   let returned := result ++
     if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
-  let elaborated := withEdges prog (fun body =>
+  let standing : Standing :=
+    { prog, sl := slots, env, order := (ownedSlots prog fd.params ++ out).map rootOf }
+  let elaborated := withEdges standing (fun body =>
     elabBody prog { slots with kept, returned, result, refResult := fd.origin.isSome }
       (env ++ [(resultName, fd.result)]) (ownedSlots prog fd.params ++ out) body
       (paramParts [.owned, .mutable, .deinit] fd.params parts)) body
