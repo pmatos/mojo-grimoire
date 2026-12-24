@@ -15,7 +15,6 @@
     "simd/f_reduce": 1813,
     "simd/f_sqrti": 1813,
     "simd/k_nan_int": 1813,
-    "simd/l_in": 1813,
     "simd/l_iter": 1813,
     "simd/l_laneref": 1813,
     "simd/l_len": 1813,

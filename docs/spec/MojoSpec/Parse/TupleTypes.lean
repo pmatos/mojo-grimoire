@@ -42,9 +42,41 @@ other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element.
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
-one of dictionaries, and `Set[K]` one of sets. A $`K` that cannot be the type
-of a key (`keyTy`) is a `typeMismatch` wherever the type is written. Once the
+one of dictionaries, and `Set[K]` one of sets. Once the
 type before it has its name, `Atomic[T].m(…)` is a call of a method of that type.
+:::
+
+:::readable MojoGrimoire.Parse.Ty.writtenKey MojoGrimoire.Parse.FnParams.writtenKeys
+*Rule: a written type of keys.* The $`K` of `Dict[K, V]` and `Set[K]` must be
+the type of a key (`keyTy`). A tuple, an optional value and a shared owner are
+keys when all that they hold is, and so are a list and an array. A set is a key
+when its elements can also be copied, and a `StaticString` always is. Any other
+$`K` is a `typeMismatch` wherever the type is written.
+:::
+
+:::readable MojoGrimoire.Parse.structText
+*Rule: the names of tuples, optional values and structs.* An optional value
+is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
+inside the name of another type it is `Tuple[<unprintable>, {}]`. A shared owner
+is `ArcPointer[T]`. A struct of
+the program has its own name, with the values of its parameters if it has any:
+`Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
+starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
+of the file `main.mojo`.
+:::
+
+:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+*Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
+`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
+`H` also says the module that declares it. Two types deep or more, so do `Dict` and
+`Set` themselves.
+:::
+
+:::readable MojoGrimoire.Parse.heldTyText
+*Rule: the type in the text of an error.* `DictKeyError[K]` and
+`EmptyOptionalError[T]` name a type as inside the name of another type: that of
+a missing key `(1, 2)` is `DictKeyError[Tuple[<unprintable>, {}]]()`.
 :::
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
@@ -69,7 +101,7 @@ MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
 MojoGrimoire.Parse.elementTy 3571037289832797104
 
-MojoGrimoire.Parse.Ty.withTuples 15902759372485844303
+MojoGrimoire.Parse.Ty.withTuples 2919694976378651552
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -81,7 +113,7 @@ MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
 MojoGrimoire.Parse.programTuples 3764563751869752364
 
-MojoGrimoire.Parse.declareTuple 2773255723350627250
+MojoGrimoire.Parse.declareTuple 17072017668813305740
 
 MojoGrimoire.Parse.writtenTuples 16442205302628422366
 
@@ -90,4 +122,16 @@ MojoGrimoire.Parse.tuplePart 3580742161669009174
 MojoGrimoire.Parse.tupleComparison 7677090338647023350
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
+
+MojoGrimoire.Parse.Ty.writtenKey 85824427959383840
+
+MojoGrimoire.Parse.FnParams.writtenKeys 17832489345333515181
+
+MojoGrimoire.Parse.structText 16089926265457551898
+
+MojoGrimoire.Parse.hashBuilderText 16462957466411959587
+
+MojoGrimoire.Parse.tableText 11849677309812516536
+
+MojoGrimoire.Parse.heldTyText 2403840689007176082
 ```

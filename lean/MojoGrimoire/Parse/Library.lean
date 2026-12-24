@@ -18,10 +18,12 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- The tokens that name the type `t`: one for a struct, also for the type
-of a tuple, and otherwise those of its text. -/
+of a tuple and for one in a list or an array, and otherwise those of its text. -/
 def typeTokens (t : Ty) : List Tok :=
   match t with
   | .struct s => [.ident s]
+  | .list u => [.ident "List", .sym "["] ++ typeTokens u ++ [.sym "]"]
+  | .array u n => [.ident "Array", .sym "["] ++ typeTokens u ++ [.sym ",", .int n, .sym "]"]
   | t => ((lex (Print.tyText t)).toOption.getD []).filterMap fun k =>
       if k.tok == .newline then none else some k.tok
 

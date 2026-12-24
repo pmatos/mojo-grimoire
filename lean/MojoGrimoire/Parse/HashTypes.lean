@@ -68,6 +68,7 @@ def hashParts (prog : Program) (t : Ty) : String :=
     else if isTupleName s then
       let fields := ((findStruct prog s).map (·.fields)).getD []
       lines (if fields.isEmpty then ["pass"] else fields.map fun (k, _) => s!"hasher._update(value[{k}])")
+    else if s == staticName then lines ["hasher._update(value._text)"]
     else lines ["hasher._update(value)"]
   | _ => lines ["hasher._update(value)"]
 

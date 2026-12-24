@@ -45,9 +45,9 @@ MojoGrimoire.Parse.entryDecl 18277633850210968665
 
 MojoGrimoire.Parse.dictParts 5423014761084662511
 
-MojoGrimoire.Parse.dictDecl 3800635107563560477
+MojoGrimoire.Parse.dictDecl 3476853375084806077
 
-MojoGrimoire.Parse.setDecl 10931477188540772782
+MojoGrimoire.Parse.setDecl 3403448193146567814
 
 MojoGrimoire.Parse.setLiteralDecl 10361706525462959135
 

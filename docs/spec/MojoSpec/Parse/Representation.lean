@@ -10,23 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.structText MojoGrimoire.Parse.reprHead
-*Rule: the names of tuples, optional values and structs.* An optional value
-is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
-inside the name of another type it is `Tuple[<unprintable>, {}]`. A shared owner
-is `ArcPointer[T]`. A struct of
-the program has its own name, with the values of its parameters if it has any:
-`Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
-starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
-of the file `main.mojo`.
-:::
-
-:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
-*Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
-`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
-Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
-`H` also says the module that declares it. Two types deep or more, so do `Dict` and
-`Set` themselves.
+:::readable MojoGrimoire.Parse.reprHead
+*Definition: the head of a representation.* It is the name of the type, as the
+section on the declarations of tuple types gives it.
 :::
 
 :::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprTableSource MojoGrimoire.Parse.reprOwnSource
@@ -69,8 +55,6 @@ what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
 
 ```pins
 
-MojoGrimoire.Parse.structText 16089926265457551898
-
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
 MojoGrimoire.Parse.reprPlainSource 994987555569418357
@@ -98,10 +82,6 @@ MojoGrimoire.Parse.reprVectorSource 37854401401453033
 MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 
 MojoGrimoire.Parse.reprCasesSource 2464382716465288174
-
-MojoGrimoire.Parse.hashBuilderText 16462957466411959587
-
-MojoGrimoire.Parse.tableText 11849677309812516536
 
 MojoGrimoire.Parse.reprTableSource 16632246050062268892
 ```

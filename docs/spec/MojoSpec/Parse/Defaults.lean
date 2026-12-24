@@ -13,8 +13,8 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Parse.comparisonDefaults
-*Rule for default comparisons.* A struct that declares `Equatable` gets
-`__eq__` by comparing its fields. It gets `__ne__` by negating the result
+*Rule for default comparisons.* A struct that declares `Equatable`, or
+`KeyElement`, which includes it, gets `__eq__` by comparing its fields. It gets `__ne__` by negating the result
 of `__eq__`. A struct that declares `Comparable` is also `Equatable`.
 It must implement `__lt__`. For operands $`a` and $`b`, the default for
 $`a > b` is $`b < a`. The default for $`a ≤ b` negates $`b < a`, and the
@@ -28,7 +28,7 @@ the default of its name. A raising method with those operands and
 result leaves the nonraising default in place. A declaration with a wrong operand count
 retains its own diagnostic even when a default would supply the method.
 Each remaining default follows the struct's
-source members. Operators and calls written by name can use these methods.
+source members. A trait gets none. Operators and calls written by name can use these methods.
 Without the trait, a declaration of `__eq__` supplies no `__ne__`.
 :::
 
@@ -43,11 +43,11 @@ inside a default uses the implementation of the trait signature.
 :::
 
 ```pins
-MojoGrimoire.Parse.comparisonDefaults 783083169444968243
+MojoGrimoire.Parse.comparisonDefaults 14078737764677228772
 
 MojoGrimoire.Parse.withDefaults 2680039997896300807
 
-MojoGrimoire.Parse.supplyComparisons 834957997557943503
+MojoGrimoire.Parse.supplyComparisons 5728195215152346540
 
 MojoGrimoire.Parse.TyEnv.comparisonTarget 7206393511902525161
 ```

@@ -201,13 +201,13 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
-/-- Whether the type `t` implements Equatable. Comparable inherits
-Equatable. A method named `__eq__` alone does not declare either trait. -/
+/-- Whether the type `t` implements Equatable. Comparable and KeyElement
+inherit Equatable. A method named `__eq__` alone does not declare either trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
-    sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
+    ["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains
   | _ => false
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`

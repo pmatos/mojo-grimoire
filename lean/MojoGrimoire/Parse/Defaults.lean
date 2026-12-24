@@ -30,7 +30,7 @@ def comparisonDefaults (sd : StructDecl) : List FunDecl :=
     method "__le__" (.unary .not (call "__lt__" [b, a])),
     method "__ge__" (.unary .not (call "__lt__" [a, b]))]
   if sd.conformances.contains "Comparable" then eqs ++ ord
-  else if sd.conformances.contains "Equatable" then eqs else []
+  else if ["Equatable", "KeyElement"].any sd.conformances.contains then eqs else []
 
 /-- A matching declaration replaces the default. A method of another
 signature remains a candidate for a source call, with the default under
@@ -48,9 +48,10 @@ def withDefaults (sd : StructDecl) : StructDecl :=
   { sd with methods := methods ++ defaults }
 
 /-- Append each supplied method to the recorded member order too, keeping
-the source declarations and their order intact. -/
+the source declarations and their order intact. A trait has no comparisons
+to supply: they are its structs' own. -/
 def supplyComparisons (prog : Program) : Program :=
-  let structs := prog.structs.map withDefaults
+  let structs := prog.structs.map fun sd => if sd.trait then sd else withDefaults sd
   let order := prog.order.map fun
     | .func i => .func i
     | .struct i ms =>

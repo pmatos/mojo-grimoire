@@ -43,17 +43,13 @@ def wrapped (exp u : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
   else if t == some u then some (holding exp u [r.1], some exp)
   else none
 
-/-- The text of the type `t` in the error of `o[]` on an empty `o`. -/
-def errorTyText : Ty → String
-  | .int => "SIMD[DType.int, 1]"
-  | t => Print.tyText t
-
-/-- The members that every `Optional[T]` has, whose type is named `s`. -/
-def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
+/-- The members that every `Optional[T]` has, whose type is named `s`. The error
+of `o[]` on an empty `o` names the type `t` `held`. -/
+def optionalMembers (s : Name) (t : Ty) (held : String) : List FunDecl :=
   let self (c : Conv) : Param := ⟨c, "self", .struct s⟩
   let reads (m : Name) := (⟨m, [self .ref], t, [.ret (some (.place (heldValue "self")))], some ["self"], false⟩ : FunDecl)
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
-  let error := "EmptyOptionalError[" ++ errorTyText t ++ "]()"
+  let error := "EmptyOptionalError[" ++ held ++ "]()"
   [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
     { reads "__getitem__" with
       effect := .mayRaise
@@ -85,13 +81,14 @@ def optionalWriter (s : Name) : FunDecl :=
   ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
     [.ifElse (holds "self") [write (.place (heldValue "self"))] [write (.str "None")]], none, false⟩
 
-/-- The struct of the optional values of the type `t`, named `s`. -/
-def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
+/-- The struct of the optional values of the type `t`, named `s`, which an error
+names `held` (`optionalMembers`). -/
+def optionalDecl (prog : Program) (s : Name) (t : Ty) (held : String) : StructDecl :=
   let writes := t != .noneType && printable prog t
   let equal := t != .noneType && equatable prog t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     init := none, deinit := none
-    methods := (optionalMembers s t).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
+    methods := (optionalMembers s t held).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
     conformances := ["Movable", "Deinitable", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }

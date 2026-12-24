@@ -23,7 +23,7 @@ with nothing expected of it, so `3` is an `Int` and fits no
 `Optional[Float64]`. A list literal without a type fits no initializer.
 :::
 
-:::readable MojoGrimoire.Parse.optionalMembers MojoGrimoire.Parse.errorTyText
+:::readable MojoGrimoire.Parse.optionalMembers
 *Rule: the members.* `o.value()` and `o.unsafe_value()` return a reference to
 what $`o` holds, and `o.take()` and `o.unsafe_take()` move it out, so that $`o` is empty
 afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
@@ -57,13 +57,11 @@ MojoGrimoire.Parse.holds 17412311238671048270
 
 MojoGrimoire.Parse.wrapped 14216154185851983544
 
-MojoGrimoire.Parse.optionalMembers 4783460220536040449
-
-MojoGrimoire.Parse.errorTyText 9179980977213364800
+MojoGrimoire.Parse.optionalMembers 11665560742664117092
 
 MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
 MojoGrimoire.Parse.optionalWriter 972482578432782705
 
-MojoGrimoire.Parse.optionalDecl 12383469709925837770
+MojoGrimoire.Parse.optionalDecl 17393585062439078698
 ```

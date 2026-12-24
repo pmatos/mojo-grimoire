@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
 expected, each key and each value takes its type from it. Where none is
 expected, the first pair alone gives the types, each as a variable declared
-with that value has. A key or a value that does not fit, a type that
+with that value has. A tuple among them keeps the type it has by itself: `(1, 2)`
+is no `Tuple[Float64, Int]`. A key or a value that does not fit, a type that
 cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`.
 :::
@@ -30,7 +31,8 @@ $`xs`, and of other arguments those arguments. With none it is empty.
 element takes its type from it. Where a struct of the program is expected,
 or a number, the braces are a call of that type. Where no type is expected,
 the elements take one type together, as those of a list literal do.
-Literals of integers and of other numbers do not, which is a `typeMismatch`.
+Literals of integers and of other numbers do not, and neither do tuples of
+different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
@@ -40,7 +42,8 @@ elements from its arguments.
 
 :::readable MojoGrimoire.Parse.containsCall
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
-first, and it has the type that the method returns. In a list, an array or a
+first, and it has the type that the method returns. $`a` becomes a value of the
+type of the parameter, unless that is a tuple. In a list, an array or a
 tuple it is a search among the elements, which must be comparable. In a
 string it looks for a part equal to $`a`. A number holds only itself.
 Anything else is `missingMethod`.
@@ -56,9 +59,9 @@ initializer's parameters when it is a type of dictionaries.
 ```pins
 MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
-MojoGrimoire.Parse.TyEnv.fitAll 4845810405432703965
+MojoGrimoire.Parse.TyEnv.fitAll 18181397456606838831
 
-MojoGrimoire.Parse.dictLiteral 1434656406706178311
+MojoGrimoire.Parse.dictLiteral 5191314149010395913
 
 MojoGrimoire.Parse.appliedCreation 7065815791769976002
 
@@ -78,7 +81,7 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 11038208396328345573
+MojoGrimoire.Parse.setLiteral 14465016731147412017
 
-MojoGrimoire.Parse.containsCall 5576906247611436148
+MojoGrimoire.Parse.containsCall 12671347291776000184
 ```

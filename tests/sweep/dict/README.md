@@ -43,6 +43,9 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      pairs convert to them: `{1: 2.5, 2: 1}` is accepted (`mg_f_i`) and
      `{1: 1, 2: 2.5}` is not (`mg_i_f`, `mg_i_str`). A list or set
      literal merges the types of all its elements instead.
+   - A tuple keeps the type it has by itself: `(1, 2)` is no
+     `Tuple[Float64, Int]` (`tk_conv_t_annot`, `tk_conv_t_in`), and a set of
+     `(1.0, 2)` and `(1, 2)` is `typeMismatch` (`tk_conv_t_setelems`).
    - `Dict({…})` takes its parameters from the literal (`l_ctor_bare`),
      and `Dict[K, V](capacity=n)` is empty (`so_capacity`). There is no
      initializer from a list of pairs (`so_ctor_items`).
@@ -66,7 +69,10 @@ table instead (point 8), and a dictionary literal copies each pair twice.
    (`kt_nohash`, `kt_noteq`, `kt_param3`, `kt_field`, `kt_nested`), and
    `noMatchingInit` in a literal (`l_dict_nohash`). Numbers, `Bool`,
    `String`, tuples, lists, arrays, `Optional`, sets and dictionaries are
-   keys when what they hold is; `None` is not (`kt_none`).
+   keys when what they hold is; `None` is not (`kt_none`). A set also needs
+   elements that can be copied (`tk_setofm`). `KeyElement` is the three
+   traits together: a type that meets them meets it unnamed (`tk_ke_struct`),
+   and it gives no `copy` (`tk_ke_no_copy`).
    - Two keys are the same when their hashes are equal and the stored
      key's `__eq__`, called with the other, returns `True` (`h_collide`,
      `t_tags`). `__eq__` is never called for two different hashes
@@ -85,10 +91,20 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      `x_move_out`). A key made for the lookup dies right after it, before
      the value is used (`o_get_keyowner`).
    - A key that is not there raises `DictKeyError[K]`, printed as
-     `DictKeyError[String]()` (`h_errname_types`). A statement `d[k]`
+     `DictKeyError[String]()` (`h_errname_types`). The type is written as
+     inside another type's name: `DictKeyError[Tuple[<unprintable>, {}]]()`
+     (`tk_miss`). A statement `d[k]`
      alone looks nothing up (`oo_stmt_missing`); `_ = d[k]` and a
      variable that nothing reads do (`oo_discard_missing`,
      `oo_unused_missing`).
+   - The key of `d[k]`, read or stored, and of `pop(k)` is a `ref`
+     parameter: a literal converts to its type, but a variable or the result
+     of a call does not. With `Optional[Int]` keys `d[1]` is fine and `d[i]` is
+     `typeMismatch` (`tk_conv_o_get`, `tk_conv_o_getcall`), and `pop(i)`
+     `noMatchingMethod` (`tk_conv_o_m_pop`). The other methods and `in` convert.
+     `d[1, 2]` is never a tuple key.
+   - A literal key that converts is copied into the table, so
+     `d[[1]] = 2` is `implicitCopy` (`tk_own_list`, `tk_set_key`).
 5. **`d[k] = v` stores a pair.** Key and value are evaluated left to right
    and go to the table as copies or moves by the transfers rule
    (`o_set_order`, `o_set_var_last`, `o_set_var_later`). A key held in a
@@ -266,6 +282,8 @@ converts to, so the error names the type of a value.
 - `x_*`, `ro_*`: references, and dictionaries that cannot change; `er_*`:
   which error comes first; `t_*`: the table and the hash; `r_*`: random
   functions.
+- `tk_*`: keys that are tuples, optional values, sets or texts, and keys of
+  a type given by a parameter (`tk_ke_*`).
 - `hs_*`: `hash` and `__hash__`; `im_*`: imports; `nm_*`: `DictEntry` in a
   file that does not import it.
 

@@ -4,6 +4,8 @@ import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Core.TypeText
+import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
 import MojoGrimoire.Parse.SliceTypes
@@ -37,6 +39,24 @@ def elementTy (prog : Program) : Ty → Bool
   | _ => false
 
 mutual
+/-- Whether the type `t`, as a program writes it, can be that of the keys of a
+dictionary or of the elements of a set (`keyTy`): one of the library when what
+it holds can be, whether or not its struct is declared yet. -/
+def Ty.writtenKey (prog : Program) : Ty → Bool
+  | .fn ps r _ =>
+    ["Tuple", "Optional", "Set", sharedOwner].contains ((appliedGeneric? r).getD "") && FnParams.writtenKeys prog ps &&
+      (appliedGeneric? r != some "Set" || ps.types.all (copyingOf prog · != .none))
+  | .list t | .array t _ => Ty.writtenKey prog t
+  | .struct s => s == "StaticString" && builtinName prog s || s == staticName || keyTy prog (.struct s)
+  | t => keyTy prog t
+
+/-- Whether each of the types of `ps` is one of keys (`Ty.writtenKey`). -/
+def FnParams.writtenKeys (prog : Program) : FnParams → Bool
+  | .nil => true
+  | .cons _ _ t ps => Ty.writtenKey prog t && FnParams.writtenKeys prog ps
+end
+
+mutual
 /-- The type `t` with each tuple type written in it as the struct that it
 names (`tupleName`), when all its arguments are types, and with `Slice` and
 `StaticString` as the prelude's (`sliceTy`, `staticText`). -/
@@ -47,13 +67,14 @@ def Ty.withTuples (prog : Program) : Ty → Ty
   | .struct "Slice" => if builtinName prog "Slice" then sliceTy else .struct "Slice"
   | .struct "StaticString" => if builtinName prog "StaticString" then staticText else .struct "StaticString"
   | .fn ps r effect =>
+    let keys := ps.types.head?.any (Ty.writtenKey prog)
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
       .struct (tupleName (ps.types.map Print.tyText))
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
       .struct (optionalName ((ps.types.map Print.tyText).headD ""))
     else if let some g := (appliedGeneric? r).filter fun g => libraryArity g == some ps.types.length && ps.types.all (elementTy prog) then
-      if ["Dict", "DictEntry", "Set"].contains g && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
+      if ["Dict", "DictEntry", "Set"].contains g && !keys then hiddenTy "$indexType"
       else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t
@@ -97,6 +118,55 @@ def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   -- element that is one.
   let ts := ps.types.map fun t => if t == .unknown then .noneType else t
   pure (ts.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog t))
+
+/-- The function that hashes the keys of a dictionary or the elements of a set,
+as the name of their type inside another gives it. -/
+def hashBuilderText : String :=
+  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
+
+/-- The name of the dictionaries or the sets `g`, declared in the module `m`,
+of the types named `args`, `depth` types deep. Inside another type it says
+where it is declared, from two types deep on, and how it hashes. The
+name of a set always says the latter. -/
+def tableText (depth : Nat) (m g : String) (args : List String) : String :=
+  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
+    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
+  s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
+
+/-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
+applied types deep at most: that of an optional value names what it can hold,
+and that of a tuple the types of its elements, which it does not say inside
+another type. A `StaticString` is named as the view that it is. A struct with
+parameters has the name that says them (`Program.shownName`), and deep in
+another type a struct of the program names its file. -/
+def structText (prog : Program) : Nat → Nat → Name → Option String
+  | 0, _, _ => none
+  | fuel + 1, depth, s =>
+    if isVectorName s then some s else
+    if isTupleName s && depth ≥ 1 then
+      some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
+    else if isTupleName s || isOptionalName s || genericOf? s == some sharedOwner then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let g := if isTupleName s then "Tuple"
+        else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
+        else namedInModule depth "std.memory.arc_pointer" sharedOwner
+      pure s!"{g}[{", ".intercalate args}]"
+    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
+      pure (tableText depth m g args)
+    else if s == staticName then
+      some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+    else do
+      guard (depth ≤ 1 || (findStruct prog s).isSome)
+      let name := prog.shownName s
+      guard (name != "")
+      pure (namedInModule depth (prog.moduleOf s) name)
+
+/-- The name of the type `t` in the text of an error that says what a dictionary
+or an optional value holds: that inside the name of another type. -/
+def heldTyText (prog : Program) (t : Ty) : String :=
+  (typeText (structText prog 64) 1 t).getD (Print.tyText t)
 
 /-- The element `k` of the tuple named `x`. -/
 def tuplePart (x : Name) (k : Nat) : Expr := .place (.field (.var x) (toString k))
@@ -178,9 +248,9 @@ def declareTuple : Nat → Program → Name → Program
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple fuel) prog
       let sd := if isOptionalName s then
-          let sd := optionalDecl prog s (ts.headD .unknown)
+          let sd := optionalDecl prog s (ts.headD .unknown) (heldTyText prog (ts.headD .unknown))
           if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
-        else (libraryDecl prog s ts).getD (tupleDecl prog s ts)
+        else (libraryDecl prog s ts (heldTyText prog (ts.headD .unknown))).getD (tupleDecl prog s ts)
       { prog with
         structs := prog.structs ++ [sd]
         order := if prog.order.isEmpty then [] else

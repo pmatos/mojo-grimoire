@@ -28,7 +28,8 @@ and gives the hash of its state. A list, an array and a tuple give their
 elements in order, without their number. So `hash((1, 2))` equals
 `hash([1, 2])` for a `List[Int]`. An optional value gives 1 and then what it
 holds, or 0 when it is empty. A set gives the exclusive or of the hashes of
-its elements, so their order does not count.
+its elements, so their order does not count. A `StaticString` has the hash of the
+`String` with its text.
 :::
 
 ```pins
@@ -39,7 +40,7 @@ MojoGrimoire.Parse.hasherDecl 10839014413173682934
 
 MojoGrimoire.Parse.hashable 5687222711704880127
 
-MojoGrimoire.Parse.hashParts 11847170698597460350
+MojoGrimoire.Parse.hashParts 17400278150039547384
 
 MojoGrimoire.Parse.hashSource 6738393493002757500
 

@@ -34,13 +34,14 @@ def dictParts (k v : Ty) : List Name :=
   let entry := appliedName "DictEntry" [Print.tyText k, Print.tyText v]
   [hasherName, entry, optionalName (Print.tyText v), optionalName entry]
 
-/-- The struct of the dictionaries from `k` to `v`, named `s`. -/
-def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
+/-- The struct of the dictionaries from `k` to `v`, named `s`. The error of a
+missing key names the type of the keys `held`. -/
+def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) : Option StructDecl := do
   let [_, entry, maybe, maybeEntry] := dictParts k v | none
   let σ := [("K", k), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry),
     ("Maybe", .struct maybe), ("MaybeEntry", .struct maybeEntry),
     ("Hasher", .struct hasherName)]
-  let read := fromSource σ [("KEY", errorTyText k)]
+  let read := fromSource σ [("KEY", held)]
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   let equal := copies && v != .noneType && equatable prog v
   let writes := printable prog k && printable prog v
@@ -53,11 +54,12 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
     conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 
-/-- The struct of the sets of elements of the type `t`, named `s`. -/
-def setDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
+/-- The struct of the sets of elements of the type `t`, named `s`. The error of
+a missing element names their type `held`. -/
+def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option StructDecl := do
   let σ := [("K", t), ("Elements", Ty.struct s), ("Maybe", .struct (optionalName (Print.tyText t))),
     ("Hasher", .struct hasherName)]
-  let read := fromSource σ [("KEY", errorTyText t)]
+  let read := fromSource σ [("KEY", held)]
   let copies := copyingOf prog t != .none
   let writes := printable prog t
   let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++

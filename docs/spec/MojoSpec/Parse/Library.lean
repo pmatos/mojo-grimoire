@@ -22,7 +22,7 @@ texts can give the methods of one type, each only when its arguments allow it.
 ```pins
 MojoGrimoire.Parse.joined 6447950157798401021
 
-MojoGrimoire.Parse.typeTokens 4314572740277799956
+MojoGrimoire.Parse.typeTokens 4878489041172075721
 
 MojoGrimoire.Parse.librarySplice 16157586104162491518
 
