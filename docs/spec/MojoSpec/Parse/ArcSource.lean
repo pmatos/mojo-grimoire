@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.sharedCellSource MojoGrimoire.Parse.sharedOwnerSource
 *Rule: what every shared owner has.* `ArcPointer(v)` moves `v` to memory of its
-own, with the number of its owners beside it.
+own, with the number of its owners beside it. The number is an atomic value, so
+owners of one value can be in several threads.
 
 - A copy of an owner is one more owner of the same value. The value is not
   copied.
@@ -48,7 +49,7 @@ a place $`x` whose type needs `.copy()`, where `ArcPointer(x)` is an `implicitCo
 ```pins
 MojoGrimoire.Parse.sharedCellSource 14372437889484794319
 
-MojoGrimoire.Parse.sharedOwnerSource 17863861989357316678
+MojoGrimoire.Parse.sharedOwnerSource 17406806758905977046
 
 MojoGrimoire.Parse.equalOwnerSource 18111904885928778961
 
@@ -58,7 +59,7 @@ MojoGrimoire.Parse.writtenOwnerSource 7580015961557103850
 
 MojoGrimoire.Parse.sharedCellDecl 17636787846458538140
 
-MojoGrimoire.Parse.sharedOwnerDecl 1899190700987941563
+MojoGrimoire.Parse.sharedOwnerDecl 15198409053224564780
 
 MojoGrimoire.Parse.sharedConversion 9555856647468864807
 ```

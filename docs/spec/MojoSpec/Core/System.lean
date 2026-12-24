@@ -33,7 +33,8 @@ read or write. Two descriptors of one file have a position each. The number 0
 stands for standard input from the start. The number 1 stands for what the
 program prints, which is no part of its surroundings. The number 2 stands for
 the standard error output, whose texts are kept with them. What the C library
-keeps, such as the number of its last error, stands with them too.
+keeps, such as the number of its last error, stands with them too, and so does
+the order in which the threads of the program take turns.
 :::
 
 :::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number
@@ -100,7 +101,7 @@ takes them at its end, wherever the position is.
 :::
 
 ```pins
-MojoGrimoire.Core.System 5538222355423734539
+MojoGrimoire.Core.System 17044094240677137837
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 

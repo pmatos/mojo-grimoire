@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.FloatOps
 import MojoGrimoire.Core.ForeignState
+import MojoGrimoire.Core.ThreadOrder
 
 /-!
 What a program finds around it when it runs: its arguments, the variables of
@@ -99,6 +100,8 @@ structure System where
   clock : Nat := 1000000000
   /-- What the C library keeps (#2086). -/
   foreign : ForeignState := {}
+  /-- The order in which its threads take turns. -/
+  order : ThreadOrder := .inTurn
   deriving DecidableEq
 
 /-! # The environment -/

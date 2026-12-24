@@ -47,8 +47,8 @@ The fragment of scalar functions has any number of scalar functions, under any n
 In a program with no structs, no call runs code of a struct, nor does any expression, statement or block. The single scalar main is therefore one program of the fragment of scalar functions.
 :::
 
-:::readable MojoGrimoire.Soundness.run_empty MojoGrimoire.Soundness.allowed_of_empty
-A call of an empty function that a program can write comes to nothing, or its fuel ends before it. Both are permitted outcomes of a run.
+:::readable MojoGrimoire.Soundness.run_empty MojoGrimoire.Soundness.empty_alone MojoGrimoire.Soundness.allowed_of_empty
+A call of an empty function that a program can write comes to nothing, or its fuel ends before it. Both are permitted outcomes of a run. Such a call never pauses, so its thread has one turn.
 :::
 
 :::readable MojoGrimoire.Soundness.soundEmptyMain
@@ -112,7 +112,9 @@ MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
 MojoGrimoire.Soundness.soundEmptyMain 6439759195550456756
 
-MojoGrimoire.Soundness.run_empty 8720944134353528979
+MojoGrimoire.Soundness.run_empty 8262602040366354286
 
 MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
+
+MojoGrimoire.Soundness.empty_alone 9037090973648678646
 ```

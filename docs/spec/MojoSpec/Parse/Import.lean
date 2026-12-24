@@ -19,8 +19,8 @@ $$`\begin{array}{lcl}
 \mathit{names} & ::= & x~(,~x)^* \mid (x~(,~x)^*~,^?)
 \end{array}`
 
-An import stands among the declarations of a file. It may name `Atomic` of the
-module `std.atomic`, `Hasher`,
+An import stands among the declarations of a file. It may name `Atomic`, `Ordering`
+and `fence` of the module `std.atomic`, `Hasher`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
 `std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
 `Deque` and `LinkedList` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
@@ -87,7 +87,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 1465341206579377032
+MojoGrimoire.Parse.importable 2064014736575199904
 
 MojoGrimoire.Parse.importsOf 16672648240080267133
 

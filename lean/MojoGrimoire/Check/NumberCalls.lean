@@ -41,7 +41,7 @@ there is one, those of the bits of an integer and a turn of them, and the end
 of the run with an integer as its code. -/
 def numberFunctions : List Name :=
   floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++ bitFunctionTable.map (·.1) ++
-    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop"]
+    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop", "enter", "leave", "fence"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -51,6 +51,8 @@ def numberSig (f : Name) : Option Signature := do
   let t := Ty.num t
   match g with
   | "stop" => some (readingSig [t] .noneType)
+  | "fence" => some (readingSig [t] .noneType)
+  | "enter" | "leave" => some (readingSig [.int, .int, t] .noneType)
   | "digits" => some (readingSig [t, .int] .string)
   | "turn" => some (readingSig [t, .int] t)
   | "powmod" | "fma" => some (readingSig [t, t, t] t)

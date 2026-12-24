@@ -40,4 +40,9 @@ def stopCode? (f : Name) (args : List Value) : Option Int := do
   let [Number.int code] ← args.mapM Value.number? | none
   pure code.toInt
 
+/-- The step of an atomic value, or the fence, that the callee `f` is (#2069):
+`enter` begins an operation, and `leave` ends it. -/
+def atomicStep? (f : Name) : Option Name :=
+  (Check.numberCall? f).bind fun (g, _) => if ["enter", "leave", "fence"].contains g then some g else none
+
 end MojoGrimoire.Interp

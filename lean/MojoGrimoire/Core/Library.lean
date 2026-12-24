@@ -229,6 +229,20 @@ takes the pointer or the `Atomic` as an argument, whose name no program can
 write. -/
 def pointedForm (m : Name) : Name := if atomicOperations.contains m then "$" ++ m else m
 
+/-- The orderings that an operation of an `Atomic` can name, from the one that
+orders nothing else to the one that all agree on, which is the default (#2069). -/
+def orderings : List (Name × Int) :=
+  [("relaxed", 0), ("acquire", 1), ("release", 2), ("acquire_release", 3), ("sequential", 4)]
+
+/-- The method that the operation `m` of an `Atomic` with an ordering runs, which
+takes the number of the ordering before its arguments. No program can write
+its name. -/
+def orderedForm (m : Name) : Name := "$ordered " ++ m
+
+/-- The operation whose form with an ordering is named `m`. -/
+def orderedForm? (m : Name) : Option Name :=
+  if m.startsWith (orderedForm "") then some (m.drop (orderedForm "").length).toString else none
+
 /-- What the callee of `Atomic[T].m(…)` starts with, before the name of the
 method, until the type is known. The call stands as the argument of `T(…)`. -/
 def staticMark : String := "$static "

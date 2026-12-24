@@ -1,6 +1,8 @@
 import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Parse.Monad
+import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerTypes
 
 /-!
@@ -173,5 +175,48 @@ def pointerApplied (t : Ty) : Ty :=
   | .fn (.cons _ _ u .nil) r _ =>
     if appliedGeneric? r == some "Pointer" then .listIter u (.pointer .inferred .open) else t
   | t => t
+
+/-- Reads the ordering in brackets after the operation `m` of an `Atomic`, or
+after `fence`, and gives its number: `Ordering.acquire`, or `.acquire` where
+the name of the parameter says what it is (#2069). -/
+def orderingArgument (m : Name) : P Int := do
+  expectSym "["
+  if m != "fence" then
+    expectKw "ordering"
+    expectSym "="
+  if !(← atSym ".") then expectKw "Ordering"
+  expectSym "."
+  let some (.ident x) ← peek | fail "expected the name of an ordering"
+  let _ ← next
+  expectSym "]"
+  let some k := orderings.lookup x | fail s!"outside the subset: the ordering `{x}`"
+  if (m == "load" && (k == 2 || k == 3)) || (m == "store" && (k == 1 || k == 3)) || (m == "fence" && k == 0) then
+    fail s!"outside the subset: `{m}` with the ordering `{x}`"
+  pure k
+
+/-- Whether the ordering of the operation `m` of an `Atomic` comes next. A name
+that is no ordering is read as an index, as `Ordering` has no such member. -/
+def orderingNext (m : Name) : P Bool := do
+  if !(atomicOperations.contains m && (← atSym "[") && (← peek2) == some (.ident "ordering")) then return false
+  let last : Option Tok := ((← get).toks.takeWhile (·.tok != .sym "]")).getLast?.map (·.tok)
+  let some (.ident x) := last | return true
+  pure (orderings.lookup x).isSome
+
+/-- Whether the name `x`, which comes next, is `fence` of the library. -/
+def fenceNext (x : Name) : P Bool := do
+  pure (x == "fence" && (← get).imports.contains x && !(← get).locals.contains x)
+
+/-- Reads `fence[Ordering.x]()`, whose callee is a function of numbers. -/
+def fenceCall : P Expr := do
+  let _ ← next
+  let k ← if ← atSym "[" then orderingArgument "fence" else pure 4
+  expectSym "("
+  expectSym ")"
+  pure (.call (numberCallee "fence" (.int .int)) [.int k])
+
+/-- Whether the conversion `x.cast[DType.int8]()`, which is `Int8(x)`, goes on
+with its brackets after the name `m`, which is `cast` then (#1028). -/
+def castNext (m : Name) : P Bool := do
+  pure (m == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2))
 
 end MojoGrimoire.Parse

@@ -23,9 +23,17 @@ its base.
 no value but a code, its argument.
 :::
 
+:::readable MojoGrimoire.Interp.atomicStep?
+*Definition: the steps of an atomic value.* The hidden functions `enter` and
+`leave` stand around each operation on an atomic value, and `fence` is that of
+the library.
+:::
+
 ```pins
 
 MojoGrimoire.Interp.numberResult 5457098559967727405
 
 MojoGrimoire.Interp.stopCode? 3172077726084565445
+
+MojoGrimoire.Interp.atomicStep? 2647858503118280389
 ```

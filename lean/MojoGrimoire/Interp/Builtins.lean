@@ -8,6 +8,7 @@ import MojoGrimoire.Interp.NumberCalls
 import MojoGrimoire.Interp.InputCalls
 import MojoGrimoire.Interp.TableCalls
 import MojoGrimoire.Interp.SystemCalls
+import MojoGrimoire.Interp.Turn
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
@@ -112,6 +113,13 @@ def numberValue (f : Name) (args : List Value) : EvalM Value := do
   let some v := numberResult f args | stuck "a call on values that it does not take"
   pure v
 
+/-- The step `step` of an operation on an atomic value, or a fence (#2069).
+`enter` ends the turn of the thread before the operation, which it begins. The
+other two change nothing: each read gives the newest value, whatever the
+ordering of the operation. -/
+def atomicStep (step : Name) : EvalM Unit := do
+  if step == "enter" then turn
+
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
@@ -129,6 +137,10 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
   if let some sig := Check.hashSig f then
     return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
+  if let some step := atomicStep? f then
+    atomicStep step
+    drop
+    return .value .none
   if let some sig := Check.numberSig f then
     return ← computedResult (numberValue f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.foreignSig f then
@@ -189,6 +201,7 @@ they name, and gives the temporaries that die after it. The values of a
 `write` on an output (`TextLayout.directMark`) go there one by one. -/
 def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (call : GetterCall) : EvalM (List Value) := do
+  turn
   let (given, output) := splitOutput args
   let d ← outputNumber operand load output
   if writesDirectly args then

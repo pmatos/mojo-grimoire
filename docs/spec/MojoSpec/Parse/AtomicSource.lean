@@ -37,6 +37,13 @@ call with an argument that does not fit is `noMatchingMethod`, as for any
 method with several declarations.
 :::
 
+:::readable MojoGrimoire.Parse.orderVariable MojoGrimoire.Parse.withOrdering
+*Rule: an operation with an ordering.* `a.load[ordering=Ordering.acquire]()` does
+what `a.load()` does, and so for the other operations of an `Atomic`. The
+ordering says what other threads may conclude from the operation, not what it
+gives.
+:::
+
 :::readable MojoGrimoire.Parse.atomicPointedSource
 *Rule: the operations on a pointer.* `Atomic[T].load(p)`,
 `Atomic[T].store(p, v)`, and the same for `fetch_add`, `max`, `min` and
@@ -63,13 +70,17 @@ call of these methods fits: each is `noMatchingMethod`.
 
 MojoGrimoire.Parse.atomicSource 484701310430377172
 
-MojoGrimoire.Parse.atomicDecl 7964293334776204252
+MojoGrimoire.Parse.atomicDecl 13063471293366567718
 
-MojoGrimoire.Parse.atomicNumberSource 17202555215168006005
+MojoGrimoire.Parse.atomicNumberSource 5056319174781536938
 
 MojoGrimoire.Parse.sameBits 13783494349694405547
 
 MojoGrimoire.Parse.atomicOtherSource 13871340374475412789
 
-MojoGrimoire.Parse.atomicPointedSource 9733985677776740840
+MojoGrimoire.Parse.atomicPointedSource 4525877957216158879
+
+MojoGrimoire.Parse.orderVariable 18424372867246562041
+
+MojoGrimoire.Parse.withOrdering 6563541614903678468
 ```

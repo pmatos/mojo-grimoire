@@ -107,6 +107,14 @@ these names runs a method of its own, whose first argument is a pointer or an
 `Atomic`. The program cannot write the name of that method.
 :::
 
+:::readable MojoGrimoire.Core.orderings MojoGrimoire.Core.orderedForm MojoGrimoire.Core.orderedForm?
+*Definition: orderings.* An operation on an atomic value can name one of five
+orderings: `relaxed`, `acquire`, `release`, `acquire_release` and `sequential`,
+which is the default. An operation that names one runs a method of its own,
+whose name no program can write. Its first argument is the number of the
+ordering.
+:::
+
 :::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
 *Definition: the names of `std.sys`.* A program that imports one of these names
 gets a declaration of it. The first list asks about the build of the program, and
@@ -236,4 +244,10 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
 MojoGrimoire.Core.libraryTakes 12623007816853997502
+
+MojoGrimoire.Core.orderings 18274635318381213109
+
+MojoGrimoire.Core.orderedForm 2970131445786515002
+
+MojoGrimoire.Core.orderedForm? 12348010419780051706
 ```
