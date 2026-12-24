@@ -72,6 +72,13 @@ def heldBy (f : Name) : Ty → Ty
   | .array t n => if f == lanesField then t else .array t n
   | t => t
 
+/-- The type of the field `f` of the type `t` as its values are held: a field
+that holds a value for its struct (`isHeldField`) does so itself, as an array of
+one element does. -/
+def heldInside (f : Name) : Ty → Ty
+  | .list t => if isHeldField f then .array t 1 else .list t
+  | t => t
+
 /-- The callee of `a is b`, whose arguments are its operands, until their
 types give the method that it calls. -/
 def isCall : Name := "$is"

@@ -297,8 +297,10 @@ def libraryHelpers : List Name :=
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
-  ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "arrayFilled", "arrayDefault", "arrayBuilt"]
+  ["listFilled", "listReserved", "listSum", "listAdd", "listProduct", "listRepeat",
+   "listFind", "listEach", "listEachRead", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
+   "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
+   "arrayDefault", "arrayBuilt"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

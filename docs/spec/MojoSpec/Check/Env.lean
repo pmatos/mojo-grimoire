@@ -61,6 +61,8 @@ archetype of a type parameter has none, and its construction is
 elements give no type, or of a tuple that holds the name of a type.
 An `in` whose right operand cannot be searched is `missingMethod`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
+The construction of a type parameter that can be moved and not copied is
+`arityMismatch` instead: the initializer that moves a value lacks its argument.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,

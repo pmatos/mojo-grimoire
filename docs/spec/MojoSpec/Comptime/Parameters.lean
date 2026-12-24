@@ -18,7 +18,8 @@ name only. Either error is `invalidParameter`. A default value and a claim must 
 parameters. Neither may use an argument of the call (`valueAsType`). A
 parameter of the type `SIMDLength` stands as an unknown number, and one of the
 type `DType` as an unknown member of it. A parameter `*Ts` stands as one unknown type for
-each text that is an index of it. In the body, the claims are known to hold.
+each text that is an index of it. In the body, the claims are known to hold, and
+so they are in the signature itself.
 :::
 
 :::readable MojoGrimoire.Comptime.conditionClaim

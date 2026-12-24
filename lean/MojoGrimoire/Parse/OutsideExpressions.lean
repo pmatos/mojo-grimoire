@@ -3,14 +3,15 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
+import MojoGrimoire.Parse.ViewConditional
 import MojoGrimoire.Parse.OutsideKeywords
 import MojoGrimoire.Parse.OutsideMembers
 import MojoGrimoire.Parse.OutsidePointers
 import MojoGrimoire.Check.ArrayMembers
 
 /-!
-The constructs outside the subset that only the types of a program find,
-by the human's rulings of 2026-12-10 and 2026-12-11:
+The constructs outside the subset that only the types of a program find
+(rulings of 2026-12-10 and 2026-12-11):
 
 - a public compile-time member of a value, until compile-time parameters
   are modelled (#977). Only the members of the inferred receiver type
@@ -20,12 +21,10 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   type's own issue models it: the methods that take or give an
   `Optional`, a hasher, a writer, a pointer, an allocation or
   a closure; `__init__` and
-  `__deinit__` read without a call; and the private methods and fields that Mojo does not
-  hide, such as `_len` and `_realloc` (`unmodelledListMembers`). A name
+  `__deinit__` read without a call; and private methods and fields, such as `_len` and `_realloc` (`unmodelledListMembers`). A name
   that `List` lacks stays `unknownAttribute`, as the compiler reports it;
 - a use of a member of an array whose types the model does not have yet
-  (`MojoGrimoire.Check.arrayOutsideMembers`), by the same ruling, which
-  the ruling on #912 extends to an array. A member of that name of a
+  (`MojoGrimoire.Check.arrayOutsideMembers`), as the ruling on #912 says. A member of that name of a
   struct, or of a value whose type inference does not give, is checked as
   usual;
 - a use of a member of a String that the model has no operation for yet,
@@ -34,14 +33,11 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
 - a use of a member of a number that the model has no operation for, such as
   `x.__add__(y)` or `x.reduce_max()`, and a conversion `T(…)` of several
   values (#1331);
-- a slice that the model does not run (#1225): one of a struct that
-  declares a getter, and of any other value that may have it but a list, an
-  array and a view; and a
-  `ref` bound to the list a slice gives (#124). A slice whose parts do not
+- a slice of anything but a list, an array and a view (#1225), and a
+  `ref` bound to the list a slice gives (#124). One whose parts do not
   fit is left to the checker.
 
-The uses of a range that still need a ruling or another feature (#239)
-are identified here too. A range initializer is enough to recognize
+The uses of a range that still need another feature (#239) are found here too. A range initializer is enough to recognize
 an annotation naming the overloaded `range`, even when it uses a stored
 range or a method that gives one.
 -/
@@ -133,8 +129,7 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
 def outsideRepr := "`repr` of a type that names a file"
 
 /-- Whether the place `p` is a member of a value that a call returns, which
-neither a `for ref` loop binds nor a transfer moves out of yet; a string
-literal is a value of its own. -/
+no `for ref` loop binds yet; a string literal is a value of its own. -/
 def TyEnv.valueRooted (env : TyEnv) (prog : Program) : Place → Bool
   | .deref _ e => !Check.constantOperand e && !env.refResult prog e
   | .field p _ | .index p _ | .transferred p => env.valueRooted prog p
@@ -143,11 +138,6 @@ def TyEnv.valueRooted (env : TyEnv) (prog : Program) : Place → Bool
 /-- A `for ref` loop over a member of a value that a call returns is outside
 the subset. -/
 def outsideValueLoop := "a `for ref` loop over a member of a call that returns a value"
-
-/-- A transfer out of a member of a value that a call returns is outside the
-subset. One out of the value itself does nothing or is an error
-(`TyEnv.keepsTransferred`). -/
-def outsideValueTransfer := "a transfer out of a member of a call that returns a value"
 
 /-- The construct outside the subset that the slice `m` of the place `p`
 is (#1225). A slice of a list, an array or a view is the checker's. The
@@ -239,7 +229,8 @@ def staticOutside (f : Name) (n : Nat) : Option String :=
 nothing tells which elements it may show. -/
 def outsideLateView := "a variable of a view with no initial value"
 
-/-- A conditional expression that gives a view is outside the subset (#1225). -/
+/-- A conditional expression whose arms are not all known views is outside the
+subset (`TyEnv.knownViews`, #1225). -/
 def outsideViewConditional := "a conditional expression with a view as one of its values"
 
 /-- What a t-string is that a list, a tuple or a call keeps while what it refers
@@ -291,8 +282,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
     (found <|> (if t.any MojoGrimoire.Check.isTextIter then some "a subscript of an iterator over a text" else none) <|>
       Expr.typedOutside sc env i, env.indexResult t)
   | .transferred p =>
-    let r := Place.typedOutside sc env p
-    (if env.valueRooted sc.prog p && !(p matches .deref ..) then some outsideValueTransfer else r.1, r.2)
+    Place.typedOutside sc env p
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)
   | .deref x e =>
@@ -308,10 +298,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .place (.var _) => none
   | .transfer (.var x) | .copy (.var x) =>
     if (env.lookup x).any fun t => MojoGrimoire.Check.isView t && t matches .list _ then some outsideViewListCopy else none
-  | .transfer p =>
-    if env.valueRooted sc.prog p && !(p matches .deref ..) then some outsideValueTransfer
-    else (Place.typedOutside sc env p).1
-  | .place p | .copy p => (Place.typedOutside sc env p).1
+  | .place p | .transfer p | .copy p => (Place.typedOutside sc env p).1
   | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>
     let params := match t with
@@ -319,7 +306,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
       | _ => []
     foreignOutside sc.prog t c <|> Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call "$if" [c, a, b] =>
-    if [a, b].any fun e => (inferExpr sc.prog env .unknown e).2.any (· matches .listIter _ (.view _)) then
+    let shown := [a, b].map fun e => (inferExpr sc.prog env .unknown e).2
+    if shown.any (·.any MojoGrimoire.Check.isView) && !env.knownViews sc.prog a b then
       some outsideViewConditional
     else Expr.listTypedOutside sc env [c, a, b] []
   | .call f args =>

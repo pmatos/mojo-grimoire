@@ -18,8 +18,12 @@ What it does is written here with the statement `if`.
 conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places. What evaluates its operands
 before it, because a conversion or a getter waits for them, is treated alike,
+and so is a literal or a tuple whose elements are made in turns, in a program
+that can see the order of its copies and moves,
 and so is a call that gives a pointer to a value that no variable holds, or that
-changes a part of a subscript. A chain of comparisons makes its value in the same way.
+changes a part of a subscript, one of the library whose arguments run in
+another order than that of its parameters, and a list that a loop makes
+(`TyEnv.gathers`). A chain of comparisons makes its value in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
@@ -36,12 +40,16 @@ else:
 ```
 
 The statement then takes the value out of the variable, as it takes the
-result of a call. In the right operand of `and` and `or`, the conditional is
+result of a call. A conditional of views has a rule of its own
+(`BodyScope.chooseView`). In the right operand of `and` and `or`, the conditional is
 evaluated only when the left operand does not decide the result. When the
 arms have no type in common, an error inside one of the three parts comes
 before their `typeMismatch`. The clauses of a comprehension are evaluated in
 the same way, as the loops and tests that they stand for. A chain of comparisons becomes statements in the
 same way, by the rule of the last section.
+
+A call of the library with its arguments out of the order of the parameters
+evaluates them in the order of the text, after its receiver (`hoistTurned`).
 
 In `f(a, (x := e), b)` the assignment runs as a statement of its own in the
 turn of its operand: after what `a` evaluates, and before `b`. When a condition
@@ -53,15 +61,15 @@ of the places.
 ```pins
 MojoGrimoire.Parse.Place.splits 11925069291733630814
 
-MojoGrimoire.Parse.Expr.splits 5564194751984674058
+MojoGrimoire.Parse.Expr.splits 14322142529039705393
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 14593339475978916878
+MojoGrimoire.Parse.BodyScope.lower 11788461110971572620
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
-MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
+MojoGrimoire.Parse.BodyScope.lowerAll 888335058262215722
 
 MojoGrimoire.Parse.BodyScope.lowerPlace 8948223273831149574
 

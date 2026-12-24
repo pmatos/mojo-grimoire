@@ -33,6 +33,14 @@ name, or when it is named `std`. Neither a constant nor a parameter in brackets 
 share its name with another member.
 :::
 
+:::readable MojoGrimoire.Comptime.signatureFacts
+*Rule: claims in a signature.* The types of a signature may need the claims
+that the `where` after it makes: the result of
+`def f[n: Int]() -> S[n] where n > 0` may be an `S[n]` that needs `n > 0`.
+Those of a struct are known in the types of its fields and in the signatures
+of its methods.
+:::
+
 ```pins
 MojoGrimoire.Comptime.visitedType 7720293290628459117
 
@@ -51,4 +59,6 @@ MojoGrimoire.Comptime.repeatedConstants 13991011957259315855
 MojoGrimoire.Comptime.blockNames 10620338399782375815
 
 MojoGrimoire.Comptime.repeatedMember 17324604614517066535
+
+MojoGrimoire.Comptime.signatureFacts 12958379613215613238
 ```

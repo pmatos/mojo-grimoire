@@ -4,12 +4,12 @@ import MojoGrimoire.Check.NoCopy
 /-!
 The checking of expressions and of the arguments of calls.
 
-The mutual recursion follows the operands from left to right. The rules
+The recursion follows the operands from left to right. The rules
 for taking locations and passing references are in `Pass`, those for
 transfers in `Transfer` and those for late reads in `Change`. A function
-name used as a value and a call through such a value use `ValueCall`, and
+name as a value and a call through such a value use `ValueCall`, and
 a call of an undeclared name and a method call `CallArms`.
-`print` used as a value has type `None`.
+`print` as a value has type `None`.
 -/
 
 namespace MojoGrimoire.Check
@@ -124,9 +124,13 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .listInit u args => do
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
-  | .withDrops e pre early post =>
-    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target false
-      (if e matches .call .. | .method .. then project else id))
+  | .withDrops e pre early post => do
+    -- What dies after `e` may be gone already (`Elab.endAt`).
+    let held := e matches .withDrops _ [] [] []
+    let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
+      target false (if e matches .call .. | .method .. then project else id))
+    if held then early.forM (checkDrop prog · true)
+    pure t
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)
@@ -271,7 +275,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .transferred p => do
     requireOwnOrigin prog p
     indicesOf prog typed p
-    let _ ← requireTransferable prog p
+    unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
@@ -297,10 +301,14 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
 (`noOwnOrigin`), as the compiler does once it has typed `p` (#85, #119):
 before it looks at what is initialized or invalidated, at a constant
 index, or at the parameter `p^` is passed to, or a struct's getter
-(`subscriptTransfer`). -/
+(`subscriptTransfer`). The look leaves the state as it was: `checkIndices`
+types `p` again, and with it the temporaries that `p` makes. -/
 def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
+  let s ← get
   tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
-  if ← noOwnOrigin p then throw (originless p)
+  unless ← fieldOfValue prog p do
+    if ← noOwnOrigin p then throw (originless p)
+  set s
   termination_by (sizeOf p, 1)
 
 /-- Type the place from its root out, checking each subscript and

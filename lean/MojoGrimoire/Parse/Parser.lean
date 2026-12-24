@@ -36,11 +36,11 @@ def typeArgument : Ty → Ty
 /-- Reads a type argument with `p`. One that is the type of a view is
 outside the model, which does not follow what a view shows through a value
 that holds it (#1225), but for the views of a text in a list when `listed`
-(#1820). -/
+(#1820), and for the types that a function of the library takes. -/
 def heldType (p : P Ty) (listed := false) : P Ty := do
   if let some x ← bareTextView [.sym "]", .sym ","] then return .struct x
   let t ← p
-  if t matches .listIter _ (.view _) && !(listed && isTextSpan t) then fail "a type whose values hold views"
+  if t matches .listIter _ (.view _) && !(listed && isTextSpan t) && !(← get).library then fail "a type whose values hold views"
   pure t
 
 /-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a

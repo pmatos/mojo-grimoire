@@ -43,8 +43,8 @@ def assignView (prog : Program) (v : VarState) (e : Expr) : CheckM Unit := do
   expect v.ty t
   let some (_, m) ← locOf prog e | throw (.typeMismatch v.ty t)
   let new ← viewShapes prog e (← refShapes prog e)
-  unless new.map (fun s => (s.1, inPlace s.2)) == old.map (fun s => (s.1, inPlace s.2)) &&
-      (m || !changes) do
+  let shown (shapes : List Shape) := (shapes.map fun s => (s.1, inPlace s.2)).eraseDups
+  unless shown new == shown old && (m || !changes) do
     throw (.typeMismatch v.ty t)
   setVar { v with uninit := [], moved := [] }
   modify fun s => { s with stale := s.stale.erase v.name }

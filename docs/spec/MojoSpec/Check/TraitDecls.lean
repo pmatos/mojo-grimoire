@@ -64,6 +64,8 @@ before the traits of the program:
 - `Boolable` requires `def __bool__(self) -> Bool`.
 - `Intable` requires `def __int__(self) -> Int`.
 - `Floatable` requires `def __float__(self) -> Float64`.
+- `Absable` requires `def __abs__(self) -> Self`.
+- `Roundable` requires `def __round__(self) -> Self`.
 - `Identifiable` requires `def __is__(self, other: Self) -> Bool`.
 - `Writer` requires `def write_string(mut self, string: StringSpan)`.
 
@@ -90,7 +92,6 @@ MojoGrimoire.Check.conformedTraits 7503962618449200070
 MojoGrimoire.Check.convFits 12371108438776378521
 
 MojoGrimoire.Check.fitsRequirement 10557353648256693815
-
 
 MojoGrimoire.Check.preludeRequirement 11316620864977318133
 

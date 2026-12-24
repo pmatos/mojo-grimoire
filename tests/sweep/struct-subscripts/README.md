@@ -70,8 +70,8 @@ a setter.
 The model agrees with 1,206 of the 1,242 probes, and `behind.json` lists
 the other 36. It reads and changes a part of a late subscript as rules 4 and 5
 say, with one index or several. The others wait for more of the language:
-static methods called through a value, `-> ref [self.f]`, and a part moved out
-with `^`. A few are rare forms of rule 5: keywords whose effects stand in
+static methods called through a value and `-> ref [self.f]`.
+A few are rare forms of rule 5: keywords whose effects stand in
 another order than the parameters (`wm_r_kn`, `wm_w_kn`), a pattern that
 assigns to an element of a list in a late subscript, a `for` whose target is
 a part of one, and a tuple literal inside another.

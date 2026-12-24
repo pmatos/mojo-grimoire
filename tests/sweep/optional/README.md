@@ -134,7 +134,7 @@ nor moved.
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on 290 of the 300 probes, all
+element, which gives rules 4 and 6. It agrees on 294 of the 300 probes, all
 but the ones that `behind.json` lists, and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
 `Optional`. The rest, by cause:
@@ -142,9 +142,6 @@ but the ones that `behind.json` lists, and on the random programs of
 - A member of a temporary's value (#1599: `c_value_temp`).
 - `for x in o`, `o.map(f)`, `in` and `List.try_index` (`c_iter*`, `c_map`,
   `b_in_list`, `i_try_index`).
-- The error of an empty one names a number type besides `Int` as
-  `SIMD[DType.float16, 1]`, as it does `Int`; the model names it `Float16`
-  (`c_empty_names`, found by a generated program, #1866).
 - `o.or_else(e)`, as the last use of an `o` that holds a value whose copy
   only copies its bytes, copies the value, and the one in `o` dies then; the
   model moves it out (`c_orelse_trivial`, #1866).

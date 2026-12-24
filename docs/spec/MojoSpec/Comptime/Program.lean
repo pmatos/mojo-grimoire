@@ -29,6 +29,11 @@ build or a name of `helperNames`, whose text has such parameters, has a value
 of `DType`, or names a small function or type of the library. Any other program stays as it is.
 :::
 
+:::readable MojoGrimoire.Comptime.withLiteralTexts
+*Definition: a parameter that is a literal.* A parameter `s: StringLiteral` in
+brackets takes a string literal. Inside, it is used as a `StaticString` is.
+:::
+
 :::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached
 *Definition: the program that runs.* The program that runs holds `main` and
 the instances that are reached from it, then each exported function and method
@@ -45,6 +50,8 @@ first such call has the error.
 
 ```pins
 MojoGrimoire.Comptime.reader 3891391236152894682
+
+MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 

@@ -8,6 +8,7 @@ import MojoSpec.Calls
 import MojoSpec.SeveralFiles
 import MojoSpec.Comptime
 import MojoSpec.FirstError
+import MojoSpec.LibraryTypes
 import MojoSpec.Implicit
 import MojoSpec.Patterns
 import MojoSpec.Writing

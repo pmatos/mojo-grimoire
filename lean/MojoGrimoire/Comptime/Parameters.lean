@@ -44,7 +44,7 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         let xs := if p.kind != .variadic then [p.name] else (List.range (max 1 texts.length)).map (packSlot p.name)
         let ts ← xs.mapM fun x => do
           let st ← get
-          let sd := boundedType st.out (key.replace "#" "__of") x bounds
+          let sd := archetype st.out (key.replace "#" "__of") x bounds
           let i := st.out.structs.length
           set { st with out := { st.out with
             markers := st.out.markers ++ boundMarkers st.out sd

@@ -79,7 +79,13 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
      can change its elements also fits a variable whose view cannot, not
      the other way round (`qi_mut_to_imm_assign`, `qi_imm_to_mut_assign`).
    - A view made from a view does not depend on the variable it came from
-     (`cv_span_of_span`).
+     (`cv_span_of_span`), nor does one that a conditional expression of two
+     variables gives (`tn_vars*`).
+   - `xs[a:b] if c else ys[d:e]` is a view with both origins, and only the
+     bounds of the chosen arm run, after `c` (`mx_ternary_views_*`,
+     `tn_bounds*`). A list is an arm beside a view of the same list, as the
+     view of all of it (`mx_ternary_list_view`, `tn_same_list_last`), but
+     beside a view of another list it is `typeMismatch` (`tn_other_list*`).
 6. **Lifetime.** A use of a view is a use of everything in its origin. The
    list, or the temporary that holds it, lives until the last use of the
    last view, or of a copy of it, a reference to one of its elements, or a
@@ -219,10 +225,12 @@ copy and `M` can only move.
   `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
   `mx_`: mixes; `r_N`: random functions.
+- `tn_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
+  `sort`; `lit_`: slices of literals.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 893 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 935 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
 each result. The model has the rule: it agrees on 825 of them. The other 68
 are in the two folders' `behind.json` under #1225. They wait for:
@@ -230,12 +238,12 @@ are in the two folders' `behind.json` under #1225. They wait for:
 - structs with several getters
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)), and the types
   `ContiguousSlice` and `StridedSlice`, which need `import` (`sl_*`);
-- `import`, and `Span(…)` of a literal that is empty or that has a
-  floating-point number;
-- conditional expressions that give a view, and a view declared with no
-  initial value;
-- slices of literals and of transferred lists, such as `[1, 2][1:]` and
-  `(xs^)[0:]`, and a slice as a statement of its own;
+- structs with parameters for an origin, `import`, and `Span()`;
+- conditional expressions in an arm of another that gives a view
+  (`tn_nested`), or looped over when they have no type (`tn_life_loop`), and a
+  view declared with no initial value;
+- slices of transferred lists, such as `(xs^)[0:]`, and a slice as a statement
+  of its own;
 - a parameter written `ref s: Span[Int, _]`, which takes only a view
   (`li_ref`, `li_ref_list`): the model converts a list for it;
 - a literal passed as a view, an element of which a later argument changes
@@ -244,4 +252,4 @@ are in the two folders' `behind.json` under #1225. They wait for:
 - a new value for the element of a `for ref` loop, by an assignment, `+=`, a
   `mut` parameter or a method, which ends every other reference into the list
   (`fr_*`, found by generated programs);
-- `reversed`, `enumerate`, `sort`, `swap`, `max` and `repr`.
+- `reversed` as a value, `enumerate`, `max` and `repr`.

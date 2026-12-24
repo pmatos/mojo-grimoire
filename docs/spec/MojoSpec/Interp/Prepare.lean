@@ -33,7 +33,8 @@ the same transfer rule.
 The receiver is copied for `var self` or `deinit self` when it is
 not transferred, loaded if it is passed by value, and otherwise borrowed.
 A transferred receiver that is the whole value of a call is moved out of
-the temporary that holds it.
+the temporary that holds it. A field written `p^^` moves into a temporary in
+the turn of a copy.
 :::
 
 :::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
@@ -66,7 +67,7 @@ of a borrowed operand, or the value moved out of a transferred place.
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned or `deinit` argument, a place is
 located, a late getter stays pending, and a transfer `p^` waits as
-`move p`, and so does a variable moved out at its last use. Any other argument yields its result directly in the argument
+`move p`, and so does a variable or field moved out at its last use. Any other argument yields its result directly in the argument
 evaluator's frame. A returned reference becomes a located operand, and a
 value becomes an immediate operand. Both stay marked for copying at the
 usual load point. Such an argument is copied, or its transfer moved, when

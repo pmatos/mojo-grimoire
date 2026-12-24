@@ -18,8 +18,8 @@ element, made in order. Its values are copied implicitly when those of
 every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
 tuple can always be moved. `__len__` gives the number of elements. A tuple
-is written, compared for equality, ordered and hashed when all of its elements
-are.
+is written, compared for equality, ordered, hashed and made without arguments when
+all of its elements are.
 :::
 
 :::readable MojoGrimoire.Parse.tuplePart MojoGrimoire.Parse.tupleComparison MojoGrimoire.Parse.tupleEquality MojoGrimoire.Parse.tupleOrder
@@ -34,6 +34,29 @@ without one are equal. Both tuples have the same type.
 parentheses, separated by a comma and a space. A tuple of one element has a
 comma after it, `(7,)`, and the empty tuple is `()`. There is an empty piece
 after the first parenthesis and another before what follows the last element.
+:::
+
+:::readable MojoGrimoire.Parse.structText MojoGrimoire.Parse.argumentText
+*Rule: the names of tuples, optional values and structs.* An optional value
+is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
+inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
+variant. An owner is `ArcPointer[T]` or `OwnedPointer[T]`, a character is `Codepoint`, and `Slice` is `Slice`.
+A static tuple is `StaticTuple[T, 3]`, and a list of indices
+`IndexList[3, int64]`. Inside another type, their number is written with its
+type, `3 : SIMD[DType.int, 1]`. A struct of
+the program has its own name, with the values of its parameters if it has any:
+`Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
+starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
+of the file `main.mojo`. The errors of an empty optional value and of a missing key
+name a type as inside another: `EmptyOptionalError[SIMD[DType.int, 1]]`.
+:::
+
+:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+*Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
+`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
+`H` also says the module that declares it. Two types deep or more, so do `Dict` and
+`Set` themselves.
 :::
 
 :::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
@@ -90,7 +113,7 @@ a missing key `(1, 2)` is `DictKeyError[Tuple[<unprintable>, {}]]()`.
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
 *Definition: the types of tuples of a program.* A program declares every
-type of tuples that it writes and that its literals have, the types of the
+type of tuples that it writes, also as a type argument of a call, and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and
@@ -99,7 +122,7 @@ its elements.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 6399070215500657702
+MojoGrimoire.Parse.tupleDecl 447329769434500295
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
@@ -121,7 +144,7 @@ MojoGrimoire.Parse.namesTuples 9217875235653978446
 
 MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
-MojoGrimoire.Parse.programTuples 17675328373890919509
+MojoGrimoire.Parse.programTuples 6012371407408022634
 
 MojoGrimoire.Parse.declareTuple 9409316895748201911
 
@@ -132,6 +155,14 @@ MojoGrimoire.Parse.tuplePart 3580742161669009174
 MojoGrimoire.Parse.tupleComparison 7677090338647023350
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
+
+MojoGrimoire.Parse.structText 5778380375522469913
+
+MojoGrimoire.Parse.argumentText 6764655002317384077
+
+MojoGrimoire.Parse.tableText 11849677309812516536
+
+MojoGrimoire.Parse.hashBuilderText 16462957466411959587
 
 MojoGrimoire.Parse.undeclaredIn 15711901627822426281
 

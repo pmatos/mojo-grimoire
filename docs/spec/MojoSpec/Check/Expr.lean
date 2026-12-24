@@ -181,7 +181,9 @@ literal, converts the others
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
   checking, has the type of $`e`. Its hidden temporary cells are released
   as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
-  initializes its named cell with the checked value (`checkTemp`).
+  initializes its named cell with the checked value (`checkTemp`). Where
+  $`e` is such an expression itself, $`q^*` was kept for an error alone, and
+  a value in it may be gone already.
 
 In the instantiation phase, each call of a function, an initializer or a
 method that the program declares is recorded once its arguments are
@@ -211,7 +213,8 @@ Mojo locates $`q` in $`q[i]` before evaluating $`i`, so $`i` may not
 invalidate $`q` (`subscript`). It then checks a constant index against
 the receiver's bounds (`checkConstantIndex`). A range has no such bounds.
 Each $`q\,\hat{}` in a
-place needs $`q` whole, as `p^` would, and a value that $`q\,\hat{}`
+place needs $`q` whole, as `p^` would, unless $`q` is a field of what a call
+gives, which is only borrowed (`fieldOfValue`), and a value that $`q\,\hat{}`
 could transfer, by the conditions above.
 Before that, $`p\,\hat{}` and each $`q\,\hat{}` in a place is rejected
 when the value has no origin of its own, as $`\mathsf{transferFromElement}`,
@@ -311,7 +314,7 @@ MojoGrimoire.Check.checkArg 8111816379890057971
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
-MojoGrimoire.Check.indicesOf 5636966562084751160
+MojoGrimoire.Check.indicesOf 13782345566987190640
 
 MojoGrimoire.Check.checkIndex 11433511301009588367
 

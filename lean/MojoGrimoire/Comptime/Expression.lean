@@ -56,19 +56,6 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .uncaptured => erroneous sc (.notCaptured x)
   | .nested g => outside s!"the function `{g}`"
 
-/-- The callee that makes a value of the type `t`, with its arguments. -/
-def construct (t : Ty) (args : List Expr) : Expr :=
-  match t with
-  | .struct s => if s == heldStruct s then .call s args else .list t [.call (heldStruct s) args]
-  | .list u => if args.isEmpty then .list t [] else .listInit u args
-  | .bool => .call "Bool" args
-  | .string => .call "String" args
-  | .num .bool => .call NumTy.bool.name args
-  | .num k => .call k.name args
-  | .array .. => .call (Print.tyText t) args
-  | .listIter _ (.pointer ..) => .list t args
-  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
-
 /-- Whether the argument `a` of the type `v` cannot be passed as the type `u`:
 instances of one generic type that differ, or types of which none converts to
 the other. The elements of a literal still convert, but no text to a number. -/

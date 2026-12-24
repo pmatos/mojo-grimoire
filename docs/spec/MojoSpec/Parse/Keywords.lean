@@ -48,7 +48,13 @@ and not to those of the function that the value holds.
 
 :::readable MojoGrimoire.Parse.TyEnv.library?
 *Rule: a call of the standard library.* It binds its arguments to the names that
-the library gives its parameters.
+the library gives its parameters, and they run in the order of the text.
+The number that `enumerate` starts with keeps its name.
+:::
+
+:::readable MojoGrimoire.Parse.withoutStop
+*Rule: a search to the end.* `None` as the position where a search in a list stops
+is the end of the list, as if it were not given.
 :::
 
 :::readable MojoGrimoire.Parse.pathCallee MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
@@ -67,11 +73,6 @@ are calls with no effect.
 A call of a variable whose `__call__` takes
 `*xs` or `**k` is a call of that method, and so is a call of any other value of
 such a struct that gives an argument by name or leaves one out.
-:::
-
-:::readable MojoGrimoire.Parse.copyOrMove
-*Rule: copying and moving by an initializer's keyword.* `S(copy=x)` is the copy
-of `x`, and `S(move=x^)` its move, of a value of the struct `S`.
 :::
 
 ```pins
@@ -93,11 +94,9 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.copyOrMove 8840956952347378022
-
 MojoGrimoire.Parse.bindCall 11988029375486892639
 
-MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
+MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
 MojoGrimoire.Parse.bindMethod 10242193289071648597
 
@@ -108,6 +107,8 @@ MojoGrimoire.Parse.bindsValue 5527565460325080314
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 
 MojoGrimoire.Parse.bindReceiver 3262679153101725356
+
+MojoGrimoire.Parse.withoutStop 5907309224225002979
 
 MojoGrimoire.Parse.pathCallee 18265186450101834812
 ```

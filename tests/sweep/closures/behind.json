@@ -6,8 +6,6 @@
     "closures/dt_loop_discard": 937,
     "closures/mk_copy_beside_outer": 937,
     "closures/rr_mut_x_ret_x": 937,
-    "closures/rr_ref_x_ret_x": 937,
-    "closures/st_opt": 937,
-    "closures/st_tuple": 937
+    "closures/rr_ref_x_ret_x": 937
   }
 }

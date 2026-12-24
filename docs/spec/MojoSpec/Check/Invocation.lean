@@ -26,7 +26,9 @@ String's `*` have one candidate, so their misfit is `typeMismatch`. The copy of 
 is a literal of the same text, and the sum of two literals is the
 literal of the joined text, however they nest
 (`StringOp.literalResult`). After matching,
-a mutable argument must be disjoint from all other borrowed places.
+a mutable argument must be disjoint from all other borrowed places. A
+conditional that is a reference to one of two places borrows only the one
+that it chooses, so its two places may overlap.
 Conversion of a text to a number must be allowed to raise, even if its
 argument is known to represent one, and so must `ord` of a String and its
 `format`, whose template is known only when it runs. A literal's

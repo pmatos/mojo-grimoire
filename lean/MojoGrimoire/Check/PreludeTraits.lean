@@ -1,0 +1,52 @@
+import MojoGrimoire.Core.Types
+
+/-!
+The traits of the prelude: those that each inherits, and those that the types of
+the prelude conform to (#1333).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The traits of the prelude that its trait `k` inherits, those that they
+inherit among them. `KeyElement` is another name for the three together. -/
+def preludeParents : Name → List Name
+  | "Comparable" => ["Equatable"]
+  | "KeyElement" => ["Equatable", "Hashable", "Movable"]
+  | "Copyable" | "RegisterPassable" => ["Movable"]
+  | "ImplicitlyCopyable" => ["Copyable", "Movable"]
+  | "Iterator" => ["Deinitable", "Movable"]
+  | "TrivialRegisterPassable" => ["Copyable", "Deinitable", "ImplicitlyCopyable", "Movable", "RegisterPassable"]
+  | _ => []
+
+/-- The traits of the prelude that `Int` and the other number types conform to. -/
+def intTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
+   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized",
+   "Roundable"]
+
+/-- The traits of the prelude that `Bool` conforms to. -/
+def boolTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Floatable",
+   "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+
+/-- The traits of the prelude that `String` conforms to. -/
+def stringTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable",
+   "KeyElement", "IntableRaising", "FloatableRaising", "Writer"]
+
+/-- The traits of the prelude that `Error` conforms to. -/
+def errorTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable"]
+
+/-- The traits of the prelude that `StaticString`, the type of a text of the
+compiler, conforms to. -/
+def staticStringTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
+   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+
+end MojoGrimoire.Check

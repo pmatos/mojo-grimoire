@@ -20,6 +20,7 @@ import MojoSpec.Core.Chain
 import MojoSpec.Core.FloatRange
 import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
+import MojoSpec.Core.Moves
 import MojoSpec.Core.Unmade
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -111,6 +112,7 @@ import MojoSpec.Parse.ValueTransfer
 import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
+import MojoSpec.Parse.CallNames
 import MojoSpec.Parse.Generics
 import MojoSpec.Parse.Raised
 import MojoSpec.Parse.Handlers
@@ -167,6 +169,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Callees "Callees that name a method" MojoSpec.Core.Callees (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Moves "Moves at a last use, as they are written" MojoSpec.Core.Moves (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Unmade "Values of a variable that dies at once" MojoSpec.Core.Unmade (level := 1)}
 
@@ -348,6 +352,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Defaults "Comparison defaults" MojoSpec.Parse.Defaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TraitDefaults "Methods from traits" MojoSpec.Parse.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CallNames "The names that a body calls" MojoSpec.Parse.CallNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
 

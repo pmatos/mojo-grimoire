@@ -19,8 +19,8 @@ constructor.
   `Int`, and `fill` a $`T` or a value that converts to it. When no type is
   written, `T` is the type that a variable holding `fill` has.
 - `capacity` stands alone, with `T` written, and is an `Int`.
-- `copy=xs` copies a list of $`T`, and takes the list itself when it is no
-  place. `move=xs^` takes the list.
+- `copy=xs` and `move=xs` are the constructors that every type has.
+- `iterable=e` is the same as $`e` without its name.
 
 The arguments are evaluated in the order of the text. A call that fits
 none of these is `noMatchingInit`, once its arguments are typed.
@@ -31,8 +31,16 @@ none of these is `noMatchingInit`, once its arguments are typed.
 value that converts to it. `Array[T, n]()` needs a `T` that `T()` makes, and
 `Array[T, n](fill_with=f)` a function from `Int` to `T`. The elements stand in no
 call of their own, so `Array[Int, 2](1, 2)` is `noMatchingInit`. The type is always written. A name that no
-constructor of an array has is `noMatchingInit`, and the names of its other
-constructors are outside the subset.
+constructor of an array has is `noMatchingInit`. `copy=a` and `move=a` are the
+constructors that every type has, and the names of the others are outside the
+subset.
+:::
+
+:::readable MojoGrimoire.Parse.defaultArray
+*Rule: `Array[T, n]()` where `T` or `n` is a parameter.* When `T` is not
+`Defaultable`, no constructor matches, `noMatchingInit`. Generic code in which
+$`n` is not known yet is checked with a function that makes such an array
+(`madeArraySource`).
 :::
 
 :::readable MojoGrimoire.Parse.bindNewList
@@ -43,13 +51,15 @@ only is `noMatchingInit`: `List("abc")` is no list of characters.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.newList 8953598470445783671
+MojoGrimoire.Parse.defaultArray 11367607545699957895
 
-MojoGrimoire.Parse.arrayKeywords 14005794219305241800
+MojoGrimoire.Parse.TyEnv.newList 827616371927073311
 
-MojoGrimoire.Parse.filledArray 16452021696528793040
+MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
-MojoGrimoire.Parse.bindNewList 9283894554059678816
+MojoGrimoire.Parse.filledArray 4896424817387315946
+
+MojoGrimoire.Parse.bindNewList 11062237369858829543
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```

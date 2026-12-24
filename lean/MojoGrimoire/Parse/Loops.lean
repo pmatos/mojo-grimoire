@@ -82,9 +82,9 @@ variable of its own, a copy of a borrowed element, which a view is like any
 other, or the owned element itself; `for ref` binds a reference to the element
 of the borrowed list `list` at the cursor's position, counted from the end for
 `reversed`, which may change where the list may
-(`free`). -/
+(`free`). A `mirrored` traversal walks what `source` shows from its end. -/
 def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
-    (b : LoopBinding := .plain) (list : Option Place := none) (free : Bool := true) :
+    (b : LoopBinding := .plain) (list : Option Place := none) (free : Bool := true) (mirrored : Bool := false) :
     ForLoop :=
   let suffix := toString env.vars.length
   let name := "$items" ++ suffix
@@ -100,13 +100,14 @@ def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
     let start := Stmt.decl cursor (RangeType.mk .zero .int).ty
       (some (.method items "$positions" []))
     let index := Expr.call rangeNext [.place (.var cursor)]
+    let fromEnd (p : Place) := Expr.binary .sub (.binary .sub (.method p "__len__" []) (.int 1)) index
+    let index := if mirrored then fromEnd items else index
     let read := Expr.method items "$element" [index]
     let next := if x == "_" then Stmt.discard read
       else if b == .var && !isView elem then .decl x elem (some read)
       else match b, list with
         | .ref, some q =>
-          let fromEnd := Expr.binary .sub (.binary .sub (.method q "__len__" []) (.int 1)) index
-          .refDecl x (.place (.index q (if storage matches .listIter _ .backward then fromEnd else index)))
+          .refDecl x (.place (.index q (if storage matches .listIter _ .backward then fromEnd q else index)))
         | _, _ => .refDecl x read
     let next := [next]
     let fixed := if b == .ref && free then outer.fixed else x :: outer.fixed

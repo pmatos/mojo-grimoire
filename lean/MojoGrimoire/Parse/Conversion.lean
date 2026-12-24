@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
+import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.CaseValues
@@ -17,11 +18,12 @@ The conversions that a program writes as calls of a type: `T(x)` for a
 number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
 
 `T(x)` of a number or a `Bool` gives its value wrapped or rounded to `T`,
-`T()` is zero, and of a literal of a number it is a constant. `Bool` of
-one is a value too, not a test that the compiler knows. A struct that conforms
-to `Intable` is converted by its `__int__`, to `Float64` by its `__float__`
-when it conforms to `Floatable`, and to `Bool` by its `__bool__` when it
-conforms to `Boolable`. No other value converts to a
+and of a literal of a number it is a constant. `T()` is zero, and `NoneType()`
+is `None`. `Bool` of a number is a value too, not a test that the compiler
+knows. A struct that conforms
+to `Intable` is converted by its `__int__`, to `Float64` by its
+`__float__` when it conforms to `Floatable`, and to `Bool` by its
+`__bool__` when it conforms to `Boolable`. No other value converts to a
 number type, but the text that `Int` reads. The bounds of a number type,
 `T.MIN` and `T.MAX`, are constants too (`TyEnv.typeMember`).
 -/
@@ -54,6 +56,16 @@ def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr)
     if u == some (.num t) then (e, u) else (.unary (.cast t) e, some (.num t))
   | _, none => (.unary (.cast t) (borrowedTransfer e), some (.num t))
 
+/-- What the new list `List(x)` takes its elements from, for the inferred `x`:
+an optional value gives the one that it holds, or none, and anything else
+stands for itself. Copies that the program sees are more than the list makes. -/
+def listed (prog : Program) (r : Expr × Option Ty) : Expr :=
+  let sees := prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome
+  if sees || (r.2.bind (heldTy? prog)).isNone then r.1 else
+  match borrowedTransfer r.1 with
+  | .place p => .place (.field p heldField)
+  | e => .place (.field (.deref "$refList" e) heldField)
+
 /-- The view `Span(x)`, or the new list `List(x)`, of the elements of the
 inferred `x`, a list, an array or a view (#1225). A view of a view only
 reads its elements. -/
@@ -61,12 +73,17 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
     Option (Expr × Option Ty) := do
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
-  guard !(isTextSpan t)
+  guard (f == "List" || !isTextSpan t)
   if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
+  if f == "List" then
+    let elem : Option Ty := match t with
+      | .list u | .array u _ | .listIter u _ => some u
+      | t => (rangeType? t).map (·.elem) <|> heldTy? prog t
+    return elem.elim (.call (noMatchName "$List") [borrowedTransfer e], none) fun u =>
+      (.listInit u [borrowedTransfer (listed prog (e, some t))], some (.list u))
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
-  if f == "List" then return (.listInit u [borrowedTransfer e], some (.list u))
   let view := Ty.listIter u (.view .inferred)
   if isView t then return (readingView e, some (.listIter u (.view .reading)))
   let e := match e with
@@ -117,7 +134,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
     else args.map (walkedArgs prog f)
   if let some r := iterFunction prog f args then some r else
-  if let some r := vectorConversion prog f args then some r else
+  if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
   -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
   if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|> sliceCreation prog f args then some r else
@@ -133,6 +150,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       else some (env.numberConversion prog t e u)
     | _ => none
   | none =>
+    if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.call noneCall [], some .noneType) else
     if f != "Bool" || !builtinName prog f then none else
     match args.get with
     | [] => some (.bool false, some .bool)
@@ -140,20 +158,28 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u <|> do
-        guard (u matches some (.struct _))
-        return (.call (noMatchName (methodCallee "Bool" "__init__")) [e], none)
+      else structConversion prog "Boolable" "__bool__" e u <|> u.map fun t =>
+        (.call (noMatchName (if t matches .struct _ then methodCallee "Bool" "__init__" else f)) [e], none)
     | _ => none
+
+/-- The number of elements that the type `x` has, written `Array[T, n]`, as
+`Array[T, n].length`. -/
+def writtenLength (prog : Program) (x : Name) : Option Int := do
+  guard (x.startsWith "Array[")
+  let [.array _ n] ← appliedArguments prog (tupleName [x]) | none
+  pure n
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives, or the case of an `enum` that `p`
-names so (`caseOfEnum`), or the constant of `String` that it is
-(`TyEnv.textMember`). -/
+is a number, which its type alone gives, the length of an array's type
+(`writtenLength`), the case of an `enum` that `p` names so (`caseOfEnum`), or the
+constant of `String` that it is (`TyEnv.textMember`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
   env.textMember prog p <|> match p with
   | .field (.var x) m =>
     caseOfEnum prog (((env.lookup x).getD (.struct x))) m <|> do
+    if m == "length" && (env.lookup x).isNone then
+      if let some n := writtenLength prog x then return (.num (.ofInt (.int .int) n), some .int)
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?

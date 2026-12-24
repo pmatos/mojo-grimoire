@@ -136,5 +136,4 @@ only in `tests/parse/`. Of the rule itself these are left:
 - a list literal as the second operand is a list, not an array
   (`g_listlit_mid`);
 - a comparison that takes its operand `var` uses the second operand twice
-  (`g_varother`);
-- the first error of a comparison on an unknown type parameter (`y_generic`).
+  (`g_varother`).

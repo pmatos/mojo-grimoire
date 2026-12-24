@@ -74,7 +74,18 @@ getter's result. A *transfer* is a place followed by `^`.
    one inside a branch too (`fr_branch`). It does not when nothing is
    assigned, the whole `h` is, or the field is on one branch only
    (`fr_take_noassign`, `fr_whole`, `cf_field_last_whole`,
-   `cf_field_branch`). The type must be copyable all the same
+   `cf_field_branch`). When the same operation still reads another part of
+   the variable after the field's turn, the field moves into a temporary in the
+   turn of a copy, and once more to its destination: `f(h.t, h.n)`
+   (`fl_other_*`, `fl_both`, `fl_own_n`, `fl_three_un`). It moves once when
+   nothing else is read, when a value was made of the other part before
+   (`fl_num_other`), or when the other part was copied before (`fl_both_r`,
+   `fl_recv_u`). When another operand reads the field itself, it is copied
+   (`fl_borrow_same`, `fl_getref_same`); taken several times, it moves into the
+   last destination (`fl_twice`). `h.u = h.t` moves too (`fl_assign_u`,
+   `fl_swap`), and so does `return h.t` when a `finally` assigns `h.t`
+   (`fl_finally`). A copy into a field that is assigned again before it is read
+   is not made (`cf_store_replaced*`, `fl_unread*`). The type must be copyable all the same
    (`cf_field_last_M`). A reference to a variable, even one that a method
    returns, is always copied (`cf_ref_last`).
    The receiver of a `var self` method is such a destination, read before
@@ -254,6 +265,9 @@ read again; every value's destructor prints `del N`. A copy is a second
 - `cf_*`: a field that is replaced after its last use, or before any use,
   with `T`, `H` and the functions of `fields.template`. Found while
   probing [members](../members-places/README.md) (#1599).
+- `fl_*`: a field at its last use before the program assigns it, alone and
+  beside other operands, with `field_moves*.template`, whose copy and move
+  initializers print.
 - `lr_*`: a variable or a field as the receiver of a `var self` method,
   at its last use or not, and `lr_raises`, whose method raises.
 - `cr_*`: a value copied from the reference that a call returns, to each
@@ -262,26 +276,14 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,282 of the 1,306 recorded probes here. The other
-24 are listed in `../behind.json` under #1594. Rule 3's moves at a last
-use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
-borrowing a register-passable trivial field are modelled since the first
-step-4 PR of this feature, rule 1's `ref` bindings to values since
-the second, a `ref` binding to a subscript whose getter returns a
-reference since the third, `^` on a struct's subscript since the
-fourth, a type's own copy and move initializers (keyword-only
-`copy` and `move` parameters) since the fifth, `for var` and
-`for ref` since the sixth, and an assignment through a call that returns
-a reference since the seventh. A copy that nothing uses is left out since
-the change that added unpacking (#1332), and a receiver moves at its last
-use since the one after it. The rest, by cause:
+The model agrees with 1,388 of the 1,402 recorded probes here. The others are
+listed in `behind.json` files under #1594, by cause:
 
 - The old value of an element that a call's reference replaces, when the
   call may raise or the reference may point into the same list: the model
   ends it when the new one is stored (`cr_raises`, `cr_elem_overlap`).
-- A field or element that is replaced later, which the model copies as if
-  its old value were still needed (rule 3, 7 of the `cf_*` and 4 of the
-  `fr_*` probes).
+- A `ref` to another part of the variable that a field moves out of, read by
+  the same operation: the model moves the field once (`fl_ref_u`).
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
 - Syntax the model does not read yet: a method or a field of a call's

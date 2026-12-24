@@ -16,8 +16,9 @@ of the operation that makes the copy, or in a `drop` right after the
 declaration or assignment that does. This pass, run once a body is
 elaborated, turns each such copy into a move, `movedOf x`: the value of
 `x`, with `x` dying as it is read, which the interpreter reads as taking
-the value out of `x`. Only a variable itself moves, never a field, an
-element or a reference. Copied more than once by one operation, `f(x, x)`,
+the value out of `x`. A field that is assigned again before it is read counts
+as a variable of its own, and moves at its last use before that. Any other
+field, an element or a reference never moves. Copied more than once by one operation, `f(x, x)`,
 it moves into the last destination, unless another operand reads it once
 the operands are evaluated (`copiedOnly`).
 The pass changes nothing that erasing the drops leaves
@@ -34,13 +35,13 @@ def bindsAfter (env : TyEnv) : Stmt → TyEnv
   | .decl x t _ => (x, t) :: env
   | _ => env
 
-/-- The variable that the declaration or assignment `s` copies, and the
+/-- The variable or field that the declaration or assignment `s` copies, and the
 statement that moves it instead: one that `s` does not name otherwise. -/
-def movedCopy? (s : Stmt) : Option (Name × Stmt) :=
+def movedCopy? (s : Stmt) : Option (Place × Stmt) :=
   match s with
-  | .decl y t (some (.place (.var x))) => some (x, .decl y t (some (movedOf x)))
-  | .assign p (.place (.var x)) | .assign p (.withDrops (.place (.var x)) [_] [] []) =>
-    if placeMentions x p == 0 then some (x, .assign p (movedOf x)) else none
+  | .decl y t (some (.place q)) => some (q, .decl y t (some (movedOf q)))
+  | .assign p (.place q) | .assign p (.withDrops (.place q) [_] [] []) =>
+    if !placeMeets q p then some (q, .assign p (movedOf q)) else none
   | _ => none
 
 /-- The statement `s`, moved by `moveStmt`, before the rest of its block,
@@ -97,7 +98,7 @@ def moveBlock (prog : Program) (env : TyEnv) : List Stmt → List Stmt
 end
 
 /-- The statement that moves a variable erases to the one that copies it. -/
-theorem stripStmt_movedCopy {s moved : Stmt} {x : Name} (h : movedCopy? s = some (x, moved)) :
+theorem stripStmt_movedCopy {s moved : Stmt} {x : Place} (h : movedCopy? s = some (x, moved)) :
     stripStmt moved = stripStmt s := by
   unfold movedCopy? at h
   split at h
@@ -188,23 +189,24 @@ def unmovePlace : Place → Place
   | .var x => .var x
 
 /-- The expression `e` with each move in it read as the transfer it is:
-`movedOf x` is `x^`, its variable dying as it moves, and a receiver that moves
+`movedOf p` is `p^`, its variable or field dying as it moves, and a receiver that moves
 into its call is `x^` too (`takenReceiver`); a hidden variable that holds a
 value and moves into the call dies once the operands are read. A variable that dies at
 a copy among the operands of an operation dies once they are all read. -/
 def unmoveExpr : Expr → Expr
   | .withDrops (.withDrops e [] [] (_ :: _)) [] [] (_ :: _) => unmoveExpr e
-  | .withDrops (.method (.var x) m es) (.transferred (.var y) :: pre) early post =>
-    let op := .method (if x == y then .transferred (.var x) else .var x) m (unmoveExprs es)
-    if (pre ++ early ++ post).isEmpty then dyingOnce op (deathsAmong es)
-    else dropsAround (dyingOnce op (deathsAmong es)) (deathsAmong es) pre early post
-  | .withDrops (.method p m es) (.transferred (.var y) :: pre) early post =>
-    let op := dyingOnce (.method (unmovePlace p) m (unmoveExprs es)) (deathsAmong es)
-    dropsAround op (deathsAmong es) ((if p.heldIn y then [.var y] else []) ++ pre) early post
+  | .withDrops (.withDrops (.place p) [q] [] []) [] [] [] => if p.samePath q then .transfer p else .place (unmovePlace p)
+  | .withDrops (.method p m es) (.transferred q :: pre) early post =>
+    if p.samePath q.taken then
+      let op := dyingOnce (.method (.transferred p) m (unmoveExprs es)) (deathsAmong es)
+      if (pre ++ early ++ post).isEmpty then op else dropsAround op (deathsAmong es) pre early post
+    else
+      let op := dyingOnce (.method (unmovePlace p) m (unmoveExprs es)) (deathsAmong es)
+      dropsAround op (deathsAmong es) ((if p.heldIn q then [q] else []) ++ pre) early post
   | .withDrops e pre early post =>
-    match (Expr.withDrops e pre early post).movedVar?, pre, early ++ post with
-    | some x, _, _ => .transfer (.var x)
-    | none, [.var x], [.var y] => if x == y then unmoveExpr e else dropsAround (unmoveExpr e) (deathsWithin e) pre early post
+    match (Expr.withDrops e pre early post).moved?, pre, early ++ post with
+    | some p, _, _ => .transfer p
+    | none, [p], [q] => if p.samePath q then unmoveExpr e else dropsAround (unmoveExpr e) (deathsWithin e) pre early post
     | none, _, _ => dropsAround (unmoveExpr e) (deathsWithin e) pre early post
   | .place p => .place (unmovePlace p)
   | .transfer p => .transfer (unmovePlace p)
@@ -247,7 +249,7 @@ as made and then destroyed; the result of a `return` is destroyed by the
 cleanup that it goes to. -/
 def unmoveBlock : List Stmt → List Stmt
   | [] => []
-  | s :: rest => unmoveStmt s :: ((s.unmade?.toList.filter (·.1 != resultName)).map fun (y, _) => .drop (.var y)) ++ unmoveBlock rest
+  | s :: rest => unmoveStmt s :: ((s.unmade?.toList.filter (!·.1.samePath (.var resultName))).map fun (p, _) => .drop p) ++ unmoveBlock rest
 end
 
 /-- A function with each move in its body read as a transfer. -/

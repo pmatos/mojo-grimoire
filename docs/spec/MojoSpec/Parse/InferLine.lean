@@ -47,7 +47,9 @@ is the view itself, and a function may return a reference to it, `ref [x] T`.
 :::readable MojoGrimoire.Parse.BodyScope.inferLine
 *Definition: a statement without a block.* A statement that takes a tuple
 apart and one that writes stand for several statements, each in the scope of
-those before it. Any other stands for itself.
+those before it. A place alone stands for what runs to name it, as the
+section on statements that only name a place says. One that gives a variable
+`f(e^*)^` stands for the lines of the section on transfers of whole values. Any other stands for itself.
 :::
 
 ```pins
@@ -55,9 +57,7 @@ MojoGrimoire.Parse.inferWrites 3792576760452086928
 
 MojoGrimoire.Parse.offsetTarget 1420825432373076744
 
-
 MojoGrimoire.Parse.bindPointed 5621462085377953616
-
 
 MojoGrimoire.Parse.BodyScope 2867947178542042326
 

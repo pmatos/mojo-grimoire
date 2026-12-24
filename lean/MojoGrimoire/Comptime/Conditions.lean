@@ -29,10 +29,10 @@ def told (r : Reader) (sc : Scope) (c : Expr) : M (Option Bool × Claim × Expr)
     | .call "Bool" [v] | v => (plainNorm v).truth?
   pure (b, .truth (b.getD false), v)
 
-/-- The trait `k` of the program `p` and those that it inherits. -/
+/-- The trait `k` of the program `p` and those that it inherits, but for
+`Movable`, which every struct has. -/
 def traitAndParents (p : Program) (k : Name) : List Name :=
-  let ks := (boundNames p (p.structs.length + 1) [k]).eraseDups
-  if ks.contains "ImplicitlyCopyable" && !ks.contains "Copyable" then ks ++ ["Copyable"] else ks
+  (boundNames p (p.structs.length + 1) [k]).eraseDups.filter fun x => x == k || x != "Movable"
 
 /-- The claims `cs` with those that they give of the parents of a trait: a type
 parameter that has the trait `L(K)` has `K`. -/
@@ -41,7 +41,7 @@ def withParents (st : State) (cs : List Claim) : List Claim :=
   known ++ known.flatMap fun c => st.conforms.flatMap fun (a, k, d, _) =>
     if c == d && isArchetype st.out a then
       let ks := traitAndParents st.source k
-      let ks := ks ++ (if ks.contains "Copyable" then ["Movable"] else []) ++ if ks.contains "Comparable" then ["Equatable"] else []
+      let ks := if ks.contains "Copyable" then ks ++ ["Movable"] else ks
       (ks.filter (· != k)).map (.fact s!"conforms_to({a}, {·})") else []
 
 /-- The traits that the struct `sd` has only under a condition, each with it. A

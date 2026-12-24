@@ -18,6 +18,7 @@ import MojoSpec.Check.TextArgCode
 import MojoSpec.Check.SpanMembers
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
+import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
 import MojoSpec.Check.IntInPlace
 import MojoSpec.Check.HashCalls
@@ -118,6 +119,7 @@ import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.TraitDecls
 import MojoSpec.Check.Generics
+import MojoSpec.Check.PreludeTraits
 import MojoSpec.Check.Traits
 import MojoSpec.Check.Program
 import MojoSpec.Check.TypePhase
@@ -181,6 +183,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.BitCopies "Copies that copy bits" MojoSpec.Check.BitCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.IntInPlace "The in-place operators of Int" MojoSpec.Check.IntInPlace (level := 1)}
 
@@ -377,6 +381,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Declarations "Declarations" MojoSpec.Check.Declarations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TraitDecls "Traits of a program" MojoSpec.Check.TraitDecls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PreludeTraits "Traits of the prelude" MojoSpec.Check.PreludeTraits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Generics "Generic functions and their instances" MojoSpec.Check.Generics (level := 1)}
 

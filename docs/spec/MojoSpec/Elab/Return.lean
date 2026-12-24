@@ -49,18 +49,19 @@ operands are its arguments, and a method call's include its receiver; those
 that its parameters do not take by value are read where they are, in order.
 :::
 
-:::readable MojoGrimoire.Elab.bitCopyType MojoGrimoire.Elab.bitCopyStructs MojoGrimoire.Elab.bitCopied MojoGrimoire.Elab.copiedVar
-*Definition: a copy that copies bits.* A copy of an `Int`, a `Bool`, a
-function value, `None`, or an array of such values copies its bits, and
-so does a copy of a struct whose fields all copy their bits, whatever
-destructors the struct and its fields have. A `String` or a list copies
-its allocation. A struct that is not register-passable and whose copy
-copies its bits, such as one of `Int` fields, or of fields of such
-structs, is copied at the last use of a variable that holds it, and the
-variable then dies: by `return x`, and by giving $`x` to any destination
-that owns it. A variable of any other type moves out at its last use
-instead. In both cases the type must be implicitly copyable: `return x^`
+:::readable MojoGrimoire.Elab.copiedVar
+*Definition: a variable that `return` copies.* A variable whose type is copied
+by copying its bits and is not register-passable (`bitCopied`) is copied by
+`return x`, and then dies. A variable of any other type moves out at its last
+use instead. In both cases the type must be implicitly copyable: `return x^`
 moves any variable.
+:::
+
+:::readable MojoGrimoire.Elab.movable
+*Definition: a value that can move.* A variable, or a field of one, can move at
+its last use unless the variable is hidden, its copy is a bit copy of a struct
+that is not register-passable, or its type needs no destruction, where a copy
+and a move cannot be told apart.
 :::
 
 :::readable MojoGrimoire.Elab.elabReturn
@@ -74,7 +75,8 @@ subscript read late keeps only what its getter's reference points into. A
 `return` of a field of a parameter that dies field by field, named
 directly or through a reference, copies it, and the field dies once it is
 read, and so does a variable the function owns that `return x` copies
-(`copiedVar`), outside a function that returns a reference. In an
+(`copiedVar`), outside a function that returns a reference. A field that the cleanup
+on the way out assigns before anything reads it moves into the result instead. In an
 initializer, the value of `return e` replaces `self`, which is not kept
 through it: `self` dies at its last use in $`e`, before what follows it
 in $`e` runs.
@@ -113,15 +115,9 @@ MojoGrimoire.Elab.elabPrintArgs 15955850829101804831
 
 MojoGrimoire.Elab.refOperands 4963611756762969320
 
-MojoGrimoire.Elab.elabReturn 16193678723836748175
-
-MojoGrimoire.Elab.bitCopied 17208664444227872007
+MojoGrimoire.Elab.elabReturn 11632533025642592955
 
 MojoGrimoire.Elab.copiedVar 13900068677846393746
-
-MojoGrimoire.Elab.bitCopyType 13304255487370208874
-
-MojoGrimoire.Elab.bitCopyStructs 1994276349281940360
 
 MojoGrimoire.Elab.copiesFrom 16080782393005570077
 
@@ -130,4 +126,6 @@ MojoGrimoire.Elab.resultUnread 17921839544706773126
 MojoGrimoire.Elab.copyUnread 17200625963209784350
 
 MojoGrimoire.Elab.dyingLast 1645208324149406385
+
+MojoGrimoire.Elab.movable 7811320009035707670
 ```

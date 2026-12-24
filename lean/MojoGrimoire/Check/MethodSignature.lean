@@ -25,10 +25,10 @@ def seqElem : Ty → Bool
   | _ => false
 
 /-- Whether the elements of the type `t` of a list or an array, or what they
-hold when they are lists or arrays too, are structs or views of a text, whose
-own `__ne__` compares them (#166, #1820). -/
+hold when they are lists or arrays too, are views of a text, whose own `__ne__`
+compares them (#1820). -/
 def holdsCompared : Ty → Bool
-  | .list u | .array u _ => holdsCompared u || u matches .struct _ || isTextSpan u
+  | .list u | .array u _ => holdsCompared u || isTextSpan u
   | _ => false
 
 /-- Whether the method `m` compares two lists, and whether for equality. -/

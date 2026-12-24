@@ -89,7 +89,7 @@ def optionalDecl (prog : Program) (s : Name) (t : Ty) (held : String) : StructDe
     init := none, deinit := none
     methods := (optionalMembers s t held).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
-    conformances := ["Movable", "Deinitable", "Boolable", "Defaultable"] ++
+    conformances := ["Movable", "Deinitable", "Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 
 end MojoGrimoire.Parse

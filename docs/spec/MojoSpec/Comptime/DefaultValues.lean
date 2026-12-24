@@ -29,6 +29,7 @@ parameter.
 :::readable MojoGrimoire.Comptime.stub
 *Definition: a signature.* The types of a signature are read one after the
 other: that of a parameter may ask for the type of one before it, `type_of(a)`.
+The claims of the declaration are known to hold there (`signatureFacts`).
 :::
 
 ```pins

@@ -30,12 +30,6 @@ def F(capacity: Int) -> List[T]:
     return made^
 "
 
-/-- `List[T](move=ys^)`: the list itself. -/
-def movedSource : String := "
-def F(var move: List[T]) -> List[T]:
-    return move^
-"
-
 /-- `xs + ys`: a copy of the first list, which the elements of the second
 extend. -/
 def sumSource : String := "
@@ -87,6 +81,50 @@ def findSource (n : Nat) : String :=
         return None
 "
 
+/-- The parameters of a comparison of two values of the type `t`, the one whose
+operator is asked second where `reflected` holds. -/
+def compared (t : String) (reflected : Bool) : String :=
+  if reflected then s!"other: {t}, this: {t}" else s!"this: {t}, other: {t}"
+
+/-- `xs == ys`: a list equals itself, whatever its elements say. Otherwise two
+lists are equal when they hold as many elements and no element differs from the
+other's by `!=`, up to the first that does. Where `reflected` holds, the second
+operand is the one whose `!=` is asked. -/
+def equalSource (reflected : Bool) : String := s!"
+def F({compared "List[T]" reflected}) -> Bool:
+    if len(this) != len(other):
+        return False
+    if len(this) == 0 or Pointer(to=this[0]) == Pointer(to=other[0]):
+        return True
+    for i in range(len(this)):
+        if this[i] != other[i]:
+            return False
+    return True
+"
+
+/-- `xs == ys` of two arrays: no element differs from the other's by `!=`, up to
+the first that does, the operands as in `equalSource`. -/
+def equalArraySource (reflected : Bool) : String := s!"
+def F({compared "T" reflected}) -> Bool:
+    for i in range(len(this)):
+        if this[i] != other[i]:
+            return False
+    return True
+"
+
+/-- Whether the array `this` comes before `other`, `same` being the answer for
+two of which none does: the first two elements of which one is less than the
+other by `<` decide. The operands are as in `equalSource`. -/
+def beforeArraySource (reflected : Bool) : String := s!"
+def F({compared "T" reflected}, same: Bool) -> Bool:
+    for i in range(len(this)):
+        if this[i] < other[i]:
+            return True
+        if other[i] < this[i]:
+            return False
+    return same
+"
+
 /-- `xs^.deinit_with(f)`: `f` called with each element, the first one first,
 whose parameter takes it when `owned` holds and borrows it otherwise. -/
 def eachSource (owned : Bool) : String := s!"
@@ -100,6 +138,16 @@ def filledArraySource (n : Nat) : String := s!"
 def F(fill: Element) -> T:
     var made = List[Element]()
     made.resize({n}, fill)
+    return made^._toArray{n}()
+"
+
+/-- The array `Array[E, n]()` in generic code, where `n` is a number that no
+program has (`unknownLength`): it is checked, and never run. -/
+def madeArraySource (n : Nat) : String := s!"
+def F() -> T:
+    var made = List[Element]()
+    for i in range({n}):
+        made.append(Element())
     return made^._toArray{n}()
 "
 
@@ -121,12 +169,17 @@ def listSource (g : Name) (n : Nat) : Option String :=
   match g with
   | "listFilled" => some filledSource
   | "listReserved" => some reservedSource
-  | "listMoved" => some movedSource
   | "listSum" => some sumSource
   | "listAdd" => some addSource
   | "listProduct" => some productSource
   | "listRepeat" => some repeatSource
   | "listFind" => some (findSource n)
+  | "listEqual" => some (equalSource false)
+  | "listEqualReflected" => some (equalSource true)
+  | "arrayEqual" => some (equalArraySource false)
+  | "arrayEqualReflected" => some (equalArraySource true)
+  | "arrayBefore" => some (beforeArraySource false)
+  | "arrayBeforeReflected" => some (beforeArraySource true)
   | "listEach" => some (eachSource true)
   | "listEachRead" => some (eachSource false)
   | _ => none

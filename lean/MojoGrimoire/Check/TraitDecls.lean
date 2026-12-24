@@ -93,10 +93,12 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
-/-- What a prelude trait of one method requires of the type `a`: `Sized` a
-`__len__` that reads the value and gives an `Int`, and so on for the method of
-each other trait, which may raise under a `Raising` one (#2047). `Writer` requires a
-`write_string` that takes a view of a text (#2056). -/
+/-- What a prelude trait of one method requires of the type `a`, a method that
+reads the value: `Sized` a `__len__` that gives an `Int`, and so on for the
+method of each other trait, which may raise under a `Raising` one (#2047).
+`Absable` and `Roundable` ask for another value of `a`. `Roundable` also
+requires a `__round__` that takes the number of digits, which is not checked.
+`Writer` requires a `write_string` that takes a view of a text (#2056). -/
 def preludeRequirement (a k : Name) : Option FunDecl :=
   let self : Param := ⟨.read, "self", .struct a⟩
   let gives (m : Name) (t : Ty) (raises : Bool := false) : Option FunDecl :=
@@ -109,6 +111,8 @@ def preludeRequirement (a k : Name) : Option FunDecl :=
   | "IntableRaising" => gives "__int__" .int true
   | "Floatable" => gives "__float__" (.num (.float .float64))
   | "FloatableRaising" => gives "__float__" (.num (.float .float64)) true
+  | "Absable" => gives "__abs__" (.struct a)
+  | "Roundable" => gives "__round__" (.struct a)
   | "Identifiable" => some ⟨"__is__", [self, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
   | "Writer" => some ⟨"write_string", [⟨.mutable, "self", .struct a⟩, ⟨.read, "string", textSpan⟩], .noneType, [], none, false⟩
   | _ => none

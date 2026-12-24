@@ -31,7 +31,7 @@ the declaration alone (`MojoGrimoire.Check.Shape`).
 
 :::readable MojoGrimoire.Check.checkSignature
 *Rule: signatures.* A function's parameters have distinct names and
-declarable types, and its result type is declarable or $`\mathsf{None}`;
+declarable types (`validParam`), and its result type is declarable or $`\mathsf{None}`;
 a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
 So is an origin in one of these types that names neither a parameter nor an
@@ -110,7 +110,7 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 7208708686345162432
+MojoGrimoire.Check.checkSignature 3062886810471839391
 
 MojoGrimoire.Check.checkConformances 11486316369227162488
 

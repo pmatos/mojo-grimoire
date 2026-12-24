@@ -23,7 +23,7 @@ def widen (r : Reader) (a k : Name) : M Unit := do
       for fd in ((← sourceStruct? tr).elim [] (·.methods)) do callMethod r (some a) fd.name
     return
   let bounds := sd.conformances ++ [k]
-  let wide := { boundedType st.out "" "" bounds with name := a }
+  let wide := { archetype st.out "" "" bounds with name := a }
   let methods := (boundMethods st.out a bounds)
   set { st with
     out := { st.out with structs := st.out.structs.set i { wide with methods, required := methods.map fun (fd : FunDecl) => fd.name } } }

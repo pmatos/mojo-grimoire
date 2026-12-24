@@ -122,8 +122,8 @@ defined:
 - `o.value()` and `o.take()` stand only where the variable `o` holds a value
   on every path: after an assignment that gives it one, or under a test of
   it; a loop never empties an `Optional` from outside it that held one; and
-  `o[]` stands for a type that the error of an empty one names as the model
-  does (`c_empty_names` in `tests/sweep/optional/`);
+  `o[]` stands for an `Int`, whose name in the error of an empty one the model
+  had first (`c_empty_names` in `tests/sweep/optional/`);
 - the test of a conditional expression reads a variable; an arm `x^` stands
   beside no place, where the compiler moves nothing
   ([a likely compiler bug](../conformance/compiler-bugs/issue-1753.json)); and

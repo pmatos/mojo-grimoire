@@ -43,12 +43,12 @@ def TyEnv.fitAll (prog : Program) (env : TyEnv) (ts : List Ty) (elements : List 
 
 /-- The dictionary literal with the `n` keys and `n` values that `elements`
 gives, inferred where the types it takes are expected of them, where the
-type `exp` is expected of the literal. One that does not fit them leaves the
+type `exp` is expected of the literal; a type parameter expects none. One that does not fit them leaves the
 literal with no type. -/
 def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   let types : Option (Ty × Ty) := (dictTypes? prog exp).orElse fun _ => do
-    guard (exp == .unknown)
+    guard (exp == .unknown || isArchetype prog (typeName exp))
     let es := elements []
     let own (r : Expr × Option Ty) := (materialized r.1 r.2).filter (· != Ty.unknown)
     pure (← es[0]?.bind own, ← es[n]?.bind own)
@@ -143,8 +143,8 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     | none => (.call setCall ((elements []).map Prod.fst), none)
 
 /-- `a in b` on the operands that `elements` gives: the method
-`__contains__` of a struct, a search among the elements of a list, an array
-or a tuple, or for a text in another. A number holds itself alone. The
+`__contains__` of a struct, a search among the elements of a list, an array, a
+view or a tuple, or for a text in another. A number holds itself alone. The
 elements must be comparable, which the comparison of `b` with itself
 tests. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
@@ -165,6 +165,13 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
     if isTextSpan t then pure (.call (stringCallee GatherOp.has.method) [borrowedTransfer b.1, borrowedTransfer a.1], some .bool)
     else search (.list t) t
   | .array t n => search (.array t n) t
+  | row@(.listIter t (.view _)) =>
+    if isTextSpan row then return textIn a b
+    guard !(isTextIter row)
+    let [a, _] := elements [t, row] | none
+    if equatable prog t && a.2 == some t then search (.listIter t (.view .inferred)) t else
+    let p := match b.1 with | .place p => p | e => .deref "$refView" e
+    some (.method p (noMatchName "__contains__") [borrowedTransfer a.1], none)
   | .string => pure (textIn a b)
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do

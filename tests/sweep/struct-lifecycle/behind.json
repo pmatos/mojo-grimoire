@@ -30,7 +30,6 @@
     "struct-lifecycle/p_deinit_reads": 2051,
     "struct-lifecycle/q_deinit_value": 2051,
     "struct-lifecycle/q_own_move_field": 2051,
-    "struct-lifecycle/r_generic_trivial_bound": 2051,
     "struct-lifecycle/r_init_partial": 2051,
     "struct-lifecycle/r_own_move": 2051,
     "struct-lifecycle/r_trivial_L_field": 2051,

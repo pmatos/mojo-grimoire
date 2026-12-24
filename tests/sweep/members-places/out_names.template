@@ -1,0 +1,15 @@
+@fieldwise_init
+struct T(Copyable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def g(t: Int) -> Int:
+    return t + 1
+
+
+#each
+$body
+#end

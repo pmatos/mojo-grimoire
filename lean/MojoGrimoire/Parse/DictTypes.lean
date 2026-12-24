@@ -52,7 +52,7 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) : Option Str
     (if writes then (read writtenDictSource).toList else []))
   pure { sd with
     copying := if copies then .explicit else .none
-    conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
+    conformances := ["Movable", "Deinitable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 
 /-- The name of the type of a key of the type `k` or its count. -/

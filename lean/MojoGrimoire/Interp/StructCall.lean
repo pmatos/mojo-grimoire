@@ -1,5 +1,7 @@
+import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Interp.ListMethods
+import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
 
@@ -77,20 +79,22 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
 move initializer runs it, which takes `v`; a struct without one moves its
-fields. A list moves as a whole, but for the hidden one of a field that
-holds a value for its struct (`isHeldField`). -/
-def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
-  | 0, v => pure v
-  | depth + 1, v => match v with
+fields. An array, of the type `t`, moves its elements, which it holds itself,
+and so does what holds a value for its struct (`heldInside`). A list moves as a
+whole. -/
+def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Option Ty → Value → EvalM Value
+  | 0, _, v => pure v
+  | depth + 1, t, v => match v with
     | .struct s fs => match dataStruct prog s with
       | some sd => match sd.moveInit with
         | some fd => runInit prog fuel ev sd fd (.value v)
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
-            | true, .list es c => do
-              pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c)
-            | _, w => moveValue prog fuel ev depth w)))
+          pure (.struct s (← fs.mapM fun (f, w) => do
+            pure (f, ← moveValue prog fuel ev depth ((sd.fields.lookup f).map (heldInside f)) w)))
       | none => pure v
+    | .list es c => match t with
+      | some (.array u _) => do pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth (some u)))) c)
+      | _ => pure v
     | v => pure v
 
 /-- Whether the program declares a copy initializer, or a move
@@ -103,22 +107,40 @@ Without one the copy differs only in its memory. -/
 def copied (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=
   if ownsInits prog true then copyValue prog fuel ev fuel v else ownMemory v
 
-/-- `moveValue` as deep as the fuel, when the program has a move initializer. -/
-def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=
-  if ownsInits prog false then moveValue prog fuel ev fuel v else pure v
+/-- `moveValue` of a value of the type `t` as deep as the fuel, when the program
+has a move initializer. -/
+def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (t : Option Ty) (v : Value) : EvalM Value :=
+  if ownsInits prog false then moveValue prog fuel ev fuel t v else pure v
+
+/-- `moved` for an element of a list or an array of the type `t`. -/
+def movedElement (prog : Program) (fuel : Nat) (ev : Evaluators) (t : Option Ty) (v : Value) :
+    EvalM Value :=
+  moved prog fuel ev (t.map seqElem) v
+
+/-- The value of a literal of the type `t`, whose elements are the operands `os`:
+each moves into it (`literalValue`). -/
+def literalOf (prog : Program) (fuel : Nat) (ev : Evaluators) (t : Option Ty) (os : List Operand) : EvalM Value :=
+  literalValue (movedElement prog fuel ev t) ev.load os
+
+/-- The type of the value of `e`, when it is a literal: one with no type given
+is an array. -/
+def literalTy (prog : Program) (env : Env) : Expr → Option Ty
+  | .list .unknown (e :: es) => (literalTy prog env e).map (.array · (es.length + 1))
+  | .withDrops e .. => literalTy prog env e
+  | e => some (refTy prog env e)
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
-which it borrows: each element is copied, then moved three times on its way
-into the list. A value that `e` makes dies once the list is done, after a
-list to `discard`. -/
-def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr)
+which it borrows, with elements of the type `t`: each element is copied, then
+moved three times on its way into the list. A value that `e` makes dies once the
+list is done, after a list to `discard`. -/
+def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (t : Option Ty := none)
     (discard := false) : EvalM Value := do
   let (source, made) ← match e with
     | .place _ => do pure (← ev.listArg e, none)
     | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
       | .ref r => do pure (← readRef r, none)
       | .value v => pure (v, some v)
-  let move := moved prog fuel ev
+  let move := moved prog fuel ev t
   let v ← match ← listSource fuel (fun _ => pure source) e with
     | .list es cap => do
       let es ← if ownsInits prog true || ownsInits prog false then
@@ -145,22 +167,41 @@ def takesValue : Expr → Bool
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
 (`takesValue`), once the places that die at `e` have died, and as is,
-with no move, when `e` makes it, or gives the whole of what a case takes
-apart (`takenWhole`). -/
-def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
+with no move, when `e` makes it. -/
+def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e : Expr) (v : Value) :
     EvalM Value :=
-  if e.asTransfer.movedVar?.any isTakenWhole then pure v else
-  if takesValue e then moved prog fuel ev v else pure v
+  if !takesValue e then pure v else
+  let t := match e.asTransfer with
+    | .transfer p => placeTy prog env p
+    | _ => none
+  moved prog fuel ev t v
+
+/-- The value `v` of `e` as the variable `x` holds it once it is declared
+(`movedFrom`). A hidden variable that stands for a parameter (`turnMark`), or for
+the whole of what a case takes apart, takes it with no move of its own. -/
+def bound (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (x : Name) (e : Expr) (v : Value) :
+    EvalM Value :=
+  if isTakenWhole x || x.startsWith turnMark then pure v else movedFrom prog fuel ev env e v
+
+/-- Whether the operation at the top of `e` is a call that returns a
+reference, where `tyOf` gives the type of a place. -/
+def refersAtTop (prog : Program) (tyOf : Place → Option Ty) : Expr → Bool
+  | .withDrops e .. => refersAtTop prog tyOf e
+  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
+  | .method p m es => ((tyOf p).bind (methodSig prog · m es.length |>.toOption)).any (·.origin.isSome)
+  | _ => false
 
 /-- Whether the operation at the top of `e` runs while `p` holds its value:
 values die between it and the store (`beforeStore` of the elaboration), `p`
 dies once it is done, or its receiver or an argument of it is a transfer
-of `p` or of a part of it, which hands the value over where it is. -/
-def heldAtTop (p : Place) : Expr → Bool
-  | .withDrops (.withDrops _ [] [] []) _ [] [] => true
-  | .withDrops e _ early post => (early ++ post).contains p || heldAtTop p e
-  | .method (.transferred q) _ es => overlaps p q || given es
-  | .call _ es | .callValue _ _ es | .method _ _ es => given es
+of `p` or of a part of it, which hands the value over where it is. When the
+call returns a reference (`refers`), only the first holds `p`: the others
+end before the copy is made. -/
+def heldAtTop (p : Place) (refers : Bool) : Expr → Bool
+  | .withDrops (.withDrops _ [] [] []) _ _ [] => true
+  | .withDrops e _ early post => !refers && ((early ++ post).contains p || heldAtTop p refers e)
+  | .method (.transferred q) _ es => !refers && (overlaps p q || given es)
+  | .call _ es | .callValue _ _ es | .method _ _ es => !refers && given es
   | _ => false
 where
   given (es : List Expr) : Bool := es.any fun
@@ -170,29 +211,43 @@ where
 /-- Stores the value `v` that the assignment `p = e` makes into its target
 `r`, and then destroys the value that `r` held, if any. The value is built in
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
-or is a call that may raise (`raisesAtTop`), but that of `__next__` in a loop
-(`isNextElement`), or the target held its old value
-until `e` was done, as in `a = f(a)` and `a = f(a^)` (`heldAtTop`): it then
-moves there last. -/
+or is a call that may raise and gives a value (`raisesAtTop`), but that of
+`__next__` in a loop (`isNextElement`), or the target
+held its old value until `e` was done, as in `a = f(a)` and `a = f(a^)`
+(`heldAtTop`): it then moves there last. A bit copy (`bitCopied`) through the
+reference that a call returns never moves: the store makes it in the target. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
     (v : Value) (r : Ref) : EvalM Unit := do
   let old ← inspectRef r
   writeRef r v.narrow
   unless old.empty || (← keepsBytes r old) do ev.destroy old
-  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e ||
-      raisesAtTop prog (placeTy prog env) e && !isNextElement p) then
-    writeRef r (← moved prog fuel ev (← take r))
+  let refers := refersAtTop prog (placeTy prog env) e
+  let t := placeTy prog env p
+  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p refers e ||
+      !refers && raisesAtTop prog (placeTy prog env) e && !isNextElement p) && !(refers && t.any (bitCopied prog)) then
+    writeRef r (← moved prog fuel ev t (← take r))
 
-/-- Runs `p = p`, or `p = p^`, where `r` is the place `p`: nothing is copied
-or destroyed, and the value moves out of `r` and back. -/
-def storeSelf (prog : Program) (fuel : Nat) (ev : Evaluators) (r : Ref) : EvalM Unit := do
-  writeRef r (← moved prog fuel ev (← moved prog fuel ev (← take r)))
+/-- The result of an operation that may raise, after which the values in `pre`
+die, and those in `ends`, which only an error still needed, if they are there. -/
+def endHeld (ev : Evaluators) (result : EvalM Result) (pre ends : List Place) : EvalM Result := do
+  let r ← result
+  ev.dropAll pre
+  ends.forM fun p => do dropPresent (← ev.placeRef p) ev.destroy
+  pure r
 
-/-- The struct `v` that a fieldwise construction builds: each field's
+/-- Runs `p = p`, or `p = p^`: nothing is copied or destroyed, and the value
+moves out of the place `p` and back. -/
+def storeSelf (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) : EvalM Unit := do
+  let r ← ev.placeRef p
+  let t := placeTy prog env p
+  writeRef r (← moved prog fuel ev t (← moved prog fuel ev t (← take r)))
+
+/-- The struct `v` that a fieldwise construction of `sd` builds: each field's
 value moved into it, as the synthesized initializer moves its
 arguments. -/
-def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → EvalM Value
-  | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moved prog fuel ev w)))
+def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (sd : StructDecl) : Value → EvalM Value
+  | .struct s fs => do
+    pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moved prog fuel ev (sd.fields.lookup f) w)))
   | v => pure v
 
 /-- Constructs the struct `sd` with the arguments `args`, Mojo's `S(args)`,
@@ -201,7 +256,8 @@ With an initializer, its `self` is a new blank value (`blank`), passed
 before the arguments, which `prepare` evaluates and `load` reads; `call`
 runs it. The value then moves out of `self`, so that memory it owns is in one
 place (#1903). A struct with none is built field by field from the arguments,
-each field then moved into place (`fieldsMoved`). The places `pre` die
+each field then moved into place (`fieldsMoved`). A tuple takes a variable at
+its last use as a literal of a list does (`literalValue`). The places `pre` die
 (`dropPre`) once the arguments are read, and `fin` and `raised` finish the
 call as it returns or raises (`callEnds`). A `discard`ed result is not read
 back. -/
@@ -221,8 +277,12 @@ def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (f : Name) (sd
     let _ ← callTurned call f 1 (initReturns fd) as (fun _ => fin 1 ps (take self)) (raised 1 ps)
     pure (.value (← if discard then pure .none else take self))
   | none => do
-    let v ← fieldwiseValue prog sd operand loadOperand destroy args getter (calleeTurns f).1
-    let moves := fieldsMoved prog fuel ev v
+    let load t o := do
+      let v ← loadOperand o
+      if isTupleName sd.name && o matches .moved _ true then moved prog fuel ev (some t) v else pure v
+    let operand e := if isOptionalName sd.name then Operand.held <$> operand e else operand e
+    let v ← fieldwiseValue prog sd operand load destroy args getter (calleeTurns f).1
+    let moves := fieldsMoved prog fuel ev sd v
     dropPre
     fin 0 [] moves []
     pure (.value (← if discard then pure v else moves))
@@ -236,8 +296,8 @@ def returnedValue (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e
   match e with
   | .place (.var x) => do
     let some b := env.lookup x | stuck s!"unknown variable {x}"
-    pure (.value (← if b.owned then do moved prog fuel ev (← take b.ref) else do copied prog fuel ev (← readRef b.ref)))
-  | e => do pure (.value (← movedFrom prog fuel ev e (← value)))
+    pure (.value (← if b.owned then do moved prog fuel ev (some b.ty) (← take b.ref) else do copied prog fuel ev (← readRef b.ref)))
+  | e => do pure (.value (← movedFrom prog fuel ev env e (← value)))
 
 /-- Calls the method `m` on the place `p` with `args`: a built-in one, one
 of a list, a sequence or a pointer, the comparison of a struct's fields, or the
@@ -261,9 +321,12 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     return .value v
   if m == "$move_at" || m == "$swap_at" then
     let ks ← args.mapM fun e => do asInt (← ev.expr e)
-    let es := ks.map fun k => { r with path := r.path ++ [.elem k.toNat] }
+    let (r, first) := match ← readRef r (elements := false) with
+      | .view o start _ => (o, start)
+      | _ => (r, 0)
+    let es := ks.map fun k => { r with path := r.path ++ [.elem (first + k.toNat)] }
     match es with
-    | [x] => writeRef x (← moved prog fuel ev (← readRef x))
+    | [x] => writeRef x (← movedElement prog fuel ev (placeTy prog env p) (← readRef x))
     | [x, y] => do
       let v ← readRef x
       writeRef x (← readRef y)
@@ -292,11 +355,13 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
+      (copied prog fuel ev) (if ownsInits prog false then some (movedElement prog fuel ev (placeTy prog env p)) else none)
       dropPre (fin 0 [] · []) fuel r m args
   | .pointer target => do
-    give (← pointerCall (placeTy prog env p) target m args load
-      { destroy := ev.destroy, move := moved prog fuel ev, blank := fun t => blankOf prog fuel t })
+    let t := placeTy prog env p
+    let held := t.bind fun | .listIter u _ => some u | _ => none
+    give (← pointerCall t target m args load
+      { destroy := ev.destroy, move := moved prog fuel ev held, blank := fun t => blankOf prog fuel t })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

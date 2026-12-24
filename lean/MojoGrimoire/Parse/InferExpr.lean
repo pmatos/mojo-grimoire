@@ -143,6 +143,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | some (e, t, _) => env.copyOf prog (.deref "$refItem" e) t
       | none => let r := inferPlace prog env (.index q i); env.copyOf prog r.place r.ty
     | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
+  | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call f args =>
     if f == typeCall then (.call f args, none) else
     if let some g := boundName? f then
@@ -257,7 +258,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map fun r => (iterPieces true r).1
+    let args' : List Expr := (inferList prog env [] args).map fun r => listed prog (iterPieces true r)
     (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
   | .withDrops e pre early post =>

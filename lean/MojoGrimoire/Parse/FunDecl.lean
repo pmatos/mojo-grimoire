@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.Decorators
+import MojoGrimoire.Parse.Shadows
 
 /-!
 The parsing of a function's declaration: its name, its type parameters
@@ -25,6 +26,26 @@ def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
   | [⟨.out, "self", _⟩, ⟨.read, "copy", u⟩] => if own u then copyInitName else "__init__"
   | [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] => if own u then moveInitName else "__init__"
   | _ => "__init__"
+
+/-- The parameters `ps` of an initializer, or of a destructor, and their markers
+`m`, with the one that it makes or destroys, whose convention is `own`, first and
+under the name `self`, and what this does to the body: only the name that the
+program gives the value is known there (#1599). Another parameter may have the name
+`self` then, which it gives up. They stay as they are when no parameter has that
+convention, or more than one, or when another has its name. -/
+def receiverFirst (own : Conv) (m : Markers) (ps : List Param) : List Param × Markers × (List Stmt → List Stmt) :=
+  let same := (ps, m, id)
+  match ps.partition (·.conv == own) with
+  | ([made], others) =>
+    if ps.head? == some made && made.name == "self" || others.any (·.name == made.name) then same else
+    let kept (x : Name) : Name := if x == "self" then "self__name" else x
+    let place := (ps.findIdx? (·.conv == own)).getD 0
+    -- A marker that stood before the parameter counts it now.
+    let moved (k : Nat) : Nat := if k ≤ place then k + 1 else k
+    let renamed := (made.name, "self") :: others.map (fun p => (p.name, kept p.name)) ++ [("self", "self__name")]
+    ({ made with name := "self" } :: others.map (fun p => { p with name := kept p.name }),
+      { m with slash := m.slash.map moved, star := m.star.map moved }, fun body => (Stmt.blockUnshadow [renamed] 0 (fun x _ => x) body).1)
+  | _ => same
 
 /-- Takes the origin parameters, `[o: Origin]`, from the parameters in
 brackets `ps`, and records what a pointer with each may do
@@ -114,8 +135,12 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   unless ps.any (·.ty matches .listIter _ (.view _)) do
     for (o, _) in (← get).originParams do
       unless named.contains (openRoot o) || (← get).ownOrigins.any (·.1 == o) do fail s!"the origin parameter `{o}`, which no parameter has"
-  let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (bareName ·.name)
+  let (ps, m, inBody) := match selfTy, f with
+    | some _, "__init__" => receiverFirst .out m ps
+    | some _, "__deinit__" | some _, "__del__" => receiverFirst .deinit m ps
+    | _, _ => (ps, m, id)
+  let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let raises ← raising fuel
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
@@ -150,7 +175,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
-  let body ← withLocals names (block true fuel)
+  let body := inBody (← withLocals names (block true fuel))
   modify fun s => { s with sharedParams := [] }
   let fd : FunDecl := ⟨f, ps, result, body, origin.map (withShared m.refs), raises⟩
   let d : Declared := ⟨owner, line, fd, raises, m⟩

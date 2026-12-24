@@ -26,7 +26,24 @@ parameter of the method that it calls is not filled.
 *Rule: nested calls.* The calls within the arguments of a call bind before it
 does, and those within a subscript before the subscript. A field or a method
 that the struct of its value lacks is then an attribute that `__getattr__`
-answers, if the struct declares it, and what the attribute gives is called.
+answers, if the struct declares it, and what the attribute gives is called. Once the receiver and
+the arguments of `p.m(e^*)` are bound, a constructor, a copy or an operator
+called by its name becomes what the section on members called by their names
+says, also as a statement of its own. A transfer `f(e^*)^` becomes what the
+section on transfers of whole values says.
+:::
+
+:::readable MojoGrimoire.Parse.bindMade
+*Rule: new values.* A call, a list literal and a constructor of a list become what
+the sections on their keywords say. A value that `T(copy=e)` or `T(move=e)` makes
+of another moves once more only into a variable that is given it.
+:::
+
+:::readable MojoGrimoire.Parse.bindGiven
+*Rule: the value given to a variable.* In a declaration and in an assignment,
+a transfer of a whole value is kept until the statement is read, since it moves the
+value once more, and so is `T(copy=f())`. A conditional that chooses one of two variables of a view
+gives a copy of that view.
 :::
 
 :::readable MojoGrimoire.Parse.calledField
@@ -83,6 +100,10 @@ MojoGrimoire.Parse.turnFunction 17238745734769611230
 MojoGrimoire.Parse.turnCall 16316931514190888672
 
 MojoGrimoire.Parse.bindTurn 17708959770519871421
+
+MojoGrimoire.Parse.bindGiven 8377987311622749971
+
+MojoGrimoire.Parse.bindMade 15226003764492189797
 
 MojoGrimoire.Parse.ownIterable? 11822751605835115387
 

@@ -279,6 +279,7 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
       (if order then tupleOrder s n else [])
     conformances := ["Movable", "Deinitable", "Sized"] ++ (if writes then ["Writable"] else []) ++
       (if order then ["Comparable"] else if equal then ["Equatable"] else []) ++
+      (if ts.all (conformsTo prog · "Defaultable") then ["Defaultable"] else []) ++
       (if ts.all (hashable prog) then ["Hashable"] else []) }
 
 /-- The program `prog` with the tuples or the optional values named `s`
@@ -321,10 +322,11 @@ def programTuples (prog : Program) : List Name :=
   let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.error ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
-  -- A static call `T.m(…)` names the type `T`, and `Array[E, n]()` the type `E`.
+  -- A static call `T.m(…)` names the type `T`, and so do `f[T](…)` and `Array[T, n]()`.
   let called := (programCallNames prog).flatMap fun f =>
+    let types := if isInstance prog f then ((decodeInstance f).map (·.2)).getD [] else if f.startsWith "Array[" then [f] else []
+    if !types.isEmpty then ((appliedArguments prog (tupleName types)).getD []).flatMap Ty.structNames else
     if let some op := stringOp f then Ty.structNames op.signature.result
-    else if f.startsWith "Array[" then ((appliedArguments prog (tupleName [f])).getD []).flatMap Ty.structNames
     else [if f.contains '$' then (calleeMethod f).elim f (·.1) else f]
   ((declared ++ called).filter isAppliedName).eraseDups
 

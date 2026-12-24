@@ -26,7 +26,8 @@ expects does not count.
 - `min` and `max` take one or more values of a type that is `Comparable`
   and `Copyable`.
 - `abs` takes a number, or a value of a struct that is `Absable`.
-- `round` takes a number, and may take an `Int`, the number of digits.
+- `round` takes a number, and may take an `Int`, the number of digits. It also
+  takes a value of a struct that is `Roundable`.
 - `divmod` takes two numbers of one type, and `pow` takes three integers of
   one type. `pow` of two numbers is the operator `**`.
 - `swap` takes two places of one type.
@@ -38,7 +39,8 @@ expects does not count.
 - `repr` takes a value that `print` can write.
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
 - `prefetch` takes a pointer to a number.
-- `sort` takes a list or an array in a place that can change. Its elements
+- `sort` takes a list or an array in a place that can change, or a view that
+  can change its elements. The elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
   of them by `read`, gives a `Bool` and does not raise.
 - `alloc` takes a `Layout` and `dealloc` an `Allocation` (`memoryCall`).
@@ -102,9 +104,9 @@ MojoGrimoire.Parse.walksTruths.boolable 45647587282034914
 
 MojoGrimoire.Parse.ordersValues 5415034510323915957
 
-MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
+MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 3921068939892386648
+MojoGrimoire.Parse.TyEnv.fittingCall 9095898008318143193
 
 MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
 

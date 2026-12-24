@@ -17,7 +17,8 @@ value is a place.
 *Definition: a value read as a place.* A place is read where it is, except a
 subscript of a struct that has a getter by value and no setter, which makes
 a value. A tuple literal holds only places when each of its elements is a
-place, or such a literal. When the struct has a setter too, `s[i]` is a value
+place, or such a literal. An element that was read before another one was made
+still counts as a place. When the struct has a setter too, `s[i]` is a value
 in the literal of an assignment `a, b = s[i], x` and a place in that of
 `var a, b = s[i], x`; an element of a list in it, `s[i].xs[0]`, is a value in
 both, and a field `s[i].f` is a place in both.
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.readsPlace 5058111691585905246
 
 MojoGrimoire.Parse.placesOnly 4112385039885040919
 
-MojoGrimoire.Parse.placeOrPlaces 10331989850612181277
+MojoGrimoire.Parse.placeOrPlaces 8949342649543201570
 
 MojoGrimoire.Parse.takenPart 5487466442820162040
 

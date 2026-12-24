@@ -1,4 +1,6 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.HeldTypes
+import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Print.Type
@@ -57,23 +59,25 @@ def decodeInstance (f : Name) : Option (Name × List String) :=
   | _ => none
 
 /-- The traits `ks` with those they inherit, by the traits of the
-program, `fuel` levels deep, and by those of the prelude
-(`preludeParents`). -/
+program and the prelude (`preludeParents`), `fuel` levels deep. -/
 def boundNames (prog : Program) : Nat → List Name → List Name
   | 0, ks => ks
   | n + 1, ks => ks ++ ks.flatMap fun k => match findStruct prog k with
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
     | none => preludeParents k
 
-/-- Whether a value of type `t` meets the bound `k`, where it stands for no
-others: the name of a type as a value none, and every other type `AnyType`; a
+/-- Whether a value of type `t` meets the bound `k`: the name of a type as a value none, and every other type `AnyType`; a
 struct or an archetype the traits it names and those they inherit, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied
 so, and a struct also `Movable` and `Deinitable`, and `RegisterPassable` with
-`TrivialRegisterPassable`; a number, `Bool`, `String` and `NoneType` the prelude's
-traits they conform to, and a list those that its elements give it. -/
-def conformsToOne (prog : Program) (t : Ty) (k : Name) : Bool :=
-  !isTypeValueTy t && (k == "AnyType" || match t with
+`TrivialRegisterPassable`; a number, `Bool`, `String`, `Error` and `NoneType` the prelude's
+traits they conform to, and a list or an array those that its elements give it.
+What meets the traits that `KeyElement` stands for meets it (`preludeParents`). -/
+def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
+  !isTypeValueTy t && (meets t k || (k == "KeyElement" && (preludeParents k).all (meets t)))
+where
+  /-- Whether the declaration of `t`, or what it holds, gives it the trait `k`. -/
+  meets (t : Ty) (k : Name) : Bool := k == "AnyType" || match t with
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
@@ -83,21 +87,17 @@ def conformsToOne (prog : Program) (t : Ty) (k : Name) : Bool :=
       (names.contains k || (k == "RegisterPassable" && (names.contains "TrivialRegisterPassable" || sd.registerPassable && !sd.archetype)) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.conformances.contains ("not " ++ k)))
-    | none => (s == "Error" && errorTraits.contains k) || (s == "StaticString" && staticStringTraits.contains k)
-  | .list u | .array u _ =>
-    ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
-      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsToOne prog u k) ||
-      ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
+    | none => t == errorTy prog && errorTraits.contains k || s == "StaticString" && staticStringTraits.contains k
+  | .list u =>
+    ["Movable", "Deinitable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"].contains k ||
+      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && meets u k)
+  | .array u _ =>
+    ["Movable", "Deinitable", "Sized", "Iterable", "IterableOwned"].contains k ||
+      (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
-  | t@(.listIter u l) => !isTextIter t && refConforms u l (conformsToOne prog u k) k
-  | _ => false)
-
-/-- Whether a value of type `t` meets the bound `k` (`conformsToOne`). A
-`KeyElement` is any type that meets the traits it combines, whether or not
-its declaration names it. -/
-def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
-  (if k == "KeyElement" then preludeParents k else [k]).all (conformsToOne prog t)
+  | t@(.listIter u l) => !isTextIter t && refConforms u l (meets u k) k
+  | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
 def isArchetype (prog : Program) (s : Name) : Bool :=
@@ -140,18 +140,27 @@ def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
 /-- The type that the written type argument `a` denotes, or the error of
 a name of no type there: an integer literal or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
-unknown (`nameError`). -/
+unknown (`nameError`). The program declares every other type of the library
+that it writes with brackets. -/
 def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
   match a with
   | "Bool" => pure .bool
   | "String" => pure .string
   | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
+    if let some t := preludeTy a then pure t else
     if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
     | some e, _ => throw e
     | none, some sd => if sd.trait then throw typeArgumentMismatch else pure (.struct a)
     | none, none => throw typeArgumentMismatch
+where
+  /-- The type of the prelude, not a number, that `a` names alone, unless the
+  program declares a struct of that name. -/
+  preludeTy (a : String) : Option Ty :=
+    if .struct a == errorTy prog then some (.struct a) else
+    if (findStruct prog a).isSome then none else
+    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else none
 
 /-- The type that the type argument `a` of an instance denotes: a list or an
 array of the type inside its brackets (`tyKey`), or the type of its name
@@ -239,35 +248,6 @@ the type `t`, a struct `S`, calls, if the program declares one. -/
 def genericMethod (prog : Program) (t : Option Ty) (m : Name) : Option Name :=
   match t with
   | some (.struct s) => if (prog.generics.lookup (s ++ "." ++ m)).isSome then some (s ++ "." ++ m) else none
-  | _ => none
-
-/-- The types of the elements of the tuples of type `t`, if `t` is a type
-of tuples that the program declares. -/
-def tupleTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
-  match t with
-  | .struct s => if isTupleName s then (findStruct prog s).map (·.fields.map (·.2)) else none
-  | _ => none
-
-/-- The type of what the optional values of type `t` hold, if `t` is a type
-of them that the program declares. -/
-def heldTy? (prog : Program) (t : Ty) : Option Ty :=
-  match t with
-  | .struct s => if isOptionalName s then
-      match findStruct prog s with
-      | some { fields := [(_, .list u)], .. } => some u
-      | _ => none
-    else none
-  | _ => none
-
-/-- The types of the values that the variants of the type `t` hold, if `t` is
-a type of them that the program declares (#2059). -/
-def variantTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
-  match t with
-  | .struct s => if isVariantName s then
-      (findStruct prog s).map fun sd => sd.fields.filterMap fun (_, t) => match t with
-        | .list u => some u
-        | _ => none
-    else none
   | _ => none
 
 /-- Whether `t` is a type parameter whose bound does not give the trait

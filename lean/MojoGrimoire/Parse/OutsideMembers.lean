@@ -20,8 +20,9 @@ def unmodelledListMembers : List Name :=
    "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
 
 /-- The methods of a number that the pinned compiler has and the model does
-not (#1331): the operators called by name, the conversions, the roundings,
-and those that a SIMD vector has for its lanes. The members that are
+not (#1331), or only for some arguments: the operators called by name
+(`TyEnv.namedMember`), the conversions, the roundings, and those that a SIMD
+vector has for its lanes. The members that are
 constants are compile-time ones (`compileTimeMember`), and a call of
 `__init__` is left to the checker (#1029). -/
 def unmodelledNumberMembers : List Name :=

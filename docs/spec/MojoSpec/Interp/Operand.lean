@@ -141,16 +141,17 @@ variables, is read late: the base, the index and the drops. An operand
 read late is such an element, a subscript read late, or a place, or a call
 that returns a reference, whose copy is the last use of the variables that
 hold what it reads. Those die right after the copy, or at once when the
-operand is a value already.
+operand is a value already. A field that moves into a temporary is read late too.
 :::
 
-:::readable MojoGrimoire.Interp.literalValue
+:::readable MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Operand.held
 *Rule: the elements of a literal move into it.* The elements of a list or
 array literal are read in order: a place is copied, and a variable at its
 last use moves. A place written `x^` is read after all of these, without a
 move. Then each element moves into the literal, the first one first,
 wherever the literal stands: in a declaration, an argument or another
-literal.
+literal. A value goes into an optional one as into a `var` parameter: a variable
+at its last use moves there once.
 :::
 
 :::readable MojoGrimoire.Interp.standing
@@ -165,7 +166,9 @@ among the copies. `x^` is moved as before, and so is an argument for `**k`.
 three rounds, each in order. The first has the subscripts read late,
 whose getters Mojo calls then, the literals, which are built then, and
 the copies into `var` parameters and into the struct fields of a
-`@fieldwise_init` construction that `copiedField` selects. The second has the other operands, and
+`@fieldwise_init` construction that `copiedField` selects, with the fields
+that move into a temporary there. In a tuple, a variable at its last use is read
+in this round too. The second has the other operands, and
 the third the places that transfers move. In a call of a reflected
 operator each round starts with the right operand. So in `f([a], w[i])` the literal
 is built before the getter of `w` is called, and in `f(w[i], [a])` after
@@ -192,7 +195,7 @@ MojoGrimoire.Interp.Arg 6246624517509629269
 
 MojoGrimoire.Interp.bindParams 5779373619449254511
 
-MojoGrimoire.Interp.Operand 843549931259546344
+MojoGrimoire.Interp.Operand 7220914961636652429
 
 MojoGrimoire.Interp.Pending 10586452866549952258
 
@@ -204,7 +207,7 @@ MojoGrimoire.Interp.Operand.rank 4078627100033154730
 
 MojoGrimoire.Interp.Pending.rank 2312623422796052598
 
-MojoGrimoire.Interp.fieldRank 12628336995969015616
+MojoGrimoire.Interp.fieldRank 12277360991147111377
 
 MojoGrimoire.Interp.loadFirst 6579724706501268771
 
@@ -222,7 +225,7 @@ MojoGrimoire.Interp.loadPair 17741373176376583754
 
 MojoGrimoire.Interp.assignedOperand 1720073646247544817
 
-MojoGrimoire.Interp.Operand.copyRank 9243741302055615280
+MojoGrimoire.Interp.Operand.copyRank 5739894401559734254
 
 MojoGrimoire.Interp.GetterCall 2968628103046119367
 
@@ -230,9 +233,9 @@ MojoGrimoire.Interp.stageWith 13543286844493631451
 
 MojoGrimoire.Interp.lateElem 13799822972210058925
 
-MojoGrimoire.Interp.lateOperand 16023301684207347748
+MojoGrimoire.Interp.lateOperand 3105825158230254110
 
-MojoGrimoire.Interp.Operand.undropped 14095798588713684304
+MojoGrimoire.Interp.Operand.undropped 14097802032006310437
 
 MojoGrimoire.Interp.Operand.undroppedAll 4280818636541037679
 
@@ -249,4 +252,6 @@ MojoGrimoire.Interp.Pending.tempsAll 18343211726505544120
 MojoGrimoire.Interp.lastCopy 16541210224732760579
 
 MojoGrimoire.Interp.standing 14142994676410055290
+
+MojoGrimoire.Interp.Operand.held 4988903688235939211
 ```

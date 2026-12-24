@@ -89,6 +89,7 @@ own (`unshadow`). In that program it finds the origins in the types of each
 signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
+initializer that `Defaultable` derives (`supplyDefaultInits`) and the
 default bodies of the traits it declares, and each trait its parents'
 methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`), replaces each function
@@ -127,6 +128,8 @@ MojoGrimoire.Parse.loweredFun 611297508507035543
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
 MojoGrimoire.Parse.parse 12017452527819454013
+
+MojoGrimoire.Parse.supplied 8542537600046428629
 
 MojoGrimoire.Parse.supplied 14688462672239232485
 

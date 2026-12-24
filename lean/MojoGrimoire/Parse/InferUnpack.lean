@@ -71,6 +71,7 @@ def placesOnly (prog : Program) (env : TyEnv) (assigning : Bool) : List Expr →
 takes as a value (`TyEnv.gotten`) is none. -/
 def placeOrPlaces (prog : Program) (env : TyEnv) (assigning : Bool) : Expr → Bool
   | .call "$tuple" es => placesOnly prog env assigning es
+  | .transfer (.var h) => h.startsWith elementMark
   | .place p => readsPlace prog env (.place p) && !env.gotten prog assigning p
   | e => readsPlace prog env e || env.refResult prog (inferExpr prog env .unknown e).1
 end

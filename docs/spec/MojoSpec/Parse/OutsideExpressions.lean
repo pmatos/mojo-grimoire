@@ -54,7 +54,8 @@ annotation such as `List[Int]` denote a subscript. Its index is checked.
 *Views outside the subset.* A variable that holds a view and is declared
 with no initial value is outside the subset, since nothing in its
 declaration tells which elements it may show. So is a conditional expression
-one of whose values is a view.
+one of whose values is a view, unless it is known what both arms show
+(`TyEnv.knownViews`).
 :::
 
 :::readable MojoGrimoire.Parse.foreignTextMembers MojoGrimoire.Parse.outsideForeignText MojoGrimoire.Parse.foreignTaken MojoGrimoire.Parse.TypedScope.foreignTextOutside
@@ -107,16 +108,15 @@ An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
 :::
 
-:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.outsideValueTransfer MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
+:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
 *Rule: a field of a call that gives a value.* A field, element or method
 can be taken from what any call gives. A call that returns a reference
 gives a place. A call that returns a value, a construction, an operator or
 a copy gives a value, held in a temporary whose members are places. A
-successful `List.index` search supplies fresh storage too. Three accesses
+successful `List.index` search supplies fresh storage too. Two accesses
 on a value stay outside the subset: one on what `len`, `range`, `iter`,
-`next` or a function value gives, or on a copy of a range; a `for ref`
-loop over a member of a value; and a transfer `^` out of a member of a
-value, though not one out of the whole value. A string literal is a value of its own and none of these. For
+`next` or a function value gives, or on a copy of a range, and a `for ref`
+loop over a member of a value. A string literal is a value of its own and none of these. For
 a chain of methods each result supplies the receiver type for the next
 method. A call that does not resolve, such as one with the wrong number of
 arguments or of a method that the receiver lacks, is rejected. The rule
@@ -170,8 +170,6 @@ MojoGrimoire.Parse.TypedScope.boundValue 17800334811616685913
 MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
 MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
-
-MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 4854740270056626001
 

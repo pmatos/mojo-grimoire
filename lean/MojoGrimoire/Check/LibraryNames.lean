@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.OperatorNames
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
@@ -25,6 +26,9 @@ def unnamed (xs : List Name) : List Formal := xs.map fun x => ⟨x, .positional,
 /-- A parameter of the name `x` that a call may leave out. The library
 supplies its value, so the expression here stands for none. -/
 def optional (x : Name) : Formal := ⟨x, .regular, some (.bool false)⟩
+
+/-- A parameter of the name `x` that a call may leave out, and that is 0 then. -/
+def optionalStart (x : Name) : Formal := ⟨x, .regular, some (.int 0)⟩
 
 /-- The name of the parameter of a form of `resize` that leaves new elements
 with no value, which the model does not cover. -/
@@ -83,6 +87,18 @@ def systemParameters (f : Name) : List (List Formal) :=
   | f => if bitFunctions.contains f then [required ["val"]]
     else if clockFunctions.contains f then [[]] else []
 
+/-- The parameters of the function `f` that walks what it is given. The version
+that reads its argument and the one that takes it have the same names, and the
+model has names for `start` alone of what only a keyword reaches. -/
+def iteratorParameters : Name → List (List Formal)
+  | "enumerate" => List.replicate 2 (required ["iterable"] ++ keywordOnly ["start"])
+  | "map" | "filter" => List.replicate 2 (required ["iterable", "function"])
+  | "reversed" => List.replicate 2 (required ["value"])
+  | "zip" => List.replicate 2 (unnamed ["iterable"])
+  | "iter" => List.replicate 2 (required ["iterable"])
+  | "next" => [required ["iterator"]]
+  | _ => []
+
 /-- Parameters named `xs` that only a keyword reaches, and that a call must
 give. -/
 def requiredNames (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
@@ -130,7 +146,8 @@ def libraryFunction : Name → List (List Formal)
   | "forget_deinit" => [required ["value"]]
   | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [requiredNames ["dest", "src", "count", inBrackets "overlapping"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
-  | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iterationParameters f
+  | "Span" => List.replicate 2 (required ["unsafe_ptr", "length"])
+  | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iteratorParameters f ++ iterationParameters f
 
 /-- Whether every call of the function `f` on blocks of memory gives an argument by
 its name. -/
@@ -147,7 +164,7 @@ def listParameters : Name → List (List Formal)
   | "__mul__" | "__imul__" => [required ["x"]]
   | "deinit_with" => [unnamed ["deinit_func"]]
   | "count" => [required ["value"]]
-  | "index" | "try_index" => [required ["value"] ++ [optional "start", optional "stop"]]
+  | "index" | "try_index" => [required ["value"] ++ [optionalStart "start", optional "stop"]]
   | "pop" => [[], required ["i"]]
   | "extend" => [required ["other"], required ["elements"], required ["value"]]
   | "reserve" => [required ["capacity"]]
@@ -184,8 +201,8 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   match m with
   | "count" | "__contains__" => [required ["substr"]]
   | "find" | "rfind" => [required ["substr"] ++ [optional "start"]]
-  | "startswith" => [required ["prefix"] ++ [optional "start", optional "end"]]
-  | "endswith" => [required ["suffix"] ++ [optional "start", optional "end"]]
+  | "startswith" => [required ["prefix"] ++ [optionalStart "start", optional "end"]]
+  | "endswith" => [required ["suffix"] ++ [optionalStart "start", optional "end"]]
   | "strip" | "lstrip" | "rstrip" => [[], required ["chars"]]
   | "splitlines" => if literal then [] else [[optional "keepends"]]
   | "replace" => [required ["old", "new"]]
@@ -201,6 +218,23 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   | "removesuffix" => [unnamed ["suffix"]]
   | _ => []
 
+/-- The overloads of the method `m` of a number, or of a Boolean when `truth`,
+each by its parameters: those of the operators, the other way round and in place
+too, and of the functions that ask for one. -/
+def numberParameters (truth : Bool) (m : Name) : List (List Formal) :=
+  let operators := [BinOp.add, .sub, .mul, .floorDiv, .mod, .div, .pow, .bitAnd, .bitOr, .bitXor, .shiftLeft, .shiftRight]
+  let comparisons := [BinOp.eq, .ne, .lt, .le, .gt, .ge]
+  let inPlace (op : BinOp) : Name := "__i" ++ ((binaryMethod op).drop 2).toString
+  if m == "__pow__" then List.replicate 2 (required ["exp"])
+  else if m == "__rpow__" then [required ["base"]]
+  else if (operators ++ comparisons).any (binaryMethod · == m) || operators.any (inPlace · == m) || m == "__rfloordiv__" then
+    [required ["rhs"]]
+  else if operators.any (reflectedMethod · == m) then [required [if truth then "lhs" else "value"]]
+  else match m with
+    | "__divmod__" => [required ["denominator"]]
+    | "__round__" => [[], required ["ndigits"]]
+    | _ => []
+
 /-- The overloads of the method `m` on a value of the type `t` of the
 standard library, each by its parameters; none when the model does not
 name them. -/
@@ -212,6 +246,8 @@ def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   | .listIter _ (.view _) => viewParameters m
   | .string | .struct "StaticString[]" => textParameters false m
   | .str _ => textParameters true m
+  | .bool => numberParameters true m
+  | .int | .num _ => numberParameters false m
   | _ => []
 
 /-- The overloads of the getter of a subscript of a value of the type `t` of
@@ -223,11 +259,17 @@ def libraryGetter (t : Ty) : List (List Formal) :=
   | .num _ => [required ["idx"]]
   | t => if (rangeType? t).isSome then [required ["idx"]] else []
 
+/-- The methods of a list that an array lacks. -/
+def listOnly : List Name :=
+  ["append", "byte_length", "clear", "count", "extend", "index", "insert", "pop", "reserve", "resize", "reverse",
+   "shrink", "swap_elements", "try_index", "unsafe_set"]
+
 /-- Whether the type `t` of the standard library is known to have no member
 `m`, whatever the arguments of a call of it. -/
 def lacksMember (t : Ty) (m : Name) : Bool :=
   match t with
   | .list _ => !listAttributes.contains m
+  | .array .. => listOnly.contains m
   | .string => !stringHasMember m
   | .str _ => !literalHasMember m
   | _ => false

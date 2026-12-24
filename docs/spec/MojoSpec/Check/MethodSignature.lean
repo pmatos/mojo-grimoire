@@ -166,9 +166,9 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 :::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.listEquality?
-*Definition: `==` of lists whose elements compare themselves.* A list of tuples, optional values, characters,
-texts, structs or lists has `==` and `!=` when its elements have. The elements are compared in order, up to
-the first pair that differs. The elements of any other list are numbers, whose lists the operators compare as one value.
+*Definition: `==` of lists of views of a text.* A list of such views, or of lists of them,
+has `==` and `!=`. The elements are compared in order, up to the first pair that
+differs. How other lists are compared, the section on the operations of lists says.
 :::
 
 ```pins
@@ -215,7 +215,7 @@ MojoGrimoire.Check.sliceOn 15613469117265028076
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 
-MojoGrimoire.Check.holdsCompared 8006664917358206604
+MojoGrimoire.Check.holdsCompared 970140086634946424
 
 MojoGrimoire.Check.listEquality? 12654575975683306315
 ```

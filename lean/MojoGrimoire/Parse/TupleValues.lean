@@ -102,9 +102,13 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
 
 /-- The type expected of the argument `a` passed to the parameter `prm`: a
 tuple literal is made before it is passed, so nothing is expected of it, nor
-of a conditional (#1753). -/
+of a conditional (#1753). The list that a conditional chooses becomes a view
+of it where one is taken (#1225), but its literals are no views. -/
 def argumentTy (prm : Param) (a : Expr) : Ty :=
-  if a matches .call "$tuple" _ | .call "$if" _ then .unknown else prm.ty
+  match a with
+  | .call "$tuple" _ => .unknown
+  | .call "$if" arms => if isView prm.ty && !arms.any (· matches .list ..) then prm.ty else .unknown
+  | _ => prm.ty
 
 /-- `p[i]` where `p` has the type `t`, if that is a type of tuples and the
 index, as `infer` gives it, is an integer known when the program is

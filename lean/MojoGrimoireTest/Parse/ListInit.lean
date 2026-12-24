@@ -198,6 +198,6 @@ private def gives (arg out : String) : Bool :=
 
 -- Unknown names, and receivers that are no list, are as before.
 #guard rejects [ints, "xs.__foo__()"] (.unknownAttribute "List" "__foo__")
-#guard rejects ["var n = 1", "n.__init__()"] (.unknownAttribute "Int" "__init__")
+#guard rejects ["var n = 1", "n.__foo__()"] (.unknownAttribute "Int" "__foo__")
 
 end MojoGrimoireTest.Parse.ListInit

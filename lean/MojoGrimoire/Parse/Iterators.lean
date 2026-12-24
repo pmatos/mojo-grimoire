@@ -52,8 +52,8 @@ def keptArgument : Name := "$kept"
 /-- What stands for a place that an iterator takes to own. -/
 def givenArgument : Name := "$given"
 
-/-- What stands for `reversed` of a list or an array that no place holds. It
-lives until the loop ends, which walks it by reference. -/
+/-- What stands for `reversed` of a list or an array that no place holds, which
+lives until the loop ends and is walked by reference, or of a view. -/
 def reversedArgument : Name := "$reversedValue"
 
 /-- The method that walks a list or an array of the type `t` from the end. -/
@@ -62,13 +62,16 @@ def reversingMethod (t : Ty) : Name := if t matches .array .. then "$reverse" el
 /-- The argument `a` of an iterator function, with its type `t`. -/
 def typedArgument (t : Ty) (a : Expr) : Expr := .callValue t a []
 
-/-- What `containerLoop` says, also over `reversed` of a value that no place
-holds, which a variable of its own then keeps. -/
+/-- What `containerLoop` says, also over `reversed` of a view, and of a value that
+no place holds, which a variable of its own then keeps. -/
 def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
   match source with
   | .call f [.callValue u a []] =>
-    if f == reversedArgument then
+    if f == reversedArgument && u matches .listIter .. then
+      env.listLoop x (match u with | .listIter e _ => e | u => u) u (iteratorOrigin true a) b
+        (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog a) (mirrored := true)
+    else if f == reversedArgument then
       let kept := "$iterable" ++ toString env.vars.length
       let loop := (env.push kept u).containerLoop prog x (.method (.var kept) (reversingMethod u) []) t false b
       { loop with setup := (if isView u then .refDecl kept a else .decl kept u (some a)) :: loop.setup }
@@ -307,6 +310,7 @@ def TyEnv.bindable (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Ex
   if lacksIter prog t || (iteratorElement? prog t).isNone && env.coveredBinding prog b source t then true else match iteratorElement? prog t, source with
     | some (_, u), .call f _ => b == .plain && !(u matches .list _ | .listIter ..) || b == .var || f == iteratorCallee "reversed"
     | _, .method _ m [] => ["__reversed__", "$reverse"].contains m
+    | _, .call f [.callValue u _ []] => f == reversedArgument && u matches .listIter .. || b == .var
     | _, _ => b == .var && t matches .listIter ..
 
 /-- The statements that give the element `e` of the type `t`, which the loop

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Shape
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
@@ -63,7 +64,7 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
     List Param → Except Rejection (List Name)
   | [] => pure started
   | q :: qs => do
-    unless validTy prog q.ty do throw ⟨who, typeError prog q.ty⟩
+    unless validParam prog q do throw ⟨who, typeError prog q.ty⟩
     resolveConformances prog (tyStructs q.ty)
     if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
     let started ← resolveReached prog started (paramStruct q)

@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Assigned
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ConversionOrder
 import MojoGrimoire.Parse.InferLine
+import MojoGrimoire.Parse.ViewConditional
 
 /-!
 Statements that run before the statement being read (#1753).
@@ -48,6 +49,13 @@ def asBlock (m : LowerM Unit) : LowerM (List Stmt) := do
 
 /-- A name for a hidden variable, which no other in scope has. -/
 def hiddenName : LowerM Name := do pure (condMark ++ toString (← get).env.vars.length)
+
+/-- A name for a hidden variable that stands for a `var` parameter. -/
+def turnName : LowerM Name := do pure (turnMark ++ toString (← get).env.vars.length)
+
+/-- A name for a hidden variable that holds the element `e` of a literal. -/
+def elementName (e : Expr) : LowerM Name := do
+  if e matches .place _ then pure (elementMark ++ toString (← get).env.vars.length) else hiddenName
 
 /-- The value of the hidden variable `h`, moved out of it, or read when its
 type is passed by value. -/
@@ -124,10 +132,50 @@ def BodyScope.literalChain? (sc : BodyScope) (env : TyEnv) (e middle : Expr) (li
   | .binary op _ b :: links => first.bind fun x => (sc.literalChain? env (.binary op middle b) b links).map (x && ·)
   | _ => none
 
-/-- The parts of the conditional `e`, if it is one that makes a value. -/
+/-- The slice that the conditional with the inferred condition `test` gives,
+once the bounds of the arm that it chooses are evaluated in hidden variables.
+Of two places of different types, such as a list and a view of another, each
+is first a view of all its elements. -/
+def BodyScope.chooseView (sc : BodyScope) (test : Expr) (x y : ViewArm) : LowerM Expr := do
+  let bound (arm : ViewArm) (e : Option Expr) (other : Expr) : Expr :=
+    e.getD (if other matches .int 0 then .int 0 else .call "len" [.place arm.base])
+  let env := (← get).env
+  let alike := env.placeTy sc.prog x.base == env.placeTy sc.prog y.base
+  let whole (p : Place) : LowerM Place := do
+    if alike || (env.placeTy sc.prog p) matches some (.listIter ..) then return p
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some (sliceCall p none none none)))
+    pure (.var h)
+  let x := { x with base := ← whole x.base }
+  let y := { y with base := ← whole y.base }
+  let first ← hiddenName
+  sc.emit (.decl first .bool none)
+  let declared (written : Bool) : LowerM (Option Name) := do
+    if !written then return none
+    let h ← hiddenName
+    sc.emit (.decl h .int none)
+    pure (some h)
+  let start ← declared (x.start.isSome || y.start.isSome)
+  let stop ← declared (x.stop.isSome || y.stop.isSome)
+  let give (arm : ViewArm) (is : Bool) : LowerM (List Stmt) := asBlock do
+    sc.emit (.assign (.var first) (.bool is))
+    if let some h := start then sc.emit (.assign (.var h) (bound arm arm.start (.int 0)))
+    if let some h := stop then sc.emit (.assign (.var h) (bound arm arm.stop (.int 1)))
+  let yes ← give x true
+  let no ← give y false
+  modify fun st => { st with done := .ifElse test yes no :: st.done }
+  let base := if x.base == y.base then x.base
+    else .deref "$ref" (.call condCall [.place (.var first), .place x.base, .place y.base])
+  let read (h : Option Name) : Option Expr := h.map fun h => .place (.var h)
+  pure (sliceCall base (read start) (read stop) none)
+
+/-- The parts of the conditional `e`, if it is one that makes a value, and not
+the slice of one of two places. -/
 def valueConditional? (prog : Program) (env : TyEnv) : Expr → Option (Expr × Expr × Expr)
   | .call "$if" [c, a, b] =>
-    if (env.picked prog a b).isNone && (env.pickedAfter prog a b).isNone then some (c, a, b) else none
+    if (env.picked prog a b).isNone && (env.pickedAfter prog a b).isNone && (env.viewArms? prog a b).isNone then
+      some (c, a, b)
+    else none
   | _ => none
 
 /-- The type of the value that the conditional `e` makes where the type `exp` is

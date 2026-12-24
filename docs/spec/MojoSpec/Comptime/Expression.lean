@@ -22,12 +22,6 @@ A number of lanes of the type `SIMDLength` makes no value of the running program
 here, and a `DType` makes one of the struct `DType`.
 :::
 
-:::readable MojoGrimoire.Comptime.construct
-*Rule: constructing a value of a type.* A type of the library that is called constructs
-a value from the arguments. The type of an array is constructed by its own constructors.
-A pointer's type takes an address, given by name.
-:::
-
 :::readable MojoGrimoire.Comptime.bracketChecks
 *Rule: types in the brackets of a call.* A type there that holds values of a
 struct, such as `Optional[S]`, `List[S]` or `Tuple[S, Int]`, needs what `S` holds,
@@ -76,8 +70,6 @@ without operations.
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 11380519914983409812
-
-MojoGrimoire.Comptime.construct 316250563301409921
 
 MojoGrimoire.Comptime.callOpen 12901916455756562839
 

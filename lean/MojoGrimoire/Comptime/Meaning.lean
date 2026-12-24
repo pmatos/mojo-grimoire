@@ -252,7 +252,10 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
     | some .dynamic | some (.held _) | none =>
       if !(openLibrary.any (·.2.any (·.1 == k)) || (← isMemberName k)) then pure none else
       match ← placeTy r sc q with
-      | some t => memberMeaning r sc (.type t) k
+      | some t =>
+        -- What locates an array runs first, though its type has the length.
+        if k == "length" && t matches .array .. && !sc.static && Parse.foundOnce q then return none
+        memberMeaning r sc (.type t) k
       | none => pure none
     | some m => do
       let found ← memberMeaning r sc m k

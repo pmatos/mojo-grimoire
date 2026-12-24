@@ -48,8 +48,7 @@ def TyEnv.viewComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr
   | _, _ => none
 
 /-- The comparison `op` of the inferred operands `a` and `b`, one of them a list
-or an array whose elements compare themselves (`holdsCompared`): the method of
-the left one. A literal takes the type of the other operand. -/
+or an array of views of a text (`holdsCompared`): the method of the left one. A literal takes the type of the other operand. -/
 def TyEnv.listComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
     Option (Expr × Option Ty) := do
   guard (op == .eq || op == .ne)

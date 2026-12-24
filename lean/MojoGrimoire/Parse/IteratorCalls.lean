@@ -170,9 +170,12 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
         else (.call f [e], none)
     let u ← match t with
       | .list u | .array u _ => some u
+      | .listIter u (.view _) => if isTextSpan t then none else some u
       | _ => none
     if (untypedList e).isSome then return (.call (ambiguousName f) [e], none)
     guard (copyingOf prog u != .none)
+    if t matches .listIter .. then
+      return (.call reversedArgument [typedArgument t (borrowedTransfer e)], some (.listIter u .backward))
     match borrowedTransfer e with
     | .place p => pure (.method p (reversingMethod t) [], some (.listIter u .backward))
     | e => pure (.call reversedArgument [typedArgument t e], some (.listIter u .backward))

@@ -145,7 +145,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
-      else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
+      else if sd.trait || sd.archetype && !sd.conformances.contains "Movable" then throw (.noMatchingInit (.struct f))
       -- Only the initializers that move and copy a value are left.
       else if sd.copying == .none then throw (.arityMismatch f 1 0)
       else throw (.noMatchingInit (.struct f))

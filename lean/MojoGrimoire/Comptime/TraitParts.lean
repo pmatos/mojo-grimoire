@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- The traits that the trait `k` is another name for. -/
 def namedTraits (k : Name) : List Name :=
-  if k == "KeyElement" then ["Copyable", "Hashable", "Equatable"] else [k]
+  if k == "KeyElement" then preludeParents k else [k]
 
 /-- The types that conform to `k` just when `t` does: `t` itself, unless it is a
 type of the library that holds others. None when `t` does not conform. -/
@@ -30,15 +30,15 @@ def traitParts (k : Name) : Nat → Ty → Option (List Ty)
       else none
     let values := ["Copyable", "Equatable", "Writable", "Hashable"]
     match t with
-    | .list u => held ["Movable", "Deinitable", "Sized", "Iterable", "Boolable", "Defaultable"] values [u]
+    | .list u => held ["Movable", "Deinitable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] values [u]
     | .array u _ =>
-      held ["Movable", "Deinitable", "Sized", "Iterable"] ("Comparable" :: "Defaultable" :: values) [u]
+      held ["Movable", "Deinitable", "Sized", "Iterable", "IterableOwned"] ("Comparable" :: "Defaultable" :: values) [u]
     | _ => match writtenTy t with
       | .fn ps r _ =>
         let us := ps.toList.map (·.2.2)
         let whole := ["Movable", "Deinitable", "ImplicitlyCopyable", "RegisterPassable"] ++ values
         match appliedGeneric? r with
-        | some "Optional" => held ["Boolable", "Defaultable", "Iterable"] whole us
+        | some "Optional" => held ["Boolable", "Defaultable", "Iterable", "IterableOwned"] whole us
         | some "Tuple" => held ["Sized"] ("Comparable" :: "Defaultable" :: whole) us
         | _ => some [t]
       | _ => some [t]
