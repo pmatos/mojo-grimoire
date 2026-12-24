@@ -1,0 +1,33 @@
+#each
+$body
+#end
+
+
+def at(text: String, part: String) -> Int:
+    return text.find(part).or_else(-1)
+
+
+def cut(line: String) -> String:
+    if line.startswith("Running "):
+        return String(line[byte = 0 : at(line, " for ")]) + " for PATH"
+    if line.startswith("Test suite'"):
+        return "Test suite' PATH " + String(line[byte = at(line, "'failed") :])
+    var time = at(line, "[ ")
+    if time >= 0:
+        return String(line[byte = 0 : time]) + "[TIME" + String(line[byte = at(line, " ]") :])
+    var missed = at(line, " raise at ")
+    if missed >= 0:
+        return String(line[byte = 0 : missed]) + " raise at PLACE"
+    if line.startswith("      At "):
+        return "      At PLACE" + String(line[byte = at(line, ": Assertion") :])
+    return line
+
+
+def show(text: String):
+    var rest = text
+    while at(rest, "\n") >= 0:
+        var end = at(rest, "\n")
+        print(cut(String(rest[byte = 0 : end])))
+        var later = String(rest[byte = end + 1 :])
+        rest = later^
+    print(cut(rest))
