@@ -3,11 +3,12 @@
 A feature of the rule loop (#1822)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): the
 type `Pointer[T, origin]`, what may be done through it, and how long its
-target lives. The two folders beside this one hold the rest of the feature:
+target lives. Three folders beside this one hold the rest of the feature:
 [origins](../origins/README.md), the types that a pointer may have and
 convert to, and explicit origins in signatures; and
 [allocations](../allocations/README.md), pointers made from an address,
-`alloc`, `OwnedPointer` and `ArcPointer`. It combines with settled rules: the
+`alloc`, `OwnedPointer` and `ArcPointer`. A third,
+[type-arguments](../type-arguments/README.md), has pointers and views for type parameters. It combines with settled rules: the
 steps of an operation ([operand-order](../operand-order/README.md), #1582),
 copies and moves ([transfers](../transfers/README.md), #1594), deaths
 ([destruction](../destruction/README.md), #1592), and slices that give a view
@@ -211,5 +212,4 @@ Step 4, the model, is done for the pointers that `Pointer(to=p)` makes. The
 programs that it does not cover are in the folders' `behind.json` under #1822.
 Most of those here and in `origins/` only share their declarations with
 `OwnedPointer` or `ArcPointer`. The others are about raw addresses, pointers in
-tuples, optional values and struct fields, structs with origin parameters, and
-origins of any value (Appendix A of the specification).
+tuples and optional values, and origins of any value (Appendix A of the specification).

@@ -43,7 +43,7 @@ def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
 /-- The callee that makes a value of the type `t`, with its arguments. -/
 def construct (t : Ty) (args : List Expr) : Expr :=
   match t with
-  | .struct s => .call s args
+  | .struct s => if s == heldStruct s then .call s args else .list t [.call (heldStruct s) args]
   | .list u => if args.isEmpty then .list t [] else .listInit u args
   | .bool => .call "Bool" args
   | .string => .call "String" args
@@ -82,7 +82,7 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketA
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
-    pure (.call (← requestStruct r s params) args)
+    pure (construct (.struct (← requestStruct r s params)) args)
   firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
 
 /-- The functions of the program named `g`, each with its index and its
@@ -95,6 +95,22 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
 /-- Whether the text `s` of a type names the parameter `x`. -/
 def Name.mentions (x s : Name) : Bool :=
   (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
+
+/-- Rejects a call whose brackets name an origin, `f[Pointer[T, o]](p)`, that the
+pointer `p` does not have. `params` are the values of the parameters in
+brackets, and `filled` the types of the others with their arguments (#1822). -/
+def checkGivenOrigins (r : Reader) (sc : Scope) (params : List (Name × Meaning)) (filled : List (Ty × Expr)) :
+    M Unit := do
+  for (t, e) in filled do
+    let t ← r.ty { sc with names := params, static := true } t
+    unless holdsPointer t do continue
+    let some u ← typeOf sc e | continue
+    -- The type as a declaration there has it, which finds the places it names.
+    let some (t, _) ← typeWhere (← get).out sc.within sc.wrap t e | continue
+    let t := match t, pointerTy? u with
+      | .listIter v (.pointer .inferred o), some (_, k, _) => .listIter v (.pointer k o)
+      | t, _ => fillPointer t u
+    if t != u && !isView u && !pointerConverts u t then reject sc (.typeMismatch t u)
 
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets. -/
@@ -109,7 +125,9 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
       | .ok given => pure given
       | .error why => reject sc (misfit g fd.params.length args.length why)
     let params ← bindParams r sc g sig [] brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args
-    pure (.call (← requestFun r i params) args)
+    let x ← requestFun r i params
+    unless brackets.isEmpty || (paramOrigins params).isEmpty do checkGivenOrigins r sc params given
+    pure (.call x args)
   let st ← get
   let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
   let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.map (·.kind))
@@ -145,7 +163,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
   let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
     (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
-  let names := [("Self", Meaning.type (.struct x))]
+  let names := [("Self", Meaning.type ((← get).ownStruct x))]
   let one (c : Nat × FunDecl × CtSig) : M Name := do
     let (i, fd, sig) := c
     let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
@@ -185,7 +203,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some .dynamic => if sc.static then heldPlaceOf (← use sc (placeRoot p) .dynamic) else pure p
   | some (.value (.place q) _) => pure q
   | some m@(.value ..) => heldPlaceOf (← use sc "" m)
-  | some (.type (.struct s)) => pure (.var s)
+  | some (.type (.struct s)) => pure (.var (heldStruct s))
   | some (.type t) => pure (.var (Print.tyText t))
   | some m => heldPlaceOf (← use sc (placeRoot p) m)
   | none => match p with

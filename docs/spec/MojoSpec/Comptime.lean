@@ -4,6 +4,7 @@ import MojoSpec.Comptime.Norm
 import MojoSpec.Comptime.Claims
 import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Bind
+import MojoSpec.Comptime.Origins
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.Arguments
@@ -56,6 +57,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Scope "What a name of compile time stands for" MojoSpec.Comptime.Scope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Bind "Arguments in brackets and their parameters" MojoSpec.Comptime.Bind (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Origins "Types that name places" MojoSpec.Comptime.Origins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
 

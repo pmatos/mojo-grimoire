@@ -14,6 +14,7 @@ construct outside the subset, gives `none`. -/
 private def outcome (before body : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate (before ++ ["def main():"] ++ body.map ("    " ++ ·)) ++ "\n") with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def prints (body out : List String) (before : List String := []) : Bool :=
@@ -101,5 +102,20 @@ private def view : List String :=
 #guard prints ["var a: List[Int] = [1]", "var v: V[origin_of(a[0])] = V(Span(a))",
     "print(v.s[0])"]
   ["1"] view
+
+-- A read of one pointer of a struct uses the targets of the others too.
+#guard rejects ["var a: List[Int] = [3, 4]", "var b = 5", "var v = W(Span(a), Pointer(to=b))", "var z = a^",
+    "print(v.y[])"] (· matches .partiallyDestroyed .. | .uninitializedUse _)
+  ["@fieldwise_init", "struct W[o: Origin, p: Origin](Copyable):", "    var x: Span[Int, Self.o]",
+    "    var y: Pointer[Int, Self.p]"]
+
+-- The origin of a pointer for a type parameter stays with the result.
+#guard rejects ["var a = T(1)", "var p = same(Pointer(to=a))", "var b = a^",
+    "print(p[].n)"] (· matches .uninitializedUse _)
+  (value ++ ["def same[U: Copyable](x: U) -> U:", "    return x.copy()"])
+#guard rejects ["var a = 1", "var b = 2", "both(Pointer(to=a), Pointer(to=b))"] (· matches .typeMismatch ..)
+  ["def both[U: Copyable](x: U, y: U):", "    print(1)"]
+#guard rejects ["var a = 1", "key(Pointer(to=a))"] (· matches .typeMismatch ..)
+  ["def key[U: Hashable](x: U):", "    print(1)"]
 
 end MojoGrimoireTest.Check.Pointers

@@ -20,8 +20,11 @@ types and origins, and when they are valid. It has none of these
 - A static method that is called with the origins of its struct, `V[origin_of(x)].make(x)`.
 - A type of a struct that names some of its parameters, some of them origins, and leaves the
   rest open with `...`, as in `V[n=3, ...]`.
-- A pointer, or a struct that holds one, as the argument for a type parameter,
-  as in `f(p)` with `def f[T: Copyable](x: T)`.
+- A view in brackets whose type names a whole variable, as in
+  `f[Span[Int, origin_of(xs)]](Span(xs))`, and a variable that holds a view as the
+  argument for `mut x: T` with a type parameter `T`.
+- A list of `StringSpan` values as the argument for `xs: List[T]`, as in
+  `f([s[byte=0:2]])`.
 - A pointer with an origin of any value, such as `MutAnyOrigin`, in a function
   with a variable whose destruction runs code. Each use of the pointer keeps
   every variable in scope alive.

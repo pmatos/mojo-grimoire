@@ -71,6 +71,21 @@ other part of the model sees the type.
 Rejected: an origin in the type of every view. The checks of views work on aliases,
 and all of them would change for a case that only fields need.
 
+## A type argument that names an origin
+
+For `T` in `f[T: Copyable](x: T) -> T` a call may give `Pointer[Int, origin_of(a)]`, a type that names a
+variable of the caller. The copy of `f` for this type gets an origin parameter in
+the place of the origin, `Pointer[Int, T_origin0]`, and `Box[T]` gets `Self.T_origin0`
+(`MojoGrimoire.Comptime.closedTy`). The rules for origin parameters then say what a call may do and what its result
+points into, and one copy serves every variable.
+
+Only the pass for compile-time code makes such copies. A program with type
+parameters that mentions pointers or views goes through that pass (`MojoGrimoire.Parse.passesOrigins`). The
+others keep the older way: with the pass on for all of them, 31 recorded programs changed.
+
+Rejected: a copy for each origin. The copy would name variables that are not in
+its scope, and a recursive call could need copies without end.
+
 ## The variable of a loop
 
 The variable of `for ref x in xs` is a reference to the place `xs[i]`, so that all reads

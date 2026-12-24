@@ -107,6 +107,16 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
       ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
+  -- A pointer is a number to its traits, whatever it points to, and a view
+  -- has the traits that its elements give a list (#1822).
+  | .listIter u l =>
+    let copied := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
+    match l with
+    | .pointer .. => (copied ++ ["Writable", "Equatable", "Comparable", "Intable"]).contains k
+    | .view _ | .held .. => (copied ++ ["Boolable", "Defaultable"]).contains k ||
+      if u == .struct "$text" then ["Writable", "Equatable", "Hashable", "KeyElement"].contains k else
+        ["Sized", "Iterable"].contains k || (["Writable", "Equatable", "Hashable", "KeyElement"].contains k && conformsTo prog u k)
+    | _ => false
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/

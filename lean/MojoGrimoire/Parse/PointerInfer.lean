@@ -38,12 +38,23 @@ def TyEnv.locate (prog : Program) (env : TyEnv) : Stmt → TyEnv
     | none => env
   | _ => env
 
+/-- The type `t` that a literal with the elements `es` is expected to have, where
+it is that of a parameter with an origin parameter of the callee: the elements
+say then what the origin is. -/
+def TyEnv.elementOrigins (prog : Program) (env : TyEnv) (t : Ty) (es : List Expr) : Ty :=
+  let plain := mapOrigins fun _ _ => (.inferred, .open)
+  match t, elemTyAt prog env.located es with
+  | .list u, some v =>
+    if (originParts u).any (isOpenRoot ·.root) && plain u == plain v then .list v else t
+  | _, _ => t
+
 /-- The inferred `r`, with the origins that its type names found from what it
 is made of. A type written before its arguments, `Pointer[T, o](to=p)`, and
 one written with no origin, take it from the place. -/
 def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   if !r.2.any holdsPointer then r else
   let e := match r.1 with
+    | .list t@(.list _) es => .list (env.elementOrigins prog (resolveOrigins prog env.located t) es) es
     | .list t [e] =>
       let t := resolveOrigins prog env.located t
       .list (if leavesOrigin t then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]

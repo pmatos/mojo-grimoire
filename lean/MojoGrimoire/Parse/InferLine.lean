@@ -104,13 +104,21 @@ def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
     some ([s'], env')
   | none => bindWrites prog result env s
 
+/-- The returned `e`, but the place itself for a view that `inferExpr` reads as
+a plain one and makes one again whose type names its origin: the function may
+give a reference to that place (#1822). -/
+def returnedHeld : Expr → Expr
+  | .method (.deref v (.method p shown [])) held [] =>
+    if shown == heldShown && held == viewHeld then .place p else .method (.deref v (.method p shown [])) held []
+  | e => e
+
 /-- The statements that `return e` is. In a function whose `out` parameter
 is the result, it initializes that parameter with `e`, which the model reads
 as the assignment to it and then a bare `return`; a `return` of its bare
 source name is left for validation to reject, even if a declaration in that
 block shadows it. -/
 def BodyScope.returned (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt :=
-  let e' := standing sc.prog sc.result e (inferExpr sc.prog env sc.result e).1
+  let e' := standing sc.prog sc.result e (returnedHeld (inferExpr sc.prog env sc.result e).1)
   match sc.out with
   | some r =>
     let namesOut := match e with

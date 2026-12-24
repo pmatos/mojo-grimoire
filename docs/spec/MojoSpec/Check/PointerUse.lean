@@ -59,7 +59,8 @@ same rule for each origin.
 *Rule: a pointer passed to a call.* A call may reach the target of a pointer
 that it is passed, so the target must have a value. The methods of the pointer
 itself read only the pointer, and `p[]` reads the target when its value is
-used.
+used. Reading one pointer of a struct that holds several uses the whole struct, so the
+targets of the others must have values too.
 :::
 
 ```pins

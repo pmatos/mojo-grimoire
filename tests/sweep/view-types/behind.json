@@ -3,11 +3,9 @@
   "behind": {
     "view-types/cv_CT_i": 1225,
     "view-types/cv_T_i": 1225,
-    "view-types/cv_copy_T": 1225,
     "view-types/cv_ctor_empty": 1225,
     "view-types/cv_in_T": 1225,
     "view-types/cv_notin": 1225,
-    "view-types/cv_sized": 1225,
     "view-types/mb_reversed": 1225,
     "view-types/mb_reversed_ref": 1225,
     "view-types/mb_sort": 1225,

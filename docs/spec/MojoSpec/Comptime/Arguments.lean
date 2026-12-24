@@ -47,14 +47,16 @@ by place or by name, as in any other call, before anything is inferred from
 their types.
 :::
 
-:::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor
+:::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
 takes a type that has each of them, and any other type is `typeMismatch`. So is
 `None`, which is a value: its type is `NoneType`. A name in the brackets that
 nothing declares is `unknownVariable`, also inside the type,
 `Box[List[Nope]]`, whatever the traits are. A bound may be a constant that
 names several traits. A parameter with a type takes
-a value, which converts to that type as an argument of a call does.
+a value, which converts to that type as an argument of a call does. The type of
+a pointer or of a struct with an origin parameter, written in brackets, names its origin:
+`f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.bindParams

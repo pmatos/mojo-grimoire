@@ -108,4 +108,14 @@ private def printsT (body out : List String) (before : List String := []) : Bool
   ["@fieldwise_init", "struct V[o: ImmOrigin]:", "    var s: StringSpan[Self.o]",
     "    def rest(self) -> StringSpan[Self.o]:", "        return self.s[byte=1:]"]
 
+-- What a pointer for a type parameter points to lives as long as the result.
+#guard printsT ["var a = T(1)", "var v = g(Pointer(to=a))", "print(\"x\")", "print(v[].n)",
+    "print(\"y\")"]
+  ["x", "1", "del 1", "y"]
+  ["def g[U: Copyable](x: U) -> U:", "    return x.copy()"]
+#guard printsT ["var a = T(1)", "var b = B(Pointer(to=a))", "print(\"x\")", "print(b.x[].n)",
+    "print(\"y\")"]
+  ["x", "1", "del 1", "y"]
+  ["@fieldwise_init", "struct B[U: Copyable & Deinitable](Copyable):", "    var x: Self.U"]
+
 end MojoGrimoireTest.Interp.Pointers

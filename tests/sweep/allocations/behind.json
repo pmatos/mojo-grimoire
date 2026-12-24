@@ -115,7 +115,6 @@
     "allocations/lj_buf": 1822,
     "allocations/lj_bytes": 1822,
     "allocations/lj_column": 1822,
-    "allocations/lj_fn": 1822,
     "allocations/lj_nested": 1822,
     "allocations/lj_span": 1822,
     "allocations/lj_store": 1822,

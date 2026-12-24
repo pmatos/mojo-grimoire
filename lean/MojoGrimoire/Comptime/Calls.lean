@@ -70,7 +70,7 @@ def staticOpen (r : Reader) (sc : Scope) (s m : Name) (brackets : List BracketAr
       | .ok given => pure given
       | .error why => reject sc (misfit m fd.params.length args.length why)
     let params ← bindParams r sc s sig [] [] fun f => inferFrom sc given f >>= inferDefaults r key fd.params [] args
-    let x ← requestStruct r s params
+    let x := heldStruct (← requestStruct r s params)
     let m' ← methodOpen r sc x m brackets args
     callMethod r (some x) m
     pure (.method (.var x) m' args)
@@ -96,7 +96,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | .type u => pure (construct u args)
       | .value (.place (.var g)) _ => pure (.call g args)
       | k => use sc m k
-    | none, .struct x => finish x (.var x) (← withTraitValues r p m (pure (some t)) args)
+    | none, .struct x => finish x (.var (heldStruct x)) (← withTraitValues r p m (pure (some t)) args)
     | none, t => pure (.method (.var (Print.tyText t)) m args)
   | _ =>
     let q ← r.place sc p
@@ -136,7 +136,7 @@ def sameType (t u : Ty) (equal : Bool) : M Expr := do
 no other argument (#1822). -/
 def ownCopy? (st : State) (sc : Scope) (s : Name) (os : List HeldOrigin) : Option Name := do
   let .type (.struct x) ← sc.names.lookup "Self" | none
-  let (b, _) ← st.structs.lookup x
+  let (b, _) ← st.structs.lookup (heldStruct x)
   guard (b == s && os.all fun (_, o) => o.places.any fun p => (originName? p.root).any (·.startsWith "Self."))
   return x
 
@@ -166,10 +166,11 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     let (b, os) := heldParts s
     if os.isEmpty || b != f then return .list (← r.ty sc t) [← r.expr sc (.call f args)]
     if let some x := ownCopy? (← get) sc b os then
-      return .list (.struct (heldName x os)) [.call x (← args.mapM (r.expr sc))]
+      return .list (.struct (withOrigins x os)) [.call (heldStruct x) (← args.mapM (r.expr sc))]
     -- The brackets that the call leaves open get their values from its arguments.
     match ← r.expr sc (.call f args) with
     | .call x args => pure (.list (.struct (heldName x os)) [.call x args])
+    | .list (.struct x) [.call b args] => pure (.list (.struct (withOrigins x os)) [.call b args])
     | e => pure (.list (← r.ty sc t) [e])
   | .list t es => pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))

@@ -40,7 +40,7 @@ def bindOpen : Ty → Ty → List (Name × PointerOrigin × PointerKind)
   | .struct s, .struct u => ((heldParts s).2.zip (heldParts u).2).flatMap fun ((_, o), (l, a)) => match o with
     | .parts [⟨x, _⟩] => if isOpenRoot x then [(x, a, l)] else []
     | _ => []
-  | .list t, .list u | .array t _, .array u _ | .listIter t _, .listIter u _ => bindOpen t u
+  | .list t, .list u | .list t, .array u _ | .array t _, .array u _ | .listIter t _, .listIter u _ => bindOpen t u
   | _, _ => []
 
 /-- The type `t` of a signature as a call that passes `args` for the

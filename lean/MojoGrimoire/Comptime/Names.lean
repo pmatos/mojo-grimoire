@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Origins
 import MojoGrimoire.Comptime.Bind
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.TraitDecls
@@ -105,7 +106,7 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
     | match findStruct (← get).out i with
       | some sd => if sd.archetype || sd.trait then promised sd k else pure none
       | none => pure none
-  if let some m := params.lookup k then return some m
+  if let some m := params.lookup k then return some ((← get).settled i m)
   let names := [("Self", Meaning.type t)]
   let keys := i ++ "."
   if let some m ← constantOf (some s) keys names k then return some m

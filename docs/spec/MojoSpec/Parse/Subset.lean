@@ -132,11 +132,12 @@ is an element, unless `e` names a generic function, whose instance it calls.
 A field or a method after the call of an element is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.passesOrigins MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
 constant, takes a parameter in brackets other than a type bounded by traits, or
-has a default value that must be computed (`computedDefault`).
+has a default value that must be computed (`computedDefault`). So does one that has both type
+parameters and pointers or views, whose types may stand for them.
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code

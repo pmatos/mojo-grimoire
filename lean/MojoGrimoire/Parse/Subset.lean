@@ -284,6 +284,17 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
   prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
     (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
 
+/-- Whether the program `prog` with the tokens `toks` may pass a pointer or a
+view for a type parameter: it has one, and names a type of these or makes a
+view. The type names places, which only compile-time code takes out of it
+(`MojoGrimoire.Comptime.closedParams`, #1822). -/
+def passesOrigins (prog : Program) (toks : List Token) : Bool :=
+  !prog.generics.isEmpty &&
+    (toks.any (fun t => match t.tok with
+      | .ident x => ["Span", "StringSpan"].contains x || (Check.pointerNames.lookup x).isSome
+      | _ => false) ||
+    (programCallNames prog).any fun m => (Check.ViewOp.ofMethod m).isSome || (m.startsWith "__getitem__["))
+
 /-- The line of the first code of compile time, whose tokens are `toks`: a
 word `comptime` that names no method, a call of `materialize` or of
 `conforms_to`, or else the first declaration of `ds` with a default value that
@@ -296,7 +307,7 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
-  first.map (·.1.line) <|> computedDefaultLine prog ds <|> if Comptime.usesComptime prog then some 1 else none
+  first.map (·.1.line) <|> computedDefaultLine prog ds <|> if Comptime.usesComptime prog || passesOrigins prog toks then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
 with `bodies` and `declared` (`parseTokens`), and with the declarations of the

@@ -35,11 +35,12 @@ an `e` that changes `i` still writes where the pointer led before. The view
 is saved too is made after them.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.returned
+:::readable MojoGrimoire.Parse.returnedHeld MojoGrimoire.Parse.BodyScope.returned
 *Rule: a returned value.* In a function whose result is an `out` parameter,
 `return e` initializes the parameter with `e` and then exits. A bare name in
 a `return` that spells the parameter is rejected, even when a variable of an
-inner block shadows it.
+inner block shadows it. A returned view with an origin parameter in its type
+is the view itself, and a function may return a reference to it, `ref [x] T`.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.inferLine

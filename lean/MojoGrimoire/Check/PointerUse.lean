@@ -118,6 +118,10 @@ def readPassed (prog : Program) (callee : Name) (p : Place) : CheckM Ty := do
   if isPointer t && pointeeMethod callee then
     requireInit v p
     requireFresh v p
+    -- A struct with other pointers beside this one is used as a whole.
+    if v.ty matches .struct _ then
+      let others := (originParts v.ty).filter (!(originParts t).contains ·)
+      requireTargets (.listIter .unknown (.pointer .reading (.parts others))) false
     -- What a call took over is gone.
     if (originParts t).any (·.root == consumedRoot) then flowThrow (.uninitializedUse p)
   else if (pointerMethod .int (.pointer .changing .any) callee 1).isSome then

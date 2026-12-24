@@ -20,7 +20,8 @@ The result `Pointer[Int, origin_of(a)]` points to what the caller passes for
 a call replaces each parameter in an origin by the places of its argument, and
 each origin that the caller gives by that of the argument. A pointer to
 a `ref` parameter can change its target when the argument can change. The
-call of an initializer finds the origin parameters of the struct in the same way.
+call of an initializer finds the origin parameters of the struct in the same way. A list
+or an array of pointers for a parameter that is a list of them gives the origin of its elements.
 :::
 
 :::readable MojoGrimoire.Check.pointerNames

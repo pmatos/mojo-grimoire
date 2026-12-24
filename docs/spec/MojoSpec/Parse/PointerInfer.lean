@@ -25,10 +25,12 @@ that. Any other arguments fit no initializer, `noMatchingInit`. A program's own
 declaration or variable of the name `Pointer` hides the library's type.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.settle MojoGrimoire.Parse.TyEnv.givenAs
+:::readable MojoGrimoire.Parse.TyEnv.elementOrigins MojoGrimoire.Parse.TyEnv.settle MojoGrimoire.Parse.TyEnv.givenAs
 *Rule: the type of the result.* The type of a pointer that an expression gives
 has the origins of its operands. A type written before the arguments keeps the
-origin that it names, and takes the origin of the place when it names none.
+origin that it names, and takes the origin of the place when it names none. A list literal
+of pointers for a parameter of the type `List[Pointer[T, o]]` takes its origin from
+its elements.
 :::
 
 :::readable MojoGrimoire.Parse.offsetPlaceOf MojoGrimoire.Parse.TyEnv.pointerOperation

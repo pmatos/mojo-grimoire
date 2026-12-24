@@ -27,12 +27,13 @@ arguments, by the first initializer that they fit. When none fits, it is
 one is given by name.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.checkGivenOrigins MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the first whose
 parameters and claims fit, and it is `ambiguousCall` when two with the same
 parameters do. An argument of the wrong type is reported before a parameter
-that has no value, and before a claim that does not hold.
+that has no value, and before a claim that does not hold. A pointer whose origin
+is not within the one that the brackets name is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.methodOpen

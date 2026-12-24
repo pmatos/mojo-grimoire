@@ -47,7 +47,13 @@ Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and
 made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are. A `String` is not `Sized`.
+its elements are. A `String` is not `Sized`. A pointer can be copied implicitly, moved,
+destroyed, passed in registers, written, compared for equality and order, and made an
+integer, whatever it points to; it is not `Hashable`, `Boolable` or `Defaultable`. A view
+can be copied implicitly, moved, destroyed and passed in registers, and is `Boolable` and
+`Defaultable`. A `Span` is `Sized` and `Iterable` too, and `Writable`, `Equatable` or
+`Hashable` when its elements are. A `StringSpan` is `Writable`, `Equatable` and
+`Hashable`, but not `Sized` or `Iterable`.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound
