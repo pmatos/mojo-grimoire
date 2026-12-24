@@ -132,12 +132,15 @@ def foreignPointer? (s : Name) (fuel : Nat) : P (Option Ty) := do
     else pure (PointerKind.inferred, PointerOrigin.open)
   return some (.listIter t (.pointer (if written == .inferred then kind else written) o))
 
+/-- Whether the name `x` where the parser stands has brackets after it, and is
+that of no variable. -/
+def bracketsFollow (x : Name) : P Bool := do
+  pure ((← peek2) == some (.sym "[") && !(← get).locals.contains x)
+
 /-- Whether the name `x` where the parser stands begins one of these types with
 an origin in brackets. -/
 def foreignHere (x : Name) : P Bool := do
-  let st ← get
-  pure ((x == foreignTextName || (opaqueNames.lookup x).isSome) && (← peek2) == some (.sym "[") &&
-    st.imports.contains x && !st.locals.contains x)
+  pure ((x == foreignTextName || (opaqueNames.lookup x).isSome) && (← get).imports.contains x && (← bracketsFollow x))
 
 /-- Reads the call of such a type `x`, with `type` and `args` as the readers of
 a type and of arguments, up to the closing `)`. -/

@@ -1,5 +1,5 @@
+import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
-import MojoGrimoire.Parse.DefaultValues
 
 /-!
 The default values of parameters, which are computed as constants are (#1689,
@@ -53,38 +53,18 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     checks ++ [.ifElse (.call "Bool" [.bool false]) (st.extra ++ stubBody) []] }
   return e
 
-/-- Whether `fd` is the initializer that makes a constant from the values of its
-fields (`madeMark`). -/
-def isMadeInit (fd : FunDecl) : Bool := (fd.params[1]?).any (·.ty == .struct madeMark)
-
-/-- The name `key` of a declaration in `Program.defaults`, in the program `p`:
-the last initializer of a struct counts the one that makes constants before
-it. -/
-def countedKey (p : Program) (key : Name) : Name :=
-  match key.splitOn "." with
-  | [s, m] =>
-    let last := (findStruct p s).bind fun (sd : StructDecl) =>
-      if sd.init.isSome && sd.earlierInits.any isMadeInit then some (sd.earlierInits.length - 1) else none
-    if last.any (m == overloadName "__init__" ·) then
-      s ++ "." ++ overloadName "__init__" ((last.getD 0) + 1)
-    else key
-  | _ => key
-
-/-- The keys under which the program `p` keeps default values, markers and
-decorators, each once. -/
-def declaredKeys (p : Program) : List Name :=
-  (p.defaults.map (·.1) ++ p.markers.map (·.1) ++ p.decorators.map (·.1)).eraseDups
-
 /-- Copies the decorators of `key`, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
-constant is (`defaultValue`), so it may name no parameter before its own. -/
+constant is (`defaultValue`), so it may name no parameter before its own. `place`
+gives the name in the program for `key'`. -/
 def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List (Name × Meaning))
-    (own : Bool := false) : M Unit := do
+    (own : Bool := false) (place : Program → Name := (countedKey · key')) : M Unit := do
   let source := (← get).source
-  if let some m := source.markers.lookup key then
-    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(countedKey st.out key', m)] } }
+  let out := (← get).out
+  if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
-    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(countedKey st.out key', ds)] } }
+    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then
     addExtra (.expr (.call (← marked (.recursiveStruct key)) []))
@@ -93,6 +73,6 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
     let some p := ps.find? (·.name == x) | pure (x, e)
     let before := (ps.takeWhile (·.name != x)).map fun q => (q.name, Meaning.dynamic)
     pure (x, ← defaultValue r { names := before ++ names, within := declScope key, static := true } p e own)
-  modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(countedKey st.out key', ds)] } }
+  modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(place st.out, ds)] } }
 
 end MojoGrimoire.Comptime

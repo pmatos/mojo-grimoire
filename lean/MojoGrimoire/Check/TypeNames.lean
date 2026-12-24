@@ -41,6 +41,11 @@ with its own declaration named `Error`. -/
 def errorTy (prog : Program) : Ty :=
   .struct (if (findStruct prog "Error").isSome then "Error$builtin" else "Error")
 
+/-- The error for a member `m` of the type of the struct `s`, which declares nothing: an
+`Error` has none of that name (#1918), and any other type is not there. -/
+def missingMember (prog : Program) (s m : Name) : CheckError :=
+  if .struct s == errorTy prog then .unknownAttribute "Error" m else .unknownStruct s
+
 /-- The data declaration of a struct value. The private types of
 `range` have fields and copying conventions but are never declarations
 of the program, so looking up a callee still uses `findStruct`. -/

@@ -72,6 +72,7 @@ which may be a pointer. Its result is kept for `pthread_join`.
 *Rule: calling a C function.* A call reads its arguments, runs the function on
 their numbers and makes a value of the type of the result. Only
 `pthread_create`, `qsort` and `bsearch` can take a function of the program.
+No C function runs at compile time: the call fails.
 :::
 
 :::readable MojoGrimoire.Interp.elementsAt MojoGrimoire.Interp.orderElements
@@ -93,7 +94,7 @@ MojoGrimoire.Interp.foreignInt 7843030707880239408
 
 MojoGrimoire.Interp.foreignNumbers 2152679686039833885
 
-MojoGrimoire.Interp.callForeign 14195375806802669015
+MojoGrimoire.Interp.callForeign 0
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 

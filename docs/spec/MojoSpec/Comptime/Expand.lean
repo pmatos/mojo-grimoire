@@ -25,7 +25,8 @@ time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
-compile-time code.
+compile-time code. A struct with an `@implicit` initializer that has parameters
+in brackets is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.lateOrder
@@ -58,5 +59,5 @@ MojoGrimoire.Comptime.checkDeclared 335247911012301741
 
 MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
 
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.expand 11208351959311356714
 ```

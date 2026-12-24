@@ -86,9 +86,11 @@ def abiEffect : P (Option String) := do
 of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
 type, in any order, each at most once. What has the conventions of C cannot be
 marked `raises` (#1907). Gives whether a type is `thin` too: one that is not is
-a trait (`functionTrait`, #937). -/
-def effects (type : Bool) : P (Bool × Effect) := do
+a trait (`functionTrait`, #937), and the type of the errors, which `error`
+reads after `raises` (#1918). -/
+def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effect × Option Ty) := do
   let mut thin := false
+  let mut raised := none
   let mut raises := false
   let mut abi := none
   for _ in [0, 1, 2] do
@@ -99,15 +101,16 @@ def effects (type : Bool) : P (Bool × Effect) := do
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
+      raised ← error
     else if let some text ← abiEffect then
       if abi.isSome then fail "'abi()' effect was already specified"
       abi := some text
   match abi with
-  | none | some "Mojo" | some "mojo" => pure (thin, raises)
+  | none | some "Mojo" | some "mojo" => pure (thin, raises, raised)
   | some "C" | some "c" =>
     if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
-    pure (thin, .abiC)
-  | some text => pure (thin, .abi text)
+    pure (thin, .abiC, none)
+  | some text => pure (thin, .abi text, none)
 
 /-- The name of the trait of what a call takes as the function type `t` says,
 the text of the type (`isFunctionTrait`). -/
@@ -116,17 +119,6 @@ def functionTrait : Ty → Name
     "def(" ++ Print.fnParamsText none ps ++ ")" ++ Print.effectText effect ++
       (if r == .noneType then "" else " -> " ++ Print.tyText r)
   | t => Print.tyText t
-
-/-- The generic types that the parser reads applied to type arguments
-(`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
-
-/-- Whether `s` is such a type where the parser stands: also one of
-`libraryGenerics` in the library's own text. -/
-def appliesHere (s : Name) : P Bool := do
-  let st ← get
-  pure (if importedGenerics.contains s then st.imports.contains s
-    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
@@ -263,7 +255,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let (thin, effect) ← effects true
+      let (thin, effect, _) ← effects true
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
@@ -336,7 +328,14 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           return p.getD (appliedTy "Pointer" [t])
       if let some t ← foreignPointer? s fuel then return t
       if ← appliesHere s then
+        if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
+          -- A size that is no literal is an expression.
+          match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with
+          | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
+          | _ => pure ()
+          return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
+        if s == "Variant" then fail "a variant without its types"
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty

@@ -204,9 +204,10 @@ def orderElements (prog : Program) (call : FunDecl → List Arg → EvalM Result
 
 /-- Calls the C function `f` with the values `args` of the types `ts`, for a
 result of the type `t`, where `call` calls a function of the program, and
-`fixed` is as for `runForeign`. -/
+`fixed` is as for `runForeign`. No C function runs at compile time. -/
 def callForeign (prog : Program) (call : FunDecl → List Arg → EvalM Result) (f : Name) (fixed : Option Nat) (t : Ty)
     (ts : List Ty) (args : List Value) : EvalM Value := do
+  if (← get).system.isNone then stuck "a call of a C function at compile time"
   let numbers (ts : List Ty) (vs : List Value) : EvalM (List Number) := do
     pure (← (ts.zip vs).mapM fun (t, v) => foreignNumbers prog foreignDepth t v).flatten
   let outside {α : Type} : EvalM α := throw (.outside s!"such a call of `{f}`")

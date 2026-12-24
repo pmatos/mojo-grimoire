@@ -171,9 +171,9 @@ MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
 MojoGrimoire.Parse.groupOf 3012262113869843045
 
-MojoGrimoire.Parse.overloadGroups 14998970350921980567
+MojoGrimoire.Parse.overloadGroups 4630393462055891425
 
-MojoGrimoire.Parse.renameDecls 15105904314370526722
+MojoGrimoire.Parse.renameDecls 2936343014872744319
 
 MojoGrimoire.Parse.renameOverloads 2273372508780619059
 
@@ -189,7 +189,7 @@ MojoGrimoire.Parse.constantArg 2506521597989654545
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 3143466843332646476
+MojoGrimoire.Parse.TyEnv.resArg 15563101507702457034
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 

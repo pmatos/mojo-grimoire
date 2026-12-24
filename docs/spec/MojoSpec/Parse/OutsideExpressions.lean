@@ -63,6 +63,12 @@ says what it gives, and pass it to a function that takes one. Any other use of i
 outside the subset, such as one of its methods named without a call.
 :::
 
+:::readable MojoGrimoire.Parse.staticOutside
+*A static tuple with holes.* A `StaticTuple` made from nothing, or from
+another number of values than it has elements, is outside the subset: some
+of its elements hold no value.
+:::
+
 :::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
 *Pointers outside the subset.* A pointer in a tuple or in an optional value is
 outside the subset. So is a pointer with an origin of any value, such as
@@ -121,7 +127,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 5366596365789274499
+MojoGrimoire.Parse.TypedScope.memberOutside 0
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -135,7 +141,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 8807037529483655573
+MojoGrimoire.Parse.primary 0
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -145,7 +151,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 9297038263664598441
+MojoGrimoire.Parse.Expr.typedOutside 0
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
@@ -200,4 +206,6 @@ MojoGrimoire.Parse.outsideViewListCopy 331845555367959175
 MojoGrimoire.Parse.outsideTemplate 3814240925946094434
 
 MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
+
+MojoGrimoire.Parse.staticOutside 7632616465781930213
 ```

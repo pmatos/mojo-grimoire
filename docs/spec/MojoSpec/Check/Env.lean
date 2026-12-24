@@ -196,15 +196,14 @@ $`?` is never copied.
 
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
-type of a number, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
+type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
 trait, of the program or the prelude, the target of a text for a C function, a
 pointer to a value of no known type, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types,
-whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
-conventions, and no other. The same holds for a function's result, unless it is
-`None`, and for the elements of a list or an array type that a program
+whose result is one, and whose `abi`, if any, names
+conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
 inference.
@@ -254,7 +253,7 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 5324369628345262979
+MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
@@ -268,7 +267,7 @@ MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 6587725919621507861
 
-MojoGrimoire.Check.methodSig 5622294511398875794
+MojoGrimoire.Check.methodSig 1691843187558503450
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -280,7 +279,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 10285899384339768898
+MojoGrimoire.Check.validTy 0
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 

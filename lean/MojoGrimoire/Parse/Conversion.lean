@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.ForeignTexts
+import MojoGrimoire.Core.Pack
 import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
@@ -56,6 +57,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
   guard !(isTextSpan t)
+  if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
@@ -86,10 +88,12 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
   let args := if (f == "hash" || f == "repr") && !args.get.any (·.2.any isForeignText) then args.map (·.map ownText) else args
   if let some r := vectorConversion prog f args then some r else
+  -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
+  if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> allocationConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> decodedText f args <|> atomicConversion prog f args <|>
-      hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))

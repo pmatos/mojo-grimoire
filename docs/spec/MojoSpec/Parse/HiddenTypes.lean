@@ -101,7 +101,8 @@ marked where the variables before it are in scope. $`\mathsf{var}~x : t`
 marks $`t` and its initializer without $`x`, then brings $`x` into scope,
 as $`\mathsf{ref}~x = e` does, unless $`x` is $`\_`, which a typed discard
 leaves out of scope; the blocks of `if` and `while` mark their
-statements in a scope that ends with them.
+statements in a scope that ends with them. Where a variable hides the struct $`X`,
+`except X:` names the error $`X`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.signatureType MojoGrimoire.Parse.StructDecl.signatureTypes MojoGrimoire.Parse.StructDecl.collectionTypes MojoGrimoire.Parse.resolveCollections (pin := MojoGrimoire.Check.methodResolution) (pin := MojoGrimoire.Parse.FunDecl.withSelfSignature) (pin := MojoGrimoire.Check.badParamOrder)
@@ -140,13 +141,13 @@ MojoGrimoire.Parse.Expr.markHidden 8575278182578788706
 
 MojoGrimoire.Parse.Expr.listMarkHidden 47336843336420103
 
-MojoGrimoire.Parse.Stmt.markHidden 14002750574957191067
+MojoGrimoire.Parse.Stmt.markHidden 13319541261592240016
 
 MojoGrimoire.Parse.Stmt.blockMarkHidden 11824172565085248463
 
 MojoGrimoire.Parse.Param.listMarkHidden 11844495401430438614
 
-MojoGrimoire.Parse.FunDecl.markHidden 11453515183936239692
+MojoGrimoire.Parse.FunDecl.markHidden 8396998234201622228
 
 MojoGrimoire.Parse.markHidden 8461374702688177084
 
@@ -176,7 +177,7 @@ MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
 MojoGrimoire.Parse.CollectionLookup 6427589514313053632
 
-MojoGrimoire.Parse.FunDecl.lookupCollections 17433418742637244425
+MojoGrimoire.Parse.FunDecl.lookupCollections 5657535250831990444
 
 MojoGrimoire.Parse.TyEnv.collectionParam 12988524074036071701
 
@@ -194,13 +195,13 @@ MojoGrimoire.Check.funSig 1549491303206443590
 
 MojoGrimoire.Parse.TyEnv.signatureType 15792628459163442886
 
-MojoGrimoire.Parse.StructDecl.signatureTypes 16326085397175079018
+MojoGrimoire.Parse.StructDecl.signatureTypes 10792493216036707751
 
 MojoGrimoire.Parse.StructDecl.collectionTypes 10494071630423166984
 
 MojoGrimoire.Parse.resolveCollections 15544632888403801724
 
-MojoGrimoire.Parse.FunDecl.withSelfSignature 7106216764225556981
+MojoGrimoire.Parse.FunDecl.withSelfSignature 10378557691941814302
 
 MojoGrimoire.Check.badParamOrder 5353927709105295613
 

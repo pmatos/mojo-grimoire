@@ -23,7 +23,7 @@ open MojoGrimoire.Core
 /-- The second free function named `name` in the order of the
 declarations, if the program declares one. -/
 def laterDecl (prog : Program) (name : Name) : Option FunDecl :=
-  (matchingFuns prog (· == name))[1]?
+  if repeats prog name then (matchingFuns prog (· == name))[1]? else none
 
 /-- What Mojo reports for a later free function of the name `name`, which
 it checks where the first of that name stands, once the first one's
@@ -92,7 +92,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
       started ← resolveSignature prog started fd
       if fd.name == "main" then
         (checkSignature prog fd).mapError (⟨"main", ·⟩)
-        unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
+        unless fd.params.isEmpty && fd.result == .noneType && fd.raises.type == errorType do throw ⟨"main", .noMain⟩
       (unknownDecorators prog .function fd.name).mapError (⟨fd.name, ·⟩)
       missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd resolved))
       laterDecls prog started fd.name

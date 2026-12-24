@@ -155,7 +155,8 @@ explicit statements, blocks and bodies.
   drops are conditional on finding a value at run time. The body is
   made explicit with the slots live at the loop's head live at its end, since
   the next iteration may use them. The temporaries that the test makes are
-  not live at the head (`tempsIn`), so it destroys them each time it runs.
+  not live at the head (`tempsIn`), so it destroys them each time it runs,
+  but those that a call that never returns in the body keeps (`keepBlock`).
   In the body, a `break` has the slots live after the loop live after it,
   and a `continue` those live at the loop's head, so what neither uses
   dies before it, as at the end of the body;
@@ -230,7 +231,7 @@ Its drop is skipped even when fields of other parameters die first
 the result twice, the second assignment destroys the first value.
 The kept slots are live at the end of the body. Each block tracks the references in its own scope. The elements of an `Int` that the
 body reads late are marked first (`markBlock`), then its temporaries are named
-(`tempBlock`): each hidden variable is a local variable declared where
+(`namedTemps`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
 call in whose arguments it is made, with that call's temporaries, the
@@ -272,7 +273,7 @@ MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 7957293287398864064
+MojoGrimoire.Elab.elabFun 7091941029831573847
 
 MojoGrimoire.Elab.elabStmtLive 9940374713533747349
 
@@ -284,7 +285,7 @@ MojoGrimoire.Elab.elabBlockTree 9902842994757552330
 
 MojoGrimoire.Elab.elabIfWith 1912714380389544813
 
-MojoGrimoire.Elab.elabLoopWith 17620548440733353712
+MojoGrimoire.Elab.elabLoopWith 2632397752479410451
 
 MojoGrimoire.Elab.resultSlot 10289592127695868891
 ```

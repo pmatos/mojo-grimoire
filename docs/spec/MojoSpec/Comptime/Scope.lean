@@ -32,7 +32,8 @@ use no variable of the running program.
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
 constant was found to be. It notes the calls whose receiver has the type of a
-parameter, since these take the default values of a trait. A body that is not read yet is one that never ends.
+parameter, since these take the default values of a trait, and which of several
+declarations each call was found to run. A body that is not read yet is one that never ends.
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`). For each closure it keeps the variables
 that the closure refers to.
@@ -76,7 +77,6 @@ value of it is copied, moved or destroyed only when a bound says so.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Meaning 3318371817541729146
 
 MojoGrimoire.Comptime.Scope 6902494452411747149
@@ -89,7 +89,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 7372593731663809785
+MojoGrimoire.Comptime.State 10445896041682197670
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
