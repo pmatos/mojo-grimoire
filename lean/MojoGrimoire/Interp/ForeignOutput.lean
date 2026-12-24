@@ -147,7 +147,7 @@ def formatFunctions : List (Name × List IntKind) :=
 
 /-- Writes `bytes` to the descriptor `d`: the number of bytes, or -1. -/
 def writeDescriptor (d : Int) (bytes : ByteArray) : EvalM Int := do
-  if d < 0 then return ← failing .badDescriptor
+  if d < 0 then return ← settle (failing FileError.badDescriptor.number)
   if d == 1 then
     emitBytes bytes
     return bytes.size

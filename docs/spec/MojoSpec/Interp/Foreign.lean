@@ -24,29 +24,17 @@ struct or a tuple takes one result for each number in it. A pointer takes an
 address, and an `Optional` of a pointer holds nothing when that is 0.
 :::
 
-:::readable MojoGrimoire.Interp.magnitude MojoGrimoire.Interp.shiftLetter MojoGrimoire.Interp.onDescriptor
+:::readable MojoGrimoire.Interp.magnitude MojoGrimoire.Interp.shiftLetter
 *Definition: the parts of the C functions.* The magnitude of the lowest number
 of a type is that number itself, since the type has no other. The letters that
-change case are those of ASCII, and every other byte stays as it is. A function
-on an open file gives -1 when it fails. What a program does with its standard
-output through C is outside the subset.
+change case are those of ASCII, and every other byte stays as it is.
 :::
 
-:::readable MojoGrimoire.Interp.onlyFlags MojoGrimoire.Interp.mapMemory MojoGrimoire.Interp.unmapMemory MojoGrimoire.Interp.adviseMemory
-*Rule: memory from the system.*
-
-- `mmap` gives new memory and its address, or -1 for a length or an offset that
-  it does not take. With the flag 0x20 the memory is zero. Without it, it holds the bytes of
-  an open file from the offset on. The length is rounded up to whole pages.
-- `munmap` gives back the pages of a range.
-- `madvise` with the advice 4 clears the pages of a range. The other pieces of
-  advice that it takes change nothing that a program can see. It gives -1 when a
-  part of the range is not reserved, and clears the rest all the same.
-
-How much memory there is depends on the machine, so a request for very much
-memory is outside the subset. So is memory at an address that the program
-chooses, memory that a program may not both read and write, and a
-file that is shorter than the range.
+:::readable MojoGrimoire.Interp.runSystemCall
+*Rule: a call of the system.* The low 32 bits of `rax` are the number of the
+call. The system reads the low bits of an argument that is wider than what it
+expects. A call that leaves out a register that the system reads, or passes less
+than it reads there, is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Interp.foreignTables MojoGrimoire.Interp.runForeign
@@ -61,6 +49,9 @@ file that is shorter than the range.
 - `close` closes an open file, and `lseek` moves its position from the start,
   from where it is, or from the end, and gives the new one.
 - `mmap`, `munmap` and `madvise` reserve memory, give it back and clear it.
+
+The last five call the system, and give -1 for each of its errors, whose number
+they note.
 
 Those that work on memory, texts, files and floating-point numbers follow in
 the next sections. Any other C
@@ -90,37 +81,29 @@ first, and above 0 when it comes last.
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 9338958370940888015
+MojoGrimoire.Interp.runForeign 0
 
-MojoGrimoire.Interp.onDescriptor 16710357215617780857
-
-MojoGrimoire.Interp.shiftLetter 7561470145507936239
+MojoGrimoire.Interp.shiftLetter 0
 
 MojoGrimoire.Interp.magnitude 15853143105615852306
 
-MojoGrimoire.Interp.foreignResult 5464579811781969642
+MojoGrimoire.Interp.foreignResult 0
 
-MojoGrimoire.Interp.foreignInt 7843030707880239408
+MojoGrimoire.Interp.foreignInt 0
 
-MojoGrimoire.Interp.foreignNumbers 2152679686039833885
+MojoGrimoire.Interp.foreignNumbers 0
 
-MojoGrimoire.Interp.callForeign 14195375806802669015
+MojoGrimoire.Interp.callForeign 0
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 
-MojoGrimoire.Interp.onlyFlags 11983515254056655923
+MojoGrimoire.Interp.runSystemCall 2334539711624666833
 
-MojoGrimoire.Interp.mapMemory 3199977154597506180
+MojoGrimoire.Interp.foreignTables 0
 
-MojoGrimoire.Interp.unmapMemory 6196924140692028590
+MojoGrimoire.Interp.startThread 0
 
-MojoGrimoire.Interp.adviseMemory 3963878121727251778
+MojoGrimoire.Interp.elementsAt 0
 
-MojoGrimoire.Interp.foreignTables 11239574885607927318
-
-MojoGrimoire.Interp.startThread 7570337582759688240
-
-MojoGrimoire.Interp.elementsAt 7663484177179852519
-
-MojoGrimoire.Interp.orderElements 10681889234957323915
+MojoGrimoire.Interp.orderElements 0
 ```

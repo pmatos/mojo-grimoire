@@ -1,5 +1,4 @@
-import MojoGrimoire.Core.ForeignNumbers
-import MojoGrimoire.Interp.Memory
+import MojoGrimoire.Interp.SystemCall
 
 /-!
 What a C function gives to the program that calls it (#1907, #2086): numbers,
@@ -10,17 +9,6 @@ of the error that it notes when it fails.
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core
-
-/-- The bytes of the word `n`, the lowest first. -/
-def wordBytes (n : Int) : ByteArray := ⟨((lowDigits 256 8 (n % 2 ^ 64).toNat).map UInt8.ofNat).toArray⟩
-
-/-- The word at `address`. -/
-def readWord (address : Nat) : EvalM Nat := do
-  pure (ofDigits 256 ((← readMemory address 8).toList.map (·.toNat)))
-
-/-- Writes the words `ns` from `address` on. -/
-def writeWords (address : Nat) (ns : List Int) : EvalM Unit :=
-  writeMemory address (ns.foldl (fun bytes n => bytes ++ wordBytes n) .empty)
 
 /-- What a C function gives: numbers of the sizes that C declares. -/
 abbrev ForeignResult := List Number
@@ -40,13 +28,12 @@ def changeForeign (change : ForeignState → ForeignState) : EvalM Unit :=
 /-- Notes that the last error has the number `e`. -/
 def noteError (e : Int) : EvalM Unit := changeForeign fun s => { s with error := e }
 
-/-- Notes the error `e`, and gives -1, as most functions do that fail. -/
-def failing (e : FileError) : EvalM Int := do
-  noteError e.number
+/-- What a C function gives where the system gives `n`: -1 for an error, whose
+number it notes. -/
+def settle (n : Int) : EvalM Int := do
+  if n ≥ 0 then return n
+  noteError (-n)
   pure (-1)
-
-/-- The bytes of the longest text that a C function reads. -/
-def longestText : Nat := 2 ^ 32
 
 /-- The bytes of the text at `address`, before its zero byte. -/
 def textAt (address : Nat) : EvalM (List UInt8) := do pure (← readToZero address longestText).toList

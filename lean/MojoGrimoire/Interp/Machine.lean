@@ -296,16 +296,22 @@ theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result
   simp [outResult, h]
 
 /-- Does an operation on what surrounds the run, and gives its result or its
-error, whose number C then has as that of its last error (#2086). Code that runs at compile time leaves the subset. -/
-def onSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
+error. Code that runs at compile time leaves the subset. -/
+def askSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
   let some s ← modifyGet fun m => (m.system, { m with system := none })
     | throw (.outside "what surrounds a run, at compile time")
   match act s with
   | .done (a, s) => modify fun m => { m with system := some s }; pure (.ok a)
-  | .failed e =>
-    modify fun m => { m with system := some { s with foreign := { s.foreign with error := e.number } } }
-    pure (.error e)
+  | .failed e => modify fun m => { m with system := some s }; pure (.error e)
   | .outside what => modify fun m => { m with system := some s }; throw (.outside what)
+
+/-- `askSystem` for a function of C, which has the number of an error as that of
+its last one (#2086). -/
+def onSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
+  let r ← askSystem act
+  if let .error e := r then
+    modify fun m => { m with system := m.system.map fun s => { s with foreign := { s.foreign with error := e.number } } }
+  pure r
 
 /-- Runs `act` with `d` levels of the depth of calls taken, and gives them
 back once it ends: stops the run with `outOfFuel` when fewer than `d` are

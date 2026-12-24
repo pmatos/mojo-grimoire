@@ -91,10 +91,11 @@ surrounds the run, or nothing for code that runs at compile time, and the
 address book.
 :::
 
-:::readable MojoGrimoire.Interp.onSystem
+:::readable MojoGrimoire.Interp.askSystem MojoGrimoire.Interp.onSystem
 *Definition: using the surroundings.* An operation on the surroundings updates
 them and gives its result, or an error that the evaluation goes on with. At
-compile time there are none, and the operation is outside the subset.
+compile time there are none, and the operation is outside the subset. A function
+of C also keeps the number of the error as that of its last one.
 :::
 
 :::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef
@@ -197,6 +198,8 @@ list is built.
 :::
 
 ```pins
+MojoGrimoire.Interp.askSystem 0
+
 MojoGrimoire.Interp.inMemory 10446703874997615453
 
 MojoGrimoire.Interp.fieldStep 11809316958254382367

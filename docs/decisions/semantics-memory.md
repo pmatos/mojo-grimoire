@@ -12,6 +12,12 @@ still there. A place gets an address when a program first asks for it. An
 address is never used twice, and entries have gaps between them. A pointer
 from `Pointer(to=x)` stays a place until it is turned into a number.
 
+A program may ask the system for memory at an address of its choice, as Lojok
+does (#1907). So the addresses of values start at 2^45, far above those that
+programs choose, and memory at a chosen address may take the place of such
+memory that was given back (`AddressBook.addAt`). A program that chooses an
+address among those of values is outside the subset.
+
 The sizes and positions of parts are the rule of
 [layout](../../tests/sweep/layout/README.md) (#1903), and when a value stops
 being there is the rule of

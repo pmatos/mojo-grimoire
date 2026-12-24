@@ -39,7 +39,9 @@ their value is not known.
 declaration of the model cannot say yet (#1917). There is one declaration for
 each number that the file uses. Their body stops the pass as outside the subset
 when a run needs it (`MojoGrimoire.Comptime.addTask`), so that no claim is made
-about what an instruction does.
+about what an instruction does. The one exception is the instruction that calls
+the system, which has the meaning of
+[a call of the system](semantics-c-functions.md).
 
 ## What waits
 

@@ -14,13 +14,13 @@ open MojoSpecSite
 *Definition: reserved memory.* Memory from the system comes in pages of 4096
 bytes and starts at a multiple of that size. Its bytes are zero, or those of a
 file. A program may only read the bytes of a file. No variable shares a page
-with it.
+with it. The memory is at the address that the program chose, if there is one.
 :::
 
-:::readable MojoGrimoire.Interp.entriesIn MojoGrimoire.Interp.isReserved
+:::readable MojoGrimoire.Interp.freeParts MojoGrimoire.Interp.unusedParts MojoGrimoire.Interp.isReserved
 *Definition: what lies in a range of addresses.* A range is reserved when all
-of its bytes lie in memory that the program asked the system for at one time, and
-none of them was given back. A request about the memory of a variable is outside
+of its bytes lie in memory that the program asked the system for, at once or in
+pieces side by side, and none of them was given back. A request about the memory of a variable is outside
 the subset.
 :::
 
@@ -40,13 +40,17 @@ MojoGrimoire.Interp.pageSize 17176013104265050723
 
 MojoGrimoire.Interp.pageEnd 13109385641193522317
 
-MojoGrimoire.Interp.reserve 7062697148404929260
+MojoGrimoire.Interp.reserve 12637839785840973360
 
-MojoGrimoire.Interp.entriesIn 9188881972161741491
+MojoGrimoire.Interp.isReserved 6447179606488660221
 
-MojoGrimoire.Interp.isReserved 13626177177114291525
+MojoGrimoire.Interp.isReserved 0
 
-MojoGrimoire.Interp.release 15716114012419464776
+MojoGrimoire.Interp.release 0
 
-MojoGrimoire.Interp.clear 2812845615546823893
+MojoGrimoire.Interp.clear 0
+
+MojoGrimoire.Interp.freeParts 0
+
+MojoGrimoire.Interp.unusedParts 0
 ```

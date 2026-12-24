@@ -2,7 +2,9 @@ import MojoGrimoire.Interp.ForeignResult
 
 /-!
 C functions that read and write memory (#1907): a number from a text, the
-numbers of any size of GMP, and the files and clocks of the system.
+numbers of any size of GMP, and the threads and sleeps of the system. Files and
+clocks are in `MojoGrimoire.Interp.SystemCall`: a C function that only calls the
+system gives -1 for each of its errors (`settle`).
 
 A number of GMP is a record of 16 bytes, which a program must not look into.
 In the model the second word of the record leads to the location that holds the
@@ -67,42 +69,7 @@ def runBig (f : Name) (args : List Int) : EvalM ForeignResult := do
     pure []
   | _, _ => outside
 
-/-! # Files and clocks -/
-
-/-- `open(path, flags)` for reading only: the descriptor, or -1. -/
-def openPath (path : Nat) (flags : Int) : EvalM Int := do
-  if flags != 0 && flags != 0x80000 then throw (.outside "a file opened by C for more than reading")
-  let some path := String.fromUTF8? (← readToZero path longestText) | throw (.outside "a path that is no text")
-  match ← onSystem (·.openFile path { reads := true }) with
-  | .ok d => pure d
-  | .error _ => pure (-1)
-
-/-- `read(d, to, n)`: how many bytes it copied, or -1. -/
-def readDescriptor (d : Int) (to : Nat) (n : Int) : EvalM Int := do
-  if d == 1 || d == 2 then throw (.outside "a C function on standard output or error")
-  if d < 0 then return ← failing .badDescriptor
-  if n < 0 then
-    -- No memory has room for so many bytes: error 14, a bad address.
-    if (← onSystem (·.read d.toNat 0)) matches .ok _ then noteError 14
-    return -1
-  match ← onSystem (·.read d.toNat n.toNat) with
-  | .ok bytes => do writeMemory to bytes; pure bytes.size
-  | .error _ => pure (-1)
-
-/-- The seconds between the start of 1970 and the start of the run on the
-model's clock of the date. -/
-def startDate : Nat := 1700000000
-
-/-- `clock_gettime(k, to)` for the date, the clock that never goes back and the
-one of the thread. The last two show the same: a program never waits for
-another. -/
-def readTime (k : Int) (to : Nat) : EvalM Int := do
-  if k == 2 || (3 < k && k < 12) || k < 0 then throw (.outside s!"the clock {k} of `clock_gettime`")
-  if k > 3 then return -1
-  let .ok now ← onSystem (.done ·.readClock) | return -1
-  let now := if k == 0 then now + startDate * 1000000000 else now
-  writeWords to [now / 1000000000, now % 1000000000]
-  pure 0
+/-! # Time -/
 
 /-- `nanosleep(time, 0)`. -/
 def sleepFor (time rest : Nat) : EvalM Int := do
@@ -111,17 +78,6 @@ def sleepFor (time rest : Nat) : EvalM Int := do
   let (s, n) := (← word time, ← word (time + 8))
   if s < 0 || n < 0 || n ≥ 1000000000 then return -1
   discard (onSystem fun y => .done ((), { y with clock := y.clock + (s * 1000000000 + n).toNat }))
-  pure 0
-
-/-- `getrusage(0, to)`: the time used, the most memory used in kilobytes, and
-nothing of the rest. -/
-def readUse (who : Int) (to : Nat) : EvalM Int := do
-  if who == 1 || who == -1 then throw (.outside "what a thread or a child has used")
-  if who != 0 then return -1
-  let .ok now ← onSystem (.done ·.readClock) | return -1
-  let memory := (← get).book.free / 1024 + 1
-  let used : List Int := [now / 1000000000, now % 1000000000 / 1000, 0, 0, memory]
-  writeWords to (used ++ List.replicate 13 0)
   pure 0
 
 /-! # Threads -/
@@ -159,11 +115,11 @@ def runOnMemory (f : Name) (args : List Int) : EvalM ForeignResult := do
   let address (k : Nat) : Nat := (args.getD k 0).toNat
   let number (k : Nat) : Int := args.getD k 0
   match f with
-  | "open" => return given .int32 (← openPath (address 0) (number 1))
-  | "read" => return given .int64 (← readDescriptor (number 0) (address 1) (number 2))
-  | "clock_gettime" => return given .int32 (← readTime (number 0) (address 1))
+  | "open" => return given .int32 (← settle (← openAt currentDirectory (address 0) (number 1)))
+  | "read" => return given .int64 (← settle (← readDescriptor (number 0) (address 1) (number 2)))
+  | "clock_gettime" => return given .int32 (← settle (← readTime (number 0) (address 1)))
   | "nanosleep" => return given .int32 (← sleepFor (address 0) (address 1))
-  | "getrusage" => return given .int32 (← readUse (number 0) (address 1))
+  | "getrusage" => return given .int32 (← settle (← readUse (number 0) (address 1)))
   | "malloc_trim" => pure (given .int32 0)
   | "pthread_attr_init" => do writeWords (address 0) (List.replicate 7 0); pure (given .int32 0)
   | "pthread_attr_setstacksize" => pure (given .int32 (if number 1 < 16384 then 22 else 0))
