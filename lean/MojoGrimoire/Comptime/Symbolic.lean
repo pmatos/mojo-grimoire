@@ -113,7 +113,7 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
           forgetting (owner.getD x) <| caught (do
             if let some m ← constantOf owner (owner.elim "" (· ++ ".")) names x then
               checkBounded c (← force r sc m)
-            else if (memberBounds (← get).source c).isNone then
+            else if owner.isSome && (memberBounds (← get).source c).isNone then
               -- A name of nothing comes after the errors of all types.
               let out := (← get).out
               let named := if c.bounds.isEmpty then (Ty.structNames c.ty).filter (nameParts · |>.isNone) else c.bounds
@@ -157,7 +157,8 @@ def declared (r : Reader) : M Program := do
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
-  modify fun st => { st with out := { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark } }
+  modify fun st => { st with out :=
+    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported } }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []
@@ -246,8 +247,6 @@ def declared (r : Reader) : M Program := do
   setFun false
   -- The constants, the default values, the claims and the bodies.
   let mut order : List Decl := []
-  -- The defaults of traits come after all functions.
-  let mut defaults : List Decl := []
   let decls := if source.order.isEmpty then
       (source.structs.zipIdx.map fun (sd, i) => Decl.struct i sd.defaultMembers) ++
         (List.range source.funs.length).map .func
@@ -289,14 +288,14 @@ def declared (r : Reader) : M Program := do
             continue
           let mut params : List (Name × Meaning) := []
           params ← unknownParams r o.key o.sig self
-          defaults := defaults ++ (← ordered declareChecks)
-          let made ← stub r (params ++ self) { fd with name := s!"{sd.name}_{fd.name}__of{k}" }
+          order := order ++ (← ordered declareChecks)
+          let made ← stub r (params ++ self) { fd with name := defaultName sd.name fd.name k }
           let j := (← get).out.funs.length
           modify fun st => { st with out := { st.out with funs := st.out.funs ++ [made] } }
           copyDefaults r o.key made.name [] self
           let facts ← declaredClaims r o.key o.sig params self [] fd.params
           body (.func j) fd (params ++ self) facts (params.map (·.1))
-          defaults := defaults ++ (← ordered declareChecks) ++ [.func j]
+          order := order ++ (← ordered declareChecks) ++ [.func j]
       else
         let sig := (signature? source sd.name).getD {}
         order := order ++ (← ordered do
@@ -309,7 +308,7 @@ def declared (r : Reader) : M Program := do
           declaredFields r sd
           declaredRequirements r sd ms traits
           declaredConformances r sd
-          for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
+          for x in declaredKeys source do
             if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x (defaultParams source x).1 names true)
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
@@ -337,7 +336,7 @@ def declared (r : Reader) : M Program := do
       order := order ++ (← ordered declareChecks)
       body (.func i) o.source o.params facts (o.params.map (·.1))
       order := order ++ [d]
-  order := order ++ (← ordered (declaredConstants r none [] (·.before ≥ decls.length))) ++ defaults
+  order := order ++ (← ordered (declaredConstants r none [] (·.before ≥ decls.length)))
   let out := (← get).out
   let hasStruct (i : Nat) := order.any fun | .struct j _ => i == j | _ => false
   let hasFun (i : Nat) := order.any fun | .func j => i == j | _ => false

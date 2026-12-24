@@ -41,23 +41,23 @@ with `Self` as a type of which only the trait is known.
 :::
 
 ```pins
-MojoGrimoire.Comptime.declareChecks 695390271135727560
-
-MojoGrimoire.Comptime.ordered 9259780124573370634
-
 MojoGrimoire.Comptime.unknownParams 16021788340654942912
 
 MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
-MojoGrimoire.Comptime.declaredConstants 325136116080080517
+MojoGrimoire.Comptime.declaredConstants 13665415918854231846
 
 MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 1113231914350273593
+MojoGrimoire.Comptime.declared 12986306337755939232
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
 
 MojoGrimoire.Comptime.checkBounded 11828399522267241171
+
+MojoGrimoire.Comptime.declareChecks 695390271135727560
+
+MojoGrimoire.Comptime.ordered 9259780124573370634
 ```

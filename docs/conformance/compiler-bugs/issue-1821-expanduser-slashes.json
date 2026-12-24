@@ -1,0 +1,37 @@
+{
+  "issue": 1821,
+  "title": "`expanduser` drops the home directory when two slashes follow the `~`",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.os import setenv\nfrom std.os.path import expanduser\n\n\ndef main() raises:\n    _ = setenv(\"HOME\", \"/home/me\")\n    print(expanduser(\"~/a\"))\n    print(expanduser(\"~//a\"))\n    print(expanduser(\"~/a//b\"))\n    print(expanduser(\"~root//a\"))\n",
+  "compiler": "prints `/home/me/a`, `/a`, `/home/me/a//b` and `/a`, at the default level and with -O0",
+  "fixed": "proposed, not ruled: prints `/home/me/a`, `/home/me//a`, `/home/me/a//b` and `/root//a`, as Python does, or the same with single slashes",
+  "model": "rejects the import of `expanduser` as outside the subset (#1821), so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `expanduser(\"~//a\")` returns `/a`: the home directory is lost\n\n### Bug description\n\n`std.os.path.expanduser` replaces a leading `~` or `~user` by the home directory. When two slashes follow, the home directory is lost and the result is a path under the root directory. A program that then writes or deletes there touches the wrong files. A path like `~//a` arises easily from joining `\"~/\"` and `\"/a\"`.\n\n### Steps to reproduce\n\n```mojo\nfrom std.os import setenv\nfrom std.os.path import expanduser\n\n\ndef main() raises:\n    _ = setenv(\"HOME\", \"/home/me\")\n    print(expanduser(\"~/a\"))\n    print(expanduser(\"~//a\"))\n    print(expanduser(\"~/a//b\"))\n    print(expanduser(\"~root//a\"))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\n/home/me/a\n/home/me//a\n/home/me/a//b\n/root//a\n```\n\nThis is what Python's `os.path.expanduser` gives. Collapsing the slashes would be fine too.\n\n### Actual behavior\n\n```\n/home/me/a\n/a\n/home/me/a//b\n/a\n```\n\n`Path(\"~//a\").expanduser()` gives `/a` too.\n\n### Possible cause\n\nThe rest of the path after the first slash, `/a`, seems to be joined to the home directory as a path. It starts with a slash, so it counts as absolute and replaces the home directory.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search for `expanduser` finds nothing."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing the functions of `std.os` and `std.os.path` with Python on random paths."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

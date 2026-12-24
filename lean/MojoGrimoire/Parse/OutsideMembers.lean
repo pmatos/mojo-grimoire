@@ -13,13 +13,9 @@ open MojoGrimoire.Core
 open MojoGrimoire.Check (findStruct)
 
 /-- The members of the standard library's `List` that the pinned compiler
-has and whose types the model does not have yet (#911). The others that
-the model does not run, `__add__`, `__iadd__`, `__mul__`,
-and `__imul__`, take and give types it has, and
-stay unknown attributes until their own issues (#908). -/
+has and whose types the model does not have yet (#911). -/
 def unmodelledListMembers : List Name :=
-  ["try_index", "__hash__", "write_to", "write_repr_to",
-   "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
+  ["__hash__", "write_to", "write_repr_to", "unsafe_ptr", "unsafe_take_allocation",
    "_storage", "_storage_ptr", "_unsafe_next_uninit_ptr", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
 
@@ -49,9 +45,19 @@ def unmodelledNumberMembers : List Name :=
 number is. -/
 def outsideNumberMember (m : Name) : String := s!"the member `{m}` of a number"
 
+/-- The exclusion of the member `m` of a vector whose type is the struct `s`,
+when it is one that inference did not find an operation for, and that the struct
+does not declare (`vectorDecl`, #1813). -/
+def vectorMemberOutside (s m : Name) : Option String :=
+  let declared := ["__getitem__", "__setitem__", "__len__", "__bool__", "__eq__", "__ne__", "__contains__", "write_to"]
+  if isVectorName s && (unmodelledNumberMembers.contains m && !declared.contains m || m == "dtype") then
+    some s!"the member `{m}` of a vector" else none
+
 /-- The exclusion of a conversion `T(…)` to a number type of several values,
-which gives a SIMD vector's lanes, or names them (#1331). -/
+which gives a SIMD vector's lanes, or names them (#1331), and of an operation on
+vectors with a result that the model does not have (#1813). -/
 def numberCallOutside (prog : Program) (f : Name) (args : List Expr) : Option String :=
+  if f == vectorOutside then some "a vector with values missing, or an operation with arguments not written out" else
   if args.length > 1 && (numberCallee? prog f).isSome then
     some "a number made of several values" else none
 

@@ -162,12 +162,12 @@ private def peekR : Expr := .call "peek" [use "r"]
 private def elabMain (body : List Stmt) : List Stmt :=
   (elabFun { structs := [resDecl], funs := lib } ⟨"main", [], .noneType, body, none, false⟩).body
 
--- `var i = 0; var rs = [Res(1)]; show(rs[i])`: `rs` dies after its last use;
--- `i` is an `Int`.
+-- `var i = 0; var rs = [Res(1)]; show(rs[i])`: `rs` dies after its last use,
+-- and `i` once the subscript has read it (#1592).
 #guard
-  let s := Stmt.expr (.call "show" [.place (.index (v "rs") (use "i"))])
-  elabMain [.decl "i" .int (some (.int 0)), ress, s] ==
-    [.decl "i" .int (some (.int 0)), ress, s, .drop (v "rs")]
+  let s (i : Expr) := Stmt.expr (.call "show" [.place (.index (v "rs") i)])
+  elabMain [.decl "i" .int (some (.int 0)), ress, s (use "i")] ==
+    [.decl "i" .int (some (.int 0)), ress, s (.withDrops (use "i") [] [v "i"] []), .drop (v "rs")]
 
 -- `var r = Res(1); rs[0] = r^`: `r` is moved into the list and not dropped.
 #guard
@@ -175,7 +175,8 @@ private def elabMain (body : List Stmt) : List Stmt :=
   elabMain [ress, .decl "r" res (some (newRes 3)), s] ==
     [ress, .decl "r" res (some (newRes 3)), s, .drop (v "rs")]
 
--- A list of `Int` is never dropped.
-#guard elabMain [ints, .print [.place (at_ "xs" 0)]] == [ints, .print [.place (at_ "xs" 0)]]
+-- A list of `Int` dies as any other list does (#1592).
+#guard elabMain [ints, .print [.place (at_ "xs" 0)]] ==
+  [ints, .print [.place (at_ "xs" 0)], .drop (v "xs")]
 
 end MojoGrimoireTest.Check.Lists

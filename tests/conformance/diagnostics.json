@@ -6,7 +6,7 @@
     {"pattern": "^a bare 'raise' can only re-raise an error in an 'except' block; raise an explicit error value instead$", "class": "raisingCall"},
     {"pattern": "^cannot call function that may raise in a context that cannot raise$", "class": "raisingCall"},
     {"pattern": "^cannot transfer value into destination, because '.*' doesn't conform to 'Movable'$", "class": "notMovable"},
-    {"pattern": "^'.*' abandoned without being explicitly destroyed: .*$", "class": "missingExplicitDestruction"},
+    {"pattern": "^('.*'|value) abandoned without being explicitly destroyed: .*$", "class": "missingExplicitDestruction"},
     {"pattern": "^function instantiation failed: rebind input type '.*' does not match result type '.*'$", "class": "typeMismatch"},
     {"pattern": "^TODO: function type conversions between closures not supported yet$", "class": "typeMismatch"},
     {"pattern": "^invalid redefinition of '.*'$", "class": "duplicate"},
@@ -77,6 +77,7 @@
     {"pattern": "^no matching function in call to '.*'$", "class": "noMatchingInit"},
     {"pattern": "^ambiguous call to '.*'$", "class": "ambiguousCall"},
     {"pattern": "^ambiguous call to '.*', each candidate requires [0-9]+ implicit conversions?, disambiguate with an explicit cast$", "class": "ambiguousCall"},
+    {"pattern": "^context manager of type '.*' defines a consuming __enter__ method as well as an __exit__ method;.*$", "class": "consumingManager"},
     {"pattern": "^'.*' does not implement the '.*' method$", "class": "missingMethod"},
     {"pattern": "^'.*' has '__setitem__' but no '__getitem__' method$", "class": "missingMethod"},
     {"pattern": "^cannot construct '.*' with itself, you can remove the constructor call$", "class": "noMatchingInit"},
@@ -142,6 +143,7 @@
     {"pattern": "^'@parameter' closures are no longer supported; .*$", "class": "invalidDecorator"},
     {"pattern": "^function has recursive call to 'always_inline' function$", "class": "inlinedRecursion"},
     {"pattern": "^(invalid re-export of .*|only 'main' can be exported as 'main')$", "class": "duplicate"},
+    {"pattern": "^(comparison result types of chained comparison must match|chained comparison operator does not currently support memory-only return types)$", "class": "typeMismatch"},
     {"pattern": "cannot be transferred|transfer[^']*(borrow|immutable|read)", "class": "transferFromBorrowed"},
     {"pattern": "expression must be mutable|cannot (assign|mutate)", "class": "immutablePlace"},
     {"pattern": "value passed to mutable argument", "class": "immutablePlace"},
@@ -150,6 +152,7 @@
     {"pattern": "return expected|missing return|function with results", "class": "missingReturn"},
     {"pattern": "does not designate a value with an origin", "class": "transferFromElement"},
     {"pattern": "does not live in a memory location, so it need not be transferred", "class": "transferFromElement"},
+    {"pattern": "^existing function with conflicting (signature|attributes)", "class": "conflictingSignature"},
     {"pattern": "attempt to resolve a recursive reference to declaration", "class": "recursiveStruct"}
   ]
 }

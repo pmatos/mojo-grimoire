@@ -63,8 +63,7 @@ def libraryTypeText (prog : Program) (t : Ty) : Option String :=
   | .noneType => some "std.builtin.none.NoneType"
   | .struct s =>
     if (findStruct prog s).isSome then none else
-    [("NoneType", "std.builtin.none.NoneType"), ("Error", "std.builtin.error.Error"),
-      ("StaticString", "std.collections.string.string_span.StringSpan[{}, {}]")].lookup s
+    [("NoneType", "std.builtin.none.NoneType"), ("Error", "std.builtin.error.Error")].lookup s
   | _ => none
 
 /-- The name of the struct `s` with the parameters `params` as it writes itself,

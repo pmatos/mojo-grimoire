@@ -1,13 +1,11 @@
 {
   "note": "Probes of tests/sweep/trait-inheritance/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "trait-inheritance/df_deinit_self": 2057,
     "trait-inheritance/df_init_default": 2057,
     "trait-inheritance/df_ref_result": 2057,
     "trait-inheritance/df_ref_result_same": 2057,
     "trait-inheritance/df_static_via_self": 2057,
     "trait-inheritance/df_writable_default": 2057,
-    "trait-inheritance/er_body_twodefct": 2057,
     "trait-inheritance/er_bound_unkbound": 2057,
     "trait-inheritance/er_conf_unkbound": 2057,
     "trait-inheritance/er_twodef_body": 2057,

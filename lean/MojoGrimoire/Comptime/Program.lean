@@ -4,8 +4,8 @@ import MojoGrimoire.Check.Instantiate
 
 /-!
 A program with compile-time code as the program without it that runs: its
-functions and structs that `main` reaches, each as many times as it has
-values of its parameters (`tests/sweep/comptime/README.md`).
+functions and structs that `main` or an exported function reaches, each as many
+times as it has values of its parameters (`tests/sweep/comptime/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -39,13 +39,27 @@ def plainTrait (p : Program) (tr : StructDecl) : StructDecl :=
     { fd with body := if tr.requires fd then fd.body else stubBody }
   { tr with methods, required := tr.required.filter fun m => methods.any (·.name == m) }
 
-/-- The program that runs, from the functions that `main` reaches. -/
+/-- Reads the exported function or method at the place `w`, whether or not
+`main` reaches it (#1819). One of a struct with parameters is none. -/
+def requestExported (r : Reader) (w : Name) : M Unit := do
+  match (baseName w).splitOn "." with
+  | [f] => requestPlain r f
+  | [s, m] =>
+    if (signature? (← get).source s).isNone then
+      let x ← requestStruct r s []
+      callMethod r x m
+  | _ => pure ()
+
+/-- The program that runs, from the functions that `main` reaches and those
+that the program exports. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
-      modules := source.modules } }
+      modules := source.modules, imported := source.imported } }
   requestPlain r "main"
+  drain r 1000000
+  for (w, _) in exports source do requestExported r w
   drain r 1000000
   pure (← get).out
 
@@ -116,6 +130,8 @@ checked for any type that has the trait, or with a method of a type such as
 `List[Self]`, or a declaration or a type parameter two of whose traits have a
 method of one name. -/
 def usesComptime (p : Program) : Bool :=
+  -- A question about the build has an answer at compile time (#1947).
+  if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let twice (sd : StructDecl) := !((conformedTraits p sd).flatMap fun tr => (tr.methods.map (·.name)).eraseDups).Nodup
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) ||
@@ -126,5 +142,15 @@ def usesComptime (p : Program) : Bool :=
       key.contains '.' || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait ||
         twice { name := "", fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
                 methods := [], conformances := bs }
+
+/-- The rejection of the program `prog`, some of whose default values stand for
+the errors `marks` (`defaultValue`), if a call uses one of these. -/
+def usedMark (prog : Program) (marks : List (Name × CheckError)) : Option Rejection :=
+  if marks.isEmpty then none else
+  let prog := inferRaw prog
+  let fds := prog.funs ++ prog.structs.flatMap fun sd =>
+    sd.init.toList ++ sd.replacedInits ++ sd.methods ++ (sd.deinit.map (deinitDecl sd.name)).toList
+  fds.findSome? fun fd => (Stmt.blockCallNames fd.body).findSome? fun x =>
+    (marks.lookup x).map fun e => ⟨fd.name, e⟩
 
 end MojoGrimoire.Comptime

@@ -3,9 +3,7 @@
   "behind": {
     "string-literals/binop_field_store": 238,
     "string-literals/binop_index_store": 238,
-    "string-literals/binop_lit_index": 238,
     "string-literals/binop_transfer": 238,
-    "string-literals/binop_var_index": 238,
     "string-literals/bound_l_conversiontopythonerrortype_upper": 238,
     "string-literals/bound_l_from_upper": 238,
     "string-literals/bound_l_unsafe_is_trivially_copyable": 238,
@@ -15,7 +13,6 @@
     "string-literals/escape_unknown": 238,
     "string-literals/format_writable_struct": 238,
     "string-literals/join_writable_struct": 238,
-    "string-literals/lit_find": 238,
     "string-literals/lit_transfer": 238
   }
 }

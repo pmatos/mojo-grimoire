@@ -1,0 +1,66 @@
+import MojoGrimoire.Comptime.Evaluate
+
+/-!
+Tests of the inference of one function among declarations made ready
+(`MojoGrimoire.Parse.Ready`): it gives what inference of the whole program
+gives, also when the same declarations serve one function after another.
+-/
+
+namespace MojoGrimoireTest.Parse.InferOne
+
+open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Comptime
+
+/-- Whether each function of the program `ls`, put after its declarations
+with the name `valueName`, is inferred the same way among the declarations
+made ready once, as `Ready.infer` hands them on, as in the whole program. -/
+private def agrees (ls : List String) : Bool := Id.run do
+  let .ok raw := parseRaw ("\n".intercalate ls) | return false
+  let decls := bodiless raw
+  let mut r := ready decls
+  for fd in raw.funs do
+    unless (raw.generics.lookup fd.name).isSome do
+      let fd := { fd with name := valueName }
+      let whole := inferRaw { decls with funs := decls.funs ++ [fd] }
+      let (one, r') := r.infer fd
+      unless whole.funs.find? (·.name == valueName) == some one do return false
+      r := r'
+  return true
+
+private def structs : List String := [
+  "trait Named:", "    def name(self) -> String: ...",
+  "    def twice(self) -> String:", "        return self.name() + self.name()",
+  "@fieldwise_init", "struct P(Copyable, Equatable, Named):", "    var a: Int", "    var b: List[Int]",
+  "    def name(self) -> String:", "        return \"P\"",
+  "    def at(self, i: Int) -> Int:", "        return self.b[i]",
+  "    def at(self, s: String) -> String:", "        return s"]
+
+#guard agrees (structs ++ [
+  "def f(p: P) -> Int:", "    var x = p.at(0)", "    var y = p.at(\"a\")", "    return x",
+  "def g(p: P) -> Bool:", "    var t = (p.a, p.twice())", "    var u = t[1]", "    return p != p",
+  "def h() -> Int:", "    var t = (1, True)", "    var x = 1", "    if t[1]:", "        var x = \"s\"",
+  "    var o = Optional(x)", "    return o.value()",
+  "def main():", "    var xs = [f(P(1, [2])), 3]", "    for x in xs:", "        print(x)"])
+
+-- A call of a generic function declares its instance, and a type that hides
+-- `List` keeps its own fields.
+#guard agrees (structs ++ [
+  "def same[T: Copyable & Deinitable](x: T) -> T:", "    return x.copy()",
+  "def two[T: Copyable & Deinitable](x: T) -> T:", "    return same(x)",
+  "def f(p: P) -> Int:", "    var q = same(p)", "    var n = two(q.a)", "    return n",
+  "def g() -> String:", "    var s = two(\"a\")", "    return s",
+  "def main():", "    var t = same((1, 2))", "    print(t[0])"])
+
+#guard agrees [
+  "@fieldwise_init", "struct List(Copyable):", "    var size: Int",
+  "def f() -> Int:", "    var b = List(3)", "    var n = b.size", "    return n",
+  "def main():", "    print(f())"]
+
+-- The origins in the signature of a function are found among the declarations.
+#guard agrees [
+  "@fieldwise_init", "struct P(Copyable):", "    var a: Int", "    var b: List[Int]",
+  "def f(ref p: P) -> Pointer[Int, origin_of(p.a)]:", "    return Pointer(to=p.a)",
+  "def g(q: Pointer[Int, _], p: P) -> Int:", "    var r = Pointer(to=p.b[0])", "    return q[] + r[]",
+  "def h(mut p: P):", "    f(p)[] = 3", "    var n = g(f(p), p)", "    print(n)",
+  "def main():", "    var p = P(1, [2])", "    h(p)", "    print(p.a)"]
+
+end MojoGrimoireTest.Parse.InferOne

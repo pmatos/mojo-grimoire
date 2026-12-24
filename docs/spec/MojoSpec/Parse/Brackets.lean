@@ -29,18 +29,35 @@ same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
 :::
 
+:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
+*Rule: types that need an import.* `Set[K]` is a type of sets, and
+`DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
+imports the name. In any other file it is a type of that name that the
+program declares, or none, although the program may have such values. The
+same holds for a name inside the brackets of another, as in `Box[Set[Int]]`.
+Where the text of a name is read again, what it applies tells which of these
+names its file imports.
+:::
+
 :::readable MojoGrimoire.Parse.typeOfWord MojoGrimoire.Parse.isTypeOf MojoGrimoire.Parse.typeOfArgs MojoGrimoire.Parse.typeOfText MojoGrimoire.Parse.atTypeOf
 *Definition: `type_of(e)`.* The word `type_of` with an expression or a type in
 parentheses is a type, which may have members and arguments in brackets after
 it, as in `type_of(p).n`. It too is a name with one spelling.
 :::
 
-:::readable MojoGrimoire.Parse.appliedPlace
+:::readable MojoGrimoire.Parse.called MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
-no value, or nothing before the arguments of a call, as in `f[](x)`. A single value, or a slice, reads as an index, and is an argument
+no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
+single value after the name of a method of vectors that is called,
+`v.slice[4]()`. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
+:::
+
+:::readable MojoGrimoire.Parse.atUnitIndex
+*Rule: a unit in brackets.* Brackets that begin with `byte=`, `codepoint=` or `grapheme=`
+hold the index of a text, and no arguments of a declaration.
 :::
 
 ```pins
@@ -52,7 +69,7 @@ MojoGrimoire.Parse.bracketArg 6113737772778120069
 
 MojoGrimoire.Parse.bracketArgs 9645783215740791762
 
-MojoGrimoire.Parse.spellToken 15979801965086886131
+MojoGrimoire.Parse.spellToken 13374410079166916822
 
 MojoGrimoire.Parse.endsValue 14181395419073543198
 
@@ -62,11 +79,25 @@ MojoGrimoire.Parse.spell 3909634552229224102
 
 MojoGrimoire.Parse.closedBrackets 3300592510890515622
 
-MojoGrimoire.Parse.bracketText 13417990318043128918
+MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
-MojoGrimoire.Parse.appliedPlace 10677060011373676172
+MojoGrimoire.Parse.appliedPlace 17817278659213384447
+
+MojoGrimoire.Parse.called 11689167315280487961
+
+MojoGrimoire.Parse.importedGenerics 4558169030359957082
+
+MojoGrimoire.Parse.spelledNames 8864213504672124606
+
+MojoGrimoire.Parse.appliesIn 15329167045907834686
+
+MojoGrimoire.Parse.textState 90807930533321451
+
+MojoGrimoire.Parse.ownName 10680956091985693565
+
+MojoGrimoire.Parse.atUnitIndex 1113511919057784990
 
 MojoGrimoire.Parse.typeOfWord 10437693099613494332
 

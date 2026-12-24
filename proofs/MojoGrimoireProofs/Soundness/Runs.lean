@@ -4,9 +4,9 @@ import MojoGrimoireProofs.Soundness.Execution
 Runs described by the whole machine they leave. `Executes` describes the
 store that a successful run leaves; `RunsAs` describes the machine, the
 lines printed with the store, so that the order of two runs shows in what
-they print as well as in what they write. A run may stop for lack of fuel
-or stack, or at an index out of bounds, at any step; it does not `return`,
-and it is never stuck.
+they print as well as in what they write. A run may stop at any step for a
+reason that soundness permits (`Ends`); it does not `return`, and it is
+never stuck.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -15,17 +15,15 @@ open MojoGrimoire.Interp
 /-- The end of a run started at the stack depth `depth`, described from
 the depth `start`: a successful run gives back every level it took, and
 meets `post` on its result and the machine it leaves, at the depth
-`start`; running out of fuel or stack, or an index out of bounds, meets
-every postcondition. -/
+`start`; an end that soundness permits (`Ends`) meets every postcondition. -/
 def RunEnd {α : Type} (start depth : Nat) (post : α → Machine → Prop) :
     Except Signal α × Machine → Prop
   | (.ok a, s) => s.depth = depth ∧ post a {s with depth := start}
-  | (.error (.error .outOfFuel), _) | (.error (.error .indexOutOfBounds), _) => True
-  | (.error _, _) => False
+  | (.error e, s) => Ends (fun _ _ => False) e s.store
 
 /-- The computation `act`, run from the machine `m` at any stack depth,
-meets `post` on its result and on the machine it leaves, or runs out of
-fuel or stack, or stops at an index out of bounds. -/
+meets `post` on its result and on the machine it leaves, or stops for a
+reason that soundness permits. -/
 def RunsAs {α : Type} (act : EvalM α) (m : Machine) (post : α → Machine → Prop) : Prop :=
   ∀ depth, RunEnd m.depth depth post (act.run {m with depth})
 
@@ -47,11 +45,7 @@ theorem RunsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m : Mac
     obtain ⟨same, ok⟩ := prior
     subst same
     exact next a _ ok s.depth
-  | error sig =>
-    cases sig with
-    | returned v => exact prior
-    | exited _ => exact prior.elim
-    | error err => cases err <;> first | trivial | exact prior.elim
+  | error sig => exact prior
 
 /-- A postcondition can forget details of a run. -/
 theorem RunsAs.weaken {α : Type} {x : EvalM α} {m : Machine} {q post : α → Machine → Prop}
@@ -62,11 +56,7 @@ theorem RunsAs.weaken {α : Type} {x : EvalM α} {m : Machine} {q post : α → 
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact ⟨prior.1, imp _ _ prior.2⟩
-  | error sig =>
-    cases sig with
-    | returned v => exact prior
-    | exited _ => exact prior.elim
-    | error err => cases err <;> first | trivial | exact prior.elim
+  | error sig => exact prior
 
 /-- Taking stack levels for a computation keeps what it meets. -/
 theorem RunsAs.nested {α : Type} {x : EvalM α} {m : Machine} {post : α → Machine → Prop}
@@ -86,11 +76,7 @@ theorem RunsAs.nested {α : Type} {x : EvalM α} {m : Machine} {post : α → Ma
       obtain ⟨same, ok⟩ := prior
       change s.depth + levels = depth ∧ post a {{s with depth := s.depth + levels} with depth := m.depth}
       exact ⟨by omega, ok⟩
-    | error sig =>
-      cases sig with
-      | returned v => exact prior
-      | exited _ => exact prior.elim
-      | error err => cases err <;> first | trivial | exact prior.elim
+    | error sig => exact prior
 
 /-- A read-only computation leaves the machine as it was. -/
 theorem ReadOnly.runs {α : Type} {x : EvalM α} {m : Machine} {a : α} (read : ReadOnly x m a) :
@@ -121,11 +107,7 @@ theorem RunsAs.executes {α : Type} {x : EvalM α} {m : Machine} {post : α → 
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact prior
-  | error sig =>
-    cases sig with
-    | returned v => exact prior
-    | exited _ => exact prior.elim
-    | error err => cases err <;> first | trivial | exact prior.elim
+  | error sig => exact prior
 
 /-- A run described by its store is described by its machine. -/
 theorem Executes.runs {α : Type} {x : EvalM α} {m : Machine} {post : α → Array Value → Prop}
@@ -136,10 +118,36 @@ theorem Executes.runs {α : Type} {x : EvalM α} {m : Machine} {post : α → Ar
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact prior
+  | error sig => exact prior
+
+/-- A run whose temporaries are released if it raises meets what it meets
+on its own, when the release always runs to its end. -/
+theorem RunsAs.releasing {α : Type} {x : EvalM α} {release : EvalM Unit} {m : Machine} {post : α → Machine → Prop}
+    (run : RunsAs x m post) (safe : ∀ s, RunsAs release s fun _ _ => True) :
+    RunsAs (releasing release x) m post := by
+  intro depth
+  unfold Interp.releasing
+  rw [runReadBind]
+  change RunEnd m.depth depth post ((tryCatch x _ : EvalM α).run {m with depth})
+  rw [runTryCatch]
+  have prior := run depth
+  generalize x.run {m with depth} = res at prior ⊢
+  obtain ⟨r, s⟩ := res
+  cases r with
+  | ok a => exact prior
   | error sig =>
     cases sig with
-    | returned v => exact prior.elim
-    | exited _ => exact prior.elim
-    | error err => cases err <;> first | trivial | exact prior.elim
+    | raised e =>
+      dsimp only
+      rw [runReadBind]
+      change RunEnd m.depth depth post ((release >>= fun _ => throw (.raised e)).run {s with depth := depth})
+      rw [runReadBind]
+      have last := safe s depth
+      generalize release.run {s with depth := depth} = res at last ⊢
+      obtain ⟨r, s'⟩ := res
+      cases r with
+      | ok a => trivial
+      | error sig => exact last
+    | _ => exact prior
 
 end MojoGrimoire.Soundness

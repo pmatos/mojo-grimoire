@@ -1,8 +1,9 @@
 import MojoGrimoire.Print.Expr
+import MojoGrimoire.Core.Foreign
 
 /-!
 Printing what a program declares at compile time (#1814): parameters in
-brackets, claims, and constants.
+brackets, claims, and constants; and its imports.
 -/
 
 namespace MojoGrimoire.Print
@@ -48,11 +49,58 @@ def signatureOf (prog : Program) (key : Name) : CtSig :=
   (prog.signatures.lookup key).getD
     { params := ((prog.generics.lookup key).getD []).map fun (t, bs) => { name := t, bounds := bs } }
 
+/-- The origin parameters that the pointers in a type name, each with what
+such a pointer may do. -/
+def typeOrigins : Ty → List (Name × PointerKind)
+  | .listIter t (.pointer k (.parts ps)) =>
+    ps.filterMap (fun p => (originName? p.root).map (·, k)) ++ typeOrigins t
+  | .list t | .array t _ | .listIter t _ => typeOrigins t
+  | _ => []
+
+/-- The parameters in brackets of the function `fd` that its types name as
+origins, `[o: Origin]`, which only those types record (#1822). -/
+def originParams (fd : FunDecl) : List CtParam :=
+  let named := (fd.params.map (·.ty) ++ [fd.result]).flatMap typeOrigins
+  (named.map (·.1)).eraseDups.map fun o =>
+    { name := o, bounds := [match named.lookup o with
+        | some .changing => "MutOrigin"
+        | some .reading => "ImmOrigin"
+        | _ => "Origin"] }
+
+/-- The program `prog`, in which the signature of each function that has
+origin parameters names them first (`originParams`), but those that it
+already names. -/
+def withOriginParams (prog : Program) : Program :=
+  let add (fd : FunDecl) (key : Name) : Option (Name × CtSig) :=
+    let sig := signatureOf prog key
+    let os := (originParams fd).filter fun o => !sig.params.any (·.name == o.name)
+    if os.isEmpty then none else some (key, { sig with params := os ++ sig.params })
+  let named (owner : Option Name) (fs : List FunDecl) := fs.zipIdx.filterMap fun (fd, i) =>
+    add fd (signatureKey owner fd.name ((fs.take i).countP (·.name == fd.name)))
+  let inits (sd : StructDecl) := (sd.earlierInits ++ sd.init.toList).zipIdx.filterMap fun (fd, i) =>
+    add fd (signatureKey sd.name "__init__" i)
+  let methods := prog.structs.flatMap fun sd => inits sd ++ named sd.name sd.methods
+  { prog with signatures := named none prog.funs ++ methods ++ prog.signatures }
+
 /-- The texts of the constants of `owner` that stand after exactly `k`
 other declarations or members, or after more when `k` is the number of all
-of them. -/
+of them. One that an import declares stands in the import (`importLines`). -/
 def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List String :=
-  (prog.constants.filter fun c => c.owner == owner && (c.before == k || (k == size && c.before > k))).map
+  (prog.constants.filter fun c =>
+      c.owner == owner && !c.isForeign && (c.before == k || (k == size && c.before > k))).map
     fun c => constText c.name c.sig c.ty c.value c.bounds
+
+/-- The imports that the program `prog` needs: that of `Hasher`, when one of
+its functions or methods takes a hasher, and those of the functions that it
+imports and of the names of `std.ffi` that it declares (#1907). -/
+def importLines (prog : Program) : List String :=
+  let funs := prog.funs ++ prog.structs.flatMap (·.methods)
+  let foreign := (prog.constants.filter (·.isForeign)).map (·.name)
+  let imports := [("std.bit", prog.imported.filter bitFunctions.contains),
+    ("std.math", prog.imported.filter mathFunctions.contains),
+    ("std.memory", prog.imported.filter memoryFunctions.contains),
+    ("std.testing", prog.imported.filter assertFunctions.contains), ("std.ffi", foreign)]
+  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
+    imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 
 end MojoGrimoire.Print

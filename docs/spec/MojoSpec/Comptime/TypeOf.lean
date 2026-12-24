@@ -33,5 +33,5 @@ MojoGrimoire.Comptime.typeOfMeaning 15424519677820037860
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 1051806860943346018
+MojoGrimoire.Comptime.errorOf 15210816849637897843
 ```

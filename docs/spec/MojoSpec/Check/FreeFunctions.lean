@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.funGroup MojoGrimoire.Check.groupFuns MojoGrimoire.Check.typeOrder
+:::readable MojoGrimoire.Check.funGroup MojoGrimoire.Check.groupFuns MojoGrimoire.Check.overloadsTogether MojoGrimoire.Check.typeOrder
 *Rule: a name's declarations.* The type phase visits free functions by
 the names written in the source. It visits all overloads of a name in
 their order at the first declaration of that name. Each struct keeps
@@ -19,6 +19,19 @@ its place among the first declarations. For example, with `f()`, then
 come first, then the signature and body of `f(i: Int)`, then the
 declaration of `S`, and then `g()`. Flow still visits the bodies in
 source order.
+:::
+
+:::readable MojoGrimoire.Check.turnOrder
+*Definition: the order of turns.* A declaration that no use needs earlier has
+its turn at its place in the text, with the overloads of its name. A struct
+may have members that only its traits supply; they have no place in the text
+and change nothing for the others.
+:::
+
+:::readable MojoGrimoire.Check.defaultName MojoGrimoire.Check.isDefaultName
+*Definition: a default method on its own.* The default method of a trait is
+checked as a function that takes any type with the trait as `self`. It has a
+name that no program can write.
 :::
 
 :::readable MojoGrimoire.Check.typeOrder_perm
@@ -41,7 +54,7 @@ MojoGrimoire.Check.funGroup 663211718976592117
 
 MojoGrimoire.Check.groupFuns 2089545702543640226
 
-MojoGrimoire.Check.typeOrder 13022065576570929141
+MojoGrimoire.Check.typeOrder 14579711577204870464
 
 MojoGrimoire.Check.typeOrder_perm 11616017274113464017
 
@@ -52,4 +65,12 @@ MojoGrimoire.Check.storedOrder 9398282115563228246
 MojoGrimoire.Check.matchingFuns 17408498475462709413
 
 MojoGrimoire.Check.namedFuns 11903765801474996702
+
+MojoGrimoire.Check.overloadsTogether 15053569582728283521
+
+MojoGrimoire.Check.turnOrder 2731017384249798898
+
+MojoGrimoire.Check.defaultName 18312337142053872174
+
+MojoGrimoire.Check.isDefaultName 7340659086007302499
 ```

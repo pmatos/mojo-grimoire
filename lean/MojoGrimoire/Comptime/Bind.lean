@@ -40,18 +40,19 @@ def suffixes : Nat → P (List Suffix)
 
 /-- The name that the text `s` starts with and its suffixes, when it is a
 name with brackets or members (`MojoGrimoire.Parse.bracketText`), or one that
-starts with `type_of(…)`. -/
+starts with `type_of(…)`. A library type that no program can name
+(`hiddenFileTypes`) is one name. -/
 def nameParts (s : Name) : Option (Name × List Suffix) := do
-  guard ((s.contains '[' || s.contains '.' || isTypeOf s) && !s.startsWith "$")
+  guard ((s.contains '[' || s.contains '.' || isTypeOf s) && !s.startsWith "$" && !(staticName :: hiddenFileTypes).contains s)
   let toks ← (lex s).toOption
   if isTypeOf s then
     let (inner, rest) ← closedBrackets 0 (toks.drop 1)
     let (parts, _) ← ((suffixes (10 * toks.length + 100)).run { toks := rest, lines := [], bodies := [] }).toOption
     return (typeOfWord ++ spell none inner, parts)
   let read : P (Name × List Suffix) := do
-    let x ← memberName
+    let x ← word
     return (x, ← suffixes (10 * toks.length + 100))
-  let (r, _) ← (read.run { toks, lines := [], bodies := [] }).toOption
+  let (r, _) ← (read.run (textState s toks)).toOption
   return r
 
 /-- The arguments in brackets that the index `i` of a place is. -/

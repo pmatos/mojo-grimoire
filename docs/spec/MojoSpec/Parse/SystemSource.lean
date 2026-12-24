@@ -1,0 +1,53 @@
+import VersoManual
+import MojoGrimoire.Parse.SystemSource
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Changing files, and the output streams" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.osSources
+*Rule: the functions of `std.os`.* Each takes a `Path`, to which a `String`
+converts, and raises when the operation fails. `unlink` is `remove`. `makedirs`
+makes the directories on the way too. With `exist_ok=True` a directory that is
+there already is no error. `removedirs` removes the directory, which must be
+empty, and then those around it, until one is not empty.
+:::
+
+:::readable MojoGrimoire.Parse.osPathSources MojoGrimoire.Parse.bindJoin
+*Rule: the functions of `std.os.path`.* `exists`, `isfile` and `isdir` ask what a
+path leads to, and never raise. `split` gives what stands before the last name
+of a path and that name, which `dirname` and `basename` give alone. `join` puts
+one `/` between two paths. An empty path or one that ends with `/` gets none, and
+a path that starts with `/` drops those before it.
+:::
+
+:::readable MojoGrimoire.Parse.descriptorSource MojoGrimoire.Parse.descriptorSources MojoGrimoire.Parse.stmtDeclares MojoGrimoire.Parse.blockDeclares MojoGrimoire.Parse.bindOutput
+*Rule: `stdout` and `stderr`.* Each is a value of a type that no program can
+name, and can be copied. `print(a, file=stderr)` prints to it. `write` needs a
+variable that holds a copy, since the names themselves cannot change. What is
+written to `stderr` is no part of what the program prints.
+:::
+
+```pins
+
+MojoGrimoire.Parse.osSources 14260691057810613348
+
+MojoGrimoire.Parse.osPathSources 10712231205185869907
+
+MojoGrimoire.Parse.bindJoin 8336907560417884346
+
+MojoGrimoire.Parse.descriptorSource 17481911192595587365
+
+MojoGrimoire.Parse.descriptorSources 15276725029490610554
+
+MojoGrimoire.Parse.stmtDeclares 11819745769359485494
+
+MojoGrimoire.Parse.blockDeclares 17540861021030575688
+
+MojoGrimoire.Parse.bindOutput 11900506167583899480
+```

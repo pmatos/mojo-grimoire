@@ -35,8 +35,8 @@ def filledFrom (r : Reader) (tr : StructDecl) (req : FunDecl) (names : List (Nam
   let ps := if receiver then req.params.drop 1 else req.params
   let fs := formals ((source.markers.lookup key).getD {}) ((source.defaults.lookup key).getD []) req.params
   let fs := if receiver then fs.drop 1 else fs
-  let .ok filled := bindArgs fs (args.map (splitKeyword · |>.1)) | return args
-  let slots := (ps.zip fs).zip (filled.zip own)
+  let .ok taken := bindArgs fs (args.map (splitKeyword · |>.1)) | return args
+  let slots := (ps.zip fs).zip (taken.zip own)
   let rest ← slots.filterMapM fun ((p, f), (i, x)) => do
     match i, f.default with
     | none, some e =>

@@ -82,6 +82,8 @@ A method of an optional value named without a call is
 `unsupportedBoundMethod`.
 A view has element places too, which are places in what it shows. They may
 be changed when the view can change its elements.
+A value that holds a pointer may be read only while the pointer is valid, as the
+rule on the use of a pointer says.
 :::
 
 :::readable MojoGrimoire.Check.rangeIndexed MojoGrimoire.Check.rangeIndexBase.indexed MojoGrimoire.Check.rangeIndexBase (pin := MojoGrimoire.Check.checkAssign) (pin := MojoGrimoire.Check.subscriptType)
@@ -166,7 +168,7 @@ MojoGrimoire.Check.iteratorArrayAccess 11495845769476770006
 
 MojoGrimoire.Check.iteratorSources 11078957149660612303
 
-MojoGrimoire.Check.iteratorArray 2633570467449801026
+MojoGrimoire.Check.iteratorArray 14575953183581165998
 
 MojoGrimoire.Check.findVar 9969240668472142703
 
@@ -204,13 +206,13 @@ MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.requireReadable 10383470066270908804
+MojoGrimoire.Check.requireReadable 13405558310055961408
 
 MojoGrimoire.Check.typedPrefix 10143429120434420934
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.checkAssign 5828909972305596919
+MojoGrimoire.Check.checkAssign 185417831217421211
 
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
@@ -221,7 +223,7 @@ MojoGrimoire.Check.subscriptType 15409164397495447654
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.shapeOf 14249237082954560823
+MojoGrimoire.Check.shapeOf 15969623681825101255
 
 MojoGrimoire.Check.inPlace 6521657489279131
 

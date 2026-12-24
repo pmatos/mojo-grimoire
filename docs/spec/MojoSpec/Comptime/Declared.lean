@@ -27,13 +27,13 @@ the main one imports it is checked only where something uses it.
 :::
 
 ```pins
-MojoGrimoire.Comptime.conditionClaim 428247077656817201
+MojoGrimoire.Comptime.conditionClaim 1870864407755693301
 
 MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
-MojoGrimoire.Comptime.declaredStep 18179674486731695795
+MojoGrimoire.Comptime.declaredStep 4376241027766728459
 
 MojoGrimoire.Comptime.declaredBlock 2135408680910626641
 

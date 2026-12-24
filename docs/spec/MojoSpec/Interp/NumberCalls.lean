@@ -13,11 +13,12 @@ open MojoSpecSite
 :::readable MojoGrimoire.Interp.numberResult
 *Definition: the value of a function of numbers.* A function of
 floating-point numbers is computed exactly and rounded once to their type. The
-digits are a `String`, and a power by a modulus has the type of
+digits are a `String`, a function of the bits of an integer has a result of its
+type, and a power by a modulus has the type of
 its base.
 :::
 
 ```pins
 
-MojoGrimoire.Interp.numberResult 15172471438881899627
+MojoGrimoire.Interp.numberResult 5457098559967727405
 ```

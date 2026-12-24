@@ -1,0 +1,148 @@
+import MojoGrimoireProofs.Soundness.CheckFunctions
+import MojoGrimoireProofs.Soundness.ScalarFrame
+import MojoGrimoireProofs.Soundness.StructArgs
+
+/-!
+Scalar, list and borrowed struct parameters give the starting frame of a
+function. An initializer uses the same frame for its ordinary parameters
+before adding the receiver.
+-/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+variable {prog : Program}
+
+/-- All three ordinary parameter conventions start with a value. -/
+theorem paramState_ordinary {prm : Param}
+    (conv : prm.conv = .read ∨ prm.conv = .owned ∨ prm.conv = .mutable) :
+    (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
+      ScalarAccess (paramState prm).access ∧
+      ((paramState prm).access == .owned) = (prm.conv == .owned) ∧
+      (paramState prm).uninit = [] ∧ (paramState prm).held = [[]] := by
+  rcases conv with h | h | h <;> simp [paramState, h, ScalarAccess] <;> rfl
+
+/-- The checker's state of a scalar parameter. -/
+theorem paramState_scalar {prm : Param} (param : scalarParam prm = true) :
+    (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
+      ScalarAccess (paramState prm).access ∧
+      ((paramState prm).access == .owned) = (prm.conv == .owned) ∧
+      (paramState prm).uninit = [] ∧ (paramState prm).held = [[]] :=
+  paramState_ordinary (scalarParam_parts param).1
+
+/-- A function starts with its parameters, listed in the reverse of their
+order. -/
+theorem funStart_names (prog : Program) (fd : FunDecl) (phase : Phase) :
+    (funStart prog fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
+  simp only [funStart]
+  exact bodyStates_names fd
+
+/-- The checker's state of a struct parameter. -/
+theorem paramState_struct {prog : Program} {prm : Param} (param : structParam prog prm = true) :
+    (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
+      (paramState prm).access = .readOnly ∧ ((paramState prm).access == .owned) = (prm.conv == .owned) := by
+  have conv := (passedByValue_struct param).2
+  have ro := Check.paramState_read conv
+  refine ⟨Check.paramState_name prm, Check.paramState_ty prm, ro, ?_⟩
+  rw [ro, conv]
+  rfl
+
+/-- The ordinary parameter bindings, including lists at the roots of
+cells and structs borrowed at paths, form the frame at body entry. -/
+theorem ParamCellsAt.frameOf {parts} {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
+    (cells : ParamCellsAt parts prog fd.params store env)
+    (ordinary : ∀ p ∈ fd.params, p.conv = .read ∨ p.conv = .owned ∨ p.conv = .mutable)
+    (borrow : ∀ p ∈ fd.params, ∀ S, p.ty = .struct S → StructBorrow parts p)
+    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) (structs : PlainStructs prog) :
+    ScalarFrameAt parts prog store (funStart prog fd phase).vars env := by
+  have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
+    intro prm mem
+    rcases ordinary prm mem with h | h | h <;> simp [h]
+  have bs := bodyStates_of_no_out fd notOut
+  have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
+    simpa [funStart, bs] using funStart_names prog fd phase
+  simp only [funStart, bs]
+  have envNames := cells.names
+  have envDistinct : (env.map Prod.fst).Nodup := envNames ▸ distinct
+  have perm : ((fd.params.reverse.map paramState).map VarState.name).Perm (env.map Prod.fst) := by
+    rw [names, envNames]
+    exact List.reverse_perm _
+  have nodup : ((fd.params.reverse.map paramState).map VarState.name).Nodup := by
+    rw [names]
+    exact (List.reverse_perm _).nodup_iff.mpr distinct
+  have access : ∀ prm ∈ fd.params, ScalarAccess (paramState prm).access := fun prm mem =>
+    (paramState_ordinary (ordinary prm mem)).2.2.1
+  have plain : ∀ v ∈ fd.params.reverse.map paramState, ¬ v.access matches .alias .. := fun v mem => by
+    obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
+    rcases access prm (List.mem_reverse.mp hp) with h | h | h <;> rw [h] <;> simp
+  have entry : ∀ prm ∈ fd.params, ∀ a, env.lookup (paramState prm).name = some a →
+      ∃ c, (prm, c) ∈ fd.params.zip env ∧ c.1 = prm.name ∧ c.2 = a := fun prm hp a la => by
+    obtain ⟨c, hc⟩ := exists_zip_of_mem_left cells.length.symm hp
+    obtain ⟨name, -⟩ := cells.cells prm c hc
+    rw [Check.paramState_name, ← name, lookup_of_mem envDistinct (List.of_mem_zip hc).2] at la
+    exact ⟨c, hc, name, Option.some.inj la⟩
+  refine ⟨perm, nodup, fun v mem _ => ?_, fun v mem free => ?_, ?_, RefFrame.start plain env,
+    PositionalRooted.start plain, fun b mem => ?_, noDeinit, structs⟩
+  · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
+    have hp := List.mem_reverse.mp hp
+    obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm hp
+    obtain ⟨name, r, w, binding, part, typed, root⟩ := cells.cells prm b hb
+    have found := lookup_of_mem envDistinct (List.of_mem_zip hb).2
+    obtain ⟨vname, vty, access, owned, _, held⟩ := paramState_ordinary (ordinary prm hp)
+    refine ⟨r, w, ?_, part, ?_⟩
+    · rw [vname, ← name, found, binding]
+      simp [partBinding, vty, owned]
+    by_cases localRoot : r.path = [] ∧ ¬ ∃ S, prm.ty = .struct S
+    · obtain ⟨atRoot, struct⟩ := localRoot
+      have value : LocalValue (paramState prm).ty w := by
+        rw [vty]
+        rcases typed with typed | ⟨-, typed⟩
+        · generalize prm.ty = t at typed struct ⊢
+          cases typed with
+          | scalar h => exact .scalar h
+          | struct => exact absurd ⟨_, rfl⟩ struct
+        · exact typed
+      exact .inl ⟨atRoot, .filled access value (by simp [held, initialized])⟩
+    have loan : StructBorrow parts prm ∧ WholeValue prog prm.ty w ∧ StructRoot store r := by
+      rcases root with atRoot | ⟨kind, noList, sroot⟩
+      · obtain ⟨S, hS⟩ := Classical.byContradiction fun noStruct => localRoot ⟨atRoot, noStruct⟩
+        have whole := typed.whole (by simp [hS])
+        exact ⟨borrow prm hp S hS, whole, .ofRoot atRoot part (hS ▸ whole)⟩
+      · exact ⟨kind, typed.whole noList, sroot⟩
+    refine .inr ⟨⟨?_, vty ▸ loan.2.1⟩, loan.2.2⟩
+    rcases loan.1 with ⟨read, ty⟩ | ⟨enabled, writable⟩
+    · exact .inl ⟨Check.paramState_read read, vty ▸ ty⟩
+    · exact .inr ⟨enabled, by simp [paramState, writable]⟩
+  · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
+    exact absurd (access prm (List.mem_reverse.mp hp)) free
+  · intro v hv w hw ne a b la lb _ _ over
+    obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp hv
+    obtain ⟨prm', hp', rfl⟩ := List.mem_map.mp hw
+    obtain ⟨c, hc, name, rfl⟩ := entry prm (List.mem_reverse.mp hp) a la
+    obtain ⟨c', hc', name', rfl⟩ := entry prm' (List.mem_reverse.mp hp') b lb
+    have names : c.1 ≠ c'.1 := by rw [name, name']; simpa [Check.paramState_name] using ne
+    obtain ⟨r, r'⟩ := cells.apart prm c hc prm' c' hc' names over
+    exact ⟨Check.paramState_read r, Check.paramState_read r'⟩
+  · obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
+    obtain ⟨-, r, w, binding, part, -⟩ := cells.cells q b hq
+    rw [binding]
+    exact partAt_lt part
+
+/-- The variables that a call binds to scalar and struct parameters of
+distinct names agree with the checker's start of the function. -/
+theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
+    (cells : ParamCells prog fd.params store env)
+    (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
+    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) (structs : PlainStructs prog) :
+    ScalarFrame prog store (funStart prog fd phase).vars env := by
+  refine cells.frameOf phase ?_ ?_ distinct noDeinit structs
+  · intro p hp
+    rcases params p hp with scalar | struct
+    · exact (scalarParam_parts scalar).1
+    · exact .inl (passedByValue_struct struct).2
+  · intro p hp S ty
+    rcases params p hp with scalar | struct
+    · rcases (scalarParam_parts scalar).2 with h | h <;> rw [ty] at h <;> cases h
+    · exact .inl ⟨(passedByValue_struct struct).2, S, ty⟩
+
+end MojoGrimoire.Soundness

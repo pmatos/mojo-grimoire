@@ -34,7 +34,7 @@ theorem OperandAt.overwrite {fields env store store' t o} (h : OperandAt store t
   | @loc loc path c w slot part typed =>
     have held : partAt store ⟨loc, path⟩ = some w := by simp [partAt, slot, part]
     -- Scalar typing is independent of the program's declarations.
-    obtain ⟨_, current, whole⟩ := ext.whole (prog := ⟨[], [], []⟩) held (.scalar typed)
+    obtain ⟨_, current, whole⟩ := ext.whole (prog := {funs := [], structs := []}) held (.scalar typed)
       (fun _ eq => by rw [eq] at typed; cases typed)
     obtain ⟨_, now, get⟩ := Option.bind_eq_some_iff.mp current
     exact .loc now get (whole.toScalar typed.isScalar)
@@ -65,9 +65,19 @@ theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some 
 depth without changing the machine. -/
 theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
     (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef ⟨loc, []⟩ elements) m w := by
-  let b : Binding := ⟨⟨loc, []⟩, true, t, false⟩
+  let b : Binding := ⟨⟨loc, []⟩, true, t, false, none⟩
   have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
   exact readSlot at_ typed elements
+
+/-- A known plain variable gives its reference at every fuel. -/
+theorem variableResult {env : Env} {x : Name} {b : Binding} (name : env.lookup x = some b)
+    (prog : Program) (fuel : Nat) (m : Machine) :
+    ReadOnly (placeResult prog fuel env (.var x)) m (.ref b.ref) := by
+  cases fuel with
+  | zero => exact ReadOnly.out _ _
+  | succ n =>
+    simp only [placeResult, placePart, lookupVar, name]
+    exact (ReadOnly.pure _ _).nested 1
 
 /-- Reference lookup for a known plain variable at every fuel. -/
 theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup x = some b)
@@ -76,8 +86,23 @@ theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup 
   cases fuel with
   | zero => exact ReadOnly.out _ _
   | succ n =>
-    simp only [placeRef, lookupVar, name]
+    simp only [placeRef, placePart, lookupVar, name]
     exact (ReadOnly.pure _ _).nested 1
+
+/-- Evaluating a place locates it, reads it and copies what it reads. -/
+theorem evalExpr_place (prog : Program) (n : Nat) (env : Env) (p : Place) :
+    evalExpr prog (n + 1) env (.place p) =
+      nested 1 (placeResult prog n env p >>= fun r => r.read >>= copied prog n (evaluators prog n env)) := rfl
+
+/-- The operand of a place that no operation reads late locates it. -/
+theorem evalOperand_place (prog : Program) (n : Nat) (env : Env) (p : Place) :
+    evalOperand prog (n + 1) env (.place p) =
+      nested 1 (placeResult prog n env p >>= fun r => pure (Operand.ofResult r)) := rfl
+
+/-- The result of a place is its value. -/
+theorem evalResult_place (prog : Program) (n : Nat) (env : Env) (p : Place) :
+    evalResult prog (n + 1) env (.place p) =
+      nested 1 (evalExpr prog n env (.place p) >>= fun v => pure (.value v)) := rfl
 
 /-- A read-only computation runs, keeping every cell of the store. -/
 theorem Gives.exec {fields : List Ref} {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {env : Env} {ret}
@@ -116,9 +141,16 @@ theorem destroyScalar {t v} (h : ScalarValue t v) (prog : Program) (fuel : Nat) 
 
 /-- The root of a cell that holds a list can be read without its elements,
 at every depth, without changing the machine. -/
-theorem readListRoot {m : Machine} {loc : Nat} {es : List Value} (slot : m.store[loc]? = some (.list es)) :
-    ReadOnly (readRef ⟨loc, []⟩ (elements := false)) m (.list es) := by
+theorem readListRoot {m : Machine} {loc : Nat} {es : Storage Value} {cap : Nat} (slot : m.store[loc]? = some (.list es cap)) :
+    ReadOnly (readRef ⟨loc, []⟩ (elements := false)) m (.list es cap) := by
   unfold readRef
   exact (inspectPart (r := ⟨loc, []⟩) slot rfl).bind (ReadOnly.pure _ _)
+
+/-- Counting through `n` numbers runs the action on each, in order. -/
+theorem forM_steps {m : Type → Type} [Monad m] (n : Nat) (f : (i : Nat) → i < n → m Unit) :
+    ∃ steps : (k : Nat) → k ≤ n → m Unit, Nat.forM n f = steps n (Nat.le_refl n) ∧
+      steps 0 (Nat.zero_le n) = pure () ∧
+      ∀ k (lt : k < n), steps (k + 1) lt = (do f (n - k - 1) (by omega); steps k (Nat.le_of_lt lt)) :=
+  ⟨_, rfl, rfl, fun _ _ => rfl⟩
 
 end MojoGrimoire.Soundness

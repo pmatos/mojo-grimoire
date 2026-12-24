@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.HashCalls
+import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.TextValues
 
 /-!
 Select operations of the prelude String using the type of the receiver.
@@ -41,19 +43,29 @@ def justifyFill : List Expr → List Expr
   | [width] => [width, .str " "]
   | args => args
 
+/-- Supply the value of the last parameter of a call that leaves it out: the
+start of a search, or the base of a number. Retain the written arguments of a
+malformed call for its arity check. -/
+def textDefaults : TextOp → List Expr → List Expr
+  | .find .., [sub] => [sub, .int 0]
+  | .integer, [] => [.int 10]
+  | _, args => args
+
 /-- Borrow the receiver and arguments, including a bare transfer.
 The mutable receiver of an append is a location. An `operator` on a
-literal has a callee of its own, since only the operator is overloaded. -/
+literal has a callee of its own, since only the operator is overloaded. The
+operands of the numbers `views` are views of a text. -/
 def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false)
-    (operator := false) : Expr × Option Ty :=
+    (operator := false) (views : List Nat := []) : Expr × Option Ty :=
   let callee := if !literal then stringCallee m
     else if operator then literalOperatorCallee m else stringLiteralCallee m
   let op := stringOp callee
   let args := match op with
     | some .startsWith | some .endsWith => affixBounds args
     | some (.justify _) => justifyFill args
+    | some (.text op) => textDefaults op args
     | _ => args
-  (.call callee ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
+  (.call (viewedCallee callee views) ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
 /-- Whether a value of type `t` can be an argument of the writer of text
 `m`: `format` takes any value that can be written, and `join` a list or
@@ -71,26 +83,49 @@ def textWriterFits (prog : Program) (m : Name) (e : Expr) (t : Ty) : Bool :=
 inferred types `ts`, which names a writer of text with the types of its
 arguments when they fit it (`textWriterMethod`), and is `m` otherwise. -/
 def textWriterName (prog : Program) (m : Name) (args : List Expr) (ts : List (Option Ty)) : Name :=
+  if ["strip", "lstrip", "rstrip"].contains m && !args.isEmpty then stripChars m else
   if m != "join" && m != "format" then m else
   let fits := (args.zip ts).mapM fun (e, t) => t.filter (textWriterFits prog m e)
   (fits.bind (textWriterMethod m)).getD m
 
-/-- A method of a receiver of type `t`, a String or a literal. The copy
+/-- The inferred text `r` as a `String`: a copy of a view, and what a
+`StaticString` holds. -/
+def ownText (r : Expr × Option Ty) : Expr × Option Ty :=
+  if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf r
+
+/-- A method of a receiver of type `t`, a text, with arguments of the types
+`ts`. The copy
 of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). The `__hash__` of a String takes it into the
-hasher given (#1770). -/
+hasher given (#1770). A method that gives a view gives a `StaticString` when
+the text is a literal or a `StaticString` itself (#1820). -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
-    (operator := false) : Expr × Option Ty :=
+    (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
+  let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map ownText).unzip else (args, ts)
+  let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
+  let lasting (r : Expr × Option Ty) :=
+    if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
   | some (.str s), _, _ =>
     if (sliced m).isSome then stringCall m receiver args else
-    let (e, r) := stringCall m receiver args true operator
-    (e, (StringOp.ofMethod m).bind (·.literalResult [some (.str s)]) <|> r)
-  | _, _, _ => stringCall m receiver args
+    let (e, r) := stringCall m receiver args true operator views
+    let r := (StringOp.ofMethod m).bind (·.literalResult [some (.str s)]) <|> r
+    if m.contains '$' && m.endsWith "$chars" || !m.contains '$' then lasting (e, r) else (e, r)
+  | some (.struct _), _, _ => lasting (stringCall m (textOf (receiver, t)).1 args (views := views))
+  | some (.listIter ..), _, _ => stringCall m receiver args (views := 0 :: views)
+  | _, _, _ => stringCall m receiver args (views := views)
 
-/-- Whether `t` is a String or a literal. -/
-def textTy (t : Option Ty) : Bool := t matches some .string | some (.str _)
+/-- Whether the method `m` of a receiver of the type `t` is an operation on
+its text. -/
+def textMethod (t : Option Ty) (m : Name) : Bool :=
+  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m
+
+/-- The subscript with the one index `i` of the receiver of the type `t`, a
+text: which unit it counts is not said. A view has no message for that. -/
+def textIndex (t : Option Ty) (receiver i : Expr) : Expr × Option Ty :=
+  if textTy t then stringCall "__getitem__" receiver [i]
+  else (.call (noMatchName (stringCallee "__getitem__")) [receiver, i], none)
 
 /-- The prelude String joins writable values. A conversion in the other
 direction is a method of its String operand. Resolve the name first so
@@ -102,15 +137,15 @@ def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
   if f == "String" then
     return (.call f (args.get.map fun arg => borrowedTransfer (env.printArg prog arg)), some .string)
   let [(e, t)] := args.get | none
-  guard (textTy t)
+  guard (textTy t || viewsText t)
   return receiverCall t (if f == "Int" then "__int__" else "__bool__") e []
 
-/-- A computed String or its raising conversion to Int supplies
+/-- A computed String or an Int that is read from its text supplies
 fresh mutable storage for a reference binding. A String place or a
 reference returned by a call still aliases the original location. -/
 def TyEnv.stringTemporary (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Bool :=
   let converted := match e with
-    | .call f _ => (stringOp f matches some .toInt)
+    | .call f _ => (stringOp f matches some .toInt | some (.text .integer) | some (.text .ord))
     | _ => false
   converted || (t == some .string && !(e matches .place _) && !env.refResult prog e)
 

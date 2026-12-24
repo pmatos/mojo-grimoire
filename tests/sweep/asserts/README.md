@@ -73,7 +73,9 @@ is in `behind.json`.
 
 ## Not recorded
 
-- `TestSuite`, which finds the tests of a file at compile time: not probed.
+- `TestSuite`, which finds the tests of a file at compile time, and the other
+  forms of `assert_raises`: their rule is in
+  [test-suites](../test-suites/README.md) (#2053).
 - Errors that have no class yet:
 
   | Program | The compiler's first error |

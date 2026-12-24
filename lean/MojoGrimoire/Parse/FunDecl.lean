@@ -1,5 +1,5 @@
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
-import MojoGrimoire.Parse.WriteTo
 import MojoGrimoire.Parse.Decorators
 
 /-!
@@ -15,102 +15,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- Reads an argument convention, if one is next. `imm` is the immutable
-convention, which the checker calls `read`. As in the compiler, `read` where
-a parameter starts is an error, and `owned` is a name. `mut`, `out` and
-`deinit` where a parameter starts are conventions whatever follows them
-(#78); `var` and `ref` are keywords. -/
-def conv : P (Option Conv) := do
-  match ← peek, ← peek2 with
-  | some (.ident "read"), _ => fail "`read` was removed; use `imm`"
-  | some (.ident "imm"), _ => let _ ← next; pure (some .read)
-  | some (.ident "mut"), _ => let _ ← next; pure (some .mutable)
-  | some (.ident "out"), _ => let _ ← next; pure (some .out)
-  | some (.ident "deinit"), _ => let _ ← next; pure (some .deinit)
-  | some (.ident k), some (.ident _) =>
-    let c? : Option Conv := match k with
-      | "var" => some .owned
-      | "ref" => some .ref
-      | _ => none
-    if c?.isSome then let _ ← next
-    pure c?
-  | _, _ => pure none
-
-/-- Reads the marker `/` or `*` that stands where a parameter may start, if
-one does, and the comma after it, and records it (`PState.paramMarkers`,
-#1740). The parameters before `/` are positional-only, and those after `*`
-keyword-only, so `/` comes after a parameter and `*` before one, each at
-most once and `/` first. -/
-def marker : P Unit := do
-  let { paramMarkers := m, paramCount := k, .. } ← get
-  if (← atSym "/") && ((← peek2) == some (.sym ",") || (← peek2) == some (.sym ")")) then
-    if m.slash.isSome then fail "cannot have two '/' markers"
-    if m.star.isSome then fail "cannot specify '/' marker after '*' marker"
-    if k == 0 then fail "'/' marker cannot be used at the start of the argument list"
-    let _ ← next
-    let _ ← acceptSym ","
-    modify fun s => { s with paramMarkers := { m with slash := some k } }
-  if (← atSym "*") && ((← peek2) == some (.sym ",") || (← peek2) == some (.sym ")")) then
-    if m.star.isSome then fail "cannot have two '*' markers"
-    let _ ← next
-    unless ← acceptSym "," do fail "'*' marker is not allowed at end of argument list"
-    if ← atSym ")" then fail "'*' marker is not allowed at end of argument list"
-    modify fun s => { s with paramMarkers := { s.paramMarkers with star := some k } }
-
-/-- Reads parameters up to `)`. An ordinary method's first input may
-omit its type, including after a leading `out` result. A later input
-named `self` still needs a type. An initializer keeps its `out self`. A
-parameter not passed `mut` or `out` may have a default value, `x: T = e`,
-which waits in `PState.paramDefaults`; every parameter after one with a
-default has one, but for the keyword-only ones after `*` (`marker`). -/
-def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
-  | 0, _ => fail "too many parameters"
-  | n + 1, first => do
-    marker
-    if (← atSym "/") || (← atSym "*") then marker
-    if ← acceptSym ")" then return []
-    let c := (← conv).getD .read
-    let x ← nonDiscardName
-    let receiver := first && !init && c != .out
-    let t ← if ← acceptSym ":" then do
-        match ← someType with
-        | some t => pure t
-        | none => annotation n
-      else
-      match selfTy with
-      | some t =>
-        if receiver || (x == "self" && (init || c == .out)) then pure t
-        else if !init && c != .out then pure Ty.unknown
-        else fail s!"the parameter `{x}` has no type"
-      | none => fail s!"the parameter `{x}` has no type"
-    let p : Param := ⟨c, x, t⟩
-    if ← acceptSym "=" then
-      if c == .mutable || c == .out then fail "'mut' and 'out' arguments must not have defaults"
-      let e ← expr n
-      modify fun s => { s with paramDefaults := s.paramDefaults ++ [(x, e)] }
-    else unless (← get).paramDefaults.isEmpty || (← get).paramMarkers.star.isSome || c == .out do
-      fail "required positional argument follows optional positional argument"
-    modify fun s => { s with paramCount := s.paramCount + 1 }
-    if ← acceptSym "," then
-      pure (p :: (← withLocals [x] (params selfTy init n (first && c == .out))))
-    else
-      expectSym ")"
-      pure [p]
-
-/-- Reads the names of an origin, `[a, b]`, after its `[`. The origin of a
-view `s`, among the names `views`, is written `s.origin`: `s` itself is the
-place of the view, which the model does not follow (#1225). -/
-def originNames (views : List Name) : Nat → P (List Name)
-  | 0 => fail "an origin too long"
-  | n + 1 => do
-    let x ← name
-    if views.contains x then
-      expectSym "."
-      expectKw "origin"
-    if ← acceptSym "," then pure (x :: (← originNames views n)) else
-      expectSym "]"
-      pure [x]
-
 /-- The name of an initializer whose parameters after `out self` are
 keyword-only, `ps`: `copyInitName` for the copy initializer, `*, copy: Self`,
 `moveInitName` for the move initializer, `*, deinit move: Self` (#1594), and
@@ -121,6 +25,15 @@ def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
   | [⟨.out, "self", _⟩, ⟨.read, "copy", u⟩] => if own u then copyInitName else "__init__"
   | [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] => if own u then moveInitName else "__init__"
   | _ => "__init__"
+
+/-- Takes the origin parameters, `[o: Origin]`, from the parameters in brackets
+`ps`, and records what a pointer with each may do (`PState.originParams`,
+#1822). A call gives them by the pointers that it passes. -/
+def takeOrigins (ps : List CtParam) : P (List CtParam) := do
+  let bound (p : CtParam) : Option PointerKind :=
+    if p.ty == .unknown && p.default.isNone then originBound? p.name p.bounds else none
+  modify fun s => { s with originParams := ps.filterMap fun p => (bound p).map (p.name, ·) }
+  pure (ps.filter fun p => (bound p).isNone)
 
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
@@ -137,15 +50,16 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   let ctps ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
+  let ctps ← takeOrigins ctps
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
-  let ps ← params selfTy (f == "__init__") fuel true
+  let ps ← params expr annotation selfTy (f == "__init__") (untyped := false) fuel true
   let (ps, tps, writers) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (·.name)
-  let raises ← acceptKw "raises"
+  let (_, effect) ← effects false
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
@@ -159,9 +73,6 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
         let _ ← next
         if (← peek) == some .newline then
           let _ ← next
-          -- The final dedents and newline carry the line past EOF.
-          if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
-            throw ⟨(← curLine) - 1, "expected a lambda body"⟩
         fail "expected a lambda body"
       modify fun s => { s with viewOrigin := none }
       let t ← withLocals names (annotation fuel)
@@ -182,10 +93,10 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
-  let body ← withLocals names (withCtx (block true fuel))
+  let body ← withLocals names (block true fuel)
   writerMisused writers body
-  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
-  let d : Declared := ⟨owner, line, fd, raises, m⟩
+  let fd : FunDecl := ⟨f, ps, result, body, origin, effect⟩
+  let d : Declared := ⟨owner, line, fd, fd.raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }

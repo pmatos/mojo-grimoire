@@ -110,6 +110,9 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
       · exact .ret _
   | .method q n args => by
     unfold locOfAs
+    refine Stable.bind (probe p q (pointeesOf n)) fun named => ?_
+    split
+    · exact .ret _
     refine Stable.bind (probe p q fun t =>
       (methodSig p t n args.length).toOption.map (·, referent t q)) fun called => ?_
     split

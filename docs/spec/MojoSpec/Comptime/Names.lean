@@ -36,10 +36,17 @@ of the type of the value `p`. A constant that a trait gives a value belongs to
 every struct with the trait that gives none of its own.
 :::
 
+:::readable MojoGrimoire.Comptime.unknownIn MojoGrimoire.Comptime.notType
+*Rule: no type where a type is expected.* What stands in the place of a type and
+is none is `typeMismatch`, but a name that nothing declares is
+`unknownVariable`.
+:::
+
 :::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.dynamicError
 *Definition: variables in compile-time code.* A variable of the running
 program has no value at compile time, so using one there is `valueAsType`, or
-the error of its type.
+the error of its type. The name of a type of the prelude, such as `Int` or
+`NoneType`, names that type there too.
 :::
 
 ```pins
@@ -59,7 +66,11 @@ MojoGrimoire.Comptime.memberOf 8860063917500857571
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
-MojoGrimoire.Comptime.typeOf 13978584208643014656
+MojoGrimoire.Comptime.unknownIn 4915507254868261332
+
+MojoGrimoire.Comptime.notType 4832535411254205808
+
+MojoGrimoire.Comptime.typeOf 12589794044818846812
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
 ```

@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Foreign
 import MojoGrimoire.Comptime.Reflection
 
 /-!
@@ -46,6 +47,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   let args' := args.mapM (r.expr sc)
   if f.startsWith "$" || (sc.names.lookup f) matches some .dynamic then
     if sc.static && !f.startsWith "$" then return ← erroneous sc (dynamicError f)
+    -- A function of the library under a name that no program can write (#1821).
+    requestPlain r f
     return .call f (← args')
   let open_ (g : Name) (brackets : List BracketArg) : M (Option Expr) := do
     if (sc.names.lookup g).isSome then return none
@@ -61,6 +64,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     return some (← (markIn? args).elim (callOpen r sc g brackets args) pure)
   match bracketed? (.var f) with
   | some (g, brackets) =>
+    if ← callsForeign sc g then return ← foreignCall r sc brackets args
     if g == "materialize" then
       if let [(none, e)] := brackets then
         if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
@@ -68,7 +72,9 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if let some e ← open_ g brackets then return e
     if (sc.names.lookup g).isNone && !(← candidates g).isEmpty then
       return ← erroneous sc (noBrackets g brackets)
-  | none => if let some e ← open_ f [] then return e
+  | none =>
+    if ← callsForeign sc f then return ← foreignCall r sc [] args
+    if let some e ← open_ f [] then return e
   match ← r.known sc (.var f) with
   | some (.type t) => constructed sc t (← args') construct
   | some (.value (.place (.var g)) _) => do
@@ -170,6 +176,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
+    if ← callsForeign sc ((bracketed? p).elim (placeRoot p) (·.1)) then outside "a C function as a value"
     match ← r.known sc p with
     | some m => use sc (placeRoot p) m
     | none => .place <$> r.place sc p
@@ -201,6 +208,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if let .place p := c then
       if let some (g, brackets) := bracketed? p then
         if (sc.names.lookup g).isNone then
+          if ← callsForeign sc g then return ← foreignCall r sc brackets args
           if g == "materialize" then
             if let [(none, e)] := brackets then
               if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e

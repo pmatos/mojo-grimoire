@@ -8,7 +8,9 @@ Types of the standard library that are declared by a text in the language
 The text of a generic type names its type parameters, and itself, as a
 program would. A use of the type reads the text again with each such name
 standing for a type. A name that starts with one underscore is hidden: it
-becomes a name that no program can write.
+becomes a name that no program can write. No text has a constant test such as
+`while True`, since one that makes code dead changes how the rest of the
+program is checked (`MojoGrimoire.Check.programFolds`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -37,7 +39,8 @@ def librarySplice (σ : List (Name × Ty)) (t : Token) : List Token :=
 names stand for. -/
 def libraryText (σ : List (Name × Ty)) (source : String) : Option Program :=
   let toks := ((lex source).toOption.getD []).flatMap (librarySplice σ)
-  match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run { toks, lines := [], bodies := [], library := true } with
+  match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+      { toks, lines := [], bodies := [], library := true, imports := "Hasher" :: importedGenerics } with
   | .ok (prog, _) => some prog
   | .error _ => none
 

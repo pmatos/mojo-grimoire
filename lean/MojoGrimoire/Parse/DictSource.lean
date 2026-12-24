@@ -1,0 +1,233 @@
+/-!
+The text of the types of dictionaries (#1770), in the language itself, with
+the names of `MojoGrimoire.Parse.libraryStructs`: `K` and `V` stand for the
+types of the keys and the values, `Entry` for that of the pairs and `Pairs`
+for the dictionary itself. `Maybe` is an optional value, and `MaybeEntry` an
+optional pair.
+-/
+
+namespace MojoGrimoire.Parse
+
+/-- A pair of a dictionary. -/
+def entrySource : String := "
+struct Entry:
+    var key: K
+    var value: V
+
+    def __init__(out self, var key: K, var value: V):
+        self.key = key^
+        self.value = value^
+
+    def reap_key(deinit self) -> K:
+        return self.key^
+
+    def reap_value(deinit self) -> V:
+        return self.value^
+"
+
+/-- What every dictionary has. -/
+def dictSource : String := "
+struct Pairs:
+    var _entries: List[Entry]
+    var _table: List[Int]
+
+    def __init__(out self):
+        self._entries = List[Entry]()
+        self._table = _tableNew(0)
+
+    def _hash(self, key: K) -> Int:
+        var hasher = Hasher()
+        hasher._update(key)
+        return _hashDone(hasher._state)
+
+    def _find(self, key: K, hash: Int) -> Int:
+        var n = 0
+        var i = _tableFind(self._table, hash, n)
+        while i >= 0:
+            if self._entries[i].key == key:
+                return i
+            n += 1
+            i = _tableFind(self._table, hash, n)
+        return -1
+
+    def _makeRoom(mut self):
+        if _tableCrowded(self._table):
+            var moves = _tableMoves(self._table)
+            for i in range(len(moves)):
+                self._entries.append(self._entries.pop(moves[i]))
+            self._table = _tableRebuilt(self._table)
+
+    def _add(mut self, var key: K, var value: V, hash: Int):
+        self._entries.insert(_tablePlace(self._table, hash), Entry(key^, value^))
+        self._table = _tableAdded(self._table, hash)
+
+    def __setitem__(mut self, var key: K, var value: V):
+        var hash = self._hash(key)
+        self._store(key^, value^, hash)
+
+    def _store(mut self, var key: K, var value: V, hash: Int):
+        self._makeRoom()
+        var i = self._find(key, hash)
+        if i < 0:
+            self._add(key^, value^, hash)
+        else:
+            self._entries[i] = Entry(key^, value^)
+
+    def __getitem__(ref self, key: K) raises -> ref [self] V:
+        var i = self._find(key, self._hash(key))
+        if i < 0:
+            raise Error(\"DictKeyError[KEY]()\")
+        return self._entries[i].value
+
+    def __contains__(self, key: K) -> Bool:
+        return self._find(key, self._hash(key)) >= 0
+
+    def __len__(self) -> Int:
+        return len(self._entries)
+
+    def __bool__(self) -> Bool:
+        return len(self._entries) != 0
+
+    def setdefault(mut self, var key: K, var default: V) -> ref [self] V:
+        self._makeRoom()
+        var hash = self._hash(key)
+        var i = self._find(key, hash)
+        if i < 0:
+            self._add(key^, default^, hash)
+            i = _tableAt(self._table, len(self._entries) - 1)
+        return self._entries[i].value
+
+    def _take(mut self, i: Int) -> Entry:
+        self._table = _tableRemoved(self._table, i)
+        return self._entries.pop(i)
+
+    def pop(mut self, key: K) raises -> V:
+        var i = self._find(key, self._hash(key))
+        if i < 0:
+            raise Error(\"DictKeyError[KEY]()\")
+        var entry = self._take(i)
+        return entry^.reap_value()
+
+    def pop(mut self, key: K, var default: V) -> V:
+        var i = self._find(key, self._hash(key))
+        if i < 0:
+            return default^
+        var entry = self._take(i)
+        return entry^.reap_value()
+
+    def popitem(mut self) raises -> Entry:
+        if len(self._entries) == 0:
+            raise Error(\"EmptyDictError()\")
+        return self._take(_tableAt(self._table, len(self._entries) - 1))
+
+    def insert(mut self, var key: K, var value: V) -> MaybeEntry:
+        self._makeRoom()
+        var hash = self._hash(key)
+        var i = self._find(key, hash)
+        if i < 0:
+            self._add(key^, value^, hash)
+            return None
+        var old = self._entries.pop(i)
+        self._entries.insert(i, Entry(key^, value^))
+        return old^
+
+    def clear(mut self):
+        self._entries.clear()
+        self._table = _tableCleared(self._table)
+
+    def _next(mut self) -> K:
+        var entry = self._nextEntry()
+        return entry^.reap_key()
+
+    def _nextEntry(mut self) -> Entry:
+        var entry = self._take(_tableAt(self._table, 0))
+        if len(self._entries) == 0:
+            self._table = _tableCleared(self._table)
+        return entry^
+"
+
+/-- What a dictionary has whose values can be copied. -/
+def lookedUpDictSource : String := "
+struct Pairs:
+    def get(self, key: K) -> Maybe:
+        var i = self._find(key, self._hash(key))
+        if i < 0:
+            return None
+        return self._entries[i].value.copy()
+
+    def get(self, key: K, var default: V) -> V:
+        var i = self._find(key, self._hash(key))
+        if i < 0:
+            return default^
+        return self._entries[i].value.copy()
+
+    def find(self, key: K) -> Maybe:
+        return self.get(key)
+"
+
+/-- What a dictionary has whose keys and values can be copied. -/
+def copiedDictSource : String := "
+struct Pairs:
+    @staticmethod
+    def _literal(var keys: List[K], var values: List[V]) -> Pairs:
+        var result = Pairs()
+        result._table = _tableNew(len(keys))
+        for i in range(len(keys)):
+            var key = keys[i].copy()
+            var value = values[i].copy()
+            var storedKey = key.copy()
+            var storedValue = value.copy()
+            _ = key^
+            _ = value^
+            result.__setitem__(storedKey^, storedValue^)
+        _ = values^
+        _ = keys^
+        return result^
+
+    def update(mut self, _other: Pairs):
+        for i in range(len(_other._entries)):
+            var j = _tableAt(_other._table, i)
+            self._store(_other._entries[j].key.copy(), _other._entries[j].value.copy(), _tableHash(_other._table, j))
+
+    def __or__(self, other: Pairs) -> Pairs:
+        var result = self.copy()
+        result.update(other)
+        return result^
+
+    def __ior__(mut self, other: Pairs):
+        self.update(other)
+"
+
+/-- What a dictionary has whose values can be compared too. -/
+def equalDictSource : String := "
+struct Pairs:
+    def __eq__(self, other: Pairs) -> Bool:
+        if len(self._entries) != len(other._entries):
+            return False
+        for i in range(len(self._entries)):
+            var j = _tableAt(self._table, i)
+            var k = other._find(self._entries[j].key, _tableHash(self._table, j))
+            if k < 0:
+                return False
+            if self._entries[j].value != other._entries[k].value:
+                return False
+        return True
+
+    def __ne__(self, other: Pairs) -> Bool:
+        return not self.__eq__(other)
+"
+
+/-- What a dictionary has whose keys and values can be written. -/
+def writtenDictSource : String := "
+struct Pairs:
+    def write_to(self, mut w: String):
+        w.write(\"{\")
+        for i in range(len(self._entries)):
+            var j = _tableAt(self._table, i)
+            if i > 0:
+                w.write(\", \")
+            w.write(self._entries[j].key, \": \", self._entries[j].value)
+        w.write(\"}\")
+"
+
+end MojoGrimoire.Parse

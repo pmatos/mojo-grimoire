@@ -5,6 +5,7 @@ import MojoGrimoire.Check.Operation
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
 import MojoGrimoire.Check.GenericIndex
+import MojoGrimoire.Check.OperandTy
 
 /-!
 The methods that operators and calls need, and errors found from the types
@@ -51,83 +52,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The type suggested by the operand and the places it names, without
-reading them. A literal with no type expected needs the same known type
-for every element. Otherwise leave it to checking, which reports a
-mismatch inside the literal first. -/
-def operandTy (prog : Program) (e : Expr) : CheckM (Option Ty) :=
-  tryCatch (formTy false e) fun _ => pure none
-where
-  /-- Range bounds, iterator arguments and String positions also use
-  the result of a call through a function value or the builtin print. -/
-  formTy (inArgument : Bool) : Expr → CheckM (Option Ty)
-    | .int _ => pure (some .int)
-    | .num x => pure (some (.num x.ty))
-    | .bool _ => pure (some .bool)
-    | .str s => pure (some (.str s))
-    | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
-    | .callValue (.fn _ t _) _ _ => pure (if inArgument then some t else none)
-    | .call f args => do
-      if (← findVar f).isSome then pure none
-      else if inArgument && f == "print" && builtinPrint prog then pure (some .noneType)
-      else if builtinRange prog f then pure (some (RangeType.ofArity args.length (← rangeElem args)).ty)
-      else if builtinIteration prog f then
-        let [a] := args | pure none
-        pure ((← argumentTy a).bind (iterationResult f))
-      else if stringLiteralCall f then
-        let ts ← formTys inArgument args
-        pure ((stringOp f).bind (·.literalResult ts) <|> declaredResult prog f)
-      else pure (declaredResult prog f)
-    | .method p m args => do
-      pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
-    | .unary .invert a => do pure ((← formTy inArgument a).bind fun t => (invertTy prog t).toOption)
-    | .unary .neg a | .unary .pos a => do
-      pure (some (((← formTy inArgument a).filter (· matches .num _)).getD .int))
-    | .unary (.cast t) _ => pure (some (.num t))
-    | .unary _ _ => pure (some .bool)
-    | .binary op a b => do
-      if op == .and || op == .or then
-        let tb ← formTy inArgument b
-        if !((tb.map textual).any testedSame) then return some .bool
-        pure (decidingTy (← formTy inArgument a) tb <|> some .bool)
-      else if computes op then pure (some (binaryResult op (← formTy inArgument a)))
-      else pure (some .bool)
-    | .list .unknown (e :: es) => do
-      let u := (← formTy inArgument e).map textual
-      pure (if ← sameTy inArgument u es then u.map (.array · (es.length + 1)) else none)
-    | .list .int [_] => pure (some .int)
-    | .list t@(.list _) _ | .list t@(.array ..) _ => pure (some t)
-    | .listInit u _ => pure (some (.list u))
-    | .withDrops e _ _ _ => formTy inArgument e
-    | _ => pure none
-  /-- Keep the argument context through nested operations. -/
-  argumentTy (e : Expr) : CheckM (Option Ty) := tryCatch (formTy true e) fun _ => pure none
-  /-- The first bound determines the range's scalar type. -/
-  rangeElem : List Expr → CheckM Ty
-    | .list .unknown es :: _ | .list .int es :: _ => rangeElem es
-    | e :: _ => do
-      if let .call f _ := e then
-        if builtinRange prog f then return .int
-      let first ← argumentTy e
-      pure (first.filter (fun t => t == .bool || t.isNum) |>.getD .int)
-    | [] => pure .int
-  /-- Whether the form of each of `es` gives the type `u`, a literal
-  `String` (`textual`). -/
-  sameTy (inArgument : Bool) (u : Option Ty) : List Expr → CheckM Bool
-    | [] => pure true
-    | e :: es => do pure ((← formTy inArgument e).map textual == u && (← sameTy inArgument u es))
-  /-- The types the forms of `es` give: the operands of a literal's
-  operation, whose result may be a literal (`StringOp.literalResult`). -/
-  formTys (inArgument : Bool) : List Expr → CheckM (List (Option Ty))
-    | [] => pure []
-    | e :: es => do pure ((← formTy inArgument e) :: (← formTys inArgument es))
-
 /-- `missingMethod` of the type `t` and the method `m`, when `t` is known
-and lacks `m`. A tuple has every comparison, with the constraint that its
-elements have it (#1332). -/
+and lacks `m`, or `violatedConstraint` when what it holds rules `m` out
+(`constrainedMethod`). -/
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none
-    else if isTupleTy t && (BinOp.ofMethod m).isSome then some (.violatedConstraint t m)
+    else if constrainedMethod t m then some (.violatedConstraint t m)
     else some (.missingMethod t m)
   | none => none
 
@@ -193,7 +123,7 @@ or a literal requires a choice of length unit. Leave an unknown type to
 checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
 struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
-  | .string | .str _ => some .ambiguousStringLength
+  | .string | .str _ | .struct "StaticString[]" | .listIter (.struct "$text") _ => some .ambiguousStringLength
   | .list _ | .array .. | .num _ | .unknown => none
   | .listIter _ (.view _) => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
@@ -271,7 +201,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then
       checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
-    recheckLocs prog (if reads then ([p], k) :: ks else ks)
+    recheckLocs prog (if readAgain reads t m then ([p], k) :: ks else ks)
     recheckLiterals prog args (ks.map (·.2))
     if gettersHaveCleanup prog args then
       checkGetterLoads prog args (.arguments sig.params false)
@@ -285,6 +215,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
       ((if changing then [.index p (.int 0)] else []) ++ (← changedArgs prog sig.allParams (.place p :: args)))
     recheckIntElemArgs prog sig.params args ks
+    readTarget t m asRef
     refResult prog asRef sig args
 
 /-- Checks a call of the built-in `len` with the arguments `args`, which

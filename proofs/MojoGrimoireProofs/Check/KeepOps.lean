@@ -41,11 +41,6 @@ theorem leftConvention_readonly (prog : Program) (same : Bool) (ta : Ty) :
   unfold leftConvention
   keep_steps
 
-theorem checkedBinaryTy_vars (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka kb : Nat) :
-    SameVars (checkedBinaryTy prog op a b ta tb ka kb) := by
-  unfold checkedBinaryTy
-  keep_steps
-
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact leftTest_vars _ _ _ _ _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (leftConvention_readonly _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact checkedBinaryTy_vars _ _ _ _ _ _ _ _)

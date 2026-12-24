@@ -70,6 +70,12 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
 :::
 
+:::readable MojoGrimoire.Check.abiError
+*Definition: conventions that do not exist.* The text of an `abi` is converted
+to `CallingConvention`. One that names no conventions does not convert, which
+is `typeMismatch`.
+:::
+
 :::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
@@ -77,11 +83,15 @@ arguments. Each function type introduces its own
 parameter names. Resolve each parameter's type before checking its name
 for repetition, then resolve the result. An earlier unknown type or
 duplicate takes precedence over a later use of a value as a type.
+An `abi` that names no conventions comes before every name of its function
+type.
 An argument of `Tuple` that is `None`, a literal or a trait is
 `typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
 type is expected, and `noMatchingInit` as a type argument.
 `Optional` takes exactly one type, and any other number is `arityMismatch`.
 The type of the elements of a view is resolved as that of a list.
+`Span` and `Pointer` take a type and an origin, and any other number of
+arguments is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
@@ -133,7 +143,7 @@ MojoGrimoire.Check.annotationError 13555489094995978562
 
 MojoGrimoire.Check.paramNameError 4585491403372800841
 
-MojoGrimoire.Check.badParamOrder 5527174363296499037
+MojoGrimoire.Check.badParamOrder 5353927709105295613
 
 MojoGrimoire.Check.badOrderInParams 15220614342578193939
 
@@ -145,9 +155,9 @@ MojoGrimoire.Check.typeError 9931197800123927204
 
 MojoGrimoire.Check.dataStruct 3979353048950635737
 
-MojoGrimoire.Check.indexInvalidType 15096751451405190353
+MojoGrimoire.Check.indexInvalidType 15802102634424194906
 
-MojoGrimoire.Check.isIndexInvalid 3097318758897084542
+MojoGrimoire.Check.isIndexInvalid 12347953731298580096
 
 MojoGrimoire.Check.indexMissing 1132771641208717847
 
@@ -155,9 +165,9 @@ MojoGrimoire.Check.indexNoMatch 5826600296834221660
 
 MojoGrimoire.Check.indexCall 4792847060540609736
 
-MojoGrimoire.Check.indexCallError 18296873569441232114
+MojoGrimoire.Check.indexCallError 16104203640082131112
 
-MojoGrimoire.Check.indexErrorType 871017795939172918
+MojoGrimoire.Check.indexErrorType 8347667622462280786
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
@@ -171,9 +181,11 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 3988497642199668925
 
-MojoGrimoire.Check.annotationErrorIn 8792916789436023308
+MojoGrimoire.Check.annotationErrorIn 242264641527643898
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
+
+MojoGrimoire.Check.abiError 9313158401731806181
 ```

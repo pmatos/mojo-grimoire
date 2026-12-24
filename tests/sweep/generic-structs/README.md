@@ -38,6 +38,9 @@ points below are what the written-out form does not show.
    `wrong_type_ann`, `too_many`, `var_param`, `uncop_type_only`,
    `box_trp_string`). A struct with no parameters takes no brackets
    (`plain_subscript`).
+   The brackets take types of the library too, `Box[Optional[Int]]`
+   (`arg_*`). A name that nothing declares is reported before any bound, also
+   when it stands inside another type (`arg_unknown*`).
 4. **Creating a value.** `Box[Int](3)` gives the parameters, and `Box(3)`
    infers them from the arguments of the constructor (`fieldwise`,
    `nested`). `var b: Box = e` takes them from the type of `e` (`no_param`). When an argument does not fit, or a parameter is
@@ -87,9 +90,10 @@ points below are what the written-out form does not show.
 
 `random_N` are random programs with the generic structs `Box[T]` and
 `Pair[T, U]`, generic functions over them, and constants of a struct type.
-`name_*` and `pf_*` print names, in one file and in several. The others are
-named for what they show.
+`name_*` and `pf_*` print names, in one file and in several. `arg_*` write
+types of the library, and names that nothing declares, in the brackets. The
+others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 143 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 179 probes.

@@ -28,7 +28,6 @@
     "defaults/ty_lambda": 1689,
     "defaults/ty_notype": 1689,
     "defaults/ty_string": 1689,
-    "defaults/ty_strlit": 1689,
-    "defaults/ty_strspan": 1689
+    "defaults/ty_strlit": 1689
   }
 }

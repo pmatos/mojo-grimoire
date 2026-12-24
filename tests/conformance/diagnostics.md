@@ -2,6 +2,10 @@
 
 [`diagnostics.json`](diagnostics.json) maps the compiler's first error
 to a class of the model's `CheckError`. The first matching pattern wins.
+A topic with many messages has a file of its own, `diagnostics-TOPIC.json`, such
+as [`diagnostics-lifecycle.json`](diagnostics-lifecycle.json). Its patterns match
+whole messages and come before those of `diagnostics.json`, so that each file
+stays within the size budget.
 When instantiation fails, the first error includes the note naming the
 failed constraint.
 
@@ -253,6 +257,11 @@ Two other errors concern how much of a value has been initialized.
   for ancestor trait 'K'”, “ancestor trait 'K' is reached via multiple
   inheritance paths with different constraints” and “trait 'K' appears
   multiple times in the conformance list with different constraints”.
+- The messages about `not K` in a list of traits, about `@explicit_destroy`,
+  and about a field that stops a move constructor from being made are on
+  the page of [trait classes](../../docs/decisions/conformance-classes-traits.md)
+  (#2051). “value abandoned without being explicitly destroyed: …”, for a
+  value that no variable holds, is `missingExplicitDestruction` too.
 - “expected 1 arguments, but this call has 2 arguments”, of `type_of`, and
   “missing required keyword-only parameter” give `arityMismatch` (#1946,
   #1947).
@@ -273,7 +282,8 @@ Two other errors concern how much of a value has been initialized.
   to 'Movable'” gives `notMovable`, and “'x' abandoned without being
   explicitly destroyed: unhandled explicitly destroyed type 'K'”, or any
   other text there, since a struct may give its own (#1945), for a
-  variable or an `(expression temporary)`, gives
+  variable, a value or an `(expression temporary)`, or for a list, an array,
+  a tuple or an `Optional` that holds such a value, gives
   `missingExplicitDestruction`: the two classes the human ruled on
   2026-12-16 for a type parameter's value moved without `Movable` or left
   to be destroyed without `Deinitable` (#1333).

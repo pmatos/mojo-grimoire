@@ -1,7 +1,8 @@
 import MojoGrimoire.Check.Program
-import MojoGrimoire.Check.TypePhase
+import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
+import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
 
@@ -87,6 +88,7 @@ def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent
       match e with
       | .fail err => throw ⟨w, err⟩
       | .call c => seen ← instantiate bodies n c seen
+      | .foreign .. => pure ()
     pure seen
 
 /-- The bodies of the program `prog` written in its source, each with where
@@ -249,7 +251,8 @@ def instBlock (prog : Program) (fd : FunDecl) : List Stmt → CheckM InstExits
 /-- Checks an instantiation site. Type and flow have already checked the
 full body. Keep both arms' events, but only values held on paths that
 reach the end of the branch can still be destroyed on return. The copies
-of a cleanup hold the same calls, so the one of the normal end stands for all. -/
+of a cleanup hold the same calls, so the one of the normal end stands for all.
+The handler of a `with` is reached only by an error of its body (#1821). -/
 def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
   | .ifElse c a b => do
     if (wayOf c).isSome then
@@ -261,14 +264,26 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     let catches := c == .call "$try" []
     let test ← if guard then pure none else instCond prog fd c
     let before ← get
+    let optional := catches && leavingBody a
     if catches then modify fun s => { s with raises := true }
+    if catches then modify fun s => { s with tries := { depth := before.vars.length, cleanup := false } :: s.tries }
     let dead : InstExits := { fallsThrough := false }
     let yes ← if test == some false then pure dead else instBlock prog fd a
+    leaveEdge
     endScope prog before.vars.length
     let afterYes ← get
+    if catches then modify fun s => { s with tries := s.tries.drop 1 }
+    if optional && !(afterYes.tries.head?.any (·.raised.isSome)) then
+      modify fun s => { s with raises := before.raises }
+      return yes
     if guard && !catches then
       if c == .call "$success" [] && !yes.fallsThrough then return yes
+      -- What follows a protected body sends its errors past the handler.
+      let own := if c == .call "$finally" [] then [] else afterYes.tries.take 1
+      modify fun s => { s with tries := s.tries.drop own.length }
       let no ← instBlock prog fd b
+      leaveEdge
+      modify fun s => { s with tries := own ++ s.tries }
       endScope prog before.vars.length
       return { fallsThrough := yes.fallsThrough && no.fallsThrough
                breaks := yes.breaks || no.breaks }
@@ -303,13 +318,14 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
+    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
   pure last.events
 
 /-- Instantiates only the bodies called from `main` or from an exported
 function (`exports`), using the explicit bodies `ir`, synthetic destructors
 and derived field comparisons. Then no function that is always inlined may
-call itself (`checkInlining`). -/
+call itself (`checkInlining`), and what the calls of C functions pass comes
+last (`checkForeign`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
@@ -318,6 +334,7 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
   let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
   checkExports exported
   checkInlining decls bodies visited
+  checkForeign bodies visited exported
 
 /-- Checks a source program's instantiation tier on its elaboration. -/
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
@@ -338,8 +355,7 @@ files, the flow phase leaves out the bodies that the main file does not
 reach (`flowPart`). -/
 def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
     Except Rejection Unit := do
-  let missing ← checkTypes terms strict
-  checkTraitRequirements terms
+  let missing ← checkDecls terms strict
   let (reached, kept) := flowPart terms
   checkFlow reached strict (missing.filter (kept ·.decl))
   checkSplitParts bodies.get

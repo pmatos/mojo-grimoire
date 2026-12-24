@@ -40,12 +40,11 @@ MojoGrimoire.Comptime.valueText 4452541702436124454
 
 MojoGrimoire.Comptime.printedName 13469802899791905555
 
-MojoGrimoire.Comptime.libraryTypeText 8261813313286581181
+MojoGrimoire.Comptime.libraryTypeText 13524512528593891099
 
 MojoGrimoire.Comptime.writesNoName 469397283117725036
 
 MojoGrimoire.Comptime.withLibraryTypes 14993769590102050849
 
 MojoGrimoire.Comptime.meetsBound 7003398108129392771
-
 ```

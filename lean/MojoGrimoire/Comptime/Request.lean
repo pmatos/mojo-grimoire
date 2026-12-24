@@ -1,8 +1,8 @@
+import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Comptime.OpenInits
 import MojoGrimoire.Parse.DefaultValues
-import MojoGrimoire.Comptime.PrintedName
 
 /-!
 The structs and functions of the program that a run needs.
@@ -35,7 +35,8 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
 
 /-- Whether the language calls the method `m` without its name in the
 program. -/
-def calledByLanguage (m : Name) : Bool := m.startsWith "__" || m == "write_to"
+def calledByLanguage (m : Name) : Bool :=
+  m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
@@ -121,6 +122,11 @@ def countedKey (p : Program) (key : Name) : Name :=
       s ++ "." ++ overloadName "__init__" ((last.getD 0) + 1)
     else key
   | _ => key
+
+/-- The keys under which the program `p` keeps default values, markers and
+decorators, each once. -/
+def declaredKeys (p : Program) : List Name :=
+  (p.defaults.map (·.1) ++ p.markers.map (·.1) ++ p.decorators.map (·.1)).eraseDups
 
 /-- Copies the decorators of `key`, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
@@ -266,8 +272,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   for (fd, k) in (sd.replacedInits.map self).zipIdx.reverse do
     if fd.name == "__init__" && !isOpen k then addTask ⟨.replaced i k, fd, bodyNames fd names, []⟩
   if let some fd := sd.init.map self then addTask ⟨.init i, fd, bodyNames fd names, []⟩
-  let keys := source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)
-  for key in keys.eraseDups do
+  for key in declaredKeys source do
     if key.startsWith (s ++ ".") then
       copyDefaults r key (x ++ (key.drop s.length).toString) (defaultParams source key).1 names
   pure x

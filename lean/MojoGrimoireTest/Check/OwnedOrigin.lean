@@ -47,7 +47,7 @@ private def dead (body : List Stmt) : Bool :=
 -- Start with a caller-owned list in location zero. Passing a literal gives
 -- a distinct, empty location back. A transfer gives back location zero.
 private def afterCall (e : Expr) (transfer : Bool) : Bool :=
-  let env : Env := [("x", ⟨⟨0, []⟩, true, items, false⟩)]
+  let env : Env := [("x", ⟨⟨0, []⟩, true, items, false, none⟩)]
   let start : Machine := ⟨#[.packed [.int 4]], #[], 256, Thunk.mk fun _ => [], none, [], none⟩
   match (evalRef (elabProgram (program [])) 256 env e).run start with
   | (.ok r, m) => r.path.isEmpty && (r.loc == 0) == transfer &&
@@ -68,7 +68,7 @@ private def receiver : StructDecl :=
          body := [.ret (some (.place (.var "self")))], origin := some ["self"] }] }
 
 private def copyReturnsEmpty : Bool :=
-  let env : Env := [("x", ⟨⟨0, []⟩, true, .struct "S", false⟩)]
+  let env : Env := [("x", ⟨⟨0, []⟩, true, .struct "S", false, none⟩)]
   let start : Machine := ⟨#[.struct "S" [("n", .int 3)]], #[], 256, Thunk.mk fun _ => [], none, [], none⟩
   let ir := elabProgram { (program []) with structs := [receiver] }
   match (evalRef ir 256 env (.method (.var "x") "m" [])).run start with

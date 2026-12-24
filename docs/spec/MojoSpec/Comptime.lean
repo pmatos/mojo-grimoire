@@ -11,13 +11,14 @@ import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Expression
+import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
-import MojoSpec.Comptime.Conditions
 import MojoSpec.Comptime.TraitParts
 import MojoSpec.Comptime.PrintedName
+import MojoSpec.Comptime.Conditions
 import MojoSpec.Comptime.LiteralType
 import MojoSpec.Comptime.TypeOf
 import MojoSpec.Comptime.Reflection
@@ -29,8 +30,8 @@ import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.Symbolic
-import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
+import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Conformance
 import MojoSpec.Comptime.Requirements
 import MojoSpec.Parse.BuildSource
@@ -82,6 +83,8 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
@@ -92,11 +95,11 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Conditions "Traits and methods with a condition" MojoSpec.Comptime.Conditions (level := 1)}
-
 {includeReadable "." MojoGrimoire.Comptime.TraitParts "Traits of types that hold values" MojoSpec.Comptime.TraitParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PrintedName "The name that a struct with parameters writes" MojoSpec.Comptime.PrintedName (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Conditions "Traits and methods with a condition" MojoSpec.Comptime.Conditions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.LiteralType "Types with one value" MojoSpec.Comptime.LiteralType (level := 1)}
 
@@ -124,8 +127,8 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Expand "The whole pass" MojoSpec.Comptime.Expand (level := 1)}
-
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Expand "The whole pass" MojoSpec.Comptime.Expand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}

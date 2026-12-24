@@ -33,9 +33,9 @@ theorem ParamCellsAt.overwrite {fields parts} (cells : ParamCellsAt parts prog p
     rw [ty] at value
     cases value with
     | scalar typed => cases typed
-    | list elem typed =>
+    | list elem counted typed =>
       exact ⟨_, bound, by rw [partAt_root]; exact grown.list part,
-        .inr ⟨⟨_, ty⟩, ty.symm ▸ LocalValue.list elem typed⟩, .inl rfl⟩
+        .inr ⟨⟨_, ty⟩, ty.symm ▸ LocalValue.list elem counted typed⟩, .inl rfl⟩
 
 /-- Installing the same receiver on both sides preserves the relation
 between a store and its scalar overwrites. -/
@@ -49,50 +49,5 @@ theorem Overwrites.setReceiver (grown : Overwrites rest store new) (loc : Nat) (
       Array.getElem?_setIfInBounds_self_of_lt lt])
   · rw [Array.getElem?_setIfInBounds_ne same, Array.getElem?_setIfInBounds_ne same]
     exact grown.changes i lt
-
-/-- An assignment to a mutable scalar parameter preserves the environment
-and may overwrite only scalar cells of the ordinary parameters. -/
-theorem writeInitializerParam {name : Name} {loc fuel : Nat} {m : Machine} {p : Param} {e : Expr}
-    (cells : ParamCells prog ps m.store rest) (unique : ("self" :: ps.map Param.name).Nodup)
-    (mem : p ∈ ps) (mutableParam : p.conv = .mutable) (sc : scalarParam p = true)
-    (value : ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) m
-      (fun w store => WholeValue prog p.ty w ∧ Overwrites rest m.store store)) (refs : Bool) :
-    Executes (execStmt prog fuel refs (receiverEnv name loc rest) (.assign (.var p.name) e)) m
-      (fun env store => env = receiverEnv name loc rest ∧ Overwrites rest m.store store) := by
-  cases fuel with
-  | zero => exact Executes.out m _
-  | succ n =>
-    obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm mem
-    obtain ⟨named, ⟨i, path⟩, old, bound, part, whole, root⟩ := cells.cells _ _ hb
-    have scalar := (scalarParam_parts sc).2
-    have atRoot : path = [] := by
-      rcases root with h | ⟨⟨read, _⟩ | ⟨bad, _⟩, _⟩
-      · exact h
-      · rw [mutableParam] at read; cases read
-      · cases bad
-    subst path
-    rw [partAt_root] at part
-    have member := (List.of_mem_zip hb).2
-    have distinct : ((receiverEnv name loc rest).map Prod.fst).Nodup := by
-      simpa [receiverEnv, cells.names] using unique
-    have binding : (receiverEnv name loc rest).lookup p.name = some (varBinding i (paramState p)) := by
-      have got := lookup_of_mem distinct (List.mem_cons_of_mem _ member)
-      obtain ⟨_, ty, _, owns, _⟩ := paramState_scalar sc
-      rw [named, bound, mutableParam] at got
-      rw [varBinding, owns, mutableParam, ty]
-      exact got
-    have target : ∃ a ∈ rest, a.2.ref.loc = i := ⟨b, member, by rw [bound]⟩
-    apply Executes.nested 1
-    apply (assignVariable binding n (value n (Nat.lt_succ_self n))).bind
-    rintro ⟨w, r⟩ s ⟨⟨typed, grown⟩, rfl⟩
-    obtain ⟨prior, slot, held⟩ := grown.scalar part (whole.toScalar scalar)
-    apply (inspectRoot slot).bindExec
-    apply (writeRoot slot w.narrow).bind
-    intro _ state stored
-    have written := grown.trans (Overwrites.setCell target slot held (typed.toScalar scalar).narrow)
-    have full := (WholeValue.scalar (prog := prog) held).notEmpty
-    simp only [full]
-    apply (destroyScalar held prog n state).bindExec
-    exact Executes.pure ⟨rfl, by rw [stored]; exact written⟩
 
 end MojoGrimoire.Soundness

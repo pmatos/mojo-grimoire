@@ -15,6 +15,8 @@ open MojoSpecSite
 whose one value is `3`; `1 + 2` has it too. `2.5` and `"a"` have such types as
 well. The type of a function of the program has that function as its one value:
 another function with the same parameters and result is `typeMismatch`.
+A string literal, or several joined with `+`, is also a value of `StaticString`,
+and no computed string is one.
 :::
 
 :::readable MojoGrimoire.Comptime.ordinaryType MojoGrimoire.Comptime.storedType

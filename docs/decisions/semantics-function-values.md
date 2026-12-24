@@ -14,8 +14,9 @@ compiler's.
   `raises` in either order and `-> None` when there is no `->`
   (`Ty.fn`). Each parameter has an optional name, a convention (`read`,
   which is unwritten, `mut` or `var`) and a type. A type without `thin` is
-  the trait of closures, which the model does not read: it is a syntax
-  error (exit 3), as are nested functions and closures.
+  the trait of closures. The model reads it, nested functions, capture
+  lists and `lambda`, and puts a program with one outside the subset until
+  they run (#937).
 - In a function type, the name and the colon can both be absent.
   A colon alone still leaves the parameter unnamed. An unnamed
   parameter after a named one gives `invalidType` before name resolution
@@ -201,7 +202,7 @@ These uses remain outside the subset.
 - An overloaded function, a function with a `ref` parameter and a
   function whose result is a reference, used as a value (#934).
 - A function type that is not `thin`, a closure and a nested function,
-  which are syntax errors (#937).
+  which are read but do not run yet (#937).
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type other than `T`. The human ruled this a compiler bug on
   2026-12-11. The modelled copy and its decision log are tracked by #969.

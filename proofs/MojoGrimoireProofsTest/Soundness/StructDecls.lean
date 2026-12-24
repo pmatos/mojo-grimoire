@@ -7,8 +7,8 @@ Programs of scalar functions beside struct declarations. Each covered
 program declares structs with no destructor, with fields, initializers
 and methods that elaboration leaves as they are; its functions are
 scalar, and no call in them runs code of a struct. It is source syntax,
-is accepted, and elaborates to itself, so the soundness theorem covers
-it. Each output is the reference compiler's.
+is accepted, and elaborates to itself but for the ends of its values.
+Each output is the reference compiler's.
 -/
 
 namespace MojoGrimoireTest.Soundness.StructDecls
@@ -22,11 +22,11 @@ private def fragmentStructs (p : Program) : Bool :=
   p.structs.all fun sd => !declaresDestructor sd && elabStruct p sd == sd
 
 /-- Whether the program is in the fragment, source syntax, accepted, and
-its own elaboration. -/
+elaborated only by adding the ends of its values. -/
 private def coveredProgram (p : Program) : Bool :=
   fragmentStructs p && p.funs.all scalarFun && p.funs.all (blockFree p ·.body) &&
     p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
-    (checkProgram p matches .ok ()) && elabProgram p == p
+    (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
 
 /-- Whether the source parses to a covered program. -/
 private def covered (source : String) : Bool :=
@@ -70,7 +70,9 @@ private def registerPassable : String :=
   "def twice(mut x: Int):\n    x = x * 2\n\n\n" ++
   "def main():\n    var x: Int = 5\n    twice(x)\n    print(x)\n"
 
-#guard covered methods
+-- The fragment asks that elaboration leave each struct as it is. The ends
+-- of values that it adds to a method take this program out.
+#guard !covered methods
 #guard covered fieldwise
 #guard covered names
 #guard covered registerPassable

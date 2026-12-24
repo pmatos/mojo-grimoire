@@ -3,7 +3,7 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 610 of the 660 probes. It is behind on 50, which step 4
+The model agrees on 622 of the 660 probes. It is behind on 38, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
@@ -57,9 +57,6 @@ of the loop is to model:
   (`unknownVariable`) and `r_int_index_beside_mut`
   (`incb(ys[0], k[m[ys]])`, `invalidatedReference`): the compiler runs
   them.
-- `r_field_lit_*` and `r_list_getter_elem*`: a field of a late getter's
-  result and an element of a list it returns are `notAList` in the
-  model.
 - `g_i_ref_read_get_opeq`: `mr[[m[ys]]] += ys[0]`, `op=` through a
   late getter with an index taken `ref` that holds a getter. The
   compiler's setter stores it back through the same index, so `m[ys]`
@@ -97,14 +94,6 @@ of the loop is to model:
   read, before the getter runs again to store the element back. The
   model keeps `d` until after the store. With one `Int` level, as in
   `j_del_N`, it agrees.
-- `o_refnoset_intelem` and `q_refnoset_*`: `inc(g[p(0)][0], p(3))`,
-  where the getter of `g` returns a reference and `g`'s struct has no
-  setter. The model takes such a subscript as a place only as a whole
-  argument, as the receiver of a struct's method, and under a field or
-  an element of the target of `=`. Under a field or an element anywhere
-  else, as the target of `op=`, or as the receiver of a list's method,
-  it rejects it as `notAList`. That needs a place rooted at a call, made
-  during inference, whose key is unique to each occurrence.
 - `q_err_int_mut_later`: `inc(n[0], "x")` with `n` immutable. The model
   reports `immutablePlace` while it matches the argument, as it does for
   a plain place. The compiler reports the later misfit first, as for a
@@ -125,8 +114,7 @@ that a getter invalidates while they are in use. What remains is listed
 above: the literals of one `Int`, the literals with no type, the late
 getters passed `ref`, the store back of a getter passed `mut` as the
 index of another, the owners that die in a nested index, the stores
-through a struct's element read late, a reference getter's element
-outside the target of `=`, the sources of copies that die before a
+through a struct's element read late, the sources of copies that die before a
 getter stored back runs, and a misfit after an immutable `Int` element.
 
 ## Folded issues

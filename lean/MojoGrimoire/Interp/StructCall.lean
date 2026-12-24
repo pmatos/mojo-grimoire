@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Release
+import MojoGrimoire.Interp.Pointer
 
 /-!
 A method call on a place, and the copies and moves that run a struct's own
@@ -97,9 +98,24 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
   if ownsInits prog false then moveValue prog fuel ev fuel v else pure v
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
-which it borrows. -/
+which it borrows: each element is copied, then moved three times on its way
+into the list. A value that `e` makes dies once the list is done. -/
 def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
-  copied prog fuel ev (← listSource fuel ev.listArg e)
+  let (source, made) ← match e with
+    | .place _ => do pure (← ev.listArg e, none)
+    | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
+      | .ref r => do pure (← readRef r, none)
+      | .value v => pure (v, some v)
+  let move := moved prog fuel ev
+  let v ← match ← listSource fuel (fun _ => pure source) e with
+    | .list es cap => do
+      let es ← if ownsInits prog true || ownsInits prog false then
+          .ofList <$> es.toList.mapM fun v => do move (← move (← move (← copied prog fuel ev v)))
+        else pure es
+      pure (.list es cap)
+    | v => pure v
+  made.forM ev.destroy
+  pure v
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
@@ -112,35 +128,47 @@ def takesValue : Expr → Bool
   | .method _ "$takeFirst" _ => true
   | e => e.asTransfer matches .transfer _
 
-/-- The elements of `e` when it is a list literal, with or without the
-places that die around it. -/
-def literalElems : Expr → Option (List Expr)
-  | .list _ es => some es
-  | .withDrops e .. => literalElems e
-  | _ => none
-
-/-- The list `v` that the literal of the elements `es` builds: each
-element moved into it, and a variable moved at its last use moved once
-before, as its operand (#1594, `cm_li_x`). -/
-def literalMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (es : List Expr) :
-    Value → EvalM Value
-  | .list vs c => do
-    let ms ← (vs.toList.zip es).mapM fun (v, e) => do
-      moved prog fuel ev (← if e.movedVar?.isSome then moved prog fuel ev v else pure v)
-    pure (.list (.ofList (ms ++ (vs.drop es.length).toList)) c)
-  | v => pure v
-
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
-(`takesValue`), with its elements moved into it when `e` is a list
-literal (`literalMoved`), once the places that die at `e` have died, and
-as is, with no move, when `e` makes it. -/
+(`takesValue`), once the places that die at `e` have died, and as is,
+with no move, when `e` makes it. -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
-  if takesValue e then moved prog fuel ev v
-  else match literalElems e with
-    | some es => literalMoved prog fuel ev es v
-    | none => pure v
+  if takesValue e then moved prog fuel ev v else pure v
+
+/-- Whether the operation at the top of `e` runs while `p` holds its value:
+values die between it and the store (`beforeStore` of the elaboration), `p`
+dies once it is done, or its receiver or an argument of it is a transfer
+of `p` or of a part of it, which hands the value over where it is. -/
+def heldAtTop (p : Place) : Expr → Bool
+  | .withDrops (.withDrops _ [] [] []) _ [] [] => true
+  | .withDrops e _ early post => (early ++ post).contains p || heldAtTop p e
+  | .method (.transferred q) _ es => overlaps p q || given es
+  | .call _ es | .callValue _ _ es | .method _ _ es => given es
+  | _ => false
+where
+  given (es : List Expr) : Bool := es.any fun
+    | .transfer q => overlaps p q
+    | _ => false
+
+/-- Stores the value `v` that the assignment `p = e` makes into its target
+`r`, and then destroys the value that `r` held, if any. The value is built in
+its target, with no move, unless `e` takes it out of a place (`takesValue`),
+or is a call that may raise (`raisesAtTop`), or the target held its old value
+until `e` was done, as in `a = f(a)` and `a = f(a^)` (`heldAtTop`): it then
+moves there last. -/
+def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
+    (v : Value) (r : Ref) : EvalM Unit := do
+  let old ← inspectRef r
+  writeRef r v.narrow
+  unless old.empty do ev.destroy old
+  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e || raisesAtTop prog (placeTy prog env) e) then
+    writeRef r (← moved prog fuel ev (← take r))
+
+/-- Runs `p = p`, or `p = p^`, where `r` is the place `p`: nothing is copied
+or destroyed, and the value moves out of `r` and back. -/
+def storeSelf (prog : Program) (fuel : Nat) (ev : Evaluators) (r : Ref) : EvalM Unit := do
+  writeRef r (← moved prog fuel ev (← moved prog fuel ev (← take r)))
 
 /-- The struct `v` that a fieldwise construction builds: each field's
 value moved into it, as the synthesized initializer moves its
@@ -193,7 +221,7 @@ def returnedValue (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e
   | e => do pure (.value (← movedFrom prog fuel ev e (← value)))
 
 /-- Calls the method `m` on the place `p` with `args`: a built-in one, one
-of a list or a sequence, the comparison of a struct's fields, or the
+of a list, a sequence or a pointer, the comparison of a struct's fields, or the
 struct's method. `ends` releases what the call made, when it returns and when
 it raises (`callEnds`), and `dropPre` the places that die before the call. -/
 def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
@@ -225,17 +253,20 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure .none) []
     return .value .none
-  if seqMethodCall prog env p m then do
-    let res ← seqMethodValue r ev.placeRef ev.expr m args
+  let give (res : Result) : EvalM Result := do
     dropPre
     fin 0 [] (pure res.owned) []
-    return res
+    pure res
+  if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if seqMethodCall prog env p m then do
+    return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
       (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
       dropPre (fin 0 [] · []) fuel r m args
+  | .pointer target => do give (← pointerCall (placeTy prog env p) target m args load)
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
@@ -246,6 +277,13 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)
+  | .string s => do
+    -- The methods of a view of a text that are no operations on the text.
+    unless ["copy", "__iter__", "$reading", "$moveIterator"].contains m do
+      stuck s!"unknown method {m} of a view of a text"
+    dropPre
+    fin 0 [] (pure .none) []
+    pure (.ref (← alloc (.string s)))
   | _ => stuck "a method call on a value that is not a struct"
 
 end MojoGrimoire.Interp

@@ -3,9 +3,8 @@ import MojoGrimoireProofs.Soundness.ReadOnly
 /-!
 Postconditions for statement and block execution. A successful call can
 allocate or update its store and emit output. It returns the stack depth
-it borrowed. Fuel or stack exhaustion may stop it at any intermediate
-step, including a nested operation, and so may an index out of bounds,
-which soundness permits. A `return` stops it too, with the
+it borrowed. At any intermediate step, including a nested operation, it
+may stop for one of the reasons that soundness permits (`Ends`). A `return` stops it too, with the
 result and the store that a second postcondition describes; it makes no
 claim about the stack depth, which the enclosing call restores. Code with
 no `return` in it uses the postcondition that no run meets.
@@ -14,17 +13,32 @@ no `return` in it uses the postcondition that no run meets.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Interp
 
+/-- What a run may end with before it has its result: exhaustion, an index
+out of bounds, a negative exponent, an operation outside the subset or an
+error that the program raises. A `return` gives a result and store
+satisfying `ret`. A run is never stuck, and no `break` or `continue`
+leaves it. -/
+def Ends (ret : Result → Array Value → Prop) : Signal → Array Value → Prop
+  | .returned r, store => ret r store
+  | .error .outOfFuel, _ | .error .indexOutOfBounds, _ | .error .negativePower, _
+  | .error (.raised _), _ | .raised _, _ | .outside _, _ => True
+  | .error (.stuck _), _ | .exited _, _ => False
+
+/-- A postcondition for a `return` can forget details. -/
+theorem Ends.mono {ret ret' : Result → Array Value → Prop} (imp : ∀ r store, ret r store → ret' r store) :
+    {e : Signal} → {store : Array Value} → Ends ret e store → Ends ret' e store
+  | .returned r, store, h => imp r store h
+  | .error .outOfFuel, _, _ | .error .indexOutOfBounds, _, _ | .error .negativePower, _, _
+  | .error (.raised _), _, _ | .raised _, _, _ | .outside _, _, _ => trivial
+
 /-- A successful computation gives a result and store satisfying the
-postcondition, and returns all stack levels. A `return` gives a result and
-store satisfying `ret`. Exhaustion or an index out of bounds may occur
-earlier. -/
+postcondition, and returns all stack levels. Any other end is one of
+`Ends`. -/
 def ExecResult {α : Type} (depth : Nat) (post : α → Array Value → Prop)
     (ret : Result → Array Value → Prop := fun _ _ => False) :
     Except Signal α × Machine → Prop
   | (.ok a, m) => m.depth = depth ∧ post a m.store
-  | (.error (.returned r), m) => ret r m.store
-  | (.error (.error .outOfFuel), _) | (.error (.error .indexOutOfBounds), _) => True
-  | (.error _, _) => False
+  | (.error e, m) => Ends ret e m.store
 
 /-- The stateful computation satisfies its postconditions at every depth. -/
 def Executes {α : Type} (act : EvalM α) (m : Machine) (post : α → Array Value → Prop)
@@ -79,11 +93,7 @@ theorem Executes.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m q p
   | ok a =>
     obtain ⟨same, ok⟩ := prior
     exact same ▸ (next a s ok).run
-  | error sig =>
-    cases sig with
-    | returned v => exact prior
-    | exited _ => exact prior.elim
-    | error err => cases err <;> first | trivial | exact prior.elim
+  | error sig => exact prior
 
 /-- A read-only prefix passes its fixed result to a stateful continuation
 in the same machine at each depth. -/
@@ -110,10 +120,7 @@ theorem Executes.mono {α : Type} {x : EvalM α} {m q post ret ret'} (exec : Exe
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact ⟨prior.1, imp a s.store prior.2⟩
-  | error sig => cases sig with
-    | returned v => exact impRet v s.store prior
-    | exited _ => exact prior.elim
-    | error err => cases err <;> first | trivial | exact prior.elim
+  | error sig => exact prior.mono impRet
 
 /-- A postcondition can forget details of a successful run. -/
 theorem Executes.weaken {α : Type} {x : EvalM α} {m q post ret} (exec : Executes x m q ret)
@@ -144,11 +151,7 @@ theorem Executes.nested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
       obtain ⟨same, ok⟩ := prior
       change s.depth + levels = depth ∧ post a s.store
       exact ⟨by omega, ok⟩
-    | error sig =>
-      cases sig with
-      | returned v => exact prior
-      | exited _ => exact prior.elim
-      | error err => cases err <;> first | trivial | exact prior.elim
+    | error sig => exact prior
 
 /-- A computation valid with a fixed charge of stack levels is valid at
 the depth left available to its body. -/
@@ -164,11 +167,7 @@ theorem Executes.unnested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
   | ok a =>
     change state.depth + levels = depth + levels ∧ post a state.store at run
     exact ⟨by omega, run.2⟩
-  | error sig =>
-    cases sig with
-    | returned v => exact run
-    | exited _ => exact run
-    | error err => cases err <;> exact run
+  | error sig => exact run
 
 /-- If applying a pure function gives a result meeting the postcondition,
 its input meets the pulled-back postcondition. -/
@@ -182,11 +181,7 @@ theorem Executes.unmap {α β : Type} {x : EvalM α} {m post ret} (f : α → β
   obtain ⟨signal, state⟩ := res
   cases signal with
   | ok a => exact run
-  | error sig =>
-    cases sig with
-    | returned v => exact run
-    | exited _ => exact run
-    | error err => cases err <;> exact run
+  | error sig => exact run
 
 /-- Running `tryCatch x handler` runs `x`, and `handler` on the signal
 that stops it. -/
@@ -217,8 +212,7 @@ theorem Executes.iterate {α : Type} {act : EvalM α} {m post ret} (exec : Execu
   | ok a => exact ⟨prior.1, rfl, a, prior.2⟩
   | error sig =>
     cases sig with
-    | returned v => exact prior
     | exited _ => exact prior.elim
-    | error err => cases err <;> first | trivial | exact prior.elim
+    | _ => exact prior
 
 end MojoGrimoire.Soundness

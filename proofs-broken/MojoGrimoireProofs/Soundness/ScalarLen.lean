@@ -1,0 +1,103 @@
+import MojoGrimoireProofs.Soundness.ScalarCallValue
+import MojoGrimoireProofs.Soundness.StructEval
+
+/-!
+The standard library's `len`, called when the program declares no
+function of that name, on an argument that reads an `Int`, a SIMD vector
+of width one, or a list (`lenOf`). A place passed to it is read at its location;
+any other argument is evaluated, with the effects of the calls in it,
+and its value, a scalar, is destroyed, which changes nothing. The call
+gives `1` of an `Int` and the length of a list, and nothing when it is a
+statement.
+-/
+
+namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+/-- A scalar argument of `len` yields an integer. The place case uses the
+located operand and reads the scalar without requiring any list elements. -/
+theorem evalListArg_int {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {m : Machine} {a : Expr}
+    (fuel : Nat) (runs : ScalarRunsAt prog ctx vars env a .int)
+    (calls : ctx.ready fuel) (frame : ScalarFrameAt ctx.parts prog m.store vars env building) :
+    Executes (evalListArg prog fuel env a (elements := false)) m
+      (fun v store => (∃ k, v = .int k ∨ v = .intLit k) ∧ OverwritesAt ctx.fields env m.store store) := by
+  cases fuel with
+  | zero => exact Executes.out _ _
+  | succ n =>
+    cases a
+    case place p =>
+      have operand := (runs (n + 1) m calls frame).operand
+      rw [evalOperand] at operand
+      have located := (operand.unnested 1).unmap Operand.loc
+      rw [evalListArg]
+      apply Executes.nested 1
+      refine located.bind fun r state ⟨located, grown⟩ => ?_
+      cases located with
+      | loc slot part typed =>
+        exact (readPart slot part typed false).executes.weaken
+          fun _ _ ⟨eq, same⟩ => ⟨eq ▸ typed.int_cases, same ▸ grown⟩
+    all_goals
+      simp only [evalListArg]
+      apply Executes.nested 1
+      apply ((runs n m (ctx.mono calls (Nat.le_succ n)) frame).result).bind
+      rintro _ s ⟨⟨v, rfl, hv⟩, grown⟩
+      have scalar := hv.scalar (.inl rfl)
+      obtain ⟨k, hk⟩ := scalar.int_cases
+      refine ((destroyScalar scalar prog n s).bind (ReadOnly.pure v s)).executes.weaken ?_
+      rintro _ _ ⟨rfl, rfl⟩
+      exact ⟨⟨k, hk⟩, grown⟩
+
+/-- The standard library's `len` of an argument whose evaluation reads a
+value that has a length gives the length, or nothing when the call is a
+statement, and overwrites only scalars in cells of the caller's
+variables. -/
+theorem evalCall_len {fields : List Ref} {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : Value → Prop}
+    (discard : Bool) (fuel : Nat) (free : structFree prog "len" = true)
+    (builtin : findCallee prog "len" = none) (length : ∀ v, P v → ∃ k, lenOf v = some k)
+    (arg : ∀ j < fuel, Executes (evalListArg prog j env a (elements := false)) m
+      (fun v store => P v ∧ OverwritesAt fields env m.store store)) :
+    Executes (evalCall prog fuel env (.call "len" [a]) [] [] [] discard) m (fun r store =>
+      (discard = true → r = .value .none) ∧
+      (discard = false → ∃ v k, P v ∧ lenOf v = some k ∧ r = .value (.int k)) ∧
+        OverwritesAt fields env m.store store) := by
+  cases fuel with
+  | zero => exact Executes.out _ _
+  | succ j =>
+    rw [evalCall]
+    simp only [findStruct_free free, builtin, List.isEmpty_nil, ite_true, List.filter_nil]
+    apply Executes.nested 1
+    apply (lenOf_executes length (arg j (Nat.lt_succ_self j))).bind
+    rintro v s0 ⟨⟨w, k, hw, hk, rfl⟩, e0⟩
+    have made : madeBy 0 [] [] = [] := rfl
+    have none : ∀ g : Made → EvalM Unit, ([] : List Made).forM g = pure () := fun _ => rfl
+    simp only [pure_bind, bind_assoc, made, dropMade, Bool.and_true]
+    apply (dropEmptyRead prog j env s0).bindExec
+    apply (dropEmptyRead prog j env s0).bindExec
+    cases discard
+    · simp only [Bool.false_eq_true, ite_false, pure_bind]
+      apply (dropEmptyRead prog j env s0).bindExec
+      exact Executes.pure ⟨nofun, fun _ => ⟨w, k, hw, hk, rfl⟩, e0⟩
+    · simp only [ite_true, bind_assoc, pure_bind]
+      apply (destroy_none prog j s0).bind
+      intro _ s1 e1
+      apply (dropEmptyRead prog j env s1).bindExec
+      exact Executes.pure ⟨fun _ => rfl, nofun, e1 ▸ e0⟩
+
+/-- The standard library's `len` of an argument whose evaluation, at any
+smaller fuel, reads a value that has a length, as a value, an operand or a
+result, is an `Int`. -/
+theorem ScalarEvaluation.len {fields : List Ref} {prog : Program} {env : Env} {m : Machine} {a : Expr} {fuel : Nat}
+    {P : Value → Prop} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
+    (length : ∀ v, P v → ∃ k, lenOf v = some k)
+    (arg : ∀ j < fuel, Executes (evalListArg prog j env a (elements := false)) m
+      (fun v store => P v ∧ OverwritesAt fields env m.store store)) :
+    ScalarEvaluationAt fields prog fuel env m (.call "len" [a]) .int :=
+  ScalarEvaluation.ofCall free fun n lt =>
+    (evalCall_len false (n + 1) free builtin length fun j small => arg j (Nat.lt_trans small lt)).weaken
+      fun _ _ ⟨_, value, grown⟩ => by
+        obtain ⟨_, k, -, -, rfl⟩ := value rfl
+        exact ⟨⟨_, rfl, (ScalarValue.int k).valueOf⟩, grown⟩
+
+end MojoGrimoire.Soundness

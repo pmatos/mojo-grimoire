@@ -56,6 +56,7 @@ structure ScalarFrameAt (parts : Bool) (prog : Program) (store : Array Value) (v
   positional : PositionalRooted vars
   allocated : ∀ b ∈ env, b.2.ref.loc < store.size
   noDeinit : NoDeinit prog
+  structs : PlainStructs prog
 
 /-- Existing scalar executions require direct scalar bindings at roots. -/
 abbrev ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env)
@@ -150,8 +151,8 @@ theorem ScalarFrameAt.lookupList {parts building} {prog : Program} {vars : List 
     {v : VarState} {u : Ty} (frame : ScalarFrameAt parts prog store vars env building)
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) :
-    ∃ loc es, env.lookup x = some (varBinding loc v) ∧ store[loc]? = some (.list es) ∧
-      ∀ w ∈ es, ScalarValue u w := by
+    ∃ loc es cap, env.lookup x = some (varBinding loc v) ∧ store[loc]? = some (.list es cap) ∧
+      es.Counted ∧ ∀ w ∈ es.toList, ScalarValue u w := by
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
   have localOnly : ∀ w, ¬ BorrowCell parts prog v w := by
     intro _ borrow
@@ -164,7 +165,7 @@ theorem ScalarFrameAt.lookupList {parts building} {prog : Program} {vars : List 
   rw [list] at full
   cases full with
   | scalar typed => cases typed
-  | list _ typed => exact ⟨loc, _, lookup, slot, typed⟩
+  | list _ counted typed => exact ⟨loc, _, _, lookup, slot, counted, typed⟩
 
 /-- An overwrite keeps the frame, including whole parts of a receiver
 that need not yet be readable at its root. -/
@@ -172,7 +173,7 @@ theorem ScalarFrameAt.overwrite {parts} {fields : List Ref} {building : Bool} {p
     (ext : OverwritesAt fields outer store other)
     (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : ScalarFrameAt parts prog other vars env building := by
   refine ⟨frame.names, frame.distinct, fun v mem access => ?_, ?bindings, frame.apart, frame.refs,
-    frame.positional, fun b mem => Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size, frame.noDeinit⟩
+    frame.positional, fun b mem => Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size, frame.noDeinit, frame.structs⟩
   case bindings =>
     intro v mem access
     obtain ⟨b, found, extra⟩ := frame.refBindings v mem access
@@ -222,7 +223,7 @@ theorem ScalarFrameAt.declare {parts} {prog store vars env v w} (frame : ScalarF
     lookup_cons_ne (fresh u mem)
   have notRef : ¬ v.access matches .alias .. := by
     rcases cell.access with h | h | h <;> rw [h] <;> simp
-  refine ⟨?_, ?_, fun u mem access => ?_, fun u mem access => ?_, ?_, ?_, ?_, fun b mem => ?_, frame.noDeinit⟩
+  refine ⟨?_, ?_, fun u mem access => ?_, fun u mem access => ?_, ?_, ?_, ?_, fun b mem => ?_, frame.noDeinit, frame.structs⟩
   · simpa using frame.names.cons v.name
   · refine List.nodup_cons.mpr ⟨fun h => ?_, frame.distinct⟩
     obtain ⟨u, mem, eq⟩ := List.mem_map.mp h
@@ -278,7 +279,7 @@ theorem ScalarFrameAt.exit {parts} {prog store vars new env} {outer : List VarSt
       start.mem_iff.mp (names ▸ List.mem_map_of_mem mem)
     exact lookup_append_out fun inNew => split.2.2 _ inNew _ inEnv rfl
   refine ⟨names ▸ start, ?_, fun v mem access => ?_, fun v mem access => ?_, ?_, ?_,
-    frame.positional.drop k, fun b mem => ?_, frame.noDeinit⟩
+    frame.positional.drop k, fun b mem => ?_, frame.noDeinit, frame.structs⟩
   · rw [List.map_drop]
     exact frame.distinct.sublist (List.drop_sublist _ _)
   · obtain ⟨r, w, name, slot, cell⟩ := frame.lookupAny (List.mem_of_mem_drop mem) access

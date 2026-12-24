@@ -20,9 +20,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- An inferred argument with the type that a variable holding it has. -/
-abbrev TypedArg := Expr × Option Ty
-
 /-- The argument `r` where a value of the type `t` is read, when it is one or
 becomes one. A literal of a float beside an integer stays under the
 conversion, which is an error of its own. -/
@@ -66,7 +63,7 @@ where
 /-- Whether `f` has the type of a function that says whether one value of the
 type `u` goes before another: it reads both, and does not raise. -/
 def ordersValues (u : Ty) : Ty → Bool
-  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool false => a == u && b == u
+  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool .plain => a == u && b == u
   | _ => false
 
 /-- The call of `sort` on the inferred arguments `rs`, the first of the type
@@ -111,7 +108,9 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
   | "gcd" | "lcm" => if t matches .list .int then same 1 .int true else same rs.length .int (t == .int)
   | "factorial" => same 1 .int (t == .int)
   | "comb" | "perm" => same 2 .int (t == .int)
-  | _ => none
+  | "rotate_bits_left" | "rotate_bits_right" =>
+    if integer then callFor prog env f [t, .int] rs t else none
+  | f => same 1 t (integer && bitFunctions.contains f)
 
 /-- The call of the assert `f` of `std.testing` on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them: two values
@@ -148,8 +147,14 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     callFor prog env f [t, t] rs (.struct (tupleName [Print.tyText t, Print.tyText t]))
   | "pow", 3 => if t matches .num (.int _) then callFor prog env f [t, t, t] rs t else none
   | "swap", 2 => some (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+  | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
     if number || walksTruths prog t then callFor prog env f [t] rs .bool else none
+  | "assert", _ => do
+    guard (t == .bool)
+    let us ← (rs.drop 1).mapM fun r => materialized r.1 r.2
+    guard (us.all (printable prog))
+    callFor prog env f (t :: us) rs .noneType
   | "repr", 1 => do
     guard (t == .noneType || printable prog t)
     if t == .noneType then return (.str "None", some .string)
@@ -182,7 +187,8 @@ a type for which `f` is not declared (`MojoGrimoire.Check.numbersOfKind`). -/
 def unmet (f : Name) (rs : List TypedArg) : Bool :=
   let ts := (if f == "isclose" || f == "assert_almost_equal" then rs.take 2 else rs).map fun r => materialized r.1 r.2
   (mathSig f).any (·.params.length == rs.length) && ts.all (·.any (· matches .num _)) &&
-    ts.head?.join.any fun t => (numbersOfKind f).any (· != (t matches .num (.float _)))
+    ts.head?.join.any fun t => (numbersOfKind f).any fun float =>
+      if float then !(t matches .num (.float _)) else !(t matches .num (.int _))
 
 /-- The call of the library's function that `callee` names (`givenCallee`,
 `libraryNames`) on the inferred arguments `args`: that of the declaration that takes them. One that
@@ -192,7 +198,7 @@ error of its own. -/
 def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg)) :
     Option (Expr × Option Ty) := do
   let (given, f) := givenNames callee
-  guard (libraryNames prog f)
+  guard (f == Core.assertCall || libraryNames prog f)
   let some rs := settled f given args.get
     | return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
   if rs.isEmpty then if let some k := divisorOfNone f then return (.int k, some .int)

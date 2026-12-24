@@ -174,7 +174,7 @@ struct A(P):
 def main():
     print(1)
 "
-  "unknownAttribute" "P_f__of0"
+  "unknownAttribute" "P_f$of0"
 
 -- A default stands beside a method with other arguments.
 #guard prints "trait P:
