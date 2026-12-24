@@ -232,7 +232,10 @@ theorem PendingLoads.read {m : Machine} {p : Pending} (h : PendingLoads m.store 
   | succ n =>
     match p, h with
     | .arg _, _ => exact (ReadOnly.pure _ m).nested 1
-    | .copy o, h | .load o, h =>
+    | .copy o, ⟨t, typed, scalar⟩ =>
+      have read := ((Loads.read ⟨t, typed, scalar⟩ prog n env).bind (f := fun v => pure (Arg.value v)) (ReadOnly.pure _ m)).nested 1
+      cases typed <;> exact read
+    | .load o, h =>
       exact ((Loads.read h prog n env).bind (ReadOnly.pure (Arg.value (operandValue m.store o)) m)).nested 1
 
 /-- An evaluated argument that loads is read in one of the passes. -/
