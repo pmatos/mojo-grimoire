@@ -1,0 +1,31 @@
+{
+  "issue": 2048,
+  "title": "`expandvars` drops text after `${` and a special character",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.os.path import expandvars\n\n\ndef main():\n    print(expandvars(\"a/${1}/b\"))\n",
+  "compiler": "builds it; the program prints `a/${/b` at the default level and at -O0",
+  "fixed": "prints `a/${1}/b`",
+  "model": "has no `expandvars` yet; the program is left out of the probes (tests/sweep/paths/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `expandvars` drops text after `${` and a special character\n\n### Bug description\n\nThe documentation of `expandvars` says that malformed variable names and references to variables that do not exist are left unchanged. For `${` followed by a digit or one of `*#$@!?-`, only the two characters `${` are kept, and the special character and the `}` are lost. If no `}` follows at once, all the rest of the path is lost too: `expandvars(\"${1a}b\")` gives `${`.\n\n### Steps to reproduce\n\n```mojo\nfrom std.os.path import expandvars\n\n\ndef main():\n    print(expandvars(\"a/${1}/b\"))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nIt prints `a/${1}/b`. `$1` without braces is left unchanged.\n\n### Actual behavior\n\nIt prints `a/${/b`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: no issue on modular/modular that a search for `expandvars` finds reports this. The library code behind it is unchanged in main at 342bd6a4."
+  },
+  "notes": [
+    "2026-12-23: the human asked on 2026-12-22 that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #1821. Found by the probes of #2048."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  }
+}
