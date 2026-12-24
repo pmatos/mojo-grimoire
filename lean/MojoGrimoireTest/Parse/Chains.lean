@@ -31,6 +31,9 @@ private def pre : List String :=
    "    def __lt__(self, o: Self) -> R:", "        return R(o.n)",
    "    def __gt__(self, o: Self) raises -> Bool:", "        return True",
    "    def __bool__(self) -> Bool:", "        return True",
+   "struct V(ImplicitlyCopyable):", "    var n: Int",
+   "    def __init__(out self, n: Int):", "        self.n = n",
+   "    def __lt__(self, var o: Self) -> Bool:", "        return self.n < o.n",
    "def e(n: Int) -> Int:", "    print(\"e\", n)", "    return n"]
 
 /-- The source of `pre` and a `main` whose body is `body`. -/
@@ -68,6 +71,14 @@ private def rejected (text : String) : Option CheckError :=
   some (.finished ["lt 1 2", "copy 2", "lt 2 3", "del 2", "True", "1 2 3", "del 3", "del 2", "del 1"])
 #guard runMain ["var a = T(1)", "var b = T(2)", "print(a < b < T(3))"] ==
   some (.finished ["lt 1 2", "del 1", "lt 2 3", "del 3", "del 2", "True"])
+
+-- A comparison that takes its right operand `var` leaves nothing of a value.
+#guard runMain ["var a = V(1)", "var b = V(2)", "print(a < b < V(3), b.n)"] == some (.finished ["True 2"])
+#guard rejected (source ["print(V(1) < V(2) < V(3))"]) matches some (.uninitializedUse _)
+#guard rejected (source ["var b = V(2)", "print(V(1) < b^ < V(3))"]) matches some (.uninitializedUse _)
+
+-- A list literal in the middle is an array for the next comparison.
+#guard rejected (source ["var xs: List[Int] = [1]", "print(xs == [1] == xs)"]) matches some (.typeMismatch ..)
 
 -- `is` calls the method, and `is not` another one.
 #guard runMain ["print(T(5) is T(3))"] == some (.finished ["del 3", "del 5", "2"])

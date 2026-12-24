@@ -263,13 +263,28 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
   if f == tupleCall && (← get).env.mixedTuple sc.prog es then return .call f (← sc.loadTuple es)
   pure (.call f (← sc.loadFirst (.call f es) es))
 
+/-- Whether the comparison `e` takes its right operand `var`. -/
+def BodyScope.ownsRight (sc : BodyScope) (env : TyEnv) (e : Expr) : Bool :=
+  match (inferExpr sc.prog env .unknown e).1 with
+  | .call f _ => ((findCallee sc.prog f).bind (·.params[1]?)).any (·.conv == .owned)
+  | _ => false
+
 /-- The two uses of the operand `e` that two comparisons of a chain borrow,
-the first and the last, once `e` is evaluated (#1819). A literal has no type
-of its own, and a getter that is read late runs for each. -/
-def BodyScope.twoUses (sc : BodyScope) (e : Expr) : LowerM (Expr × Expr) := do
-  match ← sc.hoist e with
-  | .transfer p => pure (.place p, .transfer p)
-  | .place (.transferred p) => pure (.place p, .place (.transferred p))
+the first, by `compare`, and the last, once `e` is evaluated (#1819). A literal has no type
+of its own, and a getter that is read late runs for each. A comparison that takes a
+transfer `var` leaves nothing for the next one, and a list literal that is the
+`second` operand is an array for the next one. -/
+def BodyScope.twoUses (sc : BodyScope) (second : Bool) (compare : Expr → Expr) (e : Expr) : LowerM (Expr × Expr) := do
+  let e ← sc.hoist e
+  let env := (← get).env
+  match e with
+  | .transfer p => pure (if sc.ownsRight env (compare e) then e else .place p, e)
+  | .place (.transferred p) => pure (if sc.ownsRight env (compare e) then e else .place p, e)
+  | .list .unknown _ =>
+    if !second then return (e, e)
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some e))
+    pure (e, ← sc.heldValue h)
   | e => pure (e, e)
 
 end MojoGrimoire.Parse

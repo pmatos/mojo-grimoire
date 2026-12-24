@@ -91,6 +91,9 @@ def stmtLines (d : Nat) : Stmt → List String
   | .whileLoop (.call "$for" [source]) (.decl "$target" _ none :: .assign p _ :: body) =>
     line d ("for " ++ placeText p ++ " in " ++ exprText 0 source ++ ":") ++
       (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
+  | .whileLoop (.call "$for" [source]) (.decl "$target" _ none :: .refDecl "$place" e :: .assign _ _ :: body) =>
+    line d ("for " ++ exprText 0 e ++ " in " ++ exprText 0 source ++ ":") ++
+      (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
   | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
     match loopBinding? f with
     | some b =>

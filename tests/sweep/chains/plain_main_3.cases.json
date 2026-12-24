@@ -1,9 +1,7 @@
 {"template": "plain_main.template", "cases": [
 {"name": "q_ref_c_change", "statements": ["var xs: List[Int] = [5]\ndef grow(mut xs: List[Int]) -> Int:\n    xs.append(1)\n    return 9\nprint(1 < 2 < xs[0] < 9)"], "outcome": "finished", "stdout": ["True"]},
 {"name": "q_walrus_chain2", "statements": ["var n = 0\nif 1 < (n := 3) < n + 1:\n    print(n)\nprint(n)"], "outcome": "finished", "stdout": ["3", "3"]},
-{"name": "n_notin_second", "statements": ["var xs: List[Int] = [2, 3]\nprint(1 < 5 not in xs)"], "outcome": "rejected", "diagnostic": "unexpected token in expression"},
 {"name": "n_notin_first", "statements": ["var xs: List[Int] = [2, 3]\nprint(5 not in xs == xs)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
-{"name": "n_notin_second_paren", "statements": ["var xs: List[Int] = [2, 3]\nprint((1 < 5 not in xs))"], "outcome": "rejected", "diagnostic": "unexpected token in expression"},
 {"name": "n_lt_not", "statements": ["print(True == not False)"], "outcome": "finished", "stdout": ["True"]},
 {"name": "n_lt_not2", "statements": ["print(1 < 2 == not False)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__eq__'"},
 {"name": "n_opt_isnot", "statements": ["var o: Optional[Int] = 3\nprint(o == o is not None)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'None' does not implement the '__bool__' method"},

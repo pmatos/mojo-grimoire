@@ -45,7 +45,7 @@ elements in the same two steps: the places and the getters in their turn, and
 then the fields of what the getters gave, in their order.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.twoUses
+:::readable MojoGrimoire.Parse.BodyScope.ownsRight MojoGrimoire.Parse.BodyScope.twoUses
 *Rule: evaluating a chain of comparisons.* The statement that holds
 `a < b < c < d` compares `a` and `b` first, and each other pair only when the
 comparison before it is true:
@@ -62,7 +62,10 @@ if h:
 The second operand becomes a value of its own right after the first
 comparison. Each later operand is only borrowed by its two comparisons.
 A getter whose place also has a setter runs for each comparison that reads it,
-with the index that it had.
+with the index that it had. A comparison may take its right operand `var`. It
+copies a place then, but a value, or `b^`, moves into it and leaves nothing for the
+next comparison: `uninitializedUse`. A list literal that is the
+second operand, as in `xs == [1] == ys`, is an array for the next comparison.
 
 Every comparison but the last needs a truth value. All of them give one type,
 which is passed by value, and the first may not raise.

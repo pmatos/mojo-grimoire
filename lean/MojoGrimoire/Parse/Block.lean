@@ -218,7 +218,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       let start := (← get).lines
       markStmt
       let binding ← loopKeyword
-      let stored := binding == .plain && [some (.sym "."), some (.sym "[")].contains (← peek2)
+      let stored ← isStored binding
       let bound ← if stored then pure (.place (.var targetName)) else namePattern (fun _ => false) n
       let target ← if stored then storedTarget (chain n) else pure []
       expectKw "in"

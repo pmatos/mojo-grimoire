@@ -141,8 +141,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     -- taking an element have fresh mutable storage. Binding the result
     -- of r.__iter__() directly still fails. Any other value, a copy or
     -- a call's result, is held as a temporary too (`valueTemporary`,
-    -- #124, #1594).
-    let fresh := if literal || env.stringTemporary prog e' t || env.valueTemporary prog e' t
+    -- #124, #1594). None of them is a place that a loop can assign to.
+    let fresh := if x.startsWith placeName then none else if literal || env.stringTemporary prog e' t || env.valueTemporary prog e' t
       then t else match e' with
       | .call f [_] =>
         if (env.lookup f).isNone && builtinIteration prog f then t else none

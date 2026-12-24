@@ -166,6 +166,23 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
     let inner := if b == .plain then outer.counter x element else outer.push x element
     ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
 
+/-- Whether the statement `s` binds the place that a loop assigns to (`placeName`). -/
+def bindsPlace : Stmt → Bool
+  | .refDecl x _ => x.startsWith placeName
+  | _ => false
+
+/-- The loop `loop` with the body `body`. A body that first finds the place that each
+element is assigned to (#1819) does so before the iterator is asked for an element,
+and so once more than there are elements, when the iterator gives values. One that
+gives references to them is asked first. -/
+def ForLoop.run (loop : ForLoop) (body : List Stmt) : Stmt :=
+  let (before, rest) := body.span (!bindsPlace ·)
+  match rest with
+  | found :: rest =>
+    if loop.next.any (· matches .refDecl ..) then .whileLoop loop.more (loop.next ++ body) else
+    .whileLoop (.bool true) (before ++ found :: .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
+  | [] => .whileLoop loop.more (loop.next ++ body)
+
 /-- The loop `loop`, whose variables know the places that its references are
 bound to (`TyEnv.locate`, #1822). -/
 def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=

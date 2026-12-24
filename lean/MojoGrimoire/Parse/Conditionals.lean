@@ -289,7 +289,7 @@ def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a 
     LowerM Expr := do
   if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
   let x ← sc.hoist (← sc.lower .unknown a)
-  let (first, last) ← sc.twoUses (← sc.lower .unknown b)
+  let (first, last) ← sc.twoUses true (compare x) (← sc.lower .unknown b)
   let h ← hiddenName
   sc.emit (.decl h .unknown (some (compare x first)))
   let middle ← sc.keepSecond last
@@ -320,7 +320,7 @@ def BodyScope.lowerLink (sc : BodyScope) (h : Name) (t : Ty) (compare : Expr →
   let test := inferCond sc.prog outer.env (.place (.var h))
   set { outer with done := [] }
   let y ← sc.lower .unknown b
-  let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses y
+  let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses false (compare middle) y
   let e := compare middle first
   let same := (sc.typeOf (← get).env .unknown e).all (· == t)
   sc.emit (if same then .assign (.var h) e else .discard e)

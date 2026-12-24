@@ -1,0 +1,37 @@
+{
+  "issue": 1819,
+  "title": "a `for` loop whose target holds a call that can raise is rejected as a use of an uninitialized temporary",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def checked(index: Int) raises -> Int:\n    if index > 2:\n        raise Error(\"too large\")\n    return index\n\n\ndef main() raises:\n    var xs: List[Int] = [5, 6, 7]\n    for xs[checked(1)] in range(2):\n        pass\n    print(xs[1])\n",
+  "compiler": "rejects it with \"use of uninitialized value '(expression temporary)'\", also when the loop stands in a `try`",
+  "fixed": "proposed, not ruled: accepts it and prints `1`, as it does for `xs[checked(1)] = i` in the body of `for i in range(2)`",
+  "model": "accepts the program and prints `1`; the rule, tests/sweep/loop-else/README.md, lists the probes that show it, tf_raise, tf_raise_2 and tf_raise_not",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A call that can raise in the target of a `for` loop is rejected: \"use of uninitialized value '(expression temporary)'\"\n\n### Bug description\n\nThe target of a `for` loop may be a place that a call finds, such as `xs[f(1)]`. When that call is `raises`, the program does not build, although the function around it is `raises` too. A `try` around the loop makes no difference. With the same function without `raises` the program builds.\n\n### Steps to reproduce\n\n```mojo\ndef checked(index: Int) raises -> Int:\n    if index > 2:\n        raise Error(\"too large\")\n    return index\n\n\ndef main() raises:\n    var xs: List[Int] = [5, 6, 7]\n    for xs[checked(1)] in range(2):\n        pass\n    print(xs[1])\n```\n\nRun `mojo build repro.mojo`.\n\n### Actual behavior\n\n```console\nrepro.mojo:9:32: error: use of uninitialized value '(expression temporary)'\n```\n\n### Expected behavior\n\nIt builds and prints `1`, as it does when the assignment is written in the body:\n\n```mojo\n    for i in range(2):\n        xs[checked(1)] = i\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, at the default level and with `-O0`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The issues of modular/modular were not searched for it yet."
+  },
+  "notes": [
+    "2026-12-24: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the probes of loop targets (#1819)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "if Modular says that this is meant, it is not a bug, and the rule keeps the rejection"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "as described, at the default level and with -O0; no newer nightly was run"
+  }
+}
