@@ -81,7 +81,8 @@ def walked (t : Ty) : Bool :=
 them (`walked`): `!=` is no `==`, and an array is before another by the first
 elements that differ. A list has no order. A literal with no type takes that of
 the other operand, whose operator is asked when the literal stands first. An
-operand of another type does not fit. -/
+operand of another type does not fit, which is the error even where the elements
+have no such operator. -/
 def TyEnv.sequenceComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : TypedArg) :
     Option (Expr × Option Ty) := do
   let typed (r : TypedArg) := if (untypedList r.1).isSome then none else
@@ -90,8 +91,10 @@ def TyEnv.sequenceComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : 
   guard (compares op && walked t)
   let reflected := (typed a).isNone && (typed b).isSome
   let op ← if reflected then comparison? (reflectedMethod op) else some op
+  let misfit := [a, b].any fun r => materialized r.1 r.2 != some t && (converted? prog t r).isNone &&
+    ((untypedList r.1).isNone || env.literalFit prog t r.1 == some false)
   let answer (negated : Bool) (g : Name) (u : Ty) (needs : Bool) (more : List Bool) :=
-    let (e, _) := env.listFunction prog (if reflected then g ++ "Reflected" else g) (binaryMethod op) u [] needs .bool
+    let (e, _) := env.listFunction prog (if reflected then g ++ "Reflected" else g) (binaryMethod op) u [] (needs || misfit) .bool
       ([a, b].map ((false, t, ·)) ++ more.map fun same => (false, .bool, (.bool same, some .bool)))
     some (if negated then .unary .not e else e, some Ty.bool)
   match t, op with

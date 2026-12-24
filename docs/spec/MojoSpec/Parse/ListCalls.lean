@@ -26,12 +26,23 @@ declares the operator, `+` and `+=` take another list of $`T`, and `*` and
 also destroy elements, so a type parameter must have the bound `Deinitable`.
 :::
 
+:::readable MojoGrimoire.Parse.comparison? MojoGrimoire.Parse.walked MojoGrimoire.Parse.TyEnv.sequenceComparison
+*Rule: comparisons.* Two lists or two arrays of one type are compared by the
+operators of their elements, which have to be `Equatable`, and `Comparable` for the
+order of arrays. Lists have no order. An untyped literal takes the type of the
+other operand. When it stands on the left it is evaluated first, but the operator is
+that of the right operand, with the reflected comparison. Another operand of
+another type is a `typeMismatch`, also where the elements have no operator. Where the elements are numbers without
+fractions, texts or Booleans, no program can tell these steps apart, and the
+comparison is that of the values.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.listMethodCall
 *Rule: the methods.* `xs.__add__(ys)`, `xs.__iadd__(ys)`, `xs.__mul__(n)`
 and `xs.__imul__(n)` are the operators called by name. `try_index` needs
 elements that are `Equatable`. A stop of `None` is as none given.
 `deinit_with` takes its list with its elements, so the call has to transfer
-it.
+it. The comparisons can be called by name too, also on an array.
 :::
 
 ```pins

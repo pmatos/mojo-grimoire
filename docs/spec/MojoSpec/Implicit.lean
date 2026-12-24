@@ -77,6 +77,7 @@ import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.TypeOf
 import MojoSpec.Parse.InferLine
+import MojoSpec.Parse.UnreadPlaces
 import MojoSpec.Parse.LateFields
 import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.Hoist
@@ -260,6 +261,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TypeOf "The type of an expression" MojoSpec.Parse.TypeOf (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnreadPlaces "Statements that only name a place" MojoSpec.Parse.UnreadPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

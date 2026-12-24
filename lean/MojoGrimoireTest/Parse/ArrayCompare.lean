@@ -101,10 +101,9 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
   (.violatedConstraint (.array (.list .int) 1) "__lt__")
 #guard rejects ["print([f()] == [1])"] (.typeMismatch (.array .noneType 1) (.array .int 1))
 
--- Not yet: a struct element (part 3 of #166), which keeps its
--- result.
-#guard rejects ["print([P(1)] == [P(1)])"] (.typeMismatch .int (.array (.struct "P") 1))
-#guard rejects ["var a = [P(1)]", "print(a < a)"] (.implicitCopy (.array (.struct "P") 1))
+-- A struct element (part 3 of #166) needs the operator too.
+#guard runMain ["print([P(1)] == [P(1)])"] matches some (.rejected ⟨"main", .violatedConstraint ..⟩)
+#guard runMain ["var a = [P(1)]", "print(a < a)"] matches some (.rejected ⟨"main", .violatedConstraint ..⟩)
 -- A literal that the compiler converts, element by element, is tested in
 -- `MojoGrimoireTest.Parse.LiteralCompare` (part 2).
 #guard prints ["var a = [[1, 2], [3, 4]]", "print(a == [[1, 2], [3, 4]], [[1]] < [[2]])"]

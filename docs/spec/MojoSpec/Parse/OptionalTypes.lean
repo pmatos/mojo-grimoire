@@ -23,11 +23,11 @@ with nothing expected of it, so `3` is an `Int` and fits no
 `Optional[Float64]`. A list literal without a type fits no initializer.
 :::
 
-:::readable MojoGrimoire.Parse.optionalMembers MojoGrimoire.Parse.errorTyText
+:::readable MojoGrimoire.Parse.optionalMembers
 *Rule: the members.* `o.value()` and `o.unsafe_value()` return a reference to
 what $`o` holds, and `o.take()` and `o.unsafe_take()` move it out, so that $`o` is empty
 afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
-as `o.value()`, but raises an error that names the type. A condition on $`o`
+as `o.value()`, but raises an error that names the type as inside the name of another type. A condition on $`o`
 holds when $`o` is full, whatever it holds. `o.or_else(d)` takes $`o` and
 $`d` as `var` parameters do, and gives what $`o` holds, or $`d` when it is empty.
 :::

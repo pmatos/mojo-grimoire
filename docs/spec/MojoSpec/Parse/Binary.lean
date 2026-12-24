@@ -59,7 +59,8 @@ The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 `==` and `!=` on an optional value come first, by the rule of optional values,
 and those on a view next, by the rule of views. An operator with a vector as an
-operand is one on vectors. The operators of a pointer are those that the section
+operand is one on vectors. Two lists or arrays whose elements have operators of their
+own are compared as the section on the operations of lists says (`sequenceComparison`). The operators of a pointer are those that the section
 on inference for pointers gives.
 :::
 

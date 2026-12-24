@@ -42,6 +42,20 @@ dies. `xs * n` is a new empty list for $`n \le 0`, and otherwise a copy of
 `xs` on which `*= n` ran.
 :::
 
+:::readable MojoGrimoire.Parse.compared MojoGrimoire.Parse.equalSource MojoGrimoire.Parse.equalArraySource
+*Rule: equality.* `xs == ys` of two lists asks nothing of the elements when both
+are the same elements in memory: a list equals itself, also one that holds a
+value that is no number. Otherwise the lengths have to be the same, and then
+the elements are compared in order by `!=`, up to the first two that differ. Two
+arrays are always compared by their elements. `xs != ys` is no `xs == ys`.
+:::
+
+:::readable MojoGrimoire.Parse.beforeArraySource
+*Rule: the order of arrays.* At each position in turn `x < y` is asked, and then
+`y < x`. The first of these that holds decides which array comes first. When
+none holds, `<=` and `>=` hold, and `<` and `>` do not.
+:::
+
 :::readable MojoGrimoire.Parse.findSource
 *Rule: `try_index`.* `xs.try_index(v, start, stop)` searches as `index`
 does. It gives the index as an `Optional[Int]`, which is empty where `index`

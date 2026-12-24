@@ -45,7 +45,8 @@ inner block shadows it.
 :::readable MojoGrimoire.Parse.BodyScope.inferLine
 *Definition: a statement without a block.* A statement that takes a tuple
 apart and one that writes stand for several statements, each in the scope of
-those before it. Any other stands for itself.
+those before it. A place alone stands for what runs to name it, as the
+section on statements that only name a place says. Any other stands for itself.
 :::
 
 ```pins

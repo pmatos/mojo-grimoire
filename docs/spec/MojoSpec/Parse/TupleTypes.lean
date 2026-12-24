@@ -35,6 +35,26 @@ parentheses, separated by a comma and a space. A tuple of one element has a
 comma after it, `(7,)`, and the empty tuple is `()`.
 :::
 
+:::readable MojoGrimoire.Parse.structText MojoGrimoire.Parse.argumentText
+*Rule: the names of tuples, optional values and structs.* An optional value
+is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
+inside the name of another type it is `Tuple[<unprintable>, {}]`. A shared owner
+is `ArcPointer[T]`, and `Slice` is `Slice`. A struct of
+the program has its own name, with the values of its parameters if it has any:
+`Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
+starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
+of the file `main.mojo`. The errors of an empty optional value and of a missing key
+name a type as inside another: `EmptyOptionalError[SIMD[DType.int, 1]]`.
+:::
+
+:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+*Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
+`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
+`H` also says the module that declares it. Two types deep or more, so do `Dict` and
+`Set` themselves.
+:::
+
 :::readable MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
