@@ -118,7 +118,8 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
       (if sd.staticAt i && !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
       decoratedLines prog 1 (sd.name ++ "." ++ fd.name) earlier
-        (if sd.trait && sd.required.contains fd.name then
+        -- A default method may have the name of a requirement, whose body is empty.
+        (if sd.trait && sd.requires fd then
           (funLines 1 fd sig ds).take 1 ++ line 2 "..."
         else funLines 1 fd sig ds)
     | none => []

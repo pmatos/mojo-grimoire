@@ -41,11 +41,14 @@ comparison is that of the values.
 *Rule: the methods.* `xs.__add__(ys)`, `xs.__iadd__(ys)`, `xs.__mul__(n)`
 and `xs.__imul__(n)` are the operators called by name. `try_index` needs
 elements that are `Equatable`. A stop of `None` is as none given.
-`deinit_with` takes its list with its elements, so the call has to transfer
-it. The comparisons can be called by name too, also on an array.
+`deinit_with` takes its list, or its array, with its elements, so the call has to
+transfer it or to be made on a new one. `clear` and `shrink` need elements that
+are `Deinitable`.
+The comparisons can be called by name too, also on an array.
 :::
 
 ```pins
+
 MojoGrimoire.Parse.TyEnv.listMethodCall 3907366329567575981
 
 MojoGrimoire.Parse.TypedArg 5473650941349002676

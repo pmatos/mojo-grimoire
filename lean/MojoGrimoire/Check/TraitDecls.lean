@@ -37,6 +37,14 @@ def FnParams.renameStruct (a b : Name) : FnParams → FnParams
   | .cons x c t ps => .cons x c (Ty.renameStruct a b t) (FnParams.renameStruct a b ps)
 end
 
+/-- Whether the method `fd` of the trait or type parameter `sd` is one that a
+struct must have. A trait may have requirements and defaults of one name, which
+`required` then holds once for each requirement; the body of a requirement is
+that of `...`, a lone `pass`. -/
+def StructDecl.requires (sd : StructDecl) (fd : FunDecl) : Bool :=
+  sd.required.contains fd.name &&
+    (sd.archetype || sd.methods.countP (·.name == fd.name) ≤ sd.required.count fd.name || fd.body == [.pass])
+
 end MojoGrimoire.Core
 
 namespace MojoGrimoire.Check
@@ -117,6 +125,13 @@ def preludeRequirement (a k : Name) : Option FunDecl :=
   | "Writer" => some ⟨"write_string", [⟨.mutable, "self", .struct a⟩, ⟨.read, "string", textSpan⟩], .noneType, [], none, false⟩
   | _ => none
 
+/-- The initializers of the struct `sd`, by which it meets a requirement for
+one: those it declares, and the one that takes a value for each field, if it
+asks for that. -/
+def ownInits (sd : StructDecl) : List FunDecl :=
+  (if sd.fieldwiseInit then [⟨"__init__", ⟨.out, "self", .struct sd.name⟩ :: sd.fields.map fun (f, t) => ⟨.read, f, t⟩,
+    .noneType, [], none, false⟩] else []) ++ sd.earlierInits ++ sd.init.toList
+
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
 them all. A static requirement is met by a static method only, and any
@@ -127,14 +142,15 @@ def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
     !prog.structs.any (·.name == k) && (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
       fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name
   prelude <|> (conformedTraits prog sd).findSome? fun t =>
-    let reqs := t.methods.filter fun fd => t.required.contains fd.name
-    if reqs.all (fun req => sd.methods.any fun fd => fitsRequirement prog t.name sd.name req fd &&
+    let reqs := t.methods.filter t.requires
+    if reqs.all (fun req => (sd.methods ++ ownInits sd).any fun fd => fitsRequirement prog t.name sd.name req fd &&
         t.statics.contains req.name == sd.statics.contains fd.name) then none
     else some t.name
 
 /-- Rejects the first struct of the program, in the order of the
 declarations, that does not meet a requirement of a trait it conforms to
-(`unmetTrait`), as `traitConformance`, at the struct (#1333). -/
+(`unmetTrait`), as `traitConformance`, at the struct (#1333). A type parameter
+meets those of its bounds. -/
 def checkTraitRequirements (prog : Program) : Except Rejection Unit :=
   for sd in prog.structs do
     if sd.trait || sd.archetype then continue

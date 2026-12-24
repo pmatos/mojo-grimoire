@@ -28,7 +28,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .bool _ => pure .bool
   | .str s => pure (.str s)
   | .place p => do checkIndices prog p; usePlace prog asRef p
-  | .transfer p => do requireOwnOrigin prog p; checkIndices prog p; transferPlace prog p
+  | .transfer p => do
+    requireOwnOrigin prog p (typePlace prog p); checkIndices prog p
+    unless asRef do requireStorable prog p
+    transferPlace prog p
   | .copy p => do
     rejectNoneCopy prog p (typePlace prog p)
     checkIndices prog p
@@ -94,6 +97,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
+      if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       let u ← sharedPointer prog u (e :: es)
       checkSharedAccess u (e :: es)
       checkArrayLiteral prog late e es u fun _ =>
@@ -113,6 +117,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     pure .int
   | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
+    if !es.isEmpty && lacksBound prog u "Movable" then throw (CheckError.noMatchingInit t)
     checkSharedAccess u es
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
@@ -273,7 +278,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     subscript prog p k
     checkConstantIndex prog p i base
   | .transferred p => do
-    requireOwnOrigin prog p
+    requireOwnOrigin prog p (typePlace prog p)
     indicesOf prog typed p
     unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by p => (sizeOf p, 2)
@@ -296,20 +301,6 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
     return
   expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
-
-/-- Rejects `p^` when the value in `p` has no origin of its own
-(`noOwnOrigin`), as the compiler does once it has typed `p` (#85, #119):
-before it looks at what is initialized or invalidated, at a constant
-index, or at the parameter `p^` is passed to, or a struct's getter
-(`subscriptTransfer`). The look leaves the state as it was: `checkIndices`
-types `p` again, and with it the temporaries that `p` makes. -/
-def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
-  let s ← get
-  tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
-  unless ← fieldOfValue prog p do
-    if ← noOwnOrigin p then throw (originless p)
-  set s
-  termination_by (sizeOf p, 1)
 
 /-- Type the place from its root out, checking each subscript and
 transfer at its own position before errors of later phases. -/
@@ -394,7 +385,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectLiteralArg fit callee prm.ty es t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
-    passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
+    passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest
   | e, rest =>
     let e := passedArg prm e
     passExprArg prog fit callee prm e (checkExprAs prog · e true none

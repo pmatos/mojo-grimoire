@@ -6,7 +6,6 @@
     "fixed-arrays/ac_neg": 2060,
     "fixed-arrays/ac_unrolled": 2060,
     "fixed-arrays/am_concat_MV": 2060,
-    "fixed-arrays/am_deinit_with": 2060,
     "fixed-arrays/am_dict_key": 2060,
     "fixed-arrays/am_iter_owned": 2060,
     "fixed-arrays/am_repeat": 2060,

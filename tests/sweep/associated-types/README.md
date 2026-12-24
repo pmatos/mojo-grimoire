@@ -114,35 +114,50 @@ and nothing else.
     `Writable` in the bound that the trait of `f` has. Assigning it to a
     variable of the type `T.E` gives it the others (`pv_*`,
     `at_child_narrows`, `at_same_member_two`).
-12. **A child that declares the member again** needs the same type for a
-    value, and any bound for a type; else `duplicate`: a parent's
-    `comptime k: Int` and the child's `comptime k = 5` clash, since the types
-    differ by point 2 (`at_child_const_val`, `dv_const_child_*`,
-    `dv_type_child_const*`, `ov_redecl_*`). `P & Q` with two types is an error
-    only where the member is used (`ov_comp_types_unused`,
-    `rf_comp_comptime_types`).
+12. **Two types for one member clash** (`duplicate`) as soon as one thing has
+    both: a parent's `comptime k: Int` and a `comptime k = 5` do, since the
+    types differ by point 2. Two bounds never do, nor equal values. A child
+    that declares the member again is such a thing
+    (`at_child_const_val`, `dv_const_child_*`, `dv_type_child_const*`,
+    `ov_redecl_*`), and so are a trait that inherits both, a type parameter
+    of a struct, `Some[P & Q]`, and a type parameter of a function that its
+    signature, its body or a call names (`cl_trait*`, `cl_struct_param*`,
+    `cl_some`, `cl_arg_type*`, `cl_named_in_body`, `cl_result_type`,
+    `cl_called*`). A function that never names it is no error uncalled, and a
+    struct that conforms to both and fits both is none
+    (`cl_unnamed`, `cl_struct_same`, `cl_plain_use`,
+    `ov_comp_types_unused`, `rf_comp_comptime_types`). The error comes after
+    all others, even of later declarations; only where the member itself is
+    named, `X.k`, does it stand there (`cl_after_*`, `cl_before_*`,
+    `cl_member_used`, `cl_value_*`, `cl_method_*`).
 13. **Defaults.** One default is enough for all the traits that ask, the
     child's for the parent and the reverse (`at_child_default_*`,
     `at_child_req_parent_default`, `at_one_req_one_default`,
     `at_diamond_default`). Two defaults, even equal ones, are
     `traitConformance` in a struct that gives no value of its own
-    (`at_two_defaults*`, `at_two_consts`).
+    (`at_two_defaults*`, `at_two_consts`). It is reported in the order of the
+    declarations, among the bodies (`tv_*`, `tm_after_body`).
 
 ### Which error is first
 
 14. The pairs of errors are in
     [trait-inheritance](../trait-inheritance/README.md#which-error-is-first).
 
-## Left out: a likely compiler bug
+## Left out: two likely compiler bugs
 
 A default is not checked against the other traits that ask for the member. A
 struct that takes `comptime E: AnyType = M` from one trait is accepted
 although another asks for `E: Copyable`, and generic code that relies on it
 then fails with an internal message. By point 5 this is `traitConformance`,
 which is what a member of the struct's own gets, and a method that it leaves
-unmet (`us_type_method`). Modular knows it (`modular/modular#7486`). Programs
-that meet it are not recorded; one stands in
+unmet (`us_type_method`). Modular knows it (`modular/modular#7486`):
 [the record](../../../docs/conformance/compiler-bugs/issue-2057.json).
+
+When a child declares `E` again with a weaker bound, or the default for `E`
+comes from a trait with another bound, a struct's `f(self, x: Int)` no longer
+meets `f(self, x: Self.E)`, though its `E` is `Int`:
+[the record](../../../docs/conformance/compiler-bugs/issue-2057-bound-loses-value.json).
+The nearest programs that work are recorded (`wb_*`).
 
 ## Probes
 
@@ -153,3 +168,5 @@ that meet it are not recorded; one stands in
   the fields of a struct and in results. `it_*`: the library's `Iterator`,
   whose `Element` is such a member. `fn_*`: a member that is a function.
 - `us_*`: defaults that meet another trait's requirement or not.
+- `cl_*`: two types for one member. `tv_*`, `tm_*`: when two defaults are
+  reported. `wb_*`: two bounds for one member.

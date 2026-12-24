@@ -1,11 +1,9 @@
-import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.TypeText
-import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
 import MojoGrimoire.Parse.SliceTypes
@@ -223,6 +221,7 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+    else if s == sliceTyName then some (namedInModule depth "std.builtin.builtin_slice" "Slice")
     else if s == codepointName then
       some (namedInModule depth "std.collections.string.codepoint" "Codepoint")
     else do
@@ -286,8 +285,8 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
     methods := ⟨"__len__", [⟨.read, "self", holderTy s⟩], .int, [.ret (some (.int n))], none, false⟩ ::
       (if writes then [tupleWriter s n] else []) ++ (if equal then tupleEquality s n else []) ++
       (if order then tupleOrder s n else [])
-    conformances := ["Movable", "Deinitable", "Sized"] ++
-      ["Writable", "Defaultable", "RegisterPassable"].filter (fun k => ts.all (conformsTo prog · k)) ++
+    conformances := ownTraits prog ts ++ ["Sized"] ++
+      ["Writable", "Defaultable", "RegisterPassable"].filter (fun k => ts.all fun t => conformsTo prog t k && (k != "Writable" || t != .noneType)) ++
       (if order then ["Comparable", "Equatable"] else if equal then ["Equatable"] else []) ++
       (if ts.all (hashable prog) then ["Hashable"] else []) }
 

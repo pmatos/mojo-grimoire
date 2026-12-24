@@ -22,7 +22,6 @@ a field of a `@fieldwise_init` initializer, would be copied, and when that
 copy is its last use would die right after it. It is moved instead: the
 destination takes the value, no copy is made, and the variable's
 destructor does not run. So with
-
 ```
 struct T(ImplicitlyCopyable, RegisterPassable):
     var n: Int

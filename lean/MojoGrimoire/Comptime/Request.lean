@@ -1,4 +1,3 @@
-import MojoGrimoire.Comptime.Origins
 import MojoGrimoire.Comptime.DefaultValues
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
@@ -19,20 +18,6 @@ A method stands there from its first call on, and those whose names begin with
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The name in the program of the declaration `x` with the parameters
-`params`: `x` itself when it has none. -/
-def instanceIdent (x : Name) (params : List (Name × Meaning)) : M Name := do
-  if params.isEmpty then return x
-  let st ← get
-  let taken (y : Name) := st.source.structs.any (·.name == y) || st.source.funs.any (·.name == y)
-  let y := s!"{x.replace "." "_"}__v{st.instances.length}"
-  pure (if taken y then y ++ "_" else y)
-
-/-- The key of the declaration `x` with the parameters `params`. -/
-def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
-  let st ← get
-  pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that asks about the processor or runs an
@@ -145,6 +130,16 @@ def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
   let tasks ← now.mapM fun (y, _, k) => installMethod r y k
   for t in tasks.reverse do
     if let some t := t then addTask t
+
+/-- Reads the signatures of the methods of type parameters that operations of the
+language call, such as `x[i]`. The type of one may be a member of the type
+parameter with such methods in turn: those are read when an expression comes to
+them, up to a depth. -/
+def readOperations (r : Reader) : M Unit := do
+  let st ← get
+  unless st.checking do return
+  for (x, m, _) in st.uncalled do
+    if calledByLanguage m && isArchetype st.out x && (x.splitOn "__").length < 8 then callMethod r (some x) m
 
 /-- The most structs that one struct with parameters may become. A struct whose
 operators name it with ever larger arguments has no end of them. -/

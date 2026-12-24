@@ -31,7 +31,7 @@ Each decorator is on a line of its own, and blank lines and comments may stand
 between two. An expression $`e` that integers and integer constants make up counts as
 its value, and any other by the names in it. In `@inline(e)` its value at
 compile time is a level: `@inline(LEVEL)`, or `@inline(.never if DEBUG else .always)`. A name with a `.` has arguments, and
-stands for its first part. `@explicit_destroy` is outside the subset.
+stands for its first part.
 :::
 
 :::readable MojoGrimoire.Parse.takeDecorator MojoGrimoire.Parse.MethodDecorators MojoGrimoire.Parse.methodDecorators
@@ -55,7 +55,6 @@ and a syntax error inside the struct comes before it.
 :::
 
 ```pins
-MojoGrimoire.Parse.levelArgs 864809717345497033
 
 MojoGrimoire.Parse.decoratorArg 5175433635054980280
 
@@ -64,7 +63,6 @@ MojoGrimoire.Parse.decoratorArgs 16026052137392105641
 MojoGrimoire.Parse.outsideDecorators 11305828269153957572
 
 MojoGrimoire.Parse.decorators 5076698019393558056
-
 
 MojoGrimoire.Parse.takeDecorator 13348595560306549417
 
@@ -81,4 +79,6 @@ MojoGrimoire.Parse.argNames 15278838302136185077
 MojoGrimoire.Parse.argInt 13857569303279939489
 
 MojoGrimoire.Parse.argEnds 8318146617462139718
+
+MojoGrimoire.Parse.levelArgs 11480398366041378768
 ```

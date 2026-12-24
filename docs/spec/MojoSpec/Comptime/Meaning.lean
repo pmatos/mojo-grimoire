@@ -18,7 +18,7 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.appliesKnown MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.fieldTypes? MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. When several
@@ -38,7 +38,9 @@ the questions of the next sections.
 An argument `x`
 of an open type has each parameter of it as `x.a`, also in the types after it. So
 has a value of a generic type of the library: `x.T` for a `List`, `x.size` for a
-`BitSet`. A member that the type does not have is `unknownAttribute`.
+`BitSet`. A member that the type does not have is `unknownAttribute`. When code that is run for a
+type needs a member that a trait of this type asks for and the type lacks, it is
+`traitConformance` of the type.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.elementTy MojoGrimoire.Comptime.tyStep
@@ -52,6 +54,13 @@ type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
 another type, or where a type parameter needs a type, it is a `typeMismatch`. The origins of a
 struct are kept as written, beside the instance that its other arguments choose.
+:::
+
+:::readable MojoGrimoire.Comptime.valueMember
+*Rule: members of a value.* The constants and parameters of a struct are also
+members of its values: `x.k` is `Self.k` of the struct of `x`. A value of a type
+parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the type
+`T: P`, though `T.E` and `T.k` are members of `T`.
 :::
 
 ```pins
@@ -69,13 +78,9 @@ MojoGrimoire.Comptime.meaningStep 3420674251849047363
 
 MojoGrimoire.Comptime.tyStep 7826957257418261046
 
-MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
-
 MojoGrimoire.Comptime.memberKey 13573109357443811778
-
-MojoGrimoire.Comptime.placeTy 9757456465056725437
 
 MojoGrimoire.Comptime.elementTy 6531360421520353872
 
-MojoGrimoire.Comptime.appliesKnown 825170669434358500
+MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

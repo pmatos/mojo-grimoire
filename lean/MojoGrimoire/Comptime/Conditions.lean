@@ -29,11 +29,6 @@ def told (r : Reader) (sc : Scope) (c : Expr) : M (Option Bool × Claim × Expr)
     | .call "Bool" [v] | v => (plainNorm v).truth?
   pure (b, .truth (b.getD false), v)
 
-/-- The trait `k` of the program `p` and those that it inherits, but for
-`Movable`, which every struct has. -/
-def traitAndParents (p : Program) (k : Name) : List Name :=
-  (boundNames p (p.structs.length + 1) [k]).eraseDups.filter fun x => x == k || x != "Movable"
-
 /-- The claims `cs` with those that they give of the parents of a trait: a type
 parameter that has the trait `L(K)` has `K`. -/
 def withParents (st : State) (cs : List Claim) : List Claim :=
@@ -77,7 +72,7 @@ def givenBy (p : Program) (k : Name) : List Name := match k with
   | "Copyable" | "ImplicitlyCopyable" => ["copy"]
   | "Equatable" => ["__eq__", "__ne__"]
   | k => (p.structs.filter fun tr => tr.trait && tr.name == k).flatMap fun tr =>
-      (tr.methods.map (·.name)).filter (!tr.required.contains ·)
+      (tr.methods.filter (!tr.requires ·)).map (·.name)
 
 /-- The declaration `sd` as that of the struct `x` of the program, whose
 parameters are `params`: with the traits whose condition holds, and with the

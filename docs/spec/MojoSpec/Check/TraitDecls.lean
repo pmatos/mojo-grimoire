@@ -28,6 +28,12 @@ by a struct's type, everywhere in a type, gives the type that the struct
 sees: in its elements, its parameters and its result.
 :::
 
+:::readable MojoGrimoire.Core.StructDecl.requires
+*Definition: requirements.* A method of a trait whose body is `...` is a
+requirement, and any other is a default. A trait may have both under one name,
+with other parameters.
+:::
+
 :::readable MojoGrimoire.Check.findTrait MojoGrimoire.Check.traitClosure MojoGrimoire.Check.conformedTraits
 *Definition: the traits a struct conforms to.* A struct conforms to each
 trait of the program that it names, and to each trait that those inherit,
@@ -53,7 +59,7 @@ extra parameter optional. `Self` in a struct with origin parameters is
 the type with the struct's own origins, and fits `Self` in the trait.
 :::
 
-:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
+:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
@@ -73,7 +79,9 @@ A trait of the program with one of these names requires what it declares instead
 
 Under `SizedRaising`, `IntableRaising` and `FloatableRaising` the same method
 may raise.
-A default is not a requirement. A static requirement is met
+A default is not a requirement. An initializer
+may be one: the struct meets it with one that it declares, or with the one that
+`@fieldwise_init` gives. A static requirement is met
 only by a static method, and any other only by a method that is not. This comes once every body has
 been through the type phase, and before the flow phase.
 :::
@@ -102,4 +110,8 @@ MojoGrimoire.Check.checkTraitRequirements 13289309754754804988
 MojoGrimoire.Check.methodMarkers 1962634437350394372
 
 MojoGrimoire.Check.keywordsAgree 14909114609476276628
+
+MojoGrimoire.Check.ownInits 7867605602893106325
+
+MojoGrimoire.Core.StructDecl.requires 16949023070022521941
 ```

@@ -79,6 +79,7 @@ def optionalMembers (s : Name) (t : Ty) (held : String) : List FunDecl :=
   let self (c : Conv) : Param := ⟨c, "self", holderTy s⟩
   let reads (m : Name) := (⟨m, [self .ref], t, [.ret (some (.place (heldValue "self")))], some ["self"], false⟩ : FunDecl)
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
+  let ends : Stmt := .ifElse (holds "self") [.expr (.call "deinit_func" [.method (heldIn "self") "pop" []])] []
   let error := "EmptyOptionalError[" ++ held ++ "]()"
   [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
     { reads "__getitem__" with
@@ -89,7 +90,8 @@ def optionalMembers (s : Name) (t : Ty) (held : String) : List FunDecl :=
     ⟨"__invert__", [self .read], .bool, [.ret (some (.unary .not (holds "self")))], none, false⟩,
     ⟨"or_else", [self .owned, ⟨.owned, "default_value", t⟩], t,
       [.ifElse (holds "self") [.ret (some (.method (heldIn "self") "pop" []))] [],
-        .ret (some (.transfer (.var "default_value")))], none, false⟩]
+        .ret (some (.transfer (.var "default_value")))], none, false⟩,
+    ⟨"deinit_with", [self .deinit, ⟨.read, "deinit_func", .fn (.cons none .owned t .nil) .noneType false⟩], .noneType, [ends], none, false⟩]
 
 /-- The comparisons of the optional values whose type is named `s`: two
 empty ones are equal, an empty one and a full one are not, and two full ones
@@ -119,7 +121,7 @@ def optionalDecl (prog : Program) (s : Name) (t : Ty) (held : String) : StructDe
     init := none, deinit := none
     methods := (optionalMembers s t held).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
-    conformances := ["Movable", "Deinitable", "Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
+    conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable", "Iterable", "IterableOwned"] ++
       (if equal then ["Equatable"] else []) ++ (if t != .noneType && conformsTo prog t "Writable" then ["Writable"] else []) }
 
 end MojoGrimoire.Parse

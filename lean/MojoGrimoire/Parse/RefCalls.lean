@@ -89,4 +89,11 @@ def saveLate (key : Name) (generic element : Place → Bool) (stays : Place → 
     | .byValue t, e => ([.decl ("$index" ++ key) t (some e)], .place (.var ("$index" ++ key)))
 end
 
+/-- The outer call that supplies the target location. Calls in indices
+are separate operands of the subscript and stay there. -/
+def targetCall : Place → Option (Name × Expr)
+  | .deref x e => some (x, e)
+  | .var _ => none
+  | .field p _ | .index p _ | .transferred p => targetCall p
+
 end MojoGrimoire.Parse

@@ -59,20 +59,14 @@ def phantomOf (s : State) : State :=
 if it can be reached: the edge joins what the edges to the innermost
 clause leave so far; outside every `try` and `finally` it leaves the
 function, and a `mut` parameter left without its value is a use of an
-uninitialized value there. The variables that the edge leaves behind end on
-it, so each must be one that may be destroyed (`checkAbandoned`), and the
-fields that `__init__` has built so far too. From a handler that no error reaches only the
+uninitialized value there. From a handler that no error reaches only the
 clause learns of it, and no error is there to wait for a cleanup
 whose error leaves the function (#1918). -/
-def leaveEdge (prog : Program) : CheckM Unit := do
+def leaveEdge : CheckM Unit := do
   let s ← get
   unless s.raising do return
   set { s with raising := false }
   unless s.live do return
-  for v in s.vars.take (s.vars.length - (s.tries.head?.map (·.depth)).getD 0) do
-    checkAbandoned prog v
-    if v.access == .constructing && !v.uninit.isEmpty && holdsMemory prog v then
-      flowThrowAt .ends (CheckError.missingExplicitDestruction v.name)
   match s.tries with
   | c :: rest =>
     if s.phantom && c.raises then flowThrow (.uninitializedUse (.var "__error__"))

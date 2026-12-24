@@ -20,7 +20,8 @@ or a field named `_` is also a syntax error. A method may have that name
 
 A method's receiver may be written without a type: the struct is
 its type. A struct's conformances are recorded in the order written,
-for the check of their names (#435), and say how it is copied:
+for the check of their names (#435), with those that it opts out of
+(`traitEntry`, #2051), and say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it (#164); `Copyable` explicitly; and otherwise not at all.
 `TrivialRegisterPassable` also makes it used by value (#217). A struct's
@@ -156,7 +157,8 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
 
 /-- Reads the members of the trait `k` up to the dedent that ends them:
 its methods, each required when its body is `...`, `pass`, and fields,
-which the checker rejects in a trait (#1333). -/
+which the checker rejects in a trait (#1333). The type parameters of a method
+are part of its signature in brackets (#2057). -/
 def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a trait too long"
   | n + 1, sd, ms => do
@@ -177,6 +179,7 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n ds.others
       checkImplicit ds.implicit fd
+      addSignature (signatureKey (some k) fd.name (sd.methods.countP (·.name == fd.name))) (plainSig (← get).typeParams)
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
       if ds.static then markStatic

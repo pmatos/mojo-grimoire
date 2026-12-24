@@ -30,13 +30,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The outer call that supplies the target location. Calls in indices
-are separate operands of the subscript and stay there. -/
-def targetCall : Place → Option (Name × Expr)
-  | .deref x e => some (x, e)
-  | .var _ => none
-  | .field p _ | .index p _ | .transferred p => targetCall p
-
 /-- Whether a subscript of the place `p` is read late: `p` is a number, or a
 struct that declares the method `getter`, `__getitem__` or `__getattr__`, which
 reads the element, and the one that writes it, each taking the index as an

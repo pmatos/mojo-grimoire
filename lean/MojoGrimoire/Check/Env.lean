@@ -229,7 +229,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   if m == pointerMaker then pure (pointerMakerSig t) else
   if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
   if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
-  if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
+  if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with

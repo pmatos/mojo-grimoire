@@ -36,10 +36,12 @@ def bracketsText (sig : CtSig) : String :=
 def claimsText (sig : CtSig) : String :=
   String.join (sig.claims.map (" where " ++ exprText 0 ·))
 
-/-- The text of the constant named `x`, with its parameters, type, claims and
+/-- The text of the constant named `x`, with its parameters, the traits that
+bound it, its type, claims and
 value. -/
-def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) : String :=
-  "comptime " ++ x ++ bracketsText sig ++ (if t == .unknown then "" else ": " ++ tyText t) ++
+def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) (bounds : List Name := []) : String :=
+  "comptime " ++ x ++ bracketsText sig ++
+    (if t != .unknown then ": " ++ tyText t else if bounds.isEmpty then "" else ": " ++ " & ".intercalate bounds) ++
     claimsText sig ++ (value.map (" = " ++ exprText 0 ·)).getD ""
 
 /-- The signature of the declaration that the program keeps under `key`
@@ -148,7 +150,7 @@ def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List (Lis
   (prog.constants.filter fun c =>
       c.owner == owner && !c.isForeign && (c.before == k || (k == size && c.before > k))).map
     fun c => ((prog.decorators.lookup (constantKey c.owner c.name)).getD []).map decoratorText ++
-      [constText c.name c.sig c.ty c.value]
+      [constText c.name c.sig c.ty c.value c.bounds]
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
 its functions or methods takes a hasher, that of `DefaultHasher`, and those of the functions and types that it

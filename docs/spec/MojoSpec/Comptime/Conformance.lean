@@ -10,13 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.heldError MojoGrimoire.Comptime.declaredFields
-*Rule: constants and fields.* A struct has a constant of the right type for each
-one that its traits promise without a value, or it is `traitConformance`.
-`Iterable` promises `IteratorType` and asks for the method `__iter__`,
+:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.heldError MojoGrimoire.Comptime.declaredFields MojoGrimoire.Comptime.possibleTraits MojoGrimoire.Comptime.declaredIteration
+*Rule: loops and fields.* `Iterable` promises `IteratorType` and asks for the method `__iter__`,
 `IterableOwned` for `IteratorOwnedType` and `__iter__`, and `Iterator` for
 `Element` and `__next__`. A field
-whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
+whose values cannot be destroyed makes a struct that does not opt out of
+`Deinitable` `recursiveStruct`, or, when it
 writes a destructor, `missingExplicitDestruction`. In a struct that is
 `Deinitable` under a condition, the fields need to be so only where that holds.
 What a case of a `union` or an `enum` holds must have a type that says how to
@@ -44,12 +43,9 @@ These errors come after those of the types in all bodies.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.conditionHolds 3483252373244794127
 
 MojoGrimoire.Comptime.destroyed 8263084626781099956
-
-MojoGrimoire.Comptime.declaredPromises 14645842276241525674
 
 MojoGrimoire.Comptime.heldError 10294690219700746348
 
@@ -61,7 +57,11 @@ MojoGrimoire.Comptime.headAgrees 1862478446932262253
 
 MojoGrimoire.Comptime.addLate 16408523626414732111
 
-MojoGrimoire.Comptime.declaredConformances 15673993728685128164
+MojoGrimoire.Comptime.declaredConformances 10950685873566376056
 
 MojoGrimoire.Comptime.declaredFields 18144517493831919249
+
+MojoGrimoire.Comptime.possibleTraits 14594148121082289976
+
+MojoGrimoire.Comptime.declaredIteration 6683793675361603718
 ```

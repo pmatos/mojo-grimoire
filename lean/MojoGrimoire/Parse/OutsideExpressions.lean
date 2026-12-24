@@ -284,7 +284,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)
   | .deref x e =>
     let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e) <|>
-      if e matches .call .. | .method .. then none else (inferExpr sc.prog env .unknown e).2
+      if e matches .call .. | .method .. || writtenNumber e then none else (inferExpr sc.prog env .unknown e).2
     let range := if let .copy q := e then ((env.placeTy sc.prog q).bind rangeType?).isSome else false
     (Expr.typedOutside sc env e <|> sc.boundValue env e <|> (if range then some outsideBuiltinValue else none), t)
 

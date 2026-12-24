@@ -153,22 +153,6 @@ def TyEnv.knownArg (prog : Program) (env : TyEnv) (e : Expr) : ResArg :=
   let (e, t) := inferExpr prog env .unknown e
   env.resArg prog e t
 
-/-- The parameters of a value of a function type, as a call sees them. -/
-def valueFormals (ps : FnParams) : List (Param × Formal) := (fnParamList ps).zip ps.formals
-
-/-- The parameters of the function type that the field `m` of a value of the
-type `t` holds, if it holds one. -/
-def fieldFormals (prog : Program) (t : Ty) (m : Name) : List (Param × Formal) :=
-  match (fieldOf prog t m).toOption with
-  | some (.fn ps _ _) => valueFormals ps
-  | _ => []
-
-/-- Whether a call of a value whose parameters are `ps` must be bound, though
-its `n` arguments are given by position: some parameter takes only its name,
-or is left its default value. -/
-def bindsValue (ps : List (Param × Formal)) (n : Nat) : Bool :=
-  ps.any fun (_, p) => p.kind == .keyword || p.default.isSome && n < ps.length
-
 /-- The call of the value `c`, whose own calls are bound, as are those of
 its arguments `args`: with an argument for each parameter of its type. The
 type is unknown until the call is bound. -/

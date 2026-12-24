@@ -40,7 +40,7 @@ them. In `f(b=1)`, where `1` converts to the type of `b`, the default value of
 `a` is made after the conversion.
 :::
 
-:::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue MojoGrimoire.Parse.bindValueCall
+:::readable MojoGrimoire.Parse.bindValueCall
 *Rule: a call of a function value.* It binds its arguments to the parameters
 that the type of the value gives, with their names, kinds and default values,
 and not to those of the function that the value holds.
@@ -78,8 +78,6 @@ such a struct that gives an argument by name or leaves one out.
 :::
 
 ```pins
-MojoGrimoire.Parse.valueFormals 6668176122797691294
-
 MojoGrimoire.Parse.Bound 16240598620702269294
 
 MojoGrimoire.Parse.bindTo 9018829401255772328
@@ -101,10 +99,6 @@ MojoGrimoire.Parse.bindCall 11988029375486892639
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
 MojoGrimoire.Parse.bindMethod 10242193289071648597
-
-MojoGrimoire.Parse.fieldFormals 12124479058673480172
-
-MojoGrimoire.Parse.bindsValue 5527565460325080314
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 

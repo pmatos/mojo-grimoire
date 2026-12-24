@@ -38,6 +38,7 @@ afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
 as `o.value()`, but raises an error that names the type as inside the name of another type. A condition on $`o`
 holds when $`o` is full, whatever it holds. `o.or_else(d)` takes $`o` and
 $`d` as `var` parameters do, and gives what $`o` holds, or $`d` when it is empty.
+`o^.deinit_with(f)` takes $`o` and calls `f` with what it holds, if anything.
 :::
 
 :::readable MojoGrimoire.Parse.optionalEquality MojoGrimoire.Parse.optionalWriter
@@ -48,10 +49,10 @@ A full one is written as what it holds, and an empty one as `None`.
 
 :::readable MojoGrimoire.Parse.optionalDecl
 *Definition: the declaration of `Optional[T]`.* It has the members above. It
-is copied as a $`T` is, compares when a $`T` does, and can be written when a
-$`T` can. Whatever it holds, it is `Boolable`, `Defaultable` and `Iterable`.
-It has `or_else`, which destroys one of two values, when a $`T` can
-be destroyed.
+is copied, moved and destroyed as a $`T` is, compares when a $`T` does, and can
+be written when a $`T` can. It has `or_else`, which destroys one of two values,
+when a $`T` can be destroyed.
+Whatever it holds, it is `Boolable`, `Defaultable` and `Iterable`.
 :::
 
 ```pins

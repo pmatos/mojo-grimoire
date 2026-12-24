@@ -17,7 +17,8 @@ A `for` loop over a range, a list or an array, in terms of simpler steps.
 A range supplies its own cursor. A pointer or a number has none, so a loop over
 it is `missingMethod`. A list or an array in a place, or a
 reference to one, supplies a borrowed iterator. A transfer, a fresh list or
-a fresh array supplies an owned traversal.
+a fresh array supplies an owned traversal. A list whose elements lack
+`Deinitable` keeps them, and `for var` then needs to copy each.
 Each borrowed traversal starts with its own cursor over the length.
 It binds a read-only reference at each position, in order from the
 chosen end. A change to the element through the list is visible through
@@ -41,7 +42,6 @@ change. A loop over a list of views binds each view, also with `for var`.
 the iterator gives values: a range, or what a traversal takes out of a list of its
 own. The round finds the place before it asks the iterator for a value, so `f`
 is called three times, the last time before the loop finds that nothing is left:
-
 ```
 while True:
     ref r = f(i)
@@ -68,7 +68,6 @@ statement reads itself has one move less.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.lateName 3579568100745761326
 
 MojoGrimoire.Parse.TyEnv.elementName 12958200363821423709
@@ -87,15 +86,15 @@ MojoGrimoire.Parse.ForLoop 4846245756239085431
 
 MojoGrimoire.Parse.TyEnv.listLoop 4836430038037311005
 
-MojoGrimoire.Parse.TyEnv.containerLoop 3215014503273733134
+MojoGrimoire.Parse.TyEnv.containerLoop 4893929032790591211
 
 MojoGrimoire.Parse.ForLoop.located 18032764039092826848
-
-MojoGrimoire.Parse.TyEnv.cursorLoop 17291338314297586150
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
 
 MojoGrimoire.Parse.bindsPlace 2534968827495801431
 
 MojoGrimoire.Parse.ForLoop.run 15368473838125193212
+
+MojoGrimoire.Parse.TyEnv.cursorLoop 17291338314297586150
 ```

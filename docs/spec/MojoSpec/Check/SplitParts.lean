@@ -34,6 +34,13 @@ dies on its own while the field is replaced: the program is
 the one reported.
 :::
 
+:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkSplitParts
+*Definition: the bodies of a program.* They are those that its source writes:
+of its functions, in the order of their declarations, and then of the members
+of each struct. The rule above holds for each of them, and the first body that
+breaks it is the one reported.
+:::
+
 ```pins
 MojoGrimoire.Check.fieldPlace 5604778490975547689
 
@@ -48,4 +55,8 @@ MojoGrimoire.Check.droppedParts 12374754858270707699
 MojoGrimoire.Check.crossPart 1624528404980945223
 
 MojoGrimoire.Check.splitPart 5268416543891721955
+
+MojoGrimoire.Check.checkSplitParts 15990684382128823207
+
+MojoGrimoire.Check.sourceBodies 15351563697874847144
 ```

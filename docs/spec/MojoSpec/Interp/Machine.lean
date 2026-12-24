@@ -187,7 +187,14 @@ that its fields can be assigned one by one. The `self` of `__init__` starts as t
 whose fields are the blanks of their types.
 :::
 
+:::readable MojoGrimoire.Interp.literalTy
+*Definition: the type of a literal's value.* A literal with no type given is an
+array of its elements, with the type of the first.
+:::
+
 ```pins
+MojoGrimoire.Interp.literalTy 1348491207388983378
+
 MojoGrimoire.Interp.fieldStep 4353495356950614110
 
 MojoGrimoire.Interp.askSystem 6513038592813633786

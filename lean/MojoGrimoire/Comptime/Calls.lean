@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Called
+import MojoGrimoire.Comptime.Clauses
 import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.Reflection
 import MojoGrimoire.Comptime.Rebind
@@ -19,24 +20,6 @@ compile-time code replaced by what it stands for (`exprStep`).
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- Reads the clause `for` of a comprehension that binds `bound` to each element
-of `source`: what follows, `rest`, stands in the loop that the clause is. No
-comprehension runs at compile time. -/
-def clauseStep (r : Reader) (sc : Scope) (f : Name) (bound source rest : Expr) : M Expr := do
-  if sc.static then outside "a comprehension in compile-time code"
-  let source ← r.expr sc source
-  let (x, parts) := loopTarget ((loopBinding? f).getD .plain) bound
-  let names := clauseNames f bound
-  let inner := { sc with
-    wrap := fun ss => sc.wrap [.whileLoop (.call f [source]) (.decl x .unknown none :: parts ++ ss)]
-    names := names.map (·, .dynamic) ++ sc.names }
-  let before := (← get).kept
-  modify fun st => { st with kept := [] }
-  let rest ← r.expr inner rest
-  -- A variable of the clause ends with its loop.
-  modify fun st => { st with kept := before ++ st.kept.filter fun (_, p) => !names.contains (rootOf p) }
-  pure (.call f [bound, source, rest])
 
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
@@ -125,7 +108,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | _ => pure ()
     if let some e ← open_ then return e
     if (sc.names.lookup g).isNone && !(← candidates g).isEmpty then
-      return ← erroneous sc (.arityMismatch g 0 brackets.length)
+      return ← erroneous sc (noBrackets g brackets)
   | none =>
     if ← callsForeign sc f then return ← foreignCall r sc [] args
     if ← callsGlobal sc f then return ← globalCall r sc [] args
@@ -175,6 +158,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let generic ← isOpenMethod m
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
+    -- Two traits of a type parameter ask for this method.
+    if let some (_, _, e) := (← get).missing.find? fun (y, n, e) => y == x && n == m && e == .ambiguousCall m then
+      return ← erroneous sc e
     let m' ← if generic then methodOpen r sc x m call (if isType then none else some (.place q)) brackets args
       else libraryName r sc m brackets
     if m'.startsWith "$error" then return .call m' []
@@ -194,6 +180,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     match (← memberOf t m), t with
     | some k, _ => match ← force r sc k with
       | k@(.family ..) => callFamily r sc call 100 k brackets args
+      -- What a trait asks for is no function that a call can name.
+      | k@(.value _ (.fn ..)) => if isArchetype (← get).out (Print.tyText t) then erroneous sc (.noMatchingMethod m) else
+        callOf r sc m call k args
       | k => callOf r sc m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
@@ -221,6 +210,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    if let some m ← viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
     if !generic && isVariantMethod m && !brackets.isEmpty then
       let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
         | some (.type t) => Print.tyText t
@@ -231,7 +221,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         return .method q (m ++ "[" ++ Print.exprText 0 e ++ "]") args
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
-    if !generic && structs.eraseDups.length < 2 && (← get).refs.isEmpty then finish "" q args else
+    let ambiguous := (← get).missing.any fun (_, n, e) => n == m && e == .ambiguousCall m
+    if !generic && !ambiguous && structs.eraseDups.length < 2 && (← get).refs.isEmpty then finish "" q args else
     match ← typeOf sc (.place q) with
     | some (.struct x) => finish x q args
     | _ => finish "" q args
@@ -255,6 +246,7 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
 
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
+  readOperations r
   if let some (p, brackets, args) ← calledValue? r sc e then
     return ← methodCall r sc p "__call__" brackets args
   match e with
@@ -360,6 +352,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let some (m, brackets) ← openCallee r sc p then
         let args ← args.mapM (r.expr sc)
         return ← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure
+      if let some (g, brackets) := bracketed? p then
+        if (sc.names.lookup (sc.real g)).isNone && !(← candidates (sc.real g)).isEmpty then
+          return ← erroneous sc (noBrackets g brackets)
       match ← r.known sc p with
       | some (.handle _) => return ← erroneous sc (.arityMismatch reflectWord 0 args.length)
       | some m => unless m.isVariable do return ← callOf r sc "" (Print.exprText 0 e) m (← args.mapM (r.expr sc))

@@ -273,12 +273,15 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "divmod", _ => some divmodFloatSource
   | "pow", _ => some powModSource
   | "swap", _ => some swapSource
+  | "deinit", _ => some "\ndef F(var value: T):\n    pass\n"
   | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
   | "arrayMade", [.array _ n] => some (madeArraySource n)
+  | "arrayEach", [.array _ n] => some (eachArraySource true n)
+  | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"

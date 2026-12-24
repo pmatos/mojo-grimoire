@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.Decorators
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Core.StaticMethods
+import MojoGrimoire.Print.Type
 
 /-!
 The parsing of a function's declaration: its name, its type parameters

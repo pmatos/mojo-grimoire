@@ -92,13 +92,9 @@ def levelArgs (fuel : Nat) : Nat → P (List DecoratorArg)
     expectSym ")"
     return [a]
 
-/-- The decorator that says which values must be destroyed by a call. It is outside
-the model. -/
-def outsideDecorators : List Name := ["explicit_destroy"]
-
 /-- Reads the decorators before a declaration, each on a line of its own, and
 gives the line of each. A name with a `.` in it, before arguments, stands for its
-first part, which nothing declares. `outsideDecorators` are outside the model. -/
+first part, which nothing declares. -/
 def decorators : Nat → P (List (Nat × Decorator))
   | 0 => fail "too many decorators"
   | n + 1 => do
@@ -110,7 +106,6 @@ def decorators : Nat → P (List (Nat × Decorator))
       unless ← atSym "(" do fail "invalid expression in decorator"
     let args ← if ← acceptSym "(" then some <$> (if x == "inline" then levelArgs n n else decoratorArgs n) else pure none
     let d : Decorator := { name := x, args }
-    if outsideDecorators.contains d.name then fail s!"`@{d.name}`"
     unless (← peek) == some .newline do fail "a decorator must be on a line of its own"
     let _ ← next
     return (line, d) :: (← decorators n)

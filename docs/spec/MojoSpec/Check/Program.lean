@@ -124,8 +124,7 @@ checked right after `__init__`: the struct's copyability holds, and no
 field that holds an $`\mathsf{ImplicitlyCopyable}` struct by value, taken
 in order, leads to a rejected cycle when it is copied. Otherwise no field
 leads to a rejected cycle when it is destroyed, checked after the last
-member; then a struct with no `__deinit__` has no field with memory that
-must be given away, `recursiveStruct` otherwise; then the copyability of a struct that declares no `__init__`,
+member; then the copyability of a struct that declares no `__init__`,
 with its fields' cycles when they are copied; then no field leads to a
 rejected cycle when it is moved. A field leads to a rejected cycle when the search from it
 enters a struct a second time, which is rejected there, whether or not
@@ -138,7 +137,8 @@ archetype of a type parameter, all of them requirements.
 :::
 
 :::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located
-*Rule: copyable structs.* A struct that declares `Copyable` gets a copy
+*Rule: copyable structs.* A struct that declares `Copyable` and writes no copy
+initializer of its own gets a copy
 initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
 implicitly copyable. Otherwise the struct is rejected with
@@ -165,7 +165,9 @@ The flow phase follows Mojo's pass manager. First,
 the first missing return in the order of the declarations is rejected.
 Then each body is checked in the order of the declarations, the members
 of the structs interleaved with the free functions (`declBodies`), up to
-every stage. When that finds a value that may not end, it is checked again
+every stage. A body with no such error may still destroy a value that must be
+destroyed by a call (`MojoGrimoire.Check.abandonedValue`),
+`missingExplicitDestruction`. When the check finds a value that may not end, it is made again
 up to the stage of uses, whose error comes first: so a value that may not
 end comes after the body's uses and what it leaves at a return.
 Last, `main` must be declared.
@@ -192,15 +194,15 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.memberCheck 841350892876101844
 
-MojoGrimoire.Check.checkStruct 2347771383392636901
+MojoGrimoire.Check.checkStruct 573946984251330103
 
-MojoGrimoire.Check.checkCopying 3709958041379140512
+MojoGrimoire.Check.checkCopying 6045572566583916288
 
 MojoGrimoire.Check.located 16796575033288478659
 
 MojoGrimoire.Check.declBodies 17260342992786226887
 
-MojoGrimoire.Check.checkFlow 15157331359155011421
+MojoGrimoire.Check.checkFlow 17675190139671426700
 
 MojoGrimoire.Check.memberName 5103511501470906727
 

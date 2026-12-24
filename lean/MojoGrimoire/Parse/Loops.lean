@@ -136,7 +136,8 @@ transfer gives up the list. An array is traversed as a list is. Other loops use 
 value `for var` and `for ref` bind as a variable that may change. The
 binding `b` is a list loop's (`listLoop`); the program `prog` decides
 whether a borrowed list may change. The codepoints and the bytes of a text
-are values, which a plain name holds as it does a number of a range (#1820). -/
+are values, which a plain name holds as it does a number of a range (#1820). A
+list whose elements lack `Deinitable` keeps them while it is traversed (#2051). -/
 def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (byRef : Bool) (b : LoopBinding := .plain) : ForLoop :=
   match t, source with
@@ -150,6 +151,10 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
         (if value then .var else b) (Place.var root) (env.mutableAt prog source)
       { loop with setup := .refDecl root source :: loop.setup
                   inner := if value then loop.outer.counter x u else loop.inner }
+    else if b == .var && lacksBound prog u "Deinitable" then
+      let root := "$list" ++ toString env.vars.length
+      let loop := env.listLoop x u (.listIter u .forward) (.method (.var root) "__iter__" []) b (Place.var root)
+      { loop with setup := .decl root t (some source) :: loop.setup }
     else env.listLoop x u t source b
   | .array u _, .place p =>
     env.listLoop x u (.listIter u .forward) (.method p "$iterate" []) b p (env.freePlace prog p)

@@ -173,12 +173,15 @@ def writtenLength (prog : Program) (x : Name) : Option Int := do
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
 is a number, which its type alone gives, the length of an array's type
-(`writtenLength`), the case of an `enum` that `p` names so (`caseOfEnum`), or the
-constant of `String` that it is (`TyEnv.textMember`). -/
+(`writtenLength`), the case of an `enum` that `p` names so (`caseOfEnum`), the
+constant of `String` that it is (`TyEnv.textMember`), or the method of a struct that it
+names (`methodNamed`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
-  env.textMember prog p <|> match p with
-  | .field (.var x) m =>
-    caseOfEnum prog (((env.lookup x).getD (.struct x))) m <|> do
+  let case := match p with
+    | .field (.var x) m => caseOfEnum prog ((env.lookup x).getD (.struct x)) m
+    | _ => none
+  env.textMember prog p <|> case <|> methodNamed prog (fun x => (env.lookup x).isSome) p <|> match p with
+  | .field (.var x) m => do
     if m == "length" && (env.lookup x).isNone then
       if let some n := writtenLength prog x then return (.num (.ofInt (.int .int) n), some .int)
     -- A type of vectors has the bound in every lane, and a length (#1813).

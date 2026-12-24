@@ -122,13 +122,6 @@ each moves into it (`literalValue`). -/
 def literalOf (prog : Program) (fuel : Nat) (ev : Evaluators) (t : Option Ty) (os : List Operand) : EvalM Value :=
   literalValue (movedElement prog fuel ev t) ev.load os
 
-/-- The type of the value of `e`, when it is a literal: one with no type given
-is an array. -/
-def literalTy (prog : Program) (env : Env) : Expr → Option Ty
-  | .list .unknown (e :: es) => (literalTy prog env e).map (.array · (es.length + 1))
-  | .withDrops e .. => literalTy prog env e
-  | e => some (refTy prog env e)
-
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
 which it borrows, with elements of the type `t`: each element is copied, then
 moved three times on its way into the list. A value that `e` makes dies once the
@@ -177,11 +170,13 @@ def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e : E
   moved prog fuel ev t v
 
 /-- The value `v` of `e` as the variable `x` holds it once it is declared
-(`movedFrom`). A hidden variable that stands for a parameter (`turnMark`), or for
-the whole of what a case takes apart, takes it with no move of its own. -/
+(`movedFrom`). A hidden variable that stands for a parameter (`turnMark`), for the
+whole of what a case takes apart, or for a variable that a pattern in `[…]` takes
+apart, takes it with no move of its own. -/
 def bound (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (x : Name) (e : Expr) (v : Value) :
     EvalM Value :=
-  if isTakenWhole x || x.startsWith turnMark then pure v else movedFrom prog fuel ev env e v
+  let whole := isHeldSequence x && e.asTransfer matches .transfer (.var _)
+  if isTakenWhole x || whole || x.startsWith turnMark then pure v else movedFrom prog fuel ev env e v
 
 /-- Whether the operation at the top of `e` is a call that returns a
 reference, where `tyOf` gives the type of a place. -/

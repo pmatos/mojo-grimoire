@@ -2,13 +2,8 @@
   "note": "Probes of tests/sweep/struct-subscripts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "struct-subscripts/k_late_field_T": 1599,
-    "struct-subscripts/k_late_static": 1599,
-    "struct-subscripts/q_late_field_static": 1599,
     "struct-subscripts/q_late_init": 1599,
-    "struct-subscripts/q_late_static_idx": 1599,
     "struct-subscripts/r_late_0": 1599,
-    "struct-subscripts/r_late_2": 1599,
-    "struct-subscripts/r_late_3": 1599,
     "struct-subscripts/wc_d_mv": 1599,
     "struct-subscripts/wc_d_un5": 1599,
     "struct-subscripts/wd_n_m2": 1599,

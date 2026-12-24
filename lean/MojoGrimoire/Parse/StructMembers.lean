@@ -2,8 +2,8 @@ import MojoGrimoire.Parse.CaseMember
 
 /-!
 The parsing of the parts of a struct that `MojoGrimoire.Parse.Stmt` puts
-together: the traits in its head, each with its condition, and the members
-that share a line, fields and `pass`, with their docstrings.
+together: the traits in its head, each with its condition, those that the struct
+opts out of with `not` (#2051), and the members that share a line, fields and `pass`, with their docstrings.
 -/
 
 namespace MojoGrimoire.Parse
@@ -24,22 +24,44 @@ def traitComposition : Nat → List Name → P (List Name)
       else pure ((← name) :: ns)
     if ← acceptSym "&" then traitComposition n names else pure names
 
-/-- The conformances of a struct after its opening parenthesis. The outer
+/-- The message after a trait in a struct's list, as the entry holds it
+(`MojoGrimoire.Core.optedOut`): `0` stands for one that is no string literal. -/
+def entryMessageText (n : Nat) : P String := do
+  match ← expr n with
+  | .str s => pure (Print.stringText s)
+  | _ => pure "0"
+
+/-- One entry of a struct's list of traits, added to the entries `ns` before
+it, the last first, and to those with a condition, `cs`: a composition, which
+the struct may have only `where` a condition holds (#1945), or `not` before one, which opts
+the struct out of its traits and may have a message after `else` (#2051). An entry that
+no list may hold is kept for the check of the list. -/
+def traitEntry (n : Nat) (ns : List Name) (cs : List (Name × Expr)) : P (List Name × List (Name × Expr)) := do
+  if ← acceptKw "not" then
+    let again ← acceptKw "not"
+    let group ← traitComposition n []
+    let rest ← if ← acceptKw "else" then (" else " ++ ·) <$> entryMessageText n
+      else if ← acceptKw "where" then do let _ ← expr n; pure " where True"
+      else pure ""
+    return (group.map (fun k => (if again then "not not " else "not ") ++ k ++ rest) ++ ns, cs)
+  let names ← traitComposition n []
+  if let c :: _ := ← ctClaims n then return (ns, cs ++ names.reverse.map (·, c))
+  if ← acceptKw "else" then
+    let _ ← entryMessageText n
+    return match names with
+      | k :: names => ((k ++ " else \"\"") :: names ++ ns, cs)
+      | [] => (ns, cs)
+  pure (names ++ ns, cs)
+
+/-- The conformances of a struct after its opening parenthesis, and those that
+it has only under a condition, each with it. The outer
 list may be empty or have a trailing comma. A comma separates compositions,
-so it cannot stand for a missing operand of `&`. Those before `where c` hold
-under the condition `c`, and `not K` is `K where False` (#1945). -/
+so it cannot stand for a missing operand of `&`. -/
 def conformances : Nat → List Name → List (Name × Expr) → P (List Name × List (Name × Expr))
   | 0, _, _ => fail "too many conformances"
   | n + 1, ns, cs => do
     if ← acceptSym ")" then return (ns.reverse, cs)
-    let denied ← acceptKw "not"
-    let names := (← traitComposition n []).reverse
-    let condition ← if denied then pure [.bool false] else ctClaims n
-    if denied then
-      if ← acceptKw "else" then let _ ← expr n
-    let (ns, cs) := match condition with
-      | c :: _ => (ns, cs ++ names.map (·, c))
-      | [] => (names.reverse ++ ns, cs)
+    let (ns, cs) ← traitEntry n ns cs
     if ← acceptSym "," then conformances n ns cs else
       expectSym ")"
       pure (ns.reverse, cs)

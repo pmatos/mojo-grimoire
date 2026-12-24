@@ -103,7 +103,8 @@ that takes any number of arguments by its copies (`withPacks`, `withKeywords`) a
 every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
 declared after the others (`inferInstances`) and each type of tuples that
-the program uses declared after those (`inferWithTuples`), and each transfer that a
+the program uses declared after those (`inferWithTuples`), with a method for
+each destructor when some body names one (`withDestructors`), and each transfer that a
 call borrows written as a borrowed place (`borrowProgram`). What a call that
 never returns uses is written out last (`withNever`).
 Each initializer that a struct declares before its last gets a name of its

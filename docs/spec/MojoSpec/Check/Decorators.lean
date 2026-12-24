@@ -36,8 +36,9 @@ constant  \mathsf{constant}
 A function and a method know `@always_inline`, `@no_inline`, `@inline`,
 `@doc_hidden`, `@export`, `@staticmethod`, `@implicit` and
 `@parameter`. A struct knows `@doc_hidden`, `@fieldwise_init`,
-`@align` and `@register_passable`, and so does an `enum` or a `union`. All of these,
-a trait and a constant know `@deprecated`, `@stable` and `@unavailable`. To know a
+`@align`, `@register_passable` and `@explicit_destroy`, and so does an `enum` or a `union`. All of these,
+a trait and a constant know `@deprecated`, `@stable` and `@unavailable`,
+and a trait `@explicit_destroy`. To know a
 decorator is not to accept it.
 :::
 
@@ -77,7 +78,9 @@ is `invalidDecorator` there.
 written with an error gives the error of the declaration. Only when none has one
 is a decorator that Mojo does not know an error, again the last written: its
 name is `unknownVariable`, or `invalidDecorator` when the name declares something. Every decorator
-of a trait or a constant but `@deprecated` and `@stable` is `invalidDecorator`, an error of the first kind.
+of a trait or a constant but `@deprecated` and `@stable`, and `@explicit_destroy` of a
+trait, is `invalidDecorator`, an error of the first kind. The list of traits is
+checked with `@explicit_destroy` (`checkExplicitDestroy`).
 After the errors of single decorators come two of `@deprecated`, `@stable` and
 `@unavailable` on one declaration, and the body of an `@unavailable` function that is
 not `...` (`unfitBody`).

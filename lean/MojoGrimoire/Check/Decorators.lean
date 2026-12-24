@@ -114,7 +114,9 @@ def checkStructDecorator (declares : Name → Bool) (d : Decorator) : Except Che
 
 /-- Checks the decorators `ds`, in the order written, that the language knows
 on what `on` says, the last first. A trait and a constant take only those of
-`useDecorators`, and an `enum` or a `union` no `@fieldwise_init` (#1810). Then no two
+`useDecorators`, and a trait `@explicit_destroy` too, which is checked with the list of
+traits (`checkExplicitDestroy`, #2051). An `enum` or a `union` takes no `@fieldwise_init`
+(#1810). Then no two
 of `useDecorators` may stand together, and the body must fit
 (`unfitBody` stands for one that does not) when the function is `@unavailable`. -/
 def checkDecorators (on : Decorated) (generic : Bool) (declares : Name → Bool) (ds : List Decorator) :
@@ -126,7 +128,8 @@ def checkDecorators (on : Decorated) (generic : Bool) (declares : Name → Bool)
   | .caseType => ds.reverse.forM fun d =>
     if d.name == "fieldwise_init" then throw (.invalidDecorator d.name) else checkStructDecorator declares d
   | .trait | .constant => ds.reverse.forM fun d =>
-    if useDecorators.contains d.name then checkUse on declares d else throw (.invalidDecorator d.name)
+    if on == .trait && d.name == "explicit_destroy" then pure ()
+    else if useDecorators.contains d.name then checkUse on declares d else throw (.invalidDecorator d.name)
   let uses := (ds.map (·.name)).filter useDecorators.contains
   if let k :: _ := uses.filter (uses.head? != some ·) then throw (.invalidDecorator k)
   if uses.contains "unavailable" && ds.contains unfitBody then throw (.invalidDecorator "unavailable")
@@ -135,8 +138,10 @@ def checkDecorators (on : Decorated) (generic : Bool) (declares : Name → Bool)
 def knownDecorators : Decorated → List Name
   | .function | .method => useDecorators ++ ["always_inline", "no_inline", "inline", "doc_hidden", "export",
       "staticmethod", "implicit", "parameter"]
-  | .struct | .caseType => useDecorators ++ ["doc_hidden", "fieldwise_init", "align", "register_passable"]
-  | .trait | .constant => useDecorators
+  | .struct | .caseType =>
+    useDecorators ++ ["doc_hidden", "fieldwise_init", "align", "register_passable", "explicit_destroy"]
+  | .trait => useDecorators ++ ["explicit_destroy"]
+  | .constant => useDecorators
 
 /-- Rejects the last of the decorators `ds` that the language does not know on
 what `on` says: its name is unknown, unless something is declared by it. -/

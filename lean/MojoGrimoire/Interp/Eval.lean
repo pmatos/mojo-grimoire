@@ -1,9 +1,7 @@
 import MojoGrimoire.Core.Unmade
 import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.Invert
-import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Assign
-import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Thunk
 import MojoGrimoire.Interp.StructCall
 

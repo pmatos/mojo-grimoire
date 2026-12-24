@@ -30,7 +30,8 @@ expects does not count.
   takes a value of a struct that is `Roundable`.
 - `divmod` takes two numbers of one type, and `pow` takes three integers of
   one type. `pow` of two numbers is the operator `**`.
-- `swap` takes two places of one type.
+- `swap` takes two places of one type that is `Movable`.
+- `deinit` takes one value of a type that is `Deinitable`, and destroys it.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0

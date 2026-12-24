@@ -72,7 +72,6 @@ captures it by `mut` changes a copy of the round.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.nextNumber 5329281158763101455
 
 MojoGrimoire.Comptime.typeName 16823587165906650300
@@ -92,7 +91,6 @@ MojoGrimoire.Comptime.addHead 17408732111478807941
 MojoGrimoire.Comptime.lambdaBody 2541295190414095150
 
 MojoGrimoire.Comptime.declarePlain 10146712794541897404
-
 
 MojoGrimoire.Comptime.Taken 1967776556474569356
 
@@ -114,6 +112,5 @@ MojoGrimoire.Comptime.Read 8005683075298439364
 
 MojoGrimoire.Comptime.makeClosure 18415486261846805825
 
-
-MojoGrimoire.Comptime.addHeadCopy 17778586394612014383
+MojoGrimoire.Comptime.addHeadCopy 11020945643561741198
 ```

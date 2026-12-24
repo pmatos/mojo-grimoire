@@ -31,7 +31,17 @@ parameter has is an error, and so is a parameter filled twice.
 of its values, name one instance of it. So `P[1 + 2]` and `P[3]` are one type.
 :::
 
+:::readable MojoGrimoire.Comptime.instanceIdent MojoGrimoire.Comptime.instanceKey
+*Definition: one copy for each set of values.* A function or a struct with
+parameters is an ordinary function or struct for each set of values that its
+parameters take, with a name of its own.
+:::
+
 ```pins
+MojoGrimoire.Comptime.instanceIdent 9804797474500648451
+
+MojoGrimoire.Comptime.instanceKey 17131451075489197517
+
 MojoGrimoire.Comptime.Suffix 2910184356665964195
 
 MojoGrimoire.Comptime.suffixes 988256095915814605

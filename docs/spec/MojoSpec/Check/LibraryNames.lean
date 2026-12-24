@@ -44,7 +44,7 @@ names it `value`, or `lhs` for a `Bool`, and `__rfloordiv__` names it `rhs`.
 one value as `x`, and more than one by position only. `abs` and `repr` take
 `value`; `round` takes `number` and `ndigits`; `divmod` takes `numerator` and
 `denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
-`rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
+`rhs`; `deinit` takes `value`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
 `span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
 `str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
 and `prefix` by keyword only. `exit` takes nothing, or `code`.

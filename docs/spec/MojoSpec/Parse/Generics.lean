@@ -47,6 +47,7 @@ archetype, the comparisons that `Equatable` and `Comparable` promise, the
 method that a trait of the prelude such as `Sized`, `Boolable` or `Writer` requires, and the `__isnot__` of
 `Identifiable`.
 Its static methods are its bounds' static methods.
+Its bounds' parents in the prelude count too.
 Its values are copied implicitly under `ImplicitlyCopyable` or `TrivialRegisterPassable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
 :::
@@ -79,7 +80,8 @@ The types of vectors that a call takes or gives count as names it calls. So do
 what writes the representation of an argument of `format` and a type of the library before a member that the program names, as in
 `Atomic[Int].load(p)`. A statement that prints calls `print`. A name that stands
 for a value is told apart from one that is called. The type that a call of a C function
-gives counts too.
+gives counts too, and so do a method that a
+body names as a value and a struct's destructor that it names.
 :::
 
 ```pins

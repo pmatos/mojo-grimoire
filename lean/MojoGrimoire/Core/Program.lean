@@ -12,10 +12,7 @@ import MojoGrimoire.Core.Pattern
 The declarations of the core calculus: functions, structs and programs.
 
 A struct declares its fields, whether its values can be copied, and its
-lifecycle methods. Every struct can be moved: Mojo synthesizes a move
-initializer for a struct that declares no conformance, and the core
-calculus has no immovable struct. Copy and move initializers are always
-the synthesized ones.
+lifecycle methods. One that declares no conformance can be moved.
 -/
 
 namespace MojoGrimoire.Core
@@ -90,7 +87,8 @@ initializer that `@fieldwise_init` synthesizes (#449).
 then uses its values by value, as it does an `Int`'s (#217).
 `conformances` holds the traits the struct declares, in the order written,
 which a source program records; the checker rejects one that is not a
-trait of the prelude or of the program (#435).
+trait of the prelude or of the program (#435), and in the same order those
+that it opts out of, `not Deinitable` (`MojoGrimoire.Core.optedOut`, #2051).
 A trait of the program is a declaration of this shape too, with `trait`
 set: its `conformances` are the traits it inherits, its methods its
 requirements and defaults, and `required` names the methods whose body is

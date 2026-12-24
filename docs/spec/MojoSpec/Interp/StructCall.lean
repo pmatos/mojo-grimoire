@@ -29,7 +29,7 @@ and with none left each of them stops the run with
 $`\mathsf{outOfFuel}`.
 :::
 
-:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.movedElement MojoGrimoire.Interp.literalTy MojoGrimoire.Interp.literalOf MojoGrimoire.Interp.listFrom
+:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.movedElement MojoGrimoire.Interp.literalOf MojoGrimoire.Interp.listFrom
 *Rule: copying and moving a value.* A copy of a struct that declares a
 copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
@@ -181,8 +181,6 @@ MojoGrimoire.Interp.storeSelf 6033724966122723984
 MojoGrimoire.Interp.listFrom 219676791120516256
 
 MojoGrimoire.Interp.movedElement 13628736097365009839
-
-MojoGrimoire.Interp.literalTy 1348491207388983378
 
 MojoGrimoire.Interp.literalOf 12492027251311778131
 

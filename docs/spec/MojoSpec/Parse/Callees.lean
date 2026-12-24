@@ -43,7 +43,20 @@ parameter of a method, and none of a static one. A place is found freely when
 it is a variable or a field of one, for then finding it runs nothing.
 :::
 
+:::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue
+*Definition: the parameters of a function value.* The type of a function value
+gives the names, the kinds and the default values of its parameters, also
+where a field holds the value. A call of it by position alone is bound too when a
+parameter takes only its name, or is left its default value.
+:::
+
 ```pins
+MojoGrimoire.Parse.valueFormals 6668176122797691294
+
+MojoGrimoire.Parse.fieldFormals 12124479058673480172
+
+MojoGrimoire.Parse.bindsValue 5527565460325080314
+
 MojoGrimoire.Parse.Callee 7445134333403788140
 
 MojoGrimoire.Parse.formalParams 16003541989995627599

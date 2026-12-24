@@ -14,8 +14,8 @@ open MojoSpecSite
 *Rule: which cases take a value apart.* A subject that is a new value or `x^`
 belongs to the `match`. A case takes it apart when it has no `if` clause and
 each name in it is a `var`. No name may stand in an alternative, in a list, or
-under a further pattern in an `Optional`, and no struct that is taken apart may
-declare a destructor. In every other case `var a` is a copy.
+under a further pattern in an `Optional`, and no struct or union that is taken
+apart may declare a destructor or opt out of `Deinitable`. In every other case `var a` is a copy.
 :::
 
 :::readable MojoGrimoire.Parse.patternParts MojoGrimoire.Parse.movedPart MojoGrimoire.Parse.TyEnv.mark
@@ -38,7 +38,7 @@ MojoGrimoire.Parse.patternBinds 15857551965787601091
 
 MojoGrimoire.Parse.anyBinds 10249842660312145953
 
-MojoGrimoire.Parse.takesApart 12769515489020336689
+MojoGrimoire.Parse.takesApart 2159865452191359612
 
 MojoGrimoire.Parse.patternParts 14900880311038622633
 

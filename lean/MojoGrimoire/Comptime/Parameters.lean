@@ -43,12 +43,9 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         let texts := if p.kind == .variadic then packIndices p.name fds else []
         let xs := if p.kind != .variadic then [p.name] else (List.range (max 1 texts.length)).map (packSlot p.name)
         let ts ← xs.mapM fun x => do
-          let st ← get
-          let sd := archetype st.out (key.replace "#" "__of") x bounds
-          let i := st.out.structs.length
-          set { st with out := { st.out with
-            markers := st.out.markers ++ boundMarkers st.out sd
-            structs := st.out.structs ++ [sd], order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
+          let i := (← get).out.structs.length
+          let sd ← declareBounded (key.replace "#" "__of") x bounds
+          modify fun st => { st with out := { st.out with order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
           pure (Ty.struct sd.name)
         pure (if p.kind == .variadic then .types p.name ts (if texts.isEmpty then ["0"] else texts) else .type (ts.headD .unknown))
       | some t => if t == dtypeTy && p.kind != .variadic then pure (.value (dtypeValue ("$" ++ p.name)) t) else do

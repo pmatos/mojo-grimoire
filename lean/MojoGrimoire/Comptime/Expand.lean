@@ -104,20 +104,31 @@ def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rej
   if let some r := field then throw r
   pure missing
 
+/-- What the pass that checks every declaration of the program `source` starts
+with: each struct has the default methods of its traits (`withDefaults`), whose
+bodies are checked where the traits stand. -/
+def checkedState (source : Program) : State :=
+  { source := withOpened (withDefaults source true), checking := true
+    declaredMethods := source.structs.map fun sd => (sd.name, sd.methods.length) }
+
 /-- The first error of the program `source` that its declarations have, for
 all values of their parameters: one of the types, or else one of what each
 path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
 `uncovered` finds a construct outside the subset. -/
 def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
-  let (prog, st) ← (declared (reader readerFuel)).run { source, checking := true }
+  let (prog, st) ← (declared (reader readerFuel)).run (checkedState source)
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks (st : State) (terms : Program) : Except Rejection Unit := do
     let missing ← declarationTypes st terms
-    if let some r := st.late.head? then throw r
+    -- A member that a trait declares again with another type comes last.
+    let (again, late) := st.late.partition (·.error matches .duplicate _)
+    if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
-    checkFlow reached false (missing.filter (kept ·.decl))
+    let abandoned := abandonedAtBody terms (Thunk.mk fun _ => edgedProgram terms)
+    checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
+      if declares source ((dotParts w).headD "") then abandoned w else none
   let checked : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with
@@ -136,7 +147,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
 have, as `checkDeclared` finds it, but for a missing constant that a trait
 promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { source := withOpened (withLiteralTexts (numbered source)), checking := true, cut := true } with
+  match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered source))) with cut := true } with
   | .error _ => none
   | .ok (prog, st) =>
     if (uncovered (withStrings prog)).isSome then none else
@@ -144,17 +155,29 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
     | .error r => some (lackingWhere st (unmarked st r))
     | .ok _ => none
 
+/-- Whether some struct of `p` has a method for the same calls as a default of
+one of its traits, but with another result: a call through the trait takes the
+default then, and any other call is ambiguous. -/
+def hidesDefault (p : Program) : Bool :=
+  let called (m : Name) := timesNamed p.print m > (p.structs.map fun sd => sd.methods.countP (·.name == m)).sum
+  p.structs.any fun sd => !sd.trait && (conformedTraits p sd).any fun tr => tr.methods.zipIdx.any fun (fd, k) =>
+    !tr.requires fd && called fd.name && sd.methods.zipIdx.any fun (gd, j) =>
+      let own := FunDecl.renameStruct tr.name sd.name fd
+      sameCall p sd own gd ((signature? p (methodKey tr k)).getD {}) ((signature? p (methodKey sd j)).getD {}) &&
+        tr.staticAt k == sd.staticAt j && typeIn p sd own.result != typeIn p sd gd.result
+
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := withLiteralTexts (numbered source)
+  let source := withNamedTraits (withLiteralTexts (numbered source))
   for sd in source.structs do
     -- Which argument such an initializer converts is known only after this pass.
     if (initSignatures source sd).zipIdx.any fun ((_, sig), i) => sig != {} && sd.implicitInits.contains i then
       throw (.outside "a conversion by an initializer with parameters in brackets")
-  let found ← checkDeclared uncovered (withOpened source)
+  let found ← checkDeclared uncovered source
+  if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := withAnyWriters (withOpened (withDefaults source)), checking := false, decided := found.decided, viaTrait := found.viaTrait
+    { source := withAnyWriters (withOpened (withDefaults source false)), checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
   let prog := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
   if let some r := usedMark prog st.marks then throw (.rejected r)

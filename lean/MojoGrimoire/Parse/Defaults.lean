@@ -13,12 +13,13 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The defaults available on `sd`. The two non-strict comparisons use
+/-- The defaults available on `sd`, by the traits that it names and those that
+they inherit. The two non-strict comparisons use
 the strict comparison directly, independently of any override of `__gt__`,
 and `is not` is `is` turned round, where the struct has that (#2047).
 A call through the trait names the implementation of the trait signature,
 even when the source also has a method with a different signature. -/
-def comparisonDefaults (sd : StructDecl) : List FunDecl :=
+def comparisonDefaults (prog : Program) (sd : StructDecl) : List FunDecl :=
   let t := Ty.struct sd.name
   let params : List Param := [⟨.read, "self", t⟩, ⟨.read, defaultOther, t⟩]
   let method (name : Name) (e : Expr) : FunDecl :=
@@ -32,9 +33,10 @@ def comparisonDefaults (sd : StructDecl) : List FunDecl :=
     method "__le__" (.unary .not (call "__lt__" [b, a])),
     method "__ge__" (.unary .not (call "__lt__" [a, b]))]
   let ids := [method "__isnot__" (.unary .not (call "__is__" [a, b]))]
-  (if sd.conformances.contains "Comparable" then eqs ++ ord
-  else if ["Equatable", "KeyElement"].any sd.conformances.contains then eqs else []) ++
-    if sd.conformances.contains "Identifiable" && sd.methods.any (baseName ·.name == "__is__") then ids else []
+  let traits := boundNames prog (prog.structs.length + 1) sd.conformances
+  (if traits.contains "Comparable" then eqs ++ ord
+  else if traits.contains "Equatable" then eqs else []) ++
+    if traits.contains "Identifiable" && sd.methods.any (baseName ·.name == "__is__") then ids else []
 
 /-- The methods `ds` of the struct `s`, with those of the name `m` renamed so
 that the one that a trait calls has the name `m` itself: the declaration of
@@ -53,10 +55,11 @@ def comparisonNames (s : Name) (supplied : Bool) (m : Name) (ds : List FunDecl) 
 /-- A matching declaration replaces the default. Methods of other
 signatures remain candidates for a source call, with the default under
 the trait's name (`comparisonNames`). Leave malformed and repeated declarations in place for
-their own diagnostics. -/
-def withDefaults (sd : StructDecl) : StructDecl :=
+their own diagnostics. A trait has no default of its own here. -/
+def withDefaults (prog : Program) (sd : StructDecl) : StructDecl :=
+  if sd.trait then sd else
   let own (m : Name) := sd.methods.filter (baseName ·.name == m)
-  let given := comparisonDefaults sd
+  let given := comparisonDefaults prog sd
   let defaults := given.filter fun d =>
     match own d.name with
     | [] => true
@@ -73,7 +76,7 @@ def withDefaults (sd : StructDecl) : StructDecl :=
 the source declarations and their order intact. A trait has no comparisons
 to supply: they are its structs' own. -/
 def supplyComparisons (prog : Program) : Program :=
-  let structs := prog.structs.map fun sd => if sd.trait then sd else withDefaults sd
+  let structs := prog.structs.map (withDefaults prog)
   let order := prog.order.map fun
     | .func i => .func i
     | .struct i ms =>

@@ -10,12 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.instanceIdent MojoGrimoire.Comptime.instanceKey
-*Definition: one copy for each set of values.* A function or a struct with
-parameters is an ordinary function or struct for each set of values that its
-parameters take, with a name of its own.
-:::
-
 :::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.signature MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
 *Rule: functions that are reached.* `main` is reached, and so is each function
 that the code of a reached one calls, once for each set of values of its
@@ -32,7 +26,7 @@ system has a meaning. Also outside is a program that gives a function `type_of(e
 With a function on paths comes its form for a `String`.
 :::
 
-:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
+:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit MojoGrimoire.Comptime.readOperations
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
@@ -58,10 +52,6 @@ the bodies that this may run, before the others.
 
 ```pins
 MojoGrimoire.Comptime.selfName 6851403333555694376
-MojoGrimoire.Comptime.instanceIdent 9804797474500648451
-
-MojoGrimoire.Comptime.instanceKey 17131451075489197517
-
 MojoGrimoire.Comptime.addTask 4793986816783476889
 
 MojoGrimoire.Comptime.bodyNames 6479891159022934070
@@ -74,16 +64,9 @@ MojoGrimoire.Comptime.installMethod 12433724244764392163
 
 MojoGrimoire.Comptime.requestStruct 15460633956016694349
 
-MojoGrimoire.Comptime.readTask 4296457894216797982
-
 MojoGrimoire.Comptime.requestMethod 339900817973824165
 
 MojoGrimoire.Comptime.callMethod 4180040303622043728
-
-
-MojoGrimoire.Comptime.drain 5596963616545546507
-
-MojoGrimoire.Comptime.drainFor 1847815391740034050
 
 MojoGrimoire.Comptime.signature 4654701159532102078
 
@@ -94,4 +77,12 @@ MojoGrimoire.Comptime.requestInit 10120269566326506104
 MojoGrimoire.Comptime.calledIn 15691668759741839749
 
 MojoGrimoire.Comptime.mostInstances 3711830000592913950
+
+MojoGrimoire.Comptime.readOperations 7575029507616172649
+
+MojoGrimoire.Comptime.readTask 10673292113999148393
+
+MojoGrimoire.Comptime.drain 5596963616545546507
+
+MojoGrimoire.Comptime.drainFor 1847815391740034050
 ```

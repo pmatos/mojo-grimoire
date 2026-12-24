@@ -39,10 +39,6 @@ other string literal in a struct's body is a syntax error.
 
 $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
-\mathit{traits} & ::= & (\,) \mid (\mathit{conformance}~(,~\mathit{conformance})^*~,^?) \\
-\mathit{conformance} & ::= & \mathsf{not}^?~\mathit{composition}~(\mathsf{where}~e~(\mathsf{else}~e)^?)^? \\
-\mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
-\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
@@ -59,14 +55,8 @@ conformances are recorded in the order written. They say how
 its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct pass by value. Other prelude traits, such as
-`Movable`, leave these properties unchanged. An unknown trait name
-fails resolution. Empty parentheses after
-the name declare no conformances. Each entry in the comma list may join
-names with `&`, and the list may end with a comma. `K & L where c` gives both
-traits the condition `c`, and `not K` stands for `K where False`; the signature
-of the struct records them apart from the other traits. For example,
-`S((Movable & Copyable),)` declares the same traits in the same order as
-`S(Movable, Copyable)`. The method `__init__` is the
+`Movable`, leave these properties unchanged.
+The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
 and the bodies of `__deinit__` and of `__del__`, the destructor's older
 name, are the destructor's; every other function is a method. The

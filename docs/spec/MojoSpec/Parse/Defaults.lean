@@ -14,7 +14,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.comparisonDefaults
 *Rule for default comparisons.* A struct that declares `Equatable`, or
-`KeyElement`, which includes it, gets `__eq__` by comparing its fields. It gets `__ne__` by negating the result
+a trait that inherits it, as `KeyElement` does, gets `__eq__` by comparing its fields. It gets `__ne__` by negating the result
 of `__eq__`. A struct that declares `Comparable` is also `Equatable`.
 It must implement `__lt__`. For operands $`a` and $`b`, the default for
 $`a > b` is $`b < a`. The default for $`a ≤ b` negates $`b < a`, and the
@@ -55,9 +55,10 @@ of its first one.
 :::
 
 ```pins
+
 MojoGrimoire.Parse.comparisonDefaults 4106006135179774143
 
-MojoGrimoire.Parse.withDefaults 12353143603127057765
+MojoGrimoire.Parse.withDefaults 712182239554573119
 
 MojoGrimoire.Parse.supplyComparisons 5728195215152346540
 

@@ -59,7 +59,7 @@ def holdsChecks (prog : Program) (f : Name) : Bool :=
 
 /-- Whether `body` is that of a declaration that stands for one checked elsewhere. -/
 def signatureOnly (body : List Stmt) : Bool :=
-  body matches [.whileLoop (.bool true) [.pass]]
+  body matches [.whileLoop (.bool true) [.pass]] | [.whileLoop (.bool true) []]
 
 /-- Whether `f` is a function on vectors for an operator that a processor has. -/
 def steadyVectorOp (f : Name) : Bool :=

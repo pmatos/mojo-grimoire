@@ -185,7 +185,8 @@ def BodyScope.keepValue (sc : BodyScope) (prm : Param) : Expr → LowerM Expr
 /-- The operands `es` of the call `e`, with those that it reads before it calls
 a getter for a field (`TyEnv.loadedFirst`), or makes a later argument in its
 turn (`turnsBefore`), read now, in their order, and those
-with a parameter in `kept` in hidden variables, which a pointer keeps. -/
+with a parameter in `kept` in hidden variables, which a pointer keeps. An argument for
+`*xs` moves into its hidden variable, as it does into the pack. -/
 def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : List (Option Param) := []) :
     LowerM (List Expr) := do
   let env := (← get).env
@@ -197,7 +198,7 @@ def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : Lis
   es.zipIdx.mapM fun (a, i) => do
     if let some prm := kept.getD i none then return ← sc.keepValue prm a
     let a ← sc.loadLiteral a
-    let h ← if a matches .place _ && prms[i]?.any (·.conv == .owned) then turnName else hiddenName
+    let h ← if a matches .place _ && prms[i]?.any (fun p => p.conv == .owned && !standsForPack p.name) then turnName else hiddenName
     if first.getD i false || turns.getD i false then
       sc.emit (.decl h ((prms[i]?.map (·.ty)).getD .unknown) (some a))
       sc.heldValue h

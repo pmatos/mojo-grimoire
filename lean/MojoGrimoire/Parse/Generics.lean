@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.CallNames
+import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.WriteCalls
@@ -191,7 +192,7 @@ gives it an initializer that takes nothing, and `TrivialRegisterPassable` a
 copy without a call. -/
 def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let a := archetypeName g t
-  let names := boundNames prog (prog.structs.length + 1) bs
+  let names := (boundNames prog (prog.structs.length + 1) bs).flatMap fun k => k :: preludeParents k
   let ms := boundMethods prog a bs
   { name := a, fields := [], fieldwiseInit := false, deinit := none
     init := if !names.contains "Defaultable" then none else
