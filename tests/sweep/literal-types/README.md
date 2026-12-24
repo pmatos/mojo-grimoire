@@ -131,8 +131,8 @@ The model agrees with 115 of the 146 probes. This folder's own
 `behind.json` lists the other 31 under #1598, which wait on:
 
 - expressions that the model does not read: the conditional expression
-  (`c_ternary_*`, `m_ternary_*`, `w_*_ternary_*`), `in` and chained
-  comparisons (`l_lit_in`, `o_compare_*`), and dictionaries and sets
+  (`c_ternary_*`, `m_ternary_*`, `w_*_ternary_*`), `in`
+  (`l_lit_in`), and dictionaries and sets
   (`m_dict_values`, `m_set_mixed`, `w_*_dict`, `w_*_set`);
 - an index into a literal (`l_lit_index`), and an array type of a written
   size (`a_array_merge_size`);

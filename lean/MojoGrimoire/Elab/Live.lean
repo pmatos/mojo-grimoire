@@ -237,14 +237,15 @@ def retained (sl : Slots) (mustWrite after : List Place) : Stmt → List Place
 
 /-- Whether a value of type `t` is dropped. The end of a number, a text, a
 list or a function prints nothing, but a pointer to it is dead from there on.
-A list of pointers keeps what they point to alive instead (`Slots.pointed`).
+A list of pointers, or what a loop takes from one, keeps what they point to
+alive instead (`Slots.pointed`).
 A range has no end that a program can see. Its private loop copy stays
 available across a handler (#239). -/
 def needsDrop : Ty → Bool
   | t@(.struct _) => (rangeType? t).isNone
   | .array t _ => needsDrop t
-  | .list t => !holdsPointer t
-  | .listIter _ .consuming | .num _ | .bool | .string | .fn .. => true
+  | .list t | .listIter t .consuming => !holdsPointer t
+  | .num _ | .bool | .string | .fn .. => true
   | _ => false
 
 /-- Whether an operation builds its result of type `t` in the place it is
