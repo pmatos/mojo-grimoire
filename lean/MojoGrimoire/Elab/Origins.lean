@@ -59,6 +59,11 @@ def refCallee (prog : Program) (env : TyEnv) : Expr → Option (Signature × Lis
   | _ => none
 end
 
+/-- Whether the operation at the top of `e` is a call that returns a
+reference, which a declaration or an assignment then copies. -/
+def returnsRef (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  (refCallee prog env e).any (·.1.origin.isSome)
+
 /-- Whether the value of `e` is a view: a copy of one, one of two that `and`
 or `or` picks, or one that a place holds or a call returns. A copy of a view
 shows what the view shows (#1225): it points where the view does, and

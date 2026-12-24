@@ -266,6 +266,12 @@ theorem stripExpr_beforeStore (o : Bool) (e : Expr) (ds : List Place) :
   cases ds <;> simp only [beforeStore] <;> repeat' split
   all_goals simp [stripExpr]
 
+/-- Destroying a replaced field once an operation is done only inserts a
+drop. -/
+theorem stripExpr_dropsLast (ps : List Place) (e : Expr) : stripExpr (dropsLast ps e) = stripExpr e := by
+  unfold dropsLast
+  split <;> simp [stripExpr]
+
 /-- Moving an operation's drops to its store only moves drops. -/
 theorem stripExpr_clearEarly (e : Expr) : stripExpr (clearEarly e) = stripExpr e := by
   cases e <;> simp [clearEarly, stripExpr]
@@ -279,7 +285,8 @@ theorem stripExpr_ite_clearEarly (c : Prop) [Decidable c] (e : Expr) :
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
-  split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
+  split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_dropsLast,
+    stripExpr_buildInPlace,
     stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
 
 /-- What `takeWhile` keeps satisfies its test. -/

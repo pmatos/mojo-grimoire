@@ -63,6 +63,11 @@ def readsPointee (ctx : Ctx) : Expr → Bool
   | .method p m _ => pointeeMethod m && (placeTyOf ctx.prog ctx.env p).any isPointer
   | _ => false
 
+/-- Whether a reference that the call at the top of `e` returns may point to
+the place `p`, to a part of it, or to what holds it. -/
+def mayRefer (ctx : Ctx) (p : Place) (e : Expr) : Bool :=
+  returnsRef ctx.prog ctx.env e && (refPlaces ctx.prog ctx.sl ctx.env e).any (overlaps p ·.place)
+
 /-- The slots of `d` that die before the store, in the order of `owned`,
 when the value of `e` waits until they have died: the top operation of `e`
 reads the old value of `p` where it is (#252), directly or, for a slot,
@@ -77,16 +82,18 @@ def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (
     if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
   let raising := raisesAtTop ctx.prog (placeTyOf ctx.prog ctx.env) e
   let waits := (locSlots ctx.prog ctx.sl ctx.env e).isEmpty
+  let copied := returnsRef ctx.prog ctx.env e
   if ctx.sl.isSlot p then
     if raising && waits then some d
     else if !(topReads ctx e).any (overlaps p) then none
-    else if d.contains p then some (if waits then d else before p)
-    else if (topDrops e').contains p then some d
+    else if d.contains p then some (if waits || copied then d else before p)
+    else if !copied && (topDrops e').contains p then some d
     else none
   else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
     let h := (splitPlace p).1
     if raising && waits then some (d.filter fun q => (splitPlace q).1 != h)
-    else if (topPlaces ctx e).any (overlaps p) then some (before (.var h))
+    else if (topPlaces ctx e).any (overlaps p) then
+      if copied && !mayRefer ctx p e then none else some (before (.var h))
     else if readsPointee ctx e && (refPlaces ctx.prog ctx.sl ctx.env e).any (overlaps p ·.place) then some d
     else none
   else
@@ -105,6 +112,20 @@ temporaries (`topEarly`). -/
 def clearEarly : Expr → Expr
   | .withDrops x pre _ post => .withDrops x pre [] post
   | e => e
+
+/-- Whether `p` is a field that is no slot of its own, and whose old value the
+call at the top of `e` reads but the reference that it returns cannot refer
+to: the old value then dies once the call is done, before the copy. -/
+def replacesField (ctx : Ctx) (p : Place) (e : Expr) : Bool :=
+  returnsRef ctx.prog ctx.env e && !ctx.sl.isSlot p && p.isPath &&
+    (ctx.sl.aliases.lookup (splitPlace p).1).isNone &&
+    (topPlaces ctx e).any (overlaps p) && !mayRefer ctx p e
+
+/-- The operation `e`, which destroys the places `ps` last once it is done. -/
+def dropsLast : List Place → Expr → Expr
+  | [], e => e
+  | ps, .withDrops e pre early post => .withDrops e pre early (post ++ ps)
+  | ps, e => .withDrops e [] [] ps
 
 /-- The value of an assignment, which destroys `ds` once it is read. A
 variable that the target may be, `over`, is copied, and does not move into
@@ -207,7 +228,8 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let e' := elabExpr (ctx.valueOf e) true e live
   let atStore := if splitPlace.indexed p && (buildPlaces ctx e).isSome then topEarly e'.out else []
   let gone := diff e'.dropped atStore ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
-  let out := buildInPlace ctx q e (if atStore.isEmpty then e'.out else clearEarly e'.out)
+  let out := dropsLast (if replacesField ctx p e then [p] else [])
+    (buildInPlace ctx q e (if atStore.isEmpty then e'.out else clearEarly e'.out))
   let dead := union (union (diff (dying sl (.assign p e) gone after)
     (retained sl ctx.mustWrite after (.assign p e))) pending) atStore
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
@@ -220,7 +242,8 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   -- replaces, but with the variable that holds both, if that dies too.
   let through := (sl.aliases.lookup x).isSome || readsPointee ctx e
   match (storeSplit ctx p e e'.out d).map fun pre =>
-      if through then pre.filter fun r => !dead.any (belowPlace · r) else diff pre (locSlots ctx.prog sl ctx.env e) with
+      if through then pre.filter fun r => !dead.any (belowPlace · r)
+      else if mayRefer ctx p e then pre else diff pre (locSlots ctx.prog sl ctx.env e) with
   | none =>
     .assign q out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded
   | some pre =>

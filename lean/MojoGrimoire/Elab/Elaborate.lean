@@ -92,7 +92,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
     let e' := elabExpr ctx true e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
   | .discard e =>
-    let e' := elabExpr ctx false e after
+    let e' := elabExpr ctx (returnsRef ctx.prog ctx.env e) e after
     rest (.discard e'.out) (e'.dropped ++ consumedIn ctx e)
   | .print args =>
     let args' := elabPrintArgs ctx args after

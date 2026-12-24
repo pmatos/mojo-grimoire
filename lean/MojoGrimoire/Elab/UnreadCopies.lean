@@ -58,6 +58,12 @@ def copiesItself (prog : Program) (env : TyEnv) (y : Name) : Expr → Bool
       (originParts t).any (·.root == y)
   | _ => false
 
+/-- Whether the old value of `p` dies between the copy `e` and the store: a
+reference that `e` reads may point to it, so the copy is made all the same. -/
+def outlivesCopy (p : Place) : Expr → Bool
+  | .withDrops (.withDrops _ [] [] []) dying [] [] => dying.contains p
+  | _ => false
+
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
 (`unmadeOf`), or when a call builds the value there (`unreadOf`). A bit copy of
@@ -73,7 +79,7 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
     else none
   | .assign p e =>
     if p.isPath && copiesFrom prog env e && !(placeTyOf prog env p).any (bitCopied prog) &&
-        !copiesItself prog env (rootOf p) e && !assignsSelf p e then
+        !copiesItself prog env (rootOf p) e && !assignsSelf p e && !outlivesCopy p e then
       (withoutDrop p rest).map (.assign p (unmadeOf p e) :: ·)
     else none
   | _ => none

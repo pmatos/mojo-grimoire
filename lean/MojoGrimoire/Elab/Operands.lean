@@ -356,7 +356,7 @@ instead, before the place. -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
-  .op e u pre s.1 (if top then s.2.filter fun q =>
+  .op e u pre s.1 (if top && !returnsRef ctx.prog ctx.env src then s.2.filter fun q =>
     (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2) inner moved
 
 end MojoGrimoire.Elab
