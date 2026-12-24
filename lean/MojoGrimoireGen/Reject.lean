@@ -114,11 +114,11 @@ def callOf (prog : Program) (fd : FunDecl) (change : List Expr → List Expr) : 
   parts.flatMap (·.1) ++ [if fd.result == .noneType then .expr call else .discard call]
 
 /-- The functions of the program but `main`, the generic ones, whose
-parameters may be of no type that has a value, and those with a parameter
-that only a keyword reaches. -/
+parameters may be of no type that has a value, and those with a view or with a
+parameter that only a keyword reaches. -/
 def funsOf (prog : Program) : List FunDecl :=
   prog.funs.filter fun fd => fd.name != "main" && (prog.generics.lookup fd.name).isNone &&
-    (prog.markers.lookup fd.name).all (·.star.isNone)
+    (prog.markers.lookup fd.name).all (·.star.isNone) && !fd.params.any (Full.isView ·.ty)
 
 /-- `var x: List[Int] = [1]`. -/
 def oneList (x : Name) : Stmt := .decl x (.list .int) (some (.list .unknown [.int 1]))

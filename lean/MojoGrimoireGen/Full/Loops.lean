@@ -29,13 +29,13 @@ open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoireGen
 
 /-- The head of a `for`: how it binds a value, what it runs over, the
 statements of its pattern when it has one, the variables that it binds, and
-the list that it borrows. -/
+the list that it borrows, or the view and its lists. -/
 structure Head where
   binding : LoopBinding
   source : Expr
   parts : List Stmt := []
   bound : List Var
-  borrowed : Option Name := none
+  borrowed : List Name := []
 
 /-- The name that a `for` binds: `_` one time in eight. -/
 def loopName : GC Name := do
@@ -93,20 +93,21 @@ def listHead (env : Env) : GC (Option Head) := do
   let c ← get
   let depth := c.depth + 1
   -- A borrowed list's elements must be of a type that can be copied.
-  let lists := c.vars.filter fun v => isList v.ty && env.copying v.ty != .none && readable c v
+  let lists := c.vars.filter fun v => readable c v && (rowTy? v.ty).any fun u => env.copying (.list u) != .none
   let borrowed ← if ← lift (chance 2 3) then choose? lists else pure none
   let (source, u, list?) ← match borrowed with
     | some v => do
-      markBusy v.name
-      let u := match v.ty with | .list u => u | _ => .int
-      pure (Expr.place (.var v.name), u, some v)
+      for x in v.name :: v.roots do markBusy x
+      let whole ← if env.features.views then lift (chance 2 3) else pure true
+      let source ← if whole then pure (Expr.place (.var v.name)) else Prod.fst <$> sliceOf v
+      pure (source, (rowTy? v.ty).getD .int, some v)
     | none => do
       let some (e, u) ← ownedSource env | return none
       pure (e, u, none)
   -- A `var` copies the element of a borrowed list.
   let bindings := [LoopBinding.plain, .plain, .plain] ++
     (if list?.isNone || env.copying u == .implicit then [.var, .var] else []) ++
-    (if list?.any fun v => v.mutable && !v.frozen then [.ref, .ref, .ref, .ref] else [])
+    (if list?.any (alterable c) then [.ref, .ref, .ref, .ref] else [])
   let binding ← lift (pick bindings .plain)
   let roots := (list?.map fun v => v.name :: v.roots).getD []
   -- The names of a pattern are read-only without `var`.
@@ -115,7 +116,7 @@ def listHead (env : Env) : GC (Option Head) := do
     let element := binding == .ref && !part
     { name := x, ty := t, depth, mutable := own || element, pinned := !own, element,
       roots := if own then [] else roots }
-  let borrowed := list?.map (·.name)
+  let borrowed := (list?.map fun v => v.name :: v.roots).getD []
   if let some ts := elemTys? u then
     if ts.length > 1 && (← lift (chance 1 2)) then
       let names ← ts.mapM fun _ => loopName
