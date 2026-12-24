@@ -15,7 +15,6 @@
     "match/trace_lit_eq": 1810,
     "match/ub_fnvalue": 1810,
     "match/ub_len": 1810,
-    "match/z_param_generic": 1810,
     "match/z_two_err_guard_pat": 1810,
     "match/z_two_err_or": 1810
   }

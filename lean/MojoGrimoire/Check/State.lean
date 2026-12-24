@@ -43,8 +43,8 @@ are all assigned, it is whole, unless it was moved out whole before.
 A reference into an element of a list is invalidated when the list, or a
 place that holds it, is changed as a whole: assigned, or passed `mut`,
 which includes the list methods `append` and `pop`. Changing one element
-of a list does not invalidate it, and an array's elements are not
-invalidated by changes to the array, since an array holds them in place.
+of a list does not invalidate it, nor do changes to an array its elements,
+since it holds them in place.
 Passing a place `ref` or `read`, or subscripting it, changes nothing. The
 state records the references bound with `ref` that are invalidated, and
 the changes made so far in the current statement, so that an operand
@@ -52,8 +52,7 @@ located before a later operand changes its list is found too.
 
 The checker checks a program in three phases, which report the compiler's
 tiers of errors (`Phase`): the type phase skips the checks of the later
-phases, uses of what is uninitialized and of invalidated references among
-them, so that in it every variable is whole.
+phases, so that in it every variable is whole.
 -/
 
 namespace MojoGrimoire.Check
@@ -153,14 +152,20 @@ invalidated (`State`). -/
 abbrev LoopEdge := List VarState × List Name
 
 /-- What leaves the body of a `try` or a `finally` so far: how many
-variables are in scope outside it, what its error edges leave, joined, and
-what the `return` statements leave that its cleanup runs for, if it is a
-`finally` (`cleanup`, #1460). -/
+variables are in scope outside it, what its error edges leave for each type of
+error (#1918), whether one leaves a handler that none reaches (`phantom`), and
+what the `return` statements leave that the cleanup of a `finally` runs for
+(`cleanup`, #1460). It `raises` when an error of the cleanup leaves the
+function. The body of a `with` is `optional`, `ends` is for its other ways out. -/
 structure Clause where
   depth : Nat
   cleanup : Bool
-  raised : Option LoopEdge := none
+  raised : List (Ty × LoopEdge) := []
+  phantom : Bool := false
+  raises : Bool := false
   returned : Option LoopEdge := none
+  optional : Bool := false
+  ends : Option LoopEdge := none
   deriving BEq
 
 /-- The checker's state: the variables in scope, innermost first, whether
@@ -168,16 +173,15 @@ the current point can be reached, the references bound with `ref` that are
 invalidated, and the places changed as a whole so far in the current
 statement, in order, the phase and the stage of the flow phase, whether implicit
 copies are checked (`copyChecks`, cleared only while a value or a call's
-arguments are matched again before their copies, `copyLast`), whether a
+arguments are matched again, `copyLast`), whether a
 temporary origin argument is rejected (`strictOrigins`), whether the test
-of an `Int` or a list is rejected, in a program where a constant test
-makes code dead (`folds`, #346), whether the literal being checked
+of an `Int` or a list is rejected, where a constant test makes code dead
+(`folds`, #346), whether the literal being checked
 initializes a value where it stands, so that it builds each literal among
 its elements in its turn (`standing`, #1397), whether the operand being
-checked is one of an operation that runs its late getters once all its
-operands are evaluated (`slotted`), the changes of such getters that wait
-for their operations (`deferred`), innermost last, and where those of the
-operation being checked start (`slotFrom`), what the
+checked is one of an operation that runs its late getters after all its
+operands (`slotted`), the changes of such getters that wait (`deferred`),
+innermost last, and where those of this operation start (`slotFrom`), what the
 instantiation phase records (`InstEvent`), and the structs that the
 declarations resolve in their order (`resolved`, `resolvedInOrder`), which
 the body never changes (#880). Inside a loop's body, `loop`
@@ -186,10 +190,10 @@ holds how many variables are in scope outside it, and `breaks` and
 joined (#276). `next` and `failures` do the same for a case of a `match`
 and the jumps from it to the cases after it (#1810). `tries` holds what leaves the body of each `try` and
 `finally` around the point, innermost first (`Clause`), `raising` marks an
-operation whose edge has not left yet (#1593), and `path` is the way for
-which a cleanup is checked, `none` for the normal end (#1460). After a
-`return`, a `break` or a `continue`, the current point cannot be
-reached. -/
+operation whose edge has not left yet (#1593), of the type `errorKind`,
+`caught` holds the edges to the innermost handler (#1918), `phantom` holds
+where no error reaches it, and `path` is the way for which a cleanup is
+checked, `none` for the normal end (#1460). -/
 structure State where
   vars : List VarState
   live : Bool
@@ -214,6 +218,9 @@ structure State where
   failures : Option LoopEdge := none
   tries : List Clause := []
   raising : Bool := false
+  errorKind : Ty := builtinErrorType
+  caught : List (Ty × LoopEdge) := []
+  phantom : Bool := false
   path : Option Way := none
   deriving BEq
 
@@ -222,10 +229,10 @@ the program. -/
 abbrev CheckM := StateT State (Except CheckError)
 
 /-- A raising operation needs either a handler or a raising caller.
-Check this only after the actual call has resolved (#974). -/
-def checkRaises (raises : Bool) : CheckM Unit := do
+Check this only after the call has resolved (#974). `t` is the type of the error. -/
+def checkRaises (raises : Bool) (t : Ty := builtinErrorType) : CheckM Unit := do
   if raises && !(← get).raises then throw .raisingCall
-  if raises then modify ({ · with raising := true })
+  if raises then modify ({ · with raising := true, errorKind := t })
 
 /-- Whether `e` is a literal of a list or an array, which builds each
 literal among its elements in its turn where it initializes a value

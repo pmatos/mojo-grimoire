@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The phases in which the checker goes through a program, which report the
