@@ -1,0 +1,85 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct C(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct U:
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+trait K:
+    def f(self) -> Int:
+        ...
+
+
+@fieldwise_init
+struct SK(K, Copyable):
+    var n: Int
+
+    def f(self) -> Int:
+        return self.n
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+trait N:
+    comptime E: Copyable & Deinitable
+
+    def get(self) -> Self.E:
+        ...
+
+
+@fieldwise_init
+struct NI(N, Copyable):
+    comptime E = Int
+    var n: Int
+
+    def get(self) -> Int:
+        return self.n
+
+
+#each
+$body
+#end

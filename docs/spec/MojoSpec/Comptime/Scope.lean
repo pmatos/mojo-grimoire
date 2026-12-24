@@ -29,7 +29,8 @@ use no variable of the running program.
 *Definition: the state of the expansion.* Expansion turns a program with
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
-constant was found to be. A body that is not read yet is one that never ends.
+constant was found to be. It notes the calls whose receiver has the type of a
+parameter, since these take the default values of a trait. A body that is not read yet is one that never ends.
 The branches that a `comptime if` does not choose are kept too, since what they
 call counts as reached (`flowPart`).
 :::
@@ -66,7 +67,6 @@ stand before it.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Meaning 3569307212167664591
 
 MojoGrimoire.Comptime.Scope 5032597924150642744
@@ -79,7 +79,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 11942037222712523510
 
-MojoGrimoire.Comptime.State 3542252291348737497
+MojoGrimoire.Comptime.State 6774416806523502088
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

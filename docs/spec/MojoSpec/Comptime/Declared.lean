@@ -32,13 +32,13 @@ MojoGrimoire.Comptime.widen 13119092300795149524
 
 MojoGrimoire.Comptime.withFacts 16323363837926962858
 
-MojoGrimoire.Comptime.conditionClaim 428247077656817201
+MojoGrimoire.Comptime.conditionClaim 1870864407755693301
 
 MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
-MojoGrimoire.Comptime.declaredStep 10680884531203741620
+MojoGrimoire.Comptime.declaredStep 6902766704232818722
 
 MojoGrimoire.Comptime.declaredBlock 3236336531403964958
 
