@@ -57,6 +57,20 @@ def destroyed (prog : Program) : Ty → Bool
   | .list t | .array t _ => destroyed prog t
   | _ => true
 
+/-- What is wrong with what the cases of the type `sd` hold, in the program
+`prog` that is checked, if anything is: a value of the type itself, or one that
+cannot die or move (#1810). -/
+def heldError (prog : Program) (sd : StructDecl) : Option CheckError := do
+  let made ← findStruct prog sd.name
+  let held := made.fields.filterMap fun | (f, .list t) => if f.startsWith heldPrefix then some t else none | _ => none
+  let bad (what : String) := some (CheckError.invalidCase sd.name what)
+  let still : Ty → Bool | .struct a => isArchetype prog a &&
+    !["Movable", "Copyable", "TrivialRegisterPassable"].any (conformsTo prog (.struct a)) | _ => false
+  if held.contains (.struct sd.name) then some (.recursiveStruct sd.name)
+  else if held.any (!destroyed prog ·) then bad "a case that holds a value that cannot die"
+  else if held.any still then bad "a case that holds a value that cannot move"
+  else none
+
 /-- Checks the struct `sd` against the constants that its traits promise: each
 that has no value there needs one of its type in the struct. Each
 field needs a type whose values can be destroyed. -/
@@ -76,6 +90,8 @@ def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
             | _ => pure ()) fun e => if e == wrong then addError e else pure ()
   let out := (← get).out
   let some made := findStruct out sd.name | return
+  if source.cases.any (·.name == sd.name) then
+    if let some e := heldError out sd then return ← addError e
   if made.fields.any (!destroyed out ·.2) then
     addError (if made.deinit.isSome then .missingExplicitDestruction "self" else .recursiveStruct sd.name)
 

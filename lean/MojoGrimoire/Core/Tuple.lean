@@ -71,6 +71,19 @@ def unpackName : Name := "$unpack"
 /-- Whether `x` is the hidden variable of a tuple taken apart. -/
 def isUnpacked (x : Name) : Bool := x.startsWith unpackName
 
+/-- The hidden variable that stands for the sequence which `var [a, b] = e`,
+`[a, b] = e` or `for [a, b] in xs` takes apart (#1810). -/
+def sequenceName : Name := "$unlist"
+
+/-- Whether `x` is the hidden variable of a sequence taken apart. -/
+def isHeldSequence (x : Name) : Bool := x.startsWith sequenceName
+
+/-- The hidden variable for the part `i` of the pattern whose own is `h`: one
+that starts with `mark`. -/
+def nestedName (mark h : Name) (i : Nat) : Name :=
+  let path := (h.dropPrefix? unpackName <|> h.dropPrefix? sequenceName).elim h (·.toString)
+  mark ++ path ++ "." ++ toString i
+
 /-- The hidden variable of a tuple `x` that is a value of its own, whose
 elements move out of it one by one. -/
 def ownedUnpack (x : Name) : Name := x ++ "^"

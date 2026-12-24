@@ -73,6 +73,7 @@ import MojoSpec.Parse.RunsCall
 import MojoSpec.Parse.BareTypes
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.KeptTargets
+import MojoSpec.Parse.NestedPatterns
 import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.TypeOf
 import MojoSpec.Parse.InferLine
@@ -253,6 +254,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.KeptTargets "What the places of a pattern keep" MojoSpec.Parse.KeptTargets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.NestedPatterns "The parts of nested patterns" MojoSpec.Parse.NestedPatterns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
 

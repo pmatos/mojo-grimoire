@@ -23,10 +23,11 @@ def rebound? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
   let .type t ← r.meaning sc .unknown t | notType sc t
   let x ← r.expr sc x
   let some u ← typeOf sc x | return some x
-  unless [t, u].all (· matches .num _ | .bool) do outside "`rebind` of a value that is no number"
+  unless [t, u].all (fun t => t == .bool || t.vector?.isSome) do outside "`rebind` of a value that is no number"
   if t == u then return some x
   let st ← get
-  unless st.isOpenType t || st.isOpenType u do return some (← erroneous sc (.typeMismatch t u))
+  let isOpen (t : Ty) : Bool := st.isOpenType t || t.vector?.any (·.isOpen)
+  unless isOpen t || isOpen u do return some (← erroneous sc (.typeMismatch t u))
   addExtra (.discard x)
   some <$> symbolFor (.other s!"rebind[{Print.tyText t}]({(norm st.table false x).key})") t
 
@@ -65,6 +66,32 @@ def clauseStep (r : Reader) (sc : Scope) (f : Name) (bound source rest : Expr) :
   modify fun st => { st with kept := before ++ st.kept.filter fun (_, p) => !names.contains (rootOf p) }
   pure (.call f [bound, source, rest])
 
+/-- The type with cases and parameters that a pattern names as `s`, whichever
+arguments it writes: the pattern matches a value of the type with any others
+too (#1810). -/
+def casesNamed? (r : Reader) (sc : Scope) (s : Name) : M (Option Name) := do
+  if s == "Self" then
+    let some (.type (.struct x)) ← r.known sc (.var s) | return none
+    return ((← get).out.cases.find? (·.name == x)).bind fun t => if t.origin == "" then none else some t.origin
+  let p := (← get).source
+  let g := (nameParts s).elim s (·.1)
+  pure (if p.cases.any (·.name == g) && (signature? p g).isSome then some g else none)
+
+/-- The pattern `f(args)` for a case, when it names a type with parameters
+(`casesNamed?`). -/
+def casePattern? (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (Option Expr) := do
+  match f, args with
+  | "$member", [.place (.field (.var s) c)] =>
+    pure ((← casesNamed? r sc s).map fun g => .call f [.place (.field (.var g) c)])
+  | "$case", .list t [] :: ps | "$case()", .list t [] :: ps =>
+    let some s := (match t with
+      | .struct s => some s
+      | .fn _ t _ => appliedGeneric? t
+      | _ => none) | return none
+    let some g ← casesNamed? r sc s | return none
+    pure (some (.call f (.list (.struct g) [] :: (← ps.mapM (r.expr sc)))))
+  | _, _ => pure none
+
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
   if f == ctValueCall then
@@ -86,6 +113,11 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | none => f
   let args ← withLambdas (calleesOf called) args
   let args' := args.mapM (if takesLength f then asInt r sc else r.expr sc)
+  if f != "Self" && baseName f == "Self" then
+    -- An initializer that a case of the type calls (#1810).
+    if let some (.type (.struct x)) ← r.known sc (.var "Self") then
+      return .call (x ++ (f.drop 4).toString) (← args')
+  if let some e ← casePattern? r sc f args then return e
   if f.startsWith "$" then
     -- A function of the library under a name that no program can write (#1821).
     requestPlain r f

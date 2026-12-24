@@ -1,0 +1,50 @@
+import VersoManual
+import MojoGrimoire.Parse.NestedPatterns
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The parts of nested patterns: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.plannedMark MojoGrimoire.Parse.TyEnv.partWaits MojoGrimoire.Parse.TyEnv.partAhead
+*Definition: a part that waits.* A part of a pattern waits when its value has
+left the tuple but has no name yet. A name is ahead when it is declared before
+it gets its value.
+:::
+
+:::readable MojoGrimoire.Parse.PlannedPart MojoGrimoire.Parse.innerPattern? MojoGrimoire.Parse.plannedParts
+*Definition: the names of a nested pattern.* The names in a pattern for a
+tuple are those of its tuples, in the order of the text. The names in a
+sequence are not among them: they are declared when the sequence is taken
+apart.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.planPattern
+*Rule: the order of declarations and moves.* `var (a, [b], c) = e` with a
+tuple of its own declares `a` and `c`, then moves the whole tuple out. `a` gets
+its value by one more move, `[b]` is taken apart, and `c`, which comes after a
+sequence, gets its value last. In an assignment all parts wait like `c`,
+also when no pattern is nested. A tuple
+that is a place stays where it is, and each name copies its part.
+:::
+
+```pins
+
+MojoGrimoire.Parse.plannedMark 9009327830546085657
+
+MojoGrimoire.Parse.TyEnv.partWaits 9459156955587559732
+
+MojoGrimoire.Parse.TyEnv.partAhead 8976932621029244616
+
+MojoGrimoire.Parse.PlannedPart 13454688655552855807
+
+MojoGrimoire.Parse.innerPattern? 9645551887052873395
+
+MojoGrimoire.Parse.plannedParts 17821140947778973382
+
+MojoGrimoire.Parse.TyEnv.planPattern 8310729335931518751
+```

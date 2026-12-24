@@ -54,7 +54,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     if let some c := constName? x then
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
-      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (init.getD (.bool false))
+      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (withTypes t (init.getD (.bool false)))
       let ms ← if ← inOtherFile then pure ms else ms.mapM fun (x, m) => do
         let m ← caught (force r sc m) fun e => do
           let mark ← marked e

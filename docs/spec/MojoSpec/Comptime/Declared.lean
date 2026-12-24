@@ -25,7 +25,7 @@ the main one imports it is checked only where something uses it.
 
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
-MojoGrimoire.Comptime.declaredStep 6902766704232818722
+MojoGrimoire.Comptime.declaredStep 1745706141259114726
 
 MojoGrimoire.Comptime.declaredBlock 17895262583804425303
 

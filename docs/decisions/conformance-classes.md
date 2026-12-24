@@ -310,7 +310,8 @@ errors of `match`, `enum` and `union` (#1810) got four, by what is wrong in
 the program:
 
 - `invalidPattern`: a pattern that is none, that no value of the type can
-  match, or whose sides of `|` bind different names.
+  match, or whose sides of `|` bind different names. So is `var` or `ref` in a
+  `comptime match`.
 - `invalidCase`: an `enum` or a `union` that declares a case, a field or a
   member that it cannot have.
 - `caseWithoutType`: `.c` where no type is expected.

@@ -1,0 +1,12 @@
+{"template": "set4.template", "cases": [
+{"name": "lb_undeclared", "statements": ["var [a, b] = zz\nprint(a)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "lb_afterxfer", "statements": ["var xs = [1, 2]\nvar [a, b] = xs^\nprint(a, b, len(xs))"], "outcome": "finished", "stdout": ["1 2 2"]},
+{"name": "lb_self_ref", "statements": ["var xs = [1, 2]\n[xs, _] = [[7], [8]]\nprint(xs[0])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Array[Int, Int(1)]' value to 'Array[Int, Int(2)]'"},
+{"name": "lb_selfset", "statements": ["var xs = [1, 2]\n[xs[0], xs[1]] = xs\nprint(xs[0])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lb_selfset2", "statements": ["var xs = [1, 2]\n[xs[1], xs[0]] = xs\nprint(xs[0], xs[1])"], "outcome": "finished", "stdout": ["1 1"]},
+{"name": "lf_star", "statements": ["var xs = [[1, 2], [3]]\nfor [a, *b] in xs: print(a, len(b))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Array[Int, Int(2)]' is not compatible with value of type 'Array[Int, Int(1)]'"},
+{"name": "lf_wrong", "statements": ["var xs = [[1, 2], [3]]\nfor [a, b] in xs: print(a, b)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Array[Int, Int(2)]' is not compatible with value of type 'Array[Int, Int(1)]'"},
+{"name": "lf_set", "statements": ["var xs = [[1, 2], [3, 4]]\nfor [a, b] in xs:\n    a += 1\n    print(a, b)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "lf_ref", "statements": ["var xs = [[1, 2], [3, 4]]\nfor ref [a, b] in xs:\n    a += 1\nprint(xs[0][0])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "lf_split", "statements": ["var s = String(\"a=1,b=2\")\nfor p in s.split(\",\"):\n    var [k, v] = p.split(\"=\")\n    print(k, v)"], "outcome": "finished", "stdout": ["a 1", "b 2"]}
+]}

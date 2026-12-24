@@ -144,9 +144,13 @@ def structMismatch (prog : Program) (t u : Ty) (args : List Expr) : Option CaseF
   else (given.find? fun f => (fieldOf prog u f).toOption.isNone).map (.member (typeName u))
 
 /-- The type that the pattern of a case or a struct names, where the subject
-has the type `u`: `Optional` alone, or no type, is that of the subject. -/
+has the type `u`: `Optional` alone, the name of a type with cases without its
+parameters, or no type, is that of the subject. -/
 def patternTy (env : TyEnv) (prog : Program) (t u : Ty) : Ty :=
-  if t == .unknown || t == .struct "Optional" && isOptionalTy u then u else env.collectionType prog false t
+  let named := match t with
+    | .struct x => (casesOf? prog u).any (·.isNamed x)
+    | _ => false
+  if named || t == .unknown || t == .struct "Optional" && isOptionalTy u then u else env.collectionType prog false t
 
 /-- The condition that the value at `p`, of the type `u`, has the case `c`,
 and the places of what the case holds with their types. `parens` says whether
@@ -189,7 +193,7 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (element 
   | .call "$member" [e] =>
     match e with
     | .place (.field (.var x) c) =>
-      if (env.lookup x).isNone && (x == "Optional" || (casesOf? prog (.struct x)).isSome) then do
+      if (env.lookup x).isNone && (x == "Optional" || prog.cases.any (·.isNamed x)) then do
         if patternTy env prog (.struct x) t != t then throw (.pattern "a case of another type")
         let (test, _) ← (caseTest prog p t c false : Except CaseFault _)
         pure (testingCase p c test {})

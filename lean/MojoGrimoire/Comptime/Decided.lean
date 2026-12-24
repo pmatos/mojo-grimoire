@@ -2,6 +2,8 @@ import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Comptime.Scope
+import MojoGrimoire.Comptime.Matching
+import MojoGrimoire.Comptime.Redeclared
 
 /-!
 Which conditions are known before anything is computed.
@@ -45,14 +47,17 @@ def numberBlock : List Stmt → StateM Nat (List Stmt)
   | s :: ss => do pure ((← numberStmt s) :: (← numberBlock ss))
 end
 
-/-- The program with a number for each condition of an `if` or a `while`. -/
+/-- The program with a number for each condition of an `if` or a `while`, once
+the patterns of its compile-time code are conditions (`withoutPatterns`), and
+a constant that shares its name is an error (`onceDeclared`). -/
 def numbered (p : Program) : Program :=
-  let fn (fd : FunDecl) : StateM Nat FunDecl := do pure { fd with body := ← numberBlock fd.body }
+  let read (args : List Param) (b : List Stmt) := numberBlock (onceDeclared (args.map (·.name, false)) (withoutPatterns p.cases b))
+  let fn (fd : FunDecl) : StateM Nat FunDecl := do pure { fd with body := ← read fd.params fd.body }
   let read : StateM Nat Program := do
     let funs ← p.funs.mapM fn
     let structs ← p.structs.mapM fun sd => do pure { sd with
       init := ← sd.init.mapM fn, methods := ← sd.methods.mapM fn
-      replacedInits := ← sd.replacedInits.mapM fn, deinit := ← sd.deinit.mapM numberBlock }
+      replacedInits := ← sd.replacedInits.mapM fn, deinit := ← sd.deinit.mapM (read []) }
     pure { p with funs, structs }
   (read.run 0).1
 

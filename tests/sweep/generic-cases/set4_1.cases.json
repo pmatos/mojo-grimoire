@@ -1,0 +1,4 @@
+{"template": "set4.template", "cases": [
+{"name": "gu_m", "statements": ["union B[X: Movable & Deinitable]:\n    case full(Self.X)\n    case empty()\n\n\ndef main():\n    match B[M].full(M(1)):\n        case .full(var x): print(x.n)\n        case .empty(): print(\"e\")"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]},
+{"name": "gu_bound", "statements": ["union B[X: Copyable & Deinitable]:\n    case full(Self.X)\n    case empty()\n\n\ndef main():\n    var b = B[M].full(M(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'B' parameter 'X' has 'Copyable & Deinitable' type, but value has type 'AnyStruct[M]'"}
+]}

@@ -15,7 +15,8 @@ does with them, the points 4 to 8, and
      `pass` (`en_empty`). It may also hold methods, static methods,
      initializers and `comptime` members, before or after the cases
      (`en_method`, `en_case_after_def`, `en_static`, `en_comptime`,
-     `en_init`), and take parameters and traits (`en_generic`, `en_trait`).
+     `en_init`), and take traits (`en_trait`) and parameters (`en_generic`,
+     [generic-cases](../generic-cases/README.md)).
      Inside it, a parameter `X` is written `Self.X`, else it is
      `unknownVariable` (`un_generic_infer`).
      It has no fields (`en_var`).

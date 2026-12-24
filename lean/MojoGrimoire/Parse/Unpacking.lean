@@ -9,9 +9,15 @@ Each is read as a hidden variable that holds the tuple (`unpackName`),
 followed by one statement for each part, in the order of the text: `a`
 takes the element `0` of the hidden variable, `b` the element `1`. A nested
 pattern, as in `var a, (b, c) = e`, takes its element into a hidden variable
-of its own, whose parts follow those of the outer one. So each name is
+of its own, whose parts follow at once. So each name is
 declared by a statement of its own, and every rule of a declaration, of an
 assignment and of a `ref` holds for it.
+
+A pattern in brackets, `var [a, *b] = e`, takes the elements of a sequence
+apart (#1810). It too is a hidden variable (`sequenceName`), then the test of
+its length, and one statement for each part, whose element is named by its
+number (`itemPart`) until the type of the sequence is known
+(`MojoGrimoire.Parse.InferElements`).
 
 What the hidden variable is, a tuple of its own or a reference to one, and
 whether its elements are copied or moved, depends on the types, which
@@ -60,39 +66,101 @@ def varPart : Name := "$var"
 /-- The callee that a `ref` of its own makes of such a part. -/
 def refPart : Name := "$ref"
 
+/-- The callee of a pattern in brackets, `[a, *b]`, of its parts. -/
+def elementsPart : Name := "$elements"
+
+/-- The callee of the part `*b` of a pattern in brackets. -/
+def starPart : Name := "$star"
+
+/-- The element that the part `i` of a pattern in brackets takes from the
+sequence `h`, before its type is known: one of the `n` that have a part of their own, not
+counting the elements that `*` takes, before which are `star`, or `-1` when
+there is no `*`. -/
+def itemPart (h : Name) (i n : Nat) (star : Int) : Expr :=
+  .place (.index (.var h) (.call "$item" [.int i, .int n, .int star]))
+
+/-- What `*` takes from the sequence `h`: the elements after the first
+`before` and before the last `after`. -/
+def restItems (h : Name) (before after : Nat) : Expr :=
+  .place (.index (.var h) (.call "$rest" [.int before, .int after]))
+
+/-- The test that the sequence `h` has `n` elements, or no fewer when `open`
+holds. -/
+def lengthTest (h : Name) (n : Nat) (more : Bool) : Stmt :=
+  .expr (.call "$length" [.place (.var h), .int n, .bool more])
+
+/-- The place of the `*` among the parts `ps` of a pattern in brackets. -/
+def starIndex (ps : List Expr) : Option Nat := ps.findIdx? (· matches .call "$star" _)
+
+mutual
 /-- The statements that take apart the hidden variable `h` into the parts
-`ps`, from the index `i`: those of its own elements first, then those of
-each nested pattern, which `fuel` bounds. -/
-def unpackInto (kind : PatternKind) : Nat → Name → List Expr → List Stmt
-  | 0, _, _ => []
-  | fuel + 1, h, ps =>
-    let parts := ps.zipIdx.map fun (p, i) =>
-      let e := unpackPart h i
+`ps` of a tuple, depth first in the order of the text. `fuel` bounds how deep
+patterns nest. -/
+def unpackInto (kind : PatternKind) (fuel : Nat) (h : Name) (ps : List Expr) : List Stmt :=
+  match fuel with
+  | 0 => []
+  | fuel + 1 => ps.zipIdx.flatMap fun (p, i) => partInto kind fuel h i p (unpackPart h i)
+
+/-- The statements that take the elements of the sequence `h` into the parts
+`ps`, after the test of its length: each element, and what is nested in it, in
+the order of the text. -/
+def elementsInto (kind : PatternKind) (fuel : Nat) (h : Name) (ps : List Expr) : List Stmt :=
+  match fuel with
+  | 0 => []
+  | fuel + 1 =>
+    let star := starIndex ps
+    let n := ps.length - (if star.isSome then 1 else 0)
+    lengthTest h n star.isSome :: ps.zipIdx.flatMap fun ((p, i) : Expr × Nat) =>
       match p with
-      | .call "$tuple" qs =>
-        let inner := h ++ "." ++ toString i
-        (Stmt.decl inner .unknown (some e), unpackInto kind fuel inner qs)
-      | .call "$var" [.call "$tuple" qs] =>
-        let inner := h ++ "." ++ toString i
-        (Stmt.decl inner .unknown (some e), unpackInto .var fuel inner qs)
-      | .call "$var" [.place q] => (PatternKind.var.bind q e, [])
-      | .call "$ref" [.place q] => (PatternKind.ref.bind q e, [])
-      | .place q => (kind.bind q e, [])
-      | p => (kind.bind (.deref "" p) e, [])
-    parts.map (·.1) ++ parts.flatMap (·.2)
+      | .call "$star" [q] => if q == .place (.var "_") then [] else partInto kind fuel h i q (restItems h i (n - i))
+      | p => partInto kind fuel h i p
+          (itemPart h (if star.any (· < i) then i - 1 else i) n (star.elim (-1) Int.ofNat))
+
+/-- The statements by which a pattern that binds as `kind` says gives its part
+`p`, the `i`th of the hidden variable `h`, the value `e`. -/
+def partInto (kind : PatternKind) (fuel : Nat) (h : Name) (i : Nat) (p e : Expr) : List Stmt :=
+  match fuel with
+  | 0 => []
+  | fuel + 1 =>
+    match p with
+    | .call "$tuple" qs =>
+      let inner := nestedName unpackName h i
+      .decl inner .unknown (some e) :: unpackInto kind fuel inner qs
+    | .call "$elements" qs =>
+      let inner := nestedName sequenceName h i
+      .decl inner .unknown (some e) :: elementsInto kind fuel inner qs
+    | .call "$var" [q] => partInto .var fuel h i q e
+    | .call "$ref" [q] => partInto .ref fuel h i q e
+    | .place q => [kind.bind q e]
+    | p => [kind.bind (.deref "" p) e]
+end
 
 /-- How deep patterns nest at most. -/
-def unpackDepth : Nat := 64
+def unpackDepth : Nat := 128
 
 /-- The statements that the pattern of the parts `ps` stands for, which
 takes apart the value `e`, of the type `t` if the program writes it. -/
 def unpackStmts (kind : PatternKind) (ps : List Expr) (t : Ty) (e : Expr) : List Stmt :=
   .decl unpackName t (some e) :: unpackInto kind unpackDepth unpackName ps
 
-/-- The statements at the start of `ss` that take parts of a tuple, those
-of one pattern, and the ones after them. -/
+/-- `unpackStmts` for the pattern `[ps]`. -/
+def elementStmts (kind : PatternKind) (ps : List Expr) (t : Ty) (e : Expr) : List Stmt :=
+  .decl sequenceName t (some e) :: elementsInto kind unpackDepth sequenceName ps
+
+/-- The hidden variable, for a tuple or a sequence, of which the statement `s`
+of a pattern takes a part or tests the length. -/
+def patternOwner? : Stmt → Option Name
+  | .expr (.call "$length" (.place (.var h) :: _)) => some h
+  | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .discard e =>
+    match e with
+    | .place (.index (.var h) (.call "$item" _)) | .place (.index (.var h) (.call "$rest" _)) => some h
+    | e => (unpackPart? e).map (·.1)
+  | _ => none
+
+/-- The statements at the start of `ss` that take parts of a tuple or of a
+sequence, those of one pattern, and the ones after them. -/
 def patternSplit (ss : List Stmt) : List Stmt × List Stmt :=
-  ss.span fun s => (stmtPart? s).isSome
+  ss.span fun s => (patternOwner? s).isSome
 
 /-- Whether the pattern of the statements `ms` assigns to places. -/
 def assigns (ms : List Stmt) : Bool := ms.any (· matches .assign ..)

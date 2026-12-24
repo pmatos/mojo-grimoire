@@ -36,7 +36,8 @@ variables declared in the body die at the end of each round.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
 assign to it. A constant that is discarded, `_ = N`, is not made. A branch of an
-`if` whose condition is known is not reached. A `def` in a block declares a plain
+`if` whose condition is known is not reached. A tuple pattern of compile-time code is `invalidPattern`
+for a constant that is no tuple of its length. A `def` in a block declares a plain
 function or makes a closure. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
 :::
@@ -68,7 +69,7 @@ MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.stmtStep 16239177166586924392
+MojoGrimoire.Comptime.stmtStep 16402186442072714465
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 

@@ -101,7 +101,7 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | s :: rest =>
     let (here, env) := (BodyScope.caseStmt { prog, result, out } env s rest).getD
-      (BodyScope.inferSimple { prog, result, out } env (bindCalls prog env (env.entering prog s)) rest)
+      (BodyScope.inferSimple { prog, result, out } env (env.takeElement prog (bindCalls prog env (env.entering prog s))) rest)
     here ++ inferBlock prog result out env rest
 
 /-- What inference makes of the block of each case of a `match`, whose

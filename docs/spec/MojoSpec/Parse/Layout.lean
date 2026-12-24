@@ -171,7 +171,7 @@ MojoGrimoire.Parse.fileWords 5325373545760558547
 
 MojoGrimoire.Parse.Head 10034890814376057558
 
-MojoGrimoire.Parse.headOf 18361374924088982015
+MojoGrimoire.Parse.headOf 2508898111228313860
 
 MojoGrimoire.Parse.Bracket 17301108245425959616
 
@@ -199,7 +199,7 @@ MojoGrimoire.Parse.closeBlocks 5085196706209022852
 
 MojoGrimoire.Parse.Layout.newLine 686773425266952559
 
-MojoGrimoire.Parse.Layout.step 16447853014791891694
+MojoGrimoire.Parse.Layout.step 12668164860968924856
 
 MojoGrimoire.Parse.Layout.close 15524577071971141406
 

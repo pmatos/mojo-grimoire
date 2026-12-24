@@ -2,8 +2,6 @@
   "note": "Probes of tests/sweep/names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "names/bx_add": 1597,
-    "names/comptime_local_dup": 1597,
-    "names/comptime_local_dup_var": 1597,
     "names/comptime_via_fn_sig": 1597,
     "names/copyable_trait": 1597,
     "names/deinit_call": 1597,
@@ -55,7 +53,6 @@
     "names/m_param_shadows_struct": 1597,
     "names/m_struct_param_var": 1597,
     "names/movable_struct_self": 1597,
-    "names/oo_var_dup_ct": 1597,
     "names/prelude_comptimeL_List": 1597,
     "names/prelude_comptime_List": 1597,
     "names/prelude_comptime_std": 1597,
@@ -69,11 +66,7 @@
     "names/random_19": 1597,
     "names/random_23": 1597,
     "names/random_3": 1597,
-    "names/random_33": 1597,
-    "names/random_37": 1597,
     "names/random_39": 1597,
-    "names/random_4": 1597,
-    "names/random_41": 1597,
     "names/star_as_conflict": 1597,
     "names/star_as_conflict2": 1597,
     "names/std_comptime": 1597,
@@ -85,7 +78,6 @@
     "names/trait_cycle": 1597,
     "names/trait_self": 1597,
     "names/type_Self_free_var": 1597,
-    "names/var_local_dup_comptime": 1597,
     "names/with_as": 1597,
     "names/with_as_shadow": 1597
   }

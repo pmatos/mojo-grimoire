@@ -42,7 +42,7 @@ def nestedText (h : NestedHead) : String :=
 def targetText : List Stmt → String
   | .decl "$unpack" _ _ :: ms =>
     let (word, kind) := patternWord ms
-    " as " ++ word ++ "(" ++ patternText kind (patternSplit ms).1 unpackDepth unpackName ++ ")"
+    " as " ++ word ++ patternText kind (patternSplit ms).1 true unpackDepth unpackName
   | .decl "$stored" _ _ :: .assign p _ :: _ => " as " ++ placeText p
   | .decl x _ _ :: _ => if x == enteredName then "" else " as " ++ x
   | .refDecl x _ :: _ => " as ref " ++ x
@@ -75,8 +75,10 @@ def stmtLines (d : Nat) : Stmt → List String
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
   | .ifElse (.call "$else" []) a b => stmtsLines d a ++ line d "else:" ++ blockLines (d + 1) b
   | .ifElse (.call "$with" []) held _ => line d ("with " ++ withText held ++ ":") ++ withLines d held
+  | .ifElse (.call "$ctif" [.call "$guard" [c]]) _ b =>
+    line d ("comptime guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
   | .ifElse (.call "$ctif" [c]) a b =>
-    line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
+    line d ("comptime if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
   | .ifElse (.call "$match" [e]) cases _ => line d ("match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
   | .ifElse (.call "$ctmatch" [e]) cases _ =>
     line d ("comptime match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
@@ -92,10 +94,10 @@ def stmtLines (d : Nat) : Stmt → List String
     match loopBinding? f with
     | some b =>
       -- A suite of skipped string literals has no statements, unlike `pass`.
-      let (ms, own) := if isUnpacked x then patternSplit body
+      let (ms, own) := if isUnpacked x || isHeldSequence x then patternSplit body
         else if x == targetName then (body.take 1, body.drop 1) else ([], body)
       let kind : PatternKind := if b == .var then .var else .ref
-      let x := if isUnpacked x then wholePattern (patternText kind ms unpackDepth x)
+      let x := if isUnpacked x || isHeldSequence x then wholePattern (patternText kind ms false unpackDepth x)
         else if x == targetName then ", ".intercalate (ms.map fun | .assign p _ => placeText p | _ => "") else x
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
         (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
@@ -124,10 +126,11 @@ def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
   | [s@(.ifElse (.call "$def" _) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$match" _) _ _)] | [s@(.ifElse (.call "$ctmatch" _) _ _)]
-  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)] =>
+  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)]
+  | [s@(.ifElse (.call "$ctif" [.call "$guard" _]) _ _)] | [s@(.ifElse (.call "$ctif" [.call "$guardcase" _]) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
-    if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
+    if ct then line d ("elif " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
     else line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse c a b)] =>
     if ct then line d "else:" ++ stmtLines (d + 1) s
@@ -147,6 +150,8 @@ def stmtsLines (d : Nat) : List Stmt → List String
   | [] => []
   | .ifElse c@(.call "$guardcase" _) _ b :: rest =>
     line d ("guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
+  | .ifElse (.call "$ctif" [c@(.call "$guardcase" _)]) _ b :: rest =>
+    line d ("comptime guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
   | s :: rest =>
     (if onPatternLine s then [] else (patternLines d s rest).getD (stmtLines d s)) ++ stmtsLines d rest
 termination_by ss => (sizeOf ss, 0)

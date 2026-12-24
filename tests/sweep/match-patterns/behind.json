@@ -1,18 +1,6 @@
 {
   "note": "Probes of tests/sweep/match-patterns/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "match-patterns/cm_basic": 1810,
-    "match-patterns/cm_enum": 1810,
-    "match-patterns/cm_guard": 1810,
-    "match-patterns/cm_runtime": 1810,
-    "match-patterns/cm_type": 1810,
-    "match-patterns/ds_list": 1810,
-    "match-patterns/ds_list_assign": 1810,
-    "match-patterns/ds_list_nested": 1810,
-    "match-patterns/ds_list_ref": 1810,
-    "match-patterns/ds_list_star": 1810,
-    "match-patterns/ds_list_wild": 1810,
-    "match-patterns/ds_list_wrong": 1810,
     "match-patterns/ds_struct": 1810,
     "match-patterns/li_custom": 1810,
     "match-patterns/li_set": 1810,

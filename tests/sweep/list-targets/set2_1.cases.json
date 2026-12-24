@@ -1,0 +1,4 @@
+{"template": "set2.template", "cases": [
+{"name": "la_m", "statements": ["var xs = [M(1), M(2)]\nvar [a, b] = xs^\nprint(\"==\", a.n, b.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'M' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "la_m_keep", "statements": ["var xs = [M(1), M(2)]\nvar [a, b] = xs\nprint(\"==\", a.n, b.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'M' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"}
+]}

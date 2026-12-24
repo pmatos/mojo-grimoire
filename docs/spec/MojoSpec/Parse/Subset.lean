@@ -135,7 +135,7 @@ A field or a method after the call of an element is outside the subset.
 
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
-it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
+it has the word `comptime`, calls `materialize`, `conforms_to` or `rebind`, declares a
 constant, takes a parameter in brackets other than a type bounded by traits, or
 names a vector type whose parameters are not written out, or
 has a default value that must be computed (`computedDefault`).
@@ -150,9 +150,8 @@ the line where the first compile-time code stands.
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
-line recorded for its statement. A syntax error comes first, then a
-`comptime match` or a type with cases that has parameters, and then an error in
-the declaration of a type with cases. On the
+line recorded for its statement. A syntax error comes first, and then an error
+in the declaration of a type with cases. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
 overload, then a
@@ -201,11 +200,11 @@ MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 16161431433735618040
+MojoGrimoire.Parse.subsetProgram 9740410277791719892
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 1731254776822869473
+MojoGrimoire.Parse.comptimeLine 8646819438222296351
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 

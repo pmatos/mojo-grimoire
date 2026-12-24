@@ -32,6 +32,15 @@ def namedPattern (k : BindingKind) (x : Name) : Expr :=
 def patternType (x : Name) : Ty :=
   if x == "Int" then .int else if x == "Bool" then .bool else if x == "String" then .string else .struct x
 
+/-- The type and its member, when `t` is written as a member of a type with
+arguments, `G[Int].c`: in a pattern that is a case. -/
+def caseOfType? : Ty → Option (Ty × Name)
+  | .struct s => match (s.splitOn "].").reverse with
+    | c :: g :: gs => if c.contains ']' || c.contains '.' then none
+        else some (.struct ("].".intercalate (g :: gs).reverse ++ "]"), c)
+    | _ => none
+  | _ => none
+
 mutual
 /-- Reads a pattern: `p as a`, or several with commas between them when
 `commas` holds. The names in it are bound as `k` says. -/
@@ -133,7 +142,8 @@ def patternPart (k : BindingKind) (fuel : Nat) : P Expr :=
       else if (← peek2) == some (.sym "[") then
         -- `List[Int]` and `G[Int]` are types, and `xs[0]` a value.
         let t ← annotation n
-        if ← acceptSym "." then patternCase k t (← memberName) n
+        if let some (t, c) := caseOfType? t then patternCase k t c n
+        else if ← acceptSym "." then patternCase k t (← memberName) n
         else if ← acceptSym "(" then pure (.call "$struct" (.list t [] :: (← patternArgs k ")" n)))
         else set start; patternValue n
       else

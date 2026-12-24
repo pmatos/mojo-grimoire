@@ -297,8 +297,8 @@ def openVectorLine : List Token → Option Nat
     | _ => openVectorLine ts
 
 /-- The line of the first code of compile time, whose tokens are `toks`: a
-word `comptime` that names no method, a call of `materialize` or of
-`conforms_to`, or else the first declaration of `ds` with a default value that
+word `comptime` that names no method, a call of `materialize`, of
+`conforms_to` or of `rebind`, or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
 are such code (#1814), or that of a vector type with such code in its
 brackets. -/
@@ -308,7 +308,7 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let before := (.newline : Tok) :: toks.map (·.tok)
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
-    (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
+    (t.tok == .ident "comptime" || ([Tok.ident "materialize", .ident "conforms_to", .ident "rebind"].contains t.tok && calls a))
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> if Comptime.usesComptime prog then some 1 else none
 
@@ -340,7 +340,6 @@ reported where such code first stands. Functions inside functions are replaced
 there too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  if let some o := outsideCases toks then throw (.outside o)
   let (raw, bodies, library) := withLibrary toks raw bodies
   let raw ← (withCases raw).mapError ReadError.rejected
   if let some line := comptimeLine raw declared toks then

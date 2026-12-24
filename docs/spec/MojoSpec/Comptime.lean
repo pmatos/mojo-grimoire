@@ -20,6 +20,8 @@ import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
+import MojoSpec.Comptime.Matching
+import MojoSpec.Comptime.Redeclared
 import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Parameters
@@ -106,6 +108,10 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.DefaultValues "The value of a default" MojoSpec.Comptime.DefaultValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Matching "Patterns of compile-time code" MojoSpec.Comptime.Matching (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Redeclared "One name for each constant of a block" MojoSpec.Comptime.Redeclared (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Decided "Conditions known in every instance" MojoSpec.Comptime.Decided (level := 1)}
 

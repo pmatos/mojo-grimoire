@@ -123,11 +123,11 @@ MojoGrimoire.Parse.caseTest 224819025992493145
 
 MojoGrimoire.Parse.structMismatch 17299385898321070936
 
-MojoGrimoire.Parse.patternTy 17767468104594425417
+MojoGrimoire.Parse.patternTy 15026423680891696961
 
 MojoGrimoire.Parse.fieldMeanings 546030779660563135
 
-MojoGrimoire.Parse.patternMeaning 15239243172740686566
+MojoGrimoire.Parse.patternMeaning 13434927389982186522
 
 MojoGrimoire.Parse.patternMeanings 7780839418056936117
 

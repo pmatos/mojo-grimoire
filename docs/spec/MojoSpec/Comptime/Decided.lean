@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.numberCall MojoGrimoire.Comptime.numberCondition MojoGrimoire.Comptime.numberStmt MojoGrimoire.Comptime.numberBlock MojoGrimoire.Comptime.numbered MojoGrimoire.Comptime.numberOf
 *Definition: conditions.* Each condition of an `if`, a `while` or a
 `comptime if` is one condition in all the instances of the declaration that it
-stands in.
+stands in. The patterns of compile-time code have become such conditions before.
 :::
 
 :::readable MojoGrimoire.Comptime.decide_ MojoGrimoire.Comptime.decided?
@@ -39,7 +39,7 @@ MojoGrimoire.Comptime.numberStmt 3690157205816566711
 
 MojoGrimoire.Comptime.numberBlock 7433855911310834657
 
-MojoGrimoire.Comptime.numbered 17896879341541464921
+MojoGrimoire.Comptime.numbered 8466293067877042806
 
 MojoGrimoire.Comptime.numberOf 15901108997155299207
 

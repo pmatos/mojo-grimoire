@@ -14,13 +14,15 @@ open MojoSpecSite
 *Definition: the order of the errors.* Errors are found in the order of the file.
 :::
 
-:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
+:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.heldError
 *Rule: constants of a declaration.* The type of every constant is checked,
 used or not. A struct with a trait must have each constant that the trait
 promises without a value, of the type that it promises, or it is
 `traitConformance`. A field whose type is a parameter, or a list or an array of
 it, needs a bound that says how
-to destroy it, such as `Deinitable`. In a program of several files, a use of a
+to destroy it, such as `Deinitable`. What a case of a `union` holds needs one
+that says how to destroy it and one that says how to move it, or the declaration
+is `invalidCase`. In a program of several files, a use of a
 constant reaches what its value calls, wherever else the constant is used.
 :::
 
@@ -38,7 +40,7 @@ MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 4331371012323338093
+MojoGrimoire.Comptime.declaredPromises 1323702571960199488
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
@@ -53,4 +55,6 @@ MojoGrimoire.Comptime.declared 3258804080960793202
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
+
+MojoGrimoire.Comptime.heldError 10294690219700746348
 ```

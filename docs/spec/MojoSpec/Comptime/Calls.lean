@@ -26,13 +26,21 @@ captures by `var`.
 declaration use what is known of a parameter: below
 `comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
 `rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
-reach it. `rebind` of a value that is no number is outside the subset.
+reach it. A vector can be such a value too, as in `rebind[SIMD[DType.int8, 4]](x)`
+below `comptime if n == 4`. `rebind` of a value that is neither a number, a `Bool` nor
+a vector is outside the subset.
 :::
 
 :::readable MojoGrimoire.Comptime.clauseStep
 *Rule: comprehensions.* A name that a comprehension binds hides a constant or a
 parameter of the same name within it. A comprehension in compile-time code is
 outside this semantics.
+:::
+
+:::readable MojoGrimoire.Comptime.casesNamed? MojoGrimoire.Comptime.casePattern?
+*Rule: a pattern that names its type.* `case B[Int].full(x)`, `case B.full(x)`
+and in a method of the type `case Self.full(x)` name the same case. The
+arguments in brackets are not compared with those of the subject.
 :::
 
 :::readable MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
@@ -54,15 +62,19 @@ MojoGrimoire.Comptime.methodCall 211868224488859510
 
 MojoGrimoire.Comptime.methodStep 1199522886708483303
 
-MojoGrimoire.Comptime.callStep 9285421864316452933
+MojoGrimoire.Comptime.callStep 7896919438740288056
 
 MojoGrimoire.Comptime.exprStep 8154025094164391311
 
-MojoGrimoire.Comptime.rebound? 5396950023555855006
+MojoGrimoire.Comptime.rebound? 4871825717312308194
 
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
 
 MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
 MojoGrimoire.Comptime.methodsOf 7106894086152585599
+
+MojoGrimoire.Comptime.casesNamed? 3792401574889839585
+
+MojoGrimoire.Comptime.casePattern? 12167205933051664781
 ```

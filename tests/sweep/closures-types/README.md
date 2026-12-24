@@ -107,6 +107,9 @@ lifetimes.
       type or a bound is expected (`th_arg_lambda`, `ann_lambda_infer`,
       `lam_infer_*`, `lam_untyped`, `de_a10`). The result's type is that of
       the body (`lam_infer_result`, `lam_type_mismatch`).
+    - One that captures nothing can be a constant, `comptime add = lambda (x: Int)
+      -> Int: x + 1`, which code of compile time may call too. One that captures a
+      variable cannot (`lc_*`).
     - The body is one expression, which takes in a whole conditional
       (`lam_prec`, `lam_stmt_body`). A body that raises needs `raises`
       (`lam_raises*`, `de_q59`, `de_q60`).
@@ -165,5 +168,5 @@ A syntax error has no class, so these are not recorded.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 484 probes here, the
-model agrees with 472. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 539 probes here, the
+model agrees with 525. The others are in this folder's `behind.json`.

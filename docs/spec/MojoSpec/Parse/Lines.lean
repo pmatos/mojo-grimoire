@@ -39,11 +39,13 @@ or of a `return` is an expression, or a tuple written without parentheses,
 $`e, e` or $`e,`.
 :::
 
-:::readable MojoGrimoire.Parse.targetPattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
+:::readable MojoGrimoire.Parse.starsPart MojoGrimoire.Parse.startsElements MojoGrimoire.Parse.targetPattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
 *Definition: assigning to parts.* What a statement binds is a pattern whose
 parts may be places that exist already. In $`p_1, \ldots, p_n = e`, with neither
 `var` nor `ref`, each part is a place, a call that returns a reference
-included. An augmented operator there applies to the tuple, which has none.
+included. A line that starts with `[` is such a pattern only when `=` or a comma
+follows the `]` that closes it, and an `=` stands on the line. So is a tuple before
+an `=` when a list in it has a part `*p` (`starsPart`). An augmented operator there applies to the tuple, which has none.
 :::
 
 ```pins
@@ -65,11 +67,15 @@ MojoGrimoire.Parse.exprs 9921235279921015098
 
 MojoGrimoire.Parse.exprsRest 7185271855475213826
 
-MojoGrimoire.Parse.namedParts 14138036703428009388
+MojoGrimoire.Parse.namedParts 4337103160776162966
 
 MojoGrimoire.Parse.markParts 6673509662565716501
 
 MojoGrimoire.Parse.atEnd 5584173104322144393
 
-MojoGrimoire.Parse.targetPattern 1751705878002853540
+MojoGrimoire.Parse.targetPattern 2561236533044500506
+
+MojoGrimoire.Parse.startsElements 16673405166524954099
+
+MojoGrimoire.Parse.starsPart 7498235047349131862
 ```
