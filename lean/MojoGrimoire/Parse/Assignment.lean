@@ -94,9 +94,7 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   | .value (.place (.var "_")), none =>
     pure [if l.ty == .unknown then .discard v else .decl "_" l.ty (some v)]
   | .value e, op =>
-    let p ← match e with
-      | .place p => pure p
-      | e => callPlace e
+    let .place p := e | fail "expected a place"
     match op with
     | some op => pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place p, v])])
     | none =>
@@ -179,14 +177,21 @@ def lastTarget (l : ChainLink) : P (List Stmt) := do
       else pure (typeOnly l.ty ++ [.assign p (.place p)])
     | e => pure (typeOnly l.ty ++ [.assign (← callPlace e) (.int 0)])
 
+/-- The link `l`, whose `=` was just read, with the place that a call finds in
+the place of the call. -/
+def ChainLink.placed (l : ChainLink) : P ChainLink :=
+  match l.target with
+  | .names .. | .value (.place _) | .value (.call "$tuple" _) => pure l
+  | .value e => do pure { l with target := .value (.place (← callPlace e)) }
+
 /-- Reads a declaration, an assignment or an expression statement, after
 the targets `ls` of its chain, the last first. -/
 def assignment : Nat → List ChainLink → P (List Stmt)
   | 0, _ => fail "a chain too long"
   | n + 1, ls => do
     let l ← target n
-    if ← acceptSym "=" then return ← assignment n (l :: ls)
-    if let some op ← acceptOp augOps then return ← assignment n ({ l with op } :: ls)
+    if ← acceptSym "=" then return ← assignment n ((← l.placed) :: ls)
+    if let some op ← acceptOp augOps then return ← assignment n ({ ← l.placed with op } :: ls)
     if ls.isEmpty then return ← lastTarget l
     let .value v := l.target | fail "expected `=` after a pattern"
     unless l.ty == .unknown do fail "expected `=` after a type"

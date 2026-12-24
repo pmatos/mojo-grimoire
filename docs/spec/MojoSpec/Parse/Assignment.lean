@@ -59,12 +59,15 @@ An element, a pattern or `_` that gives its value to the target before it is
 outside the subset, and so is a computed index in a target before the last.
 :::
 
-:::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment
+:::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed
 *Rule: a target with no value.* `var x: T` declares a variable that has no
 value yet. A type after a place, `x: T`, stores nothing: $`T` must be a type,
 and $`x` must be a variable that the program may assign to. After an element
 or a parameter it is outside the subset. An expression with neither a type nor
 an `=` is evaluated, and its value is discarded.
+
+A call may stand before an `=` too, as in `u.value() = e`. The value is then
+stored where the reference that the call returns points.
 :::
 
 ```pins
@@ -77,7 +80,7 @@ MojoGrimoire.Parse.target 6146575819856863186
 
 MojoGrimoire.Parse.namesTarget 10439762189549247978
 
-MojoGrimoire.Parse.storeInto 3298203265619276982
+MojoGrimoire.Parse.storeInto 5444509630738348870
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 
@@ -95,7 +98,9 @@ MojoGrimoire.Parse.lastTarget 13997859425678821794
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976
 
-MojoGrimoire.Parse.assignment 2398326071583728299
+MojoGrimoire.Parse.assignment 2880925915181361037
+
+MojoGrimoire.Parse.ChainLink.placed 7869118545826425085
 
 MojoGrimoire.Parse.hasElement 7317675265604868091
 ```
