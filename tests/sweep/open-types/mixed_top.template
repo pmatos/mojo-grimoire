@@ -1,0 +1,23 @@
+@fieldwise_init
+struct P[a: Int, b: Int](Copyable, Writable):
+    var n: Int
+
+
+@fieldwise_init
+struct B[X: Copyable & Deinitable](Copyable):
+    var v: Self.X
+
+
+@fieldwise_init
+struct V[X: Copyable & Deinitable, n: Int](Copyable):
+    var v: Self.X
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+#each
+$body
+#end
