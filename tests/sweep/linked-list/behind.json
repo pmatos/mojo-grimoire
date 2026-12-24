@@ -1,0 +1,8 @@
+{
+  "note": "Probes of tests/sweep/linked-list/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "linked-list/ll_deinit_with": 2061,
+    "linked-list/ll_hash": 2061,
+    "linked-list/ll_ref_invalid": 2061
+  }
+}

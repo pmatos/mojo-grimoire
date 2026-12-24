@@ -1,5 +1,9 @@
 # Body cores: folded conditions
 
+Since 2026-12-24 the checker has no pass for programs that fold (#346):
+`checkFolded`, `programFolds`, `rejectFolded` and `State.folds` are gone, and
+what this page says of them describes the proofs written before.
+
 A body check is its signature check, its origin check and one core
 (`bodyCore`, `checkBody_core`) from a start state that records the phase
 and the folding flag (`PassBodyPreservation.initial`, which reads only the

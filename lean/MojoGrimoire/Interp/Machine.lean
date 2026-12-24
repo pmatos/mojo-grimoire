@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.AddressBook
 import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Check.Quick.Callees
 import MojoGrimoire.Check.Places
 
 /-!
@@ -320,7 +321,7 @@ body catches it (`runBody`). -/
 
 /-- Whether the end of `v`, held at `r`, changes nothing: `v` is a struct in memory with
 addresses, and its end runs nothing, so its bytes stay, whether a store has completed them or not. -/
-def endsQuietly (r : Ref) (v : Value) : EvalM Bool := do
+def keepsBytes (r : Ref) (v : Value) : EvalM Bool := do
   let .struct s _ := v | return false
   let m ← get
   pure (m.book.arrays.contains r.loc && m.trivial.get.contains s)
@@ -331,7 +332,7 @@ still passed to `destroy` to report the ownership error. -/
 def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) : EvalM Unit := do
   let v ← inspectRef r
   if (ifPresent || r.throughBytes) && v.empty then return
-  if ← endsQuietly r v then return
+  if ← keepsBytes r v then return
   writeRef r v.blank
   destroy v
 

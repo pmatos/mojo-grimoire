@@ -117,7 +117,6 @@ types of the arguments choose the text. The functions on memory have these:
 :::
 
 ```pins
-
 MojoGrimoire.Parse.chosenSource 9553497476654679987
 
 MojoGrimoire.Parse.chosenBoolSource 12271746440169155701
@@ -152,7 +151,7 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 12136877050458040602
+MojoGrimoire.Parse.functionSource 150992855052411412
 
 MojoGrimoire.Parse.functionNames 12918740780902136247
 

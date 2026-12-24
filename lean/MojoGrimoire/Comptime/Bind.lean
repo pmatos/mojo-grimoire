@@ -80,8 +80,8 @@ def meaningText (table : Name → Option Norm) : Meaning → String
   | .value e _ => valueText e
   | .type t => Print.tyText t
   | .traits ks => " & ".intercalate ks
-  | .later k .. | .family k => k
-  | .dynamic => "?"
+  | .later k .. | .family k | .nested k => k
+  | .dynamic | .held _ | .uncaptured => "?"
 where
   /-- The text of a value, without the conversions that give its type. -/
   valueText : Expr → String

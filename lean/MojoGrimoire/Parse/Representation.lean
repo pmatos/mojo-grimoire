@@ -18,9 +18,23 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The function that hashes the keys of a dictionary or the elements of a set,
+as the name of their type inside another gives it. -/
+def hashBuilderText : String :=
+  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
+
+/-- The name of the dictionaries or the sets `g`, declared in the module `m`,
+of the types named `args`, `depth` types deep. Inside another type it says
+where it is declared, from two types deep on, and how it hashes. The
+name of a set always says the latter. -/
+def tableText (depth : Nat) (m g : String) (args : List String) : String :=
+  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
+    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
+  s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
+
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
-and that of a tuple the types of its elements, which it does not say inside
+and that of a tuple or a variant its types, which it does not say inside
 another type. A `StaticString` is named as the view that it is. A struct with
 parameters has the name that says them (`Program.shownName`), and deep in
 another type a struct of the program names its file. -/
@@ -30,13 +44,40 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isTupleName s || isOptionalName s || ownsValue s then do
+    else if isVariantName s && depth ≥ 1 then
+      some (namedInModule depth "std.utils.variant" "Variant" ++ "[<unprintable>, {}]")
+    else if isBitSetTy (.struct s) then do
+      let [n] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"BitSet[{← typeNumber? n}]"
+    else if isSequenceTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"{(genericOf? s).getD ""}[{← typeText (structText prog fuel) 1 k}]"
+    else if isCounterTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
+    else if isIndexListName s then do
+      let [n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
+        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
+    else if isStaticTupleName s then do
+      let [t, n] ← appliedArguments prog s | none
+      let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
+      pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
+    else if isTupleName s || isOptionalName s || isVariantName s || ownsValue s then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple"
+      let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant"
         else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
         else if genericOf? s == some sharedOwner then namedInModule depth "std.memory.arc_pointer" sharedOwner
         else namedInModule depth "std.memory.owned_pointer" singleOwner
       pure s!"{g}[{", ".intercalate args}]"
+    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
+      pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
     else do
@@ -103,6 +144,20 @@ def F(x: T) -> String:
     return \"{head}(None)\"
 "
 
+/-- `repr` of a dictionary or a set whose type is named `head`, in the order in
+which it keeps its entries, each written as `entry`. -/
+def reprTableSource (head entry : String) : String := s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\" + \"\{\")
+    for i in range(len(x._entries)):
+        var j = _tableAt(x._table, i)
+        if i > 0:
+            w.write(\", \")
+        w.write({entry})
+    w.write(\"})\")
+    return w
+"
+
 /-- `repr` of a struct with a method of its own for it. -/
 def reprOwnSource : String := "
 def F(x: T) -> String:
@@ -120,6 +175,31 @@ def reprPartsSource (head : String) (parts : List (String × String)) (last : St
 def F(x: T) -> String:
     var w = String(\"{head}(\")
 {String.join (parts.zipIdx.map fun ((before, part), k) => write k before part)}    w.write(\"{last})\")
+    return w
+"
+
+/-- `repr` of a variant of `n` types, written as `head`: that of the value that
+it holds, in parentheses. -/
+def reprVariantSource (head : String) (n : Nat) : String :=
+  s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+{String.join ((List.range n).map fun k =>
+    s!"    if len(x._held{k}) != 0:\n        w.write(R{k}(x._held{k}[0]))\n")}    w.write(\")\")
+    return w
+"
+
+/-- `repr` of a counter whose type is named `head`: its pairs, the greatest
+count first. -/
+def reprCounterSource (head : String) : String := s!"
+def F(x: T) -> String:
+    var ranks = x._ranked()
+    var w = String(\"{head}(\" + \"{'{'}\")
+    for i in range(len(ranks)):
+        if i != 0:
+            w.write(\", \")
+        w.write(R0(x._entries[ranks[i]].key), \": Int(\", x._entries[ranks[i]].value, \")\")
+    w.write(\"{'}'})\")
     return w
 "
 
@@ -152,6 +232,23 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
     else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
+    else if let some ts := variantTypes? prog t then
+      pure (reprVariantSource head ts.length, parts ts)
+    else if isSequenceTy t then
+      pure ((reprListSource head).replace "x[" "x._entries[", parts (← appliedArguments prog s))
+    else if isCounterTy t then pure (reprCounterSource head, parts (← appliedArguments prog s))
+    else if isIndexListName s || isBitSetTy t then pure (s!"
+def F(x: T) -> String:
+    return \"{head}(\" + String(x) + \")\"
+", [])
+    else if isStaticTupleName s then
+      let [t, n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
+    else if genericOf? s == some "Dict" then
+      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
+    else if genericOf? s == some "Set" then
+      pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
     else if ownsValue s then
       pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
@@ -181,7 +278,7 @@ def representable (prog : Program) : Nat → Ty → Bool
     | .list u | .array u _ => representable prog fuel u
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
-      else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
+      else if isAppliedName s then ((appliedArguments prog s).getD []).all fun u => (typeNumber? u).isSome || representable prog fuel u
       else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
     | _ => true
 

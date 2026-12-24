@@ -97,7 +97,7 @@ them and gives its result, or an error that the evaluation goes on with. At
 compile time there are none, and the operation is outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.endsQuietly MojoGrimoire.Interp.destroyRef
+:::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.keepsBytes MojoGrimoire.Interp.destroyRef
 *Definition: taking a value.* Taking the value out of a reference reads it
 and leaves its blank in its place. Destruction through a reference also
 blanks the slot before running the destructor. Conditional cleanup skips
@@ -227,7 +227,7 @@ MojoGrimoire.Interp.stuck 16448775404317413052
 
 MojoGrimoire.Interp.take 15476577026623410413
 
-MojoGrimoire.Interp.destroyRef 8014410002477631810
+MojoGrimoire.Interp.destroyRef 10397199777522789977
 
 MojoGrimoire.Interp.nested 5144075156208119610
 
@@ -293,5 +293,5 @@ MojoGrimoire.Interp.allocAs 2051904462702429978
 
 MojoGrimoire.Interp.goneAt 2479566967808091974
 
-MojoGrimoire.Interp.endsQuietly 14927652481440863408
+MojoGrimoire.Interp.keepsBytes 8423254023385817882
 ```

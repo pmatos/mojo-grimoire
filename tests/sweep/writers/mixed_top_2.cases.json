@@ -1,0 +1,4 @@
+{"template": "mixed_top.template", "cases": [
+{"name": "xc_generic_writer_twice", "statements": ["def f[W: Writer, T: Writable](mut w: W, x: T):\n    w.write(x)\n    x.write_to(w)\n\n\ndef main():\n    var b = Buf()\n    f(b, Q(1))\n    f(b, 2)\n    var s = String()\n    f(s, Q(1))\n    f(s, 2)\n    print(b.s, s)"], "outcome": "finished", "stdout": ["[<][][1][>][<][][1][>][][2][][2] <1><1>22"]},
+{"name": "xc_method_generic_writer", "statements": ["struct Doc:\n    var n: Int\n    def __init__(out self): self.n = 1\n    def dump[W: Writer](self, mut w: W, x: Int):\n        w.write(\"d\", self.n, x)\n    @staticmethod\n    def sdump(mut w: Some[Writer]): w.write(\"sd\")\n\n\ndef main():\n    var d = Doc()\n    var b = Buf()\n    var s = String()\n    d.dump(b, 4)\n    d.dump(s, 5)\n    Doc.sdump(b)\n    Doc.sdump(s)\n    print(b.s, s)"], "outcome": "finished", "stdout": ["[d][][1][][4][sd] d15sd"]}
+]}

@@ -17,7 +17,8 @@ type that hashes a $`T` for each $`T` that it hashes, after the type of the hash
 owners comes after that of what they share. `Allocation[T]` and `ThinAllocation[T]`, whose
 methods name each other, come after `Layout[T]`.
 It declares each type `Atomic[T]` that it uses too. A type of vectors is
-declared once.
+declared once, and so is one of static tuples or of another collection. A
+counter is declared after the type of a key with its count.
 :::
 
 :::readable MojoGrimoire.Parse.neverDecl
@@ -26,9 +27,9 @@ of. It converts to no other type, and can be neither printed nor tested.
 :::
 
 ```pins
-MojoGrimoire.Parse.libraryDecl 12724255865555958066
+MojoGrimoire.Parse.libraryDecl 4084882122815237084
 
-MojoGrimoire.Parse.libraryParts 15973271973503082893
+MojoGrimoire.Parse.libraryParts 740529580780909389
 
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

@@ -95,7 +95,7 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 /-- Whether the program declares a copy initializer, or a move
 initializer: without one, a copy or a move is the value itself. -/
 def ownsInits (prog : Program) (copy : Bool) : Bool :=
-  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
+  declaresInit prog copy
 
 /-- `copyValue` as deep as the fuel, when the program has a copy initializer.
 Without one the copy differs only in its memory. -/
@@ -108,8 +108,10 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
 which it borrows: each element is copied, then moved three times on its way
-into the list. A value that `e` makes dies once the list is done. -/
-def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
+into the list. A value that `e` makes dies once the list is done, after a
+list to `discard`. -/
+def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr)
+    (discard := false) : EvalM Value := do
   let (source, made) ← match e with
     | .place _ => do pure (← ev.listArg e, none)
     | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
@@ -123,8 +125,9 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
         else pure es
       ownMemory (.list es cap)
     | v => pure v
+  if discard then ev.destroy v
   made.forM ev.destroy
-  pure v
+  pure (if discard then .none else v)
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
@@ -147,6 +150,40 @@ def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Va
     EvalM Value :=
   if e.asTransfer.movedVar?.any isTakenWhole then pure v else
   if takesValue e then moved prog fuel ev v else pure v
+
+/-- Whether the operation at the top of `e` runs while `p` holds its value:
+values die between it and the store (`beforeStore` of the elaboration), `p`
+dies once it is done, or its receiver or an argument of it is a transfer
+of `p` or of a part of it, which hands the value over where it is. -/
+def heldAtTop (p : Place) : Expr → Bool
+  | .withDrops (.withDrops _ [] [] []) _ [] [] => true
+  | .withDrops e _ early post => (early ++ post).contains p || heldAtTop p e
+  | .method (.transferred q) _ es => overlaps p q || given es
+  | .call _ es | .callValue _ _ es | .method _ _ es => given es
+  | _ => false
+where
+  given (es : List Expr) : Bool := es.any fun
+    | .transfer q => overlaps p q
+    | _ => false
+
+/-- Stores the value `v` that the assignment `p = e` makes into its target
+`r`, and then destroys the value that `r` held, if any. The value is built in
+its target, with no move, unless `e` takes it out of a place (`takesValue`),
+or is a call that may raise (`raisesAtTop`), or the target held its old value
+until `e` was done, as in `a = f(a)` and `a = f(a^)` (`heldAtTop`): it then
+moves there last. -/
+def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
+    (v : Value) (r : Ref) : EvalM Unit := do
+  let old ← inspectRef r
+  writeRef r v.narrow
+  unless old.empty || (← keepsBytes r old) do ev.destroy old
+  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e || raisesAtTop prog (placeTy prog env) e) then
+    writeRef r (← moved prog fuel ev (← take r))
+
+/-- Runs `p = p`, or `p = p^`, where `r` is the place `p`: nothing is copied
+or destroyed, and the value moves out of `r` and back. -/
+def storeSelf (prog : Program) (fuel : Nat) (ev : Evaluators) (r : Ref) : EvalM Unit := do
+  writeRef r (← moved prog fuel ev (← moved prog fuel ev (← take r)))
 
 /-- The struct `v` that a fieldwise construction builds: each field's
 value moved into it, as the synthesized initializer moves its

@@ -22,7 +22,7 @@ when the Lean changes under it.
 position or by its name, or by position alone, and some may be left out.
 :::
 
-:::readable MojoGrimoire.Check.formNamed MojoGrimoire.Check.named MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.namesArguments MojoGrimoire.Check.libraryMethod
+:::readable MojoGrimoire.Check.formNamed MojoGrimoire.Check.requiredNames MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.namesArguments MojoGrimoire.Check.libraryMethod
 *Table: the names.* `len`, `Int`, `Bool` and `Error` take `value`; `range` takes
 `end`, `start` and `end`, or `start`, `end` and `step`; `min` and `max` take
 one value as `x`, and more than one by position only. `abs` and `repr` take
@@ -73,7 +73,7 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 5100465020886502705
+MojoGrimoire.Check.libraryFunction 17740519563384614747
 
 MojoGrimoire.Check.listParameters 3007247097644048170
 
@@ -101,7 +101,7 @@ MojoGrimoire.Check.unmodelledParameters 6604695525728762356
 
 MojoGrimoire.Check.systemParameters 1362738923750731608
 
-MojoGrimoire.Check.named 15245906564854499937
+MojoGrimoire.Check.requiredNames 15396166862337630517
 
 MojoGrimoire.Check.namesArguments 14283987850627725048
 ```

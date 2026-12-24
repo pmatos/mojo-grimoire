@@ -116,6 +116,15 @@ method of a program can have. A construction never calls them: only a
 copy and a move do. Each is an initializer, as `__init__` is.
 :::
 
+:::readable MojoGrimoire.Core.repeats
+*Whether a name is repeated.* Two or more functions of the program have it.
+:::
+
+:::readable MojoGrimoire.Core.declaresInit
+*Whether a struct declares a copy or a move initializer.* A program in which
+none does copies and moves each value as it is.
+:::
+
 :::readable MojoGrimoire.Core.StructDecl.deinitDecls
 *Definition: destructor declarations.* The destructor declarations of a
 struct, `__deinit__` and its older name `__del__`, in source order. A
@@ -159,6 +168,13 @@ function, or its $`i`-th struct with the order of its members. Some
 errors of a program are reported in the order of the source.
 :::
 
+:::readable MojoGrimoire.Core.Index
+*Definition: tables of names.* The tables of a list of structs and a list of
+functions give for each name what a search of the lists gives: the first
+declaration of that name. They also give which names several functions have,
+what each name stands for as a method, and whether a struct declares a copy or a move initializer.
+:::
+
 :::readable MojoGrimoire.Core.Program MojoGrimoire.Core.writtenName MojoGrimoire.Core.writtenName.go MojoGrimoire.Core.ofOtherFile MojoGrimoire.Core.importedCheck MojoGrimoire.Core.isImportedCheck MojoGrimoire.Core.isImported MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts MojoGrimoire.Core.Program.shownName MojoGrimoire.Core.Program.moduleOf
 *Definition: programs.* A program is a list of structs and a list of
 functions, with the order of its declarations in the source, which is
@@ -172,7 +188,8 @@ signature in brackets of each declaration whose parameters there are more than
 bounded types, and its constants, which run no code of their own. A program
 says which of its structs stand for an `enum` or a `union`, with their cases. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
-are.
+are. A program may also carry tables of its names, which say nothing more, and
+all tables are equal.
 
 An instance of a generic function is named by the function and its type
 arguments, `g[S, Int]`, as a call writes them.
@@ -224,6 +241,12 @@ its slot.
 ```pins
 MojoGrimoire.Core.FunDecl.raises 6662490243834020992
 
+MojoGrimoire.Core.Index 16821419063443864100
+
+MojoGrimoire.Core.declaresInit 16580581977765240897
+
+MojoGrimoire.Core.repeats 13509520608891842315
+
 MojoGrimoire.Core.Param 15254264730588750988
 
 MojoGrimoire.Core.FunDecl 14878663229391555261
@@ -240,7 +263,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 7067505038859072701
+MojoGrimoire.Core.Program 16005116407668041821
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 

@@ -1,0 +1,40 @@
+{
+  "issue": 2047,
+  "title": "a `for` loop over an iterator whose `__next__` raises another error than `StopIteration` destroys an error that was never raised on every iteration, and crashes when the error owns memory",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "@fieldwise_init\nstruct Boom(Movable):\n    var n: Int\n\n    def __deinit__(deinit self):\n        print(\"destroyed\", self.n)\n\n\n@fieldwise_init\nstruct Down(Movable):\n    var i: Int\n\n    def __iter__(self) -> Self:\n        return Self(self.i)\n\n    def __next__(mut self) raises Boom -> Int:\n        if self.i == 0:\n            raise Boom(4)\n        self.i -= 1\n        return self.i\n\n\ndef main():\n    for x in Down(2):\n        print(x)\n    print(\"after\")\n",
+  "compiler": "accepts the program and prints `destroyed` before each `1` and `0`, for a value that was never made, and once more for the error that ends the loop; with `-O0` the first two print a number from uninitialized memory",
+  "fixed": "proposed, not ruled: rejects the program, as `main` does not raise and the error of `__next__` leaves the loop (modular/modular#6841)",
+  "model": "has no loop over an iterator of the program yet (#2047). No program of the suite or the probes shows the bug, since what it prints is undefined; tests/sweep/own-iterators/README.md lists it under \"Not recorded\"",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** (comment on #6841)\n\nThe same loop has a second problem: the error is destroyed on **every** iteration, also when `__next__` raised nothing. The value that the destructor gets was never made. If the error owns memory, as `Error` does, the program crashes at the first iteration.\n\n```mojo\n@fieldwise_init\nstruct Boom(Movable):\n    var n: Int\n\n    def __deinit__(deinit self):\n        print(\"destroyed\", self.n)\n\n\n@fieldwise_init\nstruct Down(Movable):\n    var i: Int\n\n    def __iter__(self) -> Self:\n        return Self(self.i)\n\n    def __next__(mut self) raises Boom -> Int:\n        if self.i == 0:\n            raise Boom(4)\n        self.i -= 1\n        return self.i\n\n\ndef main():\n    for x in Down(2):\n        print(x)\n    print(\"after\")\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Expected behavior\n\n`Boom` is destroyed at most once, for the one that is raised. With the error passed on, as this issue asks, the program would be rejected, because `main` does not raise.\n\n### Actual behavior\n\nWith `-O0`, `destroyed` runs on memory that holds no `Boom`:\n\n```\ndestroyed 140669566345552\n1\ndestroyed 140669566345552\n0\ndestroyed 4\nafter\n```\n\nAt the default level it prints `destroyed 4` in all three places.\n\nWith `Error`, which is what a plain `raises` gives, the program crashes with a segmentation fault (exit status 139) in the destructor of the `ArcPointer` inside `Error`, before it prints anything, at the default level and with `-O0`:\n\n```mojo\n@fieldwise_init\nstruct Lines(Movable):\n    var left: Int\n\n    def __iter__(self) -> Self:\n        return Self(self.left)\n\n    def __next__(mut self) raises -> Int:\n        if self.left == 0:\n            raise Error(\"the file could not be read\")\n        self.left -= 1\n        return self.left\n\n\ndef main() raises:\n    for line in Lines(2):\n        print(line)\n    print(\"after\")\n```\n\n### Further observations\n\n- The loop written out by hand, `try: x = it.__next__()` with `except: break` in a `while True:`, destroys the error once, after it is raised.\n- A comprehension, `[y for y in Down(1)]`, does the same as the loop.\n- `StopIteration` has nothing to destroy, so an iterator that raises only `StopIteration` is not affected.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "comment on https://github.com/modular/modular/issues/6841",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6841"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who posts it or decides not to. modular/modular#6841, read that day and open, reports that the loop swallows the error of a type that does not declare `Iterator`, and that the error is destroyed. It does not say that an error that was never raised is destroyed too, nor that `Error` crashes. A search of the issues for `__next__` and `StopIteration` found no other report."
+  },
+  "notes": [
+    "2026-12-23: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the probes of own iterators (#2047). Both programs ran on the pin, at the default level and with -O0.",
+    "2026-12-23: a type that declares `Iterator` must raise `StopIteration` and nothing else, so only a type that does not declare it is affected."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "destroying a value that was never made is wrong by any reading"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "as described, at the default level and with -O0; no newer nightly was run"
+  }
+}

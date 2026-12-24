@@ -199,7 +199,6 @@ structure State where
   stage : Stage := .ends
   copyChecks : Bool := true
   strictOrigins : Bool := false
-  folds : Bool := false
   standing : Bool := false
   slotted : Bool := false
   deferred : Array (List Place) := #[]
@@ -331,6 +330,12 @@ where
     | .field p f => indexed p || (isElementField f && !movesApart (splitPlace p).1)
     | .index _ _ => true
     | .transferred p => indexed p
+
+/-- Whether `p = e` assigns the variable or field `p` its own value. -/
+def assignsSelf (p : Place) : Expr → Bool
+  | .withDrops e pre [] [] => pre.all (· == p) && assignsSelf p e
+  | .place q | .transfer q => p == q && !splitPlace.indexed p
+  | _ => false
 
 /-- Whether the place `p` is reached through `q^`, which the compiler
 borrows as a value that cannot be changed. -/

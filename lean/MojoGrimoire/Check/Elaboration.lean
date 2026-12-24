@@ -20,7 +20,7 @@ operations in these terms, and instantiation uses the drops already present.
 A variable moved out at its last use is read as the transfer it is
 (`unmoveProgram`, #1594). -/
 def checkElaborated (ir : ElaboratedProgram) : Except Rejection Unit :=
-  checkWithBodies (unmoveProgram ir.core) (Thunk.pure (unmoveProgram ir.core))
+  checkTiers (unmoveProgram ir.core) (Thunk.pure (unmoveProgram ir.core)) false
 
 /-- The typed source entry returns the same verdict as the source checker,
 and the exact single elaboration on success. -/
@@ -140,9 +140,9 @@ that none of their values require inserted ownership operations. -/
 theorem checkElaborated_of_fixed (p : SourceProgram) (h : (elaborateSource p).core = p.core) :
     checkElaborated (elaborateSource p) = checkProgram p.core := by
   change elabProgram p.core = p.core at h
-  change checkWithBodies (unmoveProgram (elabProgram p.core))
-      (Thunk.pure (unmoveProgram (elabProgram p.core))) =
-    checkWithBodies p.core (Thunk.mk fun _ => elabProgram p.core)
+  change checkTiers (unmoveProgram (elabProgram p.core))
+      (Thunk.pure (unmoveProgram (elabProgram p.core))) false =
+    checkTiers p.core (Thunk.mk fun _ => elabProgram p.core) false
   rw [h, unmoveProgram_source]
   rfl
 

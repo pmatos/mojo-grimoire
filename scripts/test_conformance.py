@@ -224,7 +224,7 @@ class Record(unittest.TestCase):
         results = [Result("failed", (), exit_code=status) for status in (1, 2)]
         with (
             mock.patch("conformance.GM", self.tmp),
-            mock.patch("conformance.build_at", side_effect=results),
+            mock.patch("conformance_record.build_at", side_effect=results),
         ):
             code, out = self.run_command(record, program, {name_of(program): "D-0003"})
         self.assertEqual(code, 1)
@@ -345,14 +345,14 @@ class Record(unittest.TestCase):
         for args in (
             [str(self.tmp / "nosuch.mojo")],
             [str(program), "--bogus"],
-            [str(program), "--jobs", "2"],
+            [str(program), "--jobs", "two"],
         ):
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 self.assertEqual(record(["--mojo", self.fake, *args], ruled={}), 2)
-        with redirect_stdout(io.StringIO()):
-            self.assertEqual(
-                levels(["--mojo", self.fake, str(program), "--jobs", "2"], ruled={}), 0
-            )
+        for command in (levels, record):
+            with redirect_stdout(io.StringIO()):
+                args = ["--mojo", self.fake, str(program), "--jobs", "2"]
+                self.assertEqual(command(args, ruled={}), 0)
 
     def test_the_excuse_rule_reads_known_compiler_bugs_and_the_log(self):
         text = "# PRINT a\n# LEVEL -O0 garbage\n"
@@ -403,6 +403,7 @@ def load_tests(loader, tests, _pattern):
     """Runs the tests of GM, patterns and probe sweep with the
     runner's, under its hook."""
     import test_conformance_appendix
+    import test_conformance_batch
     import test_conformance_cases
     import test_conformance_claims
     import test_conformance_differ
@@ -418,6 +419,7 @@ def load_tests(loader, tests, _pattern):
 
     for module in (
         test_conformance_appendix,
+        test_conformance_batch,
         test_conformance_cases,
         test_conformance_claims,
         test_conformance_differ,

@@ -62,15 +62,13 @@ and the getter gives a number.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.misboundIndices 12701084299405703142
 
 MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 14100021877966766741
 
-MojoGrimoire.Parse.bindIndices 4007111285253237361
-
+MojoGrimoire.Parse.bindIndices 12678368389165486301
 
 MojoGrimoire.Parse.readIndices 5614187636247793129
 

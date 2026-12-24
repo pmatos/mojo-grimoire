@@ -293,7 +293,7 @@ theorem elabPrintArgs_congr (ctx : Ctx) (args : List Expr) {A A' : List Place} (
 /-- An assignment depends on the members of the slots live after it. -/
 theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} (h : SameMembers A A') :
     elabAssign ctx p e A = elabAssign ctx p e A' := by
-  simp only [elabAssign]
+  simp only [elabAssign, elabAssignWith]
   rw [any_congr_contains h]
   have hlive := SameMembers.union (SameMembers.union (SameMembers.union (SameMembers.diff h (SameMembers.refl
     (if ctx.sl.isSlot p then ctx.sl.defines p else []))) (SameMembers.refl
@@ -302,7 +302,7 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
         A'.any (fun r => (splitPlace r).1 == (splitPlace p).1) then [] else
       (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r)))
     (SameMembers.refl (lateIndexSlots ctx true p).flatten)
-  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e hlive,
+  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e (SameMembers.union hlive (SameMembers.refl _)),
     dying_congr _ _ _ h, retained_congr _ _ h]
   rw [List.filter_congr fun x _ => SameMembers.diff (SameMembers.refl _)
     (SameMembers.union (SameMembers.refl _) (SameMembers.union (SameMembers.refl _) hlive)) x]

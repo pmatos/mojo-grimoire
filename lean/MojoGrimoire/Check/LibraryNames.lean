@@ -85,7 +85,7 @@ def systemParameters (f : Name) : List (List Formal) :=
 
 /-- Parameters named `xs` that only a keyword reaches, and that a call must
 give. -/
-def named (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
+def requiredNames (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
 
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
@@ -108,13 +108,13 @@ def libraryFunction : Name → List (List Formal)
   | "repr" => List.replicate 2 (required ["value"])
   | "exit" => [[], required ["code"]]
   | "prefetch" => [required ["addr"]]
-  | "unsafe_memcpy" | "unsafe_memmove" => [named ["dest", "src", "count"]]
+  | "unsafe_memcpy" | "unsafe_memmove" => [requiredNames ["dest", "src", "count"]]
   | "unsafe_memset" => [required ["ptr", "value", "count"]]
   | "unsafe_memset_zero" => [required ["ptr", "count"]]
   | "unsafe_memcmp" => [required ["s1", "s2", "count"]]
   | "unsafe_destroy_n" => [required ["pointer", "count"]]
   | "forget_deinit" => [required ["value"]]
-  | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [named ["dest", "src", "count", inBrackets "overlapping"]]
+  | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [requiredNames ["dest", "src", "count", inBrackets "overlapping"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
   | f => mathParameters f ++ assertParameters f ++ systemParameters f
 

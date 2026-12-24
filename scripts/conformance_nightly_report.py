@@ -2,7 +2,8 @@
 scripts/conformance_nightly.py report. It reads the shares' files as data
 only, since the compiler that wrote them is not trusted: every string from
 a compiler goes into a code block whose fence nothing in it can close, and
-the report is cut to fit in one comment."""
+the report is cut to fit in one comment. The job's log gets every entry, each
+on a line of JSON."""
 
 from __future__ import annotations
 
@@ -18,6 +19,9 @@ LINES = 12
 # units, the longer measure for text outside the BMP.
 BUDGET = 60_000
 VERSIONS = 5
+NUMBERS = ("--jobs", "--batch", "--turn")
+# What a share says of its batches (scripts/conformance_batch.py).
+BATCHES = ("batched", "sampled", "missed")
 
 
 def options(
@@ -36,16 +40,13 @@ def options(
             return None
         else:
             opts["*"].append(arg)
-    missing = [o for o in needed if o not in opts]
-    if (
-        missing
-        or ("--jobs" in opts and not opts["--jobs"].isdigit())
-        or opts.get("--jobs") == "0"
-    ):
-        print(
-            f"missing or wrong {' '.join(missing) or '--jobs'}\n{usage}",
-            file=sys.stderr,
-        )
+    wrong = [o for o in needed if o not in opts] + [
+        o for o in NUMBERS if o in opts and not re.fullmatch("[0-9]+", opts[o])
+    ]
+    if opts.get("--jobs") == "0":
+        wrong.append("--jobs")
+    if wrong:
+        print(f"missing or wrong {' '.join(wrong)}\n{usage}", file=sys.stderr)
         return None
     return opts
 
@@ -98,15 +99,17 @@ def checked_entry(value) -> dict:
 
 def load_share(path: Path) -> dict:
     data = json.loads(path.read_text())
-    count = data.get("programs") if isinstance(data, dict) else None
-    if type(count) is not int or not 0 <= count <= 1_000_000:
+    if not isinstance(data, dict):
+        raise TypeError(f"{path} is not a share's file")
+    counts = {"programs": data.get("programs")} | {k: data.get(k, 0) for k in BATCHES}
+    if any(type(c) is not int or not 0 <= c <= 1_000_000 for c in counts.values()):
         raise TypeError(f"{path} is not a share's file")
     if not all(isinstance(data.get(k, []), list) for k in ("changed", "bugs")):
         raise TypeError(f"{path} does not list its changes")
     return {
         "version": text(data.get("version"), 80) or "",
         "shard": text(data.get("shard"), 20),
-        "programs": data["programs"],
+        **counts,
         "changed": [checked_entry(e) for e in data.get("changed", [])],
         "bugs": [checked_entry(e) for e in data.get("bugs", [])],
     }
@@ -163,6 +166,23 @@ def heading(shares: list[dict]) -> list[str]:
     ]
 
 
+def batches(shares: list[dict]) -> list[str]:
+    """What the shares say of the programs that they built together."""
+    batched, sampled, missed = (sum(s[k] for s in shares) for k in BATCHES)
+    if not batched:
+        return []
+    said = (
+        f"{batched} programs gave the pin's result when built together, and"
+        f" {sampled} of them were built by themselves too: {missed} changed there."
+    )
+    if missed:
+        said += (
+            " So the batches hide changes: run again with `--batch 0`, which"
+            " builds every program by itself."
+        )
+    return [said, ""]
+
+
 def render(shares: list[dict], expected: int, link: str | None) -> str:
     count = sum(s["programs"] for s in shares)
     changed = [e for s in shares for e in s["changed"]]
@@ -172,6 +192,7 @@ def render(shares: list[dict], expected: int, link: str | None) -> str:
     out += [
         f"{len(shares)} files reported, on {count} programs.",
         "",
+        *batches(shares),
         "| Change | Programs |",
         "| --- | ---: |",
         *(f"| {k} | {len(v)} |" for k, v in by_kind.items()),
@@ -211,6 +232,13 @@ def render(shares: list[dict], expected: int, link: str | None) -> str:
     return "\n".join(out + tail).rstrip() + "\n"
 
 
+def log_line(entry: dict) -> str:
+    """An entry as one line of ASCII for the job's log. GitHub runs a line of a
+    log that starts with `::` or holds `##[` as a command, so the line starts
+    with a brace and holds no `#`."""
+    return json.dumps(entry).replace("#", "\\u0023")
+
+
 def report(args: list[str], usage: str = __doc__ or "") -> int:
     opts = options(args, ("--shards", "--out"), ("--link",), usage)
     if opts is None:
@@ -230,5 +258,8 @@ def report(args: list[str], usage: str = __doc__ or "") -> int:
     ):
         print(f"--link must be the URL of a run, not {link!r}", file=sys.stderr)
         return 2
+    for share in shares:
+        for entry in share["changed"] + share["bugs"]:
+            print(log_line(entry))
     Path(opts["--out"]).write_text(render(shares, int(opts["--shards"]), link))
     return 0
