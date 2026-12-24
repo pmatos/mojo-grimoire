@@ -176,7 +176,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (inferredCallee prog f).isNone then none
-          else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          else env.genericCall prog f typed.get pad with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
@@ -193,7 +193,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
     have := sizeOf_args_pos args
-    if let some g := boundName? m then boundMethod prog (inferExpr prog env .unknown (.place p)) g
+    if let some g := boundName? m then boundMethod prog env (inferExpr prog env .unknown (.place p)) g
       (inferList prog env [] args) (inferArgs prog env · args) else
     let typed := Thunk.mk fun _ => inferList prog env [] args
     let element := match hp : p with
@@ -240,7 +240,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)
         | _ => []
       match (genericMethod prog pt m).bind fun g =>
-          genericCall prog g (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          env.genericCall prog g typed.get pad with
       | some (g, ps, r) => (.method p' g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       match env.overloadCall prog (pt.elim [] (valueCandidates prog · m)) m

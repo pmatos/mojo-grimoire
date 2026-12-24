@@ -57,6 +57,25 @@ from the parameter that took it. A `for` over a list it owns moves each
 element out of the list into the loop's variable.
 :::
 
+:::readable MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.storeSelf
+*Rule: what an assignment does to its value.* $`p = e` finds $`p` once, before
+it evaluates $`e`. It then destroys the old value of $`p`, if there still is
+one, and $`p` holds the value of $`e`. A value that $`e` makes is built in
+$`p`, with no move, when nothing else needed $`p` until then. It is built apart
+and moves into $`p`, after everything that the statement destroys before the
+store, in these cases:
+
+- $`p` held its old value while the operation at the top of $`e` ran, as in
+  `a = f(a)`, in `a = f(a^)`, and for every element of a list
+  (`heldAtTop`);
+- that operation is a call that may raise (`raisesAtTop`), so that $`p` is
+  written only when there is a value for it.
+
+A value that $`e` takes out of a place always moves. In `a = a`, `a = a^`,
+`h.k = h.k` and `h.k = h.k^` nothing is copied or destroyed: the value moves
+out of its place and back (`assignsSelf`, `storeSelf`).
+:::
+
 :::readable MojoGrimoire.Interp.constructWith
 *Definition: a construction.* A struct with `__init__` is built in a
 location holding the struct with blank fields, passed as `out self`
@@ -133,6 +152,14 @@ MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
 MojoGrimoire.Interp.methodCallWith 70930431564272413
 
+
+MojoGrimoire.Interp.heldAtTop 10647843968818232493
+
+MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
+
+MojoGrimoire.Interp.storeMoved 842547079569826183
+
+MojoGrimoire.Interp.storeSelf 11444926723967677388
 
 MojoGrimoire.Interp.listFrom 328513674043462736
 

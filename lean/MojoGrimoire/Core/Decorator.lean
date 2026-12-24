@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Quick.Names
 
 /-!
 The decorators of functions, structs and traits (#1819).
