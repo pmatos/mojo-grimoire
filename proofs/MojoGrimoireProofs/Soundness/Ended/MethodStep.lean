@@ -37,7 +37,7 @@ theorem detListArg {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
   simp only [evalListArg]
   exact Det.nested 1 ((detPlaceResult at1.look).bind (detRead at1.path at1.cell at1.flat false).det)
 
-omit [NoCopies q] [NoCopies prog] in
+omit [NoCopies q] in
 /-- The end of a call that gave a value with no parts, and the ends after it. -/
 theorem endStep {n : Nat} {early post : List Place} (g : Good s S) (sc : Scope s.store S.store h env) (k : drops (early ++ post) h = some h')
     {w : Value} (f : Flat w) (d : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid) (no' : ∀ N, NoTemps (hid' N))
@@ -47,12 +47,12 @@ theorem endStep {n : Nat} {early post : List Place} (g : Good s S) (sc : Scope s
         dropAll q n env post
         Pure.pure r)
       (fun N => do
-        Interp.finishCall (destroy prog N) (dropAll prog N env) [] [] d (hid' N) [] 0 [] (Pure.pure w) []
-        dropAll prog N env []
+        Interp.finishCall (destroy (stripProgram q) N) (dropAll (stripProgram q) N env) [] [] d (hid' N) [] 0 [] (Pure.pure w) []
+        dropAll (stripProgram q) N env []
         Pure.pure r') s S (RessQ h h' env s S) := by
   rw [drops_append] at k
   obtain ⟨h₁, k, k'⟩ := Option.bind_eq_some_iff.mp k
-  refine (finishSim g sc k f d no no' (by simp) (by simp) (by simp)).bind fun _ _ s' S' g m => ?_
+  refine (finishSim g.size sc g (.refl sc) k f d no no' .nil .nil .nil).bind fun _ _ s' S' g m => ?_
   refine Sim.bindLeft (ownDropAll m.scope k' n) fun _ st fewer => ?_
   refine Sim.bindRight detDropNone ?_
   exact .pure (fewer.good g rfl rfl) ⟨u, e, e', fu, m.trans fewer.moves⟩
@@ -111,8 +111,8 @@ theorem sides_values {as : List (Side × Option Value)} {ws : List Value} (e : E
 
 /-- How a method of a list reads an argument that is no getter. -/
 theorem side_eq {load : Operand → EvalM Value} {getter : GetterCall} {o : Operand} (no : ∀ a b c d e, o ≠ .getter a b c d e) :
-    argSide load getter o = (do Pure.pure ((none, ← readOf load o), none)) := by
-  unfold argSide loadResult readOf
+    argSide load getter o = (do Pure.pure ((none, ← readOwn load o), none)) := by
+  unfold argSide loadResult readOwn
   cases o with
   | getter a b c d e => exact absurd rfl (no a b c d e)
   | _ => simp only [pure_bind, bind_assoc, map_eq_pure_bind]
@@ -146,14 +146,14 @@ theorem operand_noList {e : Expr} {l : Option Late} (acc : operand q h e = some 
       · simp
     · cases is <;> simp [stripExpr]
 
-theorem Pair.noGetter {S : Array Value} {l : Option Late} {o O : Operand} (p : Pair S h env l o O) :
+theorem Pair.noGetter {s S : Array Value} {l : Option Late} {o O : Operand} (p : Pair s S h env l o O) :
     (∀ a b c d e, o ≠ .getter a b c d e) ∧ ∀ a b c d e, O ≠ .getter a b c d e := by
   unfold Pair at p
   cases l with
   | none =>
     obtain ⟨w, -, rfl, rfl | ⟨r, rfl, -⟩⟩ := p <;> simp
   | some l =>
-    obtain ⟨b, r, -, -, -, rfl, rfl | ⟨rfl, -⟩⟩ := p <;> simp
+    obtain ⟨b, r, -, -, rfl, rfl | ⟨rfl, -⟩⟩ := p <;> simp
 
 omit [NoCopies q] in
 theorem written_length {args : List Expr} : ∀ {h h' : Held} {ls : List (Option Late)}, written q h args = some (h', ls) → ls.length = args.length := by
@@ -167,8 +167,8 @@ theorem written_length {args : List Expr} : ∀ {h h' : Held} {ls : List (Option
     cases e
     simp [ih k₂]
 
-theorem Opers.length {α : Type} {At : α → Operand → Prop} {S : Array Value} {ls : List (Option Late)} {xs Xs : List α}
-    (o : Opers At S h env ls xs Xs) : xs.length = ls.length := by
+theorem Opers.length {α : Type} {At : α → Operand → Prop} {s S : Array Value} {ls : List (Option Late)} {xs Xs : List α}
+    (o : Opers At s S h env ls xs Xs) : xs.length = ls.length := by
   induction o with
   | nil => rfl
   | cons _ _ _ _ ih => simp [ih]
@@ -200,10 +200,10 @@ theorem changeStep {n : Nat} {x m : Name} {b : Binding} {vs : List Value} {ty ty
     (flat : ∀ v ∈ vs, Flat v) (look : env.lookup x = some b) (full : h.full x = some true) (g : Good s S) (sc : Scope s.store S.store h env)
     {equal : Bool → Ty → Side → Side → EvalM Bool} {equal' : Nat → Bool → Ty → Side → Side → EvalM Bool} {drop : Value → EvalM Unit}
     {drop' : Nat → Value → EvalM Unit} {fuel' : Nat → Nat} {sides sides' : List Side} :
-    Sim t T (listMethodRun equal drop Pure.pure n ty b.ref m vs sides)
-      (fun N => listMethodRun (equal' N) (drop' N) Pure.pure (fuel' N) ty' b.ref m vs sides') s S (RessQ h h env s S) := by
-  obtain ⟨k, e, on, off⟩ := listMethodRun_eq (equal := equal) (drop := drop) (copy := Pure.pure) (fuel := n) (elem := ty) (r := b.ref) (sides := sides) is
-  obtain ⟨k', right⟩ := Classical.skolem.mp fun N => listMethodRun_eq (equal := equal' N) (drop := drop' N) (copy := Pure.pure) (fuel := fuel' N)
+    Sim t T (listMethodRun equal drop ownMemory n ty b.ref m vs sides)
+      (fun N => listMethodRun (equal' N) (drop' N) ownMemory (fuel' N) ty' b.ref m vs sides') s S (RessQ h h env s S) := by
+  obtain ⟨k, e, on, off⟩ := listMethodRun_eq (equal := equal) (drop := drop) (copy := ownMemory) (fuel := n) (elem := ty) (r := b.ref) (sides := sides) is
+  obtain ⟨k', right⟩ := Classical.skolem.mp fun N => listMethodRun_eq (equal := equal' N) (drop := drop' N) (copy := ownMemory) (fuel := fuel' N)
     (elem := ty') (r := b.ref) (sides := sides') is
   rw [e]
   simp only [fun N => (right N).1]
@@ -226,7 +226,7 @@ theorem changeStep {n : Nat} {x m : Name} {b : Binding} {vs : List Value} {ty ty
     simp only [off w at1.flat no, fun N => (right N).2.2 w at1.flat no]
     exact Sim.stuckRight
 
-omit [NoCopies q] [NoCopies prog] in
+omit [NoCopies q] in
 theorem endMethod {n : Nat} {early post : List Place} (g : Good s S) (sc : Scope s.store S.store h env) (k : drops (early ++ post) h = some h')
     {w : Value} (f : Flat w) (d : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid) (no' : ∀ N, NoTemps (hid' N)) :
     Sim t T (do
@@ -235,9 +235,9 @@ theorem endMethod {n : Nat} {early post : List Place} (g : Good s S) (sc : Scope
         dropAll q (n + 1) env post
         Pure.pure (if (d && true) = true then .value .none else .value w))
       (fun N => do
-        Interp.finishCall (destroy prog (N + 1)) (dropAll prog (N + 1) env) [] [] d (hid' N) [] 0 [] (Pure.pure (Result.value w).owned) []
-        ([] : List Value).forM (destroy prog N)
-        dropAll prog (N + 1) env []
+        Interp.finishCall (destroy (stripProgram q) (N + 1)) (dropAll (stripProgram q) (N + 1) env) [] [] d (hid' N) [] 0 [] (Pure.pure (Result.value w).owned) []
+        ([] : List Value).forM (destroy (stripProgram q) N)
+        dropAll (stripProgram q) (N + 1) env []
         Pure.pure (if (d && true) = true then .value .none else .value w)) s S (RessQ h h' env s S) := by
   have none (f : Value → EvalM Unit) : ([] : List Value).forM f = Pure.pure () := rfl
   simp only [none, pure_bind]
@@ -293,7 +293,7 @@ theorem methodStep {n : Nat} (O : ∀ m ≤ n, OperandOk q m) {x m : Name} {args
         obtain ⟨rfl, -⟩ := A
         rw [side_eq p.noGetter.1]
         simp only [side_eq p.noGetter.2]
-        exact (simReadOf g sc p k n).bind fun v w s' S' g ⟨e, f, e', fewer⟩ => .pure g ⟨⟨v, f, rfl, by rw [e]; rfl⟩, e', fewer⟩
+        exact (simReadOwn g sc p k n).bind fun v w s' S' g ⟨e, f, e', fewer⟩ => .pure g ⟨⟨v, f, rfl, by rw [e]; rfl⟩, e', fewer⟩
       · subst e'
         have size : listMethod m ws.length = true := by rw [len, length]; exact is
         rw [(sides_values e).1, (sides_values e).2]

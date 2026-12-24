@@ -43,14 +43,15 @@ theorem byValueIn_struct (prog : Program) (s : Name) :
   simp [byValueIn, Ty.byValue]
 
 /-- A callee that is no internal name of an operation of the model: not an
-operation on strings, numbers, hashes, tables or vectors, not a tuple, a set,
+operation on strings, numbers, hashes, tables, vectors, addresses or the system, not a tuple, a set,
 a `None`, an `in` or an `is` call, not a chain of comparisons with no common type, not a call with a misbound keyword, and not one whose
 arguments have turns. A name of the source is such a callee. -/
 structure OrdinaryCallee (f : Name) : Prop where
   string : stringOp f = none
   inPlace : numInPlaceSig f = none
-  library : (hashSig f <|> tableSig f <|> numberSig f <|> inputSig f) = none
+  library : (hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f) = none
   tuple : (f == tupleCall || f == dictCall) = false
+  address : (f == fromAddress) = false
   none : (f == noneCall) = false
   vector : vectorSig f = Option.none
   isNone : (f == isCall) = false
@@ -61,6 +62,8 @@ structure OrdinaryCallee (f : Name) : Prop where
   set : (f == setCall) = false
   within : (f == inCall || f == notInCall) = false
   chain : (f == chainMisfit) = false
+  falls : (f == fallsCall) = false
+  fault : caseFault? f = Option.none
   turns : f.startsWith "#" = false
   unfit : unfitSig f = Option.none
 
@@ -78,9 +81,9 @@ its fieldwise initializer, which takes each field `var`. -/
 theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinary : OrdinaryCallee f)
     (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
     callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
-  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, ordinary.struct, found, init, fieldwise, ite_true, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, ordinary.struct, found, init, fieldwise, ite_true, Bool.or_false, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a struct that declares an `__init__` takes its parameters
@@ -88,9 +91,9 @@ after `self`. -/
 theorem callSig_declaredInit {prog : Program} {f : Name} {sd : StructDecl} {fd : FunDecl}
     (ordinary : OrdinaryCallee f) (found : findStruct prog f = some sd) (init : sd.init = some fd) :
     callSig prog f = .ok ⟨none, fd.params.tail, .struct sd.name, none, false⟩ := by
-  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, ordinary.struct, found, init, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, ordinary.struct, found, init, Bool.or_false, Bool.false_eq_true, ite_false]
   rfl
 
 theorem funSig_origin (fd : FunDecl) (method : Bool) :

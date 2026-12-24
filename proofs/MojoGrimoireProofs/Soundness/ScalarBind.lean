@@ -52,7 +52,20 @@ theorem mem_mutNames {x : Name} : ∀ {args : List Expr} {params : List Param},
 /-- The interpreter allocates a new cell exactly after the previous store. -/
 theorem allocRoot (w : Value) (m : Machine) :
     Executes (alloc w) m (fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push w) :=
-  fun _ => ⟨rfl, rfl, rfl⟩
+  fun _ writable => ⟨⟨rfl, writable⟩, rfl, rfl⟩
+
+/-- Keeping the type of a location changes no cell. -/
+theorem noteRuns (loc : Nat) (t : Ty) (m : Machine) :
+    Executes (noteArray loc t) m (fun _ store => store = m.store) := by
+  intro depth writable
+  unfold noteArray
+  split <;> exact ⟨⟨rfl, writable⟩, rfl⟩
+
+/-- A cell allocated for a value of a type is the next one too. -/
+theorem allocAsRoot (t : Ty) (w : Value) (m : Machine) :
+    Executes (allocAs t w) m (fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push w) :=
+  (allocRoot w m).bind fun r s ⟨at_, stored⟩ => (noteRuns r.loc t s).bind fun _ _ same =>
+    Executes.pure ⟨at_, same.trans stored⟩
 
 /-- Two places passed in a call may overlap only when both parameters
 are read-only. Distinct fields of one cell are disjoint. -/

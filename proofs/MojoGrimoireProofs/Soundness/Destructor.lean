@@ -186,11 +186,11 @@ theorem lookup_declared {W : Ty → Value → Prop} {f : Name} {u : Ty} : ∀ (f
 type. -/
 theorem Wholes.field {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) {s f : Name} {u : Ty}
     {sd : StructDecl} {v : Value} (found : Check.Declares prog s sd) (whole : W (.struct s) v)
-    (declared : Check.declaredTy sd f = some u) : ∃ w, v.get [.field f] = some w ∧ W u w := by
+    (declared : Check.declaredTy sd f = some u) : ∃ w, v.part [.field f] = some w ∧ W u w := by
   obtain ⟨fs, rfl⟩ := rel.struct whole
   obtain ⟨-, sd', found', names, typed⟩ := rel.fields whole
   cases found.unique found'
   obtain ⟨w, look, field⟩ := lookup_declared fs sd.fields names typed declared
-  exact ⟨w, by simp [Value.get, look], field⟩
+  exact ⟨w, by simp [Value.part, look], field⟩
 
 end MojoGrimoire.Soundness

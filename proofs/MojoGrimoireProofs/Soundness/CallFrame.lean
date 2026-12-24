@@ -86,7 +86,7 @@ theorem ConfinedTo.overwrites_bound {fields : List Ref} {prog : Program} {env re
     rcases bound b mem with high | ⟨free, root, outerNamed, w, slot, typed⟩ | ⟨s, fs, slot⟩
     · omega
     · obtain ⟨w', now, typed'⟩ := borrowed b mem (plain b mem) free
-      have now' : new[b.2.ref.loc]? = some w' := by simpa [partAt, root, Value.get] using now
+      have now' : new[b.2.ref.loc]? = some w' := by simpa [partAt, root, Value.part] using now
       exact .inr ⟨outerNamed, .inl ⟨b.2.ty, w, w', slot, now', typed, typed'.toScalar typed.isScalar⟩⟩
     · have prior := grown.structChange slot
       obtain ⟨_, _, _, _, mid⟩ := prior.roots

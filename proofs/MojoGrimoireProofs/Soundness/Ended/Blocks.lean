@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Discards
+import MojoGrimoireProofs.Soundness.Ended.FieldCase
 
 /-!
 A copy that the explicit run does not make, and the blocks of both runs.
@@ -74,38 +74,30 @@ theorem ownPass (n : Nat) : Own t (execBlock q n false env [.pass]) s fun e s' =
     exact ownNil n
 
 omit [NoCopies q] in
-theorem ownBlank {y : Name} {ty : Ty} (dc : declared y ty = true) (n : Nat) : Own t (execBlock q n false env [.decl y ty none]) s
-    fun e s' => e = (y, ⟨⟨s.store.size, []⟩, true, ty, false, none⟩) :: env ∧ s' = { s with store := s.store.push .uninit } := by
+theorem leavesBlank {y : Name} {ty : Ty} (dc : declared y ty = true) (no : NoArray ty) (n : Nat) : Leaves t (execBlock q n false env [.decl y ty none]) s
+    ((y, ⟨⟨s.store.size, []⟩, true, ty, false, none⟩) :: env) (St.noted { s with store := s.store.push .uninit } s.store.size ty no) := by
   cases n with
-  | zero => exact Own.fuel
+  | zero => exact Leaves.fuel
   | succ n =>
     simp only [execBlock]
-    have : Own t (execStmt q n false env (.decl y ty none)) s
-        fun e s' => e = (y, ⟨⟨s.store.size, []⟩, true, ty, false, none⟩) :: env ∧ s' = { s with store := s.store.push .uninit } := by
+    refine (Leaves.unwind ?_).bind (ownNil n).leaves
+    cases n with
+    | zero => exact Leaves.fuel
+    | succ n =>
+      simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc
+      obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc
+      have hy : (y == "_") = false := by simpa using hy
+      simp only [execStmt, Stmt.unmade?, hy, Bool.false_eq_true, ite_false, declareWith]
+      refine Leaves.nested 1 ?_
       cases n with
-      | zero => exact Own.fuel
+      | zero => exact Leaves.fuel
       | succ n =>
-        simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc
-        obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc
-        have hy : (y == "_") = false := by simpa using hy
-        simp only [execStmt, Stmt.unmade?, hy, Bool.false_eq_true, ite_false, declareWith]
-        refine Own.nested 1 ?_
-        cases n with
-        | zero => exact Own.fuel
-        | succ n =>
-          have blank : blankOf q (n + 1) ty = Pure.pure .uninit := by
-            simp only [Bool.or_eq_true, beq_iff_eq] at ht
-            rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
-          rw [blank]
-          simp only [pure_bind]
-          refine (detAlloc _).own.and fun r st ⟨e, e'⟩ => ?_
-          subst e
-          cases (congrArg St.store e' : st = _)
-          exact .pure ⟨rfl, rfl⟩
-    refine this.unwind.and fun e st ⟨e₁, e₂⟩ => ?_
-    subst e₁
-    cases (congrArg St.store e₂ : st = _)
-    exact ownNil n
+        have blank : blankOf q (n + 1) ty = Pure.pure .uninit := by
+          simp only [Bool.or_eq_true, beq_iff_eq] at ht
+          rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
+        rw [blank]
+        simp only [pure_bind]
+        exact Sure.leaves ((detAllocAs _ no _).bind .pure)
 
 /-- What the explicit run does for a copy that is not made. -/
 theorem unmadeSim {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) {e : Expr}
@@ -132,25 +124,26 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.decl y ty (some (unmadeOf y e)))) (fun N => execStmt (stripProgram q)
     (N + 1) false env (.decl y ty (some (stripExpr e)))) s S
-      (Left κ (some ((y, slot false ty) :: h')) env s.store.size) (Back κ s.store.size) := by
+      (Left κ (some ((y, slot false ty) :: h')) env s.store S.store) (Back κ s.store S.store) := by
   have dc' := dc
   simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc'
-  obtain ⟨⟨⟨hx, hy⟩, -⟩, -⟩ := dc'
+  obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc'
   have hy : (y == "_") = false := by simpa using hy
   have is : (Stmt.decl y ty (some (unmadeOf y e))).unmade? = some (y, e, .decl y ty none) := by simp [Stmt.unmade?, Expr.unmade?, unmadeOf]
   have no : (Stmt.decl y ty (some (stripExpr e))).unmade? = none := by simp [Stmt.unmade?, (bare_discard k).unmade]
   simp only [execStmt, is, no, hy, Bool.false_eq_true, ite_false, declareWith, bind_assoc]
   refine Sim.level (unmadeSim E true k g sc fun w s' S' n g' fl m => ?_)
-  have := Sim.bindLeft (t := t) (T := T) (R := Back κ s.store.size) (s := s') (S := S') (f := Pure.pure)
-      (Q := Left κ (some ((y, slot false ty) :: h')) env s.store.size)
-    (y := fun N => do let v ← movedFrom (stripProgram q) N (evaluators (stripProgram q) N env) (stripExpr e) w
-                      let r ← alloc v.narrow
-                      Pure.pure ((y, ⟨r, true, ty, false, none⟩) :: env)) (ownBlank (q := q) (env := env) dc n) fun a st ⟨e₁, e₂⟩ => by
-    subst e₁
-    cases (congrArg St.store e₂ : st = _)
-    simp only [fl.movedFrom, pure_bind]
-    refine Sim.bindRight (detAlloc _).det (.pure (g'.push (.inl rfl) fl.narrow.plain) ?_)
-    exact declared_left g' m.scope i (m.frame sc i f) hx ty slot_list (fun e => by cases e) m.size
+  have na := declared_noArray ht
+  have := Sim.leavesLeft (t := t) (T := T) (R := Back κ s.store S.store) (s := s') (S := S') (f := Pure.pure)
+      (Q := Left κ (some ((y, slot false ty) :: h')) env s.store S.store)
+    (y := fun N => do let v ← (if isTakenWhole y then Pure.pure else
+                        movedFrom (stripProgram q) N (evaluators (stripProgram q) N env) (stripExpr e)) w
+                      let r ← allocAs ty v.narrow
+                      Pure.pure ((y, ⟨r, true, ty, false, none⟩) :: env)) (leavesBlank (q := q) (env := env) dc na n) <| by
+    simp only [fl.declared, pure_bind]
+    refine Sim.bindRight (detAllocAs _ na _).det (.pure (g'.push (fun _ => .inl rfl) fun _ => fl.narrow.plain).noted ?_)
+    exact declared_left g' m.scope i (m.frame sc i f) hx ty (declared_flat ht) rfl slot_list (fun e => by cases e) ⟨rfl, fl.narrow.plain.other⟩
+      (.of m.grown m.grown')
   simpa using this
 
 theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) {y : Name} {e : Expr}
@@ -158,27 +151,28 @@ theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ 
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.assign (.var y) (unmadeOf y e))) (fun N => execStmt (stripProgram q)
     (N + 1) false env (.assign (.var y) (stripExpr e))) s S
-      (Left κ (some (set y false h')) env s.store.size) (Back κ s.store.size) := by
+      (Left κ (some (set y false h')) env s.store S.store) (Back κ s.store S.store) := by
   have is : (Stmt.assign (.var y) (unmadeOf y e)).unmade? = some (y, e, .pass) := by simp [Stmt.unmade?, Expr.unmade?, unmadeOf]
   have no : (Stmt.assign (.var y) (stripExpr e)).unmade? = none := by simp [Stmt.unmade?, (bare_discard k).unmade]
   obtain ⟨c, known⟩ := Option.isSome_iff_exists.mp known
   obtain ⟨b, look, path, al, mem, -, hx⟩ := sc.lookup known
   simp only [execStmt, is, no, assign_eq look al (stripExpr e) other]
   refine Sim.level (unmadeSim E true k g sc fun w s' S' n g' fl m => ?_)
-  have := Sim.bindLeft (t := t) (T := T) (R := Back κ s.store.size) (s := s') (S := S') (f := Pure.pure)
-      (Q := Left κ (some (set y false h')) env s.store.size)
+  have := Sim.bindLeft (t := t) (T := T) (R := Back κ s.store S.store) (s := s') (S := S') (f := Pure.pure)
+      (Q := Left κ (some (set y false h')) env s.store S.store)
     (y := fun N => do let r ← placeRef (stripProgram q) N env (.var y)
                       putIn (stripProgram q) N env (.var y) (stripExpr e) w r
                       Pure.pure env) (ownPass (q := q) (env := env) n) fun a st ⟨e₁, e₂⟩ => by
     rw [e₁]
     cases (congrArg St.store e₂ : st = _)
     refine Sim.bindRight (detPlaceRef look) ?_
-    have cell' := Array.getElem?_eq_getElem (g'.size ▸ m.scope.lt _ mem)
+    obtain ⟨⟨a, cell, no⟩, A, cell', no'⟩ := m.scope.loose _ mem
     obtain ⟨St', d, st₂⟩ := detPutIn (T := T) (prog := stripProgram q) (env := env) path cell'
-        (g'.right _ _ cell') fl (.var y) (stripExpr e)
+        (g'.right _ _ cell' no') fl (.var y) (stripExpr e)
     refine Sim.bindRight d (.pure ⟨g'.output, g'.system, g'.size.trans st₂.size.symm, g'.left,
-      st₂.plain fl.narrow.plain g'.right⟩ ?_)
-    exact stored_left m.scope i (m.frame sc i f) look hx m.size rfl st₂.size (fun e => by cases e) (fun _ _ => rfl) st₂.rest
+      st₂.plain (fun _ => fl.narrow.plain) g'.right⟩ ?_)
+    exact stored_left m.scope i (m.frame sc i f) look hx (sc.owns known look) (.of m.grown m.grown') ⟨a, cell, no⟩
+      ⟨_, st₂.new, fl.narrow.plain.other⟩ (fun e => by cases e) (fun _ _ => rfl) st₂.rest
   simpa using this
 
 /-! # Blocks -/
@@ -186,11 +180,11 @@ theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ 
 /-- What the proof has of a statement that both runs have, or that only the explicit run has. -/
 def StmtSim (t T : Thunk (List Name)) (κ : Ctx) (q : Program) (n : Nat) (env : Env) (st : Stmt) (a : After) (s S : St) : Prop :=
   (∃ st', stripStmt st = [st'] ∧ Sim t T (execStmt q (n + 1) false env st) (fun N => execStmt (stripProgram q) (N + 1) false env st') s S
-    (Left κ a env s.store.size) (Back κ s.store.size)) ∨
-  (stripStmt st = [] ∧ Own t (execStmt q (n + 1) false env st) s fun e s' => e = env ∧ Good s' S ∧ Left κ a env s.store.size env env s' S)
+    (Left κ a env s.store S.store) (Back κ s.store S.store)) ∨
+  (stripStmt st = [] ∧ Own t (execStmt q (n + 1) false env st) s fun e s' => e = env ∧ Good s' S ∧ Left κ a env s.store S.store env env s' S)
 
-theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) (O : OperandOk q n) (B : ∀ m ≤ n, BlockOk q m)
-    {st : Stmt} {a : After} (k : stmt q κ.muts h st = some a)
+theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) (B : ∀ m ≤ n, BlockOk q m)
+    {st : Stmt} {a : After} (k : stmt q κ.exit h st = some a)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) : StmtSim t T κ q n env st a s S := by
   have noTemp : ∀ {x : Name} {ty : Ty}, declared x ty = true → isTempName x = false := by
     intro x ty dc
@@ -199,7 +193,6 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
   cases is : st.unmade? with
   | some p =>
     obtain ⟨y, e, st₂⟩ := p
-    have k₀ := k
     rw [stmt.eq_def] at k
     simp only [is, Option.bind_eq_some_iff] at k
     obtain ⟨h₁, kd, k⟩ := k
@@ -215,6 +208,7 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       simp [stripStmt, unmadeOf, stripExpr, stripPlace]
     · cases k
   | none =>
+    have k₀ := k
     rw [stmt.eq_def] at k
     simp only [is] at k
     split at k
@@ -243,6 +237,9 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       simp only [Bool.and_eq_true, Bool.not_eq_true'] at list
       exact .inl ⟨.assign (.index (.var x) (stripExpr j)) (stripExpr e), by simp [stripStmt, stripPlace],
         elementStep (fun m hm => (E m hm).1) list.2 list.1 k g sc i f⟩
+    · rename_i p x e
+      obtain ⟨same, sim⟩ := fieldCase (fun m hm => (E m hm).1) M k₀ g sc i f
+      exact .inl ⟨.assign (.field p x) (stripExpr e), by simp only [stripStmt, same], sim⟩
     · rename_i x
       simp only [Option.ite_none_right_eq_some, Option.some.injEq] at k
       obtain ⟨known, rfl⟩ := k
@@ -259,8 +256,8 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       obtain ⟨k, rfl⟩ := k
       exact .inl ⟨.ret none, by simp [stripStmt], retNone k g sc i f⟩
     · rename_i e
-      simp only [Option.bind_eq_some_iff, Option.ite_none_right_eq_some, Option.some.injEq] at k
-      obtain ⟨h₁, k, k', rfl⟩ := k
+      simp only [Option.ite_none_left_eq_some, Option.bind_eq_some_iff, Option.ite_none_right_eq_some, Option.some.injEq] at k
+      obtain ⟨-, h₁, k, k', rfl⟩ := k
       exact .inl ⟨.ret (some (stripExpr e)), by simp [stripStmt], retSome (fun m hm => (E m hm).1) is
         (by simp [Stmt.unmade?, (strip_bare k).unmade]) k k' g sc i f⟩
     · rename_i e a b
@@ -281,37 +278,37 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       obtain ⟨h₁, k, rfl⟩ := k
       refine .inr ⟨by rw [stripStmt], ?_⟩
       have := (ownDropStmt (q := q) (t := t) sc k (n + 1)).and (f := Pure.pure) (P' := fun e s' => e = env ∧
-          Good s' S ∧ Left κ (some h₁) env s.store.size env env s' S)
+          Good s' S ∧ Left κ (some h₁) env s.store S.store env env s' S)
         fun e st ⟨e₁, w⟩ => .pure ⟨e₁, w.good g rfl rfl, w.moves.ended sc i f⟩
       simpa using this
     · rename_i x
       simp only [Option.ite_none_right_eq_some, Option.some.injEq] at k
       obtain ⟨known, rfl⟩ := k
       obtain ⟨c, known⟩ := Option.isSome_iff_exists.mp known
-      obtain ⟨b, look, -, -, -, -, hx⟩ := sc.lookup known
+      obtain ⟨b, look, -, -, mem, -, hx⟩ := sc.lookup known
+      obtain ⟨⟨v₀, cell₀, no₀⟩, loose'⟩ := sc.loose _ mem
       refine .inr ⟨by rw [stripStmt], ?_⟩
-      have := (ownDropPresent (q := q) (t := t) sc g.left look hx (n + 1)).and (f := Pure.pure)
-        (P' := fun e s' => e = env ∧ Good s' S ∧ Left κ (some (set x false h)) env s.store.size env env s' S) fun e st ⟨e₁, w⟩ => by
+      have := (ownDropPresent (q := q) (t := t) sc g.left look hx (sc.owns known look) (n + 1)).and (f := Pure.pure)
+        (P' := fun e s' => e = env ∧ Good s' S ∧ Left κ (some (set x false h)) env s.store S.store env env s' S) fun e st ⟨e₁, w⟩ => by
           refine .pure ⟨e₁, ⟨g.output, g.system, w.size.trans g.size, ?_, g.right⟩,
-            stored_left sc i f look hx (Nat.le_refl _) w.size rfl (fun e => by cases e) w.rest fun _ _ => rfl⟩
+            stored_left sc i f look hx (sc.owns known look) .refl ⟨_, w.gone _ cell₀, rfl⟩ loose' (fun e => by cases e) w.rest fun _ _ => rfl⟩
           intro l v e
           by_cases is : l = b.ref.loc
           · subst is
-            obtain ⟨v', cell⟩ := sc.cell (sc.bound _ _ (mem_of_lookup look) hx).2
-            rw [w.gone _ cell] at e
-            cases e; exact .inl rfl
+            rw [w.gone _ cell₀] at e
+            cases e; exact fun _ => .inl rfl
           · exact g.left l v (w.rest l is ▸ e)
       simpa using this
     · cases k
 
-theorem Left.trans {a : After} {k k' : Nat} {e e' : Env} {E : Env} {s' S' : St} (ext : ∃ x, e = x ++ env) (l :
-    Left κ a e k' e' E s' S') (le : k ≤ k') : Left κ a env k e' E s' S' := by
+theorem Left.trans {a : After} {k K k' K' : Array Value} {e e' : Env} {E : Env} {s' S' : St} (ext : ∃ x, e = x ++ env) (l :
+    Left κ a e k' K' e' E s' S') (le : Both κ k K k' K') : Left κ a env k K e' E s' S' := by
   obtain ⟨g, e₁, e₂, ⟨x, rfl⟩, sc, i, f, le'⟩ := l
   obtain ⟨y, rfl⟩ := ext
-  exact ⟨g, e₁, e₂, ⟨x ++ y, by simp⟩, sc, i, f, Nat.le_trans le le'⟩
+  exact ⟨g, e₁, e₂, ⟨x ++ y, by simp⟩, sc, i, f, le.trans le'⟩
 
 /-- A block, from its statements. -/
-theorem blockStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ BlockOk q m) : BlockOk q (n + 1) := by
+theorem blockStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m ∧ BlockOk q m) : BlockOk q (n + 1) := by
   intro κ env h b a s S t T k g sc i f
   cases b with
   | nil =>
@@ -329,24 +326,22 @@ theorem blockStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Res
     | succ n =>
       have step := stmtStep (t := t) (T := T) (fun m hm => ⟨(E m (by omega)).1, (E m (by omega)).2.1,
           (E m (by omega)).2.2.1⟩) (E n (by omega)).2.2.2.1
-        (fun m hm => (E m (by omega)).2.2.2.2) ks g sc i f
+        (fun m hm => (E m (by omega)).2.2.2.2.1) (fun m hm => (E m (by omega)).2.2.2.2.2) ks g sc i f
       rcases step with ⟨st', strip, sim⟩ | ⟨strip, own⟩
       · rw [stripBlock, strip, List.singleton_append]
         refine Sim.succ ?_
         simp only [execBlock]
-        refine Sim.bind ((Sim.succ sim).unwind (R' := Back κ s.store.size) fun r r' s' S' g' b => ⟨?_,
+        refine Sim.bind ((Sim.succ sim).unwind (R' := Back κ s.store S.store) fun r r' s' S' g' b => ⟨?_,
           fun a A p P => Purged.back i.owned b p P⟩) fun e e' s' S' g' l => ?_
-        · intro p hp o
-          obtain ⟨path, lt⟩ := sc.fit p hp o
-          exact ⟨path, Nat.lt_of_lt_of_le lt b.1⟩
+        · exact ⟨fit_but sc.fit.1 b.1.1, fit_but sc.fit.2 b.1.2⟩
         · obtain ⟨h₁, rfl, rfl, ext, sc', i', f', le⟩ := l
-          exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2 k g' sc' i' f').mono
+          exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2.2 k g' sc' i' f').mono
             (fun _ _ _ _ _ l => l.trans ext le) fun _ _ _ _ _ b => Back.more b le
       · rw [stripBlock, strip, List.nil_append]
         refine Sim.bindLeft own.unwind fun e st ⟨e₁, g', l⟩ => ?_
         subst e₁
         obtain ⟨h₁, rfl, -, ext, sc', i', f', le⟩ := l
-        exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2 k g' sc' i' f').mono
+        exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2.2 k g' sc' i' f').mono
           (fun _ _ _ _ _ l => l.trans ext le) fun _ _ _ _ _ b => Back.more b le
 
 end MojoGrimoire.Soundness.Ended
