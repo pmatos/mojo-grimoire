@@ -39,6 +39,7 @@ structure Features where
   views : Bool := false
   library : Bool := false
   comprehensions : Bool := false
+  dicts : Bool := false
   deriving Repr
 
 /-- What a method of a trait does with its receiver: reads it, changes it,
@@ -122,13 +123,14 @@ structure FInfo where
 /-- What the declarations so far give: the structs, the functions that a
 later function may call, the tuple types and the types of optional values
 that the program uses, the structs
-and tuples that its lists may hold beside numbers, its traits, and its
-features. -/
+and tuples that its lists may hold beside numbers, the types of its
+dictionaries, its traits, and its features. -/
 structure Env where
   structs : List SInfo := []
   tuples : List Ty := []
   optionals : List Ty := []
   elems : List Ty := []
+  dicts : List Ty := []
   funs : List FInfo := []
   traits : List TInfo := []
   features : Features := {}
@@ -184,6 +186,16 @@ def heldTy? : Ty → Option Ty
   | .fn ps r _ => if appliedGeneric? r == some "Optional" then ps.types.head? else none
   | _ => none
 
+/-- The type `Dict[k, u]` as the parser reads it. -/
+def dictTy (k u : Ty) : Ty := appliedTy "Dict" [k, u]
+
+/-- The types of the keys and of the values of `t`, if it is a `Dict`. -/
+def pairTys? : Ty → Option (Ty × Ty)
+  | .fn ps r _ => match ps.types with
+    | [k, u] => if appliedGeneric? r == some "Dict" then some (k, u) else none
+    | _ => none
+  | _ => none
+
 /-- Whether `print` writes a value of the type `t`: a scalar, a tuple of
 scalars, or an `Optional` of one of these. -/
 def printable (t : Ty) : Bool :=
@@ -210,14 +222,16 @@ def Env.partCopying (env : Env) (t : Ty) : Copying :=
   (((elemTys? u).getD [u]).map env.ownCopying).foldl meetCopying .implicit
 
 /-- How a value of the type `t` is copied: a tuple as the least free of its
-elements, a list explicitly when its elements can be copied. -/
+elements, a list or a dictionary explicitly when what it holds can be. -/
 def Env.copying (env : Env) (t : Ty) : Copying :=
   let whole (t : Ty) := match elemTys? t with
     | some ts => (ts.map env.partCopying).foldl meetCopying .implicit
     | none => env.partCopying t
   match t with
   | .list u => meetCopying .explicit (whole u)
-  | t => whole t
+  | t => match pairTys? t with
+    | some (_, u) => meetCopying .explicit (whole u)
+    | none => whole t
 
 /-- Whether `t` is a type parameter, or a trait in its defaults. -/
 def Env.isArchetype (env : Env) : Ty → Bool

@@ -200,6 +200,8 @@ gives the steps of a loop (rules 2 to 4). Not modelled yet:
   a slice, a view or a `zip` does not (`en_keeps_*`, `en_view_ends_view`);
 - `zip(p, p)` and `zip(p, p[1:])` of a parameter `p: Span`, which are
   `argumentExclusivity` (`zp_view*`);
+- a slice as an owned argument in the costs of point 5: `zip(xs, a[0:], b[0:])`
+  is `ambiguousCall`, as with two list literals (`zp_two_slices*`);
 - the names of parameters other than `start` (#1740);
 - the moves that an owned array costs, and a list that dies before the body
   of a loop over it that names nothing (`mt_L_p`, `mt_rv_p`).
