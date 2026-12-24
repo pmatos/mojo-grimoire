@@ -4,7 +4,6 @@
     "builtin-inline/c_star": 1917,
     "builtin-inline/c_strlit": 1819,
     "builtin-inline/g_ty": 1819,
-    "builtin-inline/q_nested": 937,
     "builtin-inline/x_arr": 1814
   }
 }
