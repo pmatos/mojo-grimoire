@@ -45,7 +45,7 @@ $$`\begin{array}{lcl}
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{...}
 \end{array}`
 
 The type of a field can itself be a function type. Its parameter
@@ -101,8 +101,10 @@ subset.
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
 sequence of structs, traits, functions and constants,
-in any order, with imports among them (`importLine`), which the program's
-order of declarations records, each
+in any order, with imports among them (`importLine`), after the docstring of
+the file if it has one. A line of `pass`, `break`, `continue` or `...` alone
+between them is skipped. The program's
+order of declarations records them, each
 struct with the order of its members. Any declaration but an
 import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
 (`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
@@ -153,15 +155,15 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 14219772949679264680
+MojoGrimoire.Parse.decls 2448451536329226331
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 5294644293693787098
+MojoGrimoire.Parse.parseTokens 10181699119013574575
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 14619401292165936261
+MojoGrimoire.Parse.simpleMember 7335820000887635039
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 

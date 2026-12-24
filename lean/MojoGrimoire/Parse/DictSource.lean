@@ -184,10 +184,10 @@ struct Pairs:
         _ = keys^
         return result^
 
-    def update(mut self, other: Pairs):
-        for i in range(len(other._entries)):
-            var j = _tableAt(other._table, i)
-            self._store(other._entries[j].key.copy(), other._entries[j].value.copy(), _tableHash(other._table, j))
+    def update(mut self, _other: Pairs):
+        for i in range(len(_other._entries)):
+            var j = _tableAt(_other._table, i)
+            self._store(_other._entries[j].key.copy(), _other._entries[j].value.copy(), _tableHash(_other._table, j))
 
     def __or__(self, other: Pairs) -> Pairs:
         var result = self.copy()

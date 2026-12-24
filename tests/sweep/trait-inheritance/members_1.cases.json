@@ -1,0 +1,3 @@
+{"template": "members.template", "cases": [
+{"name": "rf_inherit_struct", "statements": ["trait P(NI):\n    pass\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "traitConformance", "diagnostic": "traits only refine other traits; remove the struct type from the refinement list"}
+]}

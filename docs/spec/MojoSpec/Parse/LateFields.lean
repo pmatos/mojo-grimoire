@@ -39,7 +39,8 @@ with no setter does not wait.
 getters, an operation also copies the places given to `var` parameters and
 makes its literals, each in its turn. In `f(x, s[i].n)`, where `f` takes `x` by
 `var`, the copy of `x` comes before the getter. A literal `[x, s[i].n, y]` reads
-`x`, calls the getter, reads `y`, and then reads the field.
+`x`, calls the getter, reads `y`, and then reads the field. The same holds when
+a pointer keeps what a getter gives.
 :::
 
 ```pins
@@ -62,7 +63,7 @@ MojoGrimoire.Parse.TyEnv.indexFirst 1978558910262470873
 
 MojoGrimoire.Parse.TyEnv.loadsWait 2229107228906741099
 
-MojoGrimoire.Parse.TyEnv.loadedFirst 2142176385226668979
+MojoGrimoire.Parse.TyEnv.loadedFirst 15270932424278734251
 
 MojoGrimoire.Parse.TyEnv.operandParams 868251582876555509
 

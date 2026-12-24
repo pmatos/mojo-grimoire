@@ -13,6 +13,10 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+theorem passPlace_read (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
+    passPlace prog fit callee .read t p = (do expectArg fit t (← readPlace prog p)) := by
+  first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
+
 /-- A place passed to a parameter is checked by its indices, then, through
 the element of an `Int` passed `mut` or `ref`, as the temporary the
 compiler passes (`passIntElem`), and otherwise passed at the parameter's

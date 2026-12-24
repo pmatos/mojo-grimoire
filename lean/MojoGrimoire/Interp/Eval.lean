@@ -339,11 +339,11 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
         (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true, none⟩) :: env)
     | .assign p e => do
-      assignTo prog env (placeRef prog n env) (evalOperand prog n env)
-        (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
-        (loadGetter prog n env) (fun v r => do
-          storeInto (destroy prog n) v r
-          if takesValue e then writeRef r (← moved prog n (evaluators prog n env) (← take r))) p e
+      if assignsSelf p e then storeSelf prog n (evaluators prog n env) (← placeRef prog n env p)
+      else
+        assignTo prog env (placeRef prog n env) (evalOperand prog n env)
+          (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
+          (loadGetter prog n env) (storeMoved prog n (evaluators prog n env) env p e) p e
       pure env
     | .expr e => match e with
       | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env

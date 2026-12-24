@@ -262,6 +262,10 @@ inductive LoopBinding where
   | ref
   deriving DecidableEq, Repr
 
+/-- The hidden variable that holds each value of a `for` which assigns it to a
+place. -/
+@[match_pattern] def targetName : Name := "$target"
+
 /-- The raw `for` head of a loop that binds each element as `b` does. -/
 def LoopBinding.header : LoopBinding → Name
   | .plain => forHeader
