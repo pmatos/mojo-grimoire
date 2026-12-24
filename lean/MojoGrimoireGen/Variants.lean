@@ -110,27 +110,33 @@ def temps (b : List Stmt) : List (List Stmt) :=
 /-- The body of the function `fd` in place of a call of it with the
 arguments `args`, made in `main`: each parameter declared with its
 argument, and the accumulator `h`, which `main` declares, passed as
-itself. Only a function that returns nothing, and takes no `mut` or `ref`
-parameter but `h`, is inlined. -/
-def inlined (fd : FunDecl) (args : List Expr) : Option Stmt :=
-  if fd.result != .noneType || fd.params.length != args.length then none else
-    let named := args.map splitKeyword
-    let given := fd.params.zipIdx.filterMap fun (p, i) =>
-      ((named.find? (·.1 == some p.name)).map (·.2) <|> args[i]?).map (p, ·)
-    let binds := given.map fun (p, a) =>
-      if p.name == accName then (a matches .place (.var "h"), [])
-      else (p.conv == Conv.read || p.conv == Conv.owned, [Stmt.decl p.name p.ty (some a)])
-    if binds.all (·.1) then some (.ifElse (.bool true) (binds.flatMap (·.2) ++ fd.body) [])
-    else none
+itself. Only a function that takes no `mut` or `ref` parameter but `h` is
+inlined, and one that returns a value only where the call discards it and its
+one `return` ends it, as `_ = e`. -/
+def inlined (fd : FunDecl) (args : List Expr) (discarded : Bool) : Option Stmt := do
+  guard (fd.params.length == args.length)
+  let body ← match fd.body.getLast? with
+    | some (.ret (some e)) => if discarded then some (fd.body.dropLast ++ [Stmt.discard e]) else none
+    | _ => if discarded then none else some fd.body
+  let named := args.map splitKeyword
+  let given := fd.params.zipIdx.filterMap fun (p, i) =>
+    ((named.find? (·.1 == some p.name)).map (·.2) <|> args[i]?).map (p, ·)
+  let binds := given.map fun (p, a) =>
+    if p.name == accName then (a matches .place (.var "h"), [])
+    else (p.conv == Conv.read || p.conv == Conv.owned, [Stmt.decl p.name p.ty (some a)])
+  guard (binds.all (·.1))
+  some (.ifElse (.bool true) (binds.flatMap (·.2) ++ body) [])
 
 /-- The bodies of `main` with one call of a function inlined. -/
 def inlines (prog : Program) (b : List Stmt) : List (List Stmt) :=
   (List.range b.length).filterMap fun i =>
-    match (b[i]? : Option Stmt) with
-    | some (Stmt.expr (Expr.call f args)) =>
+    let call? : Option (Name × List Expr × Bool) := match (b[i]? : Option Stmt) with
+      | some (Stmt.expr (Expr.call f args)) => some (f, args, false)
+      | some (Stmt.discard (Expr.call f args)) => some (f, args, true)
+      | _ => none
+    call?.bind fun (f, args, discarded) =>
       (prog.funs.find? (·.name == f)).bind fun fd =>
-        (inlined fd args).map fun s => b.set i s
-    | _ => none
+        (inlined fd args discarded).map fun s => b.set i s
 
 /-- The candidates of each kind of variant of `prog`. -/
 def candidates (prog : Program) : List (String × List Program) :=

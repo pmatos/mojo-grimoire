@@ -158,10 +158,10 @@ def replaceable (v : Var) : Bool :=
 def hasParts (t : Ty) : Bool := t matches .struct _ || (elemTys? t).isSome || (heldTy? t).isSome
 
 /-- Whether the end of a value of the type `t` may show: a struct, a tuple,
-or a list of these. -/
+or a list or a dictionary of these. -/
 def showsEnd (t : Ty) : Bool := hasParts t || match t with
   | .list u => hasParts u
-  | _ => false
+  | t => (pairTys? t).any (hasParts ·.2)
 
 /-- The places of the variable `v` of type `t`, at most two parts deep, a
 field of a struct, an element of a tuple, the value of an `Optional` that

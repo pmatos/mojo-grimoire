@@ -29,13 +29,15 @@ open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoireGen
 
 /-- The head of a `for`: how it binds a value, what it runs over, the
 statements of its pattern when it has one, the variables that it binds, and
-the list that it borrows, or the view and its lists. -/
+the list that it borrows, or the view and its lists. `pair?` is the name of a
+pair of a dictionary, whose parts the statements bind. -/
 structure Head where
   binding : LoopBinding
   source : Expr
   parts : List Stmt := []
   bound : List Var
   borrowed : List Name := []
+  pair? : Option Name := none
 
 /-- The name that a `for` binds: `_` one time in eight. -/
 def loopName : GC Name := do
@@ -144,6 +146,29 @@ def iteratorHead (env : Env) : GC (Option Head) := do
   let x ← loopName
   pure (some { binding, source := w.source, bound := if x == "_" then [] else [bind x w.ty], borrowed := w.borrowed })
 
+/-- The head of a `for` over the keys, the values or the pairs of a
+dictionary, which it borrows. -/
+def dictHead (env : Env) : GC (Option Head) := do
+  let c ← get
+  let some (v, k, u) ← choose? (dictsOf c) | pure none
+  let (m, borrowed, depth) := (Place.var v.name, v.name :: v.roots, c.depth + 1)
+  let read (x : Name) (t : Ty) : Var := { name := x, ty := t, depth, mutable := false, pinned := true, roots := borrowed }
+  let kind ← lift (below 5)
+  if kind < 2 then
+    let (i, x, y) ← lift do pure (← fresh "i", ← fresh "r", ← fresh "r")
+    let parts : List Stmt := [.refDecl x (.place (.field (.var i) "key")), .refDecl y (.place (.field (.var i) "value"))]
+    return some { binding := .plain, source := .method m "items" [], parts, bound := [read x k, read y u], borrowed, pair? := some i }
+  let (t, source) ← if kind < 4 then pure (u, Expr.method m "values" [])
+    else lift (pick [(k, .place m), (k, .method m "keys" [])] (k, .place m))
+  let binding ← lift (pick ([LoopBinding.plain, .plain] ++ (if env.copying t == .implicit then [.var] else []) ++
+    if kind < 4 && storable c v then [.ref, .ref] else []) .plain)
+  let x ← loopName
+  let bound : Var := match binding with
+    | .var => { name := x, ty := t, depth }
+    | .ref => { read x t with mutable := true, element := true }
+    | _ => read x t
+  pure (some { binding, source, bound := if x == "_" then [] else [bound], borrowed })
+
 /-- `var xs: List[T] = […]` for a `for` to run over, when the program has
 lists and none is in scope. -/
 def listFor (env : Env) (sh : Shape) : GC (List Stmt) := do
@@ -158,6 +183,10 @@ def listFor (env : Env) (sh : Shape) : GC (List Stmt) := do
 /-- The head of a `for`. -/
 def forHead (env : Env) : GC Head := do
   newStatement
+  let paired ← if env.features.dicts && (← lift (chance 3 4)) then attempt (dictHead env) else pure none
+  if let some head := paired then
+    newStatement
+    return head
   let iterated ← if env.features.library && (← lift (chance 1 3)) then attempt (iteratorHead env) else pure none
   if let some head := iterated then
     newStatement
@@ -172,7 +201,7 @@ def forHead (env : Env) : GC Head := do
 
 /-- The `for` of the head `h` with the body `body`. -/
 def Head.loop (h : Head) (body : List Stmt) : Stmt :=
-  let x := if h.parts.isEmpty then ((h.bound.head?.map (·.name)).getD "_") else unpackName
+  let x := if let some x := h.pair? then x else if h.parts.isEmpty then ((h.bound.head?.map (·.name)).getD "_") else unpackName
   .whileLoop (.call h.binding.header [h.source]) (.decl x .unknown none :: h.parts ++ body)
 
 /-- The variables `pre` after a loop that began with them, whose body ends

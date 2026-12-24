@@ -135,7 +135,7 @@ def defaultValue (env : Env) (t : Ty) : Nat → Expr
       | none => .int 0
     | t => match elemTys? t with
       | some ts => tupleLit (ts.map fun et => defaultValue env et fuel)
-      | none => if (heldTy? t).isSome then .list t [] else .int 0
+      | none => if (heldTy? t).isSome || (pairTys? t).isSome then .list t [] else .int 0
 
 /-- The elements `es` of the types `ts`, of which the last is a value of its
 own when all of them are places. -/
@@ -211,5 +211,27 @@ def intOperation (env : Env) : GC (Option Expr) := do
   else
     let (op, e) ← lift (guardedOp .int true)
     pure (some (.binary op (.place p) e))
+
+/-- One of the generators `gs`, drawn by weight, or the leaf of type `t`
+when the one drawn cannot make an expression here. -/
+def orLeaf (env : Env) (t : Ty) (gs : List (Nat × GC (Option Expr))) : GC Expr := do
+  let g ← lift (weighted (gs.map fun (w, g) => (w, pure g)) (pure (pure none)))
+  match ← attempt g with
+  | some e => pure e
+  | none => leaf env t env.fuel
+
+/-- The functions that the statement may call: one that is declared
+`raises` only where an error may leave. -/
+def callable (env : Env) (c : Ctx) : List FInfo :=
+  (env.funs.filter fun fi => !fi.raises || c.raises).flatMap env.instances
+
+/-- A call of the function or instance `fi`, whose type argument is
+sometimes written when there is one, `f[S](…)`. -/
+def callExpr (fi : FInfo) (args : List Expr) : GC Expr := do
+  match fi.typeArgs with
+  | [s] => if ← lift (chance 1 3) then
+      return .callValue .unknown (.place (.index (.var fi.name) (.place (.var s)))) args
+  | _ => pure ()
+  pure (.call fi.name args)
 
 end MojoGrimoireGen.Full
