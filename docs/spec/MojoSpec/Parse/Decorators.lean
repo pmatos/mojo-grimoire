@@ -69,7 +69,7 @@ MojoGrimoire.Parse.MethodDecorators 14825716978381100334
 
 MojoGrimoire.Parse.methodDecorators 10952658583372850753
 
-MojoGrimoire.Parse.valueDecorators 12742170419075732321
+MojoGrimoire.Parse.valueDecorators 9023379135337457668
 
 MojoGrimoire.Parse.checkFieldwise 8830124463674157101
 

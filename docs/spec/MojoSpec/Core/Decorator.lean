@@ -48,8 +48,8 @@ args  (a^*)^?
 
 :::readable MojoGrimoire.Core.alignmentOf
 *Rule: alignment.* `@align(n)` asks for an alignment of $`n` bytes. The first
-written counts when there are several. A type whose alignment names a constant, as in
-`@align(N * 4)`, has no layout here, so a program cannot ask for its size.
+written counts when there are several. The layout of a type
+whose alignment is a parameter of its own, as in `@align(n)`, is outside the subset.
 :::
 
 :::readable MojoGrimoire.Core.InlineLevel MojoGrimoire.Core.InlineLevel.ofName? MojoGrimoire.Core.Decorator.level? MojoGrimoire.Core.alwaysInlined
@@ -81,7 +81,7 @@ constant and that of the struct around it.
 :::
 
 ```pins
-MojoGrimoire.Core.alignmentOf 8782186048607843989
+MojoGrimoire.Core.alignmentOf 12118272770434788908
 
 
 MojoGrimoire.Core.DecoratorArg 14355496388579025250
@@ -100,5 +100,7 @@ MojoGrimoire.Core.Decorator.knowing 7740320820774535411
 
 MojoGrimoire.Core.unfitBody 9719471743940690660
 
-MojoGrimoire.Core.constantKey 12963161694971627000
+MojoGrimoire.Core.constantKey 16293498715010132811
+
+MojoGrimoire.Core.constantKeyStart 927958894928925559
 ```

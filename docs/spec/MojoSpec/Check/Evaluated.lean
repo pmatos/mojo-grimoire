@@ -97,11 +97,11 @@ MojoGrimoire.Check.steadyVectorOp 3410273665297946674
 
 MojoGrimoire.Check.Evaluated.place 2565229761241084623
 
-MojoGrimoire.Check.Evaluated.expr 17235587344498636954
+MojoGrimoire.Check.Evaluated.expr 16333016604065545722
 
 MojoGrimoire.Check.Evaluated.exprs 15190497765244807172
 
-MojoGrimoire.Check.Evaluated.block 6411161516252603724
+MojoGrimoire.Check.Evaluated.block 11058753616843614181
 
 MojoGrimoire.Check.calledBodies 585765411916569094
 
