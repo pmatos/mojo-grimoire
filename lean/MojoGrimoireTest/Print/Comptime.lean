@@ -33,6 +33,10 @@ private def errorLine (ls : List String) : Option Nat :=
   "struct S(K):", "    comptime N: Int = 4", "    def m(self: S):", "        print(Self.N)",
   "def main():", "    print(S.N)"]
 
+-- The claims of a constant with parameters stand before its type (#2052).
+#guard same ["comptime Up[n: Int] where n > 0 = n + 1", "comptime Down[n: Int] where n > 0: Int = n - 1",
+  "def main():", "    print(Up[3], Down[3])"]
+
 -- Parameters in brackets with their marks, defaults and claims.
 #guard same ["def f[n: Int, *, b: Bool = True](x: Int) -> Int where n > 0:", "    return n + x",
   "def g[T: Copyable & Movable, //, n: Int](x: T):", "    print(n)",
