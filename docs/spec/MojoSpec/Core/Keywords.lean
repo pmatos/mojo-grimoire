@@ -24,9 +24,10 @@ name.
 :::readable MojoGrimoire.Core.Markers MojoGrimoire.Core.Markers.keywordOnly
 *Definition: the markers.* A parameter list may hold one `/` and, after it, one
 `*`. Every parameter after `*` takes an argument by its name alone. With them
-stand two facts of a declaration that has parameters in brackets, for the choice
-among overloads: their number, and which parameters have the type that one of them
-gives.
+stand the facts of a declaration that has parameters in brackets, for the choice
+among overloads: their number, which parameters have the type that one of them
+gives, how many arguments stand for `*a: *Ts`, and the type of the values that `**k`
+takes.
 :::
 
 :::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.inBrackets MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
@@ -53,9 +54,10 @@ declaration that it runs, even among overloads, and has an argument for each
 parameter.
 :::
 
-:::readable MojoGrimoire.Core.indicesCall MojoGrimoire.Core.indices MojoGrimoire.Core.indexOf MojoGrimoire.Core.indices?
+:::readable MojoGrimoire.Core.indicesCall MojoGrimoire.Core.indices MojoGrimoire.Core.indexOf MojoGrimoire.Core.indices? MojoGrimoire.Core.boundIndicesCall
 *Definition: several indices.* A subscript `s[i, j]`, or one with a keyword,
-`s[j=1, i=2]`, holds all its indices as one. `s[i,]` is `s[i]`.
+`s[j=1, i=2]`, holds all its indices as one. `s[i,]` is `s[i]`. Once they are bound, there is one
+for each parameter of the getter, in its order.
 :::
 
 :::readable MojoGrimoire.Core.givenPrefix MojoGrimoire.Core.givenCallee MojoGrimoire.Core.givenNames
@@ -65,7 +67,7 @@ the call names, after the others, and with their names.
 :::
 
 ```pins
-MojoGrimoire.Core.Markers 8991736934608830192
+MojoGrimoire.Core.Markers 1156028465151055
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 
@@ -104,6 +106,8 @@ MojoGrimoire.Core.givenPrefix 14801060496208980626
 MojoGrimoire.Core.givenCallee 7147990281097939407
 
 MojoGrimoire.Core.givenNames 15670333150891055908
+
+MojoGrimoire.Core.boundIndicesCall 14473199864587104670
 
 MojoGrimoire.Core.inBrackets 13436240247622381106
 ```

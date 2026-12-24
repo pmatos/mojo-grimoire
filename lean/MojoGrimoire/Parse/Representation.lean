@@ -19,76 +19,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The function that hashes the keys of a dictionary or the elements of a set,
-as the name of their type inside another gives it. -/
-def hashBuilderText : String :=
-  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
-
-/-- The name of the dictionaries or the sets `g`, declared in the module `m`,
-of the types named `args`, `depth` types deep. Inside another type it says
-where it is declared, from two types deep on, and how it hashes. The
-name of a set always says the latter. -/
-def tableText (depth : Nat) (m g : String) (args : List String) : String :=
-  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
-    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
-  s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
-
-/-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
-applied types deep at most: that of an optional value names what it can hold,
-and that of a tuple or a variant its types, which it does not say inside
-another type. A `StaticString` is named as the view that it is. A struct with
-parameters has the name that says them (`Program.shownName`), and deep in
-another type a struct of the program names its file. -/
-def structText (prog : Program) : Nat → Nat → Name → Option String
-  | 0, _, _ => none
-  | fuel + 1, depth, s =>
-    if isVectorName s then some s else
-    if isTupleName s && depth ≥ 1 then
-      some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isVariantName s && depth ≥ 1 then
-      some (namedInModule depth "std.utils.variant" "Variant" ++ "[<unprintable>, {}]")
-    else if isBitSetTy (.struct s) then do
-      let [n] ← appliedArguments prog s | none
-      guard (depth == 0)
-      pure s!"BitSet[{← typeNumber? n}]"
-    else if isSequenceTy (.struct s) then do
-      let [k] ← appliedArguments prog s | none
-      guard (depth == 0)
-      pure s!"{(genericOf? s).getD ""}[{← typeText (structText prog fuel) 1 k}]"
-    else if isCounterTy (.struct s) then do
-      let [k] ← appliedArguments prog s | none
-      guard (depth == 0)
-      pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
-    else if isIndexListName s then do
-      let [n] ← appliedArguments prog s | none
-      let n ← typeNumber? n
-      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
-        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
-    else if isStaticTupleName s then do
-      let [t, n] ← appliedArguments prog s | none
-      let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
-      pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
-    else if isTupleName s || isOptionalName s || isVariantName s || ownsValue s then do
-      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant"
-        else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
-        else if genericOf? s == some sharedOwner then namedInModule depth "std.memory.arc_pointer" sharedOwner
-        else namedInModule depth "std.memory.owned_pointer" singleOwner
-      pure s!"{g}[{", ".intercalate args}]"
-    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
-      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
-      pure (tableText depth m g args)
-    else if s == staticName then
-      some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
-    else if s == codepointName then
-      some (namedInModule depth "std.collections.string.codepoint" "Codepoint")
-    else do
-      guard (depth ≤ 1 || (findStruct prog s).isSome)
-      let name := prog.shownName s
-      guard (name != "")
-      pure (namedInModule depth (prog.moduleOf s) name)
-
 /-- The name of the type of a value in its representation. -/
 def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText prog 64) 0 t
 
@@ -97,9 +27,18 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 def unnamedRepr : Name := "$repr"
 
 /-- The name that `repr` gives the type of a parameter `*xs`, whose elements have
-the type that the argument of `packHeadCall` tells (#1917). -/
+the type that the argument of `packHeadCall` tells, or of `*a: *Ts`, whose name
+and types its arguments tell (#1917). -/
 def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   guard (f == packHeadCall)
+  if let some (.str name, _) := args.get.head? then
+    let texts := args.get.tail.map fun (_, t) => match t with
+      | some (.array t _) => reprHead prog t
+      | _ => none
+    return if texts.all (·.isSome) then
+        let s := s!"{name}[{", ".intercalate (texts.map (·.getD ""))}]"
+        (.str s, some (.str s))
+      else (.call unnamedRepr [], some .string)
   let some (.array t _) := args.get.head?.bind (·.2) | none
   match reprHead prog t with
   | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))
@@ -258,8 +197,10 @@ def F(x: T) -> String:
       let [t, n] ← appliedArguments prog s | none
       let n ← typeNumber? n
       pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
-    else if genericOf? s == some "Dict" then
-      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
+    else if isDictTy t then
+      let args ← appliedArguments prog s
+      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)",
+        parts (if isKeywordDictTy t then .string :: args else args))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
     else if ownsValue s then

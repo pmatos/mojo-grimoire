@@ -20,7 +20,8 @@ when the Lean changes under it.
 :::readable MojoGrimoire.Core.ParamKind MojoGrimoire.Core.Formal
 *Definition: a parameter as a call sees it.* It has a name, a kind and, if it
 has one, a default value. A parameter before `/` is positional-only, one after
-`*` is keyword-only, `*xs` takes any number of arguments, and any other is
+`*` is keyword-only, `*xs` takes any number of arguments, `**k` takes those given by
+other names, and any other is
 regular: an argument may be given for it either way.
 :::
 
@@ -32,13 +33,13 @@ positional-only. No parameter of such a type takes any number of arguments. A
 default value in a type is an integer or a Boolean literal.
 :::
 
-:::readable MojoGrimoire.Core.keywordsAgree
+:::readable MojoGrimoire.Core.keywordsAgree MojoGrimoire.Core.Formal.takesMany
 *Definition: names that agree.* The names of two parameters agree when they are
 the same, or when neither of the two is keyword-only.
 :::
 
 ```pins
-MojoGrimoire.Core.ParamKind 10356747323263392766
+MojoGrimoire.Core.ParamKind 10475347846025659353
 
 MojoGrimoire.Core.Formal 903087797022989784
 
@@ -46,13 +47,15 @@ MojoGrimoire.Core.defaultText? 11279693219736418652
 
 MojoGrimoire.Core.textDefault? 5255716234883020733
 
-MojoGrimoire.Core.Formal.encode 12896792755584908393
+MojoGrimoire.Core.Formal.encode 7816527558377008788
 
-MojoGrimoire.Core.typeFormal 6899621511071077903
+MojoGrimoire.Core.typeFormal 1485999108639924695
 
 MojoGrimoire.Core.typeParamName? 11565883164935382618
 
 MojoGrimoire.Core.FnParams.formals 6002810260347583212
 
-MojoGrimoire.Core.keywordsAgree 11438239569456650906
+MojoGrimoire.Core.keywordsAgree 15022359314761536707
+
+MojoGrimoire.Core.Formal.takesMany 7335429686300957188
 ```

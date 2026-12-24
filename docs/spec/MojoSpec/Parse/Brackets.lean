@@ -14,11 +14,12 @@ open MojoSpecSite
 *Definition: arguments in brackets.*
 $$`\begin{array}{lcl}
 \mathit{args} & ::= & [\,] \mid [\mathit{arg}~(,~\mathit{arg})^*~,^?] \\
-\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *) \mid {\ldots}
+\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *) \mid *e \mid {\ldots}
 \end{array}`
 An argument is a value or a type. What reads as both is a value. `_` leaves
 out one argument, `*` those that are left, and `...` all that no other argument
-gives. Every argument after `...` has a name. An argument may follow the
+gives. Every argument after `...` has a name. `*ns` passes on all that a
+parameter `*ns` stands for. An argument may follow the
 name of its parameter and `=`. No name may be given twice.
 :::
 
@@ -76,7 +77,7 @@ MojoGrimoire.Parse.BracketArg 12919917359110622083
 
 MojoGrimoire.Parse.wholeArg 18066781991054506675
 
-MojoGrimoire.Parse.bracketArg 16771363993301167194
+MojoGrimoire.Parse.bracketArg 17560503366759122049
 
 MojoGrimoire.Parse.bracketArgs 11380890855474006445
 
@@ -95,8 +96,10 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
 MojoGrimoire.Parse.appliedPlace 14187326533616618271
+
 MojoGrimoire.Parse.called 11689167315280487961
-MojoGrimoire.Parse.importedGenerics 9465583813599415622
+
+MojoGrimoire.Parse.importedGenerics 14117222840638579362
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 

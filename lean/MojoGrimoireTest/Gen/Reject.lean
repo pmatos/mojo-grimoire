@@ -35,7 +35,9 @@ def problems (seed : Nat) : List String :=
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
-  let failures := seeds.flatMap fun seed => (problems seed).map (s!"seed {seed}: " ++ ·)
+  -- The seeds are checked side by side, since this is one of the longest tests.
+  let checks := seeds.map fun seed => Task.spawn fun _ => (problems seed).map (s!"seed {seed}: " ++ ·)
+  let failures := checks.flatMap Task.get
   unless failures.isEmpty do
     throwError m!"{failures.length} mutations are not rejected with their class:\n" ++
       "\n".intercalate failures

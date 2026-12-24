@@ -1,0 +1,15 @@
+{"template": "indices.template", "cases": [
+{"name": "wm_w_dw", "statements": ["d[1, 2][3] = q[1]"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "dget 1 2", "qset 3 4 4", "del 4", "dset 1 2 4", "end 1 4", "del 4"]},
+{"name": "wm_w_dn", "statements": ["d[1, 2].n = num(4)"], "outcome": "finished", "stdout": ["new 4", "go", "num 4", "dget 1 2", "dset 1 2 4", "end 1 4", "del 4"]},
+{"name": "wm_w_v", "statements": ["v[x, x].n = 3"], "outcome": "finished", "stdout": ["new 4", "go", "copy 4", "vget 4 104", "del 104", "new 9", "copy 4", "vset 4 104 3", "del 104", "del 9", "end 1 4", "del 4"]},
+{"name": "wm_w_vt", "statements": ["v[mk(1), x].n = 3"], "outcome": "finished", "stdout": ["new 4", "go", "mk 1", "new 1", "copy 4", "vget 1 104", "del 104", "new 9", "copy 4", "vset 1 104 3", "del 104", "del 9", "del 1", "end 1 4", "del 4"]},
+{"name": "wm_w_vm", "statements": ["v[x, mk(1)].n = 3"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(expression temporary)'"},
+{"name": "wm_w_lix", "statements": ["m[q[1].n, i].n = num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "qget 1", "new 4", "del 4", "mget 4 1", "new 46", "qget 1", "new 4", "del 4", "mset 4 1 3 46", "del 46", "end 1 4", "del 4"]},
+{"name": "wm_w_un", "statements": ["i, m[i, 2].n = 3, num(4)"], "outcome": "finished", "stdout": ["new 4", "go", "num 4", "mget 3 2", "new 37", "mset 3 2 4 37", "del 37", "end 3 4", "del 4"]},
+{"name": "wm_w_un2", "statements": ["m[1, 2].n, q[1].n = q[1].n, m[1, 2].n"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "mget 1 2", "new 17", "del 4", "del 17", "mget 1 2", "new 17", "mset 1 2 4 17", "del 17", "qget 1", "new 4", "qset 1 17 4", "del 4", "end 1 4", "del 4"]},
+{"name": "wm_w_g", "statements": ["g[1, 2].n = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "wm_w_swap", "statements": ["swap(m[1, 2].n, m[1, 2].t.n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "del 17", "mget 1 2", "new 17", "del 17", "mget 1 2", "new 17", "copy 17", "del 17", "mget 1 2", "new 17", "del 17", "mset 1 2 17 17", "del 17", "mget 1 2", "new 29", "mset 1 2 17 29", "del 29", "end 1 4", "del 4"]},
+{"name": "wm_un_w", "statements": ["i, m[i, 2] = 3, q[1]"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "mset 3 2 4 4", "del 4", "end 3 4", "del 4"]},
+{"name": "wm_un_w2", "statements": ["q[1].n, m[num(1), num(2)] = num(3), q[2]"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 2", "num 3", "qget 2", "new 5", "qget 1", "new 4", "qset 1 3 4", "del 4", "mset 1 2 5 5", "del 5", "end 1 4", "del 4"]},
+{"name": "wm_un_m", "statements": ["m[num(1), 2].n, i = num(3), num(4)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 3", "num 4", "mget 1 2", "new 17", "mset 1 2 3 17", "del 17", "end 4 4", "del 4"]}
+]}

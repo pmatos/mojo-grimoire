@@ -203,6 +203,13 @@ perhaps in another order. The explicit statements agree in every detail
 (`elabStmtTree_live`).
 :::
 
+:::readable MojoGrimoire.Elab.writtenParams
+*Definition: the order of the parameters.* A call converts the arguments for `*xs` before all others, so a
+function with a number of arguments for it has these parameters first. Parameters that die
+at once die in the order of the text, the last one first: `f(1, 2, 3)` for
+`def f(var a: T, var *xs: T)` destroys 3, 2 and then 1.
+:::
+
 :::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.resultSlot MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
@@ -273,7 +280,7 @@ MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 7091941029831573847
+MojoGrimoire.Elab.elabFun 15792803129046877163
 
 MojoGrimoire.Elab.elabStmtLive 9940374713533747349
 
@@ -288,4 +295,6 @@ MojoGrimoire.Elab.elabIfWith 1912714380389544813
 MojoGrimoire.Elab.elabLoopWith 2632397752479410451
 
 MojoGrimoire.Elab.resultSlot 10289592127695868891
+
+MojoGrimoire.Elab.writtenParams 15955507081962197717
 ```

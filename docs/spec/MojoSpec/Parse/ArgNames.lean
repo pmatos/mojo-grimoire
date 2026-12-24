@@ -19,10 +19,11 @@ when the Lean changes under it.
 
 An argument of a call may start with the name of a parameter and `=`.
 
-:::readable MojoGrimoire.Parse.argName
+:::readable MojoGrimoire.Parse.argName MojoGrimoire.Parse.valuesMark MojoGrimoire.Parse.argument
 *Rule: the name of an argument.* The name is an identifier that is not a
 keyword of the language. It is a syntax error to give one name twice in a call,
-or to write a positional argument after one given by keyword.
+or to write a positional argument after one given by keyword or after `**e`. `*e` and
+`**e` stand for several arguments.
 :::
 
 :::readable MojoGrimoire.Parse.atIndexName
@@ -31,8 +32,11 @@ by keyword, and a positional one may follow it.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.argName 14984251027367562380
+MojoGrimoire.Parse.argName 5935350494626607274
 
 MojoGrimoire.Parse.atIndexName 12517041815464070718
+
+MojoGrimoire.Parse.valuesMark 1790534440644732345
+
+MojoGrimoire.Parse.argument 11348295377078889850
 ```
