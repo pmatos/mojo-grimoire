@@ -57,7 +57,7 @@ theorem fieldwiseStruct_parts {f : Name} {sd : StructDecl} (found : Check.Declar
     (h : fieldwiseStruct prog f sd = true) : constructs prog f = true ∧ sd.init = none := by
   simp only [fieldwiseStruct, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
   obtain ⟨⟨⟨⟨⟨⟨named, notMethod⟩, passed⟩, shown⟩, noInit⟩, fieldwise⟩, fields⟩ := h
-  have first : prog.structs.find? (·.name == f) = some sd := found
+  have first : prog.structs.find? (·.name == f) = some sd := found.1
   refine ⟨?_, noInit⟩
   simp only [constructs, first, Option.any_some, noInit, Bool.and_eq_true, Option.isNone_iff_eq_none]
   exact ⟨⟨named, notMethod⟩, ⟨passed, shown⟩, fieldwise, fields⟩
@@ -210,7 +210,7 @@ theorem InitializerSource.typed (source : InitializerSource prog name ps fresh e
     obtain ⟨sd', found', ⟨-, noViews, sig⟩ | ⟨_, init, -⟩⟩ := constructSig cons
     case inr => cases found.unique found'; rw [noInit] at init; cases init
     cases found.unique found'
-    rw [Check.checkExprAs_call prog false args false none false ordinary]
+    rw [Check.checkExprAs_plainCall prog false args false none false ordinary (fragment.2.2.2.refs f)]
     dsimp only
     split
     all_goals (apply CheckReads.bind (resolveCalleeReads prog f _ s); intro _ _)
@@ -227,12 +227,12 @@ theorem InitializerSource.typed (source : InitializerSource prog name ps fresh e
         intro prm mem
         obtain ⟨d, field, rfl⟩ := List.mem_map.mp mem
         exact (noViews d field).2
-      rw [Check.settledSig_plain prog none _ rfl plain, pure_bind]
+      rw [Check.settledSig_plain prog none _ (holdsPointer_struct ordinary.unheld) plain, pure_bind]
       refine (sigCallReads (P := []) frame.mode fragment ordinary _
         ⟨fun w mem => .inl (frame.noAlias w mem), frame.origins, fun a prm mem => .inr
           ⟨opArg_of_expr (atoms a (List.of_mem_zip mem).1).choose_spec.operand, fun m => by
             obtain ⟨d, _, rfl⟩ := List.mem_map.mp (List.of_mem_zip mem).2
-            cases m⟩⟩ rfl
+            cases m⟩, fun _ _ _ named => by simp at named⟩ rfl
         (fun prm mem => by
           obtain ⟨d, field, rfl⟩ := List.mem_map.mp mem
           exact ArgParam.owned rfl (noViews d field))
@@ -243,7 +243,8 @@ theorem InitializerSource.typed (source : InitializerSource prog name ps fresh e
           intro prm mem
           obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
           rfl))
-        (fun a mem _ k ref => (atoms a mem).choose_spec.checked (frame.booked k) ref)).weaken ?_
+        (fun a mem _ k ref => (atoms a mem).choose_spec.checked (frame.booked k) ref)
+        (fun a mem _ q i eq => by subst eq; exact nomatch (atoms _ mem).choose_spec)).weaken ?_
       rintro _ ⟨rfl, arity, typed, -⟩
       exact .construct found cons noInit unbound (by simpa using arity) (typed_fields typed)
 

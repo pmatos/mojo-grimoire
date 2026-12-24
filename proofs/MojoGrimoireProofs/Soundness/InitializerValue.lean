@@ -85,7 +85,7 @@ even when the final slot is empty. Writing a whole value of the path's
 type keeps the surrounding value suitable for initialization. -/
 theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
     (typed : FieldPath prog t path u)
-    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
+    (distinct : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false → (sd.fields.map Prod.fst).Nodup) :
     ∀ {v w}, InitializerValue prog t v → WholeValue prog u w →
       ∃ v', v.put path w = some v' ∧ InitializerValue prog t v' := by
   induction typed with
@@ -104,7 +104,7 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
       cases found.unique found'
       obtain ⟨old, updated, lookup, updatedField, updatedFields⟩ :=
         InitializerFields.modify (fun _ field => ih field whole) fields
-          declared (distinct sd found.mem)
+          (declaredTy_some.mp declared).1 (distinct sd found.mem (found.name ▸ found.2))
       refine ⟨_, ?_, .struct found updatedFields⟩
       simp only [Value.put, lookup]
       change (old.put rest w).bind _ = _
@@ -117,7 +117,7 @@ parts outside the reference being written. -/
 theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t u : Ty}
     {v w : Value} (building : InitializerValue prog t v) (whole : WholeValue prog u w)
     (slot : m.store[r.loc]? = some v) (path : FieldPath prog t r.path u)
-    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
+    (distinct : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false → (sd.fields.map Prod.fst).Nodup) :
     Executes (writeRef r w) m (fun _ store =>
       partAt store r = some w ∧
         (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
@@ -182,6 +182,7 @@ theorem blankOfInitializer {prog : Program}
         blankOfInitializer known fuel t (fun name eq => known sd lookup.mem f name
           (by simpa only [fields, eq] using mem))) m)
       intro fs _ result
+      rw [heldStruct_own lookup.2]
       have nonempty : fs.isEmpty = false := by cases result.1; rfl
       refine Executes.pure ⟨.struct lookup ?_, ?_, result.2.2⟩
       · simpa only [fields] using result.1

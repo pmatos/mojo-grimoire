@@ -102,7 +102,7 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
     cases itself : assignsSelf p e with
     | true =>
       obtain ⟨here, -⟩ := plain.self itself
-      obtain ⟨old, part, whole⟩ := ready.read ok path.declared (filled here)
+      obtain ⟨old, part, whole⟩ := ready.read ok structs path.declared (filled here)
       have kept : old ≠ .uninit := by rintro rfl; cases whole.initialized
       have only : FieldsOnly ((splitPlace p).2.map Step.field) := .map _
       obtain ⟨hole, gone⟩ := set_of_get old.blank _ only part kept

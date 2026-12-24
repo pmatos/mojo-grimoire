@@ -78,7 +78,7 @@ theorem checkFun_parts {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
   cases hc
   obtain ⟨⟨⟩, st, block, body⟩ := CallInput.bind_success body
   refine ⟨signature, fun plain => ?_⟩
-  rw [Check.openStates_plain plain, List.append_nil] at block
+  rw [Check.openStates_plain prog plain, List.append_nil] at block
   refine ⟨st, block, fun none live => ?_⟩
   subst none
   split at body

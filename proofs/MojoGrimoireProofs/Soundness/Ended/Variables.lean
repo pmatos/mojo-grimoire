@@ -12,8 +12,8 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
   {α β γ δ : Type} {Q : Post α β} {R : RetPost}
 
 /-- What an error releases has no effect on another ending. -/
-theorem run_framed (i : Bool) {x : EvalM α} {a : EvalM Unit} {m M : Machine} {r : Except Signal α} (h : x.run m = (r, M))
-    (no : ∀ w u, r ≠ .error (.raised w u)) : ((if i then id else Interp.releasing a) x).run m = (r, M) := by
+theorem run_framed (i : Bool) {x : EvalM α} {a : EvalM Unit} {m M : Machine} {r : Except Signal α} (h : x.solo m = (r, M))
+    (no : ∀ w u, r ≠ .error (.raised w u)) : ((if i then id else Interp.releasing a) x).solo m = (r, M) := by
   cases i
   · cases r with
     | ok a => exact releasing_ok h
@@ -22,12 +22,13 @@ theorem run_framed (i : Bool) {x : EvalM α} {a : EvalM Unit} {m M : Machine} {r
 
 /-- The type of the errors that a function raises has no effect on another ending. -/
 theorem run_leaving {prog : Program} {fd : FunDecl} {call : FunDecl → List Arg → EvalM Result} {x : EvalM α} {m M : Machine}
-    {r : Except Signal α} (h : x.run m = (r, M)) (no : ∀ w u, r ≠ .error (.raised w u)) :
-    (leavingAs prog fd call x).run m = (r, M) := by
+    {r : Except Signal α} (h : x.solo m = (r, M)) (no : ∀ w u, r ≠ .error (.raised w u)) :
+    (leavingAs prog fd call x).solo m = (r, M) := by
   unfold leavingAs
   rw [runReadBind]
-  change (tryCatch x _ : EvalM α).run m = _
+  change (tryCatch x _ : EvalM α).solo m = _
   rw [runTryCatch, h]
+  case exits => exact fun _ => rfl
   cases r with
   | ok a => rfl
   | error e =>
@@ -37,13 +38,13 @@ theorem run_leaving {prog : Program} {fd : FunDecl} {call : FunDecl → List Arg
 
 /-- What only acts on an error of the program may stand around each run. -/
 theorem Sim.through {x : EvalM α} {y : Nat → EvalM β} {f : EvalM α → EvalM α} {g : Nat → EvalM β → EvalM β}
-    (hf : ∀ {m r M}, x.run m = (r, M) → (∀ w u, r ≠ .error (.raised w u)) → (f x).run m = (r, M))
-    (hg : ∀ {N m r M}, (y N).run m = (r, M) → (∀ w u, r ≠ .error (.raised w u)) → (g N (y N)).run m = (r, M))
+    (hf : ∀ {m r M}, x.solo m = (r, M) → (∀ w u, r ≠ .error (.raised w u)) → (f x).solo m = (r, M))
+    (hg : ∀ {N m r M}, (y N).solo m = (r, M) → (∀ w u, r ≠ .error (.raised w u)) → (g N (y N)).solo m = (r, M))
     (h : Sim t T x y s S Q R) : Sim t T (f x) (fun N => g N (y N)) s S Q R := by
   intro d
   obtain ⟨K, h⟩ := h d
   refine ⟨K, ?_⟩
-  generalize e : x.run (s.at t d) = p at h
+  generalize e : x.solo (s.at t d) = p at h
   cases h with
   | fuel => rw [hf e (by simp)]; exact .fuel
   | stuck h =>

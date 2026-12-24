@@ -24,6 +24,11 @@ theorem pointees_readonly (prog : Program) (p : Place) (m : Name) : ReadOnly (po
   unfold pointees
   exact readonly_try ((type_readonly prog p).bind fun _ => Preserves.pure _) fun _ => Preserves.pure _
 
+/-- What a receiver that holds pointers points into is read from the state. -/
+theorem openedSelf_readonly (prog : Program) (os : List OriginPart) (self : Option Param) (p : Place) :
+    ReadOnly (openedSelf prog os self p) :=
+  Preserves.get.bind fun _ => Preserves.pure _
+
 mutual
 /-- The places that an operand points into are read from the state. -/
 theorem originPlaces_readonly (prog : Program) : (e : Expr) → ReadOnly (originPlaces prog e)
@@ -47,10 +52,8 @@ theorem originPlaces_readonly (prog : Program) : (e : Expr) → ReadOnly (origin
     · exact Preserves.pure _
     refine (calledOn_readonly prog p m _).bind fun sig => ?_
     split
-    · refine (inner _ _).bind fun _ => ?_
-      split
-      · split <;> exact Preserves.pure _
-      · exact Preserves.pure _
+    · refine (openedSelf_readonly prog _ _ p).bind fun _ => (inner _ _).bind fun _ => ?_
+      split <;> exact Preserves.pure _
     · exact Preserves.pure _
   | .withDrops e .. => by rw [originPlaces]; exact originPlaces_readonly prog e
   | .int _ | .num _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary .. | .list .. | .listInit ..
@@ -61,14 +64,14 @@ theorem originPlaces_readonly (prog : Program) : (e : Expr) → ReadOnly (origin
 
 /-- The places that the arguments of a call point into are read from the
 state. -/
-theorem argPlaces_readonly (prog : Program) (os : List Name) :
+theorem argPlaces_readonly (prog : Program) (os : List OriginPart) :
     (ps : List Param) → (args : List Expr) → ReadOnly (argPlaces prog os ps args)
   | prm :: prms, a :: args => by
     have here := originPlaces_readonly prog a
     rw [argPlaces]
     refine (argPlaces_readonly prog os prms args).bind fun _ => ?_
     split
-    · exact Preserves.pure _
+    · exact Preserves.get.bind fun _ => Preserves.pure _
     · split
       · split <;> exact Preserves.pure _
       · split
@@ -237,7 +240,8 @@ theorem locOfAs_readonly (prog : Program) (strict : Bool) (mutableOf : Place →
     split
     · refine (inner _ _).bind fun r => ?_
       split
-      · split
+      · refine (openedSelf_readonly prog _ _ p).bind fun _ => ?_
+        split
         · split
           · exact Preserves.get.bind fun _ => (probe p).bind fun _ => Preserves.pure _
           · exact Preserves.pure _
@@ -253,7 +257,7 @@ theorem locOfAs_readonly (prog : Program) (strict : Bool) (mutableOf : Place →
 
 /-- The origins of the arguments of a call are read from the state. -/
 theorem originsOf_readonly (prog : Program) (strict : Bool) (mutableOf : Place → CheckM Bool)
-    (probe : ∀ p, ReadOnly (mutableOf p)) (os : List Name) :
+    (probe : ∀ p, ReadOnly (mutableOf p)) (os : List OriginPart) :
     (ps : List Param) → (args : List Expr) → ReadOnly (originsOf prog strict os ps args mutableOf)
   | prm :: prms, a :: args => by
     have here := locOfAs_readonly prog strict mutableOf probe a
@@ -277,7 +281,7 @@ theorem originsOf_readonly (prog : Program) (strict : Bool) (mutableOf : Place �
               split <;> exact Preserves.pure _
           · refine here.bind fun r => ?_
             split <;> exact Preserves.pure _
-        · exact Preserves.pure _
+        · exact Preserves.get.bind fun _ => Preserves.pure _
     · exact Preserves.pure _
   | [], _ => by rw [originsOf]; exact Preserves.pure _; all_goals (intros; contradiction)
   | _ :: _, [] => by rw [originsOf]; exact Preserves.pure _; all_goals (intros; contradiction)

@@ -138,8 +138,9 @@ theorem checkExclusive_direct {locs : List PassedLoc} {s out : State}
 /-- Struct lookup for a direct field chain uses the first declaration
 of the given name. -/
 theorem findStruct_table {prog : Program} {s : Name} {sd : StructDecl}
-    (found : prog.structs.find? (·.name == s) = some sd) : findStruct prog s = some sd := by
-  simp [findStruct, found]
+    (found : prog.structs.find? (·.name == s) = some sd) (own : s.endsWith "}" = false) :
+    findStruct prog s = some sd := by
+  simp [findStruct, heldStruct_own own, found]
 
 /-- An ordinary function found by name is the selected callee. -/
 theorem findCallee_direct {prog : Program} {f : Name} {fd : FunDecl}

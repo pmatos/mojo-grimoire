@@ -21,13 +21,12 @@ open MojoGrimoire.Core
 struct. -/
 theorem PlainStructs.declaredField {prog : Program} (structs : PlainStructs prog)
     {sd : StructDecl} (member : sd ∈ prog.structs) {f s : Name} (field : (f, .struct s) ∈ sd.fields) :
-    ∃ nested, Check.Declares prog s nested := by
-  obtain ⟨nested, found⟩ := Option.isSome_iff_exists.mp (structs.known sd member f s field)
-  exact ⟨nested, structs.declares found⟩
+    ∃ nested, Check.Declares prog s nested :=
+  structs.known sd member f s field
 
-/-- All struct field names are distinct in an accepted program. -/
+/-- All field names of a struct are distinct in an accepted program. -/
 theorem acceptedFieldsDistinct {prog : Program} (ok : checkProgram prog = .ok ()) :
-    ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup :=
-  fun _ member => (StructsAccepted.accepted_struct ok member).2.1
+    ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false → (sd.fields.map Prod.fst).Nodup :=
+  fun _ member own => (StructsAccepted.accepted_struct ok own member).2.1
 
 end MojoGrimoire.Check

@@ -14,11 +14,11 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 
 theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (owner : Option (Option Name))
     (empty : fd.body = []) (events : List InstEvent) (valid : checkBody p mode ph stage fd owner = .ok (none,events)) : fd.origin = none := by
-  let byValue := Thunk.mk fun _ : Unit => owner.any (fun o => resolvesBefore p (o,fd.name))
+  let byValue := Thunk.mk fun _ : Unit => owner.any (fun s => resolvesBefore p (s,fd.name))
   cases sig : checkSignature p fd <;> simp only [checkBody,sig,Bind.bind,Except.bind] at valid
   next err => cases valid
   next _ =>
-    cases origin : checkOrigin p fd byValue with
+    cases origin : checkOrigin p fd byValue (owner.join.elim fd.name (· ++ "." ++ fd.name)) with
     | error err => simp only [byValue] at origin; rw [origin] at valid; cases valid
     | ok token =>
       have same := origin

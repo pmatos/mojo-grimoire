@@ -29,7 +29,7 @@ theorem Own.unwind {step : EvalM Env} {P : Env → St → Prop} (own : Own t ste
 /-- What the explicit run does alone where all that it leaves is known: `x` from `s` runs out of its budget, or gives `a` and
 leaves `s'`. -/
 def Leaves (t : Thunk (List Name)) (x : EvalM α) (s : St) (a : α) (s' : St) : Prop :=
-  ∀ d, (∃ m, x.run (s.at t d) = (.error (.error .outOfFuel), m)) ∨ x.run (s.at t d) = (.ok a, s'.at t d)
+  ∀ d, (∃ m, x.solo (s.at t d) = (.error (.error .outOfFuel), m)) ∨ x.solo (s.at t d) = (.ok a, s'.at t d)
 
 theorem Own.leaves {x : EvalM α} {a : α} (h : Own t x s fun b s' => b = a ∧ s' = s) : Leaves t x s a s := by
   intro d
@@ -91,7 +91,7 @@ theorem Sim.unwindLeft {step : EvalM Env} {y : Nat → EvalM β} {Q : Post Env �
   intro d
   obtain ⟨K, run⟩ := sim d
   refine ⟨K, ?_⟩
-  generalize e : step.run (s.at t d) = p at run
+  generalize e : step.solo (s.at t d) = p at run
   cases run with
   | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)]; exact .fuel
   | stuck h => exact .stuck h

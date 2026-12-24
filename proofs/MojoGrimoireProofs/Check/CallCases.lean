@@ -231,9 +231,9 @@ theorem checkPrintArg_value (prog : Program) {e : Expr} (notPlace : ∀ p, e ≠
     | exact absurd rfl (notList _ _) | exact absurd rfl (notFun _)
     | (rw [checkPrintArg] <;> first | (simp [unresolvedPrint, unsettled]; done) | (intros; contradiction))
 
-theorem printable_int (prog : Program) : printable prog .int = true := by simp [printable, printableIn]
-theorem printable_bool (prog : Program) : printable prog .bool = true := by simp [printable, printableIn]
-theorem printable_none (prog : Program) : printable prog .noneType = false := by simp [printable, printableIn]
+theorem printable_int (prog : Program) : printable prog .int = true := by simp [printable]
+theorem printable_bool (prog : Program) : printable prog .bool = true := by simp [printable]
+theorem printable_none (prog : Program) : printable prog .noneType = false := by simp [printable]
 
 /-- Whether an `and` or an `or` may give a type that lacks `__bool__`:
 both operands may, the one that is no nested test asked first. Any other

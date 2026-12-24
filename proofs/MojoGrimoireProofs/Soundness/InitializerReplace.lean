@@ -156,7 +156,7 @@ theorem initialReceiver {sd : StructDecl} {blank : Value}
     | emptyStruct => exact .inl rfl
     | scalar scalar => cases scalar
     | struct selected fields =>
-      cases selected.symm.trans found
+      cases selected.unique found
       rw [zero] at fields
       cases fields
       exact .inr ⟨.struct found (by rw [zero]; exact .nil), .emptyStruct found zero⟩
@@ -179,7 +179,7 @@ theorem safeInitializerReplacement {sd : StructDecl} {fd : FunDecl} {params : Li
     SafeInitializerBody prog sd fd fuel := by
   obtain ⟨unique, _⟩ := accepted_initializer_block structs ok found init (by
     rw [signature]
-    exact List.forall_mem_cons.mpr ⟨rfl, fun p mem => plainParam (each p mem)⟩)
+    exact List.forall_mem_cons.mpr ⟨holdsPointer_struct found.2, fun p mem => plainParam (each p mem)⟩)
   rw [signature, List.map_cons] at unique
   intro n lt m rest loc blank cells away slot ready empty
   rw [signature, List.tail_cons] at cells

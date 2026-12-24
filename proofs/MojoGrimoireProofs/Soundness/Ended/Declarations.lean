@@ -13,7 +13,8 @@ variable {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies
 
 omit [NoCopies q] in
 theorem strip_findStruct (s : Name) (no : findStruct q s = none) : findStruct (stripProgram q) s = none := by
-  unfold findStruct at no ⊢
+  simp only [findStruct] at no ⊢
+  generalize heldStruct s = s at no ⊢
   have find (n : Name) : (stripProgram q).structs.find? (·.name == n) = (q.structs.find? (·.name == n)).map stripStruct :=
     find_map (f := stripStruct) (fun _ => rfl) q.structs
   rw [find]

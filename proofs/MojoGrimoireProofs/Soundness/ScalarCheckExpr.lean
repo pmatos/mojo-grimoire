@@ -24,7 +24,7 @@ theorem leftTestReads {prog : Program} {P : List (Name × Ty)} {s : Check.State}
 operand that is a value, is a scalar read by the operator's method. -/
 theorem scalarRightParam {prog : Program} {P : List (Name × Ty)} {op : BinOp} {a b : Expr} {t : Ty} {fit : Fit}
     {prm : Param} (hb : opArg prog P b = true) (ha : opArg prog P a = true)
-    (some : rightParam op a b t = some (fit, prm)) : ArgParam prog prm ∧ prm.conv = .read := by
+    (some : rightParam op a b t = some (fit, prm)) : ArgParam prog prm ∧ prm.conv = .read ∧ prm.ty = .int := by
   have literal : literalTy b = none := by cases b <;> first | rfl | simp [opArg, opExpr] at hb
   unfold rightParam at some
   split at some
@@ -39,7 +39,7 @@ theorem scalarRightParam {prog : Program} {P : List (Name × Ty)} {op : BinOp} {
         · simp [opArg, opExpr] at ha
         · cases left
     subst int
-    exact ⟨ArgParam.scalar rfl, rfl⟩
+    exact ⟨ArgParam.scalar rfl, rfl, rfl⟩
   · rw [literal] at some
     simp at some
 
@@ -148,8 +148,9 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {P : List (Name × Ty)} 
       apply wrap
       split
       · next fit prm chosen =>
-        obtain ⟨param, read⟩ := scalarRightParam fb fa chosen
-        apply CheckReads.bind (scalarArgument fragment fb (fun m => by rw [read] at m; cases m) param fit method .operand
+        obtain ⟨param, read, int⟩ := scalarRightParam fb fa chosen
+        apply CheckReads.bind (scalarArgument fragment fb (fun m => by rw [read] at m; cases m) param
+          (fun _ _ => .inl fun u eq => by rw [int] at eq; cases eq) fit method .operand
           (fun m => by rw [read] at m; cases m) vb none)
         rintro _ ⟨dt, -, -⟩
         exact last _ dt ka
@@ -252,6 +253,18 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
       exact checkedCallOperand mode fragment locals h avoid
         (fun a mem field ha k => ih (booked s k) ⟨mode.phase, mode.quiet⟩ noTemps locals a
           (by have := List.sizeOf_lt_of_mem mem; omega) field ha)
+        (fun a mem field ha q i eq k => by
+          subst eq
+          have less := List.sizeOf_lt_of_mem mem
+          cases q with
+          | var x =>
+            simp only [opArg, opExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at field
+            simp only [opListUses, Bool.and_eq_true, List.contains_iff_mem] at ha
+            simp only [Expr.place.sizeOf_spec, Place.index.sizeOf_spec] at less
+            exact plainElement (s := booked s k) ⟨mode.phase, mode.quiet⟩ locals ha.1 field.1
+              (fun t es eq => by subst i; simp [opExpr] at field) (fun str eq => by subst i; simp [opExpr] at field)
+              (ih (booked s k) ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega) (opArg_of_expr field.2) ha.2)
+          | _ => simp [opArg, opExpr, fieldRead] at field)
         asRef false none false
     · simp only [Expr.unary.sizeOf_spec] at lt
       have plain : noCast op = true := by

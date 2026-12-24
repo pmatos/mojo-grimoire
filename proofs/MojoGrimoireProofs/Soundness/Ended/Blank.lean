@@ -100,8 +100,9 @@ theorem blank_parts : ∀ {n : Nat} {ty : Ty} {p : Parts}, partsOf q n ty = some
         cases e : sd.fields with
         | nil => rw [e] at k; cases k; exact absurd rfl (full c)
         | cons => rfl
+      have own : c.endsWith "}" = false := (plain_parts plain).2.2.2.2.2
       have step (m : Nat) : (liftM (blankOf prog (m + 1) (.struct c)) : EvalM Value) = (do Pure.pure (.struct c (← blanks prog m sd'.fields))) := by
-        simp only [blankOf, data, filled, Bool.false_eq_true, ite_false, lift_bind, lift_pure, lift_blanks]
+        simp only [blankOf, heldStruct_own own, data, filled, Bool.false_eq_true, ite_false, lift_bind, lift_pure, lift_blanks]
       have all := (all prog same).bind (f := fun _ gs => Pure.pure (Value.struct c gs)) .pure
       rw [← fields] at all
       refine ⟨fun m => ?_, fun m le => ?_⟩

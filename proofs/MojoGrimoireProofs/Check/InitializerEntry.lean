@@ -19,7 +19,7 @@ theorem callSig_initializer {prog : Program} {name : Name} {sd : StructDecl} {fd
     (found : Check.Declares prog name sd) (init : sd.init = some fd)
     (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps) :
     callSig prog name = .ok ⟨none, ps, .struct name, none, false⟩ := by
-  rw [callSig_declaredInit ordinary found.found init, signature, found.name]
+  rw [callSig_declaredInit ordinary found.found init (by rw [signature, found.name]; rfl), signature, found.name]
   rfl
 
 /-- A struct with an explicit initializer has a visit to that initializer

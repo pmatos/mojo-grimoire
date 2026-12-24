@@ -207,6 +207,8 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
     (fields : opActuals prog P args (borrowParams prog f) = true) (uses : opNoElemMut prog f args = true)
     (checks : ∀ a ∈ args, opArg prog P a = true → ∀ k ref,
       CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a))
+    (indexed : ∀ a ∈ args, opArg prog P a = true → ∀ q i, a = .place (.index q i) → ∀ k,
+      ScalarCheck.PlainPlace prog (booked s k) (.index q i))
     (fit : Fit) (typing : CheckM Unit) (misfit : Option CheckError) (asRef late : Bool) :
     CheckReads (do
       let locs ← locationArgs prog (funSig fd false).params args
@@ -222,7 +224,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
   refine (sigCallReads mode fragment (c.ordinary) _ (by rw [sameParams]; exact locals) sameOrigin
     (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct)
     (by rw [sameParams]; simpa [borrowParams, findStruct_free c.ordinary c.free, c.found] using fields) fit typing misfit asRef late
-    (by rw [sameParams]; exact opNoElemMut_for uses c.found) checks).weaken ?_
+    (by rw [sameParams]; exact opNoElemMut_for uses c.found) checks indexed).weaken ?_
   rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
   rw [sameParams] at arity typed places exclusive changeable
   rw [sameResult]
@@ -241,6 +243,8 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     (avoid : opListUses prog L R (.call f args) = true)
     (argChecks : ∀ a ∈ args, opArg prog P a = true → opListUses prog L R a = true → ∀ k ref,
       CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a))
+    (indexed : ∀ a ∈ args, opArg prog P a = true → opListUses prog L R a = true → ∀ q i, a = .place (.index q i) → ∀ k,
+      ScalarCheck.PlainPlace prog (booked s k) (.index q i))
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     CheckReads (checkExprAs prog asRef (.call f args) late target arg) s
       (ScalarTypedAs prog (Strict s) s.vars (.call f args)) := by
@@ -276,7 +280,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
       all_goals first | exact CheckReads.rejectAfter _ _ | exact CheckReads.fail _
     · obtain ⟨_, _, ⟨_, _, hs⟩ | ⟨_, _, _, hs⟩⟩ := constructSig cons <;>
         rw [hs] at hsig <;> cases hsig
-  rw [Check.checkExprAs_call prog asRef args late target arg ordinary]
+  rw [Check.checkExprAs_plainCall prog asRef args late target arg ordinary (fragment.2.2.2.refs f)]
   try dsimp only
   split
   all_goals (apply CheckReads.bind (resolveCalleeReads prog f _ s); intro _ _)
@@ -293,9 +297,11 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         have uses := callUses (fun e => by subst e; rw [c.found]; rfl)
         rw [c.settled fragment, pure_bind]
         exact checkedNamedCall mode fragment locals.calls c unbound fields uses.1
-          (fun a mem arg => argChecks a mem arg (uses.2 a mem)) _ _ _ asRef false
+          (fun a mem arg => argChecks a mem arg (uses.2 a mem))
+          (fun a mem arg => indexed a mem arg (uses.2 a mem)) _ _ _ asRef false
       · have uses := callUses (fun named => absurd named (constructs_len cons))
         have checks := fun a mem arg => argChecks a mem arg (uses.2 a mem)
+        have places := fun a mem arg => indexed a mem arg (uses.2 a mem)
         obtain ⟨sd, found, ⟨noInit, noViews, hs⟩ | ⟨fd, init, eligible, hs⟩⟩ := constructSig cons
         · rw [hs] at hsig
           cases hsig
@@ -303,7 +309,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
             intro prm mem
             obtain ⟨d, field, rfl⟩ := List.mem_map.mp mem
             exact (noViews d field).2
-          rw [Check.settledSig_plain prog none _ rfl plain, pure_bind]
+          rw [Check.settledSig_plain prog none _ (holdsPointer_struct ordinary.unheld) plain, pure_bind]
           refine (sigCallReads mode fragment ordinary _ locals.calls rfl
             (fun prm mem => by
               obtain ⟨d, field, rfl⟩ := List.mem_map.mp mem
@@ -312,20 +318,20 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
             _ _ _ asRef false (NoMutableElement.owned (by
               intro prm mem
               obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
-              rfl)) checks).weaken ?_
+              rfl)) checks places).weaken ?_
           rintro _ ⟨rfl, arity, typed, -⟩
           exact .construct found cons noInit unbound (by simpa using arity) (typed_fields typed)
         · rw [hs] at hsig
           cases hsig
           have each := (initializerEligible_parts eligible).2.2
           have plain : ∀ prm ∈ fd.params.tail, holdsPointer prm.ty = false := fun prm mem => plainParam (each prm mem)
-          rw [Check.settledSig_plain prog none _ rfl plain, pure_bind]
+          rw [Check.settledSig_plain prog none _ (holdsPointer_struct ordinary.unheld) plain, pure_bind]
           have params : borrowParams prog f = fd.params.tail := by simp [borrowParams, found.found, init]
           rw [params] at fields
           simp only [opArg, cons, ite_true, params, Bool.and_eq_true] at h
           refine (sigCallReads mode fragment ordinary _ locals.calls rfl
             (fun prm mem => (each prm mem).elim ArgParam.scalar ArgParam.struct)
-            fields _ _ _ asRef false (noElementMut_for h.2) checks).weaken ?_
+            fields _ _ _ asRef false (noElementMut_for h.2) checks places).weaken ?_
           rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
           exact .initializer found cons init eligible unbound arity typed places exclusive changeable
     · next err hsig => exact missing err hsig unbound
