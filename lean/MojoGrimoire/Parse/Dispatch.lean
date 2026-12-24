@@ -79,6 +79,9 @@ structure TyEnv where
   localRefs : List Name := []
   counters : List Name := []
   readParams : List Name := []
+  /-- The places that references are bound to, and whether each may change
+  what it is bound to (#1822). -/
+  origins : List (Name × PointerOrigin × PointerKind) := []
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
@@ -117,11 +120,20 @@ parameter, so even a singleton literal keeps its own type. -/
 def genericIndexArg (t : Option Ty) (m : Name) : Bool :=
   m == arrayGetName || (m == "__getitem__" && (t.bind rangeType?).isSome)
 
+/-- The struct named by the type `t`, and its method `m`, when `t` is a
+struct that declares it. -/
+def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name × FunDecl) :=
+  match t with
+  | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (s, ·)
+  | _ => none
+
 /-- The type of the place `p`. -/
 def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
   | .field p f => (env.placeTy prog p).bind fun t => (fieldOf prog t f).toOption
-  | .index p _ => env.indexResult (env.placeTy prog p)
+  | .index p _ =>
+    let t := env.placeTy prog p
+    env.indexResult t <|> (declaredMethod prog t "__getitem__").map (·.2.result)
   | .transferred p => env.placeTy prog p
   | .deref _ (.call f args) =>
     if builtinRange prog f && !rangeArity args.length then env.invalidRange
@@ -131,6 +143,8 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
     let t ← env.placeTy prog p
     if some t == env.invalidRange then return t
     return (← (methodSig prog t m args.length).toOption).result
+  -- A pointer that is given a type, as one to a hidden variable is.
+  | .deref _ (.list t@(.listIter ..) _) => some t
   | .deref .. => none
 
 /-- Whether the place is the element of a number, `k[i]`: its base is an
@@ -157,7 +171,9 @@ def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
     | .ok ⟨_, prms, _, some os@(_ :: _), _⟩ => env.mutableArgs prog os prms args
     | _ => false
   | .method p m args =>
-    match (env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption with
+    let t := env.placeTy prog p
+    if let some (_, k, _) := t.bind pointerTy? then pointeeMethod m && k == .changing else
+    match t.bind fun t => (methodSig prog t m args.length).toOption with
     | some ⟨self, prms, _, some os@(_ :: _), _⟩ =>
       (self.all fun s => !os.contains s.name || s.conv == .mutable ||
         (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog os prms args
@@ -183,13 +199,6 @@ def TyEnv.canPass (prog : Program) (env : TyEnv) (e : Expr) (prm : Param) : Bool
     | .place p => env.intElemPlace prog p
     | .call g _ => lateGetter prog g
     | _ => false
-
-/-- The struct named by the type `t`, and its method `m`, when `t` is a
-struct that declares it. -/
-def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name × FunDecl) :=
-  match t with
-  | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (s, ·)
-  | _ => none
 
 /-- The call of the `__call__` method `fd` of the struct `s` on the place
 `q`, with the other arguments `args`, and the method's result. -/

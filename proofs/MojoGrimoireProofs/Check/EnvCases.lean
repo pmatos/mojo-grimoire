@@ -43,8 +43,8 @@ theorem byValueIn_struct (prog : Program) (s : Name) :
   simp [byValueIn, Ty.byValue]
 
 /-- A callee that is no internal name of an operation of the model: not an
-operation on strings, numbers, hashes or tables, not a tuple, a `None` or
-an `is` call, not a call with a misbound keyword, and not one whose
+operation on strings, numbers, hashes, tables or vectors, not a tuple, a
+`None` or an `is` call, not a call with a misbound keyword, and not one whose
 arguments have turns. A name of the source is such a callee. -/
 structure OrdinaryCallee (f : Name) : Prop where
   string : stringOp f = none
@@ -52,6 +52,7 @@ structure OrdinaryCallee (f : Name) : Prop where
   library : (hashSig f <|> tableSig f <|> numberSig f) = none
   tuple : (f == tupleCall || f == dictCall) = false
   none : (f == noneCall) = false
+  vector : vectorSig f = Option.none
   isNone : (f == isCall) = false
   isNotNone : (f == isNotCall) = false
   bound : misbinding? f = Option.none
@@ -75,8 +76,8 @@ theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinar
     (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
     callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
-    ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met, ordinary.struct, found, init, fieldwise,
-    ite_true, Bool.false_eq_true, ite_false]
+    ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
+    ordinary.struct, found, init, fieldwise, ite_true, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a struct that declares an `__init__` takes its parameters
@@ -85,8 +86,8 @@ theorem callSig_declaredInit {prog : Program} {f : Name} {sd : StructDecl} {fd :
     (ordinary : OrdinaryCallee f) (found : findStruct prog f = some sd) (init : sd.init = some fd) :
     callSig prog f = .ok ⟨none, fd.params.tail, .struct sd.name, none, false⟩ := by
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
-    ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met, ordinary.struct, found, init,
-    Bool.false_eq_true, ite_false]
+    ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
+    ordinary.struct, found, init, Bool.false_eq_true, ite_false]
   rfl
 
 theorem funSig_origin (fd : FunDecl) (method : Bool) :

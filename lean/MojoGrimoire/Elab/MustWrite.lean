@@ -159,8 +159,8 @@ end
 
 /-- What the block `s :: rest` assigns on every path in the scope `sl`,
 given `must`, what `rest` assigns in the scope after `s`, and `after`, the
-slots every path reaches when it leaves the block. Only a reference
-or an array of borrowed iterators that the rest assigns needs a second
+slots every path reaches when it leaves the block. Only a reference,
+an array of borrowed iterators or a pointer that the rest assigns needs a second
 walk of the rest. Then each other binding
 of a name that names no reference yet scans the rest for an assignment to
 it (`assignsToBlock`). -/
@@ -168,7 +168,7 @@ def mustStep (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place
   match s with
   | .ret _ => []
   | .decl x t _ =>
-    if iteratorArray t then
+    if iteratorArray t || holdsPointer t then
       if (sl.aliases.lookup x).isSome || !assignsToBlock x rest then must
       else mustWriteBlockJoin sl rest after
     else must

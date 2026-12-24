@@ -303,6 +303,14 @@ the body.
 See [compile-time code](conformance-classes-comptime.md) for the classes
 that only such code has, and for the messages it shares with older classes.
 
+## Calls of one C function that differ
+
+`conflictingSignature` is a class of its own (#1907), for "existing function
+with conflicting signature" and "existing function with conflicting
+attributes": two calls of one C function that pass or take values of
+different kinds. No older class says the same, since each call alone is
+right. It is the last error that the compiler finds.
+
 ## Errors of decorators
 
 The human leaves the names of classes to the implementer since 2026-12-23
@@ -315,6 +323,13 @@ Two exported functions of one symbol, "invalid re-export of f", are
 `duplicate`. The messages of `@always_inline("builtin")` about the body of its
 function, and those of the decorators that the model does not have, record no
 class.
+
+## Chained comparisons
+
+A chain whose comparisons give different types, "comparison result types of
+chained comparison must match", and one whose type is not passed by value,
+"does not currently support memory-only return types", are `typeMismatch`
+(#1819).
 
 ## Bound List methods
 

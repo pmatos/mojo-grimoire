@@ -234,7 +234,7 @@ MojoGrimoire.Interp.outResult_none 11501713605856227014
 
 MojoGrimoire.Interp.placeTy 17413908678805692029
 
-MojoGrimoire.Interp.refTy 13064016380068671820
+MojoGrimoire.Interp.refTy 6040862936269359358
 
 MojoGrimoire.Interp.exprReads 12076707384647537151
 

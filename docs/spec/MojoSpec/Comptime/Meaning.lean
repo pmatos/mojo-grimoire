@@ -10,16 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeMark MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
+:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
 *Definition: values of structs.* A value of a struct at compile time is that
-of its fields. To make it, no initializer of the program runs.
+of its fields. To make it, no initializer of the program runs. When it dies, its
+destructor runs as that of any other value.
 :::
 
-:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
+:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
-variable is. A string literal, or several joined with `+`, is a value of
-`StaticString`, and no computed string is one. Where the values of parameters
+variable is. Where the values of parameters
 are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
@@ -49,16 +49,11 @@ variable, `var b: Box = Box(1)`, may leave them out.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.madeMark 9349384147257307921
-
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
-MojoGrimoire.Comptime.makeStruct 15033091814580448103
+MojoGrimoire.Comptime.makeStruct 543160813105142829
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
-
-MojoGrimoire.Comptime.literalText? 6004532326584160982
 
 MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
@@ -78,5 +73,7 @@ MojoGrimoire.Comptime.knownStep 5665861325486118787
 
 MojoGrimoire.Comptime.meaningStep 10763275435655861045
 
-MojoGrimoire.Comptime.tyStep 13517691323361982597
+MojoGrimoire.Comptime.tyStep 13508982646462795538
+
+MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 ```

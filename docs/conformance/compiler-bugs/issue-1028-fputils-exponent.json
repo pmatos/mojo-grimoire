@@ -1,0 +1,37 @@
+{
+  "issue": 1028,
+  "title": "`FPUtils.get_exponent` is wrong for negative numbers of 16 and 32 bits",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.utils.numerics import FPUtils\n\n\ndef main():\n    print(FPUtils[DType.float32].get_exponent(1.0), FPUtils[DType.float32].get_exponent(-1.0))\n    print(FPUtils[DType.float16].get_exponent(1.0), FPUtils[DType.float16].get_exponent(-1.0))\n    print(FPUtils[DType.bfloat16].get_exponent(1.0), FPUtils[DType.bfloat16].get_exponent(-1.0))\n    print(FPUtils[DType.float64].get_exponent(1.0), FPUtils[DType.float64].get_exponent(-1.0))\n    print(FPUtils[DType.float32].get_exponent_biased(-1.0))\n    print(hex(FPUtils[DType.float32].exponent_mask()))\n",
+  "compiler": "prints `127 -385`, `15 -49`, `127 -385`, `1023 1023`, `127` and `-0x80800000`, at the default level and with -O0",
+  "fixed": "proposed, not ruled: prints the same exponent for 1.0 and -1.0 in each line (127, 15, 127 and 1023), then `127` and `0x7f800000`",
+  "model": "rejects the import of `FPUtils` as outside the subset, so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `FPUtils.get_exponent` is wrong for negative `Float32`, `Float16` and `BFloat16` numbers\n\n### Bug description\n\n`FPUtils[dtype].get_exponent` returns \"the exponent bits of the floating-point value\". For a negative number of a type narrower than 64 bits it returns a negative number instead. The exponent bits don't depend on the sign. `FPUtils[dtype].exponent_mask` is wrong for these types too.\n\n### Steps to reproduce\n\n```mojo\nfrom std.utils.numerics import FPUtils\n\n\ndef main():\n    print(FPUtils[DType.float32].get_exponent(1.0), FPUtils[DType.float32].get_exponent(-1.0))\n    print(FPUtils[DType.float16].get_exponent(1.0), FPUtils[DType.float16].get_exponent(-1.0))\n    print(FPUtils[DType.bfloat16].get_exponent(1.0), FPUtils[DType.bfloat16].get_exponent(-1.0))\n    print(FPUtils[DType.float64].get_exponent(1.0), FPUtils[DType.float64].get_exponent(-1.0))\n    print(FPUtils[DType.float32].get_exponent_biased(-1.0))\n    print(hex(FPUtils[DType.float32].exponent_mask()))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\n127 127\n15 15\n127 127\n1023 1023\n127\n0x7f800000\n```\n\n### Actual behavior\n\n```\n127 -385\n15 -49\n127 -385\n1023 1023\n127\n-0x80800000\n```\n\n`get_exponent_biased` (the fifth line) and `Float64` are right.\n\n### Possible cause\n\nThe documentation says that `exponent_mask` is `~(sign_mask | mantissa_mask)`. Computed in a 64-bit `Int`, this also sets every bit above the type's width. The bits of a negative number seem to be sign-extended to 64 bits, so those extra bits stay in the result.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search for `FPUtils` finds modular/modular#908, modular/modular#2124, modular/modular#4685 and modular/modular#7098, none about these functions' results."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing `FPUtils` with Python's `struct` on random numbers."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}
