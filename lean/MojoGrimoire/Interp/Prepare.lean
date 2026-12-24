@@ -247,13 +247,11 @@ def loadMutLate (load : Operand → EvalM Value) (getter : GetterCall)
 
 /-- The argument that the pending argument `p` gives once it is read, given
 how to read an operand, `load`, call the getter of a subscript read late,
-`getter`, destroy places, `drop`, locate a place, `locate`, and move a value, `move`; a subscript
+`getter`, destroy places, `drop`, and locate a place, `locate`; a subscript
 read late passed `mut` is read as `loadMutLate` says. -/
 @[inline] def loadArgWith (env : Env) (load : Operand → EvalM Value) (getter : GetterCall)
-    (drop : List Place → EvalM Unit) (locate : Place → EvalM Ref) (move : Value → EvalM Value) :
-    Pending → EvalM Arg
+    (drop : List Place → EvalM Unit) (locate : Place → EvalM Ref) : Pending → EvalM Arg
   | .mutLate o set => loadMutLate load getter drop o set
-  | .copy o@(.moved ..) => do pure (.value (← move (← load o)))
   | .arg a => pure a
   | .load o | .copy o => do pure (.value (← load o))
   | .temp (.getter fd as pre early post) => do
@@ -329,7 +327,7 @@ def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Exp
   let setter := setterCallee callee
   let prepare : EvalM Pending := do
     if let (true, some p) := (prm.conv == .owned && standsForPack prm.name, a.moved?) then
-      return .copy (.moved (← locate p) true)
+      return .copy (.apart (← locate p) (some prm.ty))
     let arg ← prepareArg prog env locate (assignedOperand setter rest eval operand)
       result copyResult prm a >>= intElemArg prog env prm a
     if (setter || prm.conv == .ref) && (argTurn prog callee (some prm) a).called then

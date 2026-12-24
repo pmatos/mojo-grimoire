@@ -186,11 +186,9 @@ def Operand.copyRank : Operand → Nat
 /-- When the pending argument `p` is read among its call's: a copy into a
 `var` parameter, a subscript read late and a literal, `1`, in operand
 order, then any other, a subscript read late passed `mut` among them, and
-last a transfer, which moves once every argument is read. A variable given at
-its last use to a parameter that moves it (`standing`) moves in its turn
-among the copies. -/
+last a transfer, which moves once every argument is read. What moves into a
+parameter in its turn (`Operand.apart`) does so among the copies. -/
 def Pending.rank : Pending → Nat
-  | .copy (.moved ..) => 1
   | .copy o => o.copyRank
   | .load o | .temp o | .literal o _ => o.rank
   | .arg _ | .mutLate .. => 2
