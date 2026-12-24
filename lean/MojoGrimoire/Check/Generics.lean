@@ -64,20 +64,22 @@ def decodeInstance (f : Name) : Option (Name × List String) :=
   | _ => none
 
 /-- The traits `ks` with those they inherit, by the traits of the
-program, `fuel` levels deep. -/
+program, `fuel` levels deep, and by those of the prelude
+(`preludeParents`). -/
 def boundNames (prog : Program) : Nat → List Name → List Name
   | 0, ks => ks
   | n + 1, ks => ks ++ ks.flatMap fun k => match findStruct prog k with
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
-    | none => []
+    | none => preludeParents k
 
-/-- Whether a value of type `t` meets the bound `k`: the name of a type as a
-value none, and every other type `AnyType`; a struct or an archetype the traits
-it names and those they inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
+/-- Whether a value of type `t` meets the bound `k`, where it stands for no
+others: the name of a type as a value none, and every other type `AnyType`; a
+struct or an archetype the traits it names and those they inherit, and
+`Copyable` or `ImplicitlyCopyable` when its values are copied
 so, and a struct also `Movable` and `Deinitable`, and `RegisterPassable` with
 `TrivialRegisterPassable`; a number, `Bool`, `String` and `NoneType` the prelude's
 traits they conform to, and a list those that its elements give it. -/
-def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
+def conformsToOne (prog : Program) (t : Ty) (k : Name) : Bool :=
   !isTypeValueTy t && (k == "AnyType" || match t with
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
@@ -86,18 +88,23 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
     | some sd => !sd.trait &&
       let names := boundNames prog (prog.structs.length + 1) sd.conformances
       (names.contains k || (k == "RegisterPassable" && (names.contains "TrivialRegisterPassable" || sd.registerPassable && !sd.archetype)) ||
-        (k == "Equatable" && sd.conformances.contains "Comparable") ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.conformances.contains ("not " ++ k)))
     | none => (s == "Error" && errorTraits.contains k) || (s == "StaticString" && staticStringTraits.contains k)
   | .list u | .array u _ =>
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
-      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||
+      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsToOne prog u k) ||
       ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
-  | t@(.listIter u _) => viewConforms t k (conformsTo prog u k)
+  | t@(.listIter u _) => viewConforms t k (conformsToOne prog u k)
   | _ => false)
+
+/-- Whether a value of type `t` meets the bound `k` (`conformsToOne`). A
+`KeyElement` is any type that meets the traits it combines, whether or not
+its declaration names it. -/
+def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
+  (if k == "KeyElement" then preludeParents k else [k]).all (conformsToOne prog t)
 
 /-- Whether `s` names the archetype of a type parameter. -/
 def isArchetype (prog : Program) (s : Name) : Bool :=

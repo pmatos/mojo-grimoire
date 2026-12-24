@@ -37,15 +37,17 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.preludeParents MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsToOne MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* The type of a type's name used as a value
 (`typeValueName`) meets no bound. Every other type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
 `Movable` and `Deinitable` unless it is marked as not so. A struct that is
 `TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
-around, and one that is `Comparable` is also `Equatable`. The
+around. The
 archetype of a type parameter meets its bounds and what they inherit.
+`Comparable` inherits `Equatable`. `KeyElement` is `Movable`, `Hashable` and
+`Equatable` together, so that every type that meets those three meets it.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and
@@ -138,9 +140,13 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.tyKey 12107539151270095902
 
-MojoGrimoire.Check.boundNames 2376638610322132711
+MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 3662162760088715069
+MojoGrimoire.Check.conformsTo 14748166376044751086
+
+MojoGrimoire.Check.preludeParents 3583723366912359485
+
+MojoGrimoire.Check.conformsToOne 3691679913673702336
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

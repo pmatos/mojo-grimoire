@@ -27,10 +27,11 @@ def neverDecl : StructDecl :=
     methods := [], conformances := ["Movable", "Deinitable"] }
 
 /-- The declaration of the type named `s`, the generic type of
-`MojoGrimoire.Core.libraryGenerics` applied to `ts`. -/
-def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :=
+`MojoGrimoire.Core.libraryGenerics` applied to `ts`. An error names the first
+of these `held`. -/
+def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Option StructDecl :=
   match genericOf? s, ts with
-  | some "Dict", [k, v] => dictDecl prog s k v
+  | some "Dict", [k, v] => dictDecl prog s k v held
   | some "DictEntry", [k, v] => entryDecl prog s k v
   | some "ArcPointer", [t] => sharedOwnerDecl prog s t
   | some "ArcCell", [t] => sharedCellDecl prog s t
@@ -38,13 +39,13 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "Allocation", [t] => allocationDecl prog t
   | some "ThinAllocation", [t] => thinDecl prog t
   | some "OwnedPointer", [t] => singleOwnerDecl prog s t
-  | some "Set", [t] => setDecl prog s t
+  | some "Set", [t] => setDecl prog s t held
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Variant", ts => variantDecl prog s ts
   | some "StaticTuple", [t, n] => (typeNumber? n).bind (staticTupleDecl prog s t)
   | some "IndexList", [n] => (typeNumber? n).bind (indexListDecl s)
-  | some "Counter", [k] => counterDecl prog s k
+  | some "Counter", [k] => counterDecl prog s k held
   | some "Deque", [t] => dequeDecl prog s t
   | some "LinkedList", [t] => linkedListDecl prog s t
   | some "BinaryHeap", [t] => heapDecl s t

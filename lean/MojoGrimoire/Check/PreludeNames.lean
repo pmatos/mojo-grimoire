@@ -185,6 +185,13 @@ def rangeParams (n : Nat) (elem : Ty := .int) : List Param :=
     | 2 => ["start", "end"]
     | _ => ["start", "end", "step"]).map (⟨.read, ·, elem⟩)
 
+/-- The traits that the trait `k` of the prelude inherits: `Comparable` is
+`Equatable`, and a `KeyElement` can be moved, hashed and compared for
+equality. -/
+def preludeParents (k : Name) : List Name :=
+  if k == "Comparable" then ["Equatable"]
+  else if k == "KeyElement" then ["Movable", "Hashable", "Equatable"] else []
+
 /-- The traits of the prelude that `Int` and the other number types conform to. -/
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
