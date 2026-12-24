@@ -49,7 +49,7 @@ arguments have turns. A name of the source is such a callee. -/
 structure OrdinaryCallee (f : Name) : Prop where
   string : stringOp f = none
   inPlace : numInPlaceSig f = none
-  library : (hashSig f <|> tableSig f <|> numberSig f) = none
+  library : (hashSig f <|> tableSig f <|> numberSig f <|> inputSig f) = none
   tuple : (f == tupleCall || f == dictCall) = false
   none : (f == noneCall) = false
   vector : vectorSig f = Option.none
