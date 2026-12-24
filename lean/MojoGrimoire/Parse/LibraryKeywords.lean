@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Check.LibraryNames
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Core.Types
@@ -45,7 +46,7 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
   | _, (ps, filled) :: _ => do
     let (order, given) ← fillers ps filled
     guard (!turned order)
-    some (givenCallee given f, order.filterMap (values[·]?))
+    some (if blockFunctions.contains f then f else givenCallee given f, order.filterMap (values[·]?))
   | [ps], [] => match bindArgs ps names with
     | .error why => some (misboundCallee why, values)
     | .ok _ => none
@@ -77,10 +78,13 @@ arguments `values` are given by the names `names`: the arguments in the order
 of the text, after the layout that says which are `sep` and `end`. A
 literal `flush` changes nothing that a program sees, and any other is
 outside the subset, which none stands for. `String(unsafe_from_utf8=b)` is a
-conversion of the bytes `b` (#1820). -/
+conversion of the bytes `b` (#1820), and `String(unsafe_from_utf8_ptr=p)` one of
+the bytes at the pointer `p` up to a zero one (#2086). -/
 def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     Option (Name × List Expr) := do
   guard (f == "print" || f == "String")
+  if let ("String", [some "unsafe_from_utf8_ptr"], [e]) := (f, names, values) then
+    return (foreignString, [.method (heldForeign e) bytesAtMethod []])
   if let ("String", [some x], [e]) := (f, names, values) then
     if decodeKeywords.contains x || x == "from_utf8_lossy" then
       guard (x != "from_utf8_lossy" && !(e matches .list ..))

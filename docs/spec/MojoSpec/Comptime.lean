@@ -20,6 +20,7 @@ import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Calls
+import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.TraitParts
@@ -108,6 +109,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.SystemCall "Calling the system by an instruction" MojoSpec.Comptime.SystemCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.MadeStructs "Values of structs from compile time" MojoSpec.Comptime.MadeStructs (level := 1)}
 

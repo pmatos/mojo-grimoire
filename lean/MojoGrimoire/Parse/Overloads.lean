@@ -320,14 +320,14 @@ def vectorMark : Name := "$vector"
 may be of (`methodCandidates`), or the mark of an operation on vectors
 (`vectorMark`). -/
 def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if (isVectorMethod m && t.vector?.isSome) || (takesLanes m && isPointer t) then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
+  if (isVectorMethod m && t.vector?.isSome) || ((takesLanes m || helperMethods.contains m) && isPointer t) then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
   else methodCandidates prog t m
 
 /-- The operation on vectors that the method `m` is on the first of `args`,
 its receiver, with the others (`vectorMethod`). -/
-def vectorMethodCall (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
-  | (.place (.deref _ a), t) :: rest => pointerLanes m (a, t) rest <|> vectorMethod m (a, t) rest
-  | self :: rest => pointerLanes m self rest <|> vectorMethod m self rest
+def vectorMethodCall (prog : Program) (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
+  | (.place (.deref _ a), t) :: rest => pointerLanes m (a, t) rest <|> pointerHelper prog m (.place (.deref "$refPointer" a), t) rest <|> vectorMethod m (a, t) rest
+  | self :: rest => pointerLanes m self rest <|> pointerHelper prog m self rest <|> vectorMethod m self rest
   | [] => none
 
 /-- The call of the overloaded name `f` among the declarations `cands`,
@@ -344,7 +344,7 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
     (args : Thunk (List (Expr × Option Ty))) (method : Bool)
     (argsFor : List Param → List Expr) (build : Name → List Expr → Expr) :
     Option (Expr × Option Ty) :=
-  if let some r := if cands.any (·.name == vectorMark) then vectorMethodCall f args.get else none then some r else
+  if let some r := if cands.any (·.name == vectorMark) then vectorMethodCall prog f args.get else none then some r else
   if cands.length < 2 || args.get.any (fun (e, t) =>
       match untypedList e with
       | some es => !env.knownLeavesAll prog es

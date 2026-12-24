@@ -242,11 +242,25 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == templateCall then templateText args (argTexts args)
+    else if fillingFunctions.contains f then
+      let (inside, given) := (argTexts args).partition (·.startsWith "[")
+      let inside := inside.map fun s => (s.drop 1).toString.replace "]=" "="
+      f ++ (if inside.isEmpty then "" else "[" ++ ", ".intercalate inside ++ "]") ++ "(" ++ ", ".intercalate given ++ ")"
     else callText f (argTexts args)
   | .method (.deref x (.list t es)) m [] =>
-    match layoutName? m, t with
+    match (if m == Check.newMethod then some Core.bareAllocation else layoutName? m), t with
     | some f, .listIter u _ => s!"{f}[{tyText u}]()"
     | _, _ => methodText (placeText (.deref x (.list t es))) m []
+  | .method (.deref x (.list t es)) m (n :: alignment) =>
+    let aligned := match alignment with
+      | [a] => ", alignment=" ++ exprText 0 a
+      | extra => String.join ((argTexts extra).map (", " ++ ·))
+    match t with
+    | .listIter u _ =>
+      if m == Check.newMethod then s!"{Core.bareAllocation}[{tyText u}]({exprText 0 n}{aligned})"
+      else if m == Check.stackMethod then s!"unsafe_stack_allocation[{exprText 0 n}, {tyText u}{aligned}]()"
+      else methodText (placeText (.deref x (.list t es))) m (argTexts (n :: alignment))
+    | _ => methodText (placeText (.deref x (.list t es))) m (argTexts (n :: alignment))
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
   | .unary .pos a => parenIf (ctx > 11) ("+" ++ exprText 11 a)

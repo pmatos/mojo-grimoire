@@ -70,7 +70,7 @@ at a deeper type makes another each round; the rounds are bounded.
 The types of vectors that a call takes or gives count as names it calls, and so
 does a type of the library before a member that the program names, as in
 `Atomic[Int].load(p)`. A name that stands for a value is told apart from one that is
-called.
+called. The type that a call of a C function gives counts too.
 :::
 
 ```pins
@@ -104,7 +104,7 @@ MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
 MojoGrimoire.Parse.Place.callNames 11487682155317027959
 
-MojoGrimoire.Parse.Expr.callNames 2707651168483681954
+MojoGrimoire.Parse.Expr.callNames 12844384159391593110
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
