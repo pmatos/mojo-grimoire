@@ -27,15 +27,16 @@ parameters with the claim after its `where`. A text after the claim,
 `where c else "…"`, is for the message of an error alone.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.joinedBounds MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
-\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type}~(\&~K)^*)^?~(= (e \mid \mathit{type}))^? \\
+\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(: \mathit{bound})^?~(= (e \mid \mathit{type}))^? \\
 \mathit{claim} & ::= & \mathsf{comptime~assert}~e~(,~e)^?
 \end{array}`
+The $`\mathit{bound}` is that of a parameter: traits joined by `&`, or a type. In a
+block, it is a type.
 What reads as both a value and a type is a value. A constant without a value
-is a member of a trait. If that member is a type, its bounds follow the `:`,
-several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant in a block has a value and no parameters.
+is a member of a trait. A constant in a block has a value and no parameters.
 `comptime a, b = e` declares two constants from the parts of one tuple.
 A string literal after a constant on its line is the constant's docstring, and so
 is one alone on the line after a constant of the file, a struct or a trait. A
@@ -73,7 +74,9 @@ MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 15895683711339754117
+MojoGrimoire.Parse.constType 6468045576978324897
+
+MojoGrimoire.Parse.constDecl 4788063069177242846
 
 MojoGrimoire.Parse.ctConstant 12993355834115532936
 
@@ -87,6 +90,4 @@ MojoGrimoire.Parse.boundName 2835737795456299521
 MojoGrimoire.Parse.bracketedType 15833847410797050199
 
 MojoGrimoire.Parse.handlers 9848611166754325890
-
-MojoGrimoire.Parse.joinedBounds 15115931475963884475
 ```

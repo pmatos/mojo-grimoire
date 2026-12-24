@@ -76,7 +76,7 @@ call through a type parameter that has the trait.
 :::
 
 ```pins
-MojoGrimoire.Comptime.isPlainType 4668118949829399560
+MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
@@ -92,7 +92,7 @@ MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
 MojoGrimoire.Comptime.constantOf 15713614287339604202
 
-MojoGrimoire.Comptime.promised 11507329040891233224
+MojoGrimoire.Comptime.promised 5600100409670795173
 
 MojoGrimoire.Comptime.force 8457803810505065450
 

@@ -45,7 +45,9 @@ def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
         | none => addError wrong
         | some m => caught (do
             match ← force r sc m with
-            | .value _ t => if t == c.ty || c.ty matches .struct _ | .unknown then pure () else reject sc wrong
+            | .value _ t =>
+              if c.bounds.isEmpty && (t == c.ty || c.ty matches .struct _ | .unknown) then pure () else reject sc wrong
+            | .type t => if c.bounds.all (meetsBound (← get).out t) then pure () else reject sc wrong
             | _ => pure ()) fun e => if e == wrong then addError e else pure ()
 
 /-- Checks that each field of the struct `sd` has a type whose values can be

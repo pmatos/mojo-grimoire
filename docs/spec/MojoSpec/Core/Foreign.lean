@@ -57,7 +57,7 @@ MojoGrimoire.Core.ForeignKind 13575397087814213143
 
 MojoGrimoire.Core.CtConst.isForeign 10975867817117595495
 
-MojoGrimoire.Core.foreignImport? 9011053789491834540
+MojoGrimoire.Core.foreignImport? 13393109852782636125
 
 MojoGrimoire.Core.foreignTypes 9707018926982429438
 

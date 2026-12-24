@@ -1,5 +1,4 @@
 import MojoGrimoire.Parse.Lines
-import MojoGrimoire.Check.PreludeNames
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -129,17 +128,12 @@ def lineDocstring : P Unit := do
   if (← peek) matches some (.str _) then
     let _ ← next
 
-/-- Reads what follows the bound `t` of a type that a trait promises: the other
-bounds, joined by `&`. They stay one name, `Copyable & Deinitable`. Those that
-are no traits of the prelude are outside the subset. -/
-def joinedBounds : Nat → Ty → P Ty
-  | n + 1, .struct k => do
-    unless (k.splitOn " & ").all Check.preludeTraits.contains && (← atSym "&") do return .struct k
-    let _ ← next
-    let l ← declName
-    unless Check.preludeTraits.contains l do fail s!"outside the subset: `& {l}` in the bounds of a member"
-    joinedBounds n (.struct s!"{k} & {l}")
-  | _, t => pure t
+/-- Reads what follows the `:` of a constant: several names of traits joined by
+`&`, or a type. -/
+def constType (fuel : Nat) : P (List Name × Ty) := do
+  match (paramBound.names fuel).run (← get) with
+  | .ok (ks@(_ :: _ :: _), st) => do set st; pure (ks, .unknown)
+  | _ => pure ([], ← annotation fuel)
 
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
@@ -150,11 +144,10 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   let x ← constNames fuel (← nonDiscardName)
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let line ← curLine
-  let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
-  let ty ← if required then pure ty else joinedBounds fuel ty
+  let (bounds, ty) ← if ← acceptSym ":" then constType fuel else pure ([], .unknown)
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
-  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
+  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before, bounds }
   unless ((← get).originNames.lookup x).isSome do
     modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then

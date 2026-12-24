@@ -163,7 +163,7 @@ theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs 
     simp only [prepare_operand scalar conv (.place _)]
     have own : Sim t T ((if prm.conv == .owned then (lowerResult q n env)
         else (evalResult q n env ·)) (.withDrops (.place p) pre early post))
-        (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p h h' env s S) := by
+        (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p false h h' env s S) := by
       split
       · cases n with
         | zero => exact Sim.fuel
@@ -195,8 +195,8 @@ theorem argStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (O : OperandOk q n) (Rs 
       · refine Sim.succ ?_
         cases n with
         | zero => exact Sim.fuel
-        | succ k => exact (Rs' k rfl _ _ _ acc' g sc)
-      · exact Rs _ _ _ acc' g sc
+        | succ k => exact (ResultOk.kept (Rs' k rfl) _ _ acc' g sc)
+      · exact Rs.kept _ _ acc' g sc
     refine sim.bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_
     subst e e'
     exact .pure g ⟨.val w, .val w, waits_result .., waits_result .., ⟨w, f, rfl, .inl rfl⟩, m⟩
