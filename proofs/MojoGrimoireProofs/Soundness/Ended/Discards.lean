@@ -86,7 +86,7 @@ theorem stuck_bind {w : String} {f : α → EvalM β} : (stuck w >>= f) = stuck 
 
 /-- What a variable gives in the other run, whether it holds a value or not. -/
 theorem simVar {x : EvalM α} {P : α → Prop} (own : Own t x s fun a s' => P a ∧ Fewer h h' env S.store s.store s'.store) (g : Good s S)
-    (sc : Scope s.store S.store h env) {y : Name} (k : (h.lookup y).isSome = true) (st : Bool) :
+    (sc : Scope s.store S.store h env) {y : Name} (k : (h.full y).isSome = true) (st : Bool) :
     Sim t T x (fun N => evalExpr prog N env (.place (.var y)) st) s S fun a w s' S' => P a ∧ Flat w ∧
     Moves h h' env s.store S.store s'.store S'.store := by
   obtain ⟨c, k⟩ := Option.isSome_iff_exists.mp k
@@ -101,7 +101,7 @@ theorem simVar {x : EvalM α} {P : α → Prop} (own : Own t x s fun a s' => P a
     rw [is]
     simp only [readValue, Value.initialized]
     exact Sim.stuckRight
-  · exact Sim.apart own (detVar ⟨look, path, fl, cell⟩ st) fun a st ⟨p, f⟩ => ⟨f.good g rfl rfl, p, fl, f.moves⟩
+  · exact Sim.apart own (detFlat look path fl cell st) fun a st ⟨p, f⟩ => ⟨f.good g rfl rfl, p, fl, f.moves⟩
 
 /-- The result of an expression beside its value in the other run. -/
 theorem valueSim {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : ResultOk q n) {e : Expr} (st st' : Bool)
@@ -111,17 +111,17 @@ theorem valueSim {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : Res
   · cases n with
     | zero => exact Sim.fuel
     | succ n =>
-      obtain ⟨X, eq, body⟩ := resultBody (E n (by omega)).1 (E n (by omega)).2 false st st' k nc g sc (t := t) (T := T)
+      obtain ⟨X, eq, body⟩ := resultBody (fun m hm => (E m (by omega)).1) (E n (by omega)).2 false st st' k nc g sc (t := t) (T := T)
       rw [eq]
       exact .leftNested 1 (body)
-  · obtain ⟨f, args, is, -⟩ := call_shape k (by simpa using nc)
+  · obtain ⟨a, called, is, -⟩ := call_shape k (by simpa using nc)
     refine Sim.succ ?_
-    have sim := (Rs false st st' k g sc (t := t) (T := T))
+    have sim := Rs false st st' k g sc (t := t) (T := T)
     rw [is] at sim ⊢
-    simp only [evalExpr_call]
+    simp only [evalExpr_call called.strip]
     refine Sim.rightNested 1 ?_
     have : Sim t T (evalResult q n env e false st >>= Pure.pure) (fun N => valueOf (stripProgram q) N env (evalResult
-        (stripProgram q) N env (.call f (stripExprs args)) false st')) s S
+        (stripProgram q) N env (stripExpr a) false st')) s S
         (ResQ h h' env s S) := sim.bind fun r r' s' S' g' ⟨w, e, e', fl, m⟩ => by
       subst e e'
       exact .pure g' ⟨rfl, fl, m⟩
@@ -196,19 +196,36 @@ theorem discardStep {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : 
     · exact absurd ⟨_, rfl⟩ isV
     · exact absurd ⟨_, _, _, _, rfl⟩ isW
     · exact k
-  rw [discardWith_other]
-  · refine .leftNested 1 ?_
-    rw [bind_assoc]
-    refine (valueSim E Rs false st' k' g sc).thenLeft fun r w s' S' g' ⟨e, fl, m⟩ => ?_
-    subst e
-    exact ((fl.ownDestroy q n)).and fun _ st e => by
-      cases (congrArg St.store e : st = _)
-      exact .pure ⟨g', rfl, fl, m⟩
-  · rintro (x | _ | _ | _ | _) rfl
-    · exact isV ⟨_, rfl⟩
-    all_goals simp [expr] at k'
-  · rintro (x | _ | _ | _ | _) _ _ _ rfl
-    · exact isW ⟨_, _, _, _, rfl⟩
-    all_goals simp [expr] at k'
+  have before : ∀ m < n, ExprOk q m := fun m hm => (E m hm).1
+  by_cases isP : ∃ p, e = .place p
+  · obtain ⟨p, rfl⟩ := isP
+    obtain ⟨x, is, full⟩ := place_acc k'
+    rw [stripExpr]
+    refine .leftNested 1 (Sim.placeRight st' ?_)
+    simp only [discardWith, bind_assoc, pure_bind]
+    refine (simPlace before is full g sc).bind fun a A s' S' g' ⟨_, _, w, _, _, _, e, e', _, has, fl, m⟩ => ?_
+    subst e'
+    exact Sim.apart (P := fun a st => a = env ∧ st = s') (.pure ⟨rfl, rfl⟩) (has.read fl true).det fun a st ⟨e, e'⟩ => by
+      rw [e']; exact ⟨g', e, fl, m⟩
+  by_cases isE : ∃ p pre early post, e = .withDrops (.place p) pre early post
+  · obtain ⟨p, pre, early, post, rfl⟩ := isE
+    obtain ⟨x, g₁, g₂, is, full, ds, -, ds', -⟩ := place_ends k'
+    rw [ends_strip, stripExpr]
+    refine .leftNested 1 (Sim.placeRight st' ?_)
+    simp only [discardWith, bind_assoc]
+    refine (simPlace before is full g sc).bind fun a A s' S' g' ⟨_, _, w, _, _, _, e, e', _, has, fl, m⟩ => ?_
+    subst e'
+    refine Sim.apart (P := fun a st => a = env ∧ Fewer g₁ h' env S'.store s'.store st.store) ?_ (has.read fl true).det
+      fun a st ⟨e, w⟩ => ⟨w.good g' rfl rfl, e, fl, m.trans w.moves⟩
+    simp only [Functor.discard, LawfulFunctor.map_const, Function.comp, bind_map_left]
+    exact (ownEndsAlone m.scope (by rw [List.append_assoc, drops_append, ds]; exact ds') n).and fun _ st f => .pure ⟨rfl, f⟩
+  rw [discardWith_other (fun x is => isP ⟨x, is⟩) fun x pre early post is => isE ⟨x, pre, early, post, is⟩]
+  refine .leftNested 1 ?_
+  rw [bind_assoc]
+  refine (valueSim E Rs false st' k' g sc).thenLeft fun r w s' S' g' ⟨e, fl, m⟩ => ?_
+  subst e
+  exact ((fl.ownDestroy q n)).and fun _ st e => by
+    cases (congrArg St.store e : st = _)
+    exact .pure ⟨g', rfl, fl, m⟩
 
 end MojoGrimoire.Soundness.Ended

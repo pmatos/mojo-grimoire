@@ -1,4 +1,5 @@
-import MojoGrimoireProofs.Soundness.Ended.CallShape
+import MojoGrimoireProofs.Soundness.Ended.MethodStep
+import MojoGrimoireProofs.Soundness.Ended.Printing
 
 /-!
 A call in both runs, given what holds of the body of its function.
@@ -15,13 +16,11 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 def FunOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h : Held} {fd : FunDecl} {ms : List Name}
   {as : List Arg} {s S : St} {t T : Thunk (List Name)} {fin : Result → List Arg → EvalM Unit} {fin' : Nat → Result → List Arg → EvalM Unit}
   {raised : List Arg → EvalM Unit} {raised' : Nat → List Arg → EvalM Unit}
-  {Q : Post Result Result}, function q fd = true → Given env fd.params ms as → (∀ x ∈ ms, h.lookup x = some true) → ms.Nodup →
+  {Q : Post Result Result}, function q fd = true → Given env fd.params ms as → (∀ x ∈ ms, h.full x = some true) → ms.Nodup →
   Good s S → Scope s.store S.store h env →
   (∀ w s' S', Flat w → Good s' S' → Moves h h env s.store S.store s'.store S'.store →
     Sim t T (fin (.value w) as) (fun N => fin' N (.value w) as) s' S' fun _ _ s'' S'' => Q (.value w.narrow) (.value w.narrow) s'' S'') →
   Sim t T (callFun q n fd as fin raised) (fun N => callFun (stripProgram q) N (stripFun fd) as (fin' N) (raised' N)) s S Q
-
-theorem drops_append (a b : List Place) (h : Held) : drops (a ++ b) h = (drops a h).bind (drops b) := List.foldlM_append
 
 omit [NoCopies q] in
 theorem backs_none {ps : List Param} : ∀ {args : List Expr} {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
@@ -55,9 +54,17 @@ theorem backs_none {ps : List Param} : ∀ {args : List Expr} {h h' : Held} {ls 
         rw [(ih k₂ prog env).1, (ih k₂ prog env).2]
         simp [conv']
 
-theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, ResultOk q m ∧ OperandOk q m) (F :
+theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m) (F :
     FunOk q n) : CallOk q (n + 1) := by
-  intro env h h' f args pre early post s S t T d acc g sc
+  intro env h h' e pre early post s S t T d acc g sc
+  unfold calls at acc
+  split at acc
+  rotate_left
+  · rw [stripExpr, stripPlace]
+    exact Sim.succ (Sim.succ (methodStep (fun m le => (oks m le).2.2) d acc g sc))
+  · cases acc
+  rename_i f args
+  rw [stripExpr]
   refine Sim.succ ?_
   have plain := call_method acc
   have temps := call_temps acc
@@ -67,6 +74,11 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, R
   | none =>
     rw [k] at acc
     simp only at acc
+    split at acc
+    · rename_i is
+      have is : f = "len" := by simpa using is
+      subst is
+      exact lenStep plain k temps d acc g sc
     split at acc
     · cases acc
     · rename_i is
@@ -84,7 +96,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, R
       rw [e]
       simp only [fun N => (right N).2]
       refine Sim.level ?_
-      refine (writtenStep (oks n (Nat.le_refl _)).2 k₁ k₂ g sc _ _).bind fun r r' s' S' g ⟨e, f, f', m⟩ => ?_
+      refine (writtenStep (oks n (Nat.le_refl _)).2.2 k₁ k₂ g sc _ _).bind fun r r' s' S' g ⟨e, f, f', m⟩ => ?_
       rw [e]
       simp only [destroyWritten_flat f, destroyWritten_flat f']
       refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.emit g ⟨rfl,
@@ -106,7 +118,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, R
     · cases acc
     · rename_i muts
       simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at muts
-      have all : ∀ x ∈ ms, h₄.lookup x = some true := fun x hx => by simpa using List.any_eq_false.mp muts.1 x hx
+      have all : ∀ x ∈ ms, h₄.full x = some true := fun x hx => by simpa using List.any_eq_false.mp muts.1 x hx
       have nodup : ms.Nodup := by simpa using muts.2
       rw [drops_append] at acc
       obtain ⟨h₅, k₅, k₆⟩ := Option.bind_eq_some_iff.mp acc
@@ -133,13 +145,12 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, R
       refine ((argsStep (plain_method plain) args oks scalar k₁ g sc [] [])).bind fun qs Qs s' S' g ⟨qs', Qs', e, e', as, m⟩ => ?_
       simp only [List.reverse_nil, List.nil_append] at e e'
       subst e e'
-      refine Sim.bindLeft (ownArgs m.scope as k₂ k₃ n) fun vs st ⟨y, f₁⟩ => ?_
-      obtain ⟨given, y'⟩ := as.given y
-      refine Sim.bindRight (detArgs as y') ?_
+      refine (simArgs g m.scope as k₂ k₃ n).bind fun vs Vs s₁ S₁ g₁ ⟨e, given, e', f₁⟩ => ?_
+      subst e e'
       refine Sim.bindLeft (ownDropAll f₁.scope k₄ n) fun _ st f₂ => ?_
       refine Sim.bindRight detDropNone ?_
       have m' := m.trans (f₁.trans f₂).moves
-      refine Sim.bind (Q := RessQ h h₅ env s S) ((F fine given all nodup ((f₁.trans f₂).good g rfl rfl) f₂.scope
+      refine Sim.bind (Q := RessQ h h₅ env s S) ((F fine given all nodup (f₂.good g₁ rfl rfl) f₂.scope
         fun w s'' S'' f g m'' => ?_)) fun r r' s'' S'' g ⟨w, e, e', f, m''⟩ => ?_
       · refine (finishSim g m''.scope k₅ f d no (fun N => (right N).1) as.settled.1 as.settled.2 given.back).weaken fun _ _ s₁ S₁ _ m₁ => ?_
         exact ⟨w.narrow, rfl, rfl, f.narrow, (m'.trans m'').trans m₁⟩

@@ -21,6 +21,7 @@ structure AllOk (q : Program) (n : Nat) : Prop where
   logic : LogicOk q n
   result : ResultOk q n
   operand : OperandOk q n
+  literal : LiteralOk q n
   call : CallOk q n
   function : FunOk q n
   block : BlockOk q n
@@ -32,7 +33,7 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
   | ind n ih =>
     cases n with
     | zero =>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro env h h' e s S t T st st' _ _ _
         exact Sim.fuel
       · intro env h h' op a b pre post s S t T _ _ _ _
@@ -41,7 +42,8 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
         exact Sim.fuel
       · intro env h h' e l s S t T _ _ _
         exact Sim.fuel
-      · intro env h h' f args pre early post s S t T d _ _ _
+      · exact literalStep fun _ _ _ => Sim.fuel
+      · intro env h h' e pre early post s S t T d _ _ _
         exact Sim.fuel
       · intro env h fd ms as s S t T fin fin' raised raised' Q _ _ _ _ _ _ _
         exact Sim.fuel
@@ -50,9 +52,12 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
     | succ n =>
       have p := ih n (Nat.lt_succ_self n)
       have all : ∀ m ≤ n, AllOk q m := fun m hm => ih m (Nat.lt_succ_of_le hm)
-      exact ⟨exprStep (fun m hm => ⟨(all m hm).expr, (all m hm).logic⟩) p.result p.operand, logicStep p.expr (fun m hm => (all m (Nat.le_of_lt hm)).result),
-        resultStep p.expr p.logic p.call, operandStep p.result, callStep good (fun m hm => ⟨(all m hm).result,
-          (all m hm).operand⟩) p.function,
+      have exprs : ∀ m ≤ n, ExprOk q m := fun m hm => (all m hm).expr
+      have operand : OperandOk q (n + 1) := operandStep exprs p.result
+      exact ⟨exprStep (fun m hm => ⟨(all m hm).expr, (all m hm).logic⟩) p.result p.operand p.literal,
+        logicStep exprs fun m hm => (all m (Nat.le_of_lt hm)).result,
+        resultStep exprs p.logic p.call, operand, literalStep operand,
+        callStep good (fun m hm => ⟨(all m hm).expr, (all m hm).result, (all m hm).operand⟩) p.function,
         funStep fun m hm => (all m (Nat.le_of_lt hm)).block,
         blockStep fun m hm => ⟨(all m hm).expr, (all m hm).logic, (all m hm).result, (all m hm).operand, (all m hm).block⟩⟩
 

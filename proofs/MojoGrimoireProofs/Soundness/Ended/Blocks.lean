@@ -19,9 +19,9 @@ omit [NoCopies q] in
 theorem bare_discard {e : Expr} (k : discard q h e = some h') : Bare (stripExpr e) := by
   unfold discard at k
   split at k
-  · rw [stripExpr, stripPlace]; exact .var _
-  · rw [stripExpr, stripExpr, stripPlace]; exact .var _
-  · exact bare k
+  · rw [stripExpr, stripPlace]; exact .place (.var _)
+  · rw [stripExpr, stripExpr, stripPlace]; exact .place (.var _)
+  · exact strip_bare k
 
 theorem unmade_shape {st st₂ : Stmt} {y : Name} {e : Expr} (is : st.unmade? = some (y, e, st₂)) :
     (∃ ty, st = .decl y ty (some (unmadeOf y e)) ∧ st₂ = .decl y ty none) ∨ (st = .assign (.var y) (unmadeOf y e) ∧ st₂ = .pass) ∨
@@ -95,7 +95,7 @@ theorem ownBlank {y : Name} {ty : Ty} (dc : declared y ty = true) (n : Nat) : Ow
         | succ n =>
           have blank : blankOf q (n + 1) ty = Pure.pure .uninit := by
             simp only [Bool.or_eq_true, beq_iff_eq] at ht
-            rcases ht with rfl | rfl <;> simp only [blankOf]
+            rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
           rw [blank]
           simp only [pure_bind]
           refine (detAlloc _).own.and fun r st ⟨e, e'⟩ => ?_
@@ -132,7 +132,7 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.decl y ty (some (unmadeOf y e)))) (fun N => execStmt (stripProgram q)
     (N + 1) false env (.decl y ty (some (stripExpr e)))) s S
-      (Left κ (some ((y, false) :: h')) env s.store.size) (Back κ s.store.size) := by
+      (Left κ (some ((y, slot false ty) :: h')) env s.store.size) (Back κ s.store.size) := by
   have dc' := dc
   simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc'
   obtain ⟨⟨⟨hx, hy⟩, -⟩, -⟩ := dc'
@@ -142,7 +142,7 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
   simp only [execStmt, is, no, hy, Bool.false_eq_true, ite_false, declareWith, bind_assoc]
   refine Sim.level (unmadeSim E true k g sc fun w s' S' n g' fl m => ?_)
   have := Sim.bindLeft (t := t) (T := T) (R := Back κ s.store.size) (s := s') (S := S') (f := Pure.pure)
-      (Q := Left κ (some ((y, false) :: h')) env s.store.size)
+      (Q := Left κ (some ((y, slot false ty) :: h')) env s.store.size)
     (y := fun N => do let v ← movedFrom (stripProgram q) N (evaluators (stripProgram q) N env) (stripExpr e) w
                       let r ← alloc v.narrow
                       Pure.pure ((y, ⟨r, true, ty, false, none⟩) :: env)) (ownBlank (q := q) (env := env) dc n) fun a st ⟨e₁, e₂⟩ => by
@@ -150,11 +150,11 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
     cases (congrArg St.store e₂ : st = _)
     simp only [fl.movedFrom, pure_bind]
     refine Sim.bindRight (detAlloc _).det (.pure (g'.push (.inl rfl) fl.narrow.plain) ?_)
-    exact declared_left g' m.scope i (m.frame sc i f) hx ty (fun e => by cases e) m.size
+    exact declared_left g' m.scope i (m.frame sc i f) hx ty slot_list (fun e => by cases e) m.size
   simpa using this
 
 theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) {y : Name} {e : Expr}
-    (known : (h.lookup y).isSome = true) (k : Ended.discard q h e = some h')
+    (known : (h.full y).isSome = true) (k : Ended.discard q h e = some h')
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.assign (.var y) (unmadeOf y e))) (fun N => execStmt (stripProgram q)
     (N + 1) false env (.assign (.var y) (stripExpr e))) s S
@@ -229,20 +229,25 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       simp only [Option.ite_none_right_eq_some, Option.map_eq_some_iff] at k
       obtain ⟨dc, h₁, k, rfl⟩ := k
       exact .inl ⟨.decl x ty (some (stripExpr e)), by simp [stripStmt, noTemp dc],
-        declareStep (E n (Nat.le_refl _)).1 is (by simp [Stmt.unmade?, (bare k).unmade]) dc k g sc i f⟩
+        declareStep (E n (Nat.le_refl _)).1 is (by simp [Stmt.unmade?, (strip_bare k).unmade]) dc k g sc i f⟩
     · rename_i x e
       simp only [Option.ite_none_right_eq_some, Option.map_eq_some_iff] at k
       obtain ⟨known, h₁, k, rfl⟩ := k
       exact .inl ⟨.assign (.var x) (stripExpr e), by simp [stripStmt, stripPlace],
-        assignStep (E n (Nat.le_refl _)).1 is (by simp [Stmt.unmade?, (bare k).unmade]) k known g sc i f⟩
-    · rename_i f' args
+        assignStep (E n (Nat.le_refl _)).1 is (by simp [Stmt.unmade?, (strip_bare k).unmade]) k known g sc i f⟩
+    · rename_i x j e
+      simp only [Option.ite_none_right_eq_some, Option.map_eq_some_iff] at k
+      obtain ⟨list, h₁, k, rfl⟩ := k
+      exact .inl ⟨.assign (.index (.var x) (stripExpr j)) (stripExpr e), by simp [stripStmt, stripPlace],
+        elementStep (fun m hm => (E m hm).1) list k g sc i f⟩
+    · rename_i x
+      simp only [Option.ite_none_right_eq_some, Option.some.injEq] at k
+      obtain ⟨known, rfl⟩ := k
+      exact .inl ⟨_, by rw [stripStmt], effectVar known g sc i f⟩
+    · rename_i e _
       simp only [Option.map_eq_some_iff] at k
       obtain ⟨h₁, k, rfl⟩ := k
-      exact .inl ⟨_, by rw [stripStmt], effectStep (E n (Nat.le_refl _)).2.2 (by simp [stripExpr, isCall]) k g sc i f⟩
-    · rename_i f' args pre early post
-      simp only [Option.map_eq_some_iff] at k
-      obtain ⟨h₁, k, rfl⟩ := k
-      exact .inl ⟨_, by rw [stripStmt], effectStep (E n (Nat.le_refl _)).2.2 (by simp [stripExpr, isCall]) k g sc i f⟩
+      exact .inl ⟨_, by rw [stripStmt], effectStep (fun m hm => (E m hm).1) (E n (Nat.le_refl _)).2.2 k g sc i f⟩
     · rename_i args
       simp only [Option.map_eq_some_iff, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
       obtain ⟨h₁, ⟨⟨h₂, ls⟩, k, k'⟩, rfl⟩ := k
@@ -254,7 +259,7 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       simp only [Option.bind_eq_some_iff, Option.ite_none_right_eq_some, Option.some.injEq] at k
       obtain ⟨h₁, k, k', rfl⟩ := k
       exact .inl ⟨.ret (some (stripExpr e)), by simp [stripStmt], retSome (fun m hm => (E m hm).1) is
-        (by simp [Stmt.unmade?, (bare k).unmade]) k k' g sc i f⟩
+        (by simp [Stmt.unmade?, (strip_bare k).unmade]) k k' g sc i f⟩
     · rename_i e a b
       simp only [Option.bind_eq_some_iff] at k
       obtain ⟨h₁, k, x, kx, y, ky, j⟩ := k

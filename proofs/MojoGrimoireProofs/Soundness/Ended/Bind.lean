@@ -27,7 +27,7 @@ theorem Scope.apart {s S : Array Value} (sc : Scope s S h env) {x y : Name} {b b
     have e' : (y == "$frame") = false := by simpa using hy
     rw [e] at k; rw [e'] at k'
     exact ih k k'
-  | @var h env z c m hz hp ha hl hs hn sc ih =>
+  | @var h env z c m hz hp ha ht hl hs hn sc ih =>
     rw [List.lookup_cons] at k k'
     by_cases e : x = z
     · have e' : (y == z) = false := by simpa using fun h : y = z => ne (e.trans h.symm)
@@ -54,7 +54,7 @@ theorem discard_eq {α : Type} (x : EvalM α) : Functor.discard x = (x >>= fun _
 /-- What the parameters `ps` are bound to: `mut` ones to the cells of the variables `ms` of the caller,
 others to new cells. -/
 structure Bound (h : Held) (env : Env) (ps : List Param) (ms : List Name) (s S : St) (e : Env) (s' S' : St) : Prop where
-  scope : Scope s'.store S'.store (ps.map fun prm => (prm.name, true)) e
+  scope : Scope s'.store S'.store (ps.map fun prm => (prm.name, ⟨true, false⟩)) e
   size : s.store.size ≤ s'.store.size
   left : ∀ l, l < s.store.size → s'.store[l]? = s.store[l]?
   right : ∀ l, l < S.store.size → S'.store[l]? = S.store[l]?
@@ -69,7 +69,7 @@ theorem push_get {a : Array Value} {w : Value} : (∀ l, l < a.size → (a.push 
 
 omit [NoCopies q] [NoCopies prog] in
 theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (given : Given env ps ms as) :
-    (∀ prm ∈ ps, prm.name ≠ "$frame" ∧ prm.conv ≠ .out) → (∀ x ∈ ms, h.lookup x = some true) → ms.Nodup → Good s S →
+    (∀ prm ∈ ps, prm.name ≠ "$frame" ∧ prm.conv ≠ .out) → (∀ x ∈ ms, h.full x = some true) → ms.Nodup → Good s S →
     Scope s.store S.store h env → Sim t T (bindParams q n ps as) (fun N => bindParams prog N ps as) s S
       fun e E s' S' => E = e ∧ Bound h env ps ms s S e s' S' := by
   induction given with
@@ -98,9 +98,9 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (giv
       (P := fun e s'' => e = (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E ∧ s'' = s')
       (Sure.own (st := s'.store) ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
     · simp only [own, discard_eq, bind_assoc, pure_bind]
-      exact (detRead path cell f false).bind .pure
+      exact (detRead path cell f.1 false).bind .pure
     · simp only [own, discard_eq, bind_assoc, pure_bind]
-      exact (detRead path cell' f false).bind .pure
+      exact (detRead path cell' f.1 false).bind .pure
     · have eq' : st = s'.store := congrArg St.store eq'
       subst eq eq'
       have fresh : b.ref.loc ∉ cells E := fun h => by
@@ -110,7 +110,7 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (giv
         · omega
       refine ⟨g, rfl, ?_⟩
       constructor
-      · exact .var name path rfl (Nat.lt_of_lt_of_le lt b'.size) (fun _ => ⟨v, f, cell, cell'⟩) fresh b'.scope
+      · exact .var name path rfl (fun h => by cases h) (Nat.lt_of_lt_of_le lt b'.size) (fun _ => ⟨v, f, cell, cell'⟩) fresh b'.scope
       · exact b'.size
       · exact b'.left
       · exact b'.right
@@ -163,7 +163,7 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (giv
       have good := g.push f.narrow.plain f.narrow.plain
       refine ⟨good, rfl, ?_⟩
       constructor
-      · refine .var name rfl rfl (by simp) (fun _ => ⟨_, f.narrow, new.2, by rw [g.size]; exact new'.2⟩)
+      · refine .var name rfl rfl (fun h => by cases h) (by simp) (fun _ => ⟨_, f.kept, new.2, by rw [g.size]; exact new'.2⟩)
           (fun h => absurd (b'.scope.lt _ h) (Nat.lt_irrefl _)) (b'.scope.keep (by simp) fun l hl => ?_)
         obtain ⟨v, f, a, a'⟩ := b'.scope.same l hl
         have lt := b'.scope.lt l (held_sub b'.scope l hl)

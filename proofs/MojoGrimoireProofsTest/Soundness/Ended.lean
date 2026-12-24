@@ -62,4 +62,43 @@ private def stuck (p : Program) : Bool := runMain p 200 matches .failed (.stuck 
 #guard !passes (programOf [.decl "x" .int (some (.int 1)), .whileLoop (.bool true) [.drop (.var "x")]])
 #guard !passes (programOf [.decl "x" .int none, .print [x]])
 
+/-! # Lists -/
+
+private def xs : Expr := .place (.var "xs")
+private def at' (i : Expr) : Expr := .place (.index (.var "xs") i)
+private def ints (ks : List Int) : Expr := .list (.list .int) (ks.map .int)
+private def append (e : Expr) : Stmt := .expr (.method (.var "xs") "append" [e])
+private def pop (args : List Expr) : Expr := .method (.var "xs") "pop" args
+
+/-- A list that grows, shrinks and changes in a loop. -/
+private def growing : Program := programOf
+  [.decl "xs" (.list .int) (some (ints [3, 1])), .decl "x" .int (some (.int 0)),
+    .whileLoop (.binary .lt x (.int 3)) [append (.binary .mul x (at' (.int 0))), .assign (.var "x") (.binary .add x (.int 1))],
+    .decl "y" .int (some (pop [])), .assign (.index (.var "xs") (.int 1)) (.binary .add y (.call "len" [xs])), .print [at' (.int 1), .call "len" [xs]],
+    .print [pop [.int 0]]]
+
+#guard (checkProgram growing).isOk
+#guard passes (elabProgram growing)
+#guard
+  let printed := Outcome.finished ["10 4", "3"]
+  prints (elabProgram growing) == (printed, printed)
+
+/-- An element that is read once the operand after it has made the list shorter: both runs stop alike.
+The checker refuses it, the check of the ends does not. -/
+private def shorter : Program := programOf
+  [.decl "xs" (.list .int) (some (ints [3, 1])), .print [at' (.int 1), pop []]]
+
+#guard passes shorter
+#guard
+  let stops := Outcome.failed .indexOutOfBounds []
+  prints shorter == (stops, stops)
+
+/-- A program that prints an element of `xs` with the ends `a` around it, and then the length of `xs`. -/
+private def after (a : List Place) : Program := programOf
+  [.decl "xs" (.list .int) (some (ints [3, 1])), .print [ended (at' (.int 1)) a], .print [.call "len" [xs]]]
+
+#guard passes (after [])
+-- The list ends while its length still waits to be read.
+#guard !passes (after [.var "xs"]) && stuck (after [.var "xs"])
+
 end MojoGrimoireTest.Soundness.EndedValues

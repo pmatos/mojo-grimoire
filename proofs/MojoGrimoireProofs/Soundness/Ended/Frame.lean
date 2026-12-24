@@ -94,18 +94,18 @@ theorem Scope.under {s S : Array Value} : ∀ {ext : Env} {h : Held}, Scope s S 
   | p :: ext, h, sc => by
     cases sc with
     | mark b o sc => exact sc.under
-    | var hx hp ha hl hs hn sc =>
+    | var hx hp ha ht hl hs hn sc =>
       obtain ⟨h₁, h₂, rfl, sc'⟩ := sc.under
       exact ⟨_ :: h₁, h₂, rfl, sc'⟩
 
 theorem ends_same {s S : Array Value} : ∀ {muts : List Bool} {h : Held} {env : Env}, Scope s S h env → (∀ p ∈ env, p.1 ≠ "$frame") →
-    ((muts.zip h).all fun (m, _, c) => !m || c) = true → ∀ l ∈ mutCells muts env, Same s S l
+    ((muts.zip h).all fun (m, _, c) => !m || c.full) = true → ∀ l ∈ mutCells muts env, Same s S l
   | [], _, env, _, _, _, l, hl => by simp [mutCells] at hl
   | m :: muts, h, env, sc, named, k, l, hl => by
     cases sc with
     | nil => simp [mutCells] at hl
     | mark b o sc => exact absurd rfl (named _ (.head _))
-    | @var h env x c b hx hp ha lt same hn sc =>
+    | @var h env x c b hx hp ha ty lt same hn sc =>
       simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at k
       rw [mutCells, List.mem_append] at hl
       rcases hl with hl | hl

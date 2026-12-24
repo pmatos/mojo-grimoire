@@ -24,7 +24,7 @@ theorem evalArgs_cons (n : Nat) (prm : Param) (ps : List Param) (a : Expr) (args
   rfl
 
 /-- The arguments of a call: what waits to be read is what the check says. -/
-theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ResultOk q m ∧ OperandOk q m)
+theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m)
     {ps : List Param} (_ : ps.all scalarParam = true) {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
     (_ : arguments q h ps args = some (h', ls, ms)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env) (acc acc' : List Pending),
     Sim t T (evalArgs q n env ps args acc f) (fun N => evalArgs (stripProgram q) N env ps (stripExprs args) acc' f) s S
@@ -62,7 +62,7 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
           · obtain ⟨x, rfl⟩ := is
             simp only [Option.ite_none_left_eq_some, Option.map_eq_some_iff] at k
             obtain ⟨some, ⟨h₁, ls', ms'⟩, k, e⟩ := k
-            obtain ⟨c, look⟩ := Option.isSome_iff_exists.mp (show (h.lookup x).isSome = true by cases o : h.lookup x <;> simp_all)
+            obtain ⟨c, look⟩ := Option.isSome_iff_exists.mp (show (h.full x).isSome = true by cases o : h.full x <;> simp_all)
             obtain ⟨b, look, path, -, -, -, frame⟩ := sc.lookup look
             cases e
             have noRef : prm.conv ≠ .ref := by rw [conv]; decide
@@ -87,7 +87,7 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
           cases e
           rw [stripExprs]
           simp only [evalArgs_cons]
-          refine Sim.bind (Sim.level (argStep (oks n (by omega)).2 (oks n (by omega)).1 (fun k e => (oks k (by omega)).1)
+          refine Sim.bind (Sim.level (argStep (fun m hm => (oks m (by omega)).1) (oks n (by omega)).2.2 (oks n (by omega)).2.1 (fun k e => (oks k (by omega)).2.1)
             scalar.1 conv plain k₁ g sc (fun _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))) fun p P s' S' g ⟨o, O, w, w', pair, m⟩ => ?_
           refine (ih (fun m hm => oks m (by omega)) scalar.2 k₂ g m.scope _ _).weaken fun r R s' S' g ⟨qs,
             Qs, e, e', as, m'⟩ => ?_

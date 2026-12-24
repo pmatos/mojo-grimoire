@@ -1,7 +1,7 @@
 import MojoGrimoireProofs.Soundness.Ended.Declarations
 
 /-!
-The end of a call: a call of the scalar fragment has no temporaries of its own
+The end of a call: a call that the check accepts has no temporaries of its own
 and writes nothing back.
 -/
 

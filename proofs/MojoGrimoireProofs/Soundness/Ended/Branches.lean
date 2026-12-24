@@ -88,9 +88,14 @@ theorem plain_cond {e : Expr} (k : expr q h e = some h') : (∀ f args, e = .cal
     exact ⟨k.1.2, k.2⟩
   have right : ∀ f args, stripExpr e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" := by
     intro f args is
-    obtain ⟨f', args', e', way⟩ := call_shape k (by rw [is]; rfl)
-    cases is.symm.trans e'
-    rcases way with ⟨-, k⟩ | ⟨_, _, _, -, k⟩ <;> exact plain (call_method k)
+    obtain ⟨a, called, e', way⟩ := call_shape k (by rw [is]; rfl)
+    rw [is] at e'
+    cases called with
+    | method => rw [stripExpr] at e'; cases e'
+    | call =>
+      rw [stripExpr] at e'
+      cases e'
+      rcases way with ⟨-, k⟩ | ⟨_, _, _, -, k⟩ <;> exact plain (call_method k)
   exact ⟨fun f args is => right f (stripExprs args) (by rw [is, stripExpr]), right⟩
 
 /-- The statement `if`. -/

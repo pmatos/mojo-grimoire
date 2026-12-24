@@ -44,7 +44,7 @@ omit [NoCopies q] in
 /-- The statement `x = e`. -/
 theorem assignStep {n : Nat} (E : ExprOk q n) {x : Name} {e : Expr} (no : (Stmt.assign (.var x) e).unmade? = none)
     (no' : (Stmt.assign (.var x) (stripExpr e)).unmade? = none) (k : expr q h e = some h')
-    (known : (h.lookup x).isSome = true) (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
+    (known : (h.full x).isSome = true) (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.assign (.var x) e)) (fun N => execStmt (stripProgram q) (N + 1) false env
     (.assign (.var x) (stripExpr e))) s S
       (Left κ (some (set x true h')) env s.store.size) (Back κ s.store.size) := by
@@ -69,8 +69,14 @@ theorem assignStep {n : Nat} (E : ExprOk q n) {x : Name} {e : Expr} (no : (Stmt.
       (g'.right _ _ cell') fl (stripExpr e)
   refine Sim.bindRight d (.pure ⟨g'.output, g'.system, st₁.size.trans (g'.size.trans st₂.size.symm),
     st₁.plain fl.narrow.plain g'.left, st₂.plain fl.narrow.plain g'.right⟩ ?_)
-  exact stored_left m.scope i (m.frame sc i f) look hx m.size st₁.size st₂.size (fun _ => ⟨_, fl.narrow, st₁.new,
+  exact stored_left m.scope i (m.frame sc i f) look hx m.size st₁.size st₂.size (fun _ => ⟨_, fl.kept, st₁.new,
     st₂.new⟩) st₁.rest st₂.rest
+
+theorem slot_list {c : Bool} {ty : Ty} (is : (slot c ty).list = true) : ∃ u, ty = .list u := by
+  unfold slot at is
+  cases ty with
+  | list u => exact ⟨u, rfl⟩
+  | _ => cases is
 
 omit [NoCopies q] in
 theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (no :
@@ -79,7 +85,7 @@ theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.decl x ty (some e))) (fun N => execStmt (stripProgram q) (N + 1) false env
     (.decl x ty (some (stripExpr e)))) s S
-      (Left κ (some ((x, true) :: h')) env s.store.size) (Back κ s.store.size) := by
+      (Left κ (some ((x, slot true ty) :: h')) env s.store.size) (Back κ s.store.size) := by
   simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc
   obtain ⟨⟨⟨hx, hy⟩, -⟩, -⟩ := dc
   simp only [execStmt, no, no']
@@ -93,21 +99,21 @@ theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (
   subst e
   cases (congrArg St.store e' : st = _)
   refine Sim.bindRight (detAlloc _).det (.pure (g'.push fl.narrow.plain fl.narrow.plain) ?_)
-  exact declared_left g' m.scope i (m.frame sc i f) hx ty (fun _ => ⟨rfl, fl.narrow⟩) m.size
+  exact declared_left g' m.scope i (m.frame sc i f) hx ty slot_list (fun _ => ⟨rfl, fl.kept⟩) m.size
 
 omit [NoCopies q] in
 /-- A declaration with no value. -/
 theorem declareNone {n : Nat} {x : Name} {ty : Ty} (dc : declared x ty = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.decl x ty none)) (fun N => execStmt (stripProgram q) (N + 1) false env (.decl x ty none)) s S
-      (Left κ (some ((x, false) :: h)) env s.store.size) (Back κ s.store.size) := by
+      (Left κ (some ((x, slot false ty) :: h)) env s.store.size) (Back κ s.store.size) := by
   simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc
   obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc
   have hy : (x == "_") = false := by simpa using hy
   have blank : ∀ prog n, blankOf prog (n + 1) ty = Pure.pure .uninit := by
     intro prog n
     simp only [Bool.or_eq_true, beq_iff_eq] at ht
-    rcases ht with rfl | rfl <;> simp only [blankOf]
+    rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
   simp only [execStmt, Stmt.unmade?, hy, Bool.false_eq_true, ite_false, declareWith]
   refine Sim.level (Sim.noReturn ?_)
   refine Sim.succ ?_
@@ -119,6 +125,6 @@ theorem declareNone {n : Nat} {x : Name} {ty : Ty} (dc : declared x ty = true)
     subst e
     cases (congrArg St.store e' : st = _)
     refine Sim.bindRight (detAlloc _).det (.pure (g.push (.inl rfl) (.inl rfl)) ?_)
-    exact declared_left g sc i f hx ty (fun e => by cases e) (Nat.le_refl _)
+    exact declared_left g sc i f hx ty slot_list (fun e => by cases e) (Nat.le_refl _)
 
 end MojoGrimoire.Soundness.Ended

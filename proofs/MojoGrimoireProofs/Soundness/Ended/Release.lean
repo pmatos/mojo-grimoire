@@ -51,7 +51,7 @@ theorem Scope.fit {s S : Array Value} (sc : Scope s S h env) : Fit env s.size :=
     cases hp with
     | head => rw [o] at own; cases own
     | tail _ hp => exact ih p hp own
-  | var _ path _ lt _ _ _ ih =>
+  | var _ path _ _ lt _ _ _ ih =>
     intro p hp own
     cases hp with
     | head => exact ⟨path, lt⟩

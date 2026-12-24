@@ -18,22 +18,31 @@ abbrev valueOf (prog : Program) (n : Nat) (env : Env) (x : EvalM Result) : EvalM
   | .ref r => copied prog n (evaluators prog n env) (← readRef r)
   | .value v => Pure.pure v
 
-theorem evalExpr_call (prog : Program) (n : Nat) (env : Env) (f : Name) (args : List Expr) (st : Bool) :
-    evalExpr prog (n + 1) env (.call f args) st = nested 1 (valueOf prog n env (evalResult prog n env (.call f args) false st)) := by
-  simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer, valueOf]
-  congr 2
+theorem evalExpr_call {prog : Program} {a : Expr} (is : Called a) (n : Nat) (env : Env) (st : Bool) :
+    evalExpr prog (n + 1) env a st = nested 1 (valueOf prog n env (evalResult prog n env a false st)) := by
+  simp only [evalExpr, is.explicit, valueOf]
+  cases is <;> rfl
+
+omit [NoCopies q] in
+/-- An expression with ends that the check accepts is evaluated as it is written. -/
+theorem ends_explicit {a : Expr} {pre early post : List Place} (acc : expr q h (.withDrops a pre early post) = some h')
+    (prog : Program) (env : Env) : explicitBuiltinCopy prog env (.withDrops a pre early post) = .withDrops a pre early post := by
+  cases shape acc with
+  | bare b => cases b
+  | twice => rfl
+  | ends b =>
+    cases b with
+    | place is =>
+      obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
+      exact same prog env
+    | call | method => exact calls_explicit (h' := h') (by simpa only [expr, calls] using acc) prog env
+    | _ => rfl
 
 omit [NoCopies q] in
 theorem evalExpr_ends {a : Expr} {pre early post : List Place} (acc : expr q h (.withDrops a pre early post) = some h')
     (prog : Program) (n : Nat) (env : Env) (st : Bool) : evalExpr prog (n + 1) env (.withDrops a pre early post) st =
       nested 1 (valueOf prog n env (evalResult prog n env (.withDrops a pre early post) false st)) := by
-  have same : explicitBuiltinCopy prog env (.withDrops a pre early post) = .withDrops a pre early post := by
-    match a with
-    | .place (.var x) => exact ends_transfer (expr_ends acc).1 ..
-    | .method .. | .place (.field ..) | .place (.index ..) | .place (.transferred ..) | .place (.deref ..) => simp [expr] at acc
-    | .int _ | .bool _ | .binary .. | .unary .. | .num _ | .str _ | .transfer _ | .copy _ | .list .. | .listInit ..
-    | .funRef _ | .callValue .. | .call .. | .temp .. | .withDrops .. => rfl
-  simp only [evalExpr, same, valueOf]
+  simp only [evalExpr, ends_explicit acc, valueOf]
   congr 2
 
 /-- The two operands of an operator and the operator. -/
@@ -58,12 +67,13 @@ theorem simBinary {n : Nat} (O : OperandOk q n) {op : BinOp} {a b : Expr} {ga gb
   simp only [loads_cons, Option.bind_eq_some_iff] at ld
   obtain ⟨h₁, k₁, h₂, k₂, k₃⟩ := ld
   cases k₃
-  refine Sim.bindLeft ((ownLoad m'.scope p k₁ n)) fun v st ⟨r, f⟩ => ?_
-  refine Sim.bindLeft ((ownLoad (s := { s₂ with store := st }) f.scope p' k₂ n)) fun w st' ⟨r', f'⟩ => ?_
-  refine Sim.bindRight (detLoad r) (Sim.bindRight (detLoad r') ?_)
+  refine (simLoad g₂ m'.scope p k₁ n).bind fun v w s₃ S₃ g₃ ⟨e, fl, e', f⟩ => ?_
+  subst e e'
+  refine (simLoad g₃ f.scope p' k₂ n).bind fun v' w s₄ S₄ g₄ ⟨e, fl', e', f'⟩ => ?_
+  subst e e'
   rw [con]
   have f := f.trans f'
-  exact Sim.still (f.good g₂ rfl rfl) (still_binary op r.1 r'.1 _) fun v _ flat => ⟨rfl, flat, (m.trans m').trans f.moves⟩
+  exact Sim.still g₄ (still_binary op fl fl' _) fun v _ flat => ⟨rfl, flat, (m.trans m').trans f.moves⟩
 
 /-! # Literals -/
 

@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Arguments
+import MojoGrimoireProofs.Soundness.Ended.LateReads
 
 /-!
 A variable that is read with ends around it.
@@ -53,43 +53,16 @@ theorem Sim.releasing {x : EvalM α} {y : Nat → EvalM β} {a : EvalM Unit} {b 
 structure At1 (S : Array Value) (env : Env) (x : Name) (b : Binding) (v : Value) : Prop where
   look : env.lookup x = some b
   path : b.ref.path = []
-  flat : Flat v
+  kept : Kept v
   cell : S[b.ref.loc]? = some v
 
-theorem Scope.at1 {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.lookup x = some true) :
+theorem At1.flat {S : Array Value} {x : Name} {b : Binding} (a : At1 S env x b v) : Flat v := a.kept.1
+
+theorem Scope.at1 {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.full x = some true) :
     ∃ b v, At1 S env x b v ∧ s[b.ref.loc]? = some v := by
   obtain ⟨b, look, path, -, -, hc, -⟩ := sc.lookup k
   obtain ⟨v, f, a, a'⟩ := sc.same _ (hc rfl)
   exact ⟨b, v, ⟨look, path, f, a'⟩, a⟩
-
-theorem set_true {x y : Name} : ∀ {h : Held}, (Ended.set y false h).lookup x = some true → h.lookup x = some true
-  | [], e => by simp [Ended.set] at e
-  | (z, d) :: h, e => by
-    simp only [Ended.set] at e
-    split at e
-    · simp only [List.lookup_cons] at e ⊢
-      split at e
-      · cases e
-      · exact e
-    · simp only [List.lookup_cons] at e ⊢
-      split at e
-      · exact e
-      · exact set_true e
-
-theorem drops_true {x : Name} : ∀ {ps : List Place} {h g : Held}, drops ps h = some g → g.lookup x = some true →
-    h.lookup x = some true
-  | [], h, g, k, e => by cases k; exact e
-  | p :: ps, h, g, k, e => by
-    simp only [drops, List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
-    obtain ⟨h₁, k, k'⟩ := k
-    have e := drops_true k' e
-    cases p with
-    | var y =>
-      simp only [Ended.drop, Option.map_eq_some_iff] at k
-      obtain ⟨h₂, k, rfl⟩ := k
-      obtain ⟨rfl, -⟩ := read_some k
-      exact set_true e
-    | _ => simp [Ended.drop] at k
 
 /-- A variable that the explicit run reads, with ends around the read. -/
 theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre post : List Place}
@@ -127,15 +100,18 @@ theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre post : List P
     refine ((ownDropAll (s := { s with store := st' }) f.scope k'' m)).and fun _ st'' f' => ?_
     exact .pure ⟨rfl, f.trans f'⟩
 
-/-- The other run reads the variable. -/
-theorem detVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) (st : Bool) :
-    Det T (fun n => evalExpr prog n env (.place (.var x)) st) S v S := by
+/-- The other run reads the value with no parts that a variable holds. -/
+theorem detFlat {x : Name} {b : Binding} (look : env.lookup x = some b) (path : b.ref.path = []) (fl : Flat v)
+    (cell : S.store[b.ref.loc]? = some v) (st : Bool) : Det T (fun n => evalExpr prog n env (.place (.var x)) st) S v S := by
   refine Det.succ ?_
   simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer]
-  refine Det.nested 1 ((detPlaceResult at1.look).bind
-    ((detRead at1.path at1.cell at1.flat true).det.bind ?_))
-  simp only [at1.flat.copied]
+  refine Det.nested 1 ((detPlaceResult look).bind ((detRead path cell fl true).det.bind ?_))
+  simp only [fl.copied]
   exact .pure
+
+/-- The other run reads the variable. -/
+theorem detVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) (st : Bool) :
+    Det T (fun n => evalExpr prog n env (.place (.var x)) st) S v S := detFlat at1.look at1.path at1.flat at1.cell st
 
 /-- What an expression of two runs gives: the same value, with no parts. -/
 abbrev ValQ (h h' : Held) (env : Env) (s S : St) : Post Value Value := fun v w s' S' =>
@@ -182,7 +158,7 @@ theorem ends_transfer {x : Name} {pre early post : List Place}
   · rfl
 
 theorem ends_read {p : Program} {x : Name} {pre early post : List Place}
-    (k : expr p h (.withDrops (.place (.var x)) pre early post) = some h') : h.lookup x = some true := by
+    (k : expr p h (.withDrops (.place (.var x)) pre early post) = some h') : h.full x = some true := by
   have k := (expr_ends k).2
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at k
   obtain ⟨g, ⟨g₀, k, k'⟩, k''⟩ := k

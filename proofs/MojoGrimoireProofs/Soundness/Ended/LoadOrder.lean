@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Loads
+import MojoGrimoireProofs.Soundness.Ended.Parts
 
 /-!
 The interpreter reads the operands of a call in the order of their ranks, not
@@ -11,45 +11,73 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
 variable {α β γ σ : Type} {own : Bool} {t : Thunk (List Name)} {s : St}
 
+/-- The computation reads an element that its list no longer has, and leaves a machine that meets `E`. -/
+def Fails (x : EvalM α) (m : Machine) (E : Machine → Prop) : Prop :=
+  ∃ m', x.run m = (.error (.error .indexOutOfBounds), m') ∧ E m'
+
 /-- What one run does alone, from `s`: the explicit run (`own`), with any fuel and depth, gives a result and a
-state that meet `P`, or runs out of its budget; the other run gives a result and a state that meet `P` once its
-fuel and its depth are large enough. -/
-def Tri (own : Bool) (t : Thunk (List Name)) (x : Nat → EvalM α) (s : St) (P : α → St → Prop) : Prop :=
+state that meet `P`, or fails and leaves a machine that meets `E`, or runs out of its budget; the other run does
+one of the first two once its fuel and its depth are large enough. -/
+def Tri (own : Bool) (t : Thunk (List Name)) (x : Nat → EvalM α) (s : St) (P : α → St → Prop)
+    (E : Machine → Prop := fun _ => False) : Prop :=
   match own with
   | true => ∀ N d, (∃ m, (x N).run (s.at t d) = (.error (.error .outOfFuel), m)) ∨
-      ∃ a s', (x N).run (s.at t d) = (.ok a, s'.at t d) ∧ P a s'
-  | false => ∃ a s', Det t x s a s' ∧ P a s'
+      (∃ a s', (x N).run (s.at t d) = (.ok a, s'.at t d) ∧ P a s') ∨ Fails (x N) (s.at t d) E
+  | false => (∃ a s', Det t x s a s' ∧ P a s') ∨ ∃ K, ∀ N D, K ≤ N → K ≤ D → Fails (x N) (s.at t D) E
 
-theorem Tri.pure {a : α} {P : α → St → Prop} (h : P a s) : Tri own t (fun _ => pure a) s P := by
+variable {E : Machine → Prop}
+
+theorem Tri.pure {a : α} {P : α → St → Prop} (h : P a s) : Tri own t (fun _ => pure a) s P E := by
   cases own with
-  | true => exact fun _ _ => .inr ⟨a, s, rfl, h⟩
-  | false => exact ⟨a, s, .pure, h⟩
+  | true => exact fun _ _ => .inr (.inl ⟨a, s, rfl, h⟩)
+  | false => exact .inl ⟨a, s, .pure, h⟩
 
-theorem Tri.weaken {x : Nat → EvalM α} {P P' : α → St → Prop} (h : Tri own t x s P) (imp : ∀ a s', P a s' → P' a s') :
-    Tri own t x s P' := by
+theorem Tri.weaken {x : Nat → EvalM α} {P P' : α → St → Prop} (h : Tri own t x s P E) (imp : ∀ a s', P a s' → P' a s') :
+    Tri own t x s P' E := by
   cases own with
   | true =>
     intro N d
-    rcases h N d with h | ⟨a, s', e, h⟩
+    rcases h N d with h | ⟨a, s', e, h⟩ | h
     · exact .inl h
-    · exact .inr ⟨a, s', e, imp _ _ h⟩
+    · exact .inr (.inl ⟨a, s', e, imp _ _ h⟩)
+    · exact .inr (.inr h)
   | false =>
-    obtain ⟨a, s', e, h⟩ := h
-    exact ⟨a, s', e, imp _ _ h⟩
+    rcases h with ⟨a, s', e, h⟩ | h
+    · exact .inl ⟨a, s', e, imp _ _ h⟩
+    · exact .inr h
 
-theorem Tri.bind {x : Nat → EvalM α} {f : Nat → α → EvalM β} {P : α → St → Prop} {P' : β → St → Prop} (h : Tri own t x s P)
-    (next : ∀ a s', P a s' → Tri own t (fun N => f N a) s' P') : Tri own t (fun N => x N >>= f N) s P' := by
+theorem Fails.imp {x : EvalM α} {m : Machine} {E' : Machine → Prop} (h : Fails x m E) (imp : ∀ m, E m → E' m) : Fails x m E' := by
+  obtain ⟨m', e, h⟩ := h
+  exact ⟨m', e, imp _ h⟩
+
+theorem Tri.fails {x : Nat → EvalM α} {P : α → St → Prop} {E' : Machine → Prop} (h : Tri own t x s P E) (imp : ∀ m, E m → E' m) :
+    Tri own t x s P E' := by
+  cases own with
+  | true => exact fun N d => (h N d).imp id (.imp id (·.imp imp))
+  | false => exact h.imp id fun ⟨K, h⟩ => ⟨K, fun N D hN hD => (h N D hN hD).imp imp⟩
+
+theorem Fails.bind {x : EvalM α} {f : α → EvalM β} {m : Machine} (h : Fails x m E) : Fails (x >>= f) m E := by
+  obtain ⟨m', e, h⟩ := h
+  exact ⟨m', by rw [runReadBind, e], h⟩
+
+theorem Tri.bind {x : Nat → EvalM α} {f : Nat → α → EvalM β} {P : α → St → Prop} {P' : β → St → Prop} (h : Tri own t x s P E)
+    (next : ∀ a s', P a s' → Tri own t (fun N => f N a) s' P' E) : Tri own t (fun N => x N >>= f N) s P' E := by
   cases own with
   | true =>
     intro N d
-    rw [runReadBind]
-    rcases h N d with ⟨m, e⟩ | ⟨a, s', e, h⟩
-    · exact .inl ⟨m, by rw [e]⟩
-    · rw [e]; exact next a s' h N d
+    rcases h N d with ⟨m, e⟩ | ⟨a, s', e, h⟩ | h
+    · exact .inl ⟨m, by rw [runReadBind, e]⟩
+    · unfold Fails; rw [runReadBind, e]; exact next a s' h N d
+    · exact .inr (.inr h.bind)
   | false =>
-    obtain ⟨a, s', e, h⟩ := h
-    obtain ⟨b, s'', e', h'⟩ := next a s' h
-    exact ⟨b, s'', e.bind e', h'⟩
+    rcases h with ⟨a, s', e, h⟩ | ⟨K, h⟩
+    · rcases next a s' h with ⟨b, s'', e', h'⟩ | ⟨K', h'⟩
+      · exact .inl ⟨b, s'', e.bind e', h'⟩
+      · obtain ⟨K, e⟩ := e
+        refine .inr ⟨max K K', fun N D hN hD => ?_⟩
+        unfold Fails; rw [runReadBind, e N D (by omega) (by omega)]
+        exact h' N D (by omega) (by omega)
+    · exact .inr ⟨K, fun N D hN hD => (h N D hN hD).bind⟩
 
 theorem releasing_ok {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {a : α} (h : x.run m = (.ok a, m')) :
     (Interp.releasing rel x).run m = (.ok a, m') := by
@@ -68,21 +96,27 @@ theorem releasing_error {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {e : 
   | raised w => exact (no w rfl).elim
   | _ => rfl
 
-theorem Tri.releasing {x : Nat → EvalM α} {rel : Nat → EvalM Unit} {P : α → St → Prop} (h : Tri own t x s P) :
-    Tri own t (fun N => releasing (rel N) (x N)) s P := by
+theorem Fails.releasing {x : EvalM α} {rel : EvalM Unit} {m : Machine} (h : Fails x m E) : Fails (Interp.releasing rel x) m E := by
+  obtain ⟨m', e, h⟩ := h
+  exact ⟨m', releasing_error e (by simp), h⟩
+
+theorem Tri.releasing {x : Nat → EvalM α} {rel : Nat → EvalM Unit} {P : α → St → Prop} (h : Tri own t x s P E) :
+    Tri own t (fun N => releasing (rel N) (x N)) s P E := by
   cases own with
   | true =>
     intro N d
-    rcases h N d with ⟨m, e⟩ | ⟨a, s', e, h⟩
-    · exact .inl ⟨m, releasing_error e fun _ h => by cases h⟩
-    · exact .inr ⟨a, s', releasing_ok e, h⟩
+    rcases h N d with ⟨m, e⟩ | ⟨a, s', e, h⟩ | h
+    · exact .inl ⟨m, releasing_error e (by simp)⟩
+    · exact .inr (.inl ⟨a, s', releasing_ok e, h⟩)
+    · exact .inr (.inr h.releasing)
   | false =>
-    obtain ⟨a, s', ⟨K, e⟩, h⟩ := h
-    exact ⟨a, s', ⟨K, fun N D hN hD => releasing_ok (e N D hN hD)⟩, h⟩
+    rcases h with ⟨a, s', ⟨K, e⟩, h⟩ | ⟨K, h⟩
+    · exact .inl ⟨a, s', ⟨K, fun N D hN hD => releasing_ok (e N D hN hD)⟩, h⟩
+    · exact .inr ⟨K, fun N D hN hD => (h N D hN hD).releasing⟩
 
 theorem Tri.forIn (Inv : List α → σ → St → Prop) {f : Nat → α → σ → EvalM (ForInStep σ)}
-    (body : ∀ x xs i s, Inv (x :: xs) i s → Tri own t (fun N => f N x i) s fun r s' => ∃ i', r = .yield i' ∧ Inv xs i' s') :
-    ∀ (xs : List α) (init : σ) (s : St), Inv xs init s → Tri own t (fun N => forIn xs init (f N)) s fun i s' => Inv [] i s'
+    (body : ∀ x xs i s, Inv (x :: xs) i s → Tri own t (fun N => f N x i) s (fun r s' => ∃ i', r = .yield i' ∧ Inv xs i' s') E) :
+    ∀ (xs : List α) (init : σ) (s : St), Inv xs init s → Tri own t (fun N => forIn xs init (f N)) s (fun i s' => Inv [] i s') E
   | [], _, _, h => .pure h
   | x :: xs, init, s, h => by
     simp only [List.forIn_cons]
@@ -91,23 +125,50 @@ theorem Tri.forIn (Inv : List α → σ → St → Prop) {f : Nat → α → σ 
     exact Tri.forIn Inv body xs i' s' h
 
 theorem Own.tri {x : EvalM α} {P : α → St → Prop} (h : Own t x s P) :
-    Tri true t (fun _ => x) s fun a s' => P a s' ∧ ∃ st, s' = { s with store := st } := fun _ d => by
+    Tri true t (fun _ => x) s (fun a s' => P a s' ∧ ∃ st, s' = { s with store := st }) E := fun _ d => by
   rcases h d with h | ⟨a, st, e, h⟩
   · exact .inl h
-  · exact .inr ⟨a, _, e, h, st, rfl⟩
+  · exact .inr (.inl ⟨a, _, e, h, st, rfl⟩)
 
 theorem Tri.toOwn {x : EvalM α} {P : α → St → Prop}
     (h : Tri true t (fun _ => x) s fun a s' => P a s' ∧ ∃ st, s' = { s with store := st }) : Own t x s P := fun d => by
-  rcases h 0 d with h | ⟨a, _, e, h, st, rfl⟩
+  rcases h 0 d with h | ⟨a, _, e, h, st, rfl⟩ | ⟨_, _, h⟩
   · exact .inl h
   · exact .inr ⟨a, st, e, h⟩
+  · exact h.elim
 
 theorem Det.tri {x : Nat → EvalM α} {a : α} {s' : St} (h : Det t x s a s') :
-    Tri false t x s fun b s'' => b = a ∧ s'' = s' := ⟨a, s', h, rfl, rfl⟩
+    Tri false t x s (fun b s'' => b = a ∧ s'' = s') E := .inl ⟨a, s', h, rfl, rfl⟩
 
 theorem Tri.det {x : Nat → EvalM α} {a : α} {s' : St} (h : Tri false t x s fun b s'' => b = a ∧ s'' = s') : Det t x s a s' := by
-  obtain ⟨_, _, h, rfl, rfl⟩ := h
-  exact h
+  rcases h with ⟨_, _, h, rfl, rfl⟩ | ⟨K, h⟩
+  · exact h
+  · obtain ⟨_, _, h⟩ := h K K (Nat.le_refl _) (Nat.le_refl _); exact h.elim
+
+/-- Both runs do the same alone: they give results that fit, or both fail. -/
+theorem Sim.tri {T : Thunk (List Name)} {S : St} {x : EvalM α} {y : Nat → EvalM β} {P : α → St → Prop} {P' : β → St → Prop} {E' : Machine → Prop}
+    {Q : Post α β} {R : RetPost} (h : Tri true t (fun _ => x) s P E) (h' : Tri false T y S P' E')
+    (both : ∀ a s' b S', P a s' → P' b S' → Good s' S' ∧ Q a b s' S') (left : ∀ a s' m, P a s' → E' m → False)
+    (right : ∀ b S' m, P' b S' → E m → False) (fail : ∀ m M, E m → E' M → m.output = M.output ∧ m.system = M.system) :
+    Sim t T x y s S Q R := by
+  intro d
+  rcases h' with ⟨b, S', ⟨K, e'⟩, p'⟩ | ⟨K, h'⟩
+  · refine ⟨K, ?_⟩
+    rcases h 0 d with ⟨m, e⟩ | ⟨a, s', e, p⟩ | ⟨m, -, e⟩
+    · rw [e]; exact .fuel
+    · rw [e]
+      obtain ⟨g, q⟩ := both _ _ _ _ p p'
+      exact .ok g q e'
+    · exact (right _ _ _ p' e).elim
+  · refine ⟨K, ?_⟩
+    rcases h 0 d with ⟨m, e⟩ | ⟨a, s', e, p⟩ | ⟨m, e, h⟩
+    · rw [e]; exact .fuel
+    · obtain ⟨_, -, h⟩ := h' K K (Nat.le_refl _) (Nat.le_refl _)
+      exact (left _ _ _ p h).elim
+    · rw [e]
+      refine .hard trivial fun N D hN hD => ?_
+      obtain ⟨M, e', h'⟩ := h' N D hN hD
+      exact ⟨M, e', fail _ _ h h'⟩
 
 /-- Two lists of one length whose elements are related, each to the one in its place. -/
 inductive Each (G : α → β → Prop) : List α → List β → Prop
@@ -122,9 +183,9 @@ inductive Walk (Step : σ → α → σ → Prop) (on : α → Bool) : List α �
 
 variable {Step : σ → α → σ → Prop} {J : σ → St → Prop} {G : α → β → Prop} {load : Nat → α → EvalM β}
 
-theorem Tri.mapM {on : α → Bool} (each : ∀ x i j s, Step i x j → J i s → Tri own t (fun N => load N x) s fun y s' => G x y ∧ J j s') :
+theorem Tri.mapM {on : α → Bool} (each : ∀ x i j s, Step i x j → J i s → Tri own t (fun N => load N x) s (fun y s' => G x y ∧ J j s') E) :
     ∀ (xs : List α) (i j : σ) (s : St), (∀ x ∈ xs, on x = true) → Walk Step on xs i j → J i s →
-      Tri own t (fun N => xs.mapM (load N)) s fun ys s' => Each G xs ys ∧ J j s'
+      Tri own t (fun N => xs.mapM (load N)) s (fun ys s' => Each G xs ys ∧ J j s') E
   | [], _, _, _, _, .nil, h => by simp only [List.mapM_nil]; exact .pure ⟨.nil, h⟩
   | x :: xs, _, _, _, all, .skip off w, h => by rw [all x (.head _)] at off; cases off
   | x :: xs, _, _, s, all, .step _ st w, h => by
@@ -184,15 +245,15 @@ abbrev Loading (α β : Type) := Array (Option β) × Array (Option α) × List 
 
 /-- One pass, that of the rank `r`, over elements none of which is staged. -/
 theorem Tri.pass {rank : α → Nat} {xs : List α} {r : Nat} {f : Nat → α × Nat → Loading α β → EvalM (ForInStep (Loading α β))}
-    (each : ∀ x i j s, Step i x j → J i s → Tri own t (fun N => load N x) s fun y s' => G x y ∧ J j s')
+    (each : ∀ x i j s, Step i x j → J i s → Tri own t (fun N => load N x) s (fun y s' => G x y ∧ J j s') E)
     (on : ∀ x ∈ xs, rank x = r → ∀ n (st : Loading α β), st.2.1 = xs.toArray.map (fun _ => none) →
-      ∀ s P, Tri own t (fun N => load N x) s P → Tri own t (fun N => f N (x, n) st) s fun z s' =>
-        ∃ y made, z = .yield (st.1.set! n (some y), st.2.1, made) ∧ P y s')
+      ∀ s P, Tri own t (fun N => load N x) s P E → Tri own t (fun N => f N (x, n) st) s (fun z s' =>
+        ∃ y made, z = .yield (st.1.set! n (some y), st.2.1, made) ∧ P y s') E)
     (off : ∀ x ∈ xs, rank x ≠ r → ∀ n (st : Loading α β), st.2.1 = xs.toArray.map (fun _ => none) →
       ∀ N, f N (x, n) st = Pure.pure (.yield st)) {i j : σ} (walk : Walk Step (rank · == r) xs i j) {st : Loading α β}
     (none : st.2.1 = xs.toArray.map (fun _ => none)) (read : Read G (fun _ x => rank x < r) xs st.1) (start : J i s) :
-    Tri own t (fun N => ForIn.forIn xs.zipIdx st (f N)) s fun st s' =>
-      st.2.1 = xs.toArray.map (fun _ => Option.none) ∧ Read G (fun _ x => rank x < r + 1) xs st.1 ∧ J j s' := by
+    Tri own t (fun N => ForIn.forIn xs.zipIdx st (f N)) s (fun st s' =>
+      st.2.1 = xs.toArray.map (fun _ => Option.none) ∧ Read G (fun _ x => rank x < r + 1) xs st.1 ∧ J j s') E := by
   let Inv (ps : List (α × Nat)) (st : Loading α β) (s : St) : Prop := ∃ n i, ps = (xs.drop n).zipIdx n ∧
     st.2.1 = xs.toArray.map (fun _ => Option.none) ∧
     Read G (fun m x => rank x < r ∨ rank x = r ∧ m < n) xs st.1 ∧ Walk Step (rank · == r) (xs.drop n) i j ∧ J i s
@@ -251,10 +312,10 @@ theorem Tri.pass {rank : α → Nat} {xs : List α} {r : Nat} {f : Nat → α ×
 the second. -/
 theorem Tri.loadOrRelease {rank : α → Nat} {dl : Nat → α → β → EvalM Unit} {dp : Nat → α → EvalM Unit} {xs : List α}
     {stage : Nat → α → EvalM (Option α)}
-    (each : ∀ x i j s, Step i x j → J i s → Tri own t (fun N => load N x) s fun y s' => G x y ∧ J j s')
+    (each : ∀ x i j s, Step i x j → J i s → Tri own t (fun N => load N x) s (fun y s' => G x y ∧ J j s') E)
     (ranks : ∀ x ∈ xs, rank x = 1 ∨ rank x = 2) (now : ∀ x ∈ xs, rank x = 1 → ∀ N, stage N x = Pure.pure none) {i j k : σ}
     (first : Walk Step (rank · == 1) xs i j) (second : Walk Step (rank · == 2) xs j k) (start : J i s) :
-    Tri own t (fun N => loadOrRelease rank (load N) (dl N) (dp N) xs [] (stage N)) s fun ys s' => Each G xs ys ∧ J k s' := by
+    Tri own t (fun N => loadOrRelease rank (load N) (dl N) (dp N) xs [] (stage N)) s (fun ys s' => Each G xs ys ∧ J k s') E := by
   have third : Walk Step (rank · == 3) xs k k := by
     clear first second start now each
     induction xs with

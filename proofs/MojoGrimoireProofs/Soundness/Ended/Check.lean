@@ -4,9 +4,9 @@ import MojoGrimoire.Soundness.Statement
 
 /-!
 Whether every end that a program writes meets a value, and no read follows an
-end: a check of the programs of the scalar fragment in the form that the
-elaborator gives them, with the ends of their values written out (`drop`,
-`withDrops`). It follows the variables in scope in the order in which the
+end: a check of the programs of the fragments of scalar functions and of lists
+of numbers and truth values, in the form that the elaborator gives them, with
+the ends of their values written out (`drop`, `withDrops`). It follows the variables in scope in the order in which the
 interpreter runs the program, and knows of each whether it surely holds a value
 (`Held`). An end of a variable that may hold none, or a read of one, is
 rejected; at a join of two ways a variable holds a value only if it does on
@@ -21,16 +21,32 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Elab
 
-/-- The variables in scope, innermost first, and whether each surely holds a value. -/
-abbrev Held := List (Name × Bool)
+/-- What the check knows of a variable: whether it surely holds a value, and whether its type is a list. -/
+structure Slot where
+  full : Bool
+  list : Bool := false
+  deriving DecidableEq
+
+/-- The variables in scope, innermost first. -/
+abbrev Held := List (Name × Slot)
+
+/-- Whether the variable `x` surely holds a value: none when no variable has that name. -/
+def Held.full : Held → Name → Option Bool
+  | [], _ => none
+  | (y, c) :: h, x => if x == y then some c.full else Held.full h x
+
+/-- Whether the type of the variable `x` is a list. -/
+def Held.list : Held → Name → Bool
+  | [], _ => false
+  | (y, c) :: h, x => if x == y then c.list else Held.list h x
 
 /-- A read of `x`, which must hold a value. -/
-def read (x : Name) (h : Held) : Option Held := if h.lookup x == some true then some h else none
+def read (x : Name) (h : Held) : Option Held := if h.full x == some true then some h else none
 
 /-- The variable `x`, the innermost of that name, holds a value or none. -/
 def set (x : Name) (b : Bool) : Held → Held
   | [] => []
-  | (y, c) :: h => if x == y then (y, b) :: h else (y, c) :: set x b h
+  | (y, c) :: h => if x == y then (y, { c with full := b }) :: h else (y, c) :: set x b h
 
 /-- The end of a place, which must be a variable that holds a value. -/
 def drop (h : Held) (p : Place) : Option Held :=
@@ -40,7 +56,7 @@ def drop (h : Held) (p : Place) : Option Held :=
 def drops (ps : List Place) (h : Held) : Option Held := ps.foldlM drop h
 
 /-- What surely holds in both of two states of the same variables. -/
-def join (a b : Held) : Held := a.zipWith (fun (x, c) (_, d) => (x, c && d)) b
+def join (a b : Held) : Held := a.zipWith (fun (x, c) (_, d) => (x, ⟨c.full && d.full, c.list && d.list⟩)) b
 
 /-- What holds after either of two ways, which have the same variables. -/
 def joined (a b : Held) : Option Held := if a.map (·.1) = b.map (·.1) then some (join a b) else none
@@ -87,12 +103,23 @@ theorem pos (e : Expr) : 0 < sizeOf e := by cases e <;> simp +arith
 /-- Whether `a` is a place with ends around it, which the elaborator never makes the first operand of `and` or `or`. -/
 def bareEnds (a : Expr) : Bool := !(a matches .place _) && (stripExpr a) matches .place _
 
+/-- The variables after `len` of a variable. -/
+def lenOf (h : Held) : List Expr → Option Held
+  | [.place (.var x)] => read x h
+  | _ => none
+
+/-- Whether `m` with `n` arguments is `append` or `pop`. -/
+def listMethod (m : Name) (n : Nat) : Bool := m == "append" && n == 1 || m == "pop" && decide (n ≤ 1)
+
 mutual
 
 /-- The variables after the value of an expression, which reads and ends some. -/
 def expr (p : Program) (h : Held) : Expr → Option Held
   | .int _ | .bool _ => some h
   | .place (.var x) => read x h
+  | .place (.index (.var x) i) => if h.list x then expr p h i >>= read x else none
+  | .list (.list _) es => written p h es >>= fun (h, ls) => loads ls h
+  | .method (.var x) m args => method p h x m args [] []
   | .unary op a => if op matches .cast _ then none else expr p h a
   | .binary op a b =>
     if op == .and || op == .or then logic p h op a b [] [] else do
@@ -111,8 +138,13 @@ def expr (p : Program) (h : Held) : Expr → Option Held
   | .withDrops (.place (.var x)) pre early post =>
     if (Expr.withDrops (.place (.var x)) pre early post).movedVar?.isSome then none else
     drops pre h >>= read x >>= drops (early ++ post)
+  | .withDrops (.method (.var x) m args) pre early post => method p h x m args pre (early ++ post)
+  | .withDrops (.place (.index (.var x) i)) pre early post =>
+    if h.list x then expr p h i >>= read x >>= drops pre >>= read x >>= drops (early ++ post) else none
   | .withDrops (.withDrops (.place (.var x)) a b c) pre early post =>
     expr p h (.withDrops (.place (.var x)) a b c) >>= drops (pre ++ early ++ post)
+  | .withDrops (.withDrops (.place (.index (.var x) i)) a b c) pre early post =>
+    expr p h (.withDrops (.place (.index (.var x) i)) a b c) >>= drops (pre ++ early ++ post)
   | .withDrops (.withDrops ..) .. => none
   | .withDrops e pre early post => expr p h e >>= drops (pre ++ early ++ post)
   | _ => none
@@ -121,13 +153,19 @@ termination_by e => (sizeOf e, 0)
 /-- The variables after an operand, and what of it is read once every operand is
 evaluated. -/
 def operand (p : Program) (h : Held) : Expr → Option (Held × Option Late)
-  | .place (.var x) => if (h.lookup x).isSome then some (h, some ⟨x, []⟩) else none
+  | .place (.var x) => if (h.full x).isSome then some (h, some ⟨x, []⟩) else none
+  | .place (.index (.var x) i) => (expr p h (.place (.index (.var x) i))).map (·, some ⟨x, []⟩)
   | .withDrops (.withDrops a [] [] d) [] [] (_ :: _) => match a, d with
-    | .place (.var x), _ :: _ => if (h.lookup x).isSome then some (h, some ⟨x, d⟩) else none
+    | .place (.var x), _ :: _ => if (h.full x).isSome then some (h, some ⟨x, d⟩) else none
+    | .place (.index (.var x) i), _ :: _ => (expr p h (.place (.index (.var x) i))).map (·, some ⟨x, d⟩)
     | _, _ => none
   | .withDrops (.withDrops ..) .. => none
   | .withDrops (.place (.var x)) pre early post =>
-    (expr p h (.withDrops (.place (.var x)) pre early post)).bind fun g => if g.lookup x == some false then some (g, none) else none
+    (expr p h (.withDrops (.place (.var x)) pre early post)).bind fun g => if g.full x == some false then some (g, none) else none
+  | .withDrops (.place (.index (.var x) i)) pre early post =>
+    (expr p h (.withDrops (.place (.index (.var x) i)) pre early post)).bind fun g =>
+      if g.full x == some false then some (g, none) else none
+  | .list .. | .withDrops (.list ..) .. => none
   | e => (expr p h e).map (·, none)
 termination_by e => (sizeOf e, 1)
 
@@ -151,7 +189,7 @@ the others. A `mut` argument is a variable that holds a value, passed once. -/
 def call (p : Program) (h : Held) (f : Name) (args : List Expr) (pre post : List Place) : Option Held := do
   if !plainCallee p f || !(tempsList args).isEmpty then none else
   match findFun p f with
-  | none => if f != "print" then none else
+  | none => if f == "len" then lenOf h args >>= drops (pre ++ post) else if f != "print" then none else
     let (h, ls) ← written p h args
     loads ls h >>= drops (pre ++ post)
   | some fd =>
@@ -159,11 +197,19 @@ def call (p : Program) (h : Held) (f : Name) (args : List Expr) (pre post : List
   let h ← loads (ls.map fun (own, l) => if own then l else none) h
   let h ← loads (ls.map fun (own, l) => if own then none else l) h
   let h ← drops pre h
-  if muts.any (h.lookup · != some true) || !(decide muts.Nodup) then none else
+  if muts.any (h.full · != some true) || !(decide muts.Nodup) then none else
   drops post h
 termination_by (sizeOf args, 2)
 
-/-- The operands of `print`. -/
+/-- The variables after `append` or `pop` on the list `x`, in a program where no struct has a move initializer. -/
+def method (p : Program) (h : Held) (x : Name) (m : Name) (args : List Expr) (pre post : List Place) : Option Held := do
+  if ownsInits p false || !(tempsList args).isEmpty || !h.list x || !listMethod m args.length then none else
+  let h ← read x h
+  let (h, ls) ← written p h args
+  loads ls h >>= drops pre >>= read x >>= drops post
+termination_by (sizeOf args, 2)
+
+/-- The operands of `print`, of a list method and of a literal. -/
 def written (p : Program) (h : Held) : List Expr → Option (Held × List (Option Late))
   | [] => some (h, [])
   | a :: args => do
@@ -183,7 +229,7 @@ def arguments (p : Program) (h : Held) (ps : List Param) (args : List Expr) :
     | prm :: ps =>
       if prm.conv == .mutable then
         match a with
-        | .place (.var x) => if (h.lookup x).isNone then none else
+        | .place (.var x) => if (h.full x).isNone then none else
           (arguments p h ps args).map fun (h, ls, ms) => (h, (false, none) :: ls, x :: ms)
         | _ => none
       else do
@@ -206,17 +252,20 @@ def leave (h : Held) (a : After) : After := a.map fun g => g.drop (g.length - h.
 /-- The variables after a value that is dropped at once, where a variable is not
 even read. -/
 def discard (p : Program) (h : Held) : Expr → Option Held
-  | .place (.var x) => if (h.lookup x).isSome then some h else none
-  | .withDrops (.place (.var x)) pre early post => if (h.lookup x).isSome then drops (pre ++ early ++ post) h else none
+  | .place (.var x) => if (h.full x).isSome then some h else none
+  | .withDrops (.place (.var x)) pre early post => if (h.full x).isSome then drops (pre ++ early ++ post) h else none
   | e => expr p h e
 
 /-- Whether the `mut` parameters, `muts` among the parameters, hold values where a function ends. -/
 def ends (muts : List Bool) (h : Held) : Bool :=
-  (muts.zip (h.drop (h.length - muts.length))).all fun (m, _, c) => !m || c
+  (muts.zip (h.drop (h.length - muts.length))).all fun (m, _, c) => !m || c.full
 
-/-- Whether a statement may declare `x` of the type `t`: a number or a truth
-value, under a name that means nothing else. -/
-def declared (x : Name) (t : Ty) : Bool := x != "$frame" && x != "_" && !isTempName x && (t == .int || t == .bool)
+/-- Whether a statement may declare `x` of the type `t`: a number, a truth
+value or a list of them, under a name that means nothing else. -/
+def declared (x : Name) (t : Ty) : Bool := x != "$frame" && x != "_" && !isTempName x && (t == .int || t == .bool || t == .list .int || t == .list .bool)
+
+/-- What the check knows of a new variable of the type `t`. -/
+def slot (b : Bool) (t : Ty) : Slot := ⟨b, t matches .list _⟩
 
 mutual
 
@@ -225,16 +274,18 @@ tells. A loop keeps the state in which each round starts. -/
 def stmt (p : Program) (muts : List Bool) (h : Held) (s : Stmt) : Option After :=
   match s.unmade? with
   | some (y, e, _) => (discard p h e).bind fun g => match s with
-    | .decl _ t _ => if declared y t then some (some ((y, false) :: g)) else none
-    | .assign .. => if (h.lookup y).isSome then some (some (set y false g)) else none
+    | .decl _ t _ => if declared y t then some (some ((y, slot false t) :: g)) else none
+    | .assign .. => if (h.full y).isSome then some (some (set y false g)) else none
     | _ => none
   | none => match s with
   | .pass => some (some h)
-  | .decl x t none => if declared x t then some (some ((x, false) :: h)) else none
-  | .decl x t (some e) => if declared x t then (expr p h e).map fun h => some ((x, true) :: h) else none
-  | .assign (.var x) e => if (h.lookup x).isSome then (expr p h e).map fun h => some (set x true h) else none
-  | .expr (.call f args) => (expr p h (.call f args)).map some
-  | .expr (.withDrops (.call f args) pre early post) => (expr p h (.withDrops (.call f args) pre early post)).map some
+  | .decl x t none => if declared x t then some (some ((x, slot false t) :: h)) else none
+  | .decl x t (some e) => if declared x t then (expr p h e).map fun h => some ((x, slot true t) :: h) else none
+  | .assign (.var x) e => if (h.full x).isSome then (expr p h e).map fun h => some (set x true h) else none
+  | .assign (.index (.var x) i) e =>
+    if h.list x then (expr p h i >>= read x >>= fun h => expr p h e >>= read x).map some else none
+  | .expr (.place (.var x)) => if (h.full x).isSome then some (some h) else none
+  | .expr e => (expr p h e).map some
   | .print args => (written p h args >>= fun (h, ls) => loads ls h).map some
   | .ret none => if ends muts h then some none else none
   | .ret (some e) => (expr p h e).bind fun h => if ends muts h then some none else none
@@ -251,7 +302,7 @@ def stmt (p : Program) (muts : List Bool) (h : Held) (s : Stmt) : Option After :
     (round head).bind fun (g, a) =>
     if joinAfter (some head) a == some (some head) then some (if mayGive c false then some g else none) else none
   | .drop q => (drop h q).map some
-  | .dropIfPresent (.var x) => if (h.lookup x).isSome then some (some (set x false h)) else none
+  | .dropIfPresent (.var x) => if (h.full x).isSome then some (some (set x false h)) else none
   | _ => none
 
 /-- The variables after the statements of a block. -/
@@ -266,7 +317,7 @@ end
 def function (p : Program) (fd : FunDecl) : Bool :=
   let muts := fd.params.map (·.conv == .mutable)
   fd.origin.isNone && fd.params.all (fun prm => scalarParam prm && prm.name != "$frame") &&
-  match block p muts (fd.params.map fun prm => (prm.name, true)) fd.body with
+  match block p muts (fd.params.map fun prm => (prm.name, ⟨true, false⟩)) fd.body with
   | none => false
   | some none => true
   | some (some h) => ends muts h

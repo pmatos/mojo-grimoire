@@ -183,7 +183,7 @@ theorem logic_acc {op : BinOp} {a b : Expr} {pre post : List Place} (acc : logic
       exact ⟨g₁, other, k₁, k₂, j⟩
 
 /-- `and` and `or`, from their operands. -/
-theorem logicStep {n : Nat} (E : ExprOk q n) (Rs : ∀ m < n, ResultOk q m) : LogicOk q (n + 1) := by
+theorem logicStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ∀ m < n, ResultOk q m) : LogicOk q (n + 1) := by
   intro env h h' op a b pre post s S t T con acc g sc
   refine Sim.succ ?_
   obtain ⟨gₐ, l, g₀, decided, ka, kl, kd, temps, whole, way⟩ := logic_acc acc
@@ -199,8 +199,9 @@ theorem logicStep {n : Nat} (E : ExprOk q n) (Rs : ∀ m < n, ResultOk q m) : Lo
       (.inl rfl)
   simp only [evalLogic]
   refine .leftNested 2 (.rightNested 2 ?_)
-  rcases operand_cases ka with ⟨x, rfl, rfl, rfl, -⟩ | ⟨x, d, ds, p, ps, rfl, -⟩ | ⟨x, _, _, _, rfl, -⟩ | ⟨rfl, ea, a', is, plain₀, strip, shape⟩
-  · -- Both runs read the place.
+  cases operand_cases ka with
+  | @place p x is =>
+    -- Both runs read the place.
     obtain ⟨rest, eq, -, -, loc⟩ := run (by simp)
     obtain ⟨rest', right⟩ := run' (by simp [stripExpr])
     rw [eq]
@@ -209,27 +210,36 @@ theorem logicStep {n : Nat} (E : ExprOk q n) (Rs : ∀ m < n, ResultOk q m) : Lo
       Option.some.injEq] at kl
     obtain ⟨g₂, k, rfl⟩ := kl
     obtain ⟨rfl, k⟩ := read_some k
-    obtain ⟨x', w, at1, cell⟩ := sc.at1 k
-    refine Sim.bindLeft (ownOperand at1.look n) fun o st ⟨e, e'⟩ => ?_
-    subst e
-    rw [e', stripExpr, stripPlace]
-    refine Sim.bindRight (detOperand at1.look) ?_
-    obtain ⟨r₁, e, e₁⟩ := loc x'.ref
-    obtain ⟨r₂, right⟩ := Classical.skolem.mp fun N => (right N).2.2.2 x'.ref
+    rw [stripExpr]
+    refine Sim.bind (Q := fun o O s' S' => ∃ r w, o = .loc r ∧ O = .loc r ∧ Has s'.store r w ∧ Has S'.store r w ∧ Flat w ∧
+      Moves h g₂ env s.store S.store s'.store S'.store) ?_ fun o O s₁ S₁ g₁ ⟨r, w, e, e', has, has', f, m⟩ => ?_
+    · refine Sim.succ ?_
+      cases n with
+      | zero => exact .fuel
+      | succ n =>
+      simp only [evalOperand_place]
+      refine Sim.nested 1 1 ((simLocate (fun m hm => E m (by omega)) is g sc).bind fun a A s' S' g ⟨b, r, _, _, _, e, e', val, m⟩ => ?_)
+      subst e e'
+      obtain ⟨w, has, has', f⟩ := val k
+      exact .pure g ⟨r, w, rfl, rfl, has, has', f, m⟩
+    subst e e'
+    obtain ⟨r₁, e, e₁⟩ := loc r
+    obtain ⟨r₂, right⟩ := Classical.skolem.mp fun N => (right N).2.2.2 r
     rw [e]
     simp only [fun N => (right N).1]
-    refine Sim.bindLeft (detRead at1.path cell at1.flat true).own fun w' st ⟨eq₁, eq₂⟩ => ?_
-    refine Sim.bindRight (detRead at1.path at1.cell at1.flat true).det ?_
-    rw [eq₂, eq₁, e₁ w at1.flat]
-    simp only [fun N => (right N).2 w at1.flat]
-    refine (settleSim E kd at1.flat (detRead at1.path cell at1.flat true).own
-      (detRead at1.path at1.cell at1.flat true).det (.pure rfl) .pure ?_ g g sc)
+    refine Sim.bindLeft (has.read f true).own fun w' st ⟨eq₁, eq₂⟩ => ?_
+    refine Sim.bindRight (has'.read f true).det ?_
+    rw [eq₂, eq₁, e₁ w f]
+    simp only [fun N => (right N).2 w f]
+    refine (settleSim (E n (Nat.le_refl _)) kd f (has.read f true).own
+      (has'.read f true).det (.pure rfl) .pure ?_ g₁ g₁ m.scope).weaken fun a b s' S' _ ⟨e, f, m'⟩ => ⟨e, f, m.trans m'⟩
     rcases way with ⟨⟨w, lw, tw⟩, e⟩ | way
     · cases lw
     · exact .inr way
-  · simp [bareEnds, stripExpr, stripPlace] at whole
-  · simp [bareEnds, stripExpr, stripPlace] at whole
-  · -- Both runs have the value.
+  | last => simp [bareEnds, stripExpr] at whole
+  | ends => simp [bareEnds, stripExpr] at whole
+  | @value _ a' ea is plain₀ strip shape =>
+    -- Both runs have the value.
     cases kl
     have plain : (∀ f args, a = .call f args → calleeMethod f = none) ∧ ∀ f args, stripExpr a = .call f args → calleeMethod f = none := by
       constructor
@@ -270,7 +280,7 @@ theorem logicStep {n : Nat} (E : ExprOk q n) (Rs : ∀ m < n, ResultOk q m) : Lo
       refine Sim.bindLeft (detAlloc _).own fun r st ⟨e, e'⟩ => ?_
       refine Sim.bindRight (detAlloc _).det ?_
       rw [e', e]
-      refine ((settleSim (s₁ := s₁.spare) (S₁ := S₁.spare) E kd f (detTakeSpare f).own
+      refine ((settleSim (s₁ := s₁.spare) (S₁ := S₁.spare) (E (n + 1) (Nat.le_refl _)) kd f (detTakeSpare f).own
         (detTakeSpare f).det ?_ ?_ way (g₁.push f.plain f.plain) g₁.spare
         (spare_moves g₁ m.scope).scope)).weaken fun a b s' S' _ ⟨e, f, m'⟩ =>
           ⟨e, f, (m.trans (spare_moves g₁ m.scope)).trans m'⟩
@@ -282,7 +292,7 @@ theorem logicStep {n : Nat} (E : ExprOk q n) (Rs : ∀ m < n, ResultOk q m) : Lo
     · have boxed : ∀ es c, w ≠ .list es c := fun es c e => boxed ⟨es, c, e⟩
       rw [val w f boxed]
       simp only [fun N => (right N).2.1 w f boxed]
-      exact ((settleSim E kd f (.pure ⟨rfl, rfl⟩) .pure (.pure rfl) .pure way g₁ g₁
+      exact ((settleSim (E (n + 1) (Nat.le_refl _)) kd f (.pure ⟨rfl, rfl⟩) .pure (.pure rfl) .pure way g₁ g₁
         m.scope)).weaken fun a b s' S' _ ⟨e, f, m'⟩ => ⟨e, f, m.trans m'⟩
 
 end MojoGrimoire.Soundness.Ended

@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.Ended.Printing
+import MojoGrimoireProofs.Soundness.Ended.ListLiterals
 
 /-!
 The functions of a program without its ends.

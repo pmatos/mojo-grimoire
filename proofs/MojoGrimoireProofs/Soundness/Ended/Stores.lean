@@ -18,13 +18,13 @@ theorem Moves.ended (m : Moves h h' env s.store S.store s'.store S'.store) (sc :
 
 /-- The variables once a declaration adds one. -/
 theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) {x : Name}
-    (hx : x ≠ "$frame") {v V : Value} (t : Ty) {c : Bool} (same : c = true → v = V ∧ Flat v) {k : Nat} (le : k ≤ s.store.size) :
+    (hx : x ≠ "$frame") {v V : Value} (t : Ty) {c : Slot} (ty : c.list = true → ∃ u, t = .list u) (same : c.full = true → v = V ∧ Kept v) {k : Nat} (le : k ≤ s.store.size) :
     Left κ (some ((x, c) :: h)) env k ((x, ⟨⟨s.store.size, []⟩, true, t, false, none⟩) :: env)
       ((x, ⟨⟨S.store.size, []⟩, true, t, false, none⟩) :: env) { s with store := s.store.push v } { S with store := S.store.push V } := by
   have old : ∀ l, l < s.store.size → (s.store.push v)[l]? = s.store[l]? := push_get.1
   have old' : ∀ l, l < S.store.size → (S.store.push V)[l]? = S.store[l]? := push_get.1
   refine ⟨_, rfl, by rw [g.size], ⟨[_], rfl⟩, ?_, ⟨?_, ?_, ?_⟩, ?_, by simp; omega⟩
-  · refine .var hx rfl rfl (by simp) (fun e => ?_) (fun mem => Nat.lt_irrefl _ (sc.lt _ mem)) (sc.keep (by simp) fun l hl => ?_)
+  · refine .var hx rfl rfl ty (by simp) (fun e => ?_) (fun mem => Nat.lt_irrefl _ (sc.lt _ mem)) (sc.keep (by simp) fun l hl => ?_)
     · obtain ⟨rfl, fl⟩ := same e
       exact ⟨v, fl, by simp, by simp [g.size]⟩
     · obtain ⟨w, fl, a, a'⟩ := sc.same l hl
@@ -42,32 +42,6 @@ theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In 
   · obtain ⟨ext, e⟩ := i.under
     exact ⟨_ :: ext, by rw [e]; rfl⟩
   · exact f.next i (by simp) (by simp) (fun l lt _ => old l lt) fun l lt _ => old' l lt
-
-/-- The cell `l` holds `v`, and nothing else changed. -/
-structure Stored (s s' : Array Value) (l : Nat) (v : Value) : Prop where
-  size : s'.size = s.size
-  new : s'[l]? = some v
-  rest : ∀ k, k ≠ l → s'[k]? = s[k]?
-
-theorem stored_set {s : Array Value} {l : Nat} {w v : Value} (cell : s[l]? = some w) : Stored s (s.set! l v) l v where
-  size := by simp
-  new := by
-    have : l < s.size := by
-      rcases Nat.lt_or_ge l s.size with h | h
-      · exact h
-      · rw [Array.getElem?_eq_none h] at cell; cases cell
-    rw [get_set]; simp [this]
-  rest k h := by rw [get_set]; simp [h]
-
-theorem Stored.again {s s' s'' : Array Value} {l : Nat} {v w : Value} (a : Stored s s' l v) (b : Stored s' s'' l w) : Stored s s'' l w :=
-  ⟨b.size.trans a.size, b.new, fun k h => (b.rest k h).trans (a.rest k h)⟩
-
-theorem Stored.plain {s s' : Array Value} {l : Nat} {v : Value} (a : Stored s s' l v) (p : Plain v) (all : ∀ (k :
-    Nat) w, s[k]? = some w → Plain w)
-    (k : Nat) (w : Value) (e : s'[k]? = some w) : Plain w := by
-  by_cases is : k = l
-  · subst is; rw [a.new] at e; cases e; exact p
-  · exact all k w (a.rest k is ▸ e)
 
 /-- What an assignment does once it has its value. -/
 def putIn (prog : Program) (n : Nat) (env : Env) (e : Expr) (v : Value) (r : Ref) : EvalM Unit := do
