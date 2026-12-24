@@ -87,6 +87,7 @@ def tyText : Ty → String
   | .struct "Slice[]" => "Slice"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
+  | .struct "Codepoint[]" => "Codepoint"
   | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
   | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"

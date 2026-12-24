@@ -231,9 +231,8 @@ than `with`:
   `typed_enter`);
 - an `__exit__` that is generic or takes `Some[…]`, with `Error` as the type
   argument (`x_g_*`, `x_gen*`, `x_some*`, `x_three_*`, `x_oopsgen_*`);
-- a default value that is no literal (`x_def_*`), static methods
-  (`ent_static`, `x_static_*`) and a trait's method in a generic function
-  (`gen_trait_err`);
+- static methods (`ent_static`, `x_static_*`) and a trait's method in a generic
+  function (`gen_trait_err`);
 - when the old value of an outer variable dies that an inner block assigns
   (`ref_*`, `m_ref_change`, `ep_place_later`, `x_reassign_noexit`,
   `to_field_owned`, `dead_after_ret_*`; #1592, #1594);

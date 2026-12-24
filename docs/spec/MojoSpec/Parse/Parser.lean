@@ -25,7 +25,8 @@ inference says which type it stands for.
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
 and expressions or keeps for later (`reservedWords`), such as `class`,
-`in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
+`in`, `is`, `match`, `case`, `guard`, `enum`, `union`, `lambda`, `comptime` and
+`async`.
 `imm`, `mut`, `out` and `deinit` are names except at the start of a
 parameter, where they give its convention. There `read` is an error.
 Elsewhere `read` is a name, as are `owned` and `alias`. After the
@@ -50,15 +51,15 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
 \mathit{type} & ::= & \mathit{num} \mid \mathsf{Bool} \mid \mathsf{None} \mid \mathsf{String} \\
 
- & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
+ & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \mid \mathsf{List} \mid \mathsf{Array} \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
- & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \\
+ & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \mid \mathsf{Set}[\mathit{type}] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
@@ -66,11 +67,13 @@ $$`\begin{array}{lcl}
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
 \mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
- & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, n] \\
+ & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, e] \\
 \mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
 \end{array}`
 
-A number type is written by its name or through the field $`x` of `DType`
+`List` and `Array` may stand without their parameters, or with `[_]` or
+`[...]`, where the value of a variable gives them (`bareDecl`). A number type
+is written by its name or through the field $`x` of `DType`
 that stands for it (`MojoGrimoire.Core.NumTy`). An integer literal $`n` read as a type is a value where a type is
 expected, which is rejected later (`literalTy`). A function type that is not
 `thin` is a trait, not a type, and its text is its name. A function type's
@@ -109,7 +112,8 @@ The type of a view names the type of its elements and, after it, its origin.
 `_` leaves the origin to be found, and `mut=True` or `mut=False` before the
 element type says whether the view can change its elements. A place in
 `origin_of` is an element, as in `origin_of(xs[0])`. A type whose values
-hold views, such as a list of views, is outside the subset.
+hold views, such as an optional view, is outside the subset, except a list of views
+of a text.
 `MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
 $`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
 The section on the syntax of pointers gives its other names and origins.
@@ -143,11 +147,11 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 8224881243616123358
+MojoGrimoire.Parse.ty 18024458139830193070
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
-MojoGrimoire.Parse.reservedWords 3559082485805314603
+MojoGrimoire.Parse.reservedWords 3170745568566422414
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
@@ -163,9 +167,9 @@ MojoGrimoire.Parse.typeArgs 15958838934295243951
 
 MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
-MojoGrimoire.Parse.appliesHere 13897219737252547816
+MojoGrimoire.Parse.appliesHere 11055070640883273546
 
-MojoGrimoire.Parse.heldType 14240023610052063269
+MojoGrimoire.Parse.heldType 11135220129100382810
 
 MojoGrimoire.Parse.viewName? 4082834582365626378
 
@@ -182,6 +186,8 @@ MojoGrimoire.Parse.fnDefault 17942278132807670486
 MojoGrimoire.Parse.word 14161192423671903780
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
+
+MojoGrimoire.Parse.writtenParams 16753078746495571188
 
 MojoGrimoire.Parse.textView 15546385681446800892
 

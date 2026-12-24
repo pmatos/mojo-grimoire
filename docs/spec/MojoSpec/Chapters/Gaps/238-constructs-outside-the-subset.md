@@ -7,13 +7,13 @@ rejected program. Some limits depend on the values reached during a run.
 def main():
     var r = range(3)
     var it = reversed(r)    # a reversed iterator
-    var n = "a b".split()   # a member of a literal not yet defined
+    var n = "a b".codepoints()   # a member of a literal not yet defined
 ```
 
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list, an array, a view, a dictionary or a list iterator, such as an
-  optional value
+  a list, an array, a view, a text, a dictionary, a set or a list iterator,
+  such as an optional value
   ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
@@ -57,16 +57,18 @@ def main():
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A call of a member of `String` that the specification does not define
-  yet, such as `s.split()` or `s.reserve_bytes(8)`. A method named
+  yet, such as `s.reserve_bytes(8)`. A method named
   without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
-  holds for a member of a quoted literal, such as `"ab".split()`; a name
+  holds for a member of a quoted literal, such as `"ab".codepoints()` outside the header of a loop; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A t-string, a loop over the characters of a String, a `Codepoint`, and a method
-  of a constant such as `String.digits.find("3")`. Of the views of a text: a list of
-  them, one as a value of a conditional expression,
+- A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
+  gives inside a `try`; an import of `TString`; `s.codepoints()` and the other iterators over a text outside the
+  header of a loop, `Codepoint.from_u32`, and a method
+  of a constant such as `String.digits.find("3")`. Of the views of a text: a change,
+  a copy or a literal of a list of them, one as a value of a conditional expression,
   `String(from_utf8_lossy=b)`, and bytes given as a list literal
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - A struct that `join` or `format` writes, by its own writer or, with

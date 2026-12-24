@@ -1,0 +1,74 @@
+import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Interp.Run
+
+/-!
+Tests of changes to the members of what a struct's subscript gives (#1599).
+Each expected outcome is the compiler's (the pinned nightly), as
+`tests/sweep/struct-subscripts/writes_*` records it.
+-/
+
+namespace MojoGrimoireTest.Parse.GetterWrites
+
+open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Interp
+
+/-- A struct with fields, `H`, whose field `t` prints when it dies; one whose
+subscripts are read late, `Q`; one whose subscripts are a `Q`, `O`; and
+functions that print. -/
+private def lib : List String := [
+  "struct T(ImplicitlyCopyable):", "    var n: Int",
+  "    def __init__(out self, n: Int):", "        self.n = n",
+  "    def __deinit__(deinit self):", "        print(\"del\", self.n)",
+  "    def bump(mut self, k: Int) -> Int:", "        self.n += k", "        return self.n",
+  "struct H(Copyable):", "    var n: Int", "    var m: Int",
+  "    def __init__(out self, n: Int):", "        self.n = n", "        self.m = n + 1",
+  "@fieldwise_init", "struct Q(Copyable):", "    var n: Int",
+  "    def __getitem__(self, i: Int) -> H:", "        print(\"get\", i)", "        return H(self.n + i)",
+  "    def __setitem__(mut self, i: Int, v: H):",
+  "        print(\"set\", i, v.n, v.m)", "        self.n = v.n",
+  "@fieldwise_init", "struct O(Copyable):", "    var n: Int",
+  "    def __getitem__(self, i: Int) -> Q:", "        print(\"outer\", i)", "        return Q(self.n + i)",
+  "    def __setitem__(mut self, i: Int, v: Q):", "        print(\"store\", i, v.n)", "        self.n = v.n",
+  "@fieldwise_init", "struct W(Copyable):", "    var n: Int",
+  "    def __getitem__(self, i: Int) -> T:", "        print(\"read\", i)", "        return T(self.n + i)",
+  "    def __setitem__(mut self, i: Int, v: T):", "        print(\"write\", i, v.n)", "        self.n = v.n",
+  "def num(n: Int) -> Int:", "    print(\"num\", n)", "    return n",
+  "def inc(mut a: Int, b: Int):", "    print(\"inc\", a, b)", "    a += b",
+  "def make() -> Q:", "    return Q(5)"]
+
+/-- What `main` prints for the lines `body`, after it makes one of each struct,
+or the class of the error that the program has, if that is `immutablePlace`. -/
+private def outcome (body : List String) : Option (List String) :=
+  let main := ["def main():", "    var q = Q(5)", "    var o = O(50)", "    var w = W(20)"]
+  match parseSubset ("\n".intercalate (lib ++ main ++ body.map ("    " ++ ·))) with
+  | .ok prog => match run prog 1000000 with
+    | .finished ls => some ls
+    | .rejected ⟨_, .immutablePlace _⟩ => some ["immutablePlace"]
+    | _ => none
+  | .error _ => none
+
+-- One getter and one setter, after the index and the value.
+#guard outcome ["q[num(1)].n = num(3)"] == some ["num 1", "num 3", "get 1", "set 1 3 7"]
+#guard outcome ["q[1].n += num(3)"] == some ["num 3", "get 1", "get 1", "set 1 9 7"]
+#guard outcome ["q[1].n = q[2].n"] == some ["get 1", "get 2", "set 1 7 7"]
+
+-- A part given to a `mut` parameter is copied, and stored after the call.
+#guard outcome ["inc(q[1].n, num(2))"] == some ["num 2", "get 1", "inc 6 2", "get 1", "set 1 8 7"]
+#guard outcome ["swap(q[1].n, q[1].m)"] ==
+  some ["get 1", "get 1", "get 1", "set 1 6 6", "get 1", "set 1 7 8"]
+
+-- A subscript of a subscript is stored at both levels.
+#guard outcome ["o[1][2].n = 9"] == some ["outer 1", "get 2", "outer 1", "set 2 9 54", "store 1 9"]
+#guard outcome ["print(w[1].bump(2))"] == some ["read 1", "write 1 23", "del 23", "23"]
+
+-- An index is read by each call of the getter and the setter.
+#guard outcome ["q[q[2].n].n = 3"] == some ["get 2", "get 7", "get 2", "set 7 3 13"]
+#guard outcome ["var i = 1", "i, q[i].n = 3, 4"] == some ["get 3", "set 3 4 9"]
+
+-- An unpacking assignment reads both values before it stores.
+#guard outcome ["q[1].n, q[2].n = q[2].n, q[1].n"] ==
+  some ["get 2", "get 1", "get 1", "set 1 7 7", "get 2", "set 2 6 10"]
+
+-- The value that a call gives cannot change.
+#guard outcome ["make()[1].n = 3"] == some ["immutablePlace"]
+
+end MojoGrimoireTest.Parse.GetterWrites

@@ -130,7 +130,7 @@ arguments and gives a stored String. A conversion of that value by
 A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list, array or range, or a number's own type for its
-element, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
+element, and $`p\,\hat{}` the type of $`p`. A case `.c` has the type expected there. A literal has its own type, and
 `p.copy()` the type of $`p`. An integer literal takes a number type expected
 of it (`given`). The signs keep a number's type, and a
 binary operator has the type given in *Choosing a binary operation*.
@@ -142,7 +142,7 @@ that method's result type. A struct's `not x` inverts the result of
 The name of a function of the program that no variable hides, with no
 call, is the function as a value, of its function type, and a call of a
 variable, a field or any other expression of a function type is a call of
-that value, as the section "Inference of function values" says. An
+that value ("Inference of function values"). An
 argument passed `mut` or `ref` that is a place is not read, but a
 function's name there is still the function as a value, and a subscript
 of a struct that declares `__getitem__` passed `mut` is a call of its
@@ -154,7 +154,7 @@ initializer or method names the declaration that fits
 its arguments best and has its result. For a method, the choice
 uses the resolved receiver's type and mutability, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
-inferred once, for the choice and for the declaration chosen
+inferred once, for the choice and what it chooses
 (`inferArgsWith`). A call of a generic function or method runs the
 instance its arguments' types name (`genericCall`). Defaults fill left-out arguments
 (`defaultArgs`). A call `p.__getitem__(i)` of a list's getter with one
@@ -162,7 +162,7 @@ argument is the subscript `p[i]`, also as the base of another
 subscript. So are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
-argument. A call of `extend` on a list takes its overload name from the
+argument. `extend` on a list takes its overload name from the
 argument’s type (`sequenceMethodName`, `listSubscript`). A call of `byte_length`
 on a list is named with the size of its element type
 (`MojoGrimoire.Check.sizedMethodName`). A call of a struct that cannot be built
@@ -285,7 +285,7 @@ MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.inferPlace 9907198461361244594
+MojoGrimoire.Parse.inferPlace 15297915074962483725
 
 MojoGrimoire.Parse.inferExpr 575792163600843821
 
@@ -305,11 +305,11 @@ MojoGrimoire.Parse.inferArgsWith 3788003327926189668
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
+MojoGrimoire.Parse.TyEnv.mutableArgs 1805814723892870973
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
@@ -321,7 +321,7 @@ MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 11985858839109925788
 
-MojoGrimoire.Parse.inferOwn 3884483838022162880
+MojoGrimoire.Parse.inferOwn 17112482701708277250
 
 MojoGrimoire.Parse.inferBase 14921306669373274883
 ```

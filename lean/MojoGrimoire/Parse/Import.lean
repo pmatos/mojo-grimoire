@@ -1,8 +1,9 @@
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
 
 /-!
-The imports of a file (#1770).
+The imports of a file (#1770), without which it has no `Set`.
 
 `from std.hash import Hasher` brings a name of the standard library into
 scope, for the whole file wherever the line stands. Only names that the
@@ -24,7 +25,7 @@ def mathConstants : List (Name × Decimal) :=
 
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
-  [("std.collections", ["Dict", "List", "Optional"]),
+  [("std.collections", ["Dict", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1)),
@@ -110,6 +111,18 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
       | _ => none
     (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
   (toks.foldl step (false, false, [])).2.2.reverse
+
+/-- The tokens `toks` of a file, whose calls `Set(…)` make a set where the
+file imports `Set`. A declaration or a member of that name stays as it is. -/
+def setCalls (toks : List Token) : List Token :=
+  let step (acc : Option Tok × List Token) (t : Token) : Option Tok × List Token :=
+    let named := [some (.ident "def"), some (.ident "struct"), some (.sym ".")].contains acc.1
+    let ts := match acc.2, t.tok with
+      | p :: rest, .sym "(" =>
+        if p.tok == .ident "Set" && !named then { p with tok := .ident setTypeCall } :: rest else acc.2
+      | ts, _ => ts
+    (ts.head?.map (·.tok), t :: ts)
+  if (importsOf toks).contains "Set" then (toks.foldl step (none, [])).2.reverse else toks
 
 /-- What stands for the import of a name that the program `prog` declares
 too, one of the file's `imports`: a second declaration of the name. -/

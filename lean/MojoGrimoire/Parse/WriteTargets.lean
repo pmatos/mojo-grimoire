@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.RunsCall
 
 /-!
 What a write evaluates once, before its value. An augmented assignment
@@ -28,30 +29,6 @@ same error as without a call.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-mutual
-/-- Whether evaluating the inferred place `p` runs a call. -/
-def placeRunsCall : Place → Bool
-  | .var _ => false
-  | .field p _ | .transferred p => placeRunsCall p
-  | .index p i => placeRunsCall p || exprRunsCall i
-  | .deref .. => true
-
-/-- Whether evaluating the inferred expression `e` runs a call, as a
-subscript of a struct and an operator of one do too. -/
-def exprRunsCall : Expr → Bool
-  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
-  | .place p | .transfer p | .copy p => placeRunsCall p
-  | .unary _ a | .temp _ a | .withDrops a .. => exprRunsCall a
-  | .binary _ a b => exprRunsCall a || exprRunsCall b
-  | .list _ es | .listInit _ es => anyRunsCall es
-  | .call .. | .callValue .. | .method .. => true
-
-/-- Whether evaluating one of the inferred expressions `es` runs a call. -/
-def anyRunsCall : List Expr → Bool
-  | [] => false
-  | e :: es => exprRunsCall e || anyRunsCall es
-end
 
 /-- The outer call that supplies the target location. Calls in indices
 are separate operands of the subscript and stay there. -/

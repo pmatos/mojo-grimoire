@@ -11,15 +11,20 @@ namespace MojoGrimoire.Driver
 open MojoGrimoire.Core MojoGrimoire.Parse
 
 /-- Whether the file of the text `source` imports anything but the names of the
-library that the model has, each under its own name and at file scope, where the
-file gives no constant that name: its program is then one of several files. -/
+library that the model has, each under its own name, at file scope and not
+after a struct of that name, where the file gives no constant that name: its
+program is then one of several files. -/
 def importsFiles (source : String) : Bool :=
   let text := fileItems source
   let written := (lexAll source).tokens.filter fun t => t.tok == .ident "import"
+  let structs := text.items.filterMap fun i => match i.form with
+    | .declares .struct x => some (x, i.line)
+    | _ => none
   let known := text.items.filter fun i => match i.form with
     | .imports (.names m ns) => m.dots == 0 && ns.all fun (n, k) =>
       k.isNone && ((importable.lookup (showPath m.parts)).getD []).contains n &&
-        !text.items.any (·.form == .declares .constant n)
+        !text.items.any (·.form == .declares .constant n) &&
+        !structs.any fun (x, line) => x == n && line < i.line
     | _ => false
   known.length < written.length
 

@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/modules/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "modules/all_list": 1817,
-    "modules/default_x": 1817,
     "modules/docs_nested_def": 1817,
     "modules/find_local_std_pkg": 1817,
     "modules/fn_load3": 1817,
@@ -24,7 +23,6 @@
     "modules/star_paren": 1817,
     "modules/star_plus": 1817,
     "modules/star_prelude_struct": 1817,
-    "modules/use_default_private": 1817,
     "modules/use_none_star": 1817,
     "modules/use_raise_x": 1817,
     "modules/use_trait_same_name": 1817

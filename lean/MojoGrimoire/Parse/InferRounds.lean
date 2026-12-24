@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
@@ -18,11 +19,16 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The function named `f` that returns a reference to one of two places, if
 it is one (`pickName`): `def f(c: Bool, ref a: T, ref b: T) -> ref [a, b] T`,
-which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. -/
+which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. The
+function of `fixedName` returns a reference to the only place that it takes. -/
 def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
+  let typed (s : String) : Option Ty := if prog.structs.any (·.name == s) then some (.struct s)
+    else (appliedArguments prog (tupleName [s])).bind (·.head?)
+  if let some s := fixedArg? f then
+    return ⟨f, [⟨.ref, fixedParam, ← typed s⟩], ← typed s, [.ret (some (.place (.var fixedParam)))],
+      some [fixedParam], false⟩
   let (fixed, s) ← pickArg? f
-  let t ← if prog.structs.any (·.name == s) then some (.struct s)
-    else (← appliedArguments prog (tupleName [s])).head?
+  let t ← typed s
   let conv : Conv := if fixed then .read else .ref
   let give (x : Name) : List Stmt := [.ret (some (.place (.var x)))]
   pure ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
@@ -52,15 +58,16 @@ at most (`inferRounds`). -/
 def roundLimit : Nat := 64
 
 /-- The program `prog` with the types of tuples and the choices of places
-that it uses declared, and what `infer` makes of it. Each round declares
+that it uses declared, and what `infer` makes of it, with the `else` block of
+each loop where the loop ends (`joinLoopElses`). Each round declares
 what the one before it found, up to `fuel` of them. -/
 def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program × Program
-  | 0 => (prog, infer prog)
+  | 0 => (prog, joinLoopElses (infer prog))
   | fuel + 1 =>
     let q := infer prog
     let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
     let next := (programCallNames q).foldl declarePick next
-    if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, q)
+    if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, joinLoopElses q)
     else inferRounds infer next fuel
 
 end MojoGrimoire.Parse

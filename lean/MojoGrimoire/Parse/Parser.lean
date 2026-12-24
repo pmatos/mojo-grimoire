@@ -105,11 +105,12 @@ def bareTextView (ends : List Tok) : P (Option Name) := do
 
 /-- Reads a type argument with `p`. One that is the type of a view is
 outside the model, which does not follow what a view shows through a value
-that holds it (#1225). -/
-def heldType (p : P Ty) : P Ty := do
+that holds it (#1225), but for the views of a text in a list when `listed`
+(#1820). -/
+def heldType (p : P Ty) (listed := false) : P Ty := do
   if let some x ← bareTextView [.sym "]", .sym ","] then return .struct x
   let t ← p
-  if t matches .listIter _ (.view _) then fail "a type whose values hold views"
+  if t matches .listIter _ (.view _) && !(listed && isTextSpan t) then fail "a type whose values hold views"
   pure t
 
 /-- Reads the convention of a parameter of a function type, if one is
@@ -180,8 +181,8 @@ def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
   let st ← get
-  pure (appliedGenerics.contains s || (importedGenerics.contains s && st.imports.contains s) ||
-    (st.library && (libraryArity s).isSome))
+  pure (if importedGenerics.contains s then st.imports.contains s
+    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
@@ -251,6 +252,21 @@ def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
   unless ← acceptKw "origin" do fail "an origin that is no place's"
   return some [x]
 
+/-- Reads the `[` that starts the parameters of a type, if it writes them. A
+type alone, or with `[_]` or `[...]`, has them from the value of its variable
+(`MojoGrimoire.Parse.bareDecl`, #1819). -/
+def writtenParams : P Bool := do
+  let next5 : List Tok := ((← get).toks.take 5).map (·.tok)
+  match next5 with
+  | .sym "[" :: .ident "_" :: .sym "]" :: _ => skip 3
+  | .sym "[" :: .sym "..." :: .sym "]" :: _ => skip 3
+  | .sym "[" :: _ => let _ ← next; pure true
+  | _ => pure false
+where
+  skip (n : Nat) : P Bool := do
+    modify fun st => { st with toks := st.toks.drop n }
+    pure false
+
 /-- Reads the default value of a parameter of the type `t` in a function
 type, one that a type can hold (`defaultText?`). -/
 def fnDefault (t : Ty) : P Expr := do
@@ -313,13 +329,13 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
     match ← name with
     | "List" => do
-      expectSym "["
-      let t ← argument "List" (heldType (ty value argument fuel))
+      unless ← writtenParams do return .struct "List"
+      let t ← argument "List" (heldType (ty value argument fuel) true)
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
       let st ← get
-      expectSym "["
+      unless ← writtenParams do return .struct "Array"
       let t ← argument "Array" (heldType (ty value argument fuel))
       expectSym ","
       if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then
@@ -352,7 +368,10 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           return p.getD (appliedTy "Pointer" [t])
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
-      if isSimdName s && (← atSym "[") then return (← simdArguments s).ty
+      if isSimdName s && (← atSym "[") then
+        match (simdArguments s).run (← get) with
+        | .ok (v, st) => set st; return v.ty
+        | .error _ => pure ()
       if (← atSym "[") || (← atSym ".") then
         return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)

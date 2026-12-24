@@ -1,0 +1,5 @@
+{"template": "owners_main_bare.template", "cases": [
+{"name": "am_T_param", "statements": ["var a: Array[Int, 2] = [1, 2]\nvar b: a.T = 3\nprint(b)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "am_idx_neg", "statements": ["var a: Array[Int, 3] = [4, 2, 8]\nvar i = e(-1)\nprint(a[i])"], "outcome": "failed", "stdout": ["e -1"], "diagnostic": "index -1 is out of bounds, valid range is 0 to 2"},
+{"name": "am_idx_oob", "statements": ["var a: Array[Int, 3] = [4, 2, 8]\nvar i = e(3)\nprint(a[i])"], "outcome": "failed", "stdout": ["e 3"], "diagnostic": "index 3 is out of bounds, valid range is 0 to 2"}
+]}

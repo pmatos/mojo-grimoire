@@ -120,6 +120,22 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a value of the type with cases `t`, whose struct is `sd`: the
+name of its case, and for a `union` the representations of what it holds in
+parentheses (#1810). `R1` is that of the value in the field `A1`. -/
+def reprCasesSource (t : CaseType) (sd : StructDecl) : String :=
+  let fields := (sd.fields.map (·.1)).zipIdx
+  let text (c : Name) : String :=
+    let held := (fields.filter fun (f, _) => isFieldOfCase c f).map fun (_, k) => s!"R{k}(x.A{k}[0])"
+    let start := t.name ++ "." ++ c
+    if !t.union then s!"\"{start}\"" else
+    s!"\"{start}(\"" ++ String.join (held.zipIdx.map fun (r, i) => (if i == 0 then " + " else " + \", \" + ") ++ r) ++ " + \")\""
+  let branch (c : Name) (k : Nat) := s!"    if x.A0 == {k}:\n        return {text c}\n"
+  s!"
+def F(x: T) -> String:
+{String.join (t.cases.zipIdx.map fun ((c, _), k) => branch c k)}    return \"\"
+"
+
 /-- The text of `repr` for a value of the type `t`, and what its names stand
 for beside `F` and `T`. -/
 def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
@@ -140,6 +156,9 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     else
       let sd ← findStruct prog s
       if writesItself sd "write_repr_to" then return (reprOwnSource, [])
+      if let some k := prog.cases.find? (·.name == s) then
+        return (reprCasesSource k sd, parts (sd.fields.map fun (f, u) => heldBy f u) ++
+          sd.fields.zipIdx.map fun ((f, _), i) => (s!"A{i}", Ty.struct f))
       pure (reprPartsSource head (sd.fields.zipIdx.map fun ((f, _), k) => (f ++ "=", s!".A{k}")) "",
         parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (reprPlainSource, [])

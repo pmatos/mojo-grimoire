@@ -1,0 +1,4 @@
+{"template": "plain_top.template", "cases": [
+{"name": "dq_field", "statements": ["struct Q(Movable):\n    var d: Deque[Int]\n    def __init__(out self):\n        self.d = Deque[Int]()\n    def push(mut self, n: Int):\n        self.d.append(n)\n    def pull(mut self) raises -> Int:\n        return self.d.popleft()\n\n\ndef main() raises:\n    var q = Q()\n    q.push(1)\n    q.push(2)\n    print(q.pull(), len(q.d))"], "outcome": "finished", "stdout": ["1 1"]},
+{"name": "dq_ord", "statements": ["def g(mut d: Deque[Int]) -> Int:\n    d[0] = 9\n    return 1\n\n\ndef main():\n    var d = Deque[Int](1, 2)\n    print(d[0] + g(d))"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'd[\"element\"]'"}
+]}

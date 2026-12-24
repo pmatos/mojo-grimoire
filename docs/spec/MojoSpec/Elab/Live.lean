@@ -150,8 +150,9 @@ it: destroying an outer value destroys its parts already.
 *Definition: values that are dropped.* A number, a $`\mathsf{Bool}`, a
 $`\mathsf{String}`, a function and a list end where a struct value does.
 Their end prints nothing, but it ends what their memory holds: a pointer
-that is still kept to the place then points to nothing. A list of pointers
-keeps what they point to alive instead. Struct values
+that is still kept to the place then points to nothing. A list of pointers, or
+what a loop takes from an array of them, keeps what they point to alive instead.
+Struct values
 other than ranges are dropped too, and arrays whose elements are. A
 consuming list iterator drops the remaining elements. A borrowed one owns none.
 A range has only scalar fields, and a program cannot see its end.
@@ -231,7 +232,7 @@ MojoGrimoire.Elab.movesStmt 5523884724617261580
 
 MojoGrimoire.Elab.dying 9183451138066808978
 
-MojoGrimoire.Elab.needsDrop 3756659055501922238
+MojoGrimoire.Elab.needsDrop 5270552555351273858
 
 MojoGrimoire.Elab.drops 10563326353566814105
 

@@ -52,8 +52,9 @@ def hashable (prog : Program) : Ty → Bool
   | _ => false
 
 /-- The statements that take the parts of the `value` of the type `t` into
-the `hasher`: the elements of a list, an array or a tuple in order, and 1
-and the value that an optional value holds, or 0. -/
+the `hasher`: the elements of a list, an array or a tuple in order, 1 and
+the value that an optional value holds or 0, and the combined hashes of the
+elements of a set. -/
 def hashParts (prog : Program) (t : Ty) : String :=
   let lines (ls : List String) := String.join (ls.map fun l => "        " ++ l ++ "\n")
   match t with
@@ -61,16 +62,26 @@ def hashParts (prog : Program) (t : Ty) : String :=
   | .struct s =>
     if isOptionalName s then
       lines ["if value:", "    hasher._update(1)", "    hasher._update(value.value())", "else:", "    hasher._update(0)"]
+    else if genericOf? s == some "Set" then
+      lines ["var combined = UInt64(0)", "for i in range(len(value._entries)):",
+        "    combined = combined ^ Part._of(value._entries[i])", "hasher._update(combined)"]
     else if isTupleName s then
       let fields := ((findStruct prog s).map (·.fields)).getD []
       lines (if fields.isEmpty then ["pass"] else fields.map fun (k, _) => s!"hasher._update(value[{k}])")
     else lines ["hasher._update(value)"]
   | _ => lines ["hasher._update(value)"]
 
+/-- The type whose hash is part of that of a set of the type `t`. -/
+def hashPart (t : Ty) : List Ty :=
+  match t with
+  | .struct s => if genericOf? s != some "Set" then [] else
+    [.struct (appliedName "Hasher" [((s.drop 4).dropEnd 1).toString])]
+  | _ => []
+
 /-- The struct, named `s`, whose static method gives the hash of a value of
 the type `t`. -/
 def hashDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl :=
-  fromSource [("K", t), ("HashOf", .struct s), ("Hasher", .struct hasherName)]
+  fromSource ([("K", t), ("HashOf", .struct s), ("Hasher", .struct hasherName)] ++ (hashPart t).map ("Part", ·))
     [("BODY", hashParts prog t)] hashSource
 
 end MojoGrimoire.Parse

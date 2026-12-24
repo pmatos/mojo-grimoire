@@ -121,20 +121,36 @@ subscript with a setter is changed in a copy, which is then stored back.
      (`q_late_M_store_t`).
    - `P.f op= v` reads `P.f` with the getter, reads `v`, and then stores
      the result as `P.f = …` does (`p_late_field_aug`, `k_late_deep_aug`).
-     A late getter in `v` is called before (`k_late_aug_late`).
+     A late getter in `v` is called before (`k_late_aug_late`), and its
+     temporary lives until `v` is read (`wb_aug2*`).
    - `P.f` passed `mut`, or the receiver of a `mut self` method, is copied
      into a temporary, which the call changes, and is then stored as
      `P.f = tmp` does (`p_late_field_mu`, `k_late_deep_mu`,
      `k_late_deep_bump`). The whole `P` is not copied: the call changes
-     what the getter gave (`p_late_bump`, `p_late_mu`).
+     what the getter gave (`p_late_bump`, `p_late_mu`). Such a call first
+     evaluates and converts the operands that it does not change, and calls
+     their late getters. It then copies the parts that it changes from left
+     to right, and after the call stores them from right to left, all in its
+     turn as a nested call (`wb_mix*`, `wb_m_m2*`, `wb_swp`, `wd_z_*`).
    - The calls inside the index run once, in step 1, before the value. The
      index is loaded and read again for each call of the getter and of the
      setter, so a late getter in it runs each time, and a value it reads
-     lives until the last setter (`r_late_*`).
-   - In `P.f = v`, a `v` that is a call or a whole late subscript is
-     evaluated before `P` is read (`w_t_late_whole`, `w_tn_late_int`);
+     lives until the last setter (`r_late_*`, `wj_*`).
+   - An unpacking assignment evaluates the indices first, then all the
+     values, and then stores each part as above (`we_*`). In its literal a
+     whole late subscript, or an element of a list in one, is a value, which
+     moves, and `P.f` is a place, which is copied (`wf_*`, `wi_*`). A place
+     in an index is read when the part is stored (`wf_z3`, `wf_z4`). An
+     element of a list in a late subscript cannot be assigned to in a
+     pattern, `immutablePlace` (`wc_d_un5`), though it can alone, which
+     changes the temporary only.
+   - In `P.f = v`, a `v` that is a call, an operation, a literal or a whole
+     late subscript, or one that is converted, is evaluated before `P` is
+     read (`w_t_late_whole`, `w_tn_late_int`, `wc_c_c`, `wb_st_xs2`);
      a place, or a part of a late subscript, is loaded or read after
-     (`w_t_late_t`, `w_n_place`, `w_tn_late_n`).
+     (`w_t_late_t`, `w_n_place`, `w_tn_late_n`). In `P[j] = v` the setter
+     takes `v`, so a late getter in it is called before `P` is read
+     (`wk_*`).
    - The old value of the part dies when the copy of the whole is made,
      before `v` is loaded.
    - The setter needs an `r` that can change, else `immutablePlace`
@@ -142,7 +158,8 @@ subscript with a setter is changed in a copy, which is then stored back.
    - A subscript with a getter only gives a value, so none of this is
      allowed on it (`p_get_*`, `immutablePlace`). One whose getter returns
      a mutable reference gives a place, changed directly and never through
-     the setter (`p_ref_*`, `p_refset_*`). A setter with no getter is
+     the setter (`p_ref_*`, `p_refset_*`). With a setter too, that getter is
+     late: `v` is evaluated before it (`wd_r_*`). A setter with no getter is
      `missingMethod`, reading and storing alike (`p_setonly_*`), and a
      struct with neither `notAList` (`p_noget*`).
 6. **A method named on its struct** is a function whose first parameter is
@@ -247,13 +264,14 @@ temporary whose members are places, which cannot be changed where it is
 made, which a `var self` or `deinit self` takes with no copy, and which dies
 whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
-when the operation reads its operands. The model now agrees with 422 of the
-580 probes here, and with 237 of the 291 in struct-subscripts. The others are
+when the operation reads its operands. And it has modelled rule 5: a change
+of such a part is written as the three statements that the rule gives, with
+hidden variables. The model now agrees with 422 of the
+580 probes here, and with 705 of the 745 in struct-subscripts. The others are
 in the `behind.json` of their folder, or in `../behind.json` for the
 examples of four folded issues. Two forms of rule 1 stay outside the
 subset: a transfer `^` out of a member of a value, and a `for ref` loop over
-one. The rest wait on changing a part of a late subscript (rule 5),
-`P.__init__` and `P.copy`, initializers whose `out` parameter is not called `self`, `out`
+one. The rest wait on `P.__init__` and `P.copy`, initializers whose `out` parameter is not called `self`, `out`
 results, static methods called on a value, slices of values other than
 lists, and a few forms of other features.
 

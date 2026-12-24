@@ -11,31 +11,35 @@ Each program `tests/conformance/AREA/NAME.mojo` has its expected result in
      "diagnostic": the compiler's first error, for a rejection}
 
 A rejection's class is found by matching the compiler's first error against
-the patterns of tests/conformance/diagnostics.json, in order; a diagnostic
+the patterns of tests/conformance/diagnostics-TOPIC.json, then those of
+tests/conformance/diagnostics.json, in order; a diagnostic
 that none matches is recorded with the class null, and `record` lists it, so
 that a pattern is added for it. When the first error only says that a
 function could not be instantiated, the note that names the constraint
 which failed is added to it, since that note says why.
 
 Usage:
-  scripts/conformance.py record --mojo WRAPPER [PROGRAM...]
-      Runs each program with the compiler, through the wrapper that
-      scripts/install-mojo.sh prints, and writes its expected result: a
-      program the compiler cannot build is rejected; one it builds is run,
-      and finishes or fails by its exit status. Each program is also built at
+  scripts/conformance.py record --mojo WRAPPER [--jobs N] [--batch] [PROGRAM...]
+      Runs each program, or the whole suite, with the compiler, through the
+      wrapper that scripts/install-mojo.sh prints, and writes its expected
+      result: a program the compiler cannot build is rejected; one it builds
+      is run, and finishes or fails by its exit status. It is also built at
       -O0, and is not recorded when its result there differs from the
       default -O3 build's, unless a ruled compiler bug names it: known.json,
       or a bug's suite_programs in docs/conformance/compiler-bugs/,
       lists it under an entry of the decision log. The recorded result is
-      the default build's.
-  scripts/conformance.py levels --mojo WRAPPER [--jobs N] [PROGRAM...]
+      the default build's. It builds 4 programs at a time unless --jobs says.
+      With --batch, for a move of the pin, a program whose recorded result
+      shows again when many are built together keeps it
+      (docs/decisions/conformance-pin.md#programs-built-together).
+  scripts/conformance.py levels --mojo WRAPPER [--jobs N] [--batch] [PROGRAM...]
       Builds each program, or the whole suite, at -O0, -O1, -O2 and -O3 and
       with -D ASSERT=all, 4 programs at a time unless --jobs says, and
       lists every program whose result differs between them. It fails when
       a program that no ruled compiler bug names differs. Run it whenever
-      the pinned compiler moves.
+      the pinned compiler moves. --batch is as for `record`.
   A PROGRAM may also be a NAME.cases.json, for every program it lists
-  (scripts/conformance_cases.py).
+  (scripts/conformance_cases.py), or a directory of the suite or the sweep.
   Both first check that the wrapper builds and runs a trivial program, and
   that each PROGRAM is a file; a build that fails with no error from the
   compiler, or that times out, is never recorded and fails the sweep.
@@ -72,14 +76,9 @@ from pathlib import Path
 import conformance_cases
 import conformance_input
 from conformance_compiler import (
-    LEVELS,
     TIMEOUT,
     Result,
-    across_levels,
-    build_at,
-    level_differences,
     lines,
-    wrapper_problem,
 )
 from conformance_lists import (
     DECISION_LOG,
@@ -203,25 +202,25 @@ def recorded(program: Path) -> Result | None:
 
 
 def load_patterns(path: Path = SUITE / "diagnostics.json") -> list[tuple[str, str]]:
-    data = json.loads(path.read_text())
-    return [(entry["pattern"], entry["class"]) for entry in data["patterns"]]
+    """The patterns, first those of the files `diagnostics-TOPIC.json` beside
+    `path`, which match whole messages, then its own."""
+    topics = sorted(path.parent.glob(f"{path.stem}-*.json"))
+    return [
+        (entry["pattern"], entry["class"])
+        for file in (*topics, path)
+        for entry in json.loads(file.read_text())["patterns"]
+    ]
 
 
 # --- commands -------------------------------------------------------------
 
 
-def compiler_args(args: list[str], jobs_ok: bool) -> tuple[str, int, list[Path]]:
-    """The wrapper, the number of jobs and the programs that `record` or
-    `levels` is given; ValueError when an argument is neither."""
-    if len(args) < 2 or args[0] != "--mojo":
-        raise ValueError("no --mojo WRAPPER")
-    jobs, chosen = jobs_and_programs(args[2:], 4, jobs_ok)
-    return args[1], jobs, chosen
+def root_of(path: Path) -> Path | None:
+    """The suite or the sweep, whichever holds the path."""
+    return next((r for r in (SUITE, SWEEP) if path.is_relative_to(r)), None)
 
 
-def jobs_and_programs(
-    rest: list[str], jobs: int, jobs_ok: bool = True
-) -> tuple[int, list[Path]]:
+def jobs_and_programs(rest: list[str], jobs: int) -> tuple[int, list[Path]]:
     """The number of jobs, `jobs` unless --jobs N is given, and the programs
     named in `rest`; ValueError when an argument is neither."""
     chosen = []
@@ -229,113 +228,34 @@ def jobs_and_programs(
     while rest:
         arg = rest.pop(0)
         path = Path(arg).resolve()
-        if jobs_ok and arg == "--jobs" and rest and rest[0].isdigit():
+        if arg == "--jobs" and rest and rest[0].isdigit():
             jobs = max(1, int(rest.pop(0)))
         elif arg.endswith(".mojo") and Path(arg).is_file():
             chosen.append(path)
+        elif path.is_dir() and (root := root_of(path)):
+            chosen.extend(sorted(path.rglob("*.mojo")))
+            for cases in sorted(path.rglob(f"*{conformance_cases.SUFFIX}")):
+                chosen.extend(conformance_cases.expand(cases, root))
         elif path.is_relative_to(PARSE):
             raise ValueError(f"scripts/conformance_rejections.py records {arg}")
         elif conformance_cases.is_cases(path):
-            root = next(
-                (r for r in (SUITE, SWEEP) if path.is_relative_to(r)), path.parent
-            )
+            root = root_of(path) or path.parent
             chosen.extend(conformance_cases.expand(path, root))
         else:
             raise ValueError(f"neither a program nor an option: {arg}")
     return jobs, chosen
 
 
-def with_compiler(command, args: list[str], ruled, jobs_ok: bool) -> int:
-    """Runs `record` or `levels` once its arguments and the wrapper are
-    sound: a sweep or recording that compares nothing must not pass."""
-    try:
-        mojo, jobs, chosen = compiler_args(args, jobs_ok)
-    except ValueError as e:
-        print(f"{e}\n{__doc__}", file=sys.stderr)
-        return 2
-    if why := wrapper_problem(mojo):
-        print(why, file=sys.stderr)
-        return 2
-    ruled = ruled_bugs() if ruled is None else ruled
-    return command(mojo, jobs, chosen or programs(), ruled, load_patterns())
-
-
 def record(args: list[str], ruled: dict[str, str] | None = None) -> int:
-    return with_compiler(recording, args, ruled, jobs_ok=False)
+    from conformance_record import record
 
-
-def recording(mojo, _jobs, targets, ruled, patterns) -> int:
-    unclassified, refused = [], []
-    for program in targets:
-        name = name_of(program)
-        result = build_at(program, mojo, patterns, ())
-        at_o0 = build_at(program, mojo, patterns, LEVELS["-O0"])
-        pairs = (("-O3", result), ("-O0", at_o0))
-        broken = [f"{lv}: {r.detail}" for lv, r in pairs if r.outcome == "error"]
-        found = broken or level_differences(result, at_o0, "-O0")
-        is_gm = program.is_relative_to(GM)
-        if is_gm and result.exit_code != at_o0.exit_code:
-            found.append(f"exit: {result.exit_code} at -O3, {at_o0.exit_code} at -O0")
-        excused = not broken and not is_gm and name in ruled
-        if found and not excused:
-            refused.extend(f"{name}: {p}" for p in found)
-            print(f"{name}: not recorded")
-            continue
-        if found:
-            print(f"{name}: differs at -O0, a compiler bug ruled in {ruled[name]}")
-        out = program.with_suffix(".json")
-        data = result.to_json(include_exit_code=is_gm)
-        if (home := conformance_cases.folder(program)) and result.place:
-            data["at"] = result.place.removeprefix(f"{home}/")
-        if not conformance_cases.store(program, data):
-            out.write_text(json.dumps(data, indent=2) + "\n")
-        print(f"{name}: {result.outcome}", result.error_class or "")
-        if result.outcome == "rejected" and result.error_class is None:
-            unclassified.append(f"{name}: {result.detail}")
-    if unclassified:
-        print("\nDiagnostics with no class; add a pattern to diagnostics.json:")
-        print("\n".join(unclassified))
-    if refused:
-        print(
-            "\nNot recorded: a build failed with no compiler error, or the result "
-            "differs at -O0 and no ruled compiler bug names the program:",
-            file=sys.stderr,
-        )
-        print("\n".join(refused), file=sys.stderr)
-    return 1 if refused else 0
+    return record(args, ruled)
 
 
 def levels(args: list[str], ruled: dict[str, str] | None = None) -> int:
-    return with_compiler(sweep, args, ruled, jobs_ok=True)
+    from conformance_record import levels
 
-
-def sweep(mojo, jobs, targets, ruled, patterns) -> int:
-    with ThreadPoolExecutor(jobs) as pool:
-        found = list(pool.map(lambda p: across_levels(p, mojo, patterns), targets))
-    counts = {"the same": 0, "differ by a ruled compiler bug": 0, "differ": 0}
-    counts["could not be built"] = 0
-    problems = []
-    for program, (broken, differences) in zip(targets, found, strict=True):
-        name = name_of(program)
-        if broken:
-            counts["could not be built"] += 1
-            problems.extend(f"{name}: {d}" for d in broken + differences)
-        elif not differences:
-            counts["the same"] += 1
-        elif name in ruled:
-            counts["differ by a ruled compiler bug"] += 1
-            print(
-                f"{name}: differs between levels, a compiler bug ruled in {ruled[name]}"
-            )
-            print("\n".join(f"  {d}" for d in differences))
-        else:
-            counts["differ"] += 1
-            problems.extend(f"{name}: {d}" for d in differences)
-    summary = ", ".join(f"{v} {k}" for k, v in counts.items())
-    print(f"{len(targets)} programs at {', '.join(LEVELS)}: {summary}")
-    for p in problems:
-        print(p, file=sys.stderr)
-    return 1 if problems else 0
+    return levels(args, ruled)
 
 
 def build_model(args: list[str]) -> int:

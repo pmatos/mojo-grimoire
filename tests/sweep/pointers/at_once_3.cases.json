@@ -1,0 +1,21 @@
+{"template": "at_once.template", "cases": [
+{"name": "im_k_len", "statements": ["print(len([Pointer(to=xs[0]), Pointer(to=xs[1])]))"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'elems' argument and passed mutably to 'elems' argument in 'Array[Pointer[Int, origin_of(xs[\"element\"])], Int(2)]' initializer call"},
+{"name": "im_k_len1", "statements": ["print(len([Pointer(to=xs[0])]))"], "outcome": "finished", "stdout": ["del 40", "del 41", "del 1", "del 2", "1", "end"]},
+{"name": "im_k_imm", "statements": ["print(len([Pointer(to=xs[0]).as_imm(), Pointer(to=xs[1]).as_imm()]))"], "outcome": "finished", "stdout": ["del 40", "del 41", "del 1", "del 2", "2", "end"]},
+{"name": "im_k_var", "statements": ["var ps = [Pointer(to=xs[0]), Pointer(to=xs[1])]\nprint(len(ps))"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'elems' argument and passed mutably to 'elems' argument in 'Array[Pointer[Int, origin_of(xs[\"element\"])], Int(2)]' initializer call"},
+{"name": "im_k_read", "statements": ["print(len([s.read(0), s.read(1)]))"], "outcome": "finished", "stdout": ["del 1", "del 2", "del 40", "del 41", "2", "end"]},
+{"name": "im_k_vars", "statements": ["var p = Pointer(to=s.x)\nvar q = Pointer(to=xs[0])\nprint(len([p, q]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'len'"},
+{"name": "im_k_mixed", "statements": ["print(len([Pointer(to=xs[0]), Pointer(to=xs[1]).as_imm()]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'len'"},
+{"name": "im_k_same", "statements": ["print(len([Pointer(to=s.x), Pointer(to=s.x)]))"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'elems' argument and passed mutably to 'elems' argument in 'Array[Pointer[Int, origin_of(s.x)], Int(2)]' initializer call"},
+{"name": "im_k_idx", "statements": ["print([Pointer(to=xs[0]), Pointer(to=xs[1])][0][])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'elems' argument and passed mutably to 'elems' argument in 'Array[Pointer[Int, origin_of(xs[\"element\"])], Int(2)]' initializer call"},
+{"name": "im_k_list", "statements": ["var ps: List[Pointer[Int, origin_of(xs[0])]] = [Pointer(to=xs[0])]\nprint(len(ps))\nprint(ps[0][])"], "outcome": "finished", "stdout": ["del 40", "del 41", "del 1", "del 2", "1", "1", "end"]},
+{"name": "im_k_for", "statements": ["for p in [Pointer(to=xs[0]).as_imm(), Pointer(to=xs[1]).as_imm()]:\n    print(p[])"], "outcome": "finished", "stdout": ["del 40", "del 41", "del 1", "del 2", "1", "2", "end"]},
+{"name": "im_k_distinct", "statements": ["print(len([Pointer(to=s.x), Pointer(to=xs[0])]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'len'"},
+{"name": "im_k_for2", "statements": ["var ps = [Pointer(to=xs[0]).as_imm(), Pointer(to=xs[1]).as_imm()]\nfor p in ps:\n    print(p[])"], "outcome": "finished", "stdout": ["del 40", "del 41", "del 1", "del 2", "1", "2", "end"]},
+{"name": "im_k_for3", "statements": ["for p in [Pointer(to=s.x)]:\n    p[] = 5\nprint(s.x)"], "outcome": "finished", "stdout": ["del 1", "del 2", "5", "del 40", "del 41", "end"]},
+{"name": "im_k_for4", "statements": ["var ps: List[Pointer[Int, origin_of(s.x)]] = [Pointer(to=s.x)]\nfor p in ps:\n    print(p[])"], "outcome": "finished", "stdout": ["del 1", "del 2", "8", "del 40", "del 41", "end"]},
+{"name": "im_k_for5", "statements": ["for p in [s.read(0), s.read(1)]:\n    print(p[])\nprint(\"a\")"], "outcome": "finished", "stdout": ["del 1", "del 2", "4", "5", "del 40", "del 41", "a", "end"]},
+{"name": "im_k_for6", "statements": ["for x in [T(5), T(6)]:\n    print(x.n)"], "outcome": "finished", "stdout": ["del 40", "del 41", "del 1", "del 2", "5", "del 5", "6", "del 6", "end"]},
+{"name": "im_k_for7", "statements": ["for p in [Pointer(to=ts[0])]:\n    print(p[].n)\nprint(\"a\")"], "outcome": "finished", "stdout": ["del 40", "del 41", "1", "del 1", "del 2", "a", "end"]},
+{"name": "im_k_for8", "statements": ["for p in [Pointer(to=s.x)]:\n    print(\"a\")"], "outcome": "finished", "stdout": ["del 1", "del 2", "a", "del 40", "del 41", "end"]}
+]}

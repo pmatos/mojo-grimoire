@@ -47,6 +47,8 @@ which 25 are recorded (`r_*`).
    it reads need not be initialized, and it need not return (`w_true_else`,
    `x_deadelse`, `x_else_true_nobreak_missing`). Its types are still checked
    (`x_else_const_true_type`).
+   Nor is there a path past it, so a value that the body always replaces
+   before its `break` dies before the loop (`y_forever`, `y_forever_paths`).
 6. The body is checked before the `else` block (`f_else_type_error_order`). A
    loop has at most one `else`, after which nothing else belongs to it, and no
    `elif` (`f_else_else`, `f_elif`: "unexpected token in expression", which
@@ -107,5 +109,15 @@ around it, and `t_*` the targets.
 
 ## Status
 
-`behind.json` lists the probes on which the model is behind: it reads no
-`else` on a loop. Next is step 4, the model.
+The model follows the rules above (#1819). It also agreed with a prediction
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 8
+probes on which it is behind:
+
+- targets that are values or that a call finds, such as `for e(1) in …`,
+  `for xs[e(1)] in …` and `for idi(n) in …`, which the model does not read
+  (`t_call`, `t_call_ref`, `t_elem_idx`, `t_getter_idx`, `t_lit`, `t_true`);
+- a target with a setter, which the model calls (`t_getter`);
+- a dictionary (`x_else_dict`), which is a feature of its own.
+
+Three syntax errors (`f_elif`, `f_else_else`, `t_type_ann`) are in
+`tests/parse/small_forms.cases.json`, with the line that the compiler reports.

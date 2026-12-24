@@ -33,13 +33,21 @@ trait declares no default value in the subset, so such a call may leave
 out no argument.
 :::
 
-:::readable MojoGrimoire.Parse.keptDefault MojoGrimoire.Parse.defaultOutside
-*Rule: the default values the subset keeps.* A default value is an
-integer literal, maybe negated, of a parameter of a number type, or `True` or
-`False` of a `Bool` one, or `None` of an optional value. Any other, such as a call, which Mojo evaluates
-once when it compiles the program, or a string literal, is outside the
-subset, as is a default value in a trait's method, whose value a call
-through a type parameter would take in place of the struct's.
+*Rule: default values are constants.* A default value may be any expression
+that has a value at compile time. A call that leaves the argument out does what
+the call does that names, for this parameter, a constant with this expression:
+`f()` for `def f(a: S = S(3))` is `f(a=N)` with `comptime N: S = S(3)` beside
+`f`. So the initializer of `S` runs once, when the program is compiled, and
+what it prints is not seen, while each call makes and destroys a value of its
+own. The constants among the arguments of the call and its default values are
+made last, in the order of the parameters.
+
+:::readable MojoGrimoire.Parse.literalDefault MojoGrimoire.Parse.defaultParams MojoGrimoire.Parse.computedDefault MojoGrimoire.Parse.computedDefaultLine
+*Definition: default values to compute.* A literal of the type of its parameter
+is its own value: a number, maybe negated, `True` or `False`, a string, or
+`None` of an optional value. Any other default value is computed as the section
+"Compile-time code" says, and so is one that a trait declares, which stands for
+a value in each type that has the trait.
 :::
 
 ```pins
@@ -47,9 +55,13 @@ MojoGrimoire.Parse.defaultDecl 10781606846552475599
 
 MojoGrimoire.Parse.defaultArgs 12958990041740915349
 
-MojoGrimoire.Parse.keptDefault 1627248933246555271
+MojoGrimoire.Parse.defaultValues 13929674266718474565
 
-MojoGrimoire.Parse.defaultOutside 7308495261699015371
+MojoGrimoire.Parse.literalDefault 6969662718188441726
 
-MojoGrimoire.Parse.defaultValues 12877456039381784769
+MojoGrimoire.Parse.defaultParams 6638624564355732811
+
+MojoGrimoire.Parse.computedDefault 4750129833055744602
+
+MojoGrimoire.Parse.computedDefaultLine 18341915478877870667
 ```

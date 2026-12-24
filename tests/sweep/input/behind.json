@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/input/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "input/ar_view_uses": 1821,
     "input/ct_value_argv": 1821,
     "input/ct_value_exists": 1821,
     "input/ct_value_stderr": 1821,
@@ -23,7 +22,6 @@
     "input/rd_absolute": 1821,
     "input/rd_devnull": 1821,
     "input/rd_iter_file": 1821,
-    "input/rd_lines_loop": 1821,
     "input/rd_perm": 1821,
     "input/se_assign_it": 1821,
     "input/se_generic": 1821,

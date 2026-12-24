@@ -24,7 +24,7 @@ are to a list, so a call that may change the text invalidates the view.
 
 ```pins
 
-MojoGrimoire.Check.viewSteps 16572374665486274592
+MojoGrimoire.Check.viewSteps 14358241086392799146
 
 MojoGrimoire.Check.shownSteps 12630622454556666565
 

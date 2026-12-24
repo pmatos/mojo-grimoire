@@ -83,6 +83,10 @@ def ctAssertCall : Name := "$ctassert"
 /-- The callee of `comptime (e)`, whose argument is `e`. -/
 def ctValueCall : Name := "$ct"
 
+/-- The callee of `.uint32`, a member of the type that is expected where it
+stands, whose argument is the name of the member. -/
+def expectedMember : Name := "$expected"
+
 /-- The callee that holds a type where a value is expected, such as
 `List[Int]` in `comptime L = List[Int]`: its argument is an empty list
 literal of that type. -/
@@ -90,6 +94,16 @@ def typeCall : Name := "$type"
 
 /-- The type `t` as the value of a constant or an argument in brackets. -/
 def typeValue (t : Ty) : Expr := .call typeCall [.list t []]
+
+/-- The struct whose one value marks the initializer that makes a constant from
+the values of its fields. No program can name it. -/
+def madeMark : Name := "Made__"
+
+/-- Whether the expression `e` makes the value of a constant of a struct from
+its fields (`madeMark`). -/
+def madeConstant : Expr → Bool
+  | .call _ (.call m [] :: _) => m == madeMark
+  | _ => false
 
 /-- The name of the constant that a declaration in a block declares, if it
 declares one. -/
