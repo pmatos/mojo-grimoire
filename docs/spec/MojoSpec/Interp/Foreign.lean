@@ -81,29 +81,29 @@ first, and above 0 when it comes last.
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 0
+MojoGrimoire.Interp.runForeign 11323395565426403279
 
-MojoGrimoire.Interp.shiftLetter 0
+MojoGrimoire.Interp.shiftLetter 7561470145507936239
 
 MojoGrimoire.Interp.magnitude 15853143105615852306
 
-MojoGrimoire.Interp.foreignResult 0
+MojoGrimoire.Interp.foreignResult 5464579811781969642
 
-MojoGrimoire.Interp.foreignInt 0
+MojoGrimoire.Interp.foreignInt 7843030707880239408
 
-MojoGrimoire.Interp.foreignNumbers 0
+MojoGrimoire.Interp.foreignNumbers 2152679686039833885
 
-MojoGrimoire.Interp.callForeign 0
+MojoGrimoire.Interp.callForeign 14195375806802669015
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 
-MojoGrimoire.Interp.runSystemCall 2334539711624666833
+MojoGrimoire.Interp.runSystemCall 10549184179454694260
 
-MojoGrimoire.Interp.foreignTables 0
+MojoGrimoire.Interp.foreignTables 11239574885607927318
 
-MojoGrimoire.Interp.startThread 0
+MojoGrimoire.Interp.startThread 7570337582759688240
 
-MojoGrimoire.Interp.elementsAt 0
+MojoGrimoire.Interp.elementsAt 7663484177179852519
 
-MojoGrimoire.Interp.orderElements 0
+MojoGrimoire.Interp.orderElements 10681889234957323915
 ```

@@ -64,13 +64,13 @@ MojoGrimoire.Interp.bigNumber 12962617573508907952
 
 MojoGrimoire.Interp.readBig 17707895147620200627
 
-MojoGrimoire.Interp.runBig 0
+MojoGrimoire.Interp.runBig 6921108718175748276
 
-MojoGrimoire.Interp.sleepFor 0
+MojoGrimoire.Interp.sleepFor 3069772157024007685
 
-MojoGrimoire.Interp.joinThread 0
+MojoGrimoire.Interp.joinThread 8878514997309733328
 
-MojoGrimoire.Interp.memoryFunctions 0
+MojoGrimoire.Interp.memoryFunctions 4864009773023106236
 
-MojoGrimoire.Interp.runOnMemory 0
+MojoGrimoire.Interp.runOnMemory 15778740366430321137
 ```

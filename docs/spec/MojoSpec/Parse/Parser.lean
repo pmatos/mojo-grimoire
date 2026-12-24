@@ -108,7 +108,7 @@ MojoGrimoire.Parse.effects 18043837504134737374
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 0
+MojoGrimoire.Parse.ty 2649515596421484836
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -137,6 +137,7 @@ MojoGrimoire.Parse.viewOrigin 16443094036557579664
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
+
 MojoGrimoire.Parse.writtenParams 16753078746495571188
 
 MojoGrimoire.Parse.textView 15546385681446800892

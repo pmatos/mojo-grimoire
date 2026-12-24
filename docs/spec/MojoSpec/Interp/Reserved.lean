@@ -42,15 +42,13 @@ MojoGrimoire.Interp.pageEnd 13109385641193522317
 
 MojoGrimoire.Interp.reserve 12637839785840973360
 
-MojoGrimoire.Interp.isReserved 6447179606488660221
+MojoGrimoire.Interp.isReserved 13460473187584243524
 
-MojoGrimoire.Interp.isReserved 0
+MojoGrimoire.Interp.release 2349688021664889310
 
-MojoGrimoire.Interp.release 0
+MojoGrimoire.Interp.clear 10256261548588982634
 
-MojoGrimoire.Interp.clear 0
+MojoGrimoire.Interp.freeParts 14367454194650507852
 
-MojoGrimoire.Interp.freeParts 0
-
-MojoGrimoire.Interp.unusedParts 0
+MojoGrimoire.Interp.unusedParts 11106759906564154349
 ```

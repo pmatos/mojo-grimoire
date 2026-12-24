@@ -23,7 +23,6 @@
     "allocations/lj_struct": 1822,
     "allocations/lj_struct_bad": 1822,
     "allocations/ms_bc2": 1822,
-    "allocations/ms_op_ptr": 1822,
     "allocations/ms_ua3": 1822,
     "allocations/ow_C": 1822,
     "allocations/ow_M": 1822,

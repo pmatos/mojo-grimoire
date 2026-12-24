@@ -12,7 +12,6 @@
     "c-library/fopen_opaque": 2086,
     "c-library/math": 2086,
     "c-library/math2": 2086,
-    "c-library/memchr": 2086,
     "c-library/memory_copy": 2086,
     "c-library/memory_copy_imm": 2086,
     "c-library/memory_copy_pos": 2086,

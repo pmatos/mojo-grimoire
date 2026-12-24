@@ -56,7 +56,7 @@ MojoGrimoire.Interp.formatted.directive 2186865801216128059
 
 MojoGrimoire.Interp.scanText 999668509364015294
 
-MojoGrimoire.Interp.writeDescriptor 12528519710257316491
+MojoGrimoire.Interp.writeDescriptor 4547449730878943238
 
 MojoGrimoire.Interp.formatFunctions 13863893211110457075
 

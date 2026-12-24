@@ -52,7 +52,7 @@ MojoGrimoire.Comptime.withMovable 15140752837116723855
 
 MojoGrimoire.Comptime.closureError 14480683990864750456
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
+MojoGrimoire.Comptime.withStrings 2145810128519434537
 
 MojoGrimoire.Comptime.checkDeclared 335247911012301741
 

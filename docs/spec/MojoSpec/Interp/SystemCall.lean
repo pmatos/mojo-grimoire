@@ -17,8 +17,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Interp.failing MojoGrimoire.Interp.badAddress MojoGrimoire.Interp.badArgument MojoGrimoire.Interp.lowestAddress MojoGrimoire.Interp.addressLimit
 *Definition: errors.* Each error has a number, and a call that fails gives its
 negative: -14 for an address that no program has, and -22 for an argument that
-makes no sense. A program has the
-addresses from 65,536 on, up to the last page before 2^47.
+makes no sense. A program has the addresses from 65,536 on, up to the last page
+before 2^47.
 :::
 
 :::readable MojoGrimoire.Interp.currentDirectory MojoGrimoire.Interp.onDescriptor MojoGrimoire.Interp.openAt MojoGrimoire.Interp.closeDescriptor MojoGrimoire.Interp.readDescriptor MojoGrimoire.Interp.seekIn
@@ -100,13 +100,13 @@ MojoGrimoire.Interp.addressLimit 11806024078715021874
 
 MojoGrimoire.Interp.currentDirectory 10361895323156141584
 
-MojoGrimoire.Interp.onDescriptor 11411199705142020266
+MojoGrimoire.Interp.onDescriptor 3015244451570066306
 
-MojoGrimoire.Interp.openAt 8869022359655656800
+MojoGrimoire.Interp.openAt 11452830874998715098
 
 MojoGrimoire.Interp.closeDescriptor 15383883615322854486
 
-MojoGrimoire.Interp.readDescriptor 7993646106984955003
+MojoGrimoire.Interp.readDescriptor 8655720168384026533
 
 MojoGrimoire.Interp.seekIn 2599065056427218073
 
@@ -114,7 +114,7 @@ MojoGrimoire.Interp.onlyFlags 11983515254056655923
 
 MojoGrimoire.Interp.placeFor 2690227140264116384
 
-MojoGrimoire.Interp.mapMemory 9321491595855597069
+MojoGrimoire.Interp.mapMemory 16708445762102594988
 
 MojoGrimoire.Interp.unmapMemory 4083146506354910564
 
@@ -122,11 +122,11 @@ MojoGrimoire.Interp.adviseMemory 6302586600663290945
 
 MojoGrimoire.Interp.startDate 16608006344594302730
 
-MojoGrimoire.Interp.readTime 9542755285865030506
+MojoGrimoire.Interp.readTime 66767852601784556
 
-MojoGrimoire.Interp.readUse 13886113812977706472
+MojoGrimoire.Interp.readUse 1826353452487826400
 
-MojoGrimoire.Interp.executePath 8700370918299717907
+MojoGrimoire.Interp.executePath 9286245063126567489
 
 MojoGrimoire.Interp.systemCall 8483937253104190840
 ```
