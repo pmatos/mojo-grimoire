@@ -91,7 +91,7 @@ MojoGrimoire.Check.wayOut 17710694473768543461
 
 MojoGrimoire.Check.openEdges 12162221429012734495
 
-MojoGrimoire.Check.openBlock 8585426912219469669
+MojoGrimoire.Check.openBlock 13861489723262870144
 
 MojoGrimoire.Check.edgedProgram 7275549762850554917
 
@@ -128,4 +128,6 @@ MojoGrimoire.Check.abandonedValue 4396087801353014683
 MojoGrimoire.Check.takenBodies 6495393542706800329
 
 MojoGrimoire.Check.uncheckedEnds 7178808054149823336
+
+MojoGrimoire.Check.endsUnread 15500814003417057658
 ```

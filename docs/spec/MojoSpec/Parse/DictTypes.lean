@@ -51,7 +51,7 @@ MojoGrimoire.Parse.joined 6447950157798401021
 
 MojoGrimoire.Parse.dictDecl 1920120335440101926
 
-MojoGrimoire.Parse.setDecl 10931477188540772782
+MojoGrimoire.Parse.setDecl 11166107291046261048
 
 MojoGrimoire.Parse.setLiteralDecl 10361706525462959135
 
