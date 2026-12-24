@@ -44,7 +44,13 @@ theorem destroyLocal {t v} (h : LocalValue t v) (prog : Program) (fuel : Nat) (m
   | list elem counted typed =>
     cases fuel with
     | zero => exact ReadOnly.out _ _
-    | succ n => exact (destroyScalars prog n m _ typed).nested 3
+    | succ n =>
+      simp only [destroy, Value.empty, Bool.false_eq_true, ite_false, endElements]
+      split
+      · rename_i quiet
+        simp only [Bool.and_eq_true] at quiet
+        exact (destroyScalar (typed _ (first_mem quiet.1.2)) prog n m).nested 3
+      · exact (destroyScalars prog n m _ typed).nested 3
 
 /-- The state of a scalar local after its declaration. -/
 def scalarLocal (x : Name) (t : Ty) (hasValue : Bool) : VarState :=
@@ -89,7 +95,14 @@ theorem execStmt_decl {prog : Program} {n : Nat} {refs : Bool} {env : Env} {x : 
     | none => rfl
     | some e => exact (plain e rfl).decl x t
   rw [execStmt, made]
-  simp [named]
+  have moves (e : Expr) (is : init = some e) (v : Value) : (if isTakenWhole x then pure else movedFrom prog n (evaluators prog n env) e) v =
+      movedFrom prog n (evaluators prog n env) e v := by
+    split
+    · rw [(plain e is).moved]
+    · rfl
+  cases init with
+  | none => simp [named, declareWith]
+  | some e => simp [named, declareWith, moves e rfl]
 
 /-- A declaration from a confined initializer allocates the new local after
 any cells its initializer already allocated. It can start blank. -/

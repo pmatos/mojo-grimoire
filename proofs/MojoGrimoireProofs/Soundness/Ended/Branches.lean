@@ -69,24 +69,25 @@ theorem testCond {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some h'
   · rfl
 
 theorem runBranches_plain {test : Expr → EvalM Value} {run : Env → List Stmt → EvalM Env} {e : Expr} {a b : List Stmt}
-    (no : ∀ f args, e = .call f args → f ≠ "$try" ∧ f ≠ "$finally") : runBranches env test run e a b = (do
+    (no : ∀ f args, e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" ∧ f ≠ "$cases") : runBranches env test run e a b = (do
       let x ← (do asBool (← test e))
       Functor.discard (nested 1 (run env (if x then a else b)))
       Pure.pure env) := by
   unfold runBranches
   split
-  · exact absurd rfl (no _ _ rfl).2
+  · exact absurd rfl (no _ _ rfl).2.1
   · exact absurd rfl (no _ _ rfl).1
+  · exact absurd rfl (no _ _ rfl).2.2
   · simp only [bind_assoc]
 
 omit [NoCopies q] in
-theorem plain_cond {e : Expr} (k : expr q h e = some h') : (∀ f args, e = .call f args → f ≠ "$try" ∧ f ≠ "$finally") ∧
-    ∀ f args, stripExpr e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" := by
-  have plain : ∀ {f : Name}, plainCallee q f = true → f ≠ "$try" ∧ f ≠ "$finally" := by
+theorem plain_cond {e : Expr} (k : expr q h e = some h') : (∀ f args, e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" ∧ f ≠ "$cases") ∧
+    ∀ f args, stripExpr e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" ∧ f ≠ "$cases" := by
+  have plain : ∀ {f : Name}, plainCallee q f = true → f ≠ "$try" ∧ f ≠ "$finally" ∧ f ≠ "$cases" := by
     intro f k
     simp only [plainCallee, Bool.and_eq_true, bne_iff_ne] at k
     exact ⟨k.1.2, k.2⟩
-  have right : ∀ f args, stripExpr e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" := by
+  have right : ∀ f args, stripExpr e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" ∧ f ≠ "$cases" := by
     intro f args is
     obtain ⟨a, called, e', way⟩ := call_shape k (by rw [is]; rfl)
     rw [is] at e'
