@@ -62,12 +62,6 @@ promises read-only access, so it passes on no such reference. The rule
 is a function of the variables in scope (`canChangeIn`).
 :::
 
-:::readable MojoGrimoire.Check.passOn
-*Definition: mutability through a parameter.* A reference that a callee
-returns through a `mut` or `var` parameter may be changed; through a `ref`
-parameter, when its argument may be; through a `read` parameter, never.
-:::
-
 :::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf MojoGrimoire.Check.calledOn
 *Rule: located operands.* A located operand names a location. A place is
 one: its origins are the place, or the same place in each origin of the
@@ -178,8 +172,6 @@ MojoGrimoire.Check.placeMutable 12121618321811642098
 
 MojoGrimoire.Check.passedMutable 3454926414331759720
 
-MojoGrimoire.Check.passOn 9943099988669365418
-
 MojoGrimoire.Check.lateCall 18377012750233574639
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
@@ -188,7 +180,7 @@ MojoGrimoire.Check.locOfAs 10543856790717765117
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
-MojoGrimoire.Check.originsOf 17095825289270445488
+MojoGrimoire.Check.originsOf 10358842205959849520
 
 MojoGrimoire.Check.locOf 18007300832153335549
 

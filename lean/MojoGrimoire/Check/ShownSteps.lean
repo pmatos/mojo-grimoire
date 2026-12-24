@@ -11,9 +11,10 @@ open MojoGrimoire.Core
 
 /-- What a view of a value of type `t` shows in it (#1225): a list's
 elements, an array itself, which holds its elements in place, and what
-another view shows, which it adds nothing to. A method of a struct or a
+another view shows, which it adds nothing to, nor does a list of views. A method of a struct or a
 function gives a view of the elements of a part that only it knows, `x`. -/
 def viewSteps (x : Name) : Ty → List ShapeStep
+  | .list (.listIter (.struct "$text") (.view _)) => []
   | .list _ | .string => [.listElem]
   | .struct _ => [.part x, .listElem]
   | _ => []

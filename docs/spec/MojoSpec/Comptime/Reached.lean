@@ -25,5 +25,5 @@ MojoGrimoire.Comptime.mayCall 2684821139519972312
 
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
-MojoGrimoire.Comptime.drainFor 1959489068271116203
+MojoGrimoire.Comptime.drainFor 13548279519738447845
 ```

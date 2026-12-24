@@ -34,7 +34,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
         let r ← alloc v
         let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false, some .deinit⟩)] body
       | none => fs.forM fun (_, w) => unless w.empty do destroy prog n w
-    | .list es _ => es.forM (destroy prog n)
+    | .list es _ => endElements (destroy prog n) es
     | _ => pure ()
 
 /-- Runs a body from `env`; `refs` gives a reference, and a `return` its levels. -/
@@ -330,7 +330,8 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .pass => pure env
     | .decl x t init =>
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
-      else declareWith (fun e => do movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true))
+      else declareWith (fun e => do
+          (if isTakenWhole x then pure else movedFrom prog n (evaluators prog n env) e) (← evalExpr prog n env e true))
         (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true, none⟩) :: env)
     | .assign p e => do

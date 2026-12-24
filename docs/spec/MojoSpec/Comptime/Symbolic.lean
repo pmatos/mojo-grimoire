@@ -21,7 +21,8 @@ declaration does.
 type or a bound, and a name that no other parameter has (`duplicate`). One
 without a default value may not follow one that has one, unless it is given by
 name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
-parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
+parameters. Neither may use an argument of the call (`valueAsType`). A
+parameter of the type `SIMDLength` stands as an unknown number. In the body, the claims are known to hold.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.checkBounded MojoGrimoire.Comptime.declaredConstants
@@ -41,7 +42,11 @@ with `Self` as a type of which only the trait is known.
 :::
 
 ```pins
-MojoGrimoire.Comptime.unknownParams 16021788340654942912
+MojoGrimoire.Comptime.unknownParams 2637496715501827972
+
+MojoGrimoire.Comptime.declareChecks 695390271135727560
+
+MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
@@ -51,13 +56,9 @@ MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 12986306337755939232
+MojoGrimoire.Comptime.declared 865744030236362850
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
 
 MojoGrimoire.Comptime.checkBounded 11828399522267241171
-
-MojoGrimoire.Comptime.declareChecks 695390271135727560
-
-MojoGrimoire.Comptime.ordered 9259780124573370634
 ```

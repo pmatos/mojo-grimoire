@@ -96,7 +96,9 @@ the `ways` out of its body (`elabCleanup`), and the
 handlers inside the protected body spare what it uses (`spareFor`). The slots
 live before a protected body and before a cleanup come from `yesLive` and
 `noLive`, so that finding where the ways go traverses neither block again. A
-branch that cannot run, `run`, keeps nothing alive (`runArms`). -/
+branch that cannot run, `run`, keeps nothing alive (`runArms`). What dies
+when a case of a `match` fails dies before it jumps to the cases after it,
+so nothing dies on the way into these. -/
 def elabIfWith (ctx : Ctx) (c : Expr) (run : Bool × Bool) (ways : List Way) (after : List Place)
     (yesLive : Exits → List Place → List Place) (noLive : List Place → List Place)
     (yesBlock : Exits → List Place → List Place × List Stmt)
@@ -128,7 +130,7 @@ def elabIfWith (ctx : Ctx) (c : Expr) (run : Bool × Bool) (ways : List Way) (af
       .ifElse c'.out body.2 (onError ++ no.2) :: drops ctx.owned done (fun _ => true)
     else [.ifElse c'.out
     (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
-    (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
+    (drops ctx.owned (if c == casesHead then [] else diff avail no.1) (fun _ => true) ++ no.2)])
 
 /-- Completes a loop from its entry liveness and recursive body traversal.
 Removes condition temporaries from the head, installs the loop's own exit

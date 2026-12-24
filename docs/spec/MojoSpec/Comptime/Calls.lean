@@ -17,12 +17,9 @@ arguments. A member of a type that is itself a type constructs a value when it
 is called, as in `Self.T()`. A function or a method that takes no parameters in
 brackets has no brackets: `arityMismatch`, or `unexpectedKeyword` when they name
 one.
-:::
-
-:::readable MojoGrimoire.Comptime.sameType
-*Rule: equal types.* `T == U` holds when both are one type. For a type parameter
-this is known only when both sides are the same. Otherwise the answer is a
-condition that a claim or a `comptime if` may decide.
+The numbers in the brackets of a method of vectors
+may be constants or parameters. A method that doubles or halves a number of
+lanes that is not known, such as `join`, is outside the subset.
 :::
 
 :::readable MojoGrimoire.Comptime.rebindCall? MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
@@ -41,15 +38,13 @@ MojoGrimoire.Comptime.staticOpen 12880035640730523666
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 1514953784383711061
+MojoGrimoire.Comptime.methodCall 16061945757951218765
 
-MojoGrimoire.Comptime.methodStep 8442296851327400843
+MojoGrimoire.Comptime.methodStep 3402972861620306480
 
-MojoGrimoire.Comptime.sameType 11876443661277083607
+MojoGrimoire.Comptime.callStep 7073920497931759693
 
-MojoGrimoire.Comptime.callStep 8532057561995375
-
-MojoGrimoire.Comptime.exprStep 17022853548075360094
+MojoGrimoire.Comptime.exprStep 11649501165704843733
 
 MojoGrimoire.Comptime.rebindCall? 2490081622708361164
 

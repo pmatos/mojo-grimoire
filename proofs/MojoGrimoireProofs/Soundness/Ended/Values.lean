@@ -1,7 +1,7 @@
-import MojoGrimoireProofs.Soundness.Ended.Cells
+import MojoGrimoireProofs.Soundness.Ended.Elements
 
 /-!
-The values of the scalar fragment have no parts (`Flat`): copying, moving and
+The values that take no function of the program (`Flat`): copying, moving and
 destroying one does nothing, and the cells that hold them are read, written and
 emptied whole. The operators on them change nothing of the machine.
 -/
@@ -11,8 +11,6 @@ namespace MojoGrimoire.Soundness.Ended
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
 variable {t T : Thunk (List Name)} {s S : St} {v : Value}
-
-theorem Flat.initialized (h : Flat v) : v.initialized = true := by cases v <;> simp_all [Flat, Value.initialized]
 
 theorem Flat.empty (h : Flat v) : v.empty = false := by cases v <;> simp_all [Flat, Value.empty]
 
@@ -27,10 +25,22 @@ theorem Plain.blank (h : Plain v) : v.blank = .uninit := by
   · simp [Value.blank]
   · exact h.blank
 
-theorem Flat.copied (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) : copied prog n ev v = pure v := by
-  unfold Interp.copied; split
-  · cases n <;> cases v <;> simp_all [Flat, copyValue]
-  · rfl
+theorem Flat.copied (_ : Flat v) (prog : Program) [no : NoCopies prog] (n : Nat) (ev : Evaluators) :
+    copied prog n ev v = pure v := by
+  simp [Interp.copied, no.none]
+
+instance {q : Program} [no : NoCopies q] : NoCopies (Elab.stripProgram q) where
+  none := by
+    have := no.none
+    simp only [ownsInits, Elab.stripProgram, List.any_map, List.any_eq_false, Function.comp_apply, ite_true] at this ⊢
+    intro sd hsd
+    have none := this sd hsd
+    simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.copyInit,
+      List.find?_eq_none] at none
+    simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.copyInit,
+      List.find?_eq_none, Elab.stripStruct, List.mem_map]
+    rintro _ ⟨fd, hfd, rfl⟩
+    exact none fd hfd
 
 theorem Flat.moved (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) : moved prog n ev v = pure v := by
   unfold Interp.moved; split
@@ -45,36 +55,80 @@ theorem Flat.movedFrom (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators)
 
 theorem Flat.shown (h : Flat v) : shownList v = pure v := by cases v <;> simp_all [Flat, shownList]
 
-theorem Flat.written (h : Flat v) (call : GetterCall) : writeValue call v = pure v.show := by
-  cases v <;> simp_all [Flat, writeValue]
+theorem Flat.written {v : Value} (h : Flat v) (call : GetterCall) : writeValue call v = pure v.show := by
+  cases v with
+  | list es c =>
+    have all : ∀ v ∈ es.toList, writeValue call v = pure v.show := fun v hv => ((Flat.list.mp h).2 v hv).written call
+    rw [writeValue, Value.show, List.mapM_subtype (g := writeValue call) fun _ _ => rfl, List.unattach_attach,
+      mapM_pure all, pure_bind, List.map_subtype (g := Value.show) fun _ _ => rfl, List.unattach_attach]
+  | _ => simp_all [Flat, writeValue]
+termination_by sizeOf v
+decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem hv; omega
 
-theorem Flat.destroyWith (h : Flat v) (call : GetterCall) : destroyWith call v = pure () := by
-  cases v <;> simp_all [Flat, Interp.destroyWith]
+theorem Flat.destroyWith {v : Value} (h : Flat v) (call : GetterCall) : destroyWith call v = pure () := by
+  cases v with
+  | list es c =>
+    have all : ∀ v ∈ es.toList, Interp.destroyWith call v = pure () := fun v hv => ((Flat.list.mp h).2 v hv).destroyWith call
+    rw [Interp.destroyWith]
+    exact forM_nothing fun ⟨v, hv⟩ _ => all v hv
+  | _ => simp_all [Flat, Interp.destroyWith]
+termination_by sizeOf v
+decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem hv; omega
 
-theorem Flat.destroy (h : Flat v) (prog : Program) (n : Nat) : destroy prog (n + 1) v = nested 3 (pure ()) := by
-  cases v <;> simp_all [Flat, Interp.destroy, Value.empty]
+theorem destroy_other {v : Value} (h : Flat v) (no : ∀ es c, v ≠ .list es c) (prog : Program) (n : Nat) :
+    Interp.destroy prog (n + 1) v = nested 3 (pure ()) := by
+  cases v with
+  | list es c => exact absurd rfl (no es c)
+  | _ => simp_all [Flat, Interp.destroy, Value.empty]
 
-theorem Flat.notRef (h : Flat v) : Flat v := h
+theorem destroy_list {es : Storage Value} {c : Nat} (prog : Program) (n : Nat) :
+    Interp.destroy prog (n + 1) (.list es c) = nested 3 ((es.toList.attach.map (·.1)).forM (Interp.destroy prog n)) := by
+  simp only [Interp.destroy, Value.empty, Bool.false_eq_true, ite_false, List.attach_map_subtype_val]
+  rw [storage_forM]
 
-theorem Det.own {α : Type} {x : EvalM α} {a : α} {st : Array Value}
-    (h : Det t 0 x s a { s with store := st }) : Own t 0 x s fun b s' => b = a ∧ s' = { s with store := st } :=
-  fun d => .inr ⟨a, st, h d (by omega), by omega, rfl, rfl⟩
-
-theorem Flat.ownDestroy (h : Flat v) (prog : Program) (n : Nat) :
-    Own t 0 (Interp.destroy prog n v) s fun _ s' => s' = s := by
+theorem Flat.ownDestroy {v : Value} (h : Flat v) (prog : Program) (n : Nat) :
+    Own t (Interp.destroy prog n v) s fun _ s' => s' = s := by
   cases n with
   | zero => exact Own.fuel
-  | succ n => rw [h.destroy]; exact (Own.nested 3 (P := fun _ s' => s' = s) (.pure rfl)).weaken (Nat.zero_le _) fun _ _ h => h
+  | succ n =>
+    by_cases is : ∃ es c, v = .list es c
+    · obtain ⟨es, c, rfl⟩ := is
+      rw [destroy_list]
+      refine Own.nested 3 ?_
+      generalize es.toList.attach = vs
+      induction vs with
+      | nil => exact .pure rfl
+      | cons v vs ih =>
+        change Own t (Interp.destroy prog n v.1 >>= fun _ => (vs.map (·.1)).forM _) s _
+        refine (((Flat.list.mp h).2 v.1 v.2).ownDestroy prog n).and fun _ st eq => ?_
+        cases (congrArg St.store eq : st = _)
+        exact ih
+    · rw [destroy_other h (fun es c e => is ⟨es, c, e⟩) prog n]
+      exact Own.nested 3 (P := fun _ s' => s' = s) (.pure rfl)
+termination_by sizeOf v
+decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem v.2; omega
 
-theorem Flat.detDestroy (h : Flat v) (prog : Program) {n : Nat} (hn : 1 ≤ n) :
-    Det T 3 (Interp.destroy prog n v) S () S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [h.destroy]; exact Det.nested 3 (Det.pure (k := 0))
+theorem Flat.detDestroy {v : Value} (h : Flat v) (prog : Program) : Det T (fun n => Interp.destroy prog n v) S () S := by
+  refine Det.succ ?_
+  by_cases is : ∃ es c, v = .list es c
+  · obtain ⟨es, c, rfl⟩ := is
+    simp only [destroy_list]
+    refine Det.nested 3 ?_
+    generalize es.toList.attach = vs
+    induction vs with
+    | nil => exact Det.pure
+    | cons v vs ih =>
+      change Det T (fun n => Interp.destroy prog n v.1 >>= fun _ => (vs.map (·.1)).forM (Interp.destroy prog n)) S _ _
+      exact (((Flat.list.mp h).2 v.1 v.2).detDestroy prog).bind ih
+  · simp only [destroy_other h fun es c e => is ⟨es, c, e⟩]
+    exact Det.nested 3 Det.pure
+termination_by sizeOf v
+decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem v.2; omega
 
 /-- Looking at a whole cell. -/
 theorem detInspect {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) :
-    Det T 0 (inspectRef r) S v S := by
-  intro D _
+    Sure T (inspectRef r) S v S := by
+  intro D
   have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold inspectRef
   rw [runReadBind, state]
@@ -82,16 +136,16 @@ theorem detInspect {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some
   rfl
 
 theorem detRead {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (h : Flat v) (el : Bool) :
-    Det T 0 (readRef r el) S v S := by
+    Sure T (readRef r el) S v S := by
   unfold readRef
   refine (detInspect path cell).bind ?_
-  cases v <;> first
-    | exact h.elim
-    | (cases el <;> simp only [readValue, Value.initialized] <;> exact Det.pure)
+  have whole : (readValue v : EvalM Value) = Pure.pure v := by simp [readValue, h.initialized]
+  rw [whole]
+  split <;> split <;> exact .pure
 
 theorem detWrite {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (w : Value) :
-    Det T 0 (writeRef r w) S () { S with store := S.store.set! r.loc w } := by
-  intro D _
+    Sure T (writeRef r w) S () { S with store := S.store.set! r.loc w } := by
+  intro D
   have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold writeRef
   rw [runReadBind, state]
@@ -99,7 +153,7 @@ theorem detWrite {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v
   rfl
 
 theorem detAlloc (w : Value) :
-    Det T 0 (alloc w) S ⟨S.store.size, []⟩ { S with store := S.store.push w } := fun _ _ => rfl
+    Sure T (alloc w) S ⟨S.store.size, []⟩ { S with store := S.store.push w } := fun _ => rfl
 
 theorem get_set (a : Array Value) (l k : Nat) (w : Value) :
     (a.set! l w)[k]? = if k = l ∧ l < a.size then some w else a[k]? := by
@@ -126,23 +180,21 @@ theorem cleared_set {s : Array Value} {l : Nat} : Cleared s (s.set! l .uninit) l
 /-- Ending a whole cell that holds a value, or, if asked, one that may hold none. -/
 theorem ownDestroyRef {r : Ref} (path : r.path = []) (cell : s.store[r.loc]? = some v) (prog : Program) (n : Nat)
     (ifPresent : Bool) (h : Flat v ∨ Plain v ∧ ifPresent = true) :
-    Own t 0 (destroyRef r (destroy prog n) ifPresent) s fun _ s' => Cleared s.store s'.store r.loc := by
+    Own t (destroyRef r (destroy prog n) ifPresent) s fun _ s' => Cleared s.store s'.store r.loc := by
   unfold destroyRef
-  refine ((detInspect path cell).own.bind (k' := 0) fun a st eq => ?_).weaken (Nat.zero_le _) fun _ _ h => h
+  refine (detInspect path cell).own.and fun a st eq => ?_
   obtain ⟨rfl, eq⟩ := eq
   have eq : st = s.store := congrArg St.store eq
   subst eq
   by_cases e : (ifPresent && a.empty) = true
   · rw [ite_eq_left e]
-    refine .pure ⟨rfl, ?_, fun _ _ => rfl⟩
-    intro v hv
-    have : a = v := by rw [cell] at hv; cases hv; rfl
-    subst this
-    rcases h with h | ⟨h, _⟩
-    · simp [h.empty] at e
-    · rcases h with rfl | h
-      · exact cell
+    have none : a = .uninit := by
+      rcases h with h | ⟨rfl | h, _⟩
       · simp [h.empty] at e
+      · rfl
+      · simp [h.empty] at e
+    subst none
+    exact .pure ⟨rfl, fun _ _ => cell, fun _ _ => rfl⟩
   · rw [ite_eq_right e]
     have flat : Flat a := by
       rcases h with h | ⟨h, rfl⟩
@@ -151,38 +203,37 @@ theorem ownDestroyRef {r : Ref} (path : r.path = []) (cell : s.store[r.loc]? = s
         · simp [Value.empty] at e
         · exact h
     rw [flat.blank]
-    refine ((detWrite path cell .uninit).own.bind (k' := 0) fun a st eq => ?_).weaken (Nat.zero_le _) fun _ _ h => h
+    refine (detWrite path cell .uninit).own.and fun a st eq => ?_
     obtain ⟨-, eq⟩ := eq
     have eq : st = s.store.set! r.loc .uninit := congrArg St.store eq
     subst eq
-    refine (flat.ownDestroy prog n).weaken (Nat.le_refl _) fun _ s' h => ?_
+    refine (flat.ownDestroy prog n).weaken fun _ s' h => ?_
     subst h
     exact cleared_set
 
-theorem detDestroyRef {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (prog : Program) {n : Nat}
-    (hn : 1 ≤ n) (ifPresent : Bool) (h : Flat v ∨ Plain v ∧ ifPresent = true) :
-    ∃ st, Det T 3 (destroyRef r (destroy prog n) ifPresent) S () { S with store := st } ∧
+theorem detDestroyRef {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (prog : Program)
+    (ifPresent : Bool) (h : Flat v ∨ Plain v ∧ ifPresent = true) :
+    ∃ st, Det T (fun n => destroyRef r (destroy prog n) ifPresent) S () { S with store := st } ∧
       Cleared S.store st r.loc := by
   unfold destroyRef
   by_cases e : (ifPresent && v.empty) = true
-  · refine ⟨S.store, ((detInspect path cell).more (by omega)).bind (by simp only [ite_eq_left e]; exact Det.pure), rfl, ?_, fun _ _ => rfl⟩
-    intro v' hv
-    have : v = v' := by rw [cell] at hv; cases hv; rfl
-    subst this
-    rcases h with h | ⟨h, _⟩
-    · simp [h.empty] at e
-    · rcases h with rfl | h
-      · exact cell
+  · have none : v = .uninit := by
+      rcases h with h | ⟨rfl | h, _⟩
       · simp [h.empty] at e
+      · rfl
+      · simp [h.empty] at e
+    subst none
+    exact ⟨S.store, (detInspect path cell).det.bind (by simp only [ite_eq_left e]; exact Det.pure),
+      rfl, fun _ _ => cell, fun _ _ => rfl⟩
   · have flat : Flat v := by
       rcases h with h | ⟨h, rfl⟩
       · exact h
       · rcases h with rfl | h
         · simp [Value.empty] at e
         · exact h
-    refine ⟨S.store.set! r.loc .uninit, ((detInspect path cell).more (by omega)).bind ?_, cleared_set⟩
-    rw [ite_eq_right e, flat.blank]
-    exact ((detWrite path cell .uninit).more (by omega)).bind (flat.detDestroy prog hn)
+    refine ⟨S.store.set! r.loc .uninit, (detInspect path cell).det.bind ?_, cleared_set⟩
+    simp only [ite_eq_right e, flat.blank]
+    exact (detWrite path cell .uninit).det.bind (flat.detDestroy prog)
 
 /-! # Operators -/
 
@@ -196,15 +247,22 @@ theorem still_asBool (v : Value) : Still (asBool v) fun b => v = .bool b := by
   · exact .pure rfl
   · exact .stuck _
 
+theorem flat_int {n : Int} : Flat (.int n) := by simp [Flat]
+theorem flat_intLit {n : Int} : Flat (.intLit n) := by simp [Flat]
+theorem flat_bool {b : Bool} : Flat (.bool b) := by simp [Flat]
+theorem flat_none : Flat .none := by simp [Flat]
+
 theorem still_unary {op : UnOp} (hop : ∀ t, op ≠ .cast t) (h : Flat v) : Still (unary op v) Flat := by
   unfold unary
   split <;> first
-    | exact .pure trivial
+    | exact .pure flat_int
+    | exact .pure flat_intLit
+    | exact .pure flat_bool
     | exact .pure h
     | exact .stuck _
-    | exact (still_asTruth _).bind fun _ _ => .pure trivial
-    | exact h.elim
+    | exact (still_asTruth _).bind fun _ _ => .pure flat_bool
     | exact (hop _ rfl).elim
+    | (simp [Flat] at h; done)
 
 theorem still_scalarBinary (op : BinOp) (x y : ScalarInt) (c : Unit → Bool) :
     Still (scalarBinary op x y c) fun _ => True := by
@@ -235,28 +293,28 @@ theorem still_binary (op : BinOp) {a b : Value} (ha : Flat a) (hb : Flat b) (c :
   have ints (x y : Int) : Still (intBinary op x y c) Flat := by
     unfold intBinary
     split <;> first
-      | exact .pure trivial
-      | exact (still_scalarBinary ..).bind fun _ _ => .pure trivial
+      | exact .pure flat_int | exact .pure flat_intLit | exact .pure flat_bool
+      | exact (still_scalarBinary ..).bind fun _ _ => .pure flat_int
   have literals (x y : Int) : Still (literalBinary op x y) Flat := by
     unfold literalBinary
-    split <;> first | exact .pure trivial | exact .fail _ | exact .throw (e := .outside _) trivial
+    split <;> first | exact .pure flat_int | exact .pure flat_intLit | exact .pure flat_bool | exact .fail _ | exact .throw (e := .outside _) trivial
   have bits (x y : Bool) : Still (computed op (.bool x) (.bool y) c) Flat := by
     unfold computed
-    refine Still.bind (P := fun _ => True) ?_ fun _ _ => .pure trivial
+    refine Still.bind (P := fun _ => True) ?_ fun _ _ => .pure flat_bool
     split <;> first | exact .pure trivial | exact .stuck _
   unfold binary
   split
   · cases a <;> cases b <;> first
-      | exact ha.elim
-      | exact hb.elim
+      | (simp [Flat] at ha; done)
+      | (simp [Flat] at hb; done)
       | exact ints ..
       | exact literals ..
       | exact bits ..
       | exact .stuck _
   · cases a <;> cases b <;> first
-      | exact ha.elim
-      | exact hb.elim
-      | (simp only []; split <;> first | exact .pure trivial | exact .stuck _)
+      | (simp [Flat] at ha; done)
+      | (simp [Flat] at hb; done)
+      | (simp only []; split <;> first | exact .pure flat_int | exact .pure flat_intLit | exact .pure flat_bool | exact .stuck _)
 
 theorem run_bind_ok {α β : Type} {x : EvalM α} {f : α → EvalM β} {b : β} {m m' : Machine}
     (h : (x >>= f).run m = (.ok b, m')) : ∃ a m'', x.run m = (.ok a, m'') ∧ (f a).run m'' = (.ok b, m') := by

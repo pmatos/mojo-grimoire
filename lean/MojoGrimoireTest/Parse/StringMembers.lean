@@ -10,7 +10,7 @@ namespace MojoGrimoireTest.Parse.StringMembers
 
 open MojoGrimoireTest.Parse.RangeProgram
 
-#guard outside ["var s = String(12)", "print(s.splitlines())"] 2
+#guard outside ["var s = String(12)", "s.reserve_bytes(8)"] 2
 #guard prints ["var s = String(12)", "print(s.find(String(2)))"] ["1"]
 #guard prints ["var s = String(12)", "print(s.strip())"] ["12"]
 #guard outside ["var s = String(12)", "print(s.codepoints())"] 2

@@ -21,6 +21,7 @@ that gives a view. -/
 def textFit (f : Name) : Fit :=
   match stringOp f with
   | some (.text (.decode _)) => .init .string
+  | some (.pieces (.split ..) _) => .overload "split"
   | some (.view op) => (op.overloaded.map Fit.overload).getD .call
   | some op@(.compare c) =>
     if op.overloaded && literalOperatorCall f || c matches .eq | .ne && !stringLiteralCall f ||

@@ -27,6 +27,25 @@ parameters with the claim after its `where`. A text after the claim,
 `where c else "…"`, is for the message of an error alone.
 :::
 
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances
+*Definition: the traits of a struct or a trait.*
+
+$$`\begin{array}{lcl}
+\mathit{traits} & ::= & (\,) \mid (\mathit{conformance}~(,~\mathit{conformance})^*~,^?) \\
+\mathit{conformance} & ::= & \mathsf{not}^?~\mathit{composition}~(\mathsf{where}~e~(\mathsf{else}~e)^?)^? \\
+\mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
+\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition})
+\end{array}`
+
+Empty parentheses after
+the name of a struct declare no conformances. Each entry in the comma list may join
+names with `&`, and the list may end with a comma. `K & L where c` gives both
+traits the condition `c`, and `not K` stands for `K where False`; the signature
+of the struct records them apart from the other traits. For example,
+`S((Movable & Copyable),)` declares the same traits in the same order as
+`S(Movable, Copyable)`.
+:::
+
 :::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
@@ -42,6 +61,10 @@ trait is its docstring.
 :::
 
 ```pins
+MojoGrimoire.Parse.traitComposition 8742463182203813731
+
+MojoGrimoire.Parse.conformances 5043660829022961691
+
 MojoGrimoire.Parse.ctParams 8792938530327420383
 
 MojoGrimoire.Parse.paramBound 16163906451377023193

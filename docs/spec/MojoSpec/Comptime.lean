@@ -9,12 +9,15 @@ import MojoSpec.Comptime.DefaultMethods
 import MojoSpec.Comptime.Promises
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
+import MojoSpec.Comptime.VectorTypes
+import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Made
+import MojoSpec.Comptime.StructValues
 import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.TraitParts
 import MojoSpec.Comptime.PrintedName
@@ -81,7 +84,11 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.VectorTypes "Vectors whose lanes are counted at compile time" MojoSpec.Comptime.VectorTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
 
@@ -92,6 +99,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.StructValues "Values of structs" MojoSpec.Comptime.StructValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
 
@@ -107,7 +116,7 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.OpenInits "Initializers with parameters of their own" MojoSpec.Comptime.OpenInits (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Reflection "Questions about a type" MojoSpec.Comptime.Reflection (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Reflection "The members of `reflect[T]`" MojoSpec.Comptime.Reflection (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
 

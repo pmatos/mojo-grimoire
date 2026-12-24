@@ -28,11 +28,13 @@ def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Se
 `libraryGenerics`. -/
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
-/-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
+/-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
+type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
+numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Contains[" || s.startsWith "SetLiteral[") &&
-    s.endsWith "]"
+    s.startsWith "Contains[" || s.startsWith "SetLiteral[" ||
+    s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
@@ -92,7 +94,7 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/

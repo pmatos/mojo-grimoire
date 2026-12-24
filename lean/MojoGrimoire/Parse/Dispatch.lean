@@ -85,6 +85,9 @@ structure TyEnv where
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
+  /-- What the names of the pattern of the case around the statement stand
+  for (#1810). -/
+  parts : List Part := []
   /-- Whether the function may raise, and whether a `try` around the
   statement takes its errors (#1821). -/
   raises : Bool := false
@@ -185,7 +188,7 @@ into the parameters `os` points to. -/
 def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
     List Param → List Expr → Bool
   | prm :: prms, a :: as =>
-    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && env.mutableAt prog a))
+    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && prm.name != fixedParam && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
   | _, _ => true
 end

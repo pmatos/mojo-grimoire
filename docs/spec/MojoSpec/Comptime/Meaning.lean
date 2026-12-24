@@ -10,12 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
-*Definition: values of structs.* A value of a struct at compile time is that
-of its fields. To make it, no initializer of the program runs. When it dies, its
-destructor runs as that of any other value.
-:::
-
 :::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
@@ -26,8 +20,8 @@ function is a value too.
 
 :::readable MojoGrimoire.Comptime.applied
 *Rule: declarations with arguments in brackets.* `P[3]` is a type, `f[3]` a
-function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value. Arguments in brackets after anything else are
-an error.
+function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
+Arguments in brackets after anything else are an error.
 :::
 
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.fieldTypes? MojoGrimoire.Comptime.knownStep
@@ -44,18 +38,15 @@ type needs a member that a trait of this type asks for and the type lacks, it is
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
-may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`, `Self.T`. A
+may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
+`SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
+of the type that is expected, a case of an `enum` included, or
+`unknownAttribute`. A
 struct with parameters needs them all in a type, but the type of an initialized
 variable, `var b: Box = Box(1)`, may leave them out.
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeInit 7272636663410961749
-
-MojoGrimoire.Comptime.makeStruct 543160813105142829
-
-MojoGrimoire.Comptime.shownField? 16134918015088402652
-
 MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 13681006184967221207
@@ -68,13 +59,11 @@ MojoGrimoire.Comptime.headOf 5613210454821232320
 
 MojoGrimoire.Comptime.memberMeaning 12028562878893530241
 
-MojoGrimoire.Comptime.knownStep 8061344797730233830
+MojoGrimoire.Comptime.knownStep 15911570436201397246
 
-MojoGrimoire.Comptime.meaningStep 18250910956025408849
+MojoGrimoire.Comptime.meaningStep 2826303449667042130
 
 MojoGrimoire.Comptime.tyStep 12819593994896009435
-
-MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 ```

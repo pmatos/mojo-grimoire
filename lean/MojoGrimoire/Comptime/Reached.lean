@@ -68,7 +68,9 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let st ← get
     -- A conversion calls an initializer that no text names.
     let converted := (st.out.structs.filter fun (sd : StructDecl) => !sd.implicitInits.isEmpty).map (·.name)
-    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted)
+    -- Nor does a case of an `enum`, which stands as a place, `E.a`, or as `.a`.
+    let cases := st.out.cases.flatMap fun t => t.name :: t.cases.map (·.1)
+    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted ++ cases)
     if st.reading.any (·.mayRun st.out names) then
       outside "a constant that needs the function that it stands in"
     let (now, later) := st.pending.partition (·.slot.mayRun st.out names)

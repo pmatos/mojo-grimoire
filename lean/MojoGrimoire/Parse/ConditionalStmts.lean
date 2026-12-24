@@ -61,6 +61,12 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure []
     | none => pure [.refDecl x (← sc.lower .unknown e)]
   | .assign p e =>
+    if env.locatedLast prog p || env.lateIndex prog p then
+      let exp := env.takenTy prog p
+      let p ← sc.lowerPlace (foundPlace prog env p e)
+      let p ← if Expr.splits prog env e then sc.hoistPlace p else pure p
+      sc.assignPart p (← sc.lower exp e)
+      return []
     if let some (q, i, t) := storedAs? prog env p e then
       let q ← sc.hoistPlace (← sc.lowerPlace q)
       let i ← sc.hoist (← sc.lower .unknown i)
@@ -91,6 +97,9 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
     let p ← sc.lowerPlace p
     let p ← if Expr.splits prog (← get).env e then sc.hoistPlace p else pure p
+    if env.locatedLast prog p then
+      sc.augmentPart f p (← sc.lower .unknown e)
+      return []
     pure [.expr (.call f [.place p, ← sc.lower .unknown e])]
   | .expr e =>
     let r ← sc.lower .unknown e
@@ -109,12 +118,54 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
 assigns from or to one, which has an order of its own, or stores a value
 before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
+  | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
+      env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome && env.locatedLast prog p
   | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
-      Expr.names condCall e || (storedAs? prog env p e).isSome
+      Expr.names condCall e || (storedAs? prog env p e).isSome || env.locatedLast prog p || env.lateIndex prog p
   | .print es => Expr.splits prog env (.call "print" es)
   | _ => false
+
+/-- Adds the statement `s` as it is, though it declares a hidden variable of a
+pattern, which would otherwise be read as one more pattern. -/
+def BodyScope.emitPlain (sc : BodyScope) (s : Stmt) : LowerM Unit :=
+  modify fun st =>
+    let (s, env) := inferSimpleStmt sc.prog sc.result st.env s
+    { env, done := s :: st.done }
+
+/-- The tuple literal `e` that an unpacking assignment takes apart, with each
+subscript read late among its elements (`placeOrPlaces`) read in its turn, and
+the operands of the others evaluated in theirs. -/
+def BodyScope.elementsInTurn (sc : BodyScope) (e : Expr) : LowerM Expr := do
+  let env := (← get).env
+  let whole : Expr → Bool
+    | .place (.index q i) => env.storedBack sc.prog (.index q i)
+    | _ => false
+  match e with
+  | .call "$tuple" es =>
+    if !es.any whole then return e
+    let es ← es.mapM fun e => do
+      let read ← sc.hoist (← sc.lower .unknown e)
+      if whole e then sc.valueNow .unknown read else pure read
+    pure (.call tupleCall es)
+  | e => pure e
+
+/-- `lowerStmt` for the statement that holds the tuple `e`, of the type `t` if
+the program writes it, in the hidden variable `h` of the pattern that starts
+`rest`. What the places of the pattern keep comes before the value (`sc.kept`),
+and a literal of places is built first, for its elements to be copied out. -/
+def BodyScope.lowerPattern (sc : BodyScope) (h : Name) (t : Ty) (e : Expr) (rest : List Stmt) :
+    LowerM (List Stmt) := do
+  let ms := (patternSplit rest).1
+  (keptTargets sc.prog (← get).env ms).forM sc.emitPlain
+  let env := (← get).env
+  if e matches .place _ || !placeOrPlaces sc.prog env (assigns ms) e then
+    return ← sc.lowerStmt (.decl h t (some (← if assigns ms then sc.elementsInTurn e else pure e)))
+  let exp := unpackedTy sc.prog env h t ms
+  let all := h ++ "="
+  sc.emitPlain (.decl all exp (some (← sc.lower exp e)))
+  pure [.decl h t (some (.place (.var all)))]
 
 /-- Infers the statement `s`, which holds no block, before the statements
 `rest` of its block, with the values of the conditionals in it made first. -/
@@ -122,7 +173,13 @@ def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List
     List Stmt × TyEnv :=
   if !Stmt.splits sc.prog env s then sc.inferLine env s rest else
   let s := if Stmt.names listCompCall s then ((Stmt.visit (freshTargets clauseDepth) s).run env.vars.length).1 else s
-  let (left, st) := (sc.lowerStmt s).run { env }
+  let pattern := match s with
+    | .decl h t (some e) => if isUnpacked h && (unpackPart? e).isNone then some (h, t, e) else none
+    | _ => none
+  let sc := { sc with kept := pattern.isSome }
+  let (left, st) := (match pattern with
+    | some (h, t, e) => sc.lowerPattern h t e rest
+    | none => sc.lowerStmt s).run { env }
   left.foldl (init := (st.done.reverse, st.env)) fun (ss, env) s =>
     let (here, env) := sc.inferLine env s rest
     (ss ++ here, env)
