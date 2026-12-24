@@ -68,7 +68,7 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    `@align(n)` with a power of two, and `@fieldwise_init`, in any order
    (`dc_s_align_fieldwise`); on traits only `@deprecated`
    (`dc_s_hidden_trait`); on a constant `@doc_hidden` and `@deprecated("…")`;
-   on a field only `@doc_hidden` (`dc_h_field_dep`). `@deprecated` needs a
+   on a field only `@doc_hidden`. `@deprecated` needs a
    reason or `use=f` with a declared `f` (`dc_s_deprecated_*`, `dc_h_dep_*`).
 3. **Unknown ones.** A name that means nothing is `unknownVariable`
    (`i_unknown`), and one that is something else is `invalidDecorator`
@@ -96,10 +96,11 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    `dc_x_name_main`).
 
 `@always_inline("builtin")` also limits the body to operations that the compiler
-evaluates itself: `+ - * & <<`, comparisons and `not` on `Int`, and calls of other
-such functions; no `if`, `//`, `Float64`, `raises` or argument in memory
-(`i_builtin`, `dc_b_*`). `@explicit_destroy`, `@unavailable` and `@stable` are
-features of their own (`dc_t_*`, `dc_s_unavailable`).
+evaluates itself (`i_builtin`, `dc_b_*`), whose rule is in
+[builtin-inline](../builtin-inline/README.md). `@unavailable`, `@stable`, a computed
+`@align` and unknown decorators with arguments are in
+[decorator-arguments](../decorator-arguments/README.md). `@explicit_destroy` is a
+feature of its own (`dc_t_*`, #2051).
 
 `@staticmethod` makes a method without a receiver (#781). `S.f(x)` calls it, and
 so do `Self.f(x)` and `s.f(x)`, which runs what finding `s` runs and then
@@ -169,7 +170,8 @@ parameters. `i_*`, `z_*` and `dc_*` are decorators, `st_*` static methods, `doc_
 docstrings, `rs_*` raw strings, `el_*` `...`, `a_*` `assert`, `wa_*`, `wb_*` and
 `wc_*` `:=`, `ra_*` typed `ref` bindings, and `mx_*` several of these forms in one
 program, with chains, comprehensions and `with`. Eight programs whose docstring is a
-syntax error (`doc_*`) are in `tests/parse/small_forms.cases.json`.
+syntax error (`doc_*`) are in `tests/parse/small_forms.cases.json`, and eleven whose
+decorator is one in `tests/parse/decorators.cases.json`.
 
 ## Rejections with no class
 
@@ -177,8 +179,6 @@ syntax error (`doc_*`) are in `tests/parse/small_forms.cases.json`.
 | --- | --- |
 | expressions must not appear at file scope | `doc_mod_two` |
 | invalid escape sequence | `doc_escape` |
-| '@always_inline("builtin")' does not support MLIR operation … | `i_builtin_print` |
-| decorators not supported on this statement | `dc_h_field_no` |
 
 ## Status
 
@@ -203,11 +203,9 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 
 On decorators it is behind on purpose:
 
-- `@always_inline("builtin")`, `@explicit_destroy`, `@unavailable`, `@stable`,
-  and nested functions, which are outside it;
+- `@explicit_destroy` and nested functions, which are outside it;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,
   or on the line of its `def`, which it reports as a syntax error;
-- a number that is no literal in `@align`;
 - `False and f(n)`, whose call it counts in rule 5 (`dc_r_and_const`);
 - three orders of errors in rule 4: the second of two methods of one name
   (`dc_o_method_dup`), a struct that a body before it constructs

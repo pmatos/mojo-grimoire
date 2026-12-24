@@ -11,19 +11,6 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
-/-- The text of an argument of a decorator. -/
-def decoratorArgText : DecoratorArg → String
-  | .text s => stringText s
-  | .number n => toString n
-  | .level x => "." ++ x
-  | .keyText k s => k ++ "=" ++ stringText s
-  | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
-  | .keyName k x => k ++ "=" ++ x
-
-/-- The text of a decorator. -/
-def decoratorText (d : Decorator) : String :=
-  "@" ++ d.name ++ (d.args.map fun as => "(" ++ ", ".intercalate (as.map decoratorArgText) ++ ")").getD ""
-
 /-- The text of the head of the `def` in a block, up to its `:`. -/
 def nestedText (h : NestedHead) : String :=
   let (slash, star) := match h.toExprs with
@@ -196,6 +183,14 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/
 def decoratorLines (prog : Program) (d : Nat) (key : Name) (i : Nat := 0) : List String :=
-  ((prog.decorators.lookup (overloadName key i)).getD []).flatMap fun a => line d (decoratorText a)
+  let ds := (prog.decorators.lookup (overloadName key i)).getD []
+  (ds.filter (· != unfitBody)).flatMap fun a => line d (decoratorText a)
+
+/-- The lines `ls` of the function under `key`, the `i`th of its name, after those of
+its decorators. The body of an `@unavailable` one is `...` when it fits. -/
+def decoratedLines (prog : Program) (d : Nat) (key : Name) (i : Nat) (ls : List String) : List String :=
+  let ds := (prog.decorators.lookup (overloadName key i)).getD []
+  let dots := ds.any (·.name == "unavailable") && !ds.contains unfitBody
+  decoratorLines prog d key i ++ if dots then ls.take 1 ++ line (d + 1) "..." else ls
 
 end MojoGrimoire.Print

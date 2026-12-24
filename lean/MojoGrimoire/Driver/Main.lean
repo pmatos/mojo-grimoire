@@ -104,6 +104,7 @@ def CheckError.className : CheckError → String
   | .invalidParameter .. => "invalidParameter"
   | .invalidDecorator .. => "invalidDecorator"
   | .inlinedRecursion .. => "inlinedRecursion"
+  | .unavailableFunction .. => "unavailableFunction"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String

@@ -143,7 +143,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some (.sym "@") | some (.ident "def") =>
       let ds ← methodDecorators n
       unless ← acceptKw "def" do
-        valueDecorators ds.all
+        valueDecorators (some s) ds.all
         return ← members s n sd ms
       let fd ← funDecl (some (.struct s)) n ds.others
       checkImplicit ds.implicit fd
@@ -183,8 +183,8 @@ it (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
   modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
-  addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
+  addDecorators s (ds.map (·.knowing (params.map (·.name))))
   let names ← if ← acceptSym "(" then conformances fuel [] else pure []
   addSignature s { params, claims := ← ctClaims fuel }
   let registerPassable := names.contains "TrivialRegisterPassable"
@@ -238,7 +238,7 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
     | some (.sym "@") | some (.ident "def") =>
       let ds ← methodDecorators n
       unless ← acceptKw "def" do
-        valueDecorators ds.all
+        valueDecorators (some k) ds.all
         return ← traitMembers k n sd ms
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n ds.others
@@ -332,7 +332,7 @@ def declaration (n : Nat) (prog : Program) : P Program := do
     let fd ← funDecl none n ds
     return addFun prog fd (← get).typeParams
   | some (.ident "comptime") =>
-    valueDecorators all
+    valueDecorators none all
     let _ ← next
     constDecl none prog.order.length n
     let _ ← lineEnd

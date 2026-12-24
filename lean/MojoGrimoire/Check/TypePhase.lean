@@ -46,7 +46,8 @@ def laterDecls (prog : Program) (started : List Name) (name : Name) : Except Rej
 /-- Checks a program in the type phase, in the compiler's order (#96 part
 6): it is accepted, with the missing returns of its bodies, which the flow
 phase reports, or rejected with the first error found and where it was
-found. First, no struct has the name of another struct or of a function.
+found. First, no struct has the name of another struct or of a function, and the
+decorators of the constants are right.
 Then visit declarations in the order of the names first declared
 (`typeOrder`). For each free function check its name, that it has at most
 one `out` parameter, and its signature, each parameter's convention with
@@ -66,6 +67,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
     Except Rejection (List Rejection) := do
   let structs := prog.structs.map (·.name)
   (checkDistinct structs).mapError (⟨"", ·⟩)
+  (constantDecorators prog).mapError (⟨"", ·⟩)
   if let some s := structs.find? fun s => (findFun prog s).isSome then
     throw ⟨"", .duplicate s⟩
   let mut missing : List Rejection := []

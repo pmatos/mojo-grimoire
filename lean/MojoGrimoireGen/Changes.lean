@@ -4,8 +4,9 @@ import MojoGrimoire.Core.Decorator
 /-!
 Additions to a program, which the mutations of `MojoGrimoireGen.Reject` make,
 and the mutations that a decorator has rejected (#1819):
-`invalidDecorator` by a function with `@staticmethod` that is no method, and
-`inlinedRecursion` by a function that is always inlined and calls itself.
+`invalidDecorator` by a function with `@staticmethod` that is no method,
+`inlinedRecursion` by a function that is always inlined and calls itself, and
+`unavailableFunction` by a call of an `@unavailable` one.
 -/
 
 namespace MojoGrimoireGen.Reject
@@ -38,6 +39,8 @@ def decorated : List (String × (Program → Program)) := [
   ("invalidDecorator", fun p => addDecorated p ⟨"staticmethod", none⟩ [.pass]),
   ("inlinedRecursion", fun p =>
     let call : Stmt := .expr (.call "mf" [])
-    atEnd (addDecorated p ⟨"always_inline", none⟩ [call]) [call])]
+    atEnd (addDecorated p ⟨"always_inline", none⟩ [call]) [call]),
+  ("unavailableFunction", fun p =>
+    atEnd (addDecorated p ⟨"unavailable", some [.text "m"]⟩ [.pass]) [.expr (.call "mf" [])])]
 
 end MojoGrimoireGen.Reject
