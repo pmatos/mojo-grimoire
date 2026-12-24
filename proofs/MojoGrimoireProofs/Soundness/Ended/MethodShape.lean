@@ -83,11 +83,14 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
       ∀ r v, Flat v → (∀ es cap, v ≠ .list es cap) → F r v = stuck "a method call on a value that is not a struct" := by
   have facts : boundRangeMethod m = false ∧ (m == "__init__") = false ∧ (m == "$takeFirst") = false ∧ (m == "$move_at") = false ∧
       (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧
-      ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m = false ∧ BinOp.ofMethod m = none := by
+      ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m = false ∧ BinOp.ofMethod m = none ∧
+      (m != "unsafe_ptr") = true := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇⟩ := facts
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇, f₉⟩ := facts
+  have shown (t : Option Ty) (r : Ref) : shownPointer t m r = Pure.pure Option.none := by
+    simp only [shownPointer, f₉, Bool.true_or, ite_true]
   have place : Interp.placeTy prog env (.var x) = some (.list u) := by rw [Interp.placeTy, look, Option.map_some, ty]
   have writes : Interp.writesBack prog env (.method (.var x) m args) = false := by
     unfold Interp.writesBack
@@ -103,7 +106,7 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     (.method (.var x) m args) early [] post d hid
   refine ⟨hid, onReceiver prog env (n + 1) (evaluators prog (n + 1) env) ends (dropAll prog (n + 1) env pre) (.var x) m args, none, ?_, ?_, ?_⟩
   · rw [evalCall]
-    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, seq, Bool.false_eq_true, ite_false,
+    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, shown, seq, Bool.false_eq_true, ite_false,
       Bool.false_and, Bool.or_false, pure_bind, bind_assoc]
     rfl
   · intro r es cap
