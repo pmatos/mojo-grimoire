@@ -33,7 +33,8 @@ theorem Waits.rank {q : Pending} {o : Operand} (w : Waits false q o) (r : o.rank
   · exact r
   · rfl
 
-theorem Waits.rankOwn {q : Pending} {o : Operand} (w : Waits true q o) : q.rank = o.copyRank := by cases w; rfl
+theorem Waits.rankOwn {q : Pending} {o : Operand} (w : Waits true q o) (still : ∀ r last, o ≠ .moved r last) : q.rank = o.copyRank := by
+  cases w; cases o <;> first | rfl | exact absurd rfl (still _ _)
 
 theorem Args.ranks {q : Program} {k : Nat} {s S : Array Value} {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name}
     {qs Qs : List Pending} (a : Args q s S h env k ps ls ms qs Qs) :
@@ -48,7 +49,7 @@ theorem Args.ranks {q : Program} {k : Nat} {s S : Array Value} {ps : List Param}
     simp only [List.mem_cons, forall_eq_or_imp]
     cases own : prm.conv == .owned <;> rw [own] at w w'
     · exact ⟨⟨.inr (w.rank r), ih.1⟩, .inr (w'.rank r'), ih.2⟩
-    · rw [w.rankOwn, w'.rankOwn]
+    · rw [w.rankOwn p.still, w'.rankOwn p.still']
       refine ⟨⟨?_, ih.1⟩, C.imp (⟨·, O, w'⟩) id, ih.2⟩
       by_cases e : l = none
       · exact .inr (c e)
@@ -71,8 +72,8 @@ theorem Args.walkOwn {q : Program} {k : Nat} {s S : Array Value} {ps : List Para
       exact .skip (by simp [w.rank r]) (ih k')
     · by_cases e : l = none
       · subst e; cases k
-        exact .skip (by simp [w.rankOwn, c]) (ih k')
-      · exact .step (by simp [w.rankOwn, c' e]) (.inr ⟨true, o, O, l, _, w, p, k⟩) (ih k')
+        exact .skip (by simp [w.rankOwn p.still, c]) (ih k')
+      · exact .step (by simp [w.rankOwn p.still, c' e]) (.inr ⟨true, o, O, l, _, w, p, k⟩) (ih k')
 
 theorem Args.walkOther {q : Program} {k : Nat} {s S : Array Value} {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name}
     {qs Qs : List Pending} (a : Args q s S h'' env k ps ls ms qs Qs) : ∀ {h h'}, loads (otherLate ls) h = some h' →
@@ -91,8 +92,8 @@ theorem Args.walkOther {q : Program} {k : Nat} {s S : Array Value} {ps : List Pa
     · cases k
       by_cases e : l = none
       · subst e
-        exact .step (by simp [w.rankOwn, c]) (.inr ⟨true, o, O, none, _, w, p, rfl⟩) (ih k')
-      · exact .skip (by simp [w.rankOwn, c' e]) (ih k')
+        exact .step (by simp [w.rankOwn p.still, c]) (.inr ⟨true, o, O, none, _, w, p, rfl⟩) (ih k')
+      · exact .skip (by simp [w.rankOwn p.still, c' e]) (ih k')
 
 theorem Each.imp {α β : Type} {G G' : α → β → Prop} {xs : List α} {ys : List β} (e : Each G xs ys)
     (imp : ∀ x ∈ xs, ∀ y, G x y → G' x y) : Each G' xs ys := by
