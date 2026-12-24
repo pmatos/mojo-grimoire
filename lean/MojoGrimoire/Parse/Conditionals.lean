@@ -61,7 +61,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .call "$chain" _ | .call "$assign" _ | .call "$comp" _ => true
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
       env.pointsToValue prog (.call f es)
-  | .list _ es | .listInit _ es => Expr.listSplits prog env es || env.gettersWait prog es
+  | .list _ es | .listInit _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
       env.writesPart prog (.method p m es) || env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
@@ -186,7 +186,9 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       sc.callChanging (.call f es)
     else sc.lowerCall f es
   | .list t es => do
-    let es ← sc.lowerAll (elementsOf sc.prog (if t == .unknown then exp else t) es.length) es
+    let exp := if t == .unknown then exp else t
+    let es ← sc.lowerAll (elementsOf sc.prog exp es.length) es
+    if exp != .unknown && (← get).env.mixedElems sc.prog es then return .list t (← sc.elementsRead es)
     pure (.list t (← sc.beforeGetters es))
   | .listInit t es => do pure (.listInit t (← sc.beforeGetters (← sc.lowerAll [] es)))
   | .place p => do pure (.place (← sc.lowerPlace p))

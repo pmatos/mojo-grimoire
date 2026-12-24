@@ -120,7 +120,7 @@ def BodyScope.loadElems (sc : BodyScope) (es : List Expr) : LowerM (List Expr) :
     sc.emit (.decl h .unknown (some a))
     sc.heldValue h
 
-/-- The elements `es` of a tuple literal as `loadElems` gives them, with the
+/-- The elements `es` of a literal as `loadElems` gives them, with the
 fields of the subscripts read late then read in their order. -/
 def BodyScope.loadTuple (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
   let env := (← get).env
@@ -133,12 +133,12 @@ def BodyScope.loadTuple (sc : BodyScope) (es : List Expr) : LowerM (List Expr) :
     sc.emit (.decl h .unknown (some e))
     sc.heldValue h
 
-/-- The literal `e` with its elements evaluated, and then read as `loadElems`
+/-- The literal `e` with its elements evaluated, and then read as `loadTuple`
 says. -/
 def BodyScope.loadLiteral (sc : BodyScope) (e : Expr) : LowerM Expr := do
   if !(← get).env.mixedLiteral sc.prog e then return e
   match ← sc.hoist e with
-  | .list t es => do pure (.list t (← if (← get).env.mixedElems sc.prog es then sc.loadElems es else pure es))
+  | .list t es => do pure (.list t (← if (← get).env.mixedElems sc.prog es then sc.loadTuple es else pure es))
   | e => pure e
 
 /-- The place `p`, a part of a value that a pointer keeps, with that value in
