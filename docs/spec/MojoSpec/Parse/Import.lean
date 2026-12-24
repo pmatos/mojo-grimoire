@@ -47,7 +47,8 @@ forms and rules of their own.
 also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and the
 names of `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`,
 `std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
-a file that imports them. The other names above are known in every file. A set literal
+a file that imports them, but for `alloc`, which a file may call without. The
+other names above are known in every file. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::
 
@@ -77,7 +78,7 @@ MojoGrimoire.Parse.importLine 4322857148484111931
 
 MojoGrimoire.Parse.importable 4046057740352710284
 
-MojoGrimoire.Parse.importsOf 4390795571547344663
+MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 

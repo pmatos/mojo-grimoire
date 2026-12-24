@@ -153,6 +153,10 @@ a part of memory read at another type, passed as an argument (`ch_*`).
 built, returned or moved (`kp_*`), and copies of a list whose address is known
 (`cp_*`): a copy has memory of its own. `text_span` makes views of the bytes of
 a text from an address (`ts_*`).
+`fresh` writes memory from `alloc` at another type than it was made for, whole or
+byte by byte, and calls `alloc` without an import (`fr_*`). `order` has the
+targets of assignments through a pointer: `p[unsafe_offset=i] = e` finds the
+target before it evaluates `e`, also for `+=` (`or_*`).
 `elements` prints how many bytes the elements of a list take, with
 `byte_length()`, which needs no address (`el_*`).
 

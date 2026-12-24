@@ -172,6 +172,8 @@ of its own files are of one form, `from lojok.m import a, b as c`, with and
 without parentheses, at the top level and with no cycle. `docs_lojok` has that
 shape. It needs the points 1, 3, 5 and 9, and of modules-order the points 1
 and 2.
+Its imported files also call `alloc`, with and without an import of it from
+`std.memory` (`mem_*`).
 
 ## Errors with no class yet
 
