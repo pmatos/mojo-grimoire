@@ -191,15 +191,18 @@ def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let cs := st.source.constants.filter fun c => c.name == k && traits.any fun tr => some tr.name == c.owner
   let some c := cs.head? | pure none
   let key := s!"{a.name}.{k}"
-  match c.ty with
-  | .struct tr =>
-    if !(preludeTraits.contains tr || st.source.structs.any fun sd => sd.trait && sd.name == tr) then
+  let bounds := match c.ty with
+    | .struct tr => [tr]
+    | _ => c.bounds
+  match bounds, c.ty with
+  | _ :: _, _ =>
+    if !bounds.all fun tr => preludeTraits.contains tr || st.source.structs.any fun sd => sd.trait && sd.name == tr then
       return some (.value (← symbolFor (.other key) c.ty) c.ty)
     let b := archetypeName a.name k
     unless st.out.structs.any (·.name == b) do
-      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k [tr]] } }
+      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k bounds] } }
     return some (.type (.struct b))
-  | t => return some (.value (← symbolFor (unknownNorm t key) t) t)
+  | [], t => return some (.value (← symbolFor (unknownNorm t key) t) t)
 
 /-- What the member `k` of the type `t` is, if it is known at compile time: a
 parameter or a constant of its struct, or a constant that a trait gives it.

@@ -26,12 +26,14 @@ with their bounds is a generic one, and the program keeps any other's
 parameters with the claim after its `where`.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
-\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type})^?~(= (e \mid \mathit{type}))^? \\
+\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(: \mathit{bound})^?~(= (e \mid \mathit{type}))^? \\
 \mathit{claim} & ::= & \mathsf{comptime~assert}~e~(,~e)^?
 \end{array}`
+The $`\mathit{bound}` is that of a parameter: traits joined by `&`, or a type. In a
+block, it is a type.
 What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. A constant in a block has a value and no parameters.
 `comptime a, b = e` declares two constants from the parts of one tuple.
@@ -71,7 +73,9 @@ MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 549030050991118510
+MojoGrimoire.Parse.constType 6468045576978324897
+
+MojoGrimoire.Parse.constDecl 4788063069177242846
 
 MojoGrimoire.Parse.ctConstant 12993355834115532936
 

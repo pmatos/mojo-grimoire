@@ -166,8 +166,10 @@ def declared (r : Reader) : M Program := do
   for tr in source.structs do
     if tr.trait then
       for c in source.constants do
-        if c.owner == some tr.name && c.value.isNone && isPlainType source c.ty then
-          let _ ← declareCheck tr.name (.member tr.name c.before) [.decl "check__type" c.ty none]
+        let types := if c.bounds.isEmpty then [c.ty] else c.bounds.map .struct
+        let checks := (types.filter (isPlainType source)).map (Stmt.decl "check__type" · none)
+        if c.owner == some tr.name && c.value.isNone && !checks.isEmpty then
+          let _ ← declareCheck tr.name (.member tr.name c.before) checks
   let mut order : List Decl := []
   let decls := if source.order.isEmpty then
       (source.structs.zipIdx.map fun (sd, i) => Decl.struct i sd.defaultMembers) ++
