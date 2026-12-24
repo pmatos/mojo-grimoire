@@ -37,6 +37,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "ArcCell", [t] => sharedCellDecl prog s t
   | some "Layout", [t] => layoutDecl t
   | some "Allocation", [t] => allocationDecl prog t
+  | some "StringDict", [v] => keywordDictDecl prog s v
   | some "ThinAllocation", [t] => thinDecl prog t
   | some "OwnedPointer", [t] => singleOwnerDecl prog s t
   | some "Set", [t] => setDecl prog s t held
@@ -70,6 +71,7 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
   | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
+  | some "StringDict", [v] => dictParts .string v
   | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
   | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
   | some "IndexList", [n] => ((typeNumber? n).map (staticTupleName "Int")).toList

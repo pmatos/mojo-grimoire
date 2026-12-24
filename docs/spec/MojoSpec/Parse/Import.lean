@@ -92,8 +92,9 @@ or a field reads it as that name.
 *Definition: the imported declarations.* A program records the names that it
 imports of `std.sys`, `Reflected`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
-and has a declaration of each. `debug_assert` and `breakpoint` need no import: it
-is their calls that count. The type `InlineLevel` needs none either.
+and has a declaration of each. A call of
+`debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`, and an import
+of one of the two functions without a call has no effect.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -120,11 +121,11 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 10497316434992250089
+MojoGrimoire.Parse.withBuildImports 12813211477536848778
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 10288216099755724828
+MojoGrimoire.Parse.modelled 10573363533163498316
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 

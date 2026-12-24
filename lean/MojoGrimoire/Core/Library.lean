@@ -43,7 +43,7 @@ a value, the search for a value in another, a shared owner and what such owners
 share, memory and a request for it, an atomic value, a fixed number of values,
 and the collections of #2061, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
-  [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
+  [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
    (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
    ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)]
@@ -60,7 +60,7 @@ def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g ==
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
 numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
-  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
+  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "StringDict[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
     s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||

@@ -205,6 +205,9 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
         else if genericOf? s == some sharedOwner then namedInModule depth "std.memory.arc_pointer" sharedOwner
         else namedInModule depth "std.memory.owned_pointer" singleOwner
       pure s!"{g}[{", ".intercalate args}]"
+    else if isKeywordDictTy (.struct s) then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      pure s!"{namedInModule depth "std.collections.dict" "StringDict"}[{", ".intercalate args}]"
     else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
@@ -280,31 +283,33 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
 
 /-- The program `prog` with the tuples or the optional values named `s`
 declared after its other declarations, the types of what they hold first; `fuel` bounds how deep
-the types nest. -/
-def declareTuple : Nat → Program → Name → Program
+the types nest. `beside` are declarations that the program will have too, which these types may
+name. -/
+def declareTuple (beside : List StructDecl := []) : Nat → Program → Name → Program
   | 0, prog, _ => prog
   | fuel + 1, prog, s =>
     if prog.structs.any (·.name == s) then prog else
     if s == sliceTyName then
-      let prog := declareTuple fuel prog (optionalName "Int")
+      let prog := declareTuple beside fuel prog (optionalName "Int")
       { prog with
         structs := prog.structs ++ [sliceDecl]
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
     match if [hasherName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
-      else appliedArguments prog s with
+      else appliedArguments { prog with structs := prog.structs ++ beside } s with
     | none => prog
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
-      let prog := inner.foldl (declareTuple fuel) prog
+      let prog := inner.foldl (declareTuple beside fuel) prog
+      let all := { prog with structs := prog.structs ++ beside }
       -- Two types may name each other.
-      let held := heldTyText prog (ts.headD .unknown)
-      if prog.structs.any (·.name == s) || isStaticTupleName s && (libraryDecl prog s ts held).isNone then prog else
+      let held := heldTyText all (ts.headD .unknown)
+      if prog.structs.any (·.name == s) || isStaticTupleName s && (libraryDecl all s ts held).isNone then prog else
       let sd := if isOptionalName s then
-          let sd := optionalDecl prog s (ts.headD .unknown) held
-          if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
-        else (libraryDecl prog s ts held).getD (tupleDecl prog s ts)
+          let sd := optionalDecl all s (ts.headD .unknown) held
+          if ts.all (hashable all) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
+        else (libraryDecl all s ts held).getD (tupleDecl all s ts)
       { prog with
         structs := prog.structs ++ [sd]
         order := if prog.order.isEmpty then [] else
@@ -327,6 +332,6 @@ def programTuples (prog : Program) : List Name :=
 writes declared, whether or not it holds any tuple literal. -/
 def writtenTuples (prog : Program) : Program :=
   let prog := namesTuples prog
-  (programTuples prog).foldl (declareTuple 64) prog
+  (programTuples prog).foldl (declareTuple [] 64) prog
 
 end MojoGrimoire.Parse

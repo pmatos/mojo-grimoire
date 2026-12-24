@@ -51,6 +51,11 @@ In a program with no structs, no call runs code of a struct, nor does any expres
 A call of an empty function that a program can write comes to nothing, or its fuel ends before it. Both are permitted outcomes of a run.
 :::
 
+:::readable MojoGrimoire.Soundness.elabFun_empty MojoGrimoire.Soundness.elabProgram_empty
+*Theorem: an empty program stays as it is.* Elaboration adds nothing to a function
+with an empty body, nor to a program whose only function is an empty `main`.
+:::
+
 :::readable MojoGrimoire.Soundness.soundEmptyMain
 The explicit empty main, declared `raises` or not, has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
 :::
@@ -115,4 +120,8 @@ MojoGrimoire.Soundness.soundEmptyMain 6439759195550456756
 MojoGrimoire.Soundness.run_empty 8720944134353528979
 
 MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
+
+MojoGrimoire.Soundness.elabFun_empty 10177423428421656209
+
+MojoGrimoire.Soundness.elabProgram_empty 856857745803272486
 ```

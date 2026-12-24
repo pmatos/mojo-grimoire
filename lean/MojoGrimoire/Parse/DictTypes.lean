@@ -88,6 +88,23 @@ def counterLiteralDecl (s : Name) (k : Ty) (n : Nat) : Option StructDecl :=
     [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
      ("BODY", String.join (names.map fun x => s!"        result._raise({x}, 1)\n"))] counterLiteralSource
 
+/-- The methods of `Dict` that `StringDict` has too, beside those that no program
+can name. -/
+def keywordDictMethods : List Name :=
+  ["__init__", "__setitem__", "__getitem__", "__contains__", "__len__", "pop", "popitem", "insert", "write_to"]
+
+/-- The struct, named `s`, of the dictionaries that hold the arguments of the type
+`v` given to a function's `**k` (#1917). -/
+def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := do
+  let sd ← dictDecl prog s .string v "String"
+  let [_, entry, maybe, _] := dictParts .string v | none
+  let read := fromSource [("K", .string), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry), ("Maybe", .struct maybe)] []
+  let own ← joined ((read keywordDictSource).toList ++ if copyingOf prog v != .none then (read foundKeywordSource).toList else [])
+  let kept := sd.methods.filter fun fd => fd.name != "$hash" && fd.name != "$literal" &&
+    (fd.name.startsWith "$" || keywordDictMethods.contains fd.name)
+  pure { sd with methods := kept ++ own.methods, statics := []
+                 conformances := sd.conformances.filter fun k => k != "Boolable" && k != "Equatable" }
+
 /-- The struct of the sets of elements of the type `t`, named `s`. The error of
 a missing element names their type `held`. -/
 def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option StructDecl := do

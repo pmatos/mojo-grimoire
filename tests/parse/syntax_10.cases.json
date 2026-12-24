@@ -1,0 +1,28 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "syntax_prose_fn_type_s3", "statements": ["def h(g: def(Int, /, *Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unnamed argument cannot follow '/' or '*'"},
+{"name": "syntax_prose_fn_type_s13", "statements": ["def h(g: def(*Int, Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unnamed argument cannot follow '/' or '*'"},
+{"name": "syntax_prose_fn_type_s15", "statements": ["def h(g: def(*Int, *, k: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "cannot have two '*' markers in the same argument list"},
+{"name": "syntax_prose_fn_type_s16", "statements": ["def h(g: def(*, *Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unnamed argument cannot follow '/' or '*'"},
+{"name": "syntax_prose_fn_type_s18", "statements": ["def h(g: def(*Int, /) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "cannot specify '/' marker after '*' marker in argument list"},
+{"name": "syntax_prose_fn_type_s19", "statements": ["def h(g: def(*Int, /, k: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "cannot specify '/' marker after '*' marker in argument list"},
+{"name": "syntax_prose_fn_type_s20", "statements": ["def h(g: def(*Int = 3) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "variadic arguments must not have defaults"},
+{"name": "syntax_prose_fn_type_s21", "statements": ["def h(g: def(*a: Int = 3) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "variadic arguments must not have defaults"},
+{"name": "syntax_prose_fn_type_s31", "statements": ["def h(g: def(ref *a: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "TODO: variadic isn't supported with 'ref' convention yet"},
+{"name": "syntax_prose_fn_type_s32", "statements": ["def h(g: def(out *a: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "'out' convention must not be variadic"},
+{"name": "syntax_prose_fn_type_s33", "statements": ["def h(g: def(deinit *a: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "function types do not support 'deinit'; replace with 'var'"},
+{"name": "syntax_prose_fn_type_s34", "statements": ["def h(g: def(owned *a: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "expected ')' in argument list"},
+{"name": "syntax_prose_fn_type_s36", "statements": ["def h(g: def(*mut a: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "expected ')' in argument list"},
+{"name": "syntax_prose_fn_type_s42", "statements": ["def h(g: def(**k: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "variadic keyword arguments only support the 'var' convention; add 'var' before '**'"},
+{"name": "syntax_prose_fn_type_s43", "statements": ["def h(g: def(mut **k: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "non-owned variadic keyword arguments are not supported yet"},
+{"name": "syntax_prose_fn_type_s44", "statements": ["def h(g: def(imm **k: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "non-owned variadic keyword arguments are not supported yet"},
+{"name": "syntax_prose_fn_type_s45", "statements": ["def h(g: def(var **k: Int, a: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "'**' marker must be at end of argument list"},
+{"name": "syntax_prose_fn_type_s47", "statements": ["def h(g: def(var **k: Int = 3) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "variadic arguments must not have defaults"},
+{"name": "syntax_prose_fn_type_s48", "statements": ["def h(g: def(*Int, var **Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unnamed argument cannot follow '/' or '*'"},
+{"name": "syntax_prose_fn_type_s51", "statements": ["def h(g: def(Int, /, var **Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unnamed argument cannot follow '/' or '*'"},
+{"name": "syntax_prose_fn_type_s60", "statements": ["def h(g: def(*_: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "expected ')' in argument list"},
+{"name": "syntax_prose_fn_type_s67", "statements": ["def h(g: def(*) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "'*' marker is not allowed at end of argument list"},
+{"name": "syntax_prose_fn_type_s68", "statements": ["def h(g: def(**) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_fn_type_s70", "statements": ["def h(g: def(*Int = ) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unexpected token in expression"}
+]}

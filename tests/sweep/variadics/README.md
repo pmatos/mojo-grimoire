@@ -91,55 +91,112 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
 7. `len(a)`, `a[i]` for an index known when the program is compiled, so
    inside `comptime for i in range(a.__len__())` (`pk_basic`,
    `pk_constidx*`, `pk_dynidx`). There is no loop over the values themselves
-   (`pk_for`). `print(*a)` and `String(*a, sep=", ")` pass it on, and so does
+   (`pk_for`). `Ts[i]` is the type of `a[i]`, also as a result type, and `len(Ts)`
+   and `Ts.length` are constants (`pk_t_*`). Two elements are two places for
+   exclusivity (`pk_m_*`). `print(a)` writes `(1, x)`, and `repr(a)` the types too
+   (`pk_p_*`). `a` as a whole can be named again (`ref b = a`), moved when it is
+   `var`, and given to a generic function (`pk_a_*`). `print(*a)` and `String(*a, sep=", ")` pass it on, and so does
    `g(0, *a, *a)` to another pack, among other arguments (`pk_fwd`,
    `pk_print`, `pk_string*`). `pk_recur` takes the first off with a function
-   `f(first, *rest)`.
+   `f(first, *rest)`. What takes `*a` must have the same ownership: a `var` pack
+   goes on as `*a^` and to a `var *b` only (`pk_u_*`, `pk_s_*`).
 
 8. Conventions and deaths are those of rules 1 and 3 (`pk_T*`, `pk_mv`,
-   `pk_mut*`).
+   `pk_mut*`), and also here the arguments for `*a` are copied before the others
+   (`co_pack_*`). They can be destroyed whatever the bound is (`lt_ex5`, `lt_ex6`).
+   One thing differs: the compiler destroys the elements of a `var *a` before the
+   call that is the last to use one of them runs, so that call reads a destroyed
+   value. That is a likely bug, with a draft
+   ([issue-1917-owned-pack-element](../../../docs/conformance/compiler-bugs/issue-1917-owned-pack-element.json)).
+   No program that shows it is recorded.
 
 9. `[*ns: Int]` takes values between the brackets: `len(ns)`, `ns[i]`, a
-   loop when the program runs, `print(ns)` (`vp_*`, `pr_params`).
+   loop when the program runs or is compiled, `print(ns)` (`vp_*`, `pr_params`).
+   `g[*ns]` and `g[*Ts]` pass all of them on, and must be all that the parameter
+   takes (`sb_*`).
 
 ### `var **k: X`
 
-10. `k` is a `StringDict[X]` that the function owns, with the keywords as
-    keys in the order of the text (`kw_basic`, `kw_order`). `var` must be
-    written, and `**k` comes last. `k["a"]` raises a `DictKeyError` for a
-    missing key (`kw_missing`). It has `find`, `pop`, `items`, `values`,
-    `in`, `len`, a loop over the keys and `print`, but no `get`.
+10. **What `k` is.** `k` is a `StringDict[X]` that the function owns, with the keywords
+    as keys in the order of the text (`kw_basic`, `kw_order`). `var` must be
+    written, and `**k` comes last. Signatures and
+    expressions can name the type only after `from std.collections import StringDict`
+    (`km_new*`, `km_ret`). It is a dictionary from
+    `String` with fewer members: `k[x]`, `pop`, `popitem`, `find`, `in`, `len`, loops over
+    it, `keys()`, `values()` and `items()`, `copy()` and printing. It has no `get`,
+    `update`, `clear`, `==`, `|` or truth value (`ko_*`). `k["a"]` raises a
+    `DictKeyError` for a missing key (`kw_missing`). The hash of a key is FNV-1a on its
+    UTF-8 bytes, which decides the order of the deaths (`kx_*`).
 
-11. It takes every keyword that no parameter took, *and* one whose parameter
-    a positional argument has filled: `f(1, a=4)` for
+11. **Binding.** `k` takes every keyword that no parameter took, *and* one whose
+    parameter a positional argument has filled: `f(1, a=4)` for
     `def f(a: Int, var **k: Int)` gives `a` 1 and `k` one entry
-    (`kw_twice`, `kw_fixed`; `issue-1740.json`).
+    (`kw_twice`, `kw_fixed`; `issue-1740.json`). It can stand beside `*xs`, in methods,
+    initializers, `__call__` and generic functions (`km_*`, `kc_*`). In
+    `[X: K](var **k: X)` the first of its arguments fixes `X`.
 
-12. Each value is moved twice on its way into the dictionary, and a place is
-    copied first (`kw_MV`, `kw_T_place`). The dictionary dies as one value,
-    after its last use (`kw_T*`). `f(**k^)` passes it on (`kw_fwd`), and
-    without `^` it would be a copy, which it does not allow (`kw_fwd2`).
+12. **Moves and deaths.** The arguments for `**k` are evaluated in the order of the
+    text and converted as others are. Then the body begins: for each in turn, the value
+    moves into an entry, and the entry into the table (`kw_MV`). A place is copied first
+    (`kw_T_place`). The dictionary dies as one value, after its last use (`kw_T*`), or at
+    the start if the body never uses it, before the parameters to its left.
+
+13. **Passing on.** `f(**d^)` gives a whole `StringDict[X]`. No other keyword for `**k`
+    may stand beside it, it fills no other parameter, and without `^` it would be an
+    implicit copy, which the type does not allow (`kw_fwd*`, `kc_fwd*`, `ua_*`). A `Dict`
+    or a literal cannot be used so (`kc_dict*`, `ua_wrong*`).
+
+### As a value
+
+14. **The type.** The type of such a function is `def(*Int) thin -> Int`, with a convention
+    before the `*` or `var **k: Int` too. `*Int` without a name comes first, and only
+    parameters with a name may follow it (`vl_s*`). A value is called as
+    the function is, with conversions, names, default values and `*e` (`vl_a*`, `vl_b*`).
+    One function converts to the type of another when only the names of `*xs` and of parameters
+    that also take an argument by position differ, or default values are left out. A
+    difference in anything else is an error where there is a `*xs`, also `raises` alone and the
+    name of `**k` (`vl_d11`, `vl_j17`). That is a likely bug, with a draft
+    ([issue-1917-variadic-conversion](../../../docs/conformance/compiler-bugs/issue-1917-variadic-conversion.json)).
+    With `**k` alone, the name of a function converts as that of any other function does,
+    and a variable that holds one does not (`vl_d9`, `vl_d14`, `vl_d19`).
+
+15. **A move more.** A `var` parameter takes a variable given at its last use
+    as it is. Not so where the call makes a place for the argument: for `var *xs` and
+    `var *a: *Ts`, in any call, and for every `var` parameter in a call through a value of a
+    function type. There the variable is moved, which runs its move
+    initializer, in its turn among the copies (`vl_d1` to `vl_d5`, `vl_e*`, `vl_h*`). `x^`
+    runs none, nor does an argument for `**k`, nor a call of a closure, of a struct's
+    `__call__` or of a function whose type is a parameter (`vl_d3`, `vl_e19`).
+
+16. **Two functions in one place.** The name of a function has a type of its own, with the names and default
+    values of its parameters. It converts to a type `def(…) thin`, never the other way. So
+    `f if c else g` needs the same names and defaults in both, unless a declaration or an assignment
+    gives the type, or only one may raise. Beside a variable the name converts (`vl_j*`). The
+    elements of a list follow the same rule (`vl_j13`).
 
 ## Errors
 
-`*e` in a call that cannot take it has the class `badUnpack`: for fixed
+`*e` or `**e` in a call that cannot take it has the class `badUnpack`: for fixed
 parameters, beside other arguments for `*ys`, and in `print(*xs)`
 (`sp_unp_*`). With several declarations of the name, and for a construction, it
 is `noMatchingInit`.
 
 These rejections are part of the rule but not recorded. The first three are
 errors of the declaration's text, which the model gives as syntax errors
-(tested in `MojoGrimoireTest`). The others wait for their part of the model.
+(recorded in `tests/parse/`), and so are those of `**k`.
 
 | Program | Compiler's message | Class |
 | --- | --- | --- |
 | `*a: Int, *b: Int`; `*a: Int, *, b: Int` | cannot have two '*' markers in the same argument list | syntax error |
 | `*a: Int = 3`; `*self` | variadic arguments must not have defaults; 'self' argument must not be variadic | syntax error |
 | `out *a: Int`; `ref *a: Int` | 'out' convention must not be variadic; TODO: variadic isn't supported with 'ref' convention yet | syntax error |
-| `**k: Int` | variadic keyword arguments only support the 'var' convention | `badVariadic` |
-| `var **k: Int, b: Int` | '**' marker must be at end of argument list | `badVariadic` |
-| `*a: *Int`; `var **k: *Ts` | pack argument type list must reference a variadic list; variadic unpacking with '*' requires a variadic argument | `badVariadic` |
-| an argument whose type lacks the pack's trait | an element of 'a' with type 'M' does not conform to trait 'Writable' | `traitNotImplemented`, if it fits |
+| `**k: Int` | variadic keyword arguments only support the 'var' convention | syntax error |
+| `var **k: Int, b: Int` | '**' marker must be at end of argument list | syntax error |
+| `*a: *Int`; `a: *Ts` | pack argument type list must reference a variadic list; variadic unpacking with '*' requires a variadic argument | syntax error |
+| `[*ns: Int, *Ts: K]`; `[*Ts: K = Int]` | cannot have two '*' markers in the same parameter list; variadic arguments must not have defaults | syntax error |
+| an argument whose type lacks the pack's trait | an element of 'a' with type 'M' does not conform to trait 'Writable' | `typeMismatch` |
+| `*a` for a pack with another bound | cannot unpack a pack of type 'Writable' into a call that expects a pack of type 'Copyable' | `typeMismatch` |
+| `g[5, *ns]` | invalid unpack in non-variadic parameter binding | `badUnpack` |
 | `def main(*a: Int)` | 'main()' does not accept parameters; remove the square brackets | `noMain` |
 | `f[Int](1, "x")` | expected 1 element in variadic pack, got 2 argument values | `arityMismatch` |
 | `f` with `*a` for a type `def(Int) -> Int` | expected at most 0 compile-time parameters, found 2 | `typeMismatch` |
@@ -158,27 +215,39 @@ the end of a list.
 
 `rd_` read `*xs`, `va_` the other conventions, `ty_` what `xs` can do, `sp_`
 passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
-`in_` special methods, `tr_` traits, `fv_` function values, `nf_` nested
+`in_` special methods, `tr_` traits, `fv_` and `vl_` function values, `vl_random*` generated programs with them, `nf_` nested
 functions, `co_` the order of conversions, `us_` larger programs, `rt_`
 returning elements, `ex_` overlap of arguments, `er_`
-declarations, `lt_` deaths, `kw_` `**k`, `pr_` printing, `random_` generated
-calls.
+declarations, `lt_` deaths, `kw_` `**k`, with `kd_` its declarations, `km_` and `kc_`
+calls, `ko_` what `k` can do, `ua_` passing `**k^` on, `kx_`, `ke_` and `cv` its moves and deaths, `ub_`
+and `rc_` calls of values by name, `rs_` `repr(k)`, `pr_` printing, `random_` generated
+calls, `random2_` and `random3_` generated programs, the last with packs, `sb_`
+values and types passed on in brackets, `co_lit_` a conversion beside a copy.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done, and rules 1 to 5 are modelled
+Steps 1 to 3 of #1917 are done, and rules 1 to 16 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- packs, `[*ns: Int]` and `**k`, rules 6 to 12 (`pk_*`, `vp_*`, `pr_pack`,
-  `kw_*`);
-- a function with `*xs` as a value or as a type (`fv_*`), and nested functions
-  (`nf_*`, #937);
-- comprehensions and `in` on `xs` (`ty_compr`, `ty_in`), `consume_elements`
+- of `**k`: a call of it for a constant, which is an error (`kc_ctime`), its private
+  members (`ko__insert`, `ko_dictkw`), `enumerate(k)` and `List(k.keys())` (`ko_enumerate`,
+  `ko_listk`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
+  some errors;
+- all the arguments of a pack given on as one value (`pk_a_pass`), the text
+  of a tuple's type among the types of a pack
+  (`pk_b_list`), and `in` or `List(…)` on values in brackets (`vp_v20`, `vp_v23`);
+- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a parameter in
+  brackets that is one (`vl_a28`), a pack in a function type (`vl_b40`), the names of two functions that differ in a list
+  (`vl_j13`, `vl_j15`), a loop variable that is called, which is an error (`vl_b13`), the conversions
+  of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
+  parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
+- comprehensions on `xs` (`ty_compr`), `consume_elements`
   (`lt_consume`), and `ref [xs.origin]` (`rt_ref2`);
 - `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed
   parameters fits the number of elements (`sp_unp_*`);
 - a value of the wrong type assigned to a subscript with several indices, and a
   member of one (`in_x_*`, `in_t*`, #1740);
 - a conversion beside a copy into a `var` parameter, which run in the order of
-  the parameters, where the model converts first (`co_a15`, `co_a16`, #1753).
+  the parameters, where the model converts first (`co_a15`, `co_a16`, `co_lit_*`,
+  `co_pack_*`, #1753).

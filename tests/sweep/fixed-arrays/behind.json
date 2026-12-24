@@ -16,6 +16,7 @@
     "fixed-arrays/am_repeat_MV": 2060,
     "fixed-arrays/am_repeat_zero": 2060,
     "fixed-arrays/am_sort_span": 2060,
+    "fixed-arrays/il_bad": 2060,
     "fixed-arrays/il_eltype": 2060,
     "fixed-arrays/il_hash": 2060,
     "fixed-arrays/ow_ar_iter_break": 2060,

@@ -27,9 +27,18 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 def unnamedRepr : Name := "$repr"
 
 /-- The name that `repr` gives the type of a parameter `*xs`, whose elements have
-the type that the argument of `packHeadCall` tells (#1917). -/
+the type that the argument of `packHeadCall` tells, or of `*a: *Ts`, whose name
+and types its arguments tell (#1917). -/
 def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   guard (f == packHeadCall)
+  if let some (.str name, _) := args.get.head? then
+    let texts := args.get.tail.map fun (_, t) => match t with
+      | some (.array t _) => reprHead prog t
+      | _ => none
+    return if texts.all (·.isSome) then
+        let s := s!"{name}[{", ".intercalate (texts.map (·.getD ""))}]"
+        (.str s, some (.str s))
+      else (.call unnamedRepr [], some .string)
   let some (.array t _) := args.get.head?.bind (·.2) | none
   match reprHead prog t with
   | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))
@@ -188,8 +197,10 @@ def F(x: T) -> String:
       let [t, n] ← appliedArguments prog s | none
       let n ← typeNumber? n
       pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
-    else if genericOf? s == some "Dict" then
-      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
+    else if isDictTy t then
+      let args ← appliedArguments prog s
+      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)",
+        parts (if isKeywordDictTy t then .string :: args else args))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
     else if ownsValue s then

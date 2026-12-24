@@ -122,7 +122,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.typedOutsideSubset 10863949480503288355
+MojoGrimoire.Parse.typedOutsideSubset 9942999482437479763
 
 MojoGrimoire.Parse.Declared.typedOutside 5997058217375040513
 
@@ -150,7 +150,7 @@ MojoGrimoire.Parse.packLoops 4088078272559139423
 
 MojoGrimoire.Parse.packLoop 13096924490744138812
 
-MojoGrimoire.Parse.FunDecl.packsAsLists 13634459205667591365
+MojoGrimoire.Parse.FunDecl.packsAsLists 1407522172329230132
 
 MojoGrimoire.Parse.subjectName 15724417657150038628
 

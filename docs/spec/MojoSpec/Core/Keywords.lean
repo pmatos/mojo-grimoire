@@ -24,9 +24,10 @@ name.
 :::readable MojoGrimoire.Core.Markers MojoGrimoire.Core.Markers.keywordOnly
 *Definition: the markers.* A parameter list may hold one `/` and, after it, one
 `*`. Every parameter after `*` takes an argument by its name alone. With them
-stand two facts of a declaration that has parameters in brackets, for the choice
-among overloads: their number, and which parameters have the type that one of them
-gives.
+stand the facts of a declaration that has parameters in brackets, for the choice
+among overloads: their number, which parameters have the type that one of them
+gives, how many arguments stand for `*a: *Ts`, and the type of the values that `**k`
+takes.
 :::
 
 :::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.inBrackets MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
@@ -65,7 +66,7 @@ the call names, after the others, and with their names.
 :::
 
 ```pins
-MojoGrimoire.Core.Markers 8991736934608830192
+MojoGrimoire.Core.Markers 1156028465151055
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 

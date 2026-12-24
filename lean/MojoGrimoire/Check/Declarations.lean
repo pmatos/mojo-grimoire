@@ -62,7 +62,7 @@ def initSignature (prog : Program) (s : Name) (n : Nat) (fd : FunDecl) :
     List (Ty × Conv × Option Name) :=
   let m := methodMarkers prog s (overloadName "__init__" n)
   (fd.params.zipIdx.filter (·.1.conv != .out)).map fun (p, i) =>
-    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else if isPack p.name then some "*" else none)
+    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else if isPack p.name then some "*" else (keywordsOf? p.name).map fun _ => keywordsMark)
 
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program

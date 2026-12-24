@@ -31,11 +31,11 @@ def mathConstants : List (Name × Decimal) :=
 module that has them, and some that every file has. -/
 def modelled : List (String × List Name) :=
   [("std.atomic", ["Atomic"]),
-    ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+    ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set", "StringDict"]), ("std.collections.set", ["Set"]),
     ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
     ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
     ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
-   ("std.collections.dict", ["Dict", "DictEntry"]),
+   ("std.collections.dict", ["Dict", "DictEntry", "StringDict"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
@@ -209,19 +209,21 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
 /-- The program `prog` with the names that a text of the library declares, such
 as those of `std.sys`, `std.reflection` and `smallNames`, that the lines of its
 file, whose tokens are `toks`, import and it does not declare, among those it
-imports. A call of `debug_assert` or `breakpoint` needs no import, and nor does
-`InlineLevel`, which is among them where a file does more with it than name a
-level in a decorator or assign to the name. -/
+imports. A call of `debug_assert` or `breakpoint` needs no import, and an import
+without a call says nothing of them. Nor does `InlineLevel` need one, which is
+among them where a file does more with it than name a level in a decorator or
+assign to the name. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
-  let everywhere := ["debug_assert", "breakpoint"].filter fun x =>
+  let prelude := ["debug_assert", "breakpoint"]
+  let everywhere := prelude.filter fun x =>
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && (b.tok == .sym "(" || b.tok == .sym "[")
   let given := prog.decorators.any (·.2.any fun d => (d.args.getD []).any (· matches .value _))
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
   let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
   let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames).filter fun x =>
-    (imports.contains x && !["debug_assert", "breakpoint"].contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
+    (imports.contains x && !prelude.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 
 end MojoGrimoire.Parse

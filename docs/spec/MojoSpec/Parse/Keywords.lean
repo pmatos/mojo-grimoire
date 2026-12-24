@@ -51,7 +51,7 @@ and not to those of the function that the value holds.
 the library gives its parameters.
 :::
 
-:::readable MojoGrimoire.Parse.pathCallee MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod
+:::readable MojoGrimoire.Parse.pathCallee MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
 arguments. So does `Codepoint.from_u32(n)`. A method called on its struct takes its receiver as an argument like
@@ -65,7 +65,8 @@ error (`stackTraceSource`) is a function of the error.
 have such forms too (`keyedOwner`). The arguments of a method that only gives a pointer
 are calls with no effect.
 A call of a variable whose `__call__` takes
-`*xs` is a call of that method.
+`*xs` or `**k` is a call of that method, and so is a call of any other value of
+such a struct that gives an argument by name or leaves one out.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -78,7 +79,7 @@ MojoGrimoire.Parse.valueFormals 6668176122797691294
 
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 5311643446678764307
+MojoGrimoire.Parse.bindTo 9018829401255772328
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -94,7 +95,7 @@ MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 4809978970705212472
+MojoGrimoire.Parse.bindCall 11988029375486892639
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
@@ -104,7 +105,9 @@ MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
-MojoGrimoire.Parse.bindValueCall 3517453747382333958
+MojoGrimoire.Parse.bindValueCall 3425837097351954175
+
+MojoGrimoire.Parse.bindReceiver 3262679153101725356
 
 MojoGrimoire.Parse.pathCallee 18265186450101834812
 ```

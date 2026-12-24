@@ -137,6 +137,16 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p
     if q.ty.any (keptByTransfer prog) && !constantPlace p then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
+    let getter := match hp : p with
+      | .index q i =>
+        have : sizeOf q < sizeOf p ∧ sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
+        let ⟨q', qt, _⟩ := inferBase prog env q
+        (declaredMethod prog qt "__getitem__").map fun (s, fd) =>
+          let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
+          env.copyOf prog (.deref "$refItem" (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i']))
+            (some fd.result)
+      | _ => none
+    if let some r := getter then r else
     let ⟨p', t, _⟩ := inferPlace prog env p
     env.copyOf prog p' t
   | .call f args =>

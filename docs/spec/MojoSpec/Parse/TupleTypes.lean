@@ -78,7 +78,7 @@ of the file `main.mojo`.
 `Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
 Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
 `H` also says the module that declares it. Two types deep or more, so do `Dict` and
-`Set` themselves.
+`Set` themselves. The dictionary of a `**k` is `StringDict[V]`, with its module at that depth.
 :::
 
 :::readable MojoGrimoire.Parse.heldTyText
@@ -122,9 +122,9 @@ MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
 MojoGrimoire.Parse.programTuples 17675328373890919509
 
-MojoGrimoire.Parse.declareTuple 16804291520855970910
+MojoGrimoire.Parse.declareTuple 13610101190710040650
 
-MojoGrimoire.Parse.writtenTuples 16442205302628422366
+MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.tuplePart 3580742161669009174
 
@@ -138,7 +138,7 @@ MojoGrimoire.Parse.Ty.writtenKey 17554933678540386534
 
 MojoGrimoire.Parse.FnParams.writtenKeys 17832489345333515181
 
-MojoGrimoire.Parse.structText 11459399845795119800
+MojoGrimoire.Parse.structText 3588341019151328571
 
 MojoGrimoire.Parse.hashBuilderText 16462957466411959587
 
