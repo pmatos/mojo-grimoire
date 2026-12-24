@@ -53,12 +53,42 @@ def isTempArg (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   | .call _ _ => !(refCallee prog env e).any (·.1.origin.isSome)
   | e => !(refCallee prog env e).any (·.1.origin.isSome)
 
+/-- Whether `body` is that of the loop after a call that never returns. -/
+def endsHere (body : List Stmt) : Bool :=
+  match body with
+  | .decl x _ _ :: _ => x == foreverName
+  | _ => false
+
+mutual
+/-- Whether a call in the statement `s` never returns, which keeps each
+temporary that is alive there (#1906, `keepBlock`). -/
+def keepsStmt : Stmt → Bool
+  | .ifElse _ a b => keepsBlock a || keepsBlock b
+  | .whileLoop _ body => endsHere body || keepsBlock body
+  | _ => false
+
+/-- Whether a call in the block `b` never returns. -/
+def keepsBlock : List Stmt → Bool
+  | [] => false
+  | s :: rest => keepsStmt s || keepsBlock rest
+end
+
+/-- Whether a program can see the end of a value of type `t`: that of a
+struct, or of what holds one. -/
+def showsEnd : Ty → Bool
+  | t@(.struct s) => needsDrop t && s != neverName
+  | t@(.array u _) | t@(.list u) => needsDrop t && showsEnd u
+  | _ => false
+
 /-- For each parameter among `params`, the type of a temporary passed to
 it that gets a hidden variable: the parameter's own, when the origin `os`
 names it and it is not passed `var`, which takes its argument in place.
-This keeps even a scalar referent alive until its last use. -/
-def tempParams (os : List Name) (params : List Param) : List (Option Ty) :=
-  params.map fun prm => if os.contains prm.name && prm.conv != .owned then some prm.ty else none
+This keeps even a scalar referent alive until its last use. With `all`, each
+borrowed value whose end shows gets one, since it may stay (`keepBlock`). -/
+def tempParams (os : List Name) (params : List Param) (all : Bool := false) : List (Option Ty) :=
+  params.map fun prm =>
+    if os.contains prm.name && prm.conv != .owned || all && (prm.conv == .read || prm.conv == .ref) && showsEnd prm.ty
+    then some prm.ty else none
 
 /-- The type of the value that the call `e` gives, when a member is taken
 from it: a call of a function or a method that returns a value, but for a
@@ -79,9 +109,26 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
   | .list t _ => some t
   | _ => none
 
+/-- The type of the value of `e`, when its end shows (`showsEnd`). -/
+def keptTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
+  (exprTyAt prog (fun x => (env.lookup x).map (⟨·, .parts [⟨x, []⟩], .changing⟩)) e).filter showsEnd
+
 /-- The temporaries made so far in a statement: the number of the next one,
 and the number and type of each, the last made first. -/
 abbrev Temps := Nat × List (Nat × Ty)
+
+/-- For each argument of the call `e`, the type of a temporary passed there
+that gets a hidden variable: as `tempParams` says and, when it may stay
+(`keep`), for a callee with no signature, which only reads what it is
+passed, each whose end shows. -/
+def operandTemps (prog : Program) (env : TyEnv) (e : Expr) (keep : Bool) : List (Option Ty) :=
+  match refCallee prog env e with
+  | some (⟨_, params, _, some os, _⟩, _) => tempParams os params keep
+  | some (⟨_, params, _, none, _⟩, _) => if keep then tempParams [] params true else []
+  | none => if !keep then [] else match e with
+    | .call _ es => es.map (keptTy prog env)
+    | .callValue t _ _ => tempParams [] (valueParams t) true
+    | _ => []
 
 /-- The argument `a`, elaborated inside as `a'`, passed to a parameter
 for which `tempParams` gives `o`: a temporary of the type `t` when `o` is
@@ -135,72 +182,73 @@ def shownLast (turns : List Nat) (args : List Expr) (acc : Temps) : Temps :=
 
 mutual
 /-- Names the temporary origin arguments in the expression `e`, in the
-order Mojo evaluates them, including those in its indices. -/
-def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × Temps :=
-  let ps := match refCallee prog env e with
-    | some (⟨_, params, _, some os, _⟩, _) => tempParams os params
-    | _ => []
+order Mojo evaluates them, including those in its indices, and, with `keep`,
+each other temporary whose end shows. -/
+def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) (keep : Bool := false) : Expr × Temps :=
+  let ps := operandTemps prog env e keep
   match e with
   | .call f args =>
-    let r := tempArgs prog env ps acc args
+    let r := tempArgs prog env ps acc args keep
     let l := wrapLateGetters prog env ps r.2 args r.1
     (.call f l.1, shownLast (calleeTurns f).1 l.1 l.2)
   | .method p m args =>
-    let q := tempPlace prog env acc p
-    let r := tempArgs prog env ps q.2 args
+    let q := tempPlace prog env acc p keep
+    let r := tempArgs prog env ps q.2 args keep
     let l := wrapLateGetters prog env ps r.2 args r.1
     (.method q.1 m l.1, shownLast (calleeTurns m).1 l.1 l.2)
-  | .unary op a => let r := tempExpr prog env acc a; (.unary op r.1, r.2)
+  | .unary op a => let r := tempExpr prog env acc a keep; (.unary op r.1, r.2)
   | .binary op a b =>
-    let r := tempExpr prog env acc a
-    let s := tempExpr prog env r.2 b
+    let r := tempExpr prog env acc a keep
+    let s := tempExpr prog env r.2 b keep
     (.binary op r.1 s.1, s.2)
-  | .list t es => let r := tempArgs prog env [] acc es; (.list t r.1, r.2)
-  | .listInit u es => let r := tempArgs prog env [] acc es; (.listInit u r.1, r.2)
+  | .list t es => let r := tempArgs prog env [] acc es keep; (.list t r.1, r.2)
+  | .listInit u es => let r := tempArgs prog env [] acc es keep; (.listInit u r.1, r.2)
   | .withDrops e pre early post =>
-    let r := tempExpr prog env acc e; (.withDrops r.1 pre early post, r.2)
-  | .temp x e => let r := tempExpr prog env acc e; (.temp x r.1, r.2)
-  | .place p => let q := tempPlace prog env acc p; (.place q.1, q.2)
-  | .transfer p => let q := tempPlace prog env acc p; (.transfer q.1, q.2)
-  | .copy p => let q := tempPlace prog env acc p; (.copy q.1, q.2)
+    let r := tempExpr prog env acc e keep; (.withDrops r.1 pre early post, r.2)
+  | .temp x e => let r := tempExpr prog env acc e keep; (.temp x r.1, r.2)
+  | .place p => let q := tempPlace prog env acc p keep; (.place q.1, q.2)
+  | .transfer p => let q := tempPlace prog env acc p keep; (.transfer q.1, q.2)
+  | .copy p => let q := tempPlace prog env acc p keep; (.copy q.1, q.2)
   | e@(.int _) | e@(.num _) | e@(.bool _) | e@(.str _) => (e, acc)
   | .funRef f => (.funRef f, acc)
   | .callValue t c args =>
-    let q := tempExpr prog env acc c
-    let r := tempArgs prog env [] q.2 args
-    let l := wrapLateGetters prog env [] r.2 args r.1
+    let q := tempExpr prog env acc c keep
+    let r := tempArgs prog env ps q.2 args keep
+    let l := wrapLateGetters prog env ps r.2 args r.1
     (.callValue t q.1 l.1, l.2)
 
 /-- Names the temporary origins of each index as it is evaluated. -/
-def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) : Place → Place × Temps
+def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : Place) (keep : Bool := false) : Place × Temps :=
+  match p with
   | .var x => (.var x, acc)
-  | .field p f => let q := tempPlace prog env acc p; (.field q.1 f, q.2)
-  | .transferred p => let q := tempPlace prog env acc p; (.transferred q.1, q.2)
+  | .field p f => let q := tempPlace prog env acc p keep; (.field q.1 f, q.2)
+  | .transferred p => let q := tempPlace prog env acc p keep; (.transferred q.1, q.2)
   | .deref x e =>
-    let r := tempExpr prog env acc e
+    let r := tempExpr prog env acc e keep
     match valueRootTy prog env r.1 with
     | some t => (.deref x (.temp (tempName r.2.1) r.1), (r.2.1 + 1, (r.2.1, t) :: r.2.2))
     | none => (.deref x r.1, r.2)
   | .index p i =>
-    let q := tempPlace prog env acc p
-    let r := tempExpr prog env q.2 i
+    let q := tempPlace prog env acc p keep
+    let r := tempExpr prog env q.2 i keep
     (.index q.1 r.1, r.2)
 
 /-- Names the temporaries in the arguments `es`, passed to the parameters
 for which `tempParams` gives `ps`, leaving the hidden variables of the
 subscripts read late to `wrapLateGetters`, which makes them once the
 arguments after them are evaluated (#378). -/
-def tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps) :
-    List Expr → List Expr × Temps
+def tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps) (es : List Expr)
+    (keep : Bool := false) : List Expr × Temps :=
+  match es with
   | [] => ([], acc)
   | a :: es =>
-    let r := tempExpr prog env acc a
+    let r := tempExpr prog env acc a keep
     if isGetter prog a then
-      let s := tempArgs prog env ps.tail r.2 es
+      let s := tempArgs prog env ps.tail r.2 es keep
       (r.1 :: s.1, s.2)
     else
       let w := wrapTemp prog env ps.head?.join a r.1 r.2
-      let s := tempArgs prog env ps.tail w.2 es
+      let s := tempArgs prog env ps.tail w.2 es keep
       (w.1 :: s.1, s.2)
 end
 
@@ -214,29 +262,45 @@ declarations of their hidden variables, and the number of the next one. -/
 def withTemps (s' : Stmt) (acc : Temps) : List Stmt × Nat :=
   (tempDecls acc.2 ++ [s'], acc.1)
 
+/-- The value `e'` that the statement of `e` leaves unused, in a hidden
+variable when it may stay (`keep`). -/
+def tempUnused (prog : Program) (env : TyEnv) (e e' : Expr) (acc : Temps) (keep : Bool) : Expr × Temps :=
+  let t := if keep then keptTy prog env e else none
+  wrapTemp prog env t e e' acc
+
 mutual
 /-- Names the temporaries of the statement `s`, the first numbered `k`, in
 the variables `env`: those of its expressions are declared before it, and
-those of the blocks it holds inside them. -/
-def tempStmt (prog : Program) (env : TyEnv) (k : Nat) : Stmt → List Stmt × Nat
-  | .decl x t (some e) => let r := tempExpr prog env (k, []) e; withTemps (.decl x t (some r.1)) r.2
-  | .refDecl x e => let r := tempExpr prog env (k, []) e; withTemps (.refDecl x r.1) r.2
+those of the blocks it holds inside them. With `keep`, those that may stay get
+hidden variables too. -/
+def tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) (keep : Bool := false) : List Stmt × Nat :=
+  match s with
+  | .decl x t (some e) => let r := tempExpr prog env (k, []) e keep; withTemps (.decl x t (some r.1)) r.2
+  | .refDecl x e => let r := tempExpr prog env (k, []) e keep; withTemps (.refDecl x r.1) r.2
   | .assign p e =>
-    let q := tempPlace prog env (k, []) p
-    let r := tempExpr prog env q.2 e
+    let q := tempPlace prog env (k, []) p keep
+    let r := tempExpr prog env q.2 e keep
     withTemps (.assign q.1 r.1) r.2
-  | .expr e => let r := tempExpr prog env (k, []) e; withTemps (.expr r.1) r.2
-  | .discard e => let r := tempExpr prog env (k, []) e; withTemps (.discard r.1) r.2
-  | .print args => let r := tempArgs prog env [] (k, []) args; withTemps (.print r.1) r.2
-  | .ret (some e) => let r := tempExpr prog env (k, []) e; withTemps (.ret (some r.1)) r.2
+  | .expr e =>
+    let r := tempExpr prog env (k, []) e keep
+    let r := tempUnused prog env e r.1 r.2 keep
+    withTemps (.expr r.1) r.2
+  | .discard e =>
+    let r := tempExpr prog env (k, []) e keep
+    let r := tempUnused prog env e r.1 r.2 keep
+    withTemps (.discard r.1) r.2
+  | .print args =>
+    let r := tempArgs prog env (if keep then args.map (keptTy prog env) else []) (k, []) args keep
+    withTemps (.print r.1) r.2
+  | .ret (some e) => let r := tempExpr prog env (k, []) e keep; withTemps (.ret (some r.1)) r.2
   | .ifElse c a b =>
-    let r := tempExpr prog env (k, []) c
-    let ra := tempBlock prog env r.2.1 a
-    let rb := tempBlock prog env ra.2 b
+    let r := tempExpr prog env (k, []) c keep
+    let ra := tempBlock prog env r.2.1 a keep
+    let rb := tempBlock prog env ra.2 b keep
     (tempDecls r.2.2 ++ [.ifElse r.1 ra.1 rb.1], rb.2)
   | .whileLoop c body =>
-    let r := tempExpr prog env (k, []) c
-    let rb := tempBlock prog env r.2.1 body
+    let r := tempExpr prog env (k, []) c keep
+    let rb := tempBlock prog env r.2.1 body keep
     (tempDecls r.2.2 ++ [.whileLoop r.1 rb.1], rb.2)
   | .decl x t none => ([.decl x t none], k)
   | .ret none => ([.ret none], k)
@@ -246,12 +310,14 @@ def tempStmt (prog : Program) (env : TyEnv) (k : Nat) : Stmt → List Stmt × Na
   | .dropIfPresent p => ([.dropIfPresent p], k)
 
 /-- Names the temporaries of the block `b`, the first numbered `k`, in the
-variables `env`. -/
-def tempBlock (prog : Program) (env : TyEnv) (k : Nat) : List Stmt → List Stmt × Nat
+variables `env`. With `keep`, those of a statement may stay when it, or one
+after it, holds a call that never returns. -/
+def tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) (keep : Bool := false) : List Stmt × Nat :=
+  match b with
   | [] => ([], k)
   | s :: rest =>
-    let r := tempStmt prog env k s
-    let q := tempBlock prog (scopeAfter prog { fieldwise := [], parts := [], aliases := [], binds := [], targets := [], kept := [] } env s).2 r.2 rest
+    let r := tempStmt prog env k s (keep && keepsBlock (s :: rest))
+    let q := tempBlock prog (scopeAfter prog { fieldwise := [], parts := [], aliases := [], binds := [], targets := [], kept := [] } env s).2 r.2 rest keep
     (r.1 ++ q.1, q.2)
 end
 
