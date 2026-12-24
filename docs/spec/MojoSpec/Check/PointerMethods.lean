@@ -27,12 +27,13 @@ the address $`n`. The type must give the origin, because a number does not.
 converted to a number.
 :::
 
-:::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer
+:::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer MojoGrimoire.Check.bytePointer
 *Rule: pointers to elements.* `xs.unsafe_ptr()` is a pointer to the first element of
 a list, an array or a view. Its origin is the elements of a list, or the array
-or the view itself. For a view of a text it is a pointer to a byte that only
-reads. `s.unsafe_ptr()` is a pointer to the first byte of the String
-`s` that only reads, and `s.unsafe_ptr_mut()` one that may change the bytes.
+or the view itself. `s.unsafe_ptr()` is a pointer to the first byte of the String
+`s` that only reads, and `s.unsafe_ptr_mut()` one that may change the bytes. For a view of `s` it
+is a pointer to the first byte that the view shows, with the origin of `s`, and for a
+`StaticString` one to a byte that lives as long as the program. Both only read.
 :::
 
 :::readable MojoGrimoire.Check.layoutMethods
@@ -126,7 +127,7 @@ MojoGrimoire.Check.danglingName 16081533698999480460
 
 MojoGrimoire.Check.danglingPointer 12058928834611158674
 
-MojoGrimoire.Check.elementsPointer 2181167896524293859
+MojoGrimoire.Check.elementsPointer 1330700582987872042
 
 MojoGrimoire.Check.textPointer 12155340427652346168
 
@@ -139,6 +140,8 @@ MojoGrimoire.Check.castResult 18112774990283240805
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
 MojoGrimoire.Check.changesTarget 7617802476960643246
+
+MojoGrimoire.Check.bytePointer 6324585373965334464
 
 MojoGrimoire.Check.newMethod 10538487251561863877
 

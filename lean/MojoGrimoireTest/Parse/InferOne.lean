@@ -26,6 +26,34 @@ private def agrees (ls : List String) : Bool := Id.run do
       r := r'
   return true
 
+/-- As `agrees`, among declarations that are made ready one after another: each
+struct first has no methods, then each of them in turn, and the functions
+follow. Also whether it never had to start again, unless `restarts`. -/
+private def growing (ls : List String) (restarts : Bool := false) : Bool := Id.run do
+  let .ok raw := parseRaw ("\n".intercalate ls) | return false
+  let whole := bodiless raw
+  let mut now := { whole with structs := [], funs := [] }
+  let mut r := ready now
+  let mut steps : List Program := []
+  for (sd, i) in whole.structs.zipIdx do
+    for k in List.range (sd.methods.length + 1) do
+      steps := steps ++ [{ whole with
+        structs := whole.structs.take i ++ [{ sd with methods := sd.methods.take k }], funs := [] }]
+  for k in List.range (whole.funs.length + 1) do
+    steps := steps ++ [{ whole with funs := whole.funs.take k }]
+  for step in steps do
+    now := step
+    let some r' := if restarts || (r.grown now).isSome then some (r.follow now) else none | return false
+    r := r'
+    for fd in raw.funs do
+      let fd := { fd with name := MojoGrimoire.Comptime.valueName }
+      let one := (r.infer fd).1
+      let whole := inferRaw { now with funs := now.funs ++ [fd] }
+      unless whole.funs.find? (·.name == MojoGrimoire.Comptime.valueName) == some one do return false
+      -- The types that one function needs stay for the next.
+      r := (r.infer fd).2
+  return true
+
 private def structs : List String := [
   "trait Named:", "    def name(self) -> String: ...",
   "    def twice(self) -> String:", "        return self.name() + self.name()",
@@ -40,6 +68,25 @@ private def structs : List String := [
   "def h() -> Int:", "    var t = (1, True)", "    var x = 1", "    if t[1]:", "        var x = \"s\"",
   "    var o = Optional(x)", "    return o.value()",
   "def main():", "    var xs = [f(P(1, [2])), 3]", "    for x in xs:", "        print(x)"])
+
+#guard growing (structs ++ [
+  "def f(p: P) -> Int:", "    var x = p.at(0)", "    return x",
+  "def g(p: P) -> Bool:", "    var t = (p.a, p.a)", "    var u = t[1]", "    return p == p",
+  "def f(p: P, x: Int) -> Int:", "    return f(p) + x",
+  "def h() -> Int:", "    var t = (1, True)", "    var o = Optional(P(1, [2]))", "    return f(o.value(), 2)",
+  "def main():", "    var xs = [f(P(1, [2])), 3]", "    for x in xs:", "        print(x)"])
+
+-- A type in a signature may be that of an expression, which names other
+-- declarations.
+private def typesOfExpressions : List String := structs ++ [
+  "def make(n: Int) -> P:", "    return P(n, [n])",
+  "def f(p: P, x: type_of(p.a)) -> Int:", "    var y = x", "    return y",
+  "def g(x: type_of(make(1))) -> type_of(x.b):", "    var y = x.b.copy()", "    return y^",
+  "def h(x: type_of(make(1).at(\"a\"))) -> Int:", "    var y = x", "    return len(g(make(2)))",
+  "def main():", "    var n = f(make(3), 4)", "    print(n)"]
+
+#guard agrees typesOfExpressions
+#guard growing (restarts := true) typesOfExpressions
 
 -- A call of a generic function declares its instance, and a type that hides
 -- `List` keeps its own fields.

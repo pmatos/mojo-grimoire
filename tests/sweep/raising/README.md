@@ -309,6 +309,13 @@ reads every program under `tests/`, would fail on it. It becomes a
     elaborated program was rejected as `uninitializedUse`. Fixed with the
     ways through a `finally` (#1460).
 
+## Stack traces
+
+`e.get_stack_trace()` is an `Optional[String]`. It is `None` unless a variable
+of the environment turns traces on when the error is raised (`stack*`,
+`st_*`), so the model always gives `None`. An `Error` has no field of that kind
+(`st_field`).
+
 ## Programs left out
 
 A `try` with a `finally`, inside the `finally` of another, crashes the

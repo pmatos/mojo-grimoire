@@ -104,9 +104,11 @@ def givenAway : Ty → Bool
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle` and `Path` for
 a program that does not import `Path` or that declares a type of the same name
-itself. -/
+itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
+name that the program imports. -/
 def hiddenFileTypes : List Name :=
-  ["BorrowedFileDescriptor", "FileHandle", "Path", "ErrNo"].map (appliedName · [])
+  ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
+   "TemporaryDirectory", "ErrNo"].map (appliedName · [])
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
@@ -169,7 +171,7 @@ those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos"]
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
@@ -215,6 +217,10 @@ def bitFunctions : List Name :=
    "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
     turnFunctions
 
+/-- The functions of `std.itertools`, which make an iterator (#1825). -/
+def iterationFunctions : List Name :=
+  ["count", "take", "drop", "take_while", "drop_while", "cycle", "repeat", "product"]
+
 /-- The functions of `std.sys` that a text of the library declares. -/
 def exitFunctions : List Name := ["exit"]
 
@@ -257,7 +263,7 @@ def clockFunctions : List Name :=
 /-- The functions of the library that a program must import. -/
 def importedFunctions : List Name :=
   mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ bareAllocation :: stackFunctions ++ blockFunctions ++ exitFunctions ++ adviceFunctions ++
-    environmentFunctions ++ clockFunctions
+    environmentFunctions ++ clockFunctions ++ iterationFunctions
 
 /-- The functions of `std.memory` that are operations on vectors (#1813). Only
 a program that imports one has it. -/
@@ -312,6 +318,29 @@ def buildFunctions : List Name :=
    "is_apple_gpu", "has_accelerator", "simd_width_of", "simd_byte_width", "simd_bit_width", "bit_width_of", "is_64bit",
    "is_32bit", "_RegisterPackType"]
 
+/-- The names of `std.testing` for test suites (#2053), which a text of the
+library declares (`MojoGrimoire.Parse.helperSources`). -/
+def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSuiteReport"]
+
+/-- The names of `std.benchmark` that hold a value back from the optimizer
+(#2055), which a text of the library declares too. -/
+def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
+
+/-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
+is made of. -/
+def measuringNames : List Name := ["run", "Report", "Unit", "Batch"]
+
+/-- The names of `std.benchmark.bencher` (#2055): `Bench` and its settings. -/
+def benchNames : List Name :=
+  ["Bench", "BenchConfig", "BenchId", "Bencher", "BenchMetric", "BenchmarkInfo", "Format", "Mode", "ThroughputMeasure"]
+
+/-- The names of `std.benchmark` that measure functions, which a text of the
+library declares (`MojoGrimoire.Parse.benchmarkSources`). -/
+def benchmarkNames : List Name := measuringNames ++ benchNames
+
+/-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
+def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
+
 /-- Those whose answer depends on how a type lies in memory. -/
 def layoutQuestions : List Name := ["simd_width_of", "bit_width_of"]
 
@@ -329,5 +358,31 @@ has some of those that `llvm_intrinsic` names
 (`MojoGrimoire.Parse.intrinsicSource`). A program that calls another one only
 where it is not reached is in the subset. -/
 def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
+
+/-- The names of `std.random` that a text of the library declares
+(`MojoGrimoire.Parse.randomSource`, #2048). -/
+def randomNames : List Name :=
+  ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
+   "shuffle", "Random"]
+
+/-- How the message starts for a program that ends by a crash, which prints a
+report of the machine that no rule gives (#172). -/
+def crashReport : String := "the report of "
+
+/-- The small functions and constants of the library that a text of the library
+declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
+it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
+def smallNames : List (Name × String) :=
+  [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
+   ("InlineLevel", "std.builtin.inline_level"),
+   ("platform_map", "std.sys.info"),
+   ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
+   ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
+   ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
+   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
+   ("Level", "std.logger"), ("Logger", "std.logger"),
+   ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
+    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
+    [("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

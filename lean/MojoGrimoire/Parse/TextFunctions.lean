@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.TextSearch
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.LibraryKeywords
 
 /-!
 The functions of the prelude that read a text (#1820): `ord`, `ascii`, `atol`,
@@ -32,12 +33,32 @@ def textFunction (prog : Program) (f : Name) (args : Thunk (List (Expr × Option
     return receiverCall u (textFunctionName f) e (rest.map (·.1))
   | [] => return (.call (stringCallee (textFunctionName f)) [], none)
 
+/-- Whether the inferred `e` gives the bytes of a literal, or a part of them,
+which never die. -/
+def lastingBytes : Expr → Bool
+  | .call f [.str _] => (stringOp f).any fun op => (op matches .view .bytes)
+  | .method (.deref _ e) m _ => (sliced m).isSome && lastingBytes e
+  | _ => false
+
 /-- The text that the bytes of the inferred argument of `f` spell, when `f`
-converts bytes (`decodeKeywords`), as a `String`. -/
-def decodedText (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
-  let some (.text (.decode _)) := stringOp f | none
-  let [r] := args.get | none
-  return (.call f [(given byteSpan (borrowedTransfer r.1, r.2)).1], some .string)
+converts bytes (`decodeKeywords`), as a `String` or a view of them. A list
+literal is one of bytes. -/
+def TyEnv.decodedText (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  if let some x := decodeKeywords.find? (staticBytes · == f) then
+    let [(e, _)] := args.get | none
+    return if lastingBytes e then staticOf (.call (stringCallee (textFunctionName x)) [e])
+      else (.call (noMatchName "StaticString") [borrowedTransfer e], none)
+  let t ← match stringOp f with
+    | some (.text op) => if op.operand == byteSpan then some Ty.string else none
+    | some (.view (.decode _)) => some textSpan
+    | _ => none
+  let [(e, u)] := args.get | none
+  if e matches .list .unknown [] then return (.call (noMatchName (if t == .string then "String" else "StringSpan")) [e], none)
+  if e matches .list .. then
+    let (e, _) := env.retype prog (.list (.num (.int .uint8))) e
+    return (.call f [.method (.deref "$refWhole" e) wholeSlice []], some t)
+  return (.call f [(given byteSpan (borrowedTransfer e, u)).1], some t)
 
 /-- The `Codepoint` that the inferred `args` make (#1820): the one codepoint of
 a text, whose number `ord` reads, or the character of a byte. Arguments of
@@ -64,12 +85,12 @@ def textConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
     Option (Expr × Option Ty) := do
   guard ((findStruct prog f).isNone && (findFun prog f).isNone && ["StringSpan", "StringSlice", "StaticString"].contains f)
   match args.get with
-  | [] => if f == "StaticString" then return staticOf (.str "") else none
+  | [] => return if f == "StaticString" then staticOf (.str "") else (.call (noMatchName f) [], none)
   | [r] =>
     let exp := if f == "StaticString" then staticText else textSpan
     if r.2 == some exp then return r
-    givenText exp r
-  | _ => none
+    return (givenText exp r).getD (.call (noMatchName f) [borrowedTransfer r.1], none)
+  | rs => return (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
 
 /-- The constant of `String` that the member `m` is, by either of its two
 names (`textConstants`). -/

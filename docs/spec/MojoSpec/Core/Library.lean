@@ -61,10 +61,24 @@ two elements, and one that exchanges them. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
+*Definition: the small names of the library.* These are functions, types and
+constants of the library that a file must import, each with the module that has
+it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
+:::
+
+:::readable MojoGrimoire.Core.crashReport
+*Definition: a crash.* A program ends by a crash at a call of `abort` or
+`breakpoint`, at a `debug_assert` that is on and fails, and after a critical
+message of the logger. What the machine then reports has no meaning here.
+:::
+
 :::readable MojoGrimoire.Core.hiddenFileTypes
-*Definition: the hidden types of files.* A program that uses `open` but does
+*Definition: the hidden types of the library.* A program that uses `open` but does
 not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
-is read with the library's type under a name that no program can write.
+is read with the library's type under a name that no program can write. So is one
+that imports `Logger` but not `Level`, `source_location` but not
+`SourceLocation`, or `stat` but not `stat_result`.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -83,12 +97,13 @@ array, with no move. The method that does so has a name that no program can
 write.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.iterationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
 *Definition: the functions that a program must import.* These functions of
 the modules `std.math`, `std.testing`, `std.bit` and `std.sys`, and `alloc` and
 `dealloc` of `std.memory`, are declared by a text in the same way. Those of
 `std.os` on the environment and those of `std.time` on the clock are operations
-on what surrounds the run. `bitcast` and `pack_bits` of `std.memory` are
+on what surrounds the run. Those of `std.itertools` make iterators, which a loop
+walks. `bitcast` and `pack_bits` of `std.memory` are
 operations on vectors, and `size_of` and `align_of` of `std.sys` read the layout
 of a type. A program has all of these only when it imports them, and may
 otherwise use their names for its own.
@@ -120,6 +135,14 @@ ordering.
 gets a declaration of it. The first list asks about the build of the program, and
 the second is the part of it that depends on how a type lies in memory. The last
 runs instructions of the machine.
+:::
+
+:::readable MojoGrimoire.Core.suiteNames MojoGrimoire.Core.heldBackFunctions MojoGrimoire.Core.measuringNames MojoGrimoire.Core.benchNames MojoGrimoire.Core.benchmarkNames MojoGrimoire.Core.helperNames
+*Definition: the names for tests and measurements.* These are the types of
+`std.testing` that run tests and report on them, `assert_raises`, the
+functions of `std.benchmark` that hold a value back, and `run` and `Bench` of
+`std.benchmark` with the types that they use. A text in the language
+declares each of them in a program that imports it.
 :::
 
 ```pins
@@ -161,11 +184,11 @@ MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
 MojoGrimoire.Core.libraryHelpers 1045976715274027941
 
-MojoGrimoire.Core.mathFunctions 14738869062811582049
+MojoGrimoire.Core.mathFunctions 6708662531802972853
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 132100063115517727
+MojoGrimoire.Core.importedFunctions 4513854158836045328
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
@@ -185,7 +208,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 3119052196891339484
+MojoGrimoire.Core.hiddenFileTypes 15823273616944479605
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
@@ -250,4 +273,24 @@ MojoGrimoire.Core.orderings 18274635318381213109
 MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
+
+MojoGrimoire.Core.smallNames 7327918836199414205
+
+MojoGrimoire.Core.randomNames 4558647430156373534
+
+MojoGrimoire.Core.crashReport 6986266872778612960
+
+MojoGrimoire.Core.suiteNames 9376817049448738422
+
+MojoGrimoire.Core.heldBackFunctions 13097653450866502685
+
+MojoGrimoire.Core.helperNames 247800102771983521
+
+MojoGrimoire.Core.iterationFunctions 6323366109861720721
+
+MojoGrimoire.Core.measuringNames 1789461072712142969
+
+MojoGrimoire.Core.benchNames 733767540138240621
+
+MojoGrimoire.Core.benchmarkNames 5860060219854556419
 ```

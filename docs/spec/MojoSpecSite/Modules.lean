@@ -35,7 +35,9 @@ def implementationModules : Array String := #[
   "MojoGrimoire.Driver",
   "MojoGrimoire.Interp.BlockTree",
   "MojoGrimoire.Interp.Storage",
+  "MojoGrimoire.Parse.Growth",
   "MojoGrimoire.Parse.Monad",
+  "MojoGrimoire.Parse.NeededRounds",
   "MojoGrimoire.Print"
 ]
 

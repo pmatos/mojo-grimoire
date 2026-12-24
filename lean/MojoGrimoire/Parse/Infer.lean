@@ -1,18 +1,18 @@
 import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Matching
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Packs
 import MojoGrimoire.Parse.BorrowedArgs
-import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.NeverReturns
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
-import MojoGrimoire.Parse.DictLoops
+import MojoGrimoire.Parse.OwnLoops
 import MojoGrimoire.Check.ErrorTypes
 
 /-!
@@ -72,10 +72,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
             (loop.next ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
-        let (source, t) := env.loopSource prog source
-        let t := t.getD .unknown
-        let (x, b) := env.loopTuple prog x source t b body'
-        let loop := env.forLoop prog x source t b |>.located prog
+        let (x, loop) := env.loopOver prog x source b body'
+        let loop := loop.located prog
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
         first ++ loop.setup ++ (.whileLoop loop.more
           (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
@@ -223,9 +221,9 @@ def inferDeclared (prog : Program) : Program :=
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what
-inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
+inference makes of it (`inferDeclared`, `neededRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
-  inferRounds inferDeclared (writtenTuples prog) roundLimit
+  neededRounds inferDeclared (writtenTuples prog) roundLimit
 
 /-- Infers inside every declaration of a program (`inferWithTuples`), and then
 writes out what its calls that never return use (`withNever`). -/

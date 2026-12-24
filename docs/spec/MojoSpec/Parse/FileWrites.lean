@@ -25,13 +25,13 @@ value of its own.
 that `print(a, b)` prints. `sep` and `end` must be literals. A new file, as in
 `file=open(p, "w")`, is opened after the values are read, so only variables and
 literals can stand before it. On `stdout` and `stderr` the whole text goes out
-at once, and the values that the call made die after it. Any other use of `file`
+at once, and the values that the call made die after it. A file of
+`NamedTemporaryFile` has `write`, but as a `file` it is a `typeMismatch`. Any other use of `file`
 is outside the subset.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.isFileHandle 8800159630292543129
+MojoGrimoire.Parse.isFileHandle 1772194235795793396
 
 MojoGrimoire.Parse.isLibraryPath 2898717270674640010
 
@@ -47,7 +47,7 @@ MojoGrimoire.Parse.writeToFile 7080559950537534490
 
 MojoGrimoire.Parse.writeText? 7379300055461102063
 
-MojoGrimoire.Parse.printToFile 8585522613765255011
+MojoGrimoire.Parse.printToFile 1129469937152275841
 
 MojoGrimoire.Parse.fileArgs 10071808176544005634
 ```

@@ -14,9 +14,11 @@ A call of a type with one value converts the value to that type.
 
 :::readable MojoGrimoire.Parse.structConversion
 *Definition: conversion of a struct.* A struct that conforms to `Intable`
-converts to a number by its `__int__`, and one that conforms to `Boolable`
-to a $`\mathsf{Bool}` by its `__bool__`. The method alone, with no
-conformance, does not suffice.
+converts to a number by its `__int__`, one that conforms to `Floatable` to a
+`Float64` by its `__float__`, and one that conforms to `Boolable` to a
+$`\mathsf{Bool}` by its `__bool__`. The traits `IntableRaising` and
+`FloatableRaising` are for methods that may raise. The method alone, with no
+conformance, does not suffice: no initializer of `Bool` fits, `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.numberConversion (pin := MojoGrimoire.Core.Number.ofInt)
@@ -58,13 +60,14 @@ a text for C, holds what `String(x)` gives.
 :::
 
 ```pins
-MojoGrimoire.Parse.structConversion 12851523359475306993
+MojoGrimoire.Parse.structConversion 2391403495569939346
 
-MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
+MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 669397473782738080
+MojoGrimoire.Parse.TyEnv.conversion 11643584265998964789
+
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
