@@ -16,7 +16,7 @@ theorem Fits.get {f : Name} : ∀ {t a : Parts} {v : Value}, Fits t v → t.get 
   | .field g b r, a, v, fits, k => by
     obtain ⟨s, w, fs, rfl, fw, rest⟩ := fits
     rw [Parts.get] at k
-    simp only [Value.get, List.lookup_cons]
+    simp only [Value.get_nil, Value.get_field, List.lookup_cons]
     split at k
     · rename_i e
       split at k
@@ -26,25 +26,29 @@ theorem Fits.get {f : Name} : ∀ {t a : Parts} {v : Value}, Fits t v → t.get 
     · rename_i e
       have e : (f == g) = false := by simpa using e
       rw [e]
-      simpa only [Value.get] using Fits.get rest k
+      simpa only [Value.get_nil, Value.get_field] using Fits.get rest k
 
 theorem get_append (f : Name) : ∀ (ps : List Interp.Step) (v : Value), v.get (ps ++ [.field f]) = (v.get ps).bind (·.get [.field f])
   | [], v => rfl
   | .field g :: ps, v => by
-    simp only [List.cons_append, Value.get]
+    simp only [List.cons_append, Value.get_field]
     cases v with
     | struct s fs => simp only; cases fs.lookup g with | none => rfl | some w => exact get_append f ps w
     | _ => rfl
   | .listLength _ :: ps, v => by
-    simp only [List.cons_append, Value.get]
+    simp only [List.cons_append, Value.get_length]
     cases v with
     | list es c => exact get_append f ps _
     | _ => rfl
   | .elem i :: ps, v => by
-    simp only [List.cons_append, Value.get]
+    simp only [List.cons_append, Value.get_elem]
     cases v with
     | list es c => simp only; cases es[i]? with | none => rfl | some w => exact get_append f ps w
+    | string text => simp only; cases textByte text i with | none => rfl | some w => exact get_append f ps w
     | _ => rfl
+  | .bytes b :: ps, v => by
+    simp only [List.cons_append, Value.get_bytes]
+    cases v.throughWindow b with | none => rfl | some w => exact get_append f ps w
 
 theorem Lent.get {s S : Array Value} {t a : Parts} {r : Ref} {f : Name} (l : Lent s S t r) (k : t.get f = some a) :
     Lent s S a { r with path := r.path ++ [.field f] } := by

@@ -28,10 +28,30 @@ place used where an expression is expected is read as a value.
 :::readable MojoGrimoire.Parse.Term.asPlace
 *Definition: the place a postfix form reads.* A field, an index or a
 transfer reads from a place. After a call or a quoted literal, it reads
-from the location that the value names, and so does a field or a method
-after an operator expression in parentheses and after a list literal. A pointer
+from the location that the value names, and so does a field, a method
+or an index after an operator expression in parentheses or a call of a value, and
+one after a list literal. A pointer
 made by a cast has one too. A place in parentheses is that place. Any other value
 has none, and the program is outside the subset.
+:::
+
+:::readable MojoGrimoire.Parse.atVariantType MojoGrimoire.Parse.variantValues
+*Rule: brackets and arguments of a variant.* In a file that imports `Variant`, a
+type such as `List[Int]` may stand alone in brackets, as in `v[List[Int]]`. The
+value of a new variant may be named, `value=x`. A name that no initializer has
+is an argument too many.
+:::
+
+:::readable MojoGrimoire.Parse.staticValues
+*Rule: arguments of a static tuple.* The one value for all elements of a new
+static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Parse.collectionNames MojoGrimoire.Parse.memberTypes MojoGrimoire.Parse.collectionValue
+*Rule: arguments of a collection.* A deque or a linked list is made of its elements, or a deque
+by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
+A heap and a `BitSet[n]` take no positional argument. Any other argument is
+`noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
 :::readable MojoGrimoire.Parse.atListField
@@ -73,6 +93,21 @@ or a `union`, or a type of numbers where a `DType` is expected. A name follows
 the dot.
 :::
 
+:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm
+*Definition: making a value of a generic type of the library.* `Counter(xs)`,
+`Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
+types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
+other types, and no initializer fits `StaticTuple(x)`. With brackets, as in
+`Variant[Int, String](x)`, the call makes a value of that type. In `v[List[Int]]` the
+type is the index of a variant.
+:::
+
+:::readable MojoGrimoire.Parse.takesBrackets
+*Definition: methods with arguments in brackets.* A call `x.m[…](…)` is a call of a
+method of the library when $`m` is a method of vectors, variants or static
+tuples that takes such arguments, as in `v.isa[Int]()`.
+:::
+
 :::readable MojoGrimoire.Parse.declaredHere
 *Definition: a name declared where a value stands.* `var x`, `var (a, b)` and
 `ref x` are read as expressions. No such expression is valid.
@@ -97,11 +132,23 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 15972136878076619764
+MojoGrimoire.Parse.Term.asPlace 12110782651992472898
 
 MojoGrimoire.Parse.atListField 15062524428773369965
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
+MojoGrimoire.Parse.atVariantType 1739162804754270839
+MojoGrimoire.Parse.variantValues 1941355561996219395
+MojoGrimoire.Parse.staticValues 6523938117059805805
+MojoGrimoire.Parse.collectionNames 16238285633441767516
+MojoGrimoire.Parse.memberTypes 8959211450393929506
+MojoGrimoire.Parse.collectionValue 8951300320015419991
+
+MojoGrimoire.Parse.openCollection? 6479270898418940303
+
+MojoGrimoire.Parse.appliedTerm 14548753257896913848
+
+MojoGrimoire.Parse.takesBrackets 6493939739242710510
 ```

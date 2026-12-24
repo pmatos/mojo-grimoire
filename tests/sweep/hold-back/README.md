@@ -37,5 +37,4 @@ one that gives its argument back**.
 The three functions are declared by a text in the language itself
 ([semantics-testing.md](../../../docs/decisions/semantics-testing.md)). What the
 model does not do yet is in `behind.json`: it runs `keep` at compile time
-(`k_comptime`), and it lacks `import std.benchmark` as a module and nested
-functions (`k_asmodule`, `k_none`).
+(`k_comptime`).

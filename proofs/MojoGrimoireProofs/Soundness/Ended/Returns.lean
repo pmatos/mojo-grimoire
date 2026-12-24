@@ -50,7 +50,7 @@ theorem effectEnds {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} {p : Place
       rw [stripExpr] at is
       cases is
       refine (endsResult (fun m hm => E m (Nat.le_of_lt hm)) true false k g sc).weaken ?_
-      exact fun a A s' S' _ ⟨_, _, _, _, w, _, _, _, e, _, _, fl, m⟩ => ⟨w, e, fl, m⟩
+      exact fun a A s' S' _ ⟨_, _, _, _, w, _, _, _, e, _, _, fl, m⟩ => ⟨_, e, by simp [Flat], m⟩
     | _ => rw [stripExpr] at is; cases is
   | @twice p' a b c pre early post kn =>
     rw [ends_strip, ends_strip, stripExpr] at is
@@ -124,11 +124,11 @@ theorem effectStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (R : ResultOk q n) {e
   simp only [expr_effect (fun p is => place ⟨p, is⟩) (show ∀ p, stripExpr e ≠ .transfer p by
     intro p is; have := strip_bare k; rw [is] at this; cases this)]
   refine Sim.level (Sim.noReturn ?_)
-  refine Sim.bind (R true false false k g sc) fun r r' s' S' g' ⟨w, e, e', fl, m⟩ => ?_
+  refine Sim.bind (R true true false false (fun _ p is => place ⟨p, is⟩) k g sc) fun r r' s' S' g' ⟨v, v', w, e, e', fl, fl', _, m⟩ => ?_
   subst e e'
-  refine Sim.bindLeft (fl.ownDestroy q n) fun _ st e => ?_
+  refine Sim.bindLeft (fl.1.ownDestroy q n) fun _ st e => ?_
   cases (congrArg St.store e : st = _)
-  exact Sim.bindRight (fl.detDestroy _) (.pure g' (m.ended sc i f))
+  exact Sim.bindRight (fl'.1.detDestroy _) (.pure g' (m.ended sc i f))
 
 omit [NoCopies q] in
 /-- `return` with no value. -/
@@ -167,7 +167,9 @@ theorem ownFromVar {x : Name} {b : Binding} (at1 : At1 s.store env x b v) (n : N
     refine (detRead at1.path at1.cell at1.flat true).own.and fun a st ⟨e, e'⟩ => ?_
     subst e
     cases (congrArg St.store e' : st = _)
-    rw [at1.flat.copied]
+    refine (sureCopied _ _ _ _).own.and fun a st ⟨e, e'⟩ => ?_
+    subst e
+    cases (congrArg St.store e' : st = _)
     exact .pure ⟨rfl, .refl⟩
 
 theorem detFromVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
@@ -186,8 +188,7 @@ theorem detFromVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
     refine ⟨S.store, ?_, .refl⟩
     simp only [Bool.false_eq_true, ite_false]
     refine (detRead at1.path at1.cell at1.flat true).det.bind ?_
-    simp only [at1.flat.copied]
-    exact .pure
+    exact (detCopied _ _).bind .pure
 
 /-- A computation of the other run that gives a value and changes nothing may be left out. -/
 theorem Sim.skipRight {α β δ : Type} {x : EvalM α} {y : Nat → EvalM β} {g : Nat → β → EvalM δ} {b : β} {Q : Post α δ}

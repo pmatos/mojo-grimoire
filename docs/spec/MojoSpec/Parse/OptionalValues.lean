@@ -32,11 +32,8 @@ with the type `Optional` alone, hold a value of the type that $`x` has with
 nothing expected of it. So does `Atomic(x)`, in a file that imports `Atomic`.
 :::
 
-:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.sameValue MojoGrimoire.Parse.identity MojoGrimoire.Parse.identityCall
-*Rule: identity, and tests for `None`.* `a is b` on a struct calls its method
-`__is__`, and `a is not b` its method `__isnot__`, which is not derived from the
-first. Both borrow the two operands, and give what the method returns.
-`o is None`, `o == None` and `None == o` hold when
+:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.sameValue MojoGrimoire.Parse.identity
+*Rule: tests for `None`.* `o is None`, `o == None` and `None == o` hold when
 $`o` is empty, and `o is not None`, `o != None` and `None != o` when it is
 full. This needs no comparison of what $`o` holds. `None is o` is rejected:
 `is` belongs to the optional value on its left. Between two shared owners, `a is b`
@@ -73,9 +70,7 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
-MojoGrimoire.Parse.identity 8817450504392123337
-
-MojoGrimoire.Parse.identityCall 18431793398905013055
+MojoGrimoire.Parse.identity 12919254270356627245
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 

@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
+:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.withLaterDefaults MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
 the one that a variable declared `var N = e` in the same place has. It
-depends on the signatures of the other declarations, not on their bodies.
+depends on the signatures of the other declarations, not on their bodies. Those
+that come later in the file count as well (`withLaterDefaults`).
 :::
 
 :::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.evaluate
@@ -49,13 +50,13 @@ MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
 MojoGrimoire.Comptime.bodiless 12511601043495227629
 
-MojoGrimoire.Comptime.typeWhere 8727805301417541797
+MojoGrimoire.Comptime.typeWhere 6171636590698823328
 
 MojoGrimoire.Comptime.writtenTy 17362844712763045659
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 4585298455411301939
+MojoGrimoire.Comptime.evaluate 17285561179549357574
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
@@ -74,4 +75,6 @@ MojoGrimoire.Comptime.structLeads 16270339036872272401
 MojoGrimoire.Comptime.ledTo 17010758269713207215
 
 MojoGrimoire.Comptime.neededBy 9182424501234067298
+
+MojoGrimoire.Comptime.withLaterDefaults 14101898075805021907
 ```

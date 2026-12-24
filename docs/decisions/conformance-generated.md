@@ -28,7 +28,10 @@ wherever a number may stand, with literals, `String(e)`, `+`, `*`, `+=`,
 comparisons, `if s` and `not s`, its length, `upper`, `lower`, `replace`,
 `join`, `format`, padding, counts and tests of the text; lists of `Int`, of
 one more of these types and of structs and tuples of the program, with
-literals, `len`, `append`, indexing and copies; `for` loops over ranges,
+literals, `len`, `append`, indexing and copies; in half of the programs,
+their slices `xs[a:b]` (#2046), as values, arguments, `Span` variables and
+parameters and in loops, with elements read, assigned, filled and reversed
+through them, and `extend`; `for` loops over ranges,
 lists and literals, which bind an element by its name, with `var`, with
 `ref` or by a pattern, and `break` and `continue` under an `if` in every
 loop (#1866); in half of the programs, one or two types `Optional[T]`
@@ -105,16 +108,12 @@ defined:
   and the left side of `and` and `or` reads one if the right side does,
   since the compiler takes for dead code what a constant rules out, and the
   model does not always (`u_const_*` in `tests/sweep/destruction/`);
-- `Bool(x)` of a number is left out, since the model rejects it beside a
-  `Bool` literal in `and` and `or` (`o_or_bool_of` in
+- `Bool(x)` of a number is not written yet: the model rejected it beside a
+  `Bool` literal in `and` and `or` until #346 (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
 - a loop gives a string from outside it only texts that no other string
   goes into, so that none doubles at each step; `format` has a literal for
-  its template; a string is tested by comparing it with `""` in a program
-  where a constant test makes code dead, which the model rejects otherwise
-  (#346), and in one with a `finally`, where its check of the elaborated
-  program once did (`r_test_after_finally` in `tests/sweep/finally/`);
-  and no element of a list joins that list (`join_own_element` in
+  its template; and no element of a list joins that list (`join_own_element` in
   `tests/sweep/string-members/`);
 - `o.value()` and `o.take()` stand only where the variable `o` holds a value
   on every path: after an assignment that gives it one, or under a test of
@@ -125,6 +124,9 @@ defined:
   beside no place, where the compiler moves nothing
   ([a likely compiler bug](../conformance/compiler-bugs/issue-1753.json)); and
   an arm is `None` only where the type is written;
+- a slice has bounds within the length its list has on every path, a list is
+  changed itself only when no later statement reads a view of it, and a slice
+  with a step is taken of a list alone;
 - the arguments by keyword of a library function keep the order of its
   parameters, since the model leaves another order outside the subset where
   they have effects (`MojoGrimoireGen.Full.Keywords`);

@@ -49,8 +49,10 @@ those it was made from.
 - The functions of `std.itertools` have the steps of the section before.
 :::
 
-:::readable MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
-*Definition: the loops in the subset.* An iterator of others as a value,
+:::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
+*Definition: the loops in the subset.* A loop over a value whose type has no
+`__iter__` (`lacksIter`), such as a number, a function or the name of a type, is
+in the subset, and is rejected there as a call of the missing method. An iterator of others as a value,
 held in a variable or given to a function, is outside the subset.
 :::
 
@@ -75,7 +77,7 @@ that may change.
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.anyLoop 7689893558313881223
+MojoGrimoire.Parse.TyEnv.anyLoop 16490396541346103168
 
 MojoGrimoire.Parse.iteratorFunctions 4355069358586481974
 
@@ -115,11 +117,13 @@ MojoGrimoire.Parse.TyEnv.heldPlaces 11116042771903262515
 
 MojoGrimoire.Parse.TyEnv.sharedPlace? 17361598562592137377
 
-MojoGrimoire.Parse.TyEnv.walkable 11791541761100982214
+MojoGrimoire.Parse.TyEnv.walkable 2657024058965550292
 
-MojoGrimoire.Parse.TyEnv.bindable 5741431920292117820
+MojoGrimoire.Parse.TyEnv.bindable 13038136775785112919
 
 MojoGrimoire.Parse.namedElement 15175936285368971068
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
+
+MojoGrimoire.Parse.lacksIter 1404098583168371367
 ```

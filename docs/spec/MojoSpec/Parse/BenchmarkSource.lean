@@ -54,7 +54,9 @@ calls and sets the time, `iter_custom(g)` takes the time that `g` gives, and
 *Rule: a table of measurements.* `bench_function(f, id)` prints `Running` and
 the name, and calls `f` with a `Bencher` once for each batch of the rule above,
 as often as `num_repetitions` says. With `show_progress` off it prints one dot.
-With `fixed_iterations=n` there is one batch of `n` calls and no warm-up. In
+With `fixed_iterations=n` there is one batch of `n` calls and no warm-up. A
+function that takes no `Bencher` is measured in the same way, but without regard
+to `fixed_iterations`. In
 `Mode.test`, `f` gets one call to make and nothing is kept or printed.
 `bench_with_input` passes a value on to `f`.
 
@@ -77,7 +79,7 @@ MojoGrimoire.Parse.reportSource 3547282477690898717
 
 MojoGrimoire.Parse.benchPartsSource 11111099871788282092
 
-MojoGrimoire.Parse.benchSource 4142456104128820754
+MojoGrimoire.Parse.benchSource 16827990557926040042
 
 MojoGrimoire.Parse.benchmarkSources 16356810138638845886
 ```

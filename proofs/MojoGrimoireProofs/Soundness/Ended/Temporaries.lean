@@ -10,6 +10,10 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
 variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q : Program} [NoCopies q]
 
+/-- The types that the interpreter keeps of locations are nothing that two runs compare. -/
+theorem Good.noted (g : Good s S) {l l' : Nat} {u u' : Ty} {no : NoArray u} {no' : NoArray u'} : Good (s.noted l u no) (S.noted l' u' no') :=
+  ⟨g.output, g.system, g.size, g.left, g.right⟩
+
 theorem Good.push (g : Good s S) {v V : Value} (p : isStruct v = false → Plain v) (P : isStruct V = false → Plain V) :
     Good { s with store := s.store.push v } { S with store := S.store.push V } where
   output := g.output

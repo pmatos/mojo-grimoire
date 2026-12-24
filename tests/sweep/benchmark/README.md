@@ -58,7 +58,10 @@ showed the formula. It gave the calls of each of 230 further random settings.
    `b_bencher`). `iter_preproc` calls a second function before each call,
    outside the time (`b_preproc`). `bench_with_input` passes a value on
    (`b_with`). With `fixed_iterations=n` there is one batch of `n` and no
-   warm-up (`b_fixed`, `b_reps2`). With `Mode.test`, `f` is called for one call
+   warm-up (`b_fixed`, `b_reps2`), but a function that takes no `Bencher` is
+   measured as if `fixed_iterations` were not given (`b_plain_fixed`,
+   `b_forms`). `b.iter(g)` can raise only when `g` can (`b_calm`,
+   `b_calm_raise`). With `Mode.test`, `f` is called for one call
    and nothing is kept or printed (`b_mode`).
    The function is read, not copied: what it captured dies after its last use
    (`b_order`).
@@ -85,8 +88,8 @@ showed the formula. It gave the calls of each of 230 further random settings.
 call takes a tenth of a millisecond there. `behind.json` lists the probes on
 which the model is behind:
 
-- `bench_function` of a function that takes no `Bencher` (`b_plain`,
-  `b_noconf`, `b_order`, `b_module`), and with it the class of two errors
-  (`b_args`, `b_idless`): a choice between two methods with parameters in
-  brackets (#1917);
-- `comptime r = run(…)` with `r` unused is accepted (`r_const`).
+- a closure that owns what it captured, given to `bench_function` without a
+  `Bencher` (`b_order`);
+- `b.iter(g)` where nothing may raise (`b_calm`): the text always lets it raise,
+  since the choice between two bounds that differ in `raises` is not modelled
+  yet (#1917).

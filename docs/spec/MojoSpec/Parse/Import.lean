@@ -22,7 +22,11 @@ $$`\begin{array}{lcl}
 An import stands among the declarations of a file. It may name `Atomic` of the
 module `std.atomic`, `Hasher`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
-`std.collections`, and `DictEntry` of `std.collections.dict`.
+`std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
+`Deque` and `LinkedList` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
+and `Deque` from `deque`. `Variant`,
+`StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
+`variant`, `static_tuple` and `index`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing`,
@@ -42,7 +46,8 @@ for tests and for values held back in `std.testing.suite` and
 and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
-changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
+changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
+may name `reflect` of `std.reflection`, and `Reflected`, which is the same. A
 program with any other import is one of several files, whose imports have more
 forms and rules of their own.
 :::
@@ -53,8 +58,14 @@ also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and
 names of `std.math`, `std.testing`, `std.benchmark`, `std.itertools`, `std.algorithm`,
 `std.bit`, `std.memory`, `std.ffi`,
 `std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
-a file that imports them. The other names above are known in every file. A set literal
+a file that imports them, but for `alloc`, which a file may call without. The
+other names above are known in every file, but for `Reflected`. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
+:::
+
+:::readable MojoGrimoire.Parse.structNames
+*Definition: names that a handler takes for a type.* After `except`, a name alone
+is a type when a struct of the program, of the prelude or an imported `Set` has it.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -66,8 +77,8 @@ or a field reads it as that name.
 
 :::readable MojoGrimoire.Parse.withBuildImports
 *Definition: the imported declarations.* A program records the names that it
-imports of `std.sys`, of test suites and of the functions that hold a value
-back, and has a declaration of each.
+imports of `std.sys`, `Reflected`, and those of test suites, of measurements
+and of the functions that hold a value back, and has a declaration of each.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -82,9 +93,9 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 3882012578355867951
+MojoGrimoire.Parse.importable 7662412850692120533
 
-MojoGrimoire.Parse.importsOf 4390795571547344663
+MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 
@@ -94,7 +105,9 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 16396132531089081924
+MojoGrimoire.Parse.withBuildImports 17585081630458245481
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
+
+MojoGrimoire.Parse.structNames 15497095894489452394
 ```

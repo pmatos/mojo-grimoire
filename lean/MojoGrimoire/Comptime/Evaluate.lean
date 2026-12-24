@@ -51,14 +51,25 @@ def bodiless (prog : Program) : Program :=
                 replacedInits := sd.replacedInits.map bare, deinit := sd.deinit.map fun _ => [.pass] }
     order := [] }
 
+/-- The program `prog` with the default values that the declarations of `source`
+have and `prog` does not record yet. The pass that checks every declaration
+records them at the turn of each, but a call may come before. `0` stands for
+each value, since a type depends only on which parameters have one. A function
+that is one of several of its name is left out: its key may be another there. -/
+def withLaterDefaults (source prog : Program) : Program :=
+  let later := source.defaults.filter fun (key, _) =>
+    (prog.defaults.lookup key).isNone && source.funs.countP (·.name == baseName key) ≤ 1
+  { prog with defaults := prog.defaults ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
+
 /-- The type that the expression `e` has where the function `within` stands,
 after the statements that `wrap` puts before it, with what inference makes
 of it. The type `t` is expected of it, if it is known. Only the function that
 declares `valueName` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
-  let prog := bodiless prog
-  let r := match (← get).ready with
+  let st ← get
+  let prog := bodiless (if st.checking then withLaterDefaults st.source prog else prog)
+  let r := match st.ready with
     | some r => if r.raw == prog then r else ready prog
     | none => ready prog
   let (fd, r) := r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
@@ -197,8 +208,9 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
     let all := whole prog
     (all, checkedElaboration all)
   match checked with
-  | .error r => throw (.rejected ⟨sc.within.name, r.error⟩)
+  | .error r => throw (.rejected (unmarked (← get) ⟨sc.within.name, r.error⟩))
   | .ok ir =>
+    let ir := ir.indexed
     let some fd := findFun ir valueName | reject sc .failedEvaluation
     let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none, .ofStructs ir.structs ir.decorators⟩
     match (callFun ir evalFuel fd []).run machine with

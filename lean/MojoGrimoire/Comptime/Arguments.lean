@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Request
+import MojoGrimoire.Comptime.Grant
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Core.Tuple
@@ -39,6 +39,12 @@ def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).g
 def mentions (x s : Name) : Bool :=
   (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
 
+/-- The arguments of the generic type `g` in the type `u`, if it applies `g`. -/
+def writtenArguments (g : Name) (u : Ty) : List Ty :=
+  match writtenTy u with
+  | .fn us r _ => if appliedGeneric? r == some g then us.toList.map (·.2.2) else []
+  | _ => []
+
 mutual
 /-- Compares the type `p` of a parameter of a call with the type `u` of its
 argument, and gives what this tells of the open parameters. `structs` and
@@ -49,10 +55,18 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
     | .list p, .list u => matchTy st n p u f
     | .array p k, .array u k' => if k == k' then matchTy st n p u f else f
     | .struct s, u =>
-      if f.names.contains (paramName s) then f.add (paramName s) (.type (settledTy u)) else
+      if f.names.contains (paramName s) then
+        f.add (paramName s) (((typeNumber? u).map fun k => .value (st.sizeValue k) .int).getD (.type (settledTy u))) else
       match nameParts s, u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg st n k (.value (st.sizeValue k') .int) (matchArg st n t (.type u) f)
+      | some ("StaticTuple", [.brackets [(_, t), (_, k)]]), u => match writtenArguments "StaticTuple" u with
+        | [t', k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) (matchArg st n t (.type t') f)
+        | _ => f
+      | some ("IndexList", [.brackets [(_, k)]]), u | some ("BitSet", [.brackets [(_, k)]]), u =>
+        match writtenArguments (if s.startsWith "BitSet" then "BitSet" else "IndexList") u with
+        | [k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) f
+        | _ => f
       | some ("SIMD", [.brackets [(_, t), (_, k)]]), u =>
         let x := match k with
           | .place (.var x) => paramName x
@@ -114,13 +128,7 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .var x => match nameParts x with
     | some (g, [.brackets args]) => some (g, args)
     | _ => none
-  | .index (.var g) i => some (g, [(none, i)])
-  | _ => none
-
-/-- The text of a string literal, or of several joined with `+`. -/
-def literalText? : Expr → Option String
-  | .str s => some s
-  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
+  | .index (.var g) i => some (g, indexArgs i)
   | _ => none
 
 /-- Whether an expression of compile-time code is a type or a trait. -/
@@ -179,8 +187,8 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
   let bounds ← boundsOf r sc p
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
-    | .struct a => !st.widened.contains (a, k) ||
-      proved? sc.facts (.fact s!"conforms_to({Print.tyText t}, {k})") == some true
+    | .struct a => (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
+      proved? sc.facts claim == some true
     | _ => true
   if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
     reject sc (.typeMismatch (.struct k) t)
@@ -194,6 +202,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← r.meaning sc .unknown e with
     | .type t =>
+      let t := ordinaryType t
       checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
     | .traits ks => pure (.traits ks)
@@ -218,9 +227,13 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
 /-- The values of the parameters `sig` of the declaration `g`: the arguments
 in brackets `args`, then what `infer` finds for those that are open, then the
 default values. `lost` is the error when that fits no parameter or leaves one
-without a value. The parameters may name the ones before them, and `outer`. -/
+without a value. The parameters may name the ones before them, and `outer`;
+a claim may ask for the types of the parameters `ps` in parentheses. -/
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
-    (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none) : M (List (Name × Meaning)) := do
+    (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none)
+    (ps : List Param := []) : M (List (Name × Meaning)) := do
+  if g == "_RegisterPackType" && args.length != 2 && (← get).source.imported.contains g then
+    outside "a pack of registers that does not hold two"
   let given ← match assignArgs g sig.params args with
     | .ok given => pure given
     | .error e => reject sc e
@@ -257,7 +270,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
     all := all ++ [(p.name, asBound p m)]
   for c in sig.claims do
-    let claim ← r.expr (own all) c
+    let ps ← if asksForType c then ps.mapM fun p => do pure { p with ty := ← r.ty (own all) p.ty } else pure []
+    let sc' := (own all).dynamics (ps.map (·.name))
+    let claim ← r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
     match proved? sc.facts (claimOf st.table (joinChains claim)) with
     | some true => pure ()
@@ -272,8 +287,9 @@ declaration in `Program.defaults`. -/
 def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
     Except Misbinding (List (Ty × Expr)) := do
   let (names, values) := (args.map splitKeyword).unzip
-  let filled ← bindArgs (formals ((p.markers.lookup key).getD {}) ((p.defaults.lookup key).getD []) ps) names
-  pure (((ps.filter (·.conv != .out)).zip filled).filterMap fun (q, i) => (i.bind (values[·]?)).map (q.ty, ·))
+  let params := spreadFormals names (formalParams p key ps)
+  let filled ← bindArgs (params.map (·.2)) names
+  pure ((params.zip filled).filterMap fun ((q, _), i) => (i.bind (values[·]?)).map (q.ty, ·))
 
 /-- The error of a call of `g`, with `n` arguments for its `k` parameters,
 that `why` says do not fit. -/
@@ -318,9 +334,11 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
     (f : Found) : M Found := do
   let source := (← get).source
   let some ds := source.defaults.lookup key | return f
-  let .ok taken := bindArgs (formals ((source.markers.lookup key).getD {}) ds ps) (args.map (splitKeyword · |>.1)) | return f
+  let names := args.map (splitKeyword · |>.1)
+  let params := spreadFormals names (formalParams source key ps)
+  let .ok taken := bindArgs (params.map (·.2)) names | return f
   let mut f := f
-  for (q, i) in (ps.filter (·.conv != .out)).zip taken do
+  for ((q, _), i) in params.zip taken do
     if f.got.length == f.names.length then break
     if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
       let st ← get

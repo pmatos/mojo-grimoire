@@ -14,9 +14,11 @@ A call of a type with one value converts the value to that type.
 
 :::readable MojoGrimoire.Parse.structConversion
 *Definition: conversion of a struct.* A struct that conforms to `Intable`
-converts to a number by its `__int__`, and one that conforms to `Boolable`
-to a $`\mathsf{Bool}` by its `__bool__`. The method alone, with no
-conformance, does not suffice.
+converts to a number by its `__int__`, one that conforms to `Floatable` to a
+`Float64` by its `__float__`, and one that conforms to `Boolable` to a
+$`\mathsf{Bool}` by its `__bool__`. The traits `IntableRaising` and
+`FloatableRaising` are for methods that may raise. The method alone, with no
+conformance, does not suffice: no initializer of `Bool` fits, `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.numberConversion (pin := MojoGrimoire.Core.Number.ofInt)
@@ -36,10 +38,11 @@ zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. A call that is an
 operation on vectors comes first (`vectorConversion`). `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
-`Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` owns it. `hash(x)` has its own rule (`hashConversion`), and so
+`Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` owns it. `NoneType()` is a value of the type of `None`. `hash(x)` has its own rule (`hashConversion`), and so
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
-of them.
+of them. `repr(xs)` names the type of a parameter `*xs`, and `List(xs)` fits no
+initializer.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
@@ -51,13 +54,13 @@ two ways, and so are the constants of `String` (`TyEnv.textMember`).
 :::
 
 ```pins
-MojoGrimoire.Parse.structConversion 12851523359475306993
+MojoGrimoire.Parse.structConversion 2391403495569939346
 
-MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
+MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 8159966783751303804
+MojoGrimoire.Parse.TyEnv.conversion 189160637327799935
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
@@ -65,5 +68,5 @@ MojoGrimoire.Parse.TyEnv.typeMember 4577291949146284689
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 12994035106625681502
+MojoGrimoire.Parse.elementsConversion 3134453499216491084
 ```

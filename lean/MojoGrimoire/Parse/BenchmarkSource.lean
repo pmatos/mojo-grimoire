@@ -341,6 +341,20 @@ struct Bench_(Writable):
         self.info_vec = []
 
     def bench_function[
+        F: def() raises -> None
+    ](
+        mut self,
+        func: F,
+        bench_id: BenchId_,
+        measures: List[ThroughputMeasure_] = [],
+        fixed_iterations: Optional[Int] = None,
+    ) raises:
+        def one(mut b: Bencher_) raises {imm func}:
+            b.iter(func)
+
+        self.bench_function(one, bench_id, measures)
+
+    def bench_function[
         F: def(mut Bencher_) raises -> None
     ](
         mut self,

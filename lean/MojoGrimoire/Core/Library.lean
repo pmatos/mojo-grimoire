@@ -34,15 +34,21 @@ def layoutOwner : Name := "Layout"
 
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
-share, memory and a request for it, and an atomic value, with the number of
-their arguments. -/
+share, memory and a request for it, an atomic value, a fixed number of values,
+and the collections of #2061, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1)]
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1),
+   ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
+
+/-- Whether the generic type `g` of the library takes `n` types: as many as
+`libraryGenerics` says, and a variant any number (#2059). -/
+def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g == "Variant" && n != 0
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
@@ -51,6 +57,9 @@ def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
+    s.startsWith "Variant[" || s.startsWith "StaticTuple[" || s.startsWith "IndexList[" ||
+    s.startsWith "Counter[" || s.startsWith "CountTuple[" || s.startsWith "CounterLiteral[" ||
+    s.startsWith "Deque[" || s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[" ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/
@@ -85,6 +94,40 @@ def hasherName : Name := "Hasher[]"
 /-- The name of the type `Never` of the calls that never return (#1906), which
 has no values. -/
 def neverName : Name := "Never[]"
+
+/-- The hidden variable that starts the body of the loop after a call that
+never returns, which no program can name (`MojoGrimoire.Parse.useForever`). -/
+def foreverName : Name := "$never"
+
+mutual
+/-- Whether the statement `s` only fills hidden variables, as those do that
+stand for a part of the expression of the statement after them. -/
+def hiddenStmt : Stmt → Bool
+  | .decl x _ _ | .refDecl x _ => x.startsWith "$" || isTempName x
+  | .assign (.var x) _ => x.startsWith "$"
+  | .ifElse _ a b => hiddenBlock a && hiddenBlock b
+  | _ => false
+
+/-- Whether each statement of the block `b` does. -/
+def hiddenBlock : List Stmt → Bool
+  | [] => true
+  | s :: rest => hiddenStmt s && hiddenBlock rest
+end
+
+/-- Whether `c` is the test of an `if` of the program, and not what tells the
+kind of another statement, such as `$try`. -/
+def isTest : Expr → Bool
+  | .call f _ => !f.startsWith "$" || f == "$ifcase"
+  | _ => true
+
+/-- Whether the `else` block `b` of the `if` with the test `c` is an `elif`: an
+`if` alone, but for what its test needs. A block that is not one ends in
+another statement (`MojoGrimoire.Parse.elseBlock`). The test of an `elif` is a
+block of its own, whose values die once it is known (#1906). -/
+def isElif (c : Expr) (b : List Stmt) : Bool :=
+  match b.getLast? with
+  | some (.ifElse d _ _) => isTest c && isTest d && hiddenBlock b.dropLast
+  | _ => false
 
 /-- The name of the function `g` of the prelude for arguments of the types
 written `args` (#1824), which no program can write. A text of the library
@@ -177,13 +220,13 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge", "otherType"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "arrayFilled"]
+   "listFind", "listEach", "listEachRead", "arrayFilled", "arrayDefault", "arrayBuilt"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/
@@ -219,7 +262,8 @@ def libraryFunction? (f : Name) : Option (Name × String) := do
 the library declares (`MojoGrimoire.Parse.buildSource`). -/
 def buildFunctions : List Name :=
   ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
-   "is_apple_gpu", "has_accelerator"]
+   "is_apple_gpu", "has_accelerator", "simd_width_of", "simd_byte_width", "simd_bit_width", "bit_width_of", "is_64bit",
+   "is_32bit", "_RegisterPackType"]
 
 /-- The names of `std.testing` for test suites (#2053), which a text of the
 library declares (`MojoGrimoire.Parse.helperSources`). -/
@@ -244,9 +288,22 @@ def benchmarkNames : List Name := measuringNames ++ benchNames
 /-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
 def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
 
-/-- The functions of `std.sys` that run instructions of the machine, which the
-model does not have. A program that calls one only where it is not reached is
-in the subset. -/
+/-- Those whose answer depends on how a type lies in memory. -/
+def layoutQuestions : List Name := ["simd_width_of", "bit_width_of"]
+
+/-- The number of bytes in a vector register of the processor. -/
+def registerBytes : Nat := 16
+
+/-- The module that declares the name `x` of `buildFunctions`, where `std.sys`
+does not export it. -/
+def questionModule (x : Name) : String :=
+  if ["is_64bit", "is_32bit"].contains x then "std.sys.info"
+  else if x == "_RegisterPackType" then "std.sys.intrinsics" else "std.sys"
+
+/-- The functions of `std.sys` that run instructions of the machine. The model
+has some of those that `llvm_intrinsic` names
+(`MojoGrimoire.Parse.intrinsicSource`). A program that calls another one only
+where it is not reached is in the subset. -/
 def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
 
 end MojoGrimoire.Core

@@ -4,9 +4,8 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of a function of the program used as a value (#418). The value is
 called, copied, passed, returned and held in a list; its misuse is rejected
-with the compiler's class, and `f^`, a subscript, a field and a method of a
-function's name stay outside the subset (exit 3), at the line where their
-statement starts. A variable or a parameter of its name hides it, for the rest
+with the compiler's class, and so are `f^`, a subscript, a field and a
+method of a function's name (#1597). A variable or a parameter of its name hides it, for the rest
 of its block. The target of an assignment, `f = 5` or `f += 1`, is
 `immutablePlace` (#431). Each verdict is the pinned compiler's.
 -/
@@ -18,13 +17,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 /-- How the driver reads the program whose lines are `ls`. -/
 private def readLines (ls : List String) : Except ReadError Program :=
   parseSubset ("\n".intercalate ls)
-
-/-- Whether the program whose lines are `ls` is outside the subset as the
-construct `m`, at the line `n`. -/
-private def outside (ls : List String) (n : Nat) (m : String) : Bool :=
-  match readLines ls with
-  | .error e => e == .outside ⟨n, m⟩
-  | .ok _ => false
 
 /-- The outcome of a run of the program whose lines are `ls`, once read as
 the driver reads it; `none` when it is not read. -/
@@ -39,8 +31,6 @@ private def inMain (body : List String) : List String :=
   ["def f() -> Int:", "    return 1",
    "struct P:", "    var v: Int", "    def __init__(out self, v: Int):", "        self.v = v",
    "def main():"] ++ body.map ("    " ++ ·)
-
-private def fValue : String := outsideFunValue "f"
 
 /-- Whether the program whose lines are `ls` is rejected in `main` with
 an error that `p` accepts. -/
@@ -91,22 +81,23 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
 #guard rejectedAs (inMain ["var g = f", "print(g.copy()())"]) (· matches .unknownAttribute ..)
 #guard rejectedAs (inMain ["var g = f", "print(g[0])"]) (· matches .notAList ..)
 
--- Outside the subset: a transfer, a subscript, a field and a method of a
--- function's name.
-#guard outside (inMain ["var x = f^"]) 8 fValue
-#guard outside (inMain ["f[0] = 1"]) 8 fValue
-#guard outside (inMain ["f[0][1] = 1"]) 8 fValue
-#guard outside (inMain ["print(f[0])"]) 8 fValue
-#guard outside (inMain ["print(f.x)"]) 8 fValue
-#guard outside (inMain ["f.x = 1"]) 8 fValue
-#guard outside (inMain ["print(f.copy())"]) 8 fValue
+-- A function's name has no field and no method, takes no parameters in
+-- brackets, and is no place to assign to or to move from (#1597).
+#guard rejectedAs (inMain ["var x = f^"]) (· matches .transferFromElement ..)
+#guard rejectedAs (inMain ["f[0] = 1"]) (· matches .immutablePlace ..)
+#guard rejectedAs (inMain ["f[0][1] = 1"]) (· matches .arityMismatch ..)
+#guard rejectedAs (inMain ["f[y][1] = 1"]) (· matches .unknownVariable "y")
+#guard rejectedAs (inMain ["print(f[0])"]) (· matches .arityMismatch ..)
+#guard rejectedAs (inMain ["print(f.x)"]) (· matches .unknownAttribute ..)
+#guard rejectedAs (inMain ["f.x = 1"]) (· matches .unknownAttribute ..)
+#guard rejectedAs (inMain ["print(f.copy())"]) (· matches .unknownAttribute ..)
 -- Before a variable of its name, and after the block of one, the name is
 -- the function, which `print` cannot write.
 #guard rejectedAs (inMain ["print(f)", "var f = 3"]) (· matches .notPrintable ..)
 #guard rejectedAs (inMain ["if True:", "    var f = 3", "    print(f)", "print(f)"])
   (· matches .notPrintable ..)
--- Whatever other error the program has after it.
-#guard outside (inMain ["print(y)", "print(f^)"]) 9 fValue
+-- The first error in the text is the program's.
+#guard rejectedAs (inMain ["print(y)", "print(f^)"]) (· matches .unknownVariable "y")
 
 -- A call of the function, and a variable, a parameter or a field of its
 -- name, are unaffected.
@@ -123,9 +114,10 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
   "def main():", "    var p = P(2)", "    print(p.f, p.get(), f())"] ==
   some (.finished ["2 2 1"])
 -- Names that are no function of the program keep the checker's error: an
--- overloaded function of the standard library, a struct and a method.
+-- overloaded function of the standard library and a method. A struct's name is
+-- no value of a variable.
 #guard runLines (inMain ["var x = len"]) == some (.rejected ⟨"main", .ambiguousCall "len"⟩)
-#guard runLines (inMain ["var x = P"]) == some (.rejected ⟨"main", .unknownVariable "P"⟩)
+#guard runLines (inMain ["var x = P"]) == some (.rejected ⟨"main", .typeAsValue "x"⟩)
 
 -- Parameter names are local to each function type. A function copied
 -- from a place to a literal element converts by parameter names (#1398).

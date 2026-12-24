@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.IteratorCalls
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
+import MojoGrimoire.Core.TypeValue
 
 /-!
 Which declaration a call of a function of the prelude runs (#1824).
@@ -229,7 +230,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f rs (argumentFor prog env .int) then return r
+  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then return r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
@@ -253,6 +254,9 @@ def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Ex
   guard (libraryFunctions.contains f && builtinName prog f || allocationFunctions.contains f && prog.imported.contains f)
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
+  let a := match a with
+    | .call v [] => ((typeValue? v).map (Expr.place <| .var ·)).getD a
+    | _ => a
   let .ok t := typeArgTy prog (typeArgText a) | unfit
   let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
   let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read

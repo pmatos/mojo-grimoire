@@ -49,8 +49,9 @@ model some seconds.
 
 ## What waits
 
-- `bench_function` of a function without a `Bencher`: a choice between two
-  methods with parameters in brackets (#1917).
+- `bench_function` of a closure that owns what it captured, without a
+  `Bencher`, and `Bencher.iter` in a function that cannot raise: a choice
+  between two bounds that differ in `raises` (#1917).
 - A suite that is neither run nor abandoned is accepted. The compiler rejects
   it (`missingExplicitDestruction`), which needs types that do not die by
   themselves.

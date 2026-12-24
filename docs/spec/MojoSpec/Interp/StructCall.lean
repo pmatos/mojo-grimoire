@@ -35,8 +35,8 @@ copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
 initializer runs it, with `move` taking the value moved, so that its
 destructor does not run. A struct with no initializer of its own copies
-or moves each field in turn, what an `Optional` or a `union` holds included, and
-a list copies each element, so that a
+or moves each field in turn, what an `Optional`, a variant or a `union` holds
+included, and a list copies each element, so that a
 field or an element with an initializer of its own runs it. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
@@ -141,7 +141,7 @@ MojoGrimoire.Interp.copyValue 5999401902853916537
 
 MojoGrimoire.Interp.moveValue 14976493914889382762
 
-MojoGrimoire.Interp.ownsInits 12209250645464173319
+MojoGrimoire.Interp.ownsInits 7287737793131614972
 
 MojoGrimoire.Interp.copied 9297705843824337253
 
@@ -159,10 +159,9 @@ MojoGrimoire.Interp.heldAtTop 10647843968818232493
 
 MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
-MojoGrimoire.Interp.storeMoved 842547079569826183
+MojoGrimoire.Interp.storeMoved 11372956093890952590
 
 MojoGrimoire.Interp.storeSelf 11444926723967677388
 
 MojoGrimoire.Interp.listFrom 16965320703795673725
-
 ```

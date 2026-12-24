@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/comptime-if/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "comptime-if/again_init_raise_again": 1592,
     "comptime-if/assert_file": 1814,
     "comptime-if/assert_struct": 1814,
     "comptime-if/for_else": 1814,

@@ -12,7 +12,7 @@
 {"name": "ex_sub_slices", "statements": ["def main():\n    var l: List[Int] = [1, 2, 3, 4]\n    print(len(l[:]), len(l[1:]), len(l[:2]), len(l[::]), len(l[::2]), len(l[1:3:1]), len(l[1::]))"], "outcome": "finished", "stdout": ["4 3 2 4 2 2 3"]},
 {"name": "ex_call_trail", "statements": ["def main():\n    print(1, 2,)"], "outcome": "finished", "stdout": ["1 2"]},
 {"name": "ex_call_kw_space", "statements": ["def main():\n    print(1, 2, sep = \"-\")"], "outcome": "finished", "stdout": ["1-2"]},
-{"name": "ex_call_star", "statements": ["def main():\n    var l = (1, 2)\n    print(*l)"], "outcome": "rejected", "diagnostic": "invalid call to 'print': cannot unpack value of type 'Tuple[Int, Int]' into a variadic pack argument; expected a VariadicPack"},
+{"name": "ex_call_star", "statements": ["def main():\n    var l = (1, 2)\n    print(*l)"], "outcome": "rejected", "class": "badUnpack", "diagnostic": "invalid call to 'print': cannot unpack value of type 'Tuple[Int, Int]' into a variadic pack argument; expected a VariadicPack"},
 {"name": "ex_call_dstar", "statements": ["def main():\n    var l = (1, 2)\n    print(**l)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'print': unexpected argument"},
 {"name": "ex_call_space", "statements": ["def main():\n    print (1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "ex_call_tuple", "statements": ["def main():\n    print((1, 2)[0])"], "outcome": "finished", "stdout": ["1"]},

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
@@ -95,7 +96,7 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 /-- Whether the program declares a copy initializer, or a move
 initializer: without one, a copy or a move is the value itself. -/
 def ownsInits (prog : Program) (copy : Bool) : Bool :=
-  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
+  declaresInit prog copy
 
 /-- `copyValue` as deep as the fuel, when the program has a copy initializer.
 Without one the copy differs only in its memory. -/
@@ -169,7 +170,8 @@ where
 /-- Stores the value `v` that the assignment `p = e` makes into its target
 `r`, and then destroys the value that `r` held, if any. The value is built in
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
-or is a call that may raise (`raisesAtTop`), or the target held its old value
+or is a call that may raise (`raisesAtTop`), but that of `__next__` in a loop
+(`isNextElement`), or the target held its old value
 until `e` was done, as in `a = f(a)` and `a = f(a^)` (`heldAtTop`): it then
 moves there last. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
@@ -177,7 +179,8 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
   let old ← inspectRef r
   writeRef r v.narrow
   unless old.empty do ev.destroy old
-  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e || raisesAtTop prog (placeTy prog env) e) then
+  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e ||
+      raisesAtTop prog (placeTy prog env) e && !isNextElement p) then
     writeRef r (← moved prog fuel ev (← take r))
 
 /-- Runs `p = p`, or `p = p^`, where `r` is the place `p`: nothing is copied
