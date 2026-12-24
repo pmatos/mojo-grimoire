@@ -221,10 +221,11 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       let (ss, vh) ← inBlock (genBlock env sh n)
       pure (caughtStmts e ++ ss, vh)
     else pure ([], caught)
-  -- A use of a view is one of its list.
-  let handles (v : Var) := showsEnd v.ty && (v.name :: (viewsOf { vars := caught } v.name).map (·.name)).any
-    (MojoGrimoire.Parse.Stmt.blockMisuses · handler)
+  let handles (v : Var) := showsEnd v.ty && MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
   modify fun c' => { c' with vars := normal.map fun v => { v with stays := v.stays || handles v } }
+  -- A use of a view is one of its list.
+  let viewed (v : Var) := (viewsOf { vars := caught } v.name).any fun w => handles { v with name := w.name }
+  modify fun c' => { c' with vars := c'.vars.map fun v => { v with stays := v.stays || viewed v } }
   let (other, vo) ← if hasElse then inBlock (genBlock env sh n) else pure ([], normal)
   let normal := restrict normal vo
   let mut after := if catches then merge normal (restrict caught vh) else normal

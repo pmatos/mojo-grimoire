@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.State
+import MojoGrimoireGen.Full.Env
 import MojoGrimoire.Core.Syntax
 
 /-!
