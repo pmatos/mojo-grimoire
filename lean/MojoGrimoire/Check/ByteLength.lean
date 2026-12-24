@@ -28,7 +28,7 @@ def sizedMethodName (prog : Program) (pt : Option Ty) (m : Name) : Name :=
   if m == "byte_length" then
     match pt with
     | some (.list t) =>
-      (typeLayout (structLayouts prog.structs) t).elim m (byteLengthName ·.layout.size)
+      (typeLayout (structLayouts prog.structs prog.decorators) t).elim m (byteLengthName ·.layout.size)
     | _ => m
   else m
 

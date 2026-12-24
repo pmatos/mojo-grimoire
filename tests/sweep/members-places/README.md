@@ -102,7 +102,12 @@ subscript with a setter is changed in a copy, which is then stored back.
      `r[i].t.add(k())`, and all of it before the operands on its right
      (`g_recv`, `g_nested`).
    - A list literal reads its places and calls the getters of its elements in
-     their order, and then reads the parts (`g_lit*`).
+     their order, and then reads the parts (`g_lit*`). Each temporary dies when
+     its part is read, before the next part is (`wl_o_*`). When a type is
+     expected of the literal, by an annotation, an assignment, a `return` or a
+     literal around it, a whole late subscript in it is a value instead, made
+     in step 1 (`wl_*_var`, `wl_*_fld`, `wl_*_nst`); as an argument, or in
+     `var v = [...]`, it waits for its turn (`wl_*_arg`, `wl_*_arr`).
    - An index is an operand too. In `r[i].xs[k()]` the call of `k` comes before
      the getter, which is called to find the element, in step 1 and so before
      the operands on its right (`g_elem_*`). When `r[i]` is itself a struct
@@ -135,7 +140,11 @@ subscript with a setter is changed in a copy, which is then stored back.
    - The calls inside the index run once, in step 1, before the value. The
      index is loaded and read again for each call of the getter and of the
      setter, so a late getter in it runs each time, and a value it reads
-     lives until the last setter (`r_late_*`, `wj_*`).
+     lives until the last setter (`r_late_*`, `wj_*`). The last index of
+     `P[j] = v` is for the setter only, and is read once (`wv_b`, `wv_i`).
+     When the getter takes its index as a `var` parameter, a value made for the
+     index is gone after the first call, `uninitializedUse` (`wv_d`, `wt_t`),
+     while a place is copied for each call and an `Int` stays (`wt_*`).
    - An unpacking assignment evaluates the indices first, then all the
      values, and then stores each part as above (`we_*`). In its literal a
      whole late subscript, or an element of a list in one, is a value, which
@@ -267,7 +276,7 @@ a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
 hidden variables. The model now agrees with 422 of the
-580 probes here, and with 705 of the 745 in struct-subscripts. The others are
+580 probes here, and with 817 of the 859 in struct-subscripts. The others are
 in the `behind.json` of their folder, or in `../behind.json` for the
 examples of four folded issues. Two forms of rule 1 stay outside the
 subset: a transfer `^` out of a member of a value, and a `for ref` loop over

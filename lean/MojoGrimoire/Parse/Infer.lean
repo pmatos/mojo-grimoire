@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
+import MojoGrimoire.Parse.NeverReturns
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
@@ -190,8 +191,9 @@ inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
   inferRounds inferDeclared (writtenTuples prog) roundLimit
 
-/-- Infers inside every declaration of a program (`inferWithTuples`). -/
-def inferProgram (prog : Program) : Program := (inferWithTuples prog).2
+/-- Infers inside every declaration of a program (`inferWithTuples`), and then
+writes out what its calls that never return use (`withNever`). -/
+def inferProgram (prog : Program) : Program := withNever (inferWithTuples prog).2
 
 /-- The program `raw`, as parsed, before the origins in its signatures are
 found: the types that a variable hides are marked (`markHidden`) and
