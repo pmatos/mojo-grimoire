@@ -137,8 +137,6 @@ MojoGrimoire.Parse.viewOrigin 16443094036557579664
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
-MojoGrimoire.Parse.word 14161192423671903780
-
 MojoGrimoire.Parse.writtenParams 16753078746495571188
 
 MojoGrimoire.Parse.textView 15546385681446800892

@@ -29,7 +29,7 @@ function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
 Arguments in brackets after anything else are an error.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
@@ -58,15 +58,17 @@ MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.applied 10556872211691134640
+MojoGrimoire.Comptime.applied 13139205371811452665
 
 MojoGrimoire.Comptime.headOf 5557197975825591304
 
-MojoGrimoire.Comptime.memberMeaning 17659741797752716361
+MojoGrimoire.Comptime.memberMeaning 2394621294960479239
 
 MojoGrimoire.Comptime.knownStep 2399797081002288081
 
 MojoGrimoire.Comptime.meaningStep 10993609874226464935
 
 MojoGrimoire.Comptime.tyStep 10084023689168365220
+
+MojoGrimoire.Comptime.memberKey 13573109357443811778
 ```
