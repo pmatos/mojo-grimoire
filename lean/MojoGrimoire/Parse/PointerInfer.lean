@@ -62,13 +62,6 @@ def pointerMade : Expr → Expr
   | .place p => .method p pointerMaker []
   | e => .method (.deref "$refPointer" e) pointerMaker []
 
-/-- The value that the place `p` is a part of, when no variable holds it: one
-that a call gives, or a literal. -/
-def madeRoot? : Place → Option Expr
-  | .deref x e => if x.startsWith "$ref" then some e else none
-  | .field p _ | .index p _ | .transferred p => madeRoot? p
-  | .var _ => none
-
 /-- The call of the name `f` with `args` when it makes a pointer: `f` is a
 pointer type of the library, which `hidden` tells that no declaration and no
 variable hides, and the argument `to` gives the place. -/

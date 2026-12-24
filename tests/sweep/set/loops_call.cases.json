@@ -1,0 +1,13 @@
+{"template": "loops_call.template", "cases": [
+{"name": "loop_getter_plain", "statements": ["def main() raises:\n    var b = B()\n    for k in b.get():\n        print(k)\n    print(\"x\")"], "outcome": "finished", "stdout": ["get", "1", "2", "del B", "x"]},
+{"name": "loop_index_change_i", "statements": ["def main() raises:\n    var xs = [{1, 2}, {3, 4}]\n    var i = 0\n    for k in xs[i]:\n        i = 1\n        print(k)\n    print(\"x\", i)"], "outcome": "finished", "stdout": ["1", "2", "x 1"]},
+{"name": "loop_index_dict", "statements": ["def main() raises:\n    var ds = {1: mks()}\n    for k in ds[ix() + 1]:\n        print(k)\n    print(\"x\")"], "outcome": "finished", "stdout": ["mks", "ix", "1", "2", "x"]},
+{"name": "loop_index_plain", "statements": ["def main() raises:\n    var xs = [mks()]\n    for k in xs[ix()]:\n        print(k)\n    print(\"x\")"], "outcome": "finished", "stdout": ["mks", "ix", "1", "2", "x"]},
+{"name": "loop_index_ref", "statements": ["def main() raises:\n    var xs = [mks()]\n    for ref k in xs[ix()]:\n        print(k)\n    print(\"x\")"], "outcome": "finished", "stdout": ["mks", "ix", "1", "2", "x"]},
+{"name": "loop_made_nested", "statements": ["def main() raises:\n    for k in mks():\n        for j in mks():\n            print(k, j)\n            break"], "outcome": "finished", "stdout": ["mks", "mks", "1 1", "mks", "2 1"]},
+{"name": "loop_made_plain", "statements": ["def main() raises:\n    for k in mks():\n        print(k)"], "outcome": "finished", "stdout": ["mks", "1", "2"]},
+{"name": "loop_made_rev", "statements": ["def main() raises:\n    for k in reversed(mks()):\n        print(k)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "loop_member_break", "statements": ["def main() raises:\n    for k in mkb().s:\n        print(k)\n        break"], "outcome": "finished", "stdout": ["mkb", "1", "del B"]},
+{"name": "loop_member_plain", "statements": ["def main() raises:\n    for k in mkb().s:\n        print(k)"], "outcome": "finished", "stdout": ["mkb", "1", "2", "del B"]},
+{"name": "loop_member_ref", "statements": ["def main() raises:\n    for ref k in mkb().s:\n        k += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"}
+]}
