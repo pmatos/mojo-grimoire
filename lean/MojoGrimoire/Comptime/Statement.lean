@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.PartsRead
 import MojoGrimoire.Comptime.Globals
 
@@ -133,6 +134,7 @@ def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
 around `sc`: a plain function with no capture list, and else the statements
 that make a closure. -/
 def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M Read := do
+  let h ← openedHead sc h
   match h.captures with
   | none | some [] =>
     let g ← declarePlain r sc h (.inl body)
@@ -182,9 +184,10 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       return { out := [], scope := { sc with names := ms ++ sc.names } }
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
     let init := init.map (withTypes t)
-    let t ← r.ty { sc with static := true, open_ := init.isSome } t
     let init_ := init
-    let init ← init.mapM (if t == .int then asInt r sc else r.expr sc)
+    let (t, init) ← match init with
+      | none => do pure (← r.ty { sc with static := true } t, none)
+      | some e => (fun (t, e) => (t, some e)) <$> openVariable r sc t e
     if isLiteralType t then
       let some e := init | outside "a variable of the type of a literal with no value"
       unless isValueOf e t do reject sc (.typeMismatch t .unknown)
@@ -198,13 +201,17 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       if let some (.value v _) ← r.known sc p then
         unless v matches .place _ do
           return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
-    let e ← r.expr sc e
+    let e' ← match e with
+      | .call "$typed" [.list t [], e] => do
+        let (t, e) ← openVariable r sc t e
+        pure (.call "$typed" [.list t [], e])
+      | e => r.expr sc e
     -- A reference to a new closure is a variable that holds it.
     let closures := (← get).closures
-    let made := match e with
+    let made := match e' with
       | .call c _ => closures.any (·.1 == c)
       | _ => false
-    let read := simple (if made then .decl x .unknown (some e) else .refDecl x e)
+    let read := simple (if made then .decl x .unknown (some e') else .refDecl x e')
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
     let known ← r.known sc p
@@ -214,7 +221,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
         return { out := [], scope := sc }
       return simple (.expr (.call (← markedUse sc v (.immutablePlace p)) []))
     match known with
-    | some (.family _) => reject sc (.immutablePlace p)
+    | some (.family ..) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
     if let some part ← openPart? r sc p true then

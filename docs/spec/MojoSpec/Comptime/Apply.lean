@@ -1,0 +1,60 @@
+import VersoManual
+import MojoGrimoire.Comptime.Apply
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Declarations with arguments in brackets: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.boundTo MojoGrimoire.Comptime.constantWith MojoGrimoire.Comptime.libraryWith MojoGrimoire.Comptime.functionValue MojoGrimoire.Comptime.applied
+*Rule: declarations with arguments in brackets.* `P[3, 4]` is a type, `f[3]` a
+function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
+
+Brackets bind the parameters that are still open, and `_` leaves one open. As long
+as one is, the result is the declaration with fewer parameters:
+`P[3, _][4]` is `P[3, 4]`. `...` leaves open all that nothing else binds. A
+parameter that the brackets do not mention takes its default value, which
+may depend on open ones, and without one it is `arityMismatch`. So are arguments
+for a declaration with nothing open. The value of a constant may not need the
+constant itself, whatever the arguments (`recursiveStruct`).
+:::
+
+:::readable MojoGrimoire.Comptime.reflected
+*Rule: the handle of a type.* `reflect[T]` takes one type, of which its members tell
+something. A value there is a `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Comptime.openMember
+*Rule: members of an open type.* A member of an open type is known when it needs
+nothing that is open: with `comptime Q = P[3, _]`, `Q.a` is `3` and `Q.b` is
+`arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.candidates
+*Definition: the declarations of a name.* A name in brackets, `f[3]`, that is no call
+is the first function of the name that takes these brackets.
+:::
+
+```pins
+MojoGrimoire.Comptime.boundTo 12014441116373052052
+
+MojoGrimoire.Comptime.constantWith 4312194194974337174
+
+MojoGrimoire.Comptime.libraryWith 10572330646489495236
+
+MojoGrimoire.Comptime.functionValue 13921283171638293354
+
+MojoGrimoire.Comptime.applied 6260962850597776508
+
+MojoGrimoire.Comptime.firstOf 70696862025112287
+
+MojoGrimoire.Comptime.candidates 5230888744865368244
+
+MojoGrimoire.Comptime.reflected 14350339553179039792
+
+MojoGrimoire.Comptime.openMember 2563034425130855678
+```

@@ -70,6 +70,12 @@ other names above are known in every file, but for `Reflected`. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::
 
+:::readable MojoGrimoire.Parse.withUnknownTypes
+*Rule: a library type without its import.* The name of a generic type that needs an
+import, such as `Deque`, names nothing in a file that has neither the import
+nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there.
+:::
+
 :::readable MojoGrimoire.Parse.structNames
 *Definition: names that a handler takes for a type.* After `except`, a name alone
 is a type when a struct of the program, of the prelude or an imported `Set` has it.
@@ -121,6 +127,8 @@ MojoGrimoire.Parse.setCalls 8603009428230696015
 MojoGrimoire.Parse.modelled 10288216099755724828
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
+
+MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
 
 MojoGrimoire.Parse.structNames 15497095894489452394
 ```

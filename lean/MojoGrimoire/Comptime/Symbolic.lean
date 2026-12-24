@@ -126,6 +126,9 @@ def declared (r : Reader) : M Program := do
     params ← unknownParams r o.key o.sig []
     if o.repeats source none funs' then addError (.duplicate o.source.name)
     if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
+    else if let some shape ← signatureShape r o.source o.sig then
+      let earlier := (funs.take i).filter fun q => q.source.name == o.source.name && (q.sig != {} || o.sig != {})
+      if ← earlier.anyM fun q => return (← signatureShape r q.source q.sig) == some shape then addError (.duplicate o.source.name)
     let key ← instanceKey s!"{o.source.name}#{i}" params
     modify fun st => { st with instances := (key, o.name) :: st.instances }
     beforeFuns := beforeFuns ++ [← ordered declareChecks]

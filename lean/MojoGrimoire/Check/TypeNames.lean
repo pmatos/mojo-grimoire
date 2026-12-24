@@ -168,7 +168,7 @@ def nameKind (prog : Program) (s : Name) : NameKind :=
     else if prog.funs.any (·.name == overloadName s 1) then .overloaded
     else if prog.funs.any (·.name == s) then .function
     else if preludeTraits.contains s then .trait
-    else if preludeGenerics.contains s then .generic
+    else if preludeGenerics.contains s || collectionGenerics.contains s then .generic
     else if preludeValues.contains s then .value
     else if preludeOverloaded.contains s then .overloaded
     else if preludeFunctions.contains s then .function

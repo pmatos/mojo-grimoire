@@ -163,6 +163,22 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
     (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
   (toks.foldl step (false, false, [])).2.2.reverse
 
+/-- The tokens `toks` of a file that imports `imports`, where a type that is the
+name alone of a generic type of the library, neither imported nor declared,
+has a name that nothing declares, as `ownName` gives one before brackets. -/
+def withUnknownTypes (imports : List Name) (toks : List Token) : List Token :=
+  -- The result of a function stands before a `:`, which binds nothing.
+  let results := (toks.zip (.newline :: toks.map (·.tok))).filterMap fun (t, before) =>
+    if before == .sym "->" then none else some t
+  let unknown := importedGenerics.filter fun x =>
+    !imports.contains x && toks.any (·.tok == .ident x) && !bindsName x results
+  if unknown.isEmpty then toks else
+  let opens (t : Tok) : Bool := [.sym ":", .sym "->", .sym "[", .sym ","].contains t
+  (toks.zip ((.newline :: toks.map (·.tok)).zip ((toks.map (·.tok)).drop 1 ++ [.newline]))).map fun (t, before, after) =>
+    match t.tok with
+    | .ident x => if unknown.contains x && opens before && ![.sym "[", .sym "."].contains after then { t with tok := .ident (x ++ " ") } else t
+    | _ => t
+
 /-- The tokens `toks` of a file, whose calls `Set(…)` make a set where the
 file imports `Set`. A declaration or a member of that name stays as it is. -/
 def setCalls (toks : List Token) : List Token :=
@@ -204,7 +220,7 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
   let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
   let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames).filter fun x =>
-    (imports.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
+    (imports.contains x && !["debug_assert", "breakpoint"].contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 
 end MojoGrimoire.Parse

@@ -49,17 +49,20 @@ where
 /-- Reads parameters in brackets after their `[`, up to their `]`. After `*`
 they take their arguments by name only, and the ones before `//` only from
 the arguments of the call. -/
-def ctParams : Nat → CtKind → P (List CtParam)
-  | 0, _ => fail "a parameter list too long"
-  | n + 1, kind => do
+def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P (List CtParam) :=
+  match n with
+  | 0 => fail "a parameter list too long"
+  | n + 1 => do
     if ← acceptSym "]" then return []
     if ← acceptSym "//" then
+      if before == 0 then fail "`//` must follow at least one parameter"
+      if slash then fail "only one `//` in a parameter list"
       unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
-      return ← ctParams n kind
+      return ← ctParams n kind before true
     if (← atSym "*") && (← peek2) == some (.sym ",") then
       let _ ← next
       let _ ← next
-      return ← ctParams n .keyword
+      return ← ctParams n .keyword before slash
     let variadic ← acceptSym "*"
     let x ← name
     let (bounds, ty) ← if ← acceptSym ":" then paramBound n else pure ([], .unknown)
@@ -74,7 +77,7 @@ def ctParams : Nat → CtKind → P (List CtParam)
     let more ← acceptSym ","
     unless more || (← atSym "]") do fail "expected `]`"
     let inferred := more && (← atSym "//")
-    let rest ← ctParams n (if variadic then .keyword else kind)
+    let rest ← ctParams n (if variadic then .keyword else kind) (before + 1) slash
     return (if inferred then { p with kind := .inferred } else p) :: rest
 
 /-- The parameters `ps` with those before the last one that is `inferred`

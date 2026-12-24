@@ -50,11 +50,11 @@ call of that method. A function of the library that stands behind a name, such a
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 17406811743399148616
+MojoGrimoire.Comptime.staticOpen 9913442196563872460
 
-MojoGrimoire.Comptime.methodCall 16697959839938673713
+MojoGrimoire.Comptime.methodCall 701295970959319541
 
-MojoGrimoire.Comptime.methodStep 1199522886708483303
+MojoGrimoire.Comptime.methodStep 9482083525546564384
 
 MojoGrimoire.Comptime.callStep 10044712355243666464
 

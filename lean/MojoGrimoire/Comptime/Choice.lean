@@ -47,7 +47,7 @@ def Rival.markers (st : State) (c : Rival) (bound : List (Name × Meaning)) : Ma
   { m with
     slash := m.slash.map (· - c.skipped)
     star := m.star.map (· - c.skipped)
-    brackets := (c.sig.params.map fun q => if q.kind == .variadic then 2 else 1).sum
+    brackets := (c.sig.params.map fun q => if q.kind == .variadic then 2 else 1).sum + c.params.countP (opensDefault c.sig.params ·.ty)
     generic := (c.params.filter any).map (·.name) }
 
 /-- The rival that the call with the arguments `args` runs, or the callee that
@@ -138,7 +138,8 @@ def Own.unnamed (source : Program) (owner : Option Name) (o : Own) : Declared :=
 same types or bounds, whatever their names and default values, and nothing else
 tells the two apart (`Declared.distinct`). -/
 def Own.repeats (source : Program) (owner : Option Name) (o : Own) (earlier : List Own) : Bool :=
-  let brackets (o : Own) := o.sig.params.map fun p => (p.kind, p.ty, p.bounds.mergeSort (· ≤ ·))
+  let brackets (o : Own) := (o.sig.params.map fun p => (p.kind, p.ty, p.bounds.mergeSort (· ≤ ·)),
+    o.source.params.map (opensDefault o.sig.params ·.ty))
   o.sig != {} && earlier.any fun q => q.source.name == o.source.name && brackets q == brackets o && q.sig.claims == o.sig.claims &&
     !(o.unnamed source owner).distinct source (q.unnamed source owner)
 
