@@ -121,6 +121,11 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
   | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .call .. | .method .. | .callValue .. => evalCall prog n env e [] [] [] discard
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
+    | .withDrops (.withDrops e [] [] []) pre early@(_ :: _) [] => do
+      let r ← evalResult prog n env e
+      dropAll prog n env pre
+      early.forM fun p => do dropPresent (← placeRef prog n env p) (destroy prog n)
+      pure r
     | .withDrops e pre early post => do
       let e := explicitBuiltinCopy prog env e
       if let .binary op a b := e then if op == .and || op == .or then

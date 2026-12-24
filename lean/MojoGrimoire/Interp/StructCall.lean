@@ -141,7 +141,7 @@ values die between it and the store (`beforeStore` of the elaboration), `p`
 dies once it is done, or its receiver or an argument of it is a transfer
 of `p` or of a part of it, which hands the value over where it is. -/
 def heldAtTop (p : Place) : Expr → Bool
-  | .withDrops (.withDrops _ [] [] []) _ [] [] => true
+  | .withDrops (.withDrops _ [] [] []) _ _ [] => true
   | .withDrops e _ early post => (early ++ post).contains p || heldAtTop p e
   | .method (.transferred q) _ es => overlaps p q || given es
   | .call _ es | .callValue _ _ es | .method _ _ es => given es

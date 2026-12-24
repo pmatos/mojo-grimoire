@@ -311,16 +311,4 @@ theorem stripBlock_settle (prog : Program) (b : List Stmt) :
     · exact ih
 end
 
-/-- Elaborating a function body with the ways out in it only inserts drops. -/
-theorem stripBlock_withEdges (prog p : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (body : List Stmt) (entry : List Place) :
-    stripBlock (withEdges prog (fun b => elabBody p sl env params b entry) body) = stripBlock body := by
-  unfold withEdges
-  split
-  · exact stripBlock_elabBody ..
-  · rename_i h
-    rw [stripBlock_settle]
-    show eraseEdges _ = _
-    simp [elabBody_live, eraseEdges_elabBlock _ prog body _ (by simpa using h)]
-
 end MojoGrimoire.Elab
