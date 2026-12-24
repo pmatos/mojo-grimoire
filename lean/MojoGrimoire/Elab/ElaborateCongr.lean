@@ -162,7 +162,7 @@ theorem elabWrapped_congr (ctx : Ctx) (w : Expr) (pre early post : List Place) {
     simp only [elabWrapped, elemPlan, getterPlan, elemOut]
     rw [hd.1, hd.2.1, elabLate_congr ctx i (SameMembers.union hd.2.2 (SameMembers.refl _)) hh,
       elabExpr_congr ctx false i hu,
-      elabPlaceSum_congr ctx q (SameMembers.union hu (SameMembers.refl _)) false]
+      elabPlaceSum_congr ctx q (SameMembers.union hu (SameMembers.refl _)) false, SameMembers.diff_right _ h]
   | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _ | .num _
     | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
     | .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
@@ -238,7 +238,7 @@ theorem elabPlaceSum_congr (ctx : Ctx) (p : Place) {A A' : List Place} (h : Same
     simp only [elabPlaceSum]
     rw [elabExpr_congr _ true e hk,
       elabPlaceSum_congr ctx q (SameMembers.union hk (SameMembers.refl _)) false,
-      indexEarlyOf_congr ctx _ _ hk]
+      indexEarlyOf_congr ctx _ _ hk, SameMembers.diff_right _ h]
 termination_by structural p
 end
 

@@ -120,14 +120,14 @@ theorem stripExpr_wrapTemp (prog : Program) (env : TyEnv) (o : Option Ty) (a a' 
 
 /-- Naming the temporaries in arguments keeps their number. -/
 theorem tempArgs_length (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps)
-    (es : List Expr) : (tempArgs prog env ps acc es).1.length = es.length := by
+    (es : List Expr) (keep : Bool := false) : (tempArgs prog env ps acc es keep).1.length = es.length := by
   match es with
   | [] => simp [tempArgs]
   | a :: es =>
     simp only [tempArgs]
     split
-    · simp [tempArgs_length prog env ps.tail _ es]
-    · simp [tempArgs_length prog env ps.tail _ es]
+    · simp [tempArgs_length prog env ps.tail _ es keep]
+    · simp [tempArgs_length prog env ps.tail _ es keep]
 
 /-- Naming the hidden variables of subscripts read late only inserts them. -/
 theorem stripExprs_wrapLateGetters (prog : Program) (env : TyEnv) (ps : List (Option Ty)) :
@@ -145,8 +145,8 @@ theorem stripExprs_wrapLateGetters (prog : Program) (env : TyEnv) (ps : List (Op
 
 mutual
 /-- Naming the temporaries in an expression only inserts them. -/
-theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) :
-    stripExpr (tempExpr prog env acc e).1 = stripExpr e := by
+theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) (keep : Bool := false) :
+    stripExpr (tempExpr prog env acc e keep).1 = stripExpr e := by
   match e with
   | .call _ args =>
     simp [tempExpr, stripExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters, tempArgs_length]
@@ -165,22 +165,22 @@ theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Exp
 termination_by structural e
 
 /-- Naming and cleaning up temporary origins preserves the indices of a place. -/
-theorem stripPlace_tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : Place) :
-    stripPlace (tempPlace prog env acc p).1 = stripPlace p := by
+theorem stripPlace_tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : Place) (keep : Bool := false) :
+    stripPlace (tempPlace prog env acc p keep).1 = stripPlace p := by
   match p with
   | .var x => rfl
   | .field q _ | .transferred q => simp [tempPlace, stripPlace, stripPlace_tempPlace]
   | .deref _ e =>
     simp only [tempPlace]
-    split <;> simp [stripPlace, stripExpr, stripExpr_tempExpr _ _ _ e]
+    split <;> simp [stripPlace, stripExpr, stripExpr_tempExpr _ _ _ e keep]
   | .index q i =>
     simp [tempPlace, stripPlace, stripPlace_tempPlace, stripExpr_tempExpr]
 termination_by structural p
 
 /-- Naming the temporaries in arguments only inserts them. -/
 theorem stripExprs_tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty))
-    (acc : Temps) (es : List Expr) :
-    stripExprs (tempArgs prog env ps acc es).1 = stripExprs es := by
+    (acc : Temps) (es : List Expr) (keep : Bool := false) :
+    stripExprs (tempArgs prog env ps acc es keep).1 = stripExprs es := by
   match es with
   | [] => simp [tempArgs, stripExprs]
   | a :: es =>
@@ -199,15 +199,17 @@ theorem stripBlock_withTemps (s : Stmt) (acc : Temps) :
 
 mutual
 /-- Naming the temporaries of a statement only inserts them. -/
-theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) :
-    stripBlock (tempStmt prog env k s).1 = stripStmt s := by
+theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) (keep : Bool := false) :
+    stripBlock (tempStmt prog env k s keep).1 = stripStmt s := by
   match s with
-  | .decl _ _ (some _) | .refDecl .. | .expr _ | .discard _ | .ret (some _) =>
+  | .decl _ _ (some _) | .refDecl .. | .ret (some _) =>
     simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr]
+  | .expr _ | .discard _ =>
+    simp [tempStmt, tempUnused, stripBlock_withTemps, stripStmt, stripExpr_wrapTemp, stripExpr_tempExpr]
   | .assign .. => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr, stripPlace_tempPlace]
   | .print _ => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExprs_tempArgs]
   | .ifElse c .. =>
-    have way : wayOf (tempExpr prog env (k, []) c).1 = wayOf c := by cases c <;> rfl
+    have way : wayOf (tempExpr prog env (k, []) c keep).1 = wayOf c := by cases c <;> rfl
     simp [tempStmt, way, stripBlock_append, stripBlock_tempDecls, stripBlock, stripStmt,
       stripExpr_tempExpr, stripBlock_tempBlock]
   | .whileLoop .. =>
@@ -216,13 +218,48 @@ theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) 
   | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [tempStmt, stripBlock]
 
 /-- Naming the temporaries of a block only inserts them. -/
-theorem stripBlock_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) :
-    stripBlock (tempBlock prog env k b).1 = stripBlock b := by
+theorem stripBlock_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) (keep : Bool := false) :
+    stripBlock (tempBlock prog env k b keep).1 = stripBlock b := by
   match b with
   | [] => simp [tempBlock, stripBlock]
   | s :: rest =>
     simp [tempBlock, stripBlock, stripBlock_append, stripBlock_tempStmt, stripBlock_tempBlock]
 end
+
+/-- The uses of hidden variables erase to nothing. -/
+theorem stripBlock_useTemps (kept : List Name) : stripBlock (useTemps kept) = [] := by
+  induction kept with
+  | nil => rfl
+  | cons x xs ih =>
+    unfold useTemps at *
+    cases h : isTempName x <;> simp [h, stripBlock, stripStmt, stripExpr, stripPlace, ih]
+
+mutual
+/-- The uses that calls that never return make of temporaries erase to
+nothing. -/
+theorem stripStmt_keepStmt (alone : Bool) (kept : List Name) (s : Stmt) :
+    stripStmt (keepStmt alone kept s) = stripStmt s := by
+  match s with
+  | .ifElse c a b => simp [keepStmt, stripStmt, stripBlock_keepBlock]
+  | .whileLoop c body =>
+    simp only [keepStmt, stripStmt, stripBlock_append, stripBlock_keepBlock]
+    split <;> simp [stripBlock, stripBlock_useTemps]
+  | .decl .. | .refDecl .. | .assign .. | .expr _ | .discard _ | .print _ | .ret _ | .pass | .loopExit _
+    | .drop _ | .dropIfPresent _ => simp [keepStmt]
+
+/-- So do those in a block. -/
+theorem stripBlock_keepBlock (alone : Bool) (kept : List Name) (b : List Stmt) :
+    stripBlock (keepBlock alone kept b) = stripBlock b := by
+  match b with
+  | [] => rfl
+  | s :: rest => simp [keepBlock, stripBlock, stripStmt_keepStmt, stripBlock_keepBlock]
+end
+
+/-- Naming the temporaries of the body of a function only inserts them. -/
+theorem stripBlock_namedTemps (prog : Program) (env : TyEnv) (b : List Stmt) :
+    stripBlock (namedTemps prog env b) = stripBlock b := by
+  unfold namedTemps
+  split <;> simp [stripBlock_keepBlock, stripBlock_tempBlock]
 
 mutual
 /-- Marking the elements of an `Int` read late only wraps them. -/
@@ -329,10 +366,10 @@ theorem stripProgram_elabProgram (prog : Program) :
     cases h : fd.resultOut with
     | none =>
       cases init <;>
-      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_withEdges, stripBlock_tempBlock,
+      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_withEdges, stripBlock_namedTemps,
         stripBlock_markBlock, stripBlock_ordered, stripBlock_wholeDrops]
     | some p =>
-      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_withEdges, stripBlock_tempBlock,
+      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_withEdges, stripBlock_namedTemps,
         stripBlock_markBlock, stripBlock_ordered, stripBlock_wholeDrops]
   have hm : ∀ (fd : FunDecl) (init : Bool), stripFun (elabMoved prog fd init) = stripFun fd := by
     intro fd init
@@ -341,7 +378,7 @@ theorem stripProgram_elabProgram (prog : Program) :
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd
-    simp [stripStruct, elabStruct, elabDeinit, stripBlock_readBlock, stripBlock_elabBody, stripBlock_tempBlock,
+    simp [stripStruct, elabStruct, elabDeinit, stripBlock_readBlock, stripBlock_elabBody, stripBlock_namedTemps,
       stripBlock_markBlock, Option.map_map, Function.comp_def, hm]
   simp [stripProgram, elabProgram, Function.comp_def, hm, hs]
 

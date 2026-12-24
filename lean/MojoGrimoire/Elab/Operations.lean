@@ -292,7 +292,7 @@ def elabWrapped (ctx : Ctx) (w : Expr) (pre early post after held due : List Pla
     let k := elemPlan ctx q i after due
     let r := if isGetter ctx.prog i then elabLate ctx i (union k.live (getterKeeps ctx i)) held k.inner
       else elabExpr ctx false i (union k.live held)
-    elemOut ctx q i k (elabPlaceSum ctx q (union (union k.live held) r.uses) false).1 r
+    elemOut ctx q i after k (elabPlaceSum ctx q (union (union k.live held) r.uses) false).1 r
   | w => let e := .withDrops w pre early post; ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural w
 
@@ -324,7 +324,7 @@ def elabPlaceSum (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
     let owned := union ctx.owned temps
     let i := elabExpr { ctx with owned, indexOwned := true } true e keep
     let base := (elabPlaceSum ctx q (union keep i.uses) false).1
-    let due := diff temps i.dropped
+    let due := diff (diff temps i.dropped) after
     let early := indexEarlyOf ctx (isPlace e) i keep true
     let dropped := base.dropped ++ (i.dropped ++ early ++
       if !defer && early.isEmpty then due else [])

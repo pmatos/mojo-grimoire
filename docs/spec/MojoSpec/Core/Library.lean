@@ -21,10 +21,18 @@ brackets, as for a type of tuples. The types of t-strings are named so too, with
 numbers in the brackets, which no program can write.
 :::
 
-:::readable MojoGrimoire.Core.neverName
+:::readable MojoGrimoire.Core.neverName MojoGrimoire.Core.foreverName
 *Definition: the name of `Never`.* `Never` is the type of a call that does not
 return. It has such a name too, so that a struct of the program that is called
-`Never` is another type.
+`Never` is another type. The loop that follows such a call starts with a hidden
+variable, whose name tells it from a loop of the program.
+:::
+
+:::readable MojoGrimoire.Core.hiddenStmt MojoGrimoire.Core.hiddenBlock MojoGrimoire.Core.isTest MojoGrimoire.Core.isElif
+*Definition: an `elif`.* It is an `else` block with an `if` alone, but for the
+hidden variables that the test of the `if` needs, as a chained comparison
+does. An `if` alone in a block after `else:` has a `pass` after it, so it is
+not one.
 :::
 
 :::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.importedOwners
@@ -165,6 +173,16 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.neverName 7922401424129063922
+
+MojoGrimoire.Core.foreverName 13227930079751813190
+
+MojoGrimoire.Core.hiddenStmt 15885527816665204288
+
+MojoGrimoire.Core.hiddenBlock 4123545880009431601
+
+MojoGrimoire.Core.isTest 10894566438596775665
+
+MojoGrimoire.Core.isElif 14162504190089326645
 
 MojoGrimoire.Core.exitFunctions 12784107724853559328
 

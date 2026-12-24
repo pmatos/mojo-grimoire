@@ -144,6 +144,77 @@ def main():
 #guard outcome (half "self.a.n") == some (.failed (.exited 5) ["set", "y"])
 #guard outcome (half "3") == some (.failed (.exited 3) ["set", "del 5", "y"])
 
+-- A temporary stays like a variable of the block of its statement, and dies
+-- with the variables, the last made first, where the path that goes on starts.
+private def temps (c : Nat) (body : String) : Option Outcome :=
+  outcome (counted ++ s!"def f(c: Int):\n{body}\ndef main():\n    f({c})")
+private def several : String := "
+    print(T(1).n)
+    var x = T(2)
+    use(T(3))
+    _ = T(4)
+    if c == 1:
+        exit(5)
+    print(\"end\")"
+#guard temps 0 several == some (.finished ["1", "use 3", "del 4", "del 3", "del 2", "del 1", "end"])
+#guard temps 1 several == some (.failed (.exited 5) ["1", "use 3"])
+#guard temps 0 "    exit(T(3).n)" == some (.failed (.exited 3) [])
+#guard temps 0 "    var _ = T(3)\n    print(1)\n    exit(3)" == some (.failed (.exited 3) ["1"])
+
+-- One of a block that has ended is dead, and so is one that a function was given.
+#guard temps 0 "    if c == 0:\n        print(T(1).n)\n    exit(3)" == some (.failed (.exited 3) ["1", "del 1"])
+#guard temps 0 "    take(T(1))\n    exit(3)" == some (.failed (.exited 3) ["take 1", "del 1"])
+
+-- The right operand of `and` is a block of its own, and so is an arm of a
+-- conditional expression.
+#guard temps 0 "    print(T(1).n == 1 and T(2).n == 2)\n    exit(3)" == some (.failed (.exited 3) ["del 2", "True"])
+#guard temps 0 "    print(T(2).n if T(1).n == 1 else 5)\n    exit(3)" == some (.failed (.exited 3) ["del 2", "2"])
+
+-- So is the test of an `elif`, but not that of an `if`, alone in an `else` or not.
+#guard temps 0 "
+    if T(1).n == 5:
+        print(\"a\")
+    elif T(2).n == 2:
+        print(\"b\")
+        exit(3)" == some (.failed (.exited 3) ["del 2", "b"])
+#guard temps 0 "
+    if T(1).n == 5:
+        print(\"a\")
+    else:
+        if T(2).n == 2:
+            print(\"b\")
+            exit(3)" == some (.failed (.exited 3) ["b"])
+
+-- The test of a loop belongs to each turn, so its last temporary dies when the
+-- loop ends.
+private def turns (n : Nat) : Option Outcome := temps n "
+    var i = 0
+    while T(i).n < 2:
+        print(\"b\")
+        i += 1
+        if i == c:
+            exit(3)
+    print(\"end\")"
+#guard turns 0 == some (.finished ["b", "del 0", "b", "del 1", "del 2", "end"])
+#guard turns 2 == some (.failed (.exited 3) ["b", "del 0", "b"])
+
+-- An index keeps its temporaries too.
+#guard temps 0 "
+    var xs = [10, 20, 30]
+    xs[T(1).n] = T(2).n
+    print(xs[T(1).n])
+    exit(3)" == some (.failed (.exited 3) ["2"])
+
+-- The parts of a tuple are taken one by one, which leaves no value broken.
+#guard (outcome (counted ++ "
+def two() -> Tuple[T, T]:
+    return (T(1), T(2))
+def main():
+    var a, b = two()
+    use(a)
+    use(b)
+    exit(3)")) == some (.failed (.exited 3) ["use 1", "use 2"])
+
 -- A struct of the program may take the name of the type.
 #guard outcome "struct Never:\n    def __init__(out self):\n        pass\ndef f() -> Never:\n    return Never()\ndef main():\n    _ = f()\n    print(1)"
   == some (.finished ["1"])

@@ -43,10 +43,8 @@ This rule explains the recorded result of every probe in this folder.
      requirement of a trait or the type of a function value (`never`,
      `method`, `trait`, `fnval`, `fnvalret`).
    - A struct of the program named `Never` is that struct (`ownnever2`).
-3. **What stays** (rule 1 of lifetimes). An argument is no exception: a
-   temporary that the call reads from stays too, although an ordinary call
-   that reads a number out of it destroys it first (`tempnever*`, `tempord`).
-   So do the values that the callee took or was lent (`movequit*`, `inout`,
+3. **What stays** (rule 1 of lifetimes) is each variable that holds a value,
+   and each temporary, as rule 4 says. So do the values that the callee took or was lent (`movequit*`, `inout`,
    `stringarg`), and what a loop walks (`forloop`, `fortemp`, `formove`).
    - A value with a part moved out is `partiallyDestroyed`, as it is where it
      would die (`part_moved`, `partexit`, `parts_all_moved`), also the `self`
@@ -56,13 +54,43 @@ This rule explains the recorded result of every probe in this folder.
    - Memory from `alloc` stays too: a path that ends with `exit` need not give
      it away, any other path must (`memory_1.cases.json`).
 
+4. **A temporary stays like a variable** that is declared in the block of its
+   statement, where the value is made (`temps*`, the programs `t_*`).
+   - So `print(T(1).n)` with `exit` later in the block, or in a block inside
+     it, leaves `T(1)` alive (`t_field`, `t_nestend`), whatever made it and
+     whatever reads it: a constructor, a function, `.copy()`, a method, an
+     index, a value that is not used (`t_get`, `t_chaincall`, `t_idx`,
+     `t_disc2`, `t_vard`). So do the arguments of the ending call itself
+     (`tempnever*`, `tempord`, `t_argend*`). One that is moved into an owner
+     dies there as always (`t_owncall`).
+   - On a path that does not end, it dies where that path parts from the
+     other, in one order with the variables: the last made first
+     (`t_ordedge*`, `t_c0two`). Without such a call after it, it dies at once.
+   - It stays only in its block. One of a branch, a loop body or a `try` body
+     that has ended is dead (`t_inif`, `t_inloop`, `t_tryx`).
+   - These are blocks of their own, so their temporaries die once the value is
+     known: the right operand of `and` and `or` (`t_andr*`, `t_or1`,
+     `t_boolop`), the two values of `a if c else b`, but not its test
+     (`t_ternc`, `t_ternd`), the element of a comprehension (`t_compr`), and
+     the test of an `elif` (`t_elif*`).
+   - The test of an `if` belongs to the block around it (`t_iftest*`), also
+     when that block is an `else:` with this `if` alone (`t_elifD`), which is
+     so not the same as `elif`.
+   - The test of a `while` belongs to each turn of the loop. An `exit` in the
+     body keeps it, and one after the loop does not (`t_whbody*`, `t_whtest`).
+     What a `for` walks is made before the loop (`t_forrange*`).
+   - The manager of a `with` and its temporaries belong to the block around
+     the `with` (`t_with_exit`).
+
 `abort` (`std.os`) has the type `Never` too. It ends the program by a signal
 and writes the place of the call in the source file, so it is not recorded.
 
 ## Status
 
-The model has the rule, but for these, in `behind.json`: a temporary of the
-arguments, which it treats as before an ordinary call; `tempord`, where an
-`Int` is `Intable`; and the function `exit` as a value (`funval`).
-`lifetimes/` has the numbers of the random programs that the rule was tested
-on.
+The model has the rule, but for these, in `behind.json`: the manager of a
+`with` that ended before the call (`t_with_exit`), `tempord`, where an `Int` is
+`Intable`, and the function `exit` as a value (`funval`). `temps_random` has 44
+of the runs of random programs; the names are `rFILE_FUNCTION_ARGUMENT`. Three
+of them (`r0_3_2`, `r0_18_0`, `r0_18_2`) show a gap that has nothing to do with
+`exit`: after `var y = x.copy()`, with neither used again, the copy dies before
+the original (#1592). `lifetimes/` has the numbers for the variables.

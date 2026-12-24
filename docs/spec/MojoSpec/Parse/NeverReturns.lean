@@ -53,10 +53,12 @@ variables of a block are in scope up to its end. `return e`, where `e` never
 returns and the function is itself declared `-> Never`, is the call `e`.
 :::
 
-:::readable MojoGrimoire.Parse.Owners MojoGrimoire.Parse.lentToExit MojoGrimoire.Parse.useForever
+:::readable MojoGrimoire.Parse.Owners MojoGrimoire.Parse.Owners.named MojoGrimoire.Parse.lentToExit MojoGrimoire.Parse.useForever
 *Rule: a call that never returns uses every variable.* It uses each variable in
-scope that owns its value, and each `mut` parameter, if the whole value is
-there on every path to the call. The use has no end, so no variable dies at the call. A variable that is
+scope that owns its value, one named `_` too, and each `mut` parameter, if the
+whole value is there on every path to the call. The hidden variables that the
+test of an `elif` needs are not in scope after that test. The use has no end,
+so no variable dies at the call. A variable that is
 without its value on some path is not used, and dies by the rule for any
 other statement. One with only a part moved out would have to die there, which
 is `partiallyDestroyed`. That holds for a `mut` parameter too, but not for the
@@ -64,7 +66,8 @@ is `partiallyDestroyed`. That holds for a `mut` parameter too, but not for the
 fields then die at their last use. `exit(self.a)` is one that has no end, since
 `exit` reads its argument by reference.
 
-What follows the call is a loop without an end that uses those variables. So
+What follows the call is a loop without an end that uses those variables, and
+the temporaries that stay. So
 no path leads from the call to the end of the function, and the function needs
 no `return` there.
 :::
@@ -100,15 +103,17 @@ MojoGrimoire.Parse.movedInAll 5661988998686885771
 
 MojoGrimoire.Parse.movedAt 14159412722609870854
 
-MojoGrimoire.Parse.neverStmt 3097106198883959704
+MojoGrimoire.Parse.neverStmt 5285731722391069005
 
-MojoGrimoire.Parse.neverBlock 7469383418646062474
+MojoGrimoire.Parse.neverBlock 9238172623370964576
 
 MojoGrimoire.Parse.simpleNever 5734612573313467320
 
-MojoGrimoire.Parse.Owners 6031484824866323763
+MojoGrimoire.Parse.Owners 9445267459818618047
 
-MojoGrimoire.Parse.useForever 9921325457828350754
+MojoGrimoire.Parse.Owners.named 10107491191590035960
+
+MojoGrimoire.Parse.useForever 7532278131111852729
 
 MojoGrimoire.Parse.neverFun 15234701636477657264
 

@@ -70,7 +70,9 @@ def stripStmt : Stmt → List Stmt
   | .refDecl x e => [.refDecl x (stripExpr e)]
   | .assign p e => [.assign (stripPlace p) (stripExpr e)]
   | .expr e => [.expr (stripExpr e)]
-  | .discard e => [.discard (stripExpr e)]
+  | .discard e => match stripExpr e with
+    | .place (.var x) => if isTempName x then [] else [.discard (.place (.var x))]
+    | e => [.discard e]
   | .print args => [.print (stripExprs args)]
   | .ret value => [.ret (value.map stripExpr)]
 

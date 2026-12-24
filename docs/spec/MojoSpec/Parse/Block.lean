@@ -85,7 +85,8 @@ block. A type annotation on a variable or a discard sees the same
 bindings. For example, after `var List = 5`, the brackets in
 `var x: List[1]` denote a subscript on that integer. Each statement
 of a line is recorded at that line. `elif` is an `if` alone in the `else`
-block. A string literal alone on a line is skipped, but a `;` that starts the next
+block, and an `if` written alone in a block after `else:` gets a
+$`\mathsf{pass}` after it (`elseBlock`). A string literal alone on a line is skipped, but a `;` that starts the next
 line continues it. A function's docstring, a string literal alone at the
 start of its body, is no statement, and no `;` on the next line continues it. On
 the line of the `:` it is a statement of its own. A body
@@ -154,7 +155,7 @@ MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
 MojoGrimoire.Parse.stmt 5278510045275428205
 
-MojoGrimoire.Parse.ifRest 12985681914934364457
+MojoGrimoire.Parse.ifRest 16605302224698217248
 
 MojoGrimoire.Parse.stmts 6823830832748999153
 

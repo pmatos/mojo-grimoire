@@ -40,13 +40,14 @@ a parameter of it dies field by field. The proof is by mutual induction on
 statements and blocks.
 :::
 
-:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.tempArgs_length MojoGrimoire.Elab.stripExprs_wrapLateGetters MojoGrimoire.Elab.stripPlace_tempPlace MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock
+:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.tempArgs_length MojoGrimoire.Elab.stripExprs_wrapLateGetters MojoGrimoire.Elab.stripPlace_tempPlace MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock MojoGrimoire.Elab.stripBlock_useTemps MojoGrimoire.Elab.stripStmt_keepStmt MojoGrimoire.Elab.stripBlock_keepBlock MojoGrimoire.Elab.stripBlock_namedTemps
 *Lemma: temporaries.* The declarations of hidden variables erase to
 nothing, and so does a temporary in an argument. Naming the subscripts
 read late inserts hidden variables too, and keeps the number of arguments.
 So naming the temporaries of an expression, a list of arguments, a
 statement or a block, and declaring their hidden variables, gives what it
-named once erased. The proof is by mutual induction on expressions and
+named once erased. The uses that a call that never returns makes of them erase
+to nothing too (`stripBlock_keepBlock`). The proof is by mutual induction on expressions and
 lists of them, then on statements and blocks.
 :::
 
@@ -78,21 +79,21 @@ MojoGrimoire.Elab.stripBlock_tempDecls 5720207057485883746
 
 MojoGrimoire.Elab.stripExpr_wrapTemp 18406781487900662193
 
-MojoGrimoire.Elab.tempArgs_length 10783419280807511771
+MojoGrimoire.Elab.tempArgs_length 13523490773541114476
 
 MojoGrimoire.Elab.stripExprs_wrapLateGetters 12266609235485498050
 
-MojoGrimoire.Elab.stripPlace_tempPlace 116369467364479160
+MojoGrimoire.Elab.stripPlace_tempPlace 985400755016153338
 
-MojoGrimoire.Elab.stripExpr_tempExpr 1463373572102748503
+MojoGrimoire.Elab.stripExpr_tempExpr 1740343528261086505
 
-MojoGrimoire.Elab.stripExprs_tempArgs 9022204550176597595
+MojoGrimoire.Elab.stripExprs_tempArgs 6673060015752484082
 
 MojoGrimoire.Elab.stripBlock_withTemps 15683232266112213247
 
-MojoGrimoire.Elab.stripBlock_tempStmt 5471282385057613750
+MojoGrimoire.Elab.stripBlock_tempStmt 4247727014906754289
 
-MojoGrimoire.Elab.stripBlock_tempBlock 5325295092015334147
+MojoGrimoire.Elab.stripBlock_tempBlock 11391351878406595624
 
 MojoGrimoire.Elab.stripStmt_drop 5189997553897179271
 
@@ -127,4 +128,12 @@ MojoGrimoire.Elab.stripBlock_markBlock 5522777694272679425
 MojoGrimoire.Elab.stripBlock_oldWholeDrop 11726046099311575672
 
 MojoGrimoire.Elab.stripBlock_wholeDrops 14559007703351877061
+
+MojoGrimoire.Elab.stripBlock_useTemps 13746538971941659971
+
+MojoGrimoire.Elab.stripStmt_keepStmt 2623091929427108747
+
+MojoGrimoire.Elab.stripBlock_keepBlock 8338989541498078827
+
+MojoGrimoire.Elab.stripBlock_namedTemps 300209203916095360
 ```

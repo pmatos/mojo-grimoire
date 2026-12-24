@@ -311,7 +311,7 @@ def ifRest (mark : Option Name) (fuel : Nat) : P (List Stmt) :=
     if ← acceptKw "elif" then
       markStmt
       pure [.ifElse c a (← ifRest mark n)]
-    else if ← acceptKw "else" then pure [.ifElse c a (← block false n)]
+    else if ← acceptKw "else" then pure [.ifElse c a (← elseBlock (← block false n))]
     else pure [.ifElse c a []]
 
 /-- Reads the condition of an `if` or a `while`: an expression, or

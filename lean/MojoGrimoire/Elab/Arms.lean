@@ -136,7 +136,8 @@ def elabIfWith (ctx : Ctx) (c : Expr) (run : Bool × Bool) (ways : List Way) (af
 Removes condition temporaries from the head, installs the loop's own exit
 destinations and supplies that context and head to the adapter. A returned
 Boolean reference keeps its origins until the condition is read, before
-either edge releases them. The adapter elaborates the source body. -/
+either edge releases them. A temporary of the condition that the body keeps
+(`keepBlock`) dies on the other edge. The adapter elaborates the source body. -/
 def elabLoopWith (ctx : Ctx) (c : Expr) (entry after : List Place)
     (runBody : Ctx → List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
@@ -146,7 +147,8 @@ def elabLoopWith (ctx : Ctx) (c : Expr) (entry after : List Place)
   let origins := locSlots ctx.prog sl ctx.env c
   let c' := elabExpr ctx false c (union origins (edgesLive sl loop.1 after))
   let gone := c'.dropped ++ consumedIn ctx c
-  let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
+  let held := union origins (diff (tempsIn c) (diff (tempsIn c) loop.1))
+  let avail := (diff (diff (union head held) (moves sl c)) gone).filter (!underAny gone ·)
   (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
     drops ctx.owned (diff avail after) (fun _ => true))
 

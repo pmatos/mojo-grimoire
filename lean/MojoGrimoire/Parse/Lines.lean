@@ -114,4 +114,15 @@ def markParts (ss : List Stmt) : P (List Stmt) := do
   modify fun s => { s with lines := List.replicate (ss.length - 1) (s.lines.headD 0) ++ s.lines }
   pure ss
 
+/-- The block `b` after `else:`, just read. An `if` alone gets a `pass` after
+it, since it would be an `elif` otherwise, whose test is a block of its own
+(`isElif`). -/
+def elseBlock (b : List Stmt) : P (List Stmt) := do
+  let apart := match b with
+    | [.ifElse c _ _] => isTest c
+    | _ => false
+  if !apart then return b
+  let _ ← markParts [.pass, .pass]
+  pure (b ++ [.pass])
+
 end MojoGrimoire.Parse

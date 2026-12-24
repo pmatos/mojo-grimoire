@@ -86,6 +86,40 @@ def hasherName : Name := "Hasher[]"
 has no values. -/
 def neverName : Name := "Never[]"
 
+/-- The hidden variable that starts the body of the loop after a call that
+never returns, which no program can name (`MojoGrimoire.Parse.useForever`). -/
+def foreverName : Name := "$never"
+
+mutual
+/-- Whether the statement `s` only fills hidden variables, as those do that
+stand for a part of the expression of the statement after them. -/
+def hiddenStmt : Stmt → Bool
+  | .decl x _ _ | .refDecl x _ => x.startsWith "$" || isTempName x
+  | .assign (.var x) _ => x.startsWith "$"
+  | .ifElse _ a b => hiddenBlock a && hiddenBlock b
+  | _ => false
+
+/-- Whether each statement of the block `b` does. -/
+def hiddenBlock : List Stmt → Bool
+  | [] => true
+  | s :: rest => hiddenStmt s && hiddenBlock rest
+end
+
+/-- Whether `c` is the test of an `if` of the program, and not what tells the
+kind of another statement, such as `$try`. -/
+def isTest : Expr → Bool
+  | .call f _ => !f.startsWith "$" || f == "$ifcase"
+  | _ => true
+
+/-- Whether the `else` block `b` of the `if` with the test `c` is an `elif`: an
+`if` alone, but for what its test needs. A block that is not one ends in
+another statement (`MojoGrimoire.Parse.elseBlock`). The test of an `elif` is a
+block of its own, whose values die once it is known (#1906). -/
+def isElif (c : Expr) (b : List Stmt) : Bool :=
+  match b.getLast? with
+  | some (.ifElse d _ _) => isTest c && isTest d && hiddenBlock b.dropLast
+  | _ => false
+
 /-- The name of the function `g` of the prelude for arguments of the types
 written `args` (#1824), which no program can write. A text of the library
 declares each one that a program calls. -/

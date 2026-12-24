@@ -8,6 +8,7 @@ import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
 import MojoGrimoire.Elab.Arms
+import MojoGrimoire.Elab.KeepTemps
 import MojoGrimoire.Elab.RaiseEdges
 
 /-!
@@ -25,7 +26,7 @@ value in place ends the old value once its operands are read
 (`buildInPlace`, #309); an operation that reads the old value where it is
 destroys it with the values it last uses (`storeSplit`, #252). A temporary
 origin of a returned reference is a hidden local declared where it is made
-(`tempBlock`, #80, #199). A moved value is not destroyed. A reference's
+(`namedTemps`, #80, #199). A moved value is not destroyed. A reference's
 use is a use of every value it may point into; binding one is no use. The
 destruction order is the compiler's: parameters, then a call's temporaries
 the last made first, then locals the last declared first (#199, #407). A
@@ -303,7 +304,7 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let env := paramEnv fd.params
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
-  let body := (tempBlock prog env 0 (markBlock prog env fd.body)).1
+  let body := namedTemps prog env (markBlock prog env fd.body)
   let base := slotsOf dying parts fd.params
   let slots := callSlots prog base env base body
   let body := wholeDrops prog slots env dying body

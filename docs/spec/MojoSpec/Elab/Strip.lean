@@ -35,8 +35,8 @@ it replaced by $`e`, at every depth.
 
 :::readable MojoGrimoire.Elab.stripStmt MojoGrimoire.Elab.stripBlock
 *Definition: erasing drops.* A statement or block with every `drop` and
-`dropIfPresent` in it removed, and every declaration of a hidden variable (`isTempName`), inside
-branches and loop bodies too, and the drops and temporaries erased from
+`dropIfPresent` in it removed, and every declaration of a hidden variable
+(`isTempName`) and every discard of one, inside branches and loop bodies too, and the drops and temporaries erased from
 its expressions. The copies of a cleanup that agree once erased become one
 (`eraseCopy`).
 :::
@@ -123,7 +123,7 @@ MojoGrimoire.Elab.stripExpr 9414606451189143821
 
 MojoGrimoire.Elab.stripExprs 15439843102789124901
 
-MojoGrimoire.Elab.stripStmt 4150931220263273537
+MojoGrimoire.Elab.stripStmt 14650681906797481267
 
 MojoGrimoire.Elab.stripBlock 14094523031349604129
 

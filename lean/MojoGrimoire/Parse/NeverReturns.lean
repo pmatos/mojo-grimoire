@@ -51,11 +51,14 @@ def Flow.leaves (a b : Flow) : Flow :=
     failed := a.failed.join b.failed }
 
 /-- The variables in scope: their types, those that own their values, and
-those whose parts a body may move out but must put back, which others own. -/
+those whose parts a body may move out but must put back, which others own. In
+an `elif` the hidden variables of its test are a block of their own, and do
+not count. -/
 structure Owners where
   env : TyEnv
   owned : List Name
   lent : List Name := []
+  elif : Bool := false
 
 mutual
 /-- The places whose values evaluating `e` moves out. -/
@@ -116,6 +119,10 @@ def neverAt (prog : Program) (env : TyEnv) : Place → Bool
   | .deref _ e => neverIn prog env e
 end
 
+/-- The name of the variable that a block after those of `o` declares as `x`. -/
+def Owners.named (o : Owners) (x : Name) : Name :=
+  if x == "_" then "$unused" ++ toString o.env.vars.length else x
+
 /-- The place that the statement `s` lends to `exit`, which reads its argument
 by reference. -/
 def lentToExit : Stmt → List Place
@@ -128,15 +135,16 @@ that holds a whole value, one that others own among them. One with a part moved
 out would die there, which a value with a missing part cannot
 (`partiallyDestroyed`). The `self` of an initializer, which is `built` part by
 part, is not such a value: its parts stay only when the call reads one of them
-(`lentToExit`). -/
+(`lentToExit`). Nor is a hidden variable, whose parts are taken one by one
+when a tuple is unpacked. -/
 def useForever (o : Owners) (built : Bool) (gone : List Place) (s : Stmt) : List Stmt :=
   let kept := (o.owned ++ o.lent).filter fun x => !gone.any (rootOf · == x)
   let broken := (o.owned ++ o.lent).filter fun x =>
-    !(built && x == "self") && gone.any (rootOf · == x) && !gone.contains (.var x)
+    !(built && x == "self") && !x.startsWith "$" && gone.any (rootOf · == x) && !gone.contains (.var x)
   let lent := (lentToExit s).filter fun p => built && rootOf p == "self" && !kept.contains "self"
   let used := kept.map Place.var ++ lent
   broken.map (fun x => .expr (.call endsBroken [.str x])) ++
-    [.whileLoop (.bool true) (if used.isEmpty then [.pass] else used.map fun p => .discard (.place p))]
+    [.whileLoop (.bool true) (.decl foreverName .bool (some (.bool true)) :: used.map fun p => .discard (.place p))]
 
 /-- `gone` once the place `p` has a value. -/
 def filledPlace (p : Place) (gone : List Place) : List Place :=
@@ -196,8 +204,8 @@ def neverStmt (prog : Program) (built : Bool) (result : Ty) (o : Owners) (gone :
                           failed := (on fa.failed).join fb.failed })
     else
       let taken (yes : Bool) : Gone := if canTake c yes then head else none
-      let (a, fa) := neverBlock prog built result o (taken true) a
-      let (b, fb) := neverBlock prog built result o (taken false) b
+      let (a, fa) := neverBlock prog built result { o with elif := false } (taken true) a
+      let (b, fb) := neverBlock prog built result { o with elif := isElif c b } (taken false) b
       let raised : Gone := if exprRaises prog c || conditionRaises prog then head else none
       ([.ifElse c a b], { Flow.leaves fa fb with here := fa.here.join fb.here, raised := (fa.raised.join fb.raised).join raised })
   | .whileLoop c body =>
@@ -212,19 +220,22 @@ def neverStmt (prog : Program) (built : Bool) (result : Ty) (o : Owners) (gone :
   | s =>
     let s := match s with
       | .ret (some e) => if result == .struct neverName && neverIn prog o.env e then .expr e else s
+      | .decl x t e => .decl (o.named x) t e
       | s => s
     match gone with
     | none => ([s], { here := none })
     | some gone => simpleNever prog built o gone s
 
 /-- The statements of a block, each as `neverStmt` gives it, in the scope that
-those before it leave. The variables of the block end with it. -/
+those before it leave. The variables of the block end with it. One named `_`
+gets a name of its own, since it stays like the others. -/
 def neverBlock (prog : Program) (built : Bool) (result : Ty) (o : Owners) (gone : Gone) : List Stmt → List Stmt × Flow
   | [] => ([], { here := gone })
   | s :: rest =>
     let (here, f) := neverStmt prog built result o gone s
     let o := match s with
-      | .decl x t _ => { o with env := o.env.push x t, owned := if x == "_" then o.owned else x :: o.owned }
+      | .decl x t _ => let x := o.named x
+        { o with env := o.env.push x t, owned := if o.elif && x.startsWith "$" then o.owned else x :: o.owned }
       | _ => o
     let (rest, g) := neverBlock prog built result o f.here rest
     (here ++ rest, { Flow.leaves f g with here := g.here })

@@ -171,7 +171,7 @@ MojoGrimoire.Elab.indexEarly 1630570200553447304
 
 MojoGrimoire.Elab.indexExpr 2554315478989737301
 
-MojoGrimoire.Elab.elabPlaceSum 227397214793098847
+MojoGrimoire.Elab.elabPlaceSum 11599526576707018295
 
 MojoGrimoire.Elab.elabPlaceSum_out 3509641019497310761
 
@@ -179,5 +179,5 @@ MojoGrimoire.Elab.indexEarlyOf 17170696776920046844
 
 MojoGrimoire.Elab.indexWrap 16098982410874755775
 
-MojoGrimoire.Elab.elabWrapped 9054336235500722955
+MojoGrimoire.Elab.elabWrapped 10290024608150457204
 ```
