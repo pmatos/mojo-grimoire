@@ -37,7 +37,8 @@ parameters in order, each with its origin.
 *Rule: what a call passes.* A parameter passed `mut`, and a `var` parameter,
 can be changed through a pointer to it. A `read` parameter can only be read.
 A pointer to a `ref` parameter can do what the caller can do. A value that the
-call takes over is gone when the call ends.
+call takes over is gone when the call ends. A reference with an untracked
+origin names no place, whatever is passed.
 :::
 
 :::readable MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
@@ -65,7 +66,7 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 5578149218713190068
 
-MojoGrimoire.Check.exprAt 12824874964434650233
+MojoGrimoire.Check.exprAt 6915946649688602220
 
 MojoGrimoire.Check.exprTyAt 5563009709775108027
 
@@ -75,7 +76,7 @@ MojoGrimoire.Check.passedKind 9882600311808043552
 
 MojoGrimoire.Check.passedArgs 8782072872706991326
 
-MojoGrimoire.Check.referred 1055517743495970012
+MojoGrimoire.Check.referred 16200839672102269758
 
 MojoGrimoire.Check.Signature.settled 10011707921833589196
 

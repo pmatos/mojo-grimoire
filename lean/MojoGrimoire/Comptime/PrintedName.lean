@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.ParameterText
 import MojoGrimoire.Parse.Representation
 
@@ -26,6 +26,7 @@ def valueText (prog : Program) : Nat → Ty → Expr → Option String
     | .num k, .num x => numberParameter k x
     | .num (.int k), .int n => numberParameter (.int k) (.int (.ofInt k n))
     | .bool, .bool b => some (if b then "True" else "False")
+    | .struct "DType", .place _ => (knownDType? e).map fun t => "DType." ++ t.dtypeName
     | .string, .str s => do
       let size ← numberParameter (.int .int) (.int (.ofInt .int s.utf8ByteSize))
       pure ("{\"" ++ s ++ "\x00\", " ++ size ++ "}")

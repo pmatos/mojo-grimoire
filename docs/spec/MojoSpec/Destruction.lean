@@ -155,7 +155,7 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
-{includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
+{includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies and results that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.SourceDeaths "The death of what is copied" MojoSpec.Elab.SourceDeaths (level := 1)}
 

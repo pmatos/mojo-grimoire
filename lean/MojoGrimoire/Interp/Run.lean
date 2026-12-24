@@ -48,7 +48,7 @@ that it leaves. -/
 def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDepth)
     (parts : List String → List String := printedLines) : Outcome × System :=
   let m : Machine :=
-    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system⟩
+    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators⟩
   match findFun prog "main" with
   | none => (.failed (.stuck "no main") [], system)
   | some fd =>
@@ -61,6 +61,7 @@ where
     | .ok _ => .finished output
     | .error (.outside what) => .outside what output
     | .error (.raised msg) => .failed (.raised msg) output
+    | .error (.error (.exited code)) => if code % 256 == 0 then .finished output else .failed (.exited code) output
     | .error (.error e) => .failed e output
     | .error (.returned _) => .failed (.stuck "a return outside a call") output
     | .error (.exited _) => .failed (.stuck "a loop exit outside a loop") output

@@ -54,7 +54,6 @@
     "own-iterators/it_raise_body": 2047,
     "own-iterators/it_raises_never_noconf": 2047,
     "own-iterators/it_reassign_iterable": 2047,
-    "own-iterators/it_reversed": 2047,
     "own-iterators/it_self": 2047,
     "own-iterators/it_static_iter": 2047,
     "own-iterators/it_stop_in_body": 2047,

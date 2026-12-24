@@ -88,7 +88,7 @@ def exprsRest : Nat → P (List Expr)
   | 0 => fail "a tuple too long"
   | n + 1 => do
     unless ← acceptSym "," do return []
-    if (← peek).all (· matches .newline | .sym ";" | .sym "=") then return []
+    if (← peek).all (· matches .newline | .sym ";" | .sym "=" | .sym ":") then return []
     let e ← expr n
     pure (e :: (← exprsRest n))
 
@@ -99,12 +99,19 @@ def exprs (fuel : Nat) : P Expr := do
   if ← atSym "," then return .call tupleCall (e :: (← exprsRest fuel))
   return e
 
+/-- Reads what a statement binds, as `namePattern` does, where a part may be a
+place that exists already. -/
+def targetPattern (stop : Tok → Bool) (n : Nat) : P Expr :=
+  namePattern (do pure (← chain n).toExpr) stop n
+
 /-- The parts `ps` of a pattern that assigns to places, each value among
 them, such as a call, as the location that it returns (`callPlace`). -/
 def namedParts : Nat → List Expr → P (List Expr)
   | 0, _ => fail "a pattern too deeply nested"
   | n + 1, ps => ps.mapM fun
     | .call "$tuple" qs => do pure (.call tupleCall (← namedParts n qs))
+    | .call "$var" [p] => do pure (.call varPart (← namedParts n [p]))
+    | .call "$ref" [p] => do pure (.call refPart (← namedParts n [p]))
     | .place p => pure (.place p)
     | e => do pure (.place (← callPlace e))
 

@@ -103,15 +103,6 @@ def failedOperator (f : Name) : Option Name := do
   guard (m.startsWith "$operator" && isNoMatchName m)
   return markedBaseName (m.drop "$operator".length).toString
 
-/-- The error that a program with the fault is rejected for. -/
-def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
-  | .pattern what => .invalidPattern what
-  | .member t x => .unknownAttribute t x
-  | .value x => .valueAsType x
-  | .type x => .invalidType (.struct x)
-  | .untyped => .caseWithoutType
-  | .unreferable => .escapingReference "ref"
-
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -141,10 +132,11 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
+  if f == fromAddress then pure fromAddressSig else
   if f == noneCall || f == fallsCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
@@ -239,12 +231,15 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t) else
+  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
-      if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
+        throw (.noMatchingMethod m)
+      else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with

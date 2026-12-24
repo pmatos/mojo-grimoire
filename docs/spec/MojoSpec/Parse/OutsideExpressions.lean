@@ -115,7 +115,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 13505465093661641772
+MojoGrimoire.Parse.TypedScope.memberOutside 12240620679599510320
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -129,7 +129,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 4456689208518978434
+MojoGrimoire.Parse.primary 14071416976587696218
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -151,7 +151,7 @@ MojoGrimoire.Parse.outsideBuiltinValue 12097942976663507171
 
 MojoGrimoire.Parse.TypedScope.boundValue 13480870822943418461
 
-MojoGrimoire.Parse.TyEnv.valueRooted 7343415635417103289
+MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
 MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
@@ -159,11 +159,11 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 3703660248172350893
 
-MojoGrimoire.Parse.inferSimpleStmt 6252301680595720746
+MojoGrimoire.Parse.inferSimpleStmt 17142298210501358856
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
-MojoGrimoire.Parse.hidesPointer 4320144244768026347
+MojoGrimoire.Parse.hidesPointer 2638910806799051483
 
 MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
 

@@ -38,9 +38,14 @@ itself, and the two owning pointers.
    - `dealloc(a^)` frees the memory and destroys no value in it.
    - An `Allocation` cannot be copied (`implicitCopy`) and must be given away
      on every path, with `dealloc(a^)`, `return a^`, `a^.unsafe_leak()` or
-     another owner, also on the path that raises. Otherwise the program is
-     rejected; see below. A struct that holds one needs a `__deinit__` that
-     does it, else `recursiveStruct` (`al_field*`).
+     another owner, also on the path that raises: a call that may raise, with
+     no `try` around it, needs that no such memory is held then
+     (`an_raise*`). Otherwise the program is `missingExplicitDestruction`. A
+     struct that holds one needs a `__deinit__`, else `recursiveStruct`
+     (`al_field*`, `an_field_nodeinit*`), and one that gives the memory away,
+     else `missingExplicitDestruction` of `self` (`an_field_noinit`). An
+     `__init__` that may raise after it asked for the memory is rejected in the
+     same way (`an_field_raise_early`).
    - After `dealloc(a^)` or `var b = a^`, a use of `a` or of a pointer from it
      is `uninitializedUse` (`al_after`, `al_ptr_then_move`).
    - Two pointers into one allocation are pointers into one origin, so
@@ -88,17 +93,12 @@ itself, and the two owning pointers.
 - A negative `length` ends the program: "`length` must be >= 0". An address
   written as `0` is rejected with "function instantiation failed", with no
   class.
-- `Allocation` and `ThinAllocation` values that are not given away, on some
-  path, with no class yet: "'a' abandoned without being explicitly destroyed:
-  An `Allocation` owns heap storage and must be consumed before it goes out of
-  scope", and for `List[Allocation[Int]]()` "Use `deinit_with()` to explicitly
-  destroy a `List` of non-`Deinitable` elements".
 - `WeakPointer` and `unsafe_alloc` are not in `std.memory` of this nightly.
 
 ## Probes
 
-- `ad_`: addresses and untracked origins; `al_`: `alloc`; `ow_`:
-  `OwnedPointer`; `ar_`, `arc_`: `ArcPointer`; `ms_`: raising, text and arrays.
+- `ad_`: addresses and untracked origins; `al_`, `an_`: `alloc`; `ow_`:
+  `OwnedPointer`; `ar_`, `arc_`, `am_`: `ArcPointer`; `ms_`: raising, text and arrays.
 - `lj_`: the shapes that the Lean kernel
   [Lojok](https://github.com/pmatos/lojok) uses, written anew: a store reached
   through `Pointer[Store, MutUntrackedOrigin]` in a struct field and a

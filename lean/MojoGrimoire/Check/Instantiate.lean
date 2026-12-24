@@ -270,7 +270,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     if catches then modify fun s => { s with tries := { depth := before.vars.length, cleanup := false } :: s.tries }
     let dead : InstExits := { fallsThrough := false }
     let yes ← if test == some false then pure dead else instBlock prog fd a
-    leaveEdge
+    leaveEdge prog
     endScope prog before.vars.length
     let afterYes ← get
     if catches then modify fun s => { s with tries := s.tries.drop 1 }
@@ -283,7 +283,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let own := if c == .call "$finally" [] then [] else afterYes.tries.take 1
       modify fun s => { s with tries := s.tries.drop own.length }
       let no ← instBlock prog fd b
-      leaveEdge
+      leaveEdge prog
       modify fun s => { s with tries := own ++ s.tries }
       endScope prog before.vars.length
       return { fallsThrough := yes.fallsThrough && no.fallsThrough

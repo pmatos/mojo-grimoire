@@ -1,15 +1,15 @@
 {"template": "set1.template", "cases": [
 {"name": "lam_empty_list", "statements": ["var g: def() thin = lambda () {}: print(\"e\")\ng()"], "outcome": "finished", "stdout": ["e"]},
-{"name": "lam_imm_nothing", "statements": ["var g: def() thin = lambda () {imm}: print(\"e\")\ng()"], "outcome": "rejected", "diagnostic": "cannot implicitly convert lambda with captures to a thin function 'def() thin -> None'"},
+{"name": "lam_imm_nothing", "statements": ["var g: def() thin = lambda () {imm}: print(\"e\")\ng()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert lambda with captures to a thin function 'def() thin -> None'"},
 {"name": "lam_free_none", "statements": ["var g: def() thin = lambda (): print(\"e\")\ng()"], "outcome": "finished", "stdout": ["e"]},
-{"name": "lam_explicit_missing", "statements": ["var x = 1\nvar y = 2\nvar g = lambda () {imm x}: print(x, y)"], "outcome": "rejected", "diagnostic": "Could not infer capture convention of the captured value y"},
+{"name": "lam_explicit_missing", "statements": ["var x = 1\nvar y = 2\nvar g = lambda () {imm x}: print(x, y)"], "outcome": "rejected", "class": "notCaptured", "diagnostic": "Could not infer capture convention of the captured value y"},
 {"name": "lam_explicit_only", "statements": ["var x = 1\nvar y = 2\nvar g = lambda () {imm x}: print(x)\ng()"], "outcome": "finished", "stdout": ["1"]},
 {"name": "lam_recursive", "statements": ["var f = lambda (n: Int) -> Int: f(n - 1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'f'"},
 {"name": "lam_print_type", "statements": ["var x = 1\nvar f = lambda (): x + 1\nprint(f())"], "outcome": "finished", "stdout": ["2"]},
 {"name": "lam_no_result_annotated", "statements": ["var x = 1\nvar f = lambda () {imm} -> None: print(x)\nf()"], "outcome": "finished", "stdout": ["1"]},
-{"name": "cl_name_top", "statements": ["var x = 1\ndef f() {imm print}:\n    print(\"f\")"], "outcome": "rejected", "diagnostic": "reference to an unknown value: print"},
-{"name": "cl_elem", "statements": ["var p = [1, 2]\ndef f() {imm p[0]}:\n    print(\"f\")"], "outcome": "rejected", "diagnostic": "capture lists expect references to variables"},
-{"name": "cl_conv_alone_dup", "statements": ["var x = 1\ndef f() {imm, var, x}:\n    print(x)"], "outcome": "rejected", "diagnostic": "default capture convention was already specified; remove the duplicate"},
-{"name": "cl_default_twice", "statements": ["var x = 1\ndef f() {imm, imm}:\n    print(x)"], "outcome": "rejected", "diagnostic": "default capture convention was already specified; remove the duplicate"},
-{"name": "cl_dup_same", "statements": ["var x = 1\ndef f() {imm x, imm x}:\n    print(x)"], "outcome": "rejected", "diagnostic": "duplicate capture of 'x'; remove the duplicate entry"}
+{"name": "cl_name_top", "statements": ["var x = 1\ndef f() {imm print}:\n    print(\"f\")"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "reference to an unknown value: print"},
+{"name": "cl_elem", "statements": ["var p = [1, 2]\ndef f() {imm p[0]}:\n    print(\"f\")"], "outcome": "rejected", "class": "invalidCapture", "diagnostic": "capture lists expect references to variables"},
+{"name": "cl_conv_alone_dup", "statements": ["var x = 1\ndef f() {imm, var, x}:\n    print(x)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "default capture convention was already specified; remove the duplicate"},
+{"name": "cl_default_twice", "statements": ["var x = 1\ndef f() {imm, imm}:\n    print(x)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "default capture convention was already specified; remove the duplicate"},
+{"name": "cl_dup_same", "statements": ["var x = 1\ndef f() {imm x, imm x}:\n    print(x)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "duplicate capture of 'x'; remove the duplicate entry"}
 ]}

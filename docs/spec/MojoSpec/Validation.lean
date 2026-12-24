@@ -22,6 +22,7 @@ import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
+import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
 import MojoSpec.Check.PointerPlaces
@@ -44,6 +45,7 @@ import MojoSpec.Check.OwnedOrigin
 import MojoSpec.Check.Fit
 import MojoSpec.Check.LiteralFit
 import MojoSpec.Check.Change
+import MojoSpec.Check.ConstantOperand
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
@@ -170,6 +172,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
@@ -219,6 +223,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.LiteralFit "Literals and list sources that fit" MojoSpec.Check.LiteralFit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Change "Changes and late re-checks" MojoSpec.Check.Change (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ConstantOperand "Constant operands" MojoSpec.Check.ConstantOperand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
 

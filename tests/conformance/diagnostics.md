@@ -3,9 +3,10 @@
 [`diagnostics.json`](diagnostics.json) maps the compiler's first error
 to a class of the model's `CheckError`. The first matching pattern wins.
 A topic with many messages has a file of its own, `diagnostics-TOPIC.json`, such
-as [`diagnostics-lifecycle.json`](diagnostics-lifecycle.json), or
+as [`diagnostics-lifecycle.json`](diagnostics-lifecycle.json),
 [`diagnostics-patterns.json`](diagnostics-patterns.json) for `match`, `enum` and
-`union` (#1810). Its patterns match
+`union` (#1810), or [`diagnostics-closures.json`](diagnostics-closures.json) for
+capture lists (#937). Its patterns match
 whole messages and come before those of `diagnostics.json`, so that each file
 stays within the size budget.
 When instantiation fails, the first error includes the note naming the

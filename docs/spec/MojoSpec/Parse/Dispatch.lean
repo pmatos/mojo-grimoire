@@ -112,7 +112,8 @@ names what may not. Only what may change is passed to a
 `mut` parameter, which decides which method of an operator is viable.
 So may a subscript of a struct with a setter, which stores the changed
 value back.
-The target of a pointer may change when the pointer may change it.
+The target of a pointer may change when the pointer may change it. The value of
+a shared owner may always change.
 :::
 
 :::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -206,7 +207,6 @@ MojoGrimoire.Parse.otherParam 14677978631574399620
 
 MojoGrimoire.Parse.TyEnv 13172830266755259256
 
-
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
 MojoGrimoire.Parse.TyEnv.push 17850123176534471243
@@ -217,9 +217,9 @@ MojoGrimoire.Parse.TyEnv.placeTy 4665482133776112249
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
-MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
+MojoGrimoire.Parse.TyEnv.mutableAt 13146614005395981679
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 1805814723892870973
+MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 

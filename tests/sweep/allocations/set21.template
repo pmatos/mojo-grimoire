@@ -1,0 +1,7 @@
+from std.memory import ArcPointer
+from std.sys import align_of, size_of
+
+
+#each
+$body
+#end

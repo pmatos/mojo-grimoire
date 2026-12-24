@@ -90,12 +90,14 @@ of `nameConverts`, at a cost of one only when the target adds `raises`.
 A literal fits a `String` at a cost of one (`converts`, #238), and so does
 an integer literal any number type but `Int`, and a `Bool` the boolean
 scalar (#1331), and a value or `None` an optional value (`ResArg.wraps`).
-An argument whose type the caller could not find fits any known type. -/
+An argument whose type the caller could not find fits any known type. A
+pointer fits as `pointerCost` says. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
   | some fits, _ => if fits p.ty then some 1 else none
   | none, some t =>
     if t == p.ty then some 0
+    else if isPointer t && isPointer p.ty then pointerCost t p.ty
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 1 else some 0
     else if a.wraps p.ty || a.initializes p.ty then if p.conv matches .mutable | .out then none else some 1
@@ -139,12 +141,14 @@ def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :
     if p.conv matches .mutable | .out then none else some 0
   else argMismatches prog a p
 
-/-- The number of bound parameters of the declaration `fd`: those a caller
-passes, and an origin for each `ref` parameter, which the compiler binds
-too. -/
-def boundCount (fd : FunDecl) : Nat :=
-  let ps := (funSig fd false).params
-  ps.length + ps.countP (·.conv == .ref)
+/-- The number of bound parameters among the parameters `ps`: those a caller
+passes, an origin for each `ref` parameter, which the compiler binds
+too, and what it gives for the pointers (`pointerBindings`). -/
+def boundParams (ps : List Param) : Nat :=
+  ps.length + ps.countP (·.conv == .ref) + pointerBindings (ps.map (·.ty))
+
+/-- The number of bound parameters of the declaration `fd` (`boundParams`). -/
+def boundCount (fd : FunDecl) : Nat := boundParams (funSig fd false).params
 
 /-- The implicit conversions and the convention mismatches of the
 arguments `args` passed to the parameters `ps`; none when one does not
@@ -195,7 +199,7 @@ def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg
   pickScored (cands.filterMap fun (c, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, mism, ps.length + ps.countP (·.conv == .ref)⟩))
+      (c, ⟨conv, mism, boundParams ps⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.TraitDefaults
+import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -31,17 +32,20 @@ def madeImplicitly (prog : Program) : Ty → Bool
   | _ => true
 
 /-- The expression that a use of `m`, named `x`, is in the scope `sc`. -/
-def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
+def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   match m with
   | .value e t =>
     if t == lengthTy then outside "a number of lanes as a value"
-    if t == dtypeTy then outside "a value of `DType`"
+    if t == dtypeTy then return ← runningDType r e
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
   | .type _ | .traits _ => erroneous sc (.valueAsType x)
   | .family g => erroneous sc (.arityMismatch g 0 0)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
+  | .held p => if sc.static then erroneous sc (dynamicError x) else pure (.place p)
+  | .uncaptured => erroneous sc (.notCaptured x)
+  | .nested g => outside s!"the function `{g}`"
 
 /-- The callee that makes a value of the type `t`, with its arguments. -/
 def construct (t : Ty) (args : List Expr) : Expr :=
@@ -52,6 +56,7 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .string => .call "String" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
+  | .listIter _ (.pointer ..) => .list t args
   | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
 /-- The initializers of the struct `s` as written, by their names in
@@ -85,7 +90,8 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketA
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
-    pure (.call (← requestStruct r s params) args)
+    let x ← requestStruct r s params
+    pure (.call x (args ++ (← hiddenArgs (x ++ ".__init__"))))
   firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
 
 /-- The functions of the program named `g`, each with its index and its
@@ -108,7 +114,8 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
       | .ok given => pure given
       | .error why => reject sc (misfit g fd.params.length args.length why)
     let params ← bindParams r sc g sig [] brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args
-    pure (.call (← requestFun r i params) args)
+    let x ← requestFun r i params
+    pure (.call x (args ++ (← hiddenArgs x)))
   let st ← get
   let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
   let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.map (·.kind))
@@ -143,7 +150,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
   let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
     (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
-  let names := [("Self", Meaning.type (.struct x))]
+  let names := (← envOf s).names ++ [("Self", Meaning.type (.struct x))]
   let one (c : Nat × FunDecl × CtSig) : M Name := do
     let (i, fd, sig) := c
     let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
@@ -180,12 +187,13 @@ def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
-  | some .dynamic => if sc.static then heldPlaceOf (← use sc (placeRoot p) .dynamic) else pure p
+  | some .dynamic => if sc.static then heldPlaceOf (← use r sc (placeRoot p) .dynamic) else pure p
   | some (.value (.place q) _) => pure q
-  | some m@(.value ..) => heldPlaceOf (← use sc "" m)
+  | some (.held q) => if sc.static then heldPlaceOf (← use r sc (placeRoot p) (.held q)) else pure q
+  | some m@(.value ..) => heldPlaceOf (← use r sc "" m)
   | some (.type (.struct s)) => pure (.var s)
   | some (.type t) => pure (.var (Print.tyText t))
-  | some m => heldPlaceOf (← use sc (placeRoot p) m)
+  | some m => heldPlaceOf (← use r sc (placeRoot p) m)
   | none => match p with
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
