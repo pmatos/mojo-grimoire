@@ -1,11 +1,16 @@
+import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
-import MojoGrimoire.Check.String
+import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Check.InputCalls
+import MojoGrimoire.Check.TableCalls
 
 /-!
 What the checker looks up in a program: the signature of each call and method call
@@ -43,7 +48,9 @@ def typeName : Ty → Name
   | .unknown => "unknown"
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
+  | .listIter (.struct "$text") (.view _) => "StringSpan"
   | .listIter _ (.view _) => "Span"
+  | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -110,7 +117,8 @@ function `unknownVariable` (#126). The built-in `len`, `print`,
 have their own signature (`numInPlaceSig`), and so has the value of an
 element that is `None` (`noneCall`). An operand of `is` that
 is not `None` fits no parameter of the operator (`isCall`), and a type with
-no such operator lacks its method. A tuple literal that still has no type,
+no such operator lacks its method. A chain whose comparisons give no common
+type is a mismatch of types (`chainMisfit`). A tuple literal that still has no type,
 since an element has none, is `noMatchingInit`.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
@@ -122,16 +130,21 @@ that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). Numbers of a kind that a function of `std.math`
 does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
-  if let some op := stringOp f then pure op.signature else
+  if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f then pure sig else
-  if let some sig := numberSig f then pure sig else
-  if f == tupleCall then throw (.noMatchingInit .unknown) else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
+  if f == setCall then throw (.noMatchingInit .unknown) else
+  if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
+  if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
+  if f == chainMisfit then throw (.typeMismatch .bool .unknown) else
   if let some why := misbinding? f then throw why.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
+  if let some (unproven, m) := unmetMethod? f then
+    throw (if unproven then .unprovenConstraint m else .violatedConstraint .unknown m) else
   match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
@@ -139,7 +152,9 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
       else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
-      else throw (.noInitializer f)
+      -- Only the initializers that move and copy a value are left.
+      else if sd.copying == .none then throw (.arityMismatch f 1 0)
+      else throw (.noMatchingInit (.struct f))
   | none, some fd => match calleeMethod f with
     | some (s, m, _) =>
       if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else pure (funSig fd false)
@@ -156,7 +171,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if inPlaceCallee f then .missingMethod (.struct s) m
+      throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
+        else if inPlaceCallee f then .missingMethod (.struct s) m
         else memberCallError prog s m)
     | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD (.unknownVariable f))
 
@@ -212,10 +228,11 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
+  if m == pointerMaker then pure (pointerMakerSig t) else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
-  | .listIter u k => match viewMethod u k m <|> iteratorMethod u k m with
+  | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
       if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
@@ -236,6 +253,8 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
+      if constrainedLookup t m then throw (.violatedConstraint t m)
+      if isLibraryName s && m == "get" then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (uncopyable t)
       pure (copySig t)
@@ -284,7 +303,8 @@ def builtinPrint (prog : Program) : Bool :=
   builtinName prog "print"
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
-integer length. Struct fields have their declared types. -/
+integer length. Struct fields have their declared types. A view of a text
+has methods alone (`boundSpanMember`). -/
 def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
@@ -292,6 +312,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
     let some sd := dataStruct prog s | throw (.unknownStruct s)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
+  | .listIter (.struct "$text") _ => throw (boundSpanMember f)
   | t => throw (.unknownAttribute (typeName t) f)
 
 /-- The names of the fields of a value of type `t`: none unless `t` is a
@@ -307,13 +328,14 @@ which no value converts to, and which is no type argument and no field's
 type, #1333), a list or an array of such values but traits,
 or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
-one or `None` (#418). -/
+one or `None` (#418), and whose `abi`, if any, names conventions (#1907). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
-  | .fn ps r _ =>
-    !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
+  | .fn ps r effect =>
+    !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && (r == .noneType || validTy prog r)
   | .noneType | .unknown => false
 

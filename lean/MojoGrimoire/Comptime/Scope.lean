@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Comptime.Claims
-import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.InferOne
 import MojoGrimoire.Print.Type
 
 /-!
@@ -113,6 +113,9 @@ structure State where
   instances : List (String × Name) := []
   /-- What the constants computed so far are, by their keys. -/
   computed : List (Name × Meaning) := []
+  /-- The declarations that `typeWhere` last gave a type among, ready for the
+  next expression. They only save time: another program is made ready anew. -/
+  ready : Option Parse.Ready := none
   /-- The constants being computed. -/
   open_ : List Name := []
   /-- The errors that stand in the program, by the names that mark them. -/
@@ -219,6 +222,10 @@ def State.table (st : State) (f : Name) : Option Norm := st.norms.lookup f
 brackets: a literal stands for it. -/
 def staticString : Ty := .struct "StaticString"
 
+/-- Whether `t` is the type of such a literal, by its name or as the type that
+the name is bound to (#1820). -/
+def isStaticString (t : Ty) : Bool := t == staticString || t == staticText
+
 /-- The expression of the type `t` whose normal form is `n`: a literal when it
 is known, and otherwise a call of a function of the program that stands for
 the unknown value, always the same for equal values. -/
@@ -232,7 +239,7 @@ def symbolFor (n : Norm) (t : Ty) : M Expr := do
   if let some f := st.symbols.lookup key then return .call f []
   let f := s!"value__v{st.symbols.length}"
   -- A string literal that is known at compile time is used as a `String`.
-  let t := if t == staticString then .string else t
+  let t := if isStaticString t then .string else t
   let fd : FunDecl := ⟨f, [], t, [.whileLoop (.bool true) [.pass]], none, false⟩
   set { st with
     symbols := (key, f) :: st.symbols, norms := (f, n) :: st.norms

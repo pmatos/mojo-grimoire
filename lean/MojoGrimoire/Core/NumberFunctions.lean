@@ -1,7 +1,7 @@
 import MojoGrimoire.Core.FloatOps
 import MojoGrimoire.Core.IntegerOps
 import MojoGrimoire.Core.Number
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Quick.Names
 
 /-!
 The functions of numbers that no operator gives (#1824).

@@ -1,0 +1,13 @@
+{
+  "program": 273480649731034,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "violatedConstraint",
+  "diagnostic": "function instantiation failed: constraint failed: range requires a numeric dtype",
+  "unoptimized": {
+    "outcome": "rejected",
+    "stdout": [],
+    "class": "violatedConstraint",
+    "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be numeric"
+  }
+}

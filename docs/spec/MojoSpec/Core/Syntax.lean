@@ -224,12 +224,14 @@ element and, if there is one, takes it. The cursor and its operations
 have names that cannot occur in a program.
 :::
 
-:::readable MojoGrimoire.Core.LoopBinding MojoGrimoire.Core.LoopBinding.header MojoGrimoire.Core.loopBinding? MojoGrimoire.Core.LoopBinding.keyword MojoGrimoire.Core.LoopBinding.bind
+:::readable MojoGrimoire.Core.LoopBinding MojoGrimoire.Core.targetName MojoGrimoire.Core.LoopBinding.header MojoGrimoire.Core.loopBinding? MojoGrimoire.Core.LoopBinding.keyword MojoGrimoire.Core.LoopBinding.bind
 *Definition: how a loop binds its elements.* A `for` binds each element
 by its name alone, as a variable of its own (`for var`) or as a reference
 (`for ref`), and its header says which. A name bound alone to the next
 value of a range or of a list the loop owns may not change; `for var` and
-`for ref` declare it first and then assign the value, so that it may.
+`for ref` declare it first and then assign the value, so that it may. A `for`
+that assigns to a field or an element binds a hidden variable, and starts
+each round by assigning from it.
 :::
 
 :::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.rootTemps MojoGrimoire.Core.tempsList
@@ -244,7 +246,7 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.dotParts MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -256,7 +258,8 @@ that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
 right and right and passes the right one as the receiver (`reflectedCallee`). Its
 operands have turns, as those of a call whose arguments are given by keyword
 do (`operandTurns`). No name of a program
-holds `.` or `~`, so no such callee names a function or a struct. The
+holds `.` or `~`, so no such callee names a function or a struct. A dot inside the
+brackets of a type, as in `SIMD[DType.int8, 4]`, separates nothing. The
 setter callee is the one that $`q[i] = e` calls. The
 in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
 that $`p \mathrel{+}= e`, $`p \mathrel{<<}= e` and the other in-place
@@ -293,7 +296,7 @@ MojoGrimoire.Core.tempsList 12468348240173800942
 
 MojoGrimoire.Core.methodCallee 16943423859498266162
 
-MojoGrimoire.Core.calleeMethod 15445872703816981238
+MojoGrimoire.Core.calleeMethod 7494290936530381237
 
 MojoGrimoire.Core.inPlaceCallee 8964843172228481350
 
@@ -360,4 +363,8 @@ MojoGrimoire.Core.Expr.takenReceiver? 3126912508144245168
 MojoGrimoire.Core.operandTurns 16966069897498059438
 
 MojoGrimoire.Core.resultName 12468819188964678822
+
+MojoGrimoire.Core.dotParts 5535232579397512784
+
+MojoGrimoire.Core.targetName 8886875244119611344
 ```

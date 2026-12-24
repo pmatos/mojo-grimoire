@@ -18,37 +18,25 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 The syntax of a function's declaration, which a method shares.
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
+:::readable MojoGrimoire.Parse.funDecl
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
-\mathit{fun} & ::= & \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block} \\
-\mathit{param} & ::= & \mathit{conv}^?~x~(:\mathit{type})^?~(=~e)^? \\
-\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit} \\
+\mathit{fun} & ::= & \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathit{effects}~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block} \\
 \mathit{result} & ::= & \mathit{type} \mid \mathsf{ref}~[x^+]~\mathit{type}
 \end{array}`
 
-`imm` is $`\mathsf{read}`, as is a parameter without a convention, and
-`var` is $`\mathsf{owned}`. At the start of a parameter `read` is a
-syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
-after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
-mutable parameter `mut`. A parameter cannot be named `_`. The name
-`owned` in `owned xs: T` lacks a type. A method's first input may omit its
-type even when a result comes first. The same holds for `out self` in
-an initializer. Omitting the type of a later method input gives
-`invalidType`, even when that input is named `self`. A function
-without a result returns $`\mathsf{None}`. `raises` is part of the
-function type. A call that may raise requires a surrounding handler or a
+A function
+without a result returns $`\mathsf{None}`. The effects `raises` and `abi(s)`
+are written as in a function type, but never `thin`, and are part of the
+function's type. A call that may raise requires a surrounding handler or a
 function that declares `raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. In either kind of result,
-`lambda:` starts a lambda expression, outside the subset. The syntax
+`lambda:` starts a `lambda`, which is no type. The syntax
 error falls at the first token of its body or, if absent, at the end
 of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
-A parameter may have a default value
-$`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
-too; the program records the values with the function. A free function
-or a parameter may have none of these names
+A free function or a parameter may have none of these names
 (`nonDiscardName`). Each parameter is in scope in the types of later
 parameters, the result and the body. For example, in
 `def f(List: Int, x: List[1])` the first parameter hides `List`
@@ -70,11 +58,10 @@ A result that is a view names its origin in its type, as in
 that is a view.
 :::
 
-:::readable MojoGrimoire.Parse.marker
-*Rule: the markers.* A `/` after a parameter makes those before it
-positional-only, and a `*` before one makes those after it keyword-only. A
-parameter list has at most one of each, `/` first. It does not start with `/`
-or end with `*`.
+:::readable MojoGrimoire.Parse.takeOrigins
+*Rule: origin parameters.* A function that takes `[o: Origin]`,
+`[o: MutOrigin]` or `[o: ImmOrigin]` names by $`o` the origin of a pointer that
+it is passed. A call does not write it, and it makes no function generic.
 :::
 
 :::readable MojoGrimoire.Parse.keywordInit
@@ -92,17 +79,12 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
-MojoGrimoire.Parse.conv 12668797923672966700
 
-MojoGrimoire.Parse.params 12480237313897291002
-
-MojoGrimoire.Parse.originNames 1063137056581222404
-
-MojoGrimoire.Parse.funDecl 9188865404195887088
+MojoGrimoire.Parse.funDecl 15660076654871912451
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
-MojoGrimoire.Parse.marker 7921185387501102432
-
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
+
+MojoGrimoire.Parse.takeOrigins 8123338890909628738
 ```

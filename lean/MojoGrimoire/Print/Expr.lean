@@ -1,5 +1,7 @@
+import MojoGrimoire.Print.Nested
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Slice
 
 /-! Printing places and expressions at their source precedence. -/
@@ -48,7 +50,7 @@ def binOpPrec : BinOp → Nat
 
 /-- The precedences at which the left and the right operands of a binary
 operator are read. Arithmetic, `and` and `or` associate to the left, so
-their right operand binds tighter; a comparison does not chain, so both of
+their right operand binds tighter; a comparison beside another is a chain, so both of
 its operands bind tighter; `**` takes a postfix form and a unary operand. -/
 def operandPrecs (op : BinOp) : Nat × Nat :=
   if op == .pow then (13, 11)
@@ -118,6 +120,12 @@ def methodText (r : String) (m : Name) (args : List String) : String :=
   | _, some s => slice s ++ " = None"
   | _, _ => r ++ "." ++ m ++ "(" ++ ", ".intercalate args ++ ")"
 
+/-- The text of the dictionary literal whose keys and then whose values have
+the texts `args`. -/
+def pairsText (args : List String) : String :=
+  let n := args.length / 2
+  "{" ++ ", ".intercalate (((args.take n).zip (args.drop n)).map fun (k, v) => k ++ ": " ++ v) ++ "}"
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -125,10 +133,13 @@ def placeText : Place → String
   | .var x => x
   | .field p f => placeText p ++ "." ++ f
   -- The written type is the whole subscript on a local collection
-  -- name. A call or another index can follow this place (#232).
+  -- name. A call or another index can follow this place (#232). The space
+  -- after a name such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
-  | .index p i => placeText p ++ "[" ++ exprText 0 i ++ "]"
+  | .index p i => placeText p ++ (match p with
+      | .var g => if Parse.importedGenerics.contains g then " " else ""
+      | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
   | .deref _ e => exprText 13 e
 
@@ -144,22 +155,43 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
+  | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
+  | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
-    if f == isCall || f == isNotCall then
+    if f == isCall || f == isNotCall || f == inCall || f == notInCall then
       let (l, r) := operandPrecs .eq
       parenIf (ctx > binOpPrec .eq)
-        (exprText l a ++ (if f == isCall then " is " else " is not ") ++ exprText r b)
+        (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
+          else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == setTypeCall then "Set(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
+    else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
+    else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
+  | .call "$listcomp" [e] =>
+    let (element, clauses) := compText e
+    "[" ++ element ++ clauses ++ "]"
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
+  | .call "$param" [.int c, .str x, t, d] => headParamText c x (exprText 0 t) (some (exprText 0 d))
+  | .call "$param" [.int c, .str x, t] => headParamText c x (if t matches .call _ [.list .unknown _] then "" else exprText 0 t) none
+  | .call "$lambda" [body, _, _, _, .call _ ps, slash, star, .bool raises, .call _ cs, .bool closed, .call _ os, .bool byRef, t] =>
+    let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
+    parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ (if raises then " raises" else "") ++
+      capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
+    else if f == setCall then "{" ++ argsText args ++ "}"
+    else if f == setTypeCall then "Set(" ++ argsText args ++ ")"
     else if f == indicesCall then argsText args
+    else if f == dictCall then pairsText (argTexts args)
+    else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
@@ -179,6 +211,26 @@ def exprText (ctx : Nat) : Expr → String
   | .temp _ e => exprText ctx e
   | .funRef f => baseName f
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
+
+/-- The text of the comparisons `es` of a chain after the first
+(`chainCall`), each without its left operand. -/
+def linksText : List Expr → String
+  | .binary op _ b :: es => " " ++ binOpText op ++ " " ++ exprText (operandPrecs op).2 b ++ linksText es
+  | .call f [_, b] :: es => (if f == inCall then " in " else " is ") ++ exprText (operandPrecs .eq).2 b ++ linksText es
+  | _ => ""
+
+/-- The text of the element of the comprehension whose clauses are `e`, and
+that of its clauses. -/
+def compText : Expr → String × String
+  | .call "$each" [e] => (exprText 0 e, "")
+  | .call "$when" [c, e] =>
+    let (element, clauses) := compText e
+    (element, " if " ++ exprText 1 c ++ clauses)
+  | .call f [x, source, e] =>
+    let (element, clauses) := compText e
+    let binding := ((loopBinding? f).map (·.keyword)).getD ""
+    (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)
+  | _ => ("", "")
 
 /-- The texts of expressions separated by commas, each at any precedence. -/
 def argsText : List Expr → String

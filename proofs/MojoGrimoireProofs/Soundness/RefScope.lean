@@ -31,11 +31,11 @@ the reference may be changed through. -/
 inductive PositionalRooted : List VarState → Prop where
   | nil : PositionalRooted []
   | cons {v : VarState} {vars : List VarState}
-      (origins : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os,
+      (origins : ∀ os ss m tmp, v.access = .alias os ss m tmp → ∀ o ∈ os,
         ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias ..)
-      (typed : ∀ y m sub, v.access = .alias [.var y] m sub false → ∀ w,
+      (typed : ∀ y ss m, v.access = .alias [.var y] ss m false → ∀ w,
         vars.find? (·.name == y) = some w → w.ty = v.ty)
-      (mutable : ∀ y sub, v.access = .alias [.var y] true sub false → ∀ w,
+      (mutable : ∀ y ss, v.access = .alias [.var y] ss true false → ∀ w,
         vars.find? (·.name == y) = some w → w.access.canChange = true)
       (tail : PositionalRooted vars) : PositionalRooted (v :: vars)
 
@@ -66,24 +66,24 @@ theorem PositionalRooted.aligned {vars other : List VarState} (positional : Posi
     | cons w tail =>
       simp only [Aligned, List.map_cons, List.cons.injEq, bindingKey, Prod.mk.injEq] at same
       obtain ⟨⟨_, ty, access⟩, keys⟩ := same
-      refine .cons (fun os m sub tmp alias o mem => ?_) (fun y m sub alias u seen => ?_)
-        (fun y sub alias u seen => ?_) (ih keys)
-      · obtain ⟨old, found, plain⟩ := origins os m sub tmp (access.trans alias) o mem
+      refine .cons (fun os ss m tmp alias o mem => ?_) (fun y ss m alias u seen => ?_)
+        (fun y ss alias u seen => ?_) (ih keys)
+      · obtain ⟨old, found, plain⟩ := origins os ss m tmp (access.trans alias) o mem
         obtain ⟨new, seen, _, retained⟩ := Aligned.find keys _ old found
         exact ⟨new, seen, by rw [retained]; exact plain⟩
-      · obtain ⟨old, found, -⟩ := origins _ m sub false (access.trans alias) (.var y) (List.mem_singleton_self _)
+      · obtain ⟨old, found, -⟩ := origins _ ss m false (access.trans alias) (.var y) (List.mem_singleton_self _)
         replace found : vars.find? (·.name == y) = some old := by simpa [splitPlace] using found
         obtain ⟨new, again, sameTy, -⟩ := Aligned.find keys _ old found
         rw [again] at seen
         cases seen
-        rw [sameTy, typed y m sub (access.trans alias) old found, ty]
-      · obtain ⟨old, found, -⟩ := origins _ true sub false (access.trans alias) (.var y) (List.mem_singleton_self _)
+        rw [sameTy, typed y ss m (access.trans alias) old found, ty]
+      · obtain ⟨old, found, -⟩ := origins _ ss true false (access.trans alias) (.var y) (List.mem_singleton_self _)
         replace found : vars.find? (·.name == y) = some old := by simpa [splitPlace] using found
         obtain ⟨new, again, -, sameAccess⟩ := Aligned.find keys _ old found
         rw [again] at seen
         cases seen
         rw [sameAccess]
-        exact mutable y sub (access.trans alias) old found
+        exact mutable y ss (access.trans alias) old found
 
 /-- Dropping the newest variables keeps the positional condition. -/
 theorem PositionalRooted.drop {vars : List VarState} (positional : PositionalRooted vars) (cut : Nat) :
@@ -101,7 +101,7 @@ theorem PositionalRooted.rooted {vars : List VarState} (positional : PositionalR
     (distinct : (vars.map VarState.name).Nodup) : Rooted vars := by
   induction positional with
   | nil =>
-    intro x v os m sub tmp found
+    intro x v os ss m tmp found
     cases found
   | @cons v vars origins _ _ _ ih =>
     obtain ⟨fresh, tailDistinct⟩ := List.nodup_cons.mp distinct
@@ -111,8 +111,8 @@ theorem PositionalRooted.rooted {vars : List VarState} (positional : PositionalR
 /-- When the names are distinct, a reference into a whole variable has
 that variable's type. -/
 theorem PositionalRooted.rootTy {vars : List VarState} (positional : PositionalRooted vars)
-    (distinct : (vars.map VarState.name).Nodup) {x y : Name} {v w : VarState} {m sub : Bool}
-    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] m sub false)
+    (distinct : (vars.map VarState.name).Nodup) {x y : Name} {v w : VarState} {ss : List Shape} {m : Bool}
+    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] ss m false)
     (root : vars.find? (·.name == y) = some w) : w.ty = v.ty := by
   induction positional with
   | nil => cases found
@@ -124,12 +124,12 @@ theorem PositionalRooted.rootTy {vars : List VarState} (positional : PositionalR
     by_cases hit : u.name = x
     · rw [List.find?_cons_of_pos (by simp [hit])] at found
       cases found
-      obtain ⟨t, seen, -⟩ := origins _ m sub false access (.var y) (List.mem_singleton_self _)
+      obtain ⟨t, seen, -⟩ := origins _ ss m false access (.var y) (List.mem_singleton_self _)
       replace seen : tail.find? (·.name == y) = some t := by simpa [splitPlace] using seen
       rw [List.find?_cons_of_neg (by simpa using past seen)] at root
-      exact typed y m sub access w root
+      exact typed y ss m access w root
     · rw [List.find?_cons_of_neg (by simpa using hit)] at found
-      obtain ⟨t, seen, -⟩ := rest.rooted tailDistinct x v _ m sub false found access (.var y)
+      obtain ⟨t, seen, -⟩ := rest.rooted tailDistinct x v _ ss m false found access (.var y)
         (List.mem_singleton_self _)
       replace seen : tail.find? (·.name == y) = some t := by simpa [splitPlace] using seen
       rw [List.find?_cons_of_neg (by simpa using past seen)] at root
@@ -139,8 +139,8 @@ theorem PositionalRooted.rootTy {vars : List VarState} (positional : PositionalR
 whole variable points into may change when the reference may be changed
 through. -/
 theorem PositionalRooted.rootMutable {vars : List VarState} (positional : PositionalRooted vars)
-    (distinct : (vars.map VarState.name).Nodup) {x y : Name} {v w : VarState} {sub : Bool}
-    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] true sub false)
+    (distinct : (vars.map VarState.name).Nodup) {x y : Name} {v w : VarState} {ss : List Shape}
+    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] ss true false)
     (root : vars.find? (·.name == y) = some w) : w.access.canChange = true := by
   induction positional with
   | nil => cases found
@@ -152,12 +152,12 @@ theorem PositionalRooted.rootMutable {vars : List VarState} (positional : Positi
     by_cases hit : u.name = x
     · rw [List.find?_cons_of_pos (by simp [hit])] at found
       cases found
-      obtain ⟨t, seen, -⟩ := origins _ true sub false access (.var y) (List.mem_singleton_self _)
+      obtain ⟨t, seen, -⟩ := origins _ ss true false access (.var y) (List.mem_singleton_self _)
       replace seen : tail.find? (·.name == y) = some t := by simpa [splitPlace] using seen
       rw [List.find?_cons_of_neg (by simpa using past seen)] at root
-      exact mutable y sub access w root
+      exact mutable y ss access w root
     · rw [List.find?_cons_of_neg (by simpa using hit)] at found
-      obtain ⟨t, seen, -⟩ := rest.rooted tailDistinct x v _ true sub false found access (.var y)
+      obtain ⟨t, seen, -⟩ := rest.rooted tailDistinct x v _ ss true false found access (.var y)
         (List.mem_singleton_self _)
       replace seen : tail.find? (·.name == y) = some t := by simpa [splitPlace] using seen
       rw [List.find?_cons_of_neg (by simpa using past seen)] at root
@@ -205,10 +205,10 @@ theorem RefFrame.exit_positional {vars : List VarState} {locals env : Env}
     have away : locals.lookup x = none := List.lookup_eq_none_iff.mpr fun b mem =>
       bne_iff_ne.mpr fun eq => envDistinct.2.2 _ (List.mem_map_of_mem mem) _ inEnv eq.symm
     rw [List.lookup_append, away, Option.none_or]
-  refine ⟨rooted, fun x v os m sub found access => ?_⟩
+  refine ⟨rooted, fun x v os ss m found access => ?_⟩
   obtain ⟨b, bound, o, member, here⟩ :=
-    frame.origins x v os m sub (find_kept_scope varsDistinct found) access
-  obtain ⟨w, foundOrigin, _⟩ := rooted x v os m sub false found access o member
+    frame.origins x v os ss m (find_kept_scope varsDistinct found) access
+  obtain ⟨w, foundOrigin, _⟩ := rooted x v os ss m false found access o member
   exact ⟨b, (keptLookup found).trans bound, o, member, here.congr (keptLookup foundOrigin)⟩
 
 end MojoGrimoire.Soundness

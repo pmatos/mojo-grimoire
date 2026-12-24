@@ -29,14 +29,16 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 `value`; `round` takes `number` and `ndigits`; `divmod` takes `numerator` and
 `denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
 `rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
-`span` and `cmp_fn`. `hex`, `bin` and `oct` take their number by position only,
+`span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
+`str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
 and `prefix` by keyword only. The methods of a list, an array, a view and a
 String have the names that the definitions list. The library states a list's
 `append` and `insert` with names, yet they take none by keyword.
 :::
 
-:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.keywordOnly
-*Table: the names in `std.math` and `std.testing`.* The definitions list them.
+:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.bitParameters MojoGrimoire.Check.keywordOnly
+*Table: the names in `std.math`, `std.testing` and `std.bit`.* The definitions
+list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
 `gcd` and `lcm` take no keyword. `isclose` and `assert_almost_equal` take
 `rtol`, `atol` and `equal_nan` by keyword only. The asserts of two values take
 `lhs` and `rhs`, those of one take `val`, and each may take `msg`.
@@ -44,7 +46,7 @@ String have the names that the definitions list. The library states a list's
 
 :::readable MojoGrimoire.Check.libraryGetter
 *Table: indices.* The one index of a list, an array, a view, a number or a
-`range` is named `idx`, and a String has a getter that takes `byte`. A slice
+`range` is named `idx`, and a text has a getter that takes `byte`. A slice
 is given by position only.
 :::
 
@@ -67,21 +69,21 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 2316554275563118718
+MojoGrimoire.Check.libraryFunction 17773638016653664664
 
-MojoGrimoire.Check.listParameters 1802386398911455293
+MojoGrimoire.Check.listParameters 3007247097644048170
 
 MojoGrimoire.Check.arrayParameters 9545587920596269893
 
-MojoGrimoire.Check.textParameters 4479860957954695541
+MojoGrimoire.Check.textParameters 6173581905718386894
 
-MojoGrimoire.Check.libraryMethod 1851108164321969849
+MojoGrimoire.Check.libraryMethod 16339195440717859338
 
 MojoGrimoire.Check.lacksMember 2898916489738965010
 
 MojoGrimoire.Check.uninitLength 14685635168910470201
 
-MojoGrimoire.Check.libraryGetter 2141363659488315323
+MojoGrimoire.Check.libraryGetter 8160876373639193374
 
 MojoGrimoire.Check.viewParameters 2032114059515036294
 
@@ -92,4 +94,6 @@ MojoGrimoire.Check.assertParameters 14237413927124203834
 MojoGrimoire.Check.keywordOnly 17585106284451941950
 
 MojoGrimoire.Check.unmodelledParameters 6604695525728762356
+
+MojoGrimoire.Check.bitParameters 9825708621714039998
 ```

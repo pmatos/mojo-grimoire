@@ -190,7 +190,7 @@ MojoGrimoire.Interp.fieldStep 11809316958254382367
 
 MojoGrimoire.Interp.missingPart 6661352313074638036
 
-MojoGrimoire.Interp.Binding 17670309255747251872
+MojoGrimoire.Interp.Binding 7813640023825317684
 
 MojoGrimoire.Interp.Env 1085648136421704798
 
@@ -234,7 +234,7 @@ MojoGrimoire.Interp.outResult_none 11501713605856227014
 
 MojoGrimoire.Interp.placeTy 17413908678805692029
 
-MojoGrimoire.Interp.refTy 13064016380068671820
+MojoGrimoire.Interp.refTy 6040862936269359358
 
 MojoGrimoire.Interp.exprReads 12076707384647537151
 

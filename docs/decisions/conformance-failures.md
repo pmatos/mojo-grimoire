@@ -17,6 +17,9 @@ the model's.
 - **A negative integer power** (#1331) **and `Optional.take()` on an empty
   value** (#1332). Their final `ABORT:` line is read the same way, but it
   names the library's source, by a relative path, and not the program's.
+- **A `Variant` that holds another type** (#2059). `v[T]` fails as `value()`
+  does, with the program's path, and `unwrap`, `replace` and `deinit_with` as
+  `take()` does, with the library's.
 
 The human ruled on 2026-12-16 that the line of `value()` is the reason of the
 failure, and on 2026-12-22 that the one of `take()` is too (#1332).

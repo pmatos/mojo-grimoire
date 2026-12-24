@@ -39,9 +39,7 @@ theorem partAt_lt {store : Array Value} {r : Ref} {w : Value} (part : partAt sto
 
 /-- An absent value has every part, each absent. -/
 theorem Value.get_uninit : ∀ q : List Step, Value.uninit.get q = some .uninit
-  | [] => rfl
-  | .field _ :: _ => rfl
-  | .elem _ :: _ => rfl
+  | [] | .field _ :: _ | .elem _ :: _ | .listLength _ :: _ => rfl
 
 /-- The part at a path that continues another is the part, at the rest of
 the path, of the part the first leads to. -/
@@ -54,7 +52,7 @@ theorem Value.get_append : ∀ (v : Value) (p q : List Step), v.get (p ++ q) = (
       | none => simp [Value.get, h]
       | some c => simp [Value.get, h, Value.get_append c p q]
     | uninit => simp [Value.get, Value.get_uninit]
-    | int _ | intLit _ | bool _ | none | list _ => rfl
+    | _ => rfl
   | v, .elem i :: p, q => by
     cases v with
     | list es =>
@@ -62,7 +60,12 @@ theorem Value.get_append : ∀ (v : Value) (p q : List Step), v.get (p ++ q) = (
       | none => simp [Value.get, h]
       | some c => simp [Value.get, h, Value.get_append c p q]
     | uninit => simp [Value.get, Value.get_uninit]
-    | int _ | intLit _ | bool _ | none | struct _ _ => rfl
+    | _ => rfl
+  | v, .listLength t :: p, q => by
+    cases v with
+    | list es => simp [Value.get, Value.get_append _ p q]
+    | uninit => simp [Value.get, Value.get_uninit]
+    | _ => rfl
 
 /-- The reference `r` is in a cell that holds a struct. -/
 def StructRoot (store : Array Value) (r : Ref) : Prop := ∃ s fs, store[r.loc]? = some (.struct s fs)
@@ -236,7 +239,7 @@ theorem outside (h : OverwritesAt fields env old new) {i : Nat}
 
 /-- Overwrites do not change lists. -/
 theorem list (h : OverwritesAt fields env old new) {i : Nat}
-    {es : List Value} (slot : old[i]? = some (.list es)) : new[i]? = some (.list es) := by
+    {es : Storage Value} {cap : Nat} (slot : old[i]? = some (.list es cap)) : new[i]? = some (.list es cap) := by
   rcases h.changes i (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨_, _, _, prev, _, hw, _⟩ | change⟩
   · exact same.trans slot
   · cases prev.symm.trans slot

@@ -90,7 +90,7 @@ length is left to the setter call, after its receiver.
 call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
 signature and then the setter's, either error coming first, then checks
 the types of
-the getter call `q[i]`, which is never made, so its implicit copies, the
+the getter call `q[i]`, which is never made, so that it raises, its implicit copies, the
 rejected cycles that copying its arguments or result finds and the errors
 of a later pass do not count, though a cycle inside the receiver or an
 index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
@@ -102,7 +102,9 @@ expression is still typed here, so a mismatch or an implicit copy in a call
 inside the index, as in `q[pick(h)] = nope`, comes before the errors of
 `v`, and so do the other errors of the index. A literal is checked
 as `setterLiteral` says.
-Validation's state is left as it was.
+Validation's state is left as it was. The implicit conversion of a conditional
+value is seen through (`storedValue`), also where something dies once the
+conversion is done.
 :::
 
 ```pins
@@ -112,7 +114,7 @@ MojoGrimoire.Check.rejectSetterOnly 18166295489041405226
 
 MojoGrimoire.Check.assignGetter 11050173636222575050
 
-MojoGrimoire.Check.checkSetter 6529857187047292179
+MojoGrimoire.Check.checkSetter 9739065882708087154
 
 MojoGrimoire.Check.setterLiteral 8274946458311854711
 
@@ -122,5 +124,5 @@ MojoGrimoire.Check.intElemIndices 9592633800077877368
 
 MojoGrimoire.Check.bareIntElemIndices 4544435634507900243
 
-MojoGrimoire.Check.storedValue 6049698171732250358
+MojoGrimoire.Check.storedValue 6901135041842379591
 ```

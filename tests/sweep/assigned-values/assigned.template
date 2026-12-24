@@ -1,0 +1,51 @@
+struct O(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct K(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct H(Movable):
+    var o: O
+    var k: K
+
+    def __init__(out self, n: Int):
+        self.o = O(n)
+        self.k = K(n + 1)
+
+
+def ix(i: Int) -> Int:
+    print("ix", i)
+    return i
+
+
+#each
+$body
+#end

@@ -18,15 +18,17 @@ state. It can be moved and not copied, and none of its members can be named.
 :::readable MojoGrimoire.Parse.hashable
 *Definition: types whose values have a hash.* These are the numbers, `Bool`
 and `String`, the lists, arrays, tuples and optional values of such types,
+the sets whose elements can be copied,
 and the structs that conform to `Hashable`.
 :::
 
-:::readable MojoGrimoire.Parse.hashParts MojoGrimoire.Parse.hashSource MojoGrimoire.Parse.hashDecl
+:::readable MojoGrimoire.Parse.hashParts MojoGrimoire.Parse.hashPart MojoGrimoire.Parse.hashSource MojoGrimoire.Parse.hashDecl
 *Rule: the hash of a value.* `hash(x)` starts a hasher, takes $`x` into it
 and gives the hash of its state. A list, an array and a tuple give their
 elements in order, without their number. So `hash((1, 2))` equals
 `hash([1, 2])` for a `List[Int]`. An optional value gives 1 and then what it
-holds, or 0 when it is empty.
+holds, or 0 when it is empty. A set gives the exclusive or of the hashes of
+its elements, so their order does not count.
 :::
 
 ```pins
@@ -37,9 +39,11 @@ MojoGrimoire.Parse.hasherDecl 10839014413173682934
 
 MojoGrimoire.Parse.hashable 5687222711704880127
 
-MojoGrimoire.Parse.hashParts 9618984588535653182
+MojoGrimoire.Parse.hashParts 11847170698597460350
 
 MojoGrimoire.Parse.hashSource 6738393493002757500
 
-MojoGrimoire.Parse.hashDecl 1761957960622503809
+MojoGrimoire.Parse.hashDecl 10724557182640091477
+
+MojoGrimoire.Parse.hashPart 13743385716503908704
 ```

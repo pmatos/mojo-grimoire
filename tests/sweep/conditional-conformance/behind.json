@@ -17,8 +17,6 @@
     "conditional-conformance/us_bool": 1945,
     "conditional-conformance/us_bool_noconf": 1945,
     "conditional-conformance/us_default_init": 1945,
-    "conditional-conformance/us_dict": 1945,
-    "conditional-conformance/us_dict_bad": 1945,
     "conditional-conformance/us_init_overload": 1945,
     "conditional-conformance/us_iter": 1945,
     "conditional-conformance/us_static": 1945

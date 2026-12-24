@@ -276,10 +276,14 @@ instantiated. A source-visible destruction is checked at its annotated use. Gett
 In either form of `print`, an unresolved literal gives `typeMismatch`
 after the arguments' own expressions are typed. Literal text prints
 directly. Other values are read by reference at a printable type.
+A pointer written with its type needs a pointer that can be made one of that
+type, or is `noMatchingInit`. The pointers in a literal share a type with the
+origins of all of them, and two that may change their target are
+`argumentExclusivity`.
 :::
 
 ```pins
-MojoGrimoire.Check.lenMisfit 12546174551641488367
+MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 
@@ -287,7 +291,7 @@ MojoGrimoire.Check.printArg 10150647998398576404
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 14637341973449380227
+MojoGrimoire.Check.checkExprAs 14234998123024303002
 
 
 MojoGrimoire.Check.typeArg 8029482709257073688
@@ -298,13 +302,13 @@ MojoGrimoire.Check.ownArgs 16941233141581306220
 
 MojoGrimoire.Check.literalElems 16158283624695979215
 
-MojoGrimoire.Check.lenLiteral 13089798179362633447
+MojoGrimoire.Check.lenLiteral 5999594099316481467
 
 MojoGrimoire.Check.lenFirst 14104811645905632594
 
 MojoGrimoire.Check.checkArgs 11395804432002306688
 
-MojoGrimoire.Check.checkArg 4156847069775887424
+MojoGrimoire.Check.checkArg 8111816379890057971
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
@@ -326,5 +330,5 @@ MojoGrimoire.Check.listIndexOrder 9184315583228339266
 
 MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 
-MojoGrimoire.Check.checkDeref 13638136295321800970
+MojoGrimoire.Check.checkDeref 4598489785430739642
 ```

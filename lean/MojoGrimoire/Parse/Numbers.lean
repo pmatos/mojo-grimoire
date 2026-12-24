@@ -2,6 +2,8 @@ import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.Folded
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Parse.TextValues
+import MojoGrimoire.Parse.VectorValues
 
 /-!
 The types that the literals of numbers take, and the values of the
@@ -74,21 +76,35 @@ def readingView (r : Expr) : Expr :=
   | .place p => .method p "$reading" []
   | e => .method (.deref "$refReading" e) "$reading" []
 
+/-- The inferred expression `r`, with its type, where a number of the type `t`
+is expected (`given`). -/
+def laneGiven (t : NumTy) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match t, r with
+  | t, (e@(.num (.literal x)), _) =>
+    (((Number.ofLiteral? t x).map .num).getD (.unary (.cast t) e), some (.num t))
+  | .int .int, _ => r
+  | t, (.int n, _) => (.num (.ofInt t n), some (.num t))
+  | .bool, (.bool b, _) => (.num (.bool b), some (.num .bool))
+  | .bool, (e, some .bool) => (.unary (.cast .bool) e, some (.num .bool))
+  | _, _ => r
+
 /-- The inferred expression `r`, with its type, where the type `exp` is
-expected: a list or an array becomes a view of it (`wholeView`), a literal of a number becomes a number of that type, and a
-`Bool` a boolean scalar. An integer literal stays one where an `Int` is
+expected: a text becomes one of another type (`givenText`), a list or an array a view of it (`wholeView`), a literal of a number becomes a number of that type, a
+`Bool` a boolean scalar, and a number fills the lanes of a vector
+(`filled?`, #1813). An integer literal stays one where an `Int` is
 expected. A float literal has no value of an integer type or of the
 boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
+  if let some r := givenText exp r then r else
   match exp, r with
   | .listIter u (.view _), (e, some t) =>
     if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
-  | .num t, (e@(.num (.literal x)), _) =>
-    (((Number.ofLiteral? t x).map .num).getD (.unary (.cast t) e), some exp)
+  | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
-  | .num t, (.int n, _) => (.num (.ofInt t n), some exp)
-  | .num .bool, (.bool b, _) => (.num (.bool b), some exp)
-  | .num .bool, (e, some .bool) => (.unary (.cast .bool) e, some exp)
+  | .struct _, (.list .unknown es, some (.array u _)) =>
+    (exp.lanes?).elim r fun v => vectorOfLanes v (es.map fun e => laneGiven v.lane (e, some u))
+  | .struct _, _ => ((exp.lanes?).bind (filled? · r)).getD r
+  | .num t, _ => laneGiven t r
   | _, _ => r
 
 /-- The type of a float literal that nothing gives another. -/
@@ -127,11 +143,13 @@ def balanced (op : BinOp) (a b : Expr × Option Ty) :
 
 /-- The elements of a literal that no type is expected of, where the
 literals of numbers take the type of the first number among them that has
-one. -/
+one, or every number that of the first vector. -/
 def mergedElems (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
   match es.findSome? fun (e, t) => t.filter fun t => t.isNum && (literalNumber? e).isNone with
-  | some t => es.map (given t)
-  | none => es
+  | some t => es.map (given ((es.findSome? fun (_, u) => u.filter (·.lanes?.isSome)).getD t))
+  | none => match es.findSome? fun (_, u) => u.filter (·.lanes?.isSome) with
+    | some v => es.map (given v)
+    | none => es
 
 /-- The value of the operator `op` on the integer literals `x` and `y`, if
 it is one: an integer, or the truth of a comparison of two that an `Int`

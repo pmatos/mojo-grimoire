@@ -165,7 +165,9 @@ such value.
   it before the copy. It then needs $`p` of $`e`'s type. Building the
   result into $`p` must respect the location rules of `checkConstructed`.
   An error of a later pass than typing in an index comes in its own
-  phase, after these. $`p` is changed as a
+  phase, after these. Where $`p` is an element of an $`\mathsf{Int}`, the
+  places that its index reads must still be valid, but for those that the index
+  or $`e` ends once it is done with them. $`p` is changed as a
   whole, its old value ends, and $`p` is initialized. The old value may
   not end, as at the end of a variable, with the parts of $`p` taken as
   the value's own, $`p` itself uninitialized when a part at or above it
@@ -251,28 +253,32 @@ A standalone call that returns a reference through a `var` origin
 does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
 An assignment to a variable that holds a view follows the rule of views.
+A variable declared with a pointer type that leaves its origin open needs a
+value, and is `invalidType` without one. An assignment to a variable that holds
+a pointer makes it valid again, and a pointer that does not convert gives the
+error of the rule on such pointers. A reference bound to the target of a pointer
+needs that target.
 :::
 ```pins
 MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
-MojoGrimoire.Check.checkDeclInput 9041994689105782158
+MojoGrimoire.Check.checkDeclInput 8399501925616797347
 
 MojoGrimoire.Check.checkDecl 1916243768484243097
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 5828909972305596919
-
+MojoGrimoire.Check.checkAssign 185417831217421211
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 805249786224867369
+MojoGrimoire.Check.checkSimple 8591371631526318328
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.checkConstructed 1456227588129336084
+MojoGrimoire.Check.checkConstructed 1205951835317680777
 
 MojoGrimoire.Check.requireDroppable 10929464044259117268
 ```

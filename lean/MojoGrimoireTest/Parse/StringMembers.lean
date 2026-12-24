@@ -10,8 +10,10 @@ namespace MojoGrimoireTest.Parse.StringMembers
 
 open MojoGrimoireTest.Parse.RangeProgram
 
-#guard outside ["var s = String(12)", "print(s.find(String(2)))"] 2
-#guard outside ["var s = String(12)", "print(s.strip())"] 2
+#guard outside ["var s = String(12)", "print(s.splitlines())"] 2
+#guard prints ["var s = String(12)", "print(s.find(String(2)))"] ["1"]
+#guard prints ["var s = String(12)", "print(s.strip())"] ["12"]
+#guard outside ["var s = String(12)", "print(s.codepoints())"] 2
 -- A method named without a call is rejected whether or not the model
 -- runs it: a closure, or a reference to an overloaded declaration.
 #guard rejects ["var s = String(12)", "var f = s.find"] "unsupportedBoundMethod"
@@ -20,7 +22,7 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard rejects ["var f = \"ab\".strip"] "unsupportedBoundMethod"
 #guard rejects ["var f = \"ab\".split"] "ambiguousCall"
 #guard rejects ["var s = String(12)", "print(s.find)"] "typeMismatch"
-#guard outside ["var s = String(12)", "var f = s.digits"] 2
+#guard prints ["var s = String(12)", "var f = s.digits", "print(f)"] ["0123456789"]
 -- `replace` runs on a String; a literal lacks it.
 #guard prints ["var s = String(\"aaa\")", "print(s.replace(\"aa\", \"x\"), s.replace(\"\", \"-\"))"]
   ["xa -a-a-a"]

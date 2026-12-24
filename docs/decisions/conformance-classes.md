@@ -288,10 +288,28 @@ square brackets take it too, and so does a keyword of a subscript that
 names the parameter of the new value. A missing argument and a positional argument
 too many stay `arityMismatch`.
 
+## A context manager that `__enter__` consumes
+
+A `with` on a value whose type has an `__exit__`, and an `__enter__` that
+takes `var self` or `deinit self`, has a class of its own (#1821):
+`consumingManager`, for "context manager of type 'X' defines a consuming
+__enter__ method as well as an __exit__ method". On 2026-12-23 the human said
+that the name of an error class needs no ruling. It is an error of the type
+phase, found once the manager is typed, before the errors of the target and
+the body.
+
 ## Errors of compile-time code
 
 See [compile-time code](conformance-classes-comptime.md) for the classes
 that only such code has, and for the messages it shares with older classes.
+
+## Calls of one C function that differ
+
+`conflictingSignature` is a class of its own (#1907), for "existing function
+with conflicting signature" and "existing function with conflicting
+attributes": two calls of one C function that pass or take values of
+different kinds. No older class says the same, since each call alone is
+right. It is the last error that the compiler finds.
 
 ## Errors of decorators
 
@@ -305,6 +323,13 @@ Two exported functions of one symbol, "invalid re-export of f", are
 `duplicate`. The messages of `@always_inline("builtin")` about the body of its
 function, and those of the decorators that the model does not have, record no
 class.
+
+## Chained comparisons
+
+A chain whose comparisons give different types, "comparison result types of
+chained comparison must match", and one whose type is not passed by value,
+"does not currently support memory-only return types", are `typeMismatch`
+(#1819).
 
 ## Bound List methods
 

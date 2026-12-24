@@ -96,11 +96,11 @@ private def ts : List String := ["    var t1 = T(1)", "    var t2 = T(2)", "    
   some (.finished ["peek 2", "del 2", "del 1", "7 2", "end"])
 
 -- Elaboration marks the element and destroys `t1` once its getter has read
--- the element, after what its base last uses (#1592); the elaborated
+-- the element, with `n`, which its base last uses (#1592); the elaborated
 -- program checks as the source does.
 #guard elabAt (ts ++ ["    show(n[t1.z], peek(t2))"]) 3 ==
   some (.expr (.call "show" [
-    .withDrops (.place (.index (.var "n") (.place (.field (.var "t1") "z")))) [] [] [.var "t1"],
+    .withDrops (.place (.index (.var "n") (.place (.field (.var "t1") "z")))) [] [] [.var "n", .var "t1"],
     .withDrops (.call "peek" [.place (.var "t2")]) [] [] [.var "t2"]]))
 #guard (prog (ts ++ ["    show(n[t1.z], peek(t2))"])).map (rejection ∘ elabProgram) == some none
 
@@ -172,7 +172,8 @@ private def zk : List String := ["    var k = 1", "    var n = 7", "    var z = 
   (rejection ∘ elabProgram) == some none
 #guard (prog (ts ++ ["    var m = 0", "    show(n[m[t1.z]], peek(t2))"])).map
   (rejection ∘ elabProgram) == some none
-#guard (prog (zk ++ ["    show(n[z[k]], bump(k))"])).map (rejection ∘ elabProgram) == some none
+#guard (prog (zk ++ ["    show(n[z[k]], bump(k))", "    print(k)"])).map (rejection ∘ elabProgram) ==
+  some none
 
 -- The value that a subscript assignment assigns is evaluated where it
 -- stands, after the index: the getter in its own index is called then.

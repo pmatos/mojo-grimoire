@@ -10,13 +10,18 @@
 # Keep the draft PRs and their branch prefix: the check that Mergify waits
 # for exists nowhere else, so a change to either stops every merge.
 
-# Only combine independent Markdown edits. Never pick a side, regenerate
-# the ADR index or resolve a conflict in code, pins or CI here.
+# Only combine independent edits: of Markdown, and of the lists of probes on
+# which the model is behind, whose entries merge by name. Never pick a side,
+# regenerate the ADR index or resolve a conflict in code, pins or CI here.
 conflict_resolvers:
   - paths:
       - docs/decisions/semantics-*.md
       - docs/spec/MojoSpec/Chapters/*/*.md
     strategy: markdown
+  - paths:
+      - tests/sweep/behind.json
+      - tests/sweep/*/behind.json
+    strategy: json
 
 merge_queue:
   mode: serial

@@ -1,0 +1,84 @@
+import VersoManual
+import MojoGrimoire.Parse.DictValues
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Dictionary and set literals" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
+*Rule: the type of a dictionary literal.* Where a type of dictionaries is
+expected, each key and each value takes its type from it. Where none is
+expected, the first pair alone gives the types, each as a variable declared
+with that value has. A key or a value that does not fit, a type that
+cannot be that of a key, and one that cannot be copied leave the literal
+without a type, which is `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
+*Rule: making a set.* A set is made of values of the type of its elements,
+which must be copied. `Set[T](xs)` of one list or array holds the elements of
+$`xs`, and of other arguments those arguments. With none it is empty.
+:::
+
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
+*Rule: the type of a set literal.* Where a type of sets is expected, each
+element takes its type from it. Where a struct of the program is expected,
+or a number, the braces are a call of that type. Where no type is expected,
+the elements take one type together, as those of a list literal do.
+Literals of integers and of other numbers do not, which is a `typeMismatch`.
+Elements that cannot be keys, or that cannot be copied, are
+`noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
+no type where none is, as `[]` has none. `Set(…)` takes the type of its
+elements from its arguments.
+:::
+
+:::readable MojoGrimoire.Parse.containsCall
+*Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
+first, and it has the type that the method returns. In a list, an array or a
+tuple it is a search among the elements, which must be comparable. In a
+string it looks for a part equal to $`a`. A number holds only itself.
+Anything else is `missingMethod`.
+:::
+
+:::readable MojoGrimoire.Parse.appliedCreation
+*Rule: what a construction expects.* The arguments of $`T(e_1, \ldots, e_n)` are
+expected to have the types of the elements when $`T` is a type of tuples, the
+type of what is held when it is an `Optional`, and the types of the
+initializer's parameters when it is a type of dictionaries.
+:::
+
+```pins
+
+MojoGrimoire.Parse.dictTypes? 12027233280921246451
+
+MojoGrimoire.Parse.TyEnv.fitAll 4845810405432703965
+
+MojoGrimoire.Parse.dictLiteral 1434656406706178311
+
+MojoGrimoire.Parse.appliedCreation 13987151023466587387
+
+MojoGrimoire.Parse.setType? 13153885405681951882
+
+MojoGrimoire.Parse.setValue 16208322554577025637
+
+MojoGrimoire.Parse.setCreation 5845523993083327847
+
+MojoGrimoire.Parse.setOfType? 4930804651825472971
+
+MojoGrimoire.Parse.setOf? 9889155470005826579
+
+MojoGrimoire.Parse.mixedNumbers 8010872974605958292
+
+MojoGrimoire.Parse.initParams? 9132498068821464384
+
+MojoGrimoire.Parse.setLiteral 11038208396328345573
+
+MojoGrimoire.Parse.bracesValue 14970301538037312811
+
+MojoGrimoire.Parse.containsCall 5576906247611436148
+```

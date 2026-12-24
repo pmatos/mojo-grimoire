@@ -54,7 +54,7 @@ private def test (body : List String) := result (withList body)
 #guard rejects (withList ["xs.__reversed__"]) "unsupportedBoundMethod"
 #guard rejects (withList ["xs.__iter___()"]) "unknownAttribute"
 #guard rejects ["var n = 1", "n.__reversed__()"] "unknownAttribute"
-#guard outside (withList ["xs.try_index(1)"]) 2
+#guard outside (withList ["xs.unsafe_ptr(1)"]) 2
 
 private def item (traits : String) : List String :=
   ["@fieldwise_init", "struct P(" ++ traits ++ "):", "    var x: Int",

@@ -50,7 +50,7 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .string => .call "String" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
-  | t => .list t args
+  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
 /-- The initializers of the struct `s` as written, by their names in
 `Program.defaults` with their parameters: its fields for the one that
@@ -166,12 +166,12 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
     let places := sig.params.countP (·.kind != .inferred)
     let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
     if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
-      if let .ok filled := filled i fd then
-        for (t, a) in filled do
+      if let .ok taken := filled i fd then
+        for (t, a) in taken do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
           modify fun st => { st with fresh := st.fresh + 1 }
         let given := brackets.length
-        if e matches .arityMismatch .. && given < sig.params.length && filled.any (open_ ·.1) then
+        if e matches .arityMismatch .. && given < sig.params.length && taken.any (open_ ·.1) then
           return ← erroneous sc (.typeMismatch (.struct g) .unknown)
     erroneous sc e
 
@@ -263,22 +263,6 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
       let e ← r.expr sc e
       -- A loop of compile time repeats its body, and each copy has a place of its own.
       if sc.static || (← get).checking then pure (.deref k e) else heldPlaceOf e
-
-/-- Whether an expression of compile-time code is a type or a trait. -/
-def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
-  let known (p : Place) := do
-    match ← r.known sc p with
-    | some m@(.type _) | some m@(.traits _) => pure (some m)
-    | some _ => pure none
-    | none => match p with
-      | .var x => pure <| (preludeType? x).map .type <|>
-          if preludeTraits.contains x then some (.traits [x]) else none
-      | .index (.var "List") (.list t []) => some <$> .type <$> r.ty sc t
-      | _ => pure none
-  match e with
-  | .place p => known p
-  | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
-  | _ => pure none
 
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. -/

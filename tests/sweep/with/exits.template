@@ -1,0 +1,13 @@
+def bad() raises:
+    print("raise")
+    raise Error("oops")
+
+
+def bad(n: Int) raises -> Int:
+    print("raise", n)
+    raise Error("oops")
+
+
+#each
+$body
+#end

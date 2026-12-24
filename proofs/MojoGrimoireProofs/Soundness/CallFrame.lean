@@ -41,7 +41,7 @@ theorem LocalValue.param {t : Ty} {w : Value} (h : LocalValue t w) (prog : Progr
     ParamValue prog t w := by
   cases h with
   | scalar typed => exact .inl (.scalar typed)
-  | list elem typed => exact .inr ⟨⟨_, rfl⟩, .list elem typed⟩
+  | list elem counted typed => exact .inr ⟨⟨_, rfl⟩, .list elem counted typed⟩
 
 /-- Outside list types, the original whole-value relation suffices. -/
 theorem ParamValue.whole {prog : Program} {t : Ty} {w : Value} (h : ParamValue prog t w)
@@ -133,7 +133,7 @@ names may overlap only when both are read-only. -/
 structure ParamCellsAt (parts : Bool) (prog : Program) (params : List Param) (store : Array Value) (env : Env) : Prop where
   length : env.length = params.length
   cells : ∀ prm b, (prm, b) ∈ params.zip env → b.1 = prm.name ∧ ∃ r w,
-    b.2 = ⟨r, prm.conv == .owned, prm.ty, false⟩ ∧ partAt store r = some w ∧ ParamValue prog prm.ty w ∧
+    b.2 = ⟨r, prm.conv == .owned, prm.ty, false, prm.conv⟩ ∧ partAt store r = some w ∧ ParamValue prog prm.ty w ∧
       (r.path = [] ∨ StructBorrow parts prm ∧ (∀ u, prm.ty ≠ .list u) ∧ StructRoot store r)
   apart : ParamsApart params env
 
@@ -174,7 +174,7 @@ type, and that overlaps another only when both are `read`, binds the
 parameters. -/
 theorem ParamCellsAt.cons {parts} {prog : Program} {prm : Param} {prms : List Param} {store : Array Value}
     {b : Name × Binding} {rest : Env} (cells : ParamCellsAt parts prog prms store rest) (name : b.1 = prm.name)
-    (r : Ref) (w : Value) (binding : b.2 = ⟨r, prm.conv == .owned, prm.ty, false⟩)
+    (r : Ref) (w : Value) (binding : b.2 = ⟨r, prm.conv == .owned, prm.ty, false, prm.conv⟩)
     (part : partAt store r = some w) (whole : ParamValue prog prm.ty w)
     (root : r.path = [] ∨ StructBorrow parts prm ∧ (∀ u, prm.ty ≠ .list u) ∧ StructRoot store r)
     (away : ∀ q c, (q, c) ∈ prms.zip rest → Overlaps b.2.ref c.2.ref → prm.conv = .read ∧ q.conv = .read) :
@@ -198,7 +198,7 @@ def SafeInitializerBody (prog : Program) (sd : StructDecl) (fd : FunDecl) (fuel 
     ReceiverPathReady prog (.struct sd.name) [[]] blank →
     blank.empty = !sd.fields.isEmpty →
     Executes (runBody prog n fd.origin.isSome
-      (("self", ⟨⟨loc, []⟩, false, .struct sd.name, false⟩) :: rest) (initReturns fd).body) m
+      (("self", ⟨⟨loc, []⟩, false, .struct sd.name, false, some .out⟩) :: rest) (initReturns fd).body) m
       (fun _ store => ∃ v, ReceiverPathReady prog (.struct sd.name) [] v ∧
         Confined rest rest (m.store.setIfInBounds loc v) store ∧ Borrowed prog rest store)
 
@@ -210,7 +210,7 @@ structure SafeCalls (prog : Program) (fuel : Nat) : Prop where
   ordinary : ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells prog fd.params m.store env →
     Executes (runBody prog n fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed prog env store)
-  initializers : ∀ {sd : StructDecl} {fd : FunDecl}, findStruct prog sd.name = some sd → sd.init = some fd →
+  initializers : ∀ {sd : StructDecl} {fd : FunDecl}, Check.Declares prog sd.name sd → sd.init = some fd →
     initializerEligible prog sd fd = true → SafeInitializerBody prog sd fd fuel
 
 /-- Safety below some fuel gives safety below any smaller fuel. -/

@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Check.Generics
 
 /-!
@@ -51,6 +52,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
     Option (Expr × Option Ty) := do
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
+  guard !(isTextSpan t)
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
@@ -62,16 +64,22 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
 
 /-- The conversion that a call of the prelude's type `f` with the inferred
 arguments `args` is, if it is one that the model has. The name is not
-hidden by a variable, and a declaration of the program takes precedence. -/
+hidden by a variable, and a declaration of the program takes precedence.
+`hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
+  let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
+  if let some r := vectorConversion prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
-  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|>
-      hashConversion prog f args <|> env.functionCall prog f args then some r else
+  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
+      hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
-  | some t => match args.get with
+  | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
-    | [(e, u)] => some (env.numberConversion prog t e u)
+    | [(e, u)] =>
+      if t == .float .float64 && (textTy u || viewsText u) then
+        some (receiverCall u (textFunctionName "atof") e [])
+      else some (env.numberConversion prog t e u)
     | _ => none
   | none =>
     if f != "Bool" || !builtinName prog f then none else
@@ -86,14 +94,18 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives. -/
-def TyEnv.typeMember (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
+is a number, which its type alone gives, or the constant of `String` that it
+is (`TyEnv.textMember`). -/
+def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
+  env.textMember prog p <|> match p with
   | .field (.var x) m => do
-    let t ← match env.lookup x with
-      | some (.num t) => some t
-      | some _ => none
-      | none => numberCallee? prog x
-    return (← numberBound t m, some (.num t))
+    -- A type of vectors has the bound in every lane, and a length (#1813).
+    let v ← match env.lookup x with
+      | some t => t.vector?
+      | none => ((numberCallee? prog x).map (⟨·, 1⟩)) <|> VectorTy.ofName? x
+    if m == "length" && v.length != 1 then return (.int v.length, some .int)
+    let bound ← numberBound v.lane m
+    return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
   | _ => none
 
 end MojoGrimoire.Parse

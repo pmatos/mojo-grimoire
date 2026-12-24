@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Expr
+import MojoGrimoire.Check.ShownSteps
 import MojoGrimoire.Core.Conditional
 
 /-!
@@ -58,49 +59,6 @@ def returnsPart : Expr → Bool
   | .call .. | .method .. => true
   | .withDrops e _ _ _ => returnsPart e
   | _ => false
-
-/-- What a view of a value of type `t` shows in it (#1225): a list's
-elements, an array itself, which holds its elements in place, and what
-another view shows, which it adds nothing to. A method of a struct or a
-function gives a view of the elements of a part that only it knows, `x`. -/
-def viewSteps (x : Name) : Ty → List ShapeStep
-  | .list _ => [.listElem]
-  | .struct _ => [.part x, .listElem]
-  | _ => []
-
-mutual
-/-- The steps from what the operands of `e` name to the elements that a
-view shows (`viewSteps`): the one that `e` gives, when `view` holds, or else
-one that `e` takes, which the reference it gives goes through. The bounds of
-a slice are no part of them. -/
-def shownSteps (prog : Program) (view : Bool) (x : Name) : Expr → CheckM (List ShapeStep)
-  | .method p _ _ =>
-    if view then tryCatch (do pure (viewSteps x (← placeTy prog p))) fun _ => pure [] else pure []
-  | .call f args => match callSig prog f with
-    | .ok ⟨_, params, _, some os, _⟩ => argSteps prog view x os params args
-    | _ => pure []
-  | .withDrops e _ _ _ => shownSteps prog view x e
-  | _ => pure []
-
-/-- The steps of `shownSteps` that an argument passed to one of the
-parameters `os` gives. -/
-def argSteps (prog : Program) (view : Bool) (x : Name) (os : List Name) :
-    List Param → List Expr → CheckM (List ShapeStep)
-  | prm :: prms, a :: args => do
-    let rest ← argSteps prog view x os prms args
-    if !os.contains prm.name then return rest
-    let own ← if isView prm.ty then shownSteps prog true x a
-      else pure (if view then viewSteps x prm.ty else [])
-    pure (if own.isEmpty then rest else own)
-  | _, _ => pure []
-end
-
-/-- The shapes of the elements that the view `e`, held as `x`, shows, given
-those of the places it is taken from, `shapes` (#1225, `shownSteps`). -/
-def viewShapes (prog : Program) (e : Expr) (shapes : List Shape) (x : Name := "$view") :
-    CheckM (List Shape) := do
-  let steps ← shownSteps prog true x e
-  pure (shapes.map fun (y, s) => (y, s ++ steps))
 
 /-- Install the origins and lifetime of an explicit binding or a call
 that supplies a place, without evaluating any operands. A reference that
@@ -323,6 +281,8 @@ def withinOrigin (os : List Name) (interior : Bool) (o : Shape) : Bool :=
 
 /-- Whether `e` is what the optional value `self` holds (`heldPlace`), which
 its members return a reference to. -/
-def returnsHeld (e : Expr) : Bool := e == .place (heldPlace (.var "self"))
+def returnsHeld : Expr → Bool
+  | .place p => insideHidden p
+  | _ => false
 
 end MojoGrimoire.Check

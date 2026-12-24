@@ -24,7 +24,8 @@ made. A variable of the running program has no value there.
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`. An initializer whose condition does not hold fits nothing, and
-without brackets neither does a struct whose claim does not hold.
+without brackets neither does a struct whose claim does not hold. The arguments
+of an array's type are its elements, unless one is given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.argumentCost MojoGrimoire.Comptime.costsLess MojoGrimoire.Comptime.callOpen
@@ -58,7 +59,7 @@ brackets: `arityMismatch`.
 `Int`, and two arrays have one type when the sizes have one normal form.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.conforms
+:::readable MojoGrimoire.Comptime.conforms
 *Rule: the traits of a type.* `conforms_to(T, K & L)` holds when the type
 `T` has the traits `K` and `L`. For a type parameter this is known only when its
 bounds give the trait. Otherwise the answer is a condition that a claim or a
@@ -72,7 +73,7 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 16836536577713785712
 
-MojoGrimoire.Comptime.construct 17510433594016720117
+MojoGrimoire.Comptime.construct 2405171770962575543
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
@@ -84,7 +85,7 @@ MojoGrimoire.Comptime.candidates 5230888744865368244
 
 MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 11500836029611664245
+MojoGrimoire.Comptime.callOpen 561994794181014762
 
 MojoGrimoire.Comptime.methodOpen 6974649410969438477
 
@@ -93,8 +94,6 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 17655003789651360770
-
-MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
 
 MojoGrimoire.Comptime.conforms 9873553976508323624
 

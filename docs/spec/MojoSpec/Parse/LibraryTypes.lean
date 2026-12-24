@@ -11,13 +11,15 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.libraryParts
-*Definition: the types of hashers of a program.* A program declares the
+*Definition: the library types of a program.* A program declares each type
+of dictionaries that it uses, after the type of its pairs, each type of sets, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
+A type of vectors is declared once.
 :::
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 14903491002703058409
+MojoGrimoire.Parse.libraryDecl 16906127413538050709
 
-MojoGrimoire.Parse.libraryParts 7998367654508958873
+MojoGrimoire.Parse.libraryParts 81842932125855330
 ```

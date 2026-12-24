@@ -156,7 +156,8 @@ def declared (r : Reader) : M Program := do
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
-  modify fun st => { st with out := { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark } }
+  modify fun st => { st with out :=
+    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported } }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []
@@ -267,7 +268,7 @@ def declared (r : Reader) : M Program := do
           declaredConstants r (some sd.name) names fun _ => true
           declaredPromises r sd
           declaredConformances r sd
-          for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
+          for x in declaredKeys source do
             if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x (defaultParams source x).1 names true)
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
@@ -297,5 +298,65 @@ def declared (r : Reader) : M Program := do
     Decl.struct i sd.defaultMembers
   let restFuns := ((List.range out.funs.length).filter (!hasFun ·)).map Decl.func
   pure { out with order := order ++ restStructs ++ restFuns }
+
+/-- The program with `String` for the type of a string literal that is known at
+compile time. -/
+def withStrings (prog : Program) : Program :=
+  let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
+  let prog := mapFuns prog (FunDecl.mapIn ty id)
+  { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
+
+/-- Whether the struct `x` of the program is `Writable` and has parameters. A
+field of it need not be `Writable` until the struct is written. -/
+def writtenByFields (st : State) (x : Name) : Bool :=
+  match st.structs.lookup x with
+  | some (_, params) => !params.isEmpty && conformsTo st.out (.struct x) "Writable"
+  | none => false
+
+/-- The rejection `r` for a method that is not there, as that for its `where`
+when it has one that does not hold. -/
+def lackingWhere (st : State) (r : Rejection) : Rejection :=
+  let lacks (x : Name) (ms : List Name) : Rejection :=
+    match st.missing.find? fun (y, m, _) => x == y && ms.contains m with
+    | some (_, _, e) => { r with error := e }
+    | none => r
+  match r.error with
+  | .missingMethod (.struct x) m | .unknownAttribute x m => lacks x [m]
+  | .notCopyable (.struct x) => lacks x ["copy"]
+  | .notAList (.struct x) => lacks x ["__getitem__", "__len__", "__setitem__"]
+  | .notPrintable (.struct x) =>
+    if writtenByFields st x then { r with error := .violatedConstraint (.struct "write_to") "where" } else r
+  | _ => r
+
+/-- The first error of the program `source` that its declarations have, for
+all values of their parameters: one of the types, or else one of what each
+path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
+`uncovered` finds a construct outside the subset. -/
+def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
+  let (prog, st) ← (declared (reader readerFuel)).run { source, checking := true }
+  if let some what := uncovered (withStrings prog) then throw (.outside what)
+  let terms := inferRaw (withStrings prog)
+  let checks : Except Rejection Unit := do
+    let field := st.late.find? (·.error matches .uncopyableField ..)
+    let missing ← checkDecls terms false fun _ =>
+      unless field.isSome do checkTraitRequirements { terms with structs := terms.structs.map (unconditional st) }
+    if let some r := field <|> st.late.head? then throw r
+    let (reached, kept) := flowPart terms st.unchosen
+    checkFlow reached false (missing.filter (kept ·.decl))
+  checks.mapError fun r => .rejected (lackingWhere st (unmarked st.marks r))
+  pure st
+
+/-- The program without compile-time code that runs as `source` does, where
+`uncovered` finds a construct outside the subset. -/
+def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
+  let source := numbered source
+  let found ← checkDeclared uncovered (withOpened source)
+  let (prog, st) ← (reached (reader readerFuel)).run
+    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
+  let prog := withStrings prog
+  if let some r := usedMark prog st.marks then throw (.rejected r)
+  if let some what := uncovered prog then throw (.outside what)
+  if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")
+  pure prog
 
 end MojoGrimoire.Comptime

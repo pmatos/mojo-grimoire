@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
 
@@ -190,6 +191,7 @@ reports it. A function of the standard library keeps the keywords, which
 are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let (names, values) := (args.map splitKeyword).unzip
+  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=
@@ -200,6 +202,8 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       .call (boundCallee g) vs
     | .error why => .call (misboundCallee why) values
   if (boundName? f).isSome || f.startsWith "$" then .call f args else
+  if isVectorName f && !plain then
+    .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
   match env.lookup f with
   | some (.fn ps _ _) => single (valueFormals ps)
   | some t => match declaredMethod prog (some t) "__call__" with
@@ -222,6 +226,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
         if plain then .call f args else
+        if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
             (.call f args) fun (g, vs) => .call g vs)
       else if plain && !marked cs then .call f args else
@@ -259,6 +264,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     let (recv, t) := inferExpr prog env .unknown (.place p)
     match t with
     | some (.struct s) =>
+      if let some e := writeText? prog env s p m names values then e else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else

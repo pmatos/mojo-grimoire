@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Elab.Slots
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
+import MojoSpec.Elab.PointerSlots
 import MojoSpec.Elab.LiveStmt
 import MojoSpec.Elab.OwnedIndex
 import MojoSpec.Elab.LiveFormula
@@ -35,6 +36,7 @@ import MojoSpec.Elab.MustCtx
 import MojoSpec.Elab.Flat
 import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.TryEarly
+import MojoSpec.Elab.RaiseEdges
 import MojoSpec.Elab.Reached
 import MojoSpec.Elab.Arms
 import MojoSpec.Elab.AlikeArms
@@ -49,6 +51,7 @@ import MojoSpec.Elab.ElaborateLive
 import MojoSpec.Elab.ElaborateTree
 import MojoSpec.Elab.InPlace
 import MojoSpec.Elab.Strip
+import MojoSpec.Elab.StripEdges
 import MojoSpec.Elab.StripRead
 import MojoSpec.Elab.Source
 
@@ -75,6 +78,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.PointerSlots "What a pointer keeps alive" MojoSpec.Elab.PointerSlots (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveStmt "The live slots of a statement" MojoSpec.Elab.LiveStmt (level := 1)}
 
@@ -137,11 +142,13 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.LiveHeld "Parts held at last use" MojoSpec.Elab.LiveHeld (level := 1)}
 
-{includeReadable "." MojoGrimoire.Elab.TryEarly "Values a handler keeps" MojoSpec.Elab.TryEarly (level := 1)}
+{includeReadable "." MojoGrimoire.Elab.TryEarly "Statements that may raise" MojoSpec.Elab.TryEarly (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Reached "Branches that can run" MojoSpec.Elab.Reached (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Arms "Completing branches and loops" MojoSpec.Elab.Arms (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.RaiseEdges "The two ways out of a statement that may raise" MojoSpec.Elab.RaiseEdges (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
@@ -165,6 +172,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.EraseCopy "Erasing the copies of a cleanup" MojoSpec.Elab.EraseCopy (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.StripEdges "The ways of an error add only drops" MojoSpec.Elab.StripEdges (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.StripRead "Read order adds only drops" MojoSpec.Elab.StripRead (level := 1)}
 

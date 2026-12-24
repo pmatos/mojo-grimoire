@@ -96,10 +96,9 @@ nothing, so taking some drops off the start of a handler erases to the
 same statements.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_tryEarly MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody
+:::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody
 *Lemma: statements, blocks and bodies.* Erasing the drops of the
-explicit value of a `return` gives the value, destroying a handler's
-values early in a `try` body only inserts drops, and erasing the drops of
+explicit value of a `return` gives the value, and erasing the drops of
 an explicit statement, block or body gives what was made explicit, with its
 drops erased. The proof is by mutual induction on statements and blocks,
 using the lemmas on expressions.
@@ -156,7 +155,7 @@ MojoGrimoire.Elab.stripExprs_elabPrintOps 4068548137934973793
 
 MojoGrimoire.Elab.stripExpr_buildInPlace 16763854816945643075
 
-MojoGrimoire.Elab.stripExpr_beforeStore 6705167612561552979
+MojoGrimoire.Elab.stripExpr_beforeStore 11040903948677819107
 
 MojoGrimoire.Elab.stripBlock_elabAssign 14515163848837555453
 
@@ -181,8 +180,6 @@ MojoGrimoire.Elab.stripExpr_elabWrapped 14319790565645667567
 MojoGrimoire.Elab.stripExpr_clearEarly 9085040476002626549
 
 MojoGrimoire.Elab.stripExpr_ite_clearEarly 9621261796138962849
-
-MojoGrimoire.Elab.stripBlock_tryEarly 16468015263668021738
 
 MojoGrimoire.Elab.stripBlock_wayCopies 11264974393443538444
 ```

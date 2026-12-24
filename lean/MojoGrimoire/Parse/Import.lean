@@ -1,13 +1,17 @@
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Core.Foreign
 
 /-!
-The imports of a file (#1770).
+The imports of a file (#1770), without which it has no `Set`.
 
 `from std.hash import Hasher` brings a name of the standard library into
 scope, for the whole file wherever the line stands. Only names that the
 model has are read, each from the module that declares it, or a module that
-exports it, under its own name. The prelude has all of them but `Hasher`, so
-importing another changes nothing.
+exports it, under its own name. The prelude has all of them but `Hasher`,
+`DictEntry` and those of `std.math`, `std.testing` and `std.ffi`, so importing
+another changes nothing. A name of `std.ffi` is a constant of the file
+(`MojoGrimoire.Core.foreignImport?`, #1907).
 -/
 
 namespace MojoGrimoire.Parse
@@ -21,26 +25,34 @@ def mathConstants : List (Name × Decimal) :=
 
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
-  [("std.collections", ["List", "Optional"]),
+  [("std.collections", ["Dict", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+   ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
+   ("std.ffi", externalCall :: foreignTypes.map (·.1)),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
+   ("std.memory", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
    ("std.reflection", ["reflect", "Reflected"]),
-   ("std.sys", buildFunctions ++ machineFunctions),
+   ("std.sys", ["argv", "stderr", "stdout"] ++ buildFunctions ++ machineFunctions),
+   ("std.sys.arg", ["argv"]),
    ("std.sys._assembly", ["inlined_assembly"]),
    ("std.sys.compile", ["is_defined", "get_defined_int"]),
    ("std.sys.defines", ["is_defined", "get_defined_int", "get_defined_bool"]),
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"]),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
-   ("std.testing", assertFunctions)]
+   ("std.bit", bitFunctions),
+   ("std.testing", assertFunctions),
+   ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
+   ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
+   ("std.pathlib", ["Path"])]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String
   | 0 => fail "a module name too long"
   | n + 1 => do
-    let x ← memberName
+    let x ← word
     if ← acceptSym "." then return x ++ "." ++ (← moduleName n) else return x
 
 /-- Reads the names that a line imports from the module `m`, up to the `)`
@@ -51,6 +63,8 @@ def importedNames (m : String) (parens : Bool) : Nat → P Unit
     let x ← name
     unless ((importable.lookup m).getD []).contains x do fail s!"outside the subset: an import of `{x}` from `{m}`"
     if ← atKw "as" then fail "outside the subset: an import under another name"
+    if let some c := foreignImport? x then
+      modify fun st => { st with constants := st.constants.filter (· != c) ++ [c] }
     if ← acceptSym "," then
       if parens then if ← acceptSym ")" then return
       importedNames m parens n
@@ -99,6 +113,24 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
     (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
   (toks.foldl step (false, false, [])).2.2.reverse
 
+/-- The tokens `toks` of a file, whose calls `Set(…)` make a set where the
+file imports `Set`. A declaration or a member of that name stays as it is. -/
+def setCalls (toks : List Token) : List Token :=
+  let step (acc : Option Tok × List Token) (t : Token) : Option Tok × List Token :=
+    let named := [some (.ident "def"), some (.ident "struct"), some (.sym ".")].contains acc.1
+    let ts := match acc.2, t.tok with
+      | p :: rest, .sym "(" =>
+        if p.tok == .ident "Set" && !named then { p with tok := .ident setTypeCall } :: rest else acc.2
+      | ts, _ => ts
+    (ts.head?.map (·.tok), t :: ts)
+  if (importsOf toks).contains "Set" then (toks.foldl step (none, [])).2.reverse else toks
+
+/-- What stands for the import of a name that the program `prog` declares
+too, one of the file's `imports`: a second declaration of the name. -/
+def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
+  ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
+    { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
+
 /-- The program `prog` with the names of `std.sys` and `std.reflection` that the lines of its file,
 whose tokens are `toks`, import and it does not declare, among those it
 imports. -/
@@ -107,11 +139,5 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let used := ("Reflected" :: buildFunctions ++ machineFunctions).filter fun x =>
     imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
-
-/-- What stands for the import of a name that the program `prog` declares
-too, one of the file's `imports`: a second declaration of the name. -/
-def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
-  ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
-    { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
 end MojoGrimoire.Parse

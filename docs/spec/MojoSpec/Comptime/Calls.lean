@@ -26,7 +26,10 @@ condition that a claim or a `comptime if` may decide.
 :::readable MojoGrimoire.Comptime.rebindCall? MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
-declaration that it runs. The rest of the expression stays as it is.
+declaration, or of the C function, that it runs. `external_call` with no
+arguments after it is outside the subset. The rest of the expression stays as it is.
+A function of the library that stands behind a name, such as the one that gives
+`stderr`, is reached like any other.
 `N^`, for a constant or a type `N`, is `transferFromConstant`, and
 `conforms_to(T, S)` for a struct `S` is `traitConformance`.
 :::
@@ -42,9 +45,9 @@ MojoGrimoire.Comptime.methodStep 8442296851327400843
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 6668064023410832602
+MojoGrimoire.Comptime.callStep 14605933694293339308
 
-MojoGrimoire.Comptime.exprStep 3803310833534492665
+MojoGrimoire.Comptime.exprStep 15017395959977140242
 
 MojoGrimoire.Comptime.rebindCall? 2490081622708361164
 ```

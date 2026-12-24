@@ -33,13 +33,13 @@ def leavesFunction (w : Way) (outer : List Clause) : Bool :=
   match w with
   | .returned => true
   | .raised => outer.all (·.cleanup)
-  | .exit _ => false
+  | .exit _ | .around => false
 
 /-- Goes on by the way `w` after a cleanup. -/
 def leaveBy (prog : Program) : Way → CheckM Unit
   | .returned => leaveReturn prog
   | .exit k => checkLoopExit prog k
-  | .raised => do
+  | .raised | .around => do
     modify ({ · with raising := true })
     leaveEdge
 
@@ -76,5 +76,35 @@ def checkFinally (prog : Program) (sig : FunDecl) (body clause : CheckM Unit) : 
   restoreKeeping { s1 with loop := s0.loop, path := none }
   clause
   modify ({ · with path := s0.path })
+
+/-- The clauses `tries` around a body whose own clause, the first, only its
+other ways out go to: its error edges go to the next one. -/
+def passErrors : List Clause → List Clause
+  | own :: next :: outer => { next with raised := joinEdges next.raised own.raised } :: outer
+  | tries => tries.drop 1
+
+/-- Checks a `$leaving` of the function `sig` (#1821): the protected body of a
+`with`, and `clause`, which runs at its normal end and as a `return`, a
+`break` or a `continue` leaves it, each a way of its own as in
+`checkFinally`. The errors of the body go to the handler around it, which
+does not catch those of `clause`. -/
+def checkLeaving (prog : Program) (sig : FunDecl) (body clause : CheckM Unit) : CheckM Unit := do
+  let s0 ← get
+  let depth := s0.vars.length
+  set { s0 with tries := { depth, cleanup := true } :: s0.tries,
+                loop := s0.loop.map fun _ => depth, breaks := none, continues := none }
+  body
+  let s1 ← get
+  let tries := passErrors s1.tries
+  let outer := { s1 with tries := tries.drop 1, raises := sig.raises, loop := s0.loop }
+  set { outer with breaks := s0.breaks, continues := s0.continues }
+  if s1.phase == .flow then
+    let ways := [(Way.returned, s1.tries.head?.bind (·.returned)), (.exit .breakLoop, s1.breaks),
+      (.exit .continueLoop, s1.continues)]
+    for (w, edge) in ways do
+      if let some edge := edge then checkWay prog sig clause w edge
+  restoreKeeping { outer with path := none }
+  clause
+  modify fun s => { s with path := s0.path, raises := s0.raises, tries := tries.take 1 ++ s.tries }
 
 end MojoGrimoire.Check

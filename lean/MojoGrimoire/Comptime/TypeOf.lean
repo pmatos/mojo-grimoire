@@ -38,7 +38,7 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
     pure (⟨conv, x, (← typeOf sc (.place (.var x))).getD .unknown⟩ : Param)
   let out := (← get).out
   let bare (fd : FunDecl) : FunDecl := { fd with body := stubBody }
-  let fd : FunDecl := { name := valueName, params := ps, result := .noneType, body := [.discard e], raises := true }
+  let fd : FunDecl := { name := valueName, params := ps, result := .noneType, body := [.discard e], effect := .mayRaise }
   let prog : Program := { out with
     funs := out.funs.map bare ++ [fd]
     structs := out.structs.map fun sd => if sd.trait then sd else

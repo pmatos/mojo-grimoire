@@ -48,6 +48,7 @@ view    \mathsf{Span}(r,a,n)
 none    \mathsf{None}
 uninit  \bot
 fn      f
+pointer \mathsf{Pointer}(r)
 error   \mathsf{Error}(m)
 ```
 
@@ -59,6 +60,7 @@ see updates to the elements. Adding elements does not extend an existing
 traversal. A consuming iterator holds the remaining list itself.
 A view keeps a reference $`r` to a list or an array, the position $`a` of its
 first element there and its length $`n`.
+A pointer keeps the location $`r` of its target.
 $`\mathsf{intLit}\ n` is the exact value of an expression made only of
 integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
 one. $`n_t` is a number of a type $`t` other than $`\mathsf{Int}`. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
@@ -88,7 +90,7 @@ value stays as it is. The integer an integer value is is itself for an
 $`\mathsf{Int}`, and the wrapped value for an integer literal.
 :::
 
-:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set
+:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.PointerTarget MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set
 *Definition: parts of a value.* A path of steps names a part of a value:
 each step selects a struct field, a list's `_len`, or an element of a list
 or array. Reading `_len` gives the number of elements. Writing it
@@ -143,7 +145,7 @@ MojoGrimoire.Interp.Value.fromIterable 15386847418171825076
 
 MojoGrimoire.Interp.Value.packed 2871778738156367646
 
-MojoGrimoire.Interp.Value 766495364758700221
+MojoGrimoire.Interp.Value 4510386862378976140
 
 MojoGrimoire.Interp.Value.narrow 13318832776666930817
 
@@ -155,7 +157,7 @@ MojoGrimoire.Interp.Step 11790838311114371513
 
 MojoGrimoire.Interp.Value.get 6992389664009929954
 
-MojoGrimoire.Interp.Value.set 12909420615422018924
+MojoGrimoire.Interp.Value.set 11526995323685651322
 
 MojoGrimoire.Interp.Value.blank 480287294311579533
 
@@ -179,4 +181,6 @@ MojoGrimoire.Interp.Value.number? 5046856929837088429
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
 MojoGrimoire.Interp.Value.sizeOf_elem 7232614252795918029
+
+MojoGrimoire.Interp.PointerTarget 168084448288323918
 ```

@@ -190,7 +190,7 @@ runs in a monad that reads and updates this state and may reject the
 program.
 :::
 
-:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer MojoGrimoire.Check.elementThroughTransfer
+:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.assignsSelf MojoGrimoire.Check.throughTransfer MojoGrimoire.Check.elementThroughTransfer
 *Definition: the parts of a place.* A place has a root and a path.
 The root is a variable or the identity of a call returning a location.
 $`x` is $`x` with $`\epsilon`, and $`p.f` is the variable of $`p`
@@ -200,7 +200,9 @@ $`p[e]` stops at $`p`, so an element counts as initialized when its list
 or array is. An element of a tuple is initialized, and dies, with the whole
 tuple in the same way, although it is a place apart from the others. The
 exception is a tuple taken apart by a pattern, whose elements move out one by
-one as the fields of a struct do. $`p\,\hat{}` has the variable and path of $`p`. A place is
+one as the fields of a struct do. $`p\,\hat{}` has the variable and path of $`p`. An
+assignment gives a variable or a field its own value when both sides are the
+same place, with or without a transfer (`assignsSelf`). A place is
 reached through a transfer when $`p\,\hat{}` is on its way down from its
 variable, not counting its indices: nothing may be changed through it.
 It goes through an element of a place reached through a transfer when
@@ -318,6 +320,8 @@ MojoGrimoire.Check.splitPlace 15208007830925109109
 MojoGrimoire.Check.splitPlace.indexed 17080361453271531035
 
 MojoGrimoire.Check.throughTransfer 8219656268208220306
+
+MojoGrimoire.Check.assignsSelf 10094036756262139425
 
 MojoGrimoire.Check.elementThroughTransfer 12491546711232732471
 

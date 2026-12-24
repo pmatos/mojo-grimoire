@@ -60,6 +60,13 @@ live after the loop. The resulting summary finds exactly the slots
 head and the first pass suffices.
 :::
 
+:::readable MojoGrimoire.Elab.LiveSum.foreverSum MojoGrimoire.Elab.LiveSum.foreverSum_mem
+*Theorem.* A loop whose test is never false is left by a `break` alone. Its
+summary starts with the slots its test uses, and takes those live after the
+loop only from a `break`. One pass through the body suffices, since no slot
+dies between the test and what follows the loop.
+:::
+
 ```pins
 MojoGrimoire.Elab.LiveSum.ifSumHeld 425825896502131333
 
@@ -79,7 +86,7 @@ MojoGrimoire.Elab.LiveSum.mem_strictPrefixes 7995315941163646932
 
 MojoGrimoire.Elab.LiveSum.belowPlace_iff 2102193450919626885
 
-MojoGrimoire.Elab.LiveSum.aboveOutside 3730186565312005866
+MojoGrimoire.Elab.LiveSum.aboveOutside 6738864005379827838
 
 MojoGrimoire.Elab.LiveSum.aboveOutside_eval 821750495693795620
 
@@ -102,4 +109,8 @@ MojoGrimoire.Elab.LiveSum.ifSum_mem 1473630325877189838
 MojoGrimoire.Elab.LiveSum.loopSum 8565889958477412990
 
 MojoGrimoire.Elab.LiveSum.loopSum_mem 8206761574218033785
+
+MojoGrimoire.Elab.LiveSum.foreverSum 12989312234135466111
+
+MojoGrimoire.Elab.LiveSum.foreverSum_mem 13738090506407174357
 ```

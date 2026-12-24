@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Suffix MojoGrimoire.Comptime.suffixes MojoGrimoire.Comptime.nameParts MojoGrimoire.Comptime.indexArgs MojoGrimoire.Comptime.BracketArg.isOpen
 *Definition: open arguments.* In `P[3, _]` the `_` leaves its parameter
 open, and `*` leaves open all that follow. A name such as `P[3].T` is read from
-its left: `P`, then its arguments, then its member.
+its left: `P`, then its arguments, then its member. A type of the library that
+the program cannot name, such as that of an open file, is one name.
 :::
 
 :::readable MojoGrimoire.Comptime.assignArgs
@@ -35,7 +36,7 @@ MojoGrimoire.Comptime.Suffix 2910184356665964195
 
 MojoGrimoire.Comptime.suffixes 988256095915814605
 
-MojoGrimoire.Comptime.nameParts 8471699467300529621
+MojoGrimoire.Comptime.nameParts 454637558781904558
 
 MojoGrimoire.Comptime.BracketArg.isOpen 13585262082921022524
 

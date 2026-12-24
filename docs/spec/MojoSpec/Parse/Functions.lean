@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TypedArg MojoGrimoire.Parse.argumentFor MojoGrimoire.Parse.callFor
+:::readable MojoGrimoire.Parse.argumentFor MojoGrimoire.Parse.callFor
 *Rule: the type of the arguments.* The first argument gives the type $`T` of
 a call of `min`, `max`, `round`, `divmod` and `pow`: a literal has the type
 that a variable holding it has. Every later argument for a parameter of type
@@ -33,7 +33,8 @@ expects does not count.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
-  or 1.
+  or 1. `chr` takes an `Int`.
+- `assert` takes a `Bool`, and a message that can be printed.
 - `repr` takes a value that `print` can write.
 - `sort` takes a list or an array in a place that can change. Its elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
@@ -49,6 +50,8 @@ argument gives the type, and the later ones convert to it.
 - `remainder`, `isclose`, `frexp` and `ldexp` take floating-point numbers, and
   `align_up` and `align_down` integers.
 - `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`.
+- The functions of `std.bit` take one integer, and a turn of its bits also a
+  count, an `Int` in brackets.
 - `assert_equal` and `assert_not_equal` take two values of a type that is
   `Equatable` and that `print` can write. `assert_true` and `assert_false` take
   one that can be tested for truth, and `assert_almost_equal` two
@@ -72,8 +75,6 @@ which convert to it. Anything but a type in the brackets is
 
 ```pins
 
-MojoGrimoire.Parse.TypedArg 5473650941349002676
-
 MojoGrimoire.Parse.argumentFor 5366040928508031086
 
 MojoGrimoire.Parse.callFor 5274875007899077902
@@ -84,19 +85,19 @@ MojoGrimoire.Parse.walksTruths 1219734880488384945
 
 MojoGrimoire.Parse.walksTruths.boolable 45647587282034914
 
-MojoGrimoire.Parse.ordersValues 13944155853866541104
+MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8029626463143457549
+MojoGrimoire.Parse.TyEnv.fittingCall 14525802876377416629
 
-MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
+MojoGrimoire.Parse.TyEnv.functionCall 17202825472195122131
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
-MojoGrimoire.Parse.unmet 6757622618577290253
+MojoGrimoire.Parse.unmet 15747937701582916530
 
-MojoGrimoire.Parse.TyEnv.mathCall 17861555363884322095
+MojoGrimoire.Parse.TyEnv.mathCall 11387819822034631279
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 

@@ -72,6 +72,15 @@ as before.
 The errors that only compile-time code has are five classes
 ([the classes](conformance-classes-comptime.md)).
 
+## Time
+
+The pass asks for the types of many expressions: about 1,500 for one import
+of Lojok. Each is the body of a function beside the declarations read so far.
+Inferring the whole program for each took more than a minute for a file of
+Lojok, so what inference makes of the declarations is kept from one
+expression to the next (`MojoGrimoire.Parse.Ready`) while their signatures
+stay the same, and only the new function is inferred.
+
 ## What waits
 
 - The names of a declaration's copies, such as `f__v1`, show in the
