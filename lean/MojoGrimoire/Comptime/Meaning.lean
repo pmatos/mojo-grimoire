@@ -104,7 +104,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | some c =>
     let some e := c.value | outside "a constant with no value"
     let params ← bindParams r sc g c.sig [] args
-    force r sc (.later (← instanceKey g params) c.ty e params (declScope g) id)
+    forceOf r sc g (.later (← instanceKey g params) c.ty e params (declScope g) id)
   | none =>
     let one (c : Nat × FunDecl × CtSig) : M Meaning := do
       let x ← requestFun r c.1 (← bindParams r sc g c.2.2 [] args)
@@ -128,6 +128,14 @@ def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
   if cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x)
 
+/-- The declaration of the member `k` of the type `t`, whatever the arguments of
+the type are. -/
+def memberKey (t : Ty) (k : Name) : M Name := do
+  let s := match t with
+    | .struct i => i
+    | t => Print.tyText t
+  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
+
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
   let t : Ty := match m with
@@ -138,11 +146,11 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if let some m ← laneMember? t k then return some m
   match m with
   | .type t => match ← memberOf t k with
-    | some m => some <$> force r sc m
+    | some m => some <$> forceOf r sc (← memberKey t k) m
     | none => pure none
   | .value e t =>
     if t == dtypeTy && (← sourceStruct? "DType").all isLibraryDType then reject sc (.unknownAttribute "DType" k)
-    if let some m ← memberOf t k then return some (← force r sc m)
+    if let some m ← memberOf t k then return some (← forceOf r sc (← memberKey t k) m)
     let out := (← get).out
     if let some (e, u) := shownField? out e t k then return some (.value e u)
     let isField : Bool := match t with

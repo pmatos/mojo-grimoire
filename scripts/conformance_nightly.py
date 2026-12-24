@@ -30,7 +30,8 @@ Usage:
       --out REPORT
       Merges the files of `run` and `bugs` into a Markdown report for the
       issue of the weekly run, says when fewer than N files reported, and
-      ends with a link to URL (scripts/conformance_nightly_report.py).
+      ends with a link to URL (scripts/conformance_nightly_report.py). The
+      report shows only some of the changes; it prints each one, as JSON.
 
 It records nothing, and it fails only when its arguments are unsound: a
 report of changes is no failure, and a file that is unsound counts as one

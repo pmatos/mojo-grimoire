@@ -137,6 +137,10 @@ def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
   for t in tasks.reverse do
     if let some t := t then addTask t
 
+/-- The most structs that one struct with parameters may become. A struct whose
+operators name it with ever larger arguments has no end of them. -/
+def mostInstances : Nat := 400
+
 /-- The struct `s` of the program with the parameters `params`, by its name
 there. Its other methods stand there once something calls them
 (`callMethod`), but for those that a trait promises or that the language calls,
@@ -146,6 +150,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let key ← instanceKey s params
   if let some x := (← get).instances.lookup key then return x
   let some sd ← sourceStruct? s | outside "a struct that is not there"
+  if ((← get).structs.countP (·.2.1 == s)) ≥ mostInstances then outside "a struct with ever larger arguments"
   let x ← instanceIdent s params
   let i := (← get).out.structs.length
   let source := (← get).source
