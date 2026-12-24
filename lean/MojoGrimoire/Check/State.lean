@@ -147,8 +147,8 @@ theorem ChangeLog.drop_eq (c : ChangeLog) (k : Nat) :
 @[simp] theorem ChangeLog.drop_length (c : ChangeLog) : c.drop c.length = [] := by
   simp [drop]
 
-/-- What a `break` or a `continue` leaves for the point it goes to: the
-variables in scope outside the loop's body, and the references that are
+/-- What a `break`, a `continue` or the failure of a case leaves for the
+point it goes to: the variables in scope outside the body it leaves, and the references that are
 invalidated (`State`). -/
 abbrev LoopEdge := List VarState × List Name
 
@@ -183,7 +183,8 @@ declarations resolve in their order (`resolved`, `resolvedInOrder`), which
 the body never changes (#880). Inside a loop's body, `loop`
 holds how many variables are in scope outside it, and `breaks` and
 `continues` what its `break` and `continue` statements leave so far,
-joined (#276). `tries` holds what leaves the body of each `try` and
+joined (#276). `next` and `failures` do the same for a case of a `match`
+and the jumps from it to the cases after it (#1810). `tries` holds what leaves the body of each `try` and
 `finally` around the point, innermost first (`Clause`), `raising` marks an
 operation whose edge has not left yet (#1593), and `path` is the way for
 which a cleanup is checked, `none` for the normal end (#1460). After a
@@ -210,6 +211,8 @@ structure State where
   loop : Option Nat := none
   breaks : Option LoopEdge := none
   continues : Option LoopEdge := none
+  next : Option Nat := none
+  failures : Option LoopEdge := none
   tries : List Clause := []
   raising : Bool := false
   path : Option Way := none
@@ -282,11 +285,11 @@ def flowThrow (err : CheckError) : CheckM Unit := flowThrowAt .uses err
 
 /-- Sets the state `s`, an earlier one, but keeps what the instantiation
 phase has recorded since (`InstEvent`), and what the `break` and
-`continue` statements of the innermost loop's body and the error edges
-found since leave. -/
+`continue` statements of the innermost loop's body, the failures of the
+case around the point and the error edges found since leave. -/
 def restoreKeeping (s : State) : CheckM Unit :=
   modify fun cur => { s with events := cur.events, breaks := cur.breaks, continues := cur.continues,
-                             tries := cur.tries }
+                             failures := cur.failures, tries := cur.tries }
 
 /-- Runs `x` in the type phase, as the compiler types what it checks, and
 then goes on in the phase it was in: what only a later phase checks, a use
@@ -328,6 +331,12 @@ where
     | .field p f => indexed p || (isElementField f && !movesApart (splitPlace p).1)
     | .index _ _ => true
     | .transferred p => indexed p
+
+/-- Whether `p = e` assigns the variable or field `p` its own value. -/
+def assignsSelf (p : Place) : Expr → Bool
+  | .withDrops e pre [] [] => pre.all (· == p) && assignsSelf p e
+  | .place q | .transfer q => p == q && !splitPlace.indexed p
+  | _ => false
 
 /-- Whether the place `p` is reached through `q^`, which the compiler
 borrows as a value that cannot be changed. -/

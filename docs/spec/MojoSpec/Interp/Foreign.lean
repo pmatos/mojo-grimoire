@@ -82,21 +82,21 @@ their numbers and makes a value of the type of the result. Only
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 3902487565252647826
+MojoGrimoire.Interp.runForeign 1059773328514691881
 
-MojoGrimoire.Interp.onDescriptor 12260010679264173243
+MojoGrimoire.Interp.onDescriptor 1408265419908025284
 
-MojoGrimoire.Interp.shiftLetter 8100414792517775458
+MojoGrimoire.Interp.shiftLetter 17721326325057933661
 
 MojoGrimoire.Interp.magnitude 14236393748386860018
 
-MojoGrimoire.Interp.foreignResult 15732470445844965419
+MojoGrimoire.Interp.foreignResult 17846685562451600982
 
 MojoGrimoire.Interp.foreignInt 7843030707880239408
 
-MojoGrimoire.Interp.foreignNumbers 16560233879120234634
+MojoGrimoire.Interp.foreignNumbers 15178448881051747800
 
-MojoGrimoire.Interp.callForeign 1551718391203531160
+MojoGrimoire.Interp.callForeign 16885142165193828409
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 
@@ -107,4 +107,6 @@ MojoGrimoire.Interp.mapMemory 3199977154597506180
 MojoGrimoire.Interp.unmapMemory 6196924140692028590
 
 MojoGrimoire.Interp.adviseMemory 3963878121727251778
+
+MojoGrimoire.Interp.startThread 14294624422043776402
 ```

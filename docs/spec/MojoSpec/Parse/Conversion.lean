@@ -36,7 +36,7 @@ zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. A call that is an
 operation on vectors comes first (`vectorConversion`). `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
-`Optional(x)` holds $`x`, and `ArcPointer(x)` owns it. `hash(x)` has its own rule (`hashConversion`), and so
+`Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` owns it. `hash(x)` has its own rule (`hashConversion`), and so
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
 of them.
@@ -46,8 +46,8 @@ of them.
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
-`v.length` is the number of lanes. The constants of `String` are read in the
-same way (`TyEnv.textMember`).
+`v.length` is the number of lanes. The cases of an `enum` are read in the same
+two ways, and so are the constants of `String` (`TyEnv.textMember`).
 :::
 
 ```pins
@@ -57,11 +57,11 @@ MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 17250907966761462622
+MojoGrimoire.Parse.TyEnv.conversion 8159966783751303804
 
 MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
-MojoGrimoire.Parse.TyEnv.typeMember 14542568851344876569
+MojoGrimoire.Parse.TyEnv.typeMember 4577291949146284689
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

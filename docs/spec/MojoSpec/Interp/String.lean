@@ -25,7 +25,7 @@ last, so `"ab"` with the empty text replaced by `-` is `-a-b`, and
 empty text stays empty.
 :::
 
-:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show) (pin := MojoGrimoire.Core.textRepr)
+:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin MojoGrimoire.Interp.heldText (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show) (pin := MojoGrimoire.Core.textRepr)
 *Joining and formatting.* `sep.join(xs)` writes the elements of `xs`
 as `print` writes them, with `sep` between them: `",".join([1, 2])` is
 `1,2`. `t.format(a, b, …)` writes the pieces of its template `t` in
@@ -94,7 +94,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 10831150923769067993
+MojoGrimoire.Interp.stringValue 17801023523202309741
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
 
@@ -128,7 +128,7 @@ MojoGrimoire.Interp.reprValue 12113106460338159743
 
 MojoGrimoire.Interp.stringFormat 18367289310869229849
 
-MojoGrimoire.Interp.stringJoin 8243812917908268870
+MojoGrimoire.Interp.stringJoin 11653444521183456859
 
 MojoGrimoire.Core.formatTemplate 13751744884269837875
 
@@ -149,4 +149,6 @@ MojoGrimoire.Core.textAscii 16562877694147745073
 MojoGrimoire.Core.floatOfText 5922401261535300332
 
 MojoGrimoire.Interp.Arg.operand 8025305283775495197
+
+MojoGrimoire.Interp.heldText 17203104919942321720
 ```

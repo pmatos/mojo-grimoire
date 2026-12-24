@@ -1,0 +1,3 @@
+{"template": "owners_top.template", "cases": [
+{"name": "hc_bad_field", "statements": ["@fieldwise_init\nstruct A(Hashable):\n    var n: N\n\n\ndef main(): print(hash(A(N(1))))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Could not derive Hashable for A - member field `n: N` does not implement Hashable"}
+]}

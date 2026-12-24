@@ -55,7 +55,7 @@ number of 64 bits or an address, and those that hold one number of 32 bits.
 ```pins
 MojoGrimoire.Core.foreignKinds 2821807366956193813
 
-MojoGrimoire.Core.foreignParts 9685580989997314612
+MojoGrimoire.Core.foreignParts 11921570757887110878
 
 MojoGrimoire.Core.NumTy.foreignKind? 842554825635860256
 
@@ -76,4 +76,12 @@ MojoGrimoire.Core.foreignName 11125576005798362994
 MojoGrimoire.Core.foreignPrefix 4479682188686739661
 
 MojoGrimoire.Core.externalCall 6994338519768653307
+
+MojoGrimoire.Core.foreignText 15603246774918440420
+
+MojoGrimoire.Core.foreignChar 333278508917420831
+
+MojoGrimoire.Core.foreignTexts 12340752537315103669
+
+MojoGrimoire.Core.isForeignText 8001394301301492327
 ```

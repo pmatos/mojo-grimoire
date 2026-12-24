@@ -61,6 +61,7 @@ where
     | .ok _ => .finished output
     | .error (.outside what) => .outside what output
     | .error (.raised msg) => .failed (.raised msg) output
+    | .error (.error (.exited code)) => if code % 256 == 0 then .finished output else .failed (.exited code) output
     | .error (.error e) => .failed e output
     | .error (.returned _) => .failed (.stuck "a return outside a call") output
     | .error (.exited _) => .failed (.stuck "a loop exit outside a loop") output

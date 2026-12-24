@@ -215,7 +215,8 @@ Points 10 to 13, on `Sized`, `Some[K]` and more calls, are in
 
 ## Out of scope
 
-`comptime` parameters, associated types and generic structs
+`comptime` parameters, [associated types](../associated-types/README.md) and
+generic structs
 ([generic-structs](../generic-structs/README.md)). A trait's `var` is probed
 only as the rejection it is.
 

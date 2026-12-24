@@ -24,7 +24,7 @@ def exprStmt : Expr → Stmt
 /-- The keywords that start a compound statement in the compiler's
 grammar (`parseStmt`), which must stand on a line of its own. -/
 def compoundKeywords : List String :=
-  ["if", "for", "while", "try", "with", "match", "async", "def", "fn", "struct", "trait",
+  ["if", "for", "while", "try", "with", "match", "guard", "enum", "union", "async", "def", "fn", "struct", "trait",
    "__extension", "class"]
 
 /-- Fails, with the compiler's first error, when a compound statement

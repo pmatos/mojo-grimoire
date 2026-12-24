@@ -41,7 +41,8 @@ call belongs to the values it points into and is left alone.
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
 caller allows another depth. Reaching an operation outside the subset
-ends the run with the reason for that limit. A run starts in some
+ends the run with the reason for that limit. A run that `exit` stops has finished
+when the last eight bits of the code are 0, and has failed otherwise. A run starts in some
 surroundings, and leaves them as the program changed them. Unless the caller
 gives others, nothing surrounds it.
 :::
@@ -80,9 +81,9 @@ MojoGrimoire.Interp.printedLines 5917512577899096102
 
 MojoGrimoire.Interp.runText 16483371409331907317
 
-MojoGrimoire.Interp.runMainIn 7802892402207263517
+MojoGrimoire.Interp.runMainIn 17416245959062353238
 
-MojoGrimoire.Interp.runMainIn.outcome 4679751669296249611
+MojoGrimoire.Interp.runMainIn.outcome 8390101269710466562
 
 MojoGrimoire.Interp.runIn 3582741148529472722
 

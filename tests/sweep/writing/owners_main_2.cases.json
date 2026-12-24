@@ -1,0 +1,11 @@
+{"template": "owners_main.template", "cases": [
+{"name": "st_sep", "statements": ["var s = String(T(1), T(2), sep=\"-\", end=\"!\")\nprint(s)"], "outcome": "finished", "stdout": ["new 1", "new 2", "write 1", "write 2", "write 1", "write 2", "del 2", "del 1", "T1-T2!"]},
+{"name": "st_two", "statements": ["var s = String(T(1), T(2))\nprint(s)"], "outcome": "finished", "stdout": ["new 1", "new 2", "write 1", "write 2", "write 1", "write 2", "del 2", "del 1", "T1T2"]},
+{"name": "st_write", "statements": ["var s = String(\"a\")\ns.write(T(1), T(2))\nprint(s)"], "outcome": "finished", "stdout": ["new 1", "new 2", "write 1", "write 2", "write 1", "write 2", "del 2", "del 1", "aT1T2"]},
+{"name": "st_write1", "statements": ["var s = String(\"a\")\ns.write(T(1))\nprint(s)"], "outcome": "finished", "stdout": ["new 1", "write 1", "del 1", "aT1"]},
+{"name": "xb_error", "statements": ["var x = T(1)\nprint(\"go\")\nvar er = Error(x)\nprint(\"go2\")\nvar er2 = Error(x, \"a\")\nprint(er, er2)"], "outcome": "finished", "stdout": ["new 1", "go", "write 1", "write 1", "go2", "write 1", "write 1", "del 1", "T1 T1a"]},
+{"name": "xb_format_two", "statements": ["var a = T(1)\nprint(\"{} {!r} {}\".format(a, a, [a]) if False else \"x\")\nprint(\"{0} {1!r}\".format(a, a))"], "outcome": "finished", "stdout": ["new 1", "x", "write 1", "repr 1", "del 1", "T1 TR1"]},
+{"name": "xb_print_two", "statements": ["var a = T(1)\nprint(a, a)\nprint(repr(a), a, sep=\"\")"], "outcome": "finished", "stdout": ["new 1", "write 1", "write 1", "T1 T1", "repr 1", "write 1", "TR1T1", "del 1"]},
+{"name": "xb_str_list", "statements": ["var s = String()\nvar xs: List[T] = [T(1), T(2)]\nprint(\"go\")\ns.write(xs)\nprint(\"go2\")\ns.write(xs, 1)\nprint(s)"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "write 1", "write 2", "go2", "write 1", "write 2", "write 1", "write 2", "del 1", "del 2", "[T1, T2][T1, T2]1"]},
+{"name": "xb_str_opt_tuple", "statements": ["var s = String()\nvar o = Optional(T(1))\nvar t = (T(2), 5)\nprint(\"go\")\ns.write(o, t)\nprint(s)"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "write 1", "write 2", "write 1", "write 2", "del 2", "del 1", "T1(T2, 5)"]}
+]}

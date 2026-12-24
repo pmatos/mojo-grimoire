@@ -32,6 +32,9 @@ converted to a number.
 a list, an array or a view. Its origin is the elements of a list, or the array
 or the view itself. `s.unsafe_ptr()` is a pointer to the first byte of the String
 `s` that only reads, and `s.unsafe_ptr_mut()` one that may change the bytes.
+`s.as_c_string_span()` gives a text for a C function, which ends at a zero byte.
+It counts as a change of `s`, so `s` must be a place that can change, and it ends
+when `s` changes again.
 :::
 
 :::readable MojoGrimoire.Check.layoutMethods
@@ -70,15 +73,9 @@ type $`T`:
   the target;
 - the six comparisons compare the places of two pointers, whatever their
   origins.
-:::
 
-:::readable MojoGrimoire.Check.textPointer
-*Definition: texts for C.* `s.unsafe_ptr()` gives a pointer to the first byte of
-the text `s`, which only reads, and `s.unsafe_ptr_mut()` one that can change it.
-`s.as_c_string_span()` gives a text for a C function, which ends at a zero byte.
-It counts as a change of `s`, so `s` must be a place that can change, and it ends
-when `s` changes again. Its method `ptr()` gives the pointer that a C function
-takes.
+A text for a C function has the method `ptr()` alone. It gives the pointer to
+its first character, with the same origin.
 :::
 
 ```pins
@@ -96,7 +93,7 @@ MojoGrimoire.Check.pointeeMethod 12502323812573930411
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 10957345251544842297
+MojoGrimoire.Check.pointerMethod 6165934484853555691
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -110,7 +107,7 @@ MojoGrimoire.Check.danglingPointer 12058928834611158674
 
 MojoGrimoire.Check.elementsPointer 14275356007527152802
 
-MojoGrimoire.Check.textPointer 4193378890144921262
+MojoGrimoire.Check.textPointer 12155340427652346168
 
 MojoGrimoire.Check.layoutMethods 5662649640466169279
 

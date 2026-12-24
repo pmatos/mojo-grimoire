@@ -49,6 +49,11 @@ A number of zero bytes is 0, a Bool is `False`, and a pointer is one to the
 address 0. A list, a String or an `Optional` has no value of zero bytes.
 :::
 
+:::readable MojoGrimoire.Interp.ownMemory
+*Rule: copies.* A write through the address of an element of a list does not
+change a copy of the list.
+:::
+
 :::readable MojoGrimoire.Interp.bufferHome MojoGrimoire.Interp.noValue MojoGrimoire.Interp.placeAt
 *Rule: the target of an address.* A pointer with an address points to the part
 of the wanted type at that address, or to its bytes. The program stops
@@ -63,6 +68,8 @@ the program is no prediction of what they do.
 :::
 
 ```pins
+MojoGrimoire.Interp.ownMemory 9565698581574526094
+
 MojoGrimoire.Interp.zeroOf 10696077615068283739
 
 MojoGrimoire.Interp.settleReserved 5278162588146541975

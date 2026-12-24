@@ -71,4 +71,41 @@ for a smaller one. A smaller stack changes nothing that a program can see.
 :::
 
 ```pins
+MojoGrimoire.Interp.ForeignResult 7293169697927459237
+
+MojoGrimoire.Interp.wordBytes 13315280275039829014
+
+MojoGrimoire.Interp.readWord 582256339294235669
+
+MojoGrimoire.Interp.writeWords 15129566618560798423
+
+MojoGrimoire.Interp.longestText 18195328430699514299
+
+MojoGrimoire.Interp.hide 17854645004356939554
+
+MojoGrimoire.Interp.hidden? 11986062911850768743
+
+MojoGrimoire.Interp.bigNumber 12962617573508907952
+
+MojoGrimoire.Interp.readBig 17707895147620200627
+
+MojoGrimoire.Interp.runBig 11116690558107354272
+
+MojoGrimoire.Interp.openPath 3142329453060898116
+
+MojoGrimoire.Interp.readDescriptor 15117673079102384865
+
+MojoGrimoire.Interp.startDate 16608006344594302730
+
+MojoGrimoire.Interp.readTime 3430343360782500175
+
+MojoGrimoire.Interp.sleepFor 3069772157024007685
+
+MojoGrimoire.Interp.readUse 6898174416430314633
+
+MojoGrimoire.Interp.joinThread 8878514997309733328
+
+MojoGrimoire.Interp.memoryFunctions 13835698710974338334
+
+MojoGrimoire.Interp.runOnMemory 1771222057183786253
 ```

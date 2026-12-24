@@ -76,6 +76,8 @@ inductive RunError where
   compiler gives such a program no defined result. -/
   | noValueAt (address : Nat) (what : String)
   | raised (message : String)
+  /-- `exit(code)` (#1906). -/
+  | exited (code : Int)
   | stuck (what : String)
   deriving DecidableEq, Repr
 
@@ -257,23 +259,6 @@ def readRef (r : Ref) (elements := true) : EvalM Value := do
   unless v.initialized do goneAt r
   readValue v
 
-/-- What a call of the function `fd` gives, from what its body returned and
-the variables it started with: the value left in its `out` parameter, an
-initializer's `self` included, which the body may have returned nothing
-about, or else what it returned. -/
-def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → EvalM Result
-  | r => match fd.params.find? (·.conv == .out) with
-    | some p => match bound.lookup p.name with
-      | some b => do pure (.value (← readRef b.ref))
-      | none => pure r
-    | none => pure r
-
-/-- A call of a function with no `out` parameter gives what its body
-returned. -/
-theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result}
-    (h : fd.params.find? (·.conv == .out) = none) : outResult prog fd bound r = pure r := by
-  simp [outResult, h]
-
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
 does. -/
 def writeRef (r : Ref) (w : Value) : EvalM Unit := do
@@ -290,6 +275,24 @@ def take (r : Ref) : EvalM Value := do
   let v ← readRef r
   writeRef r v.blank
   pure v
+
+/-- What a call of the function `fd` gives, from what its body returned and
+the variables it started with: the value left in its `out` parameter, an
+initializer's `self` included, which the body may have returned nothing
+about, or else what it returned. The value moves out of the parameter, but for
+`self`, which the construction takes. -/
+def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → EvalM Result
+  | r => match fd.params.find? (·.conv == .out) with
+    | some p => match bound.lookup p.name with
+      | some b => do pure (.value (← if p.name == "self" then readRef b.ref else take b.ref))
+      | none => pure r
+    | none => pure r
+
+/-- A call of a function with no `out` parameter gives what its body
+returned. -/
+theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result}
+    (h : fd.params.find? (·.conv == .out) = none) : outResult prog fd bound r = pure r := by
+  simp [outResult, h]
 
 /-- Does an operation on what surrounds the run, and gives its result or its
 error. Code that runs at compile time leaves the subset. -/

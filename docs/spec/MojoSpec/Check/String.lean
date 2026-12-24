@@ -42,7 +42,7 @@ initializes is a `String`, unless the literal is copied explicitly, as in
 `var c = "ab".copy()`, which keeps the literal's type.
 :::
 
-:::readable MojoGrimoire.Check.textArgCode MojoGrimoire.Check.decodeTextArg MojoGrimoire.Check.textArgOfCode MojoGrimoire.Check.textWriterMethod MojoGrimoire.Check.textWriterOp MojoGrimoire.Check.textWriterBase
+:::readable MojoGrimoire.Check.textWriterMethod MojoGrimoire.Check.textWriterOp MojoGrimoire.Check.textWriterBase
 *Writers of text.* `join` and `format` take arguments of any type that
 can be written, so their operation depends on the types of the
 arguments of each call. Their types are named in the callee, as
@@ -55,7 +55,7 @@ whose arguments do not fit keeps the bare name, and is rejected
 
 :::readable MojoGrimoire.Check.textPointers
 Two methods of a String give a pointer to its first byte: `unsafe_ptr` and
-`unsafe_ptr_mut`. The section on the methods of a pointer describes them.
+`unsafe_ptr_mut`. A third, `as_c_string_span`, gives a text for a C function. The section on the methods of a pointer describes them.
 :::
 
 :::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
@@ -134,9 +134,9 @@ declares, so it is `missingMethod` (`missingInPlace`). A named call of
 :::
 
 ```pins
-MojoGrimoire.Check.StringOp 17679620144474999540
+MojoGrimoire.Check.StringOp 16405772368514639278
 
-MojoGrimoire.Check.StringOp.ofMethod 6088962014780201873
+MojoGrimoire.Check.StringOp.ofMethod 16256317387105742597
 
 MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 
@@ -146,13 +146,13 @@ MojoGrimoire.Check.stringMethod 6520670438830774077
 
 MojoGrimoire.Check.stringOp 14455946402195214492
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.stringInPlace 654483890710416237
 
 MojoGrimoire.Check.inPlaceCall 1784333262541732157
 
-MojoGrimoire.Check.unmodelledStringMembers 17165165427486103966
+MojoGrimoire.Check.unmodelledStringMembers 11317758938231521739
 
 MojoGrimoire.Check.stringHasMember 8766850790232919229
 
@@ -160,7 +160,7 @@ MojoGrimoire.Check.unmodelledLiteralMembers 10244967834796722643
 
 MojoGrimoire.Check.literalHasMember 12072450954295628939
 
-MojoGrimoire.Check.literalModelled 7915712731384578248
+MojoGrimoire.Check.literalModelled 4095326209103018755
 
 MojoGrimoire.Check.StringOp.overloaded 18107611017957020586
 
@@ -196,12 +196,6 @@ MojoGrimoire.Check.boundTextMember 13558559255040200597
 
 MojoGrimoire.Check.textMemberOutside 18126470309738998218
 
-MojoGrimoire.Check.textArgCode 12677637624911206756
-
-MojoGrimoire.Check.decodeTextArg 553816827200337940
-
-MojoGrimoire.Check.textArgOfCode 17247321650841896181
-
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
 MojoGrimoire.Check.textWriterOp 7131223555019785736
@@ -212,7 +206,8 @@ MojoGrimoire.Check.materialized 6346968065090968292
 
 MojoGrimoire.Check.StringOp.raises 17114573043357768444
 
-MojoGrimoire.Check.textPointers 352193824543576991
+MojoGrimoire.Check.textPointers 5538217608082740932
+
 MojoGrimoire.Check.stringSig 7499543613815255578
 
 MojoGrimoire.Check.StringOp.onlyView 8136012477547746715

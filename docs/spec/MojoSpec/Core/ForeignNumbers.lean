@@ -43,4 +43,33 @@ it has, so its answer is one too high for some numbers.
 :::
 
 ```pins
+MojoGrimoire.Core.digitOf 1827427458903715817
+
+MojoGrimoire.Core.isBlank 4768216050015930369
+
+MojoGrimoire.Core.digitsOf 5912045687204106304
+
+MojoGrimoire.Core.readUnsigned 7387584950885696744
+
+MojoGrimoire.Core.ofDigits 3635128871410682478
+
+MojoGrimoire.Core.lowDigits 2978398464922311188
+
+MojoGrimoire.Core.digitCount 5323654712619011623
+
+MojoGrimoire.Core.WordOrder 15488041447745766795
+
+MojoGrimoire.Core.WordOrder.bits 9036170557559215422
+
+MojoGrimoire.Core.WordOrder.of? 10828369741427947418
+
+MojoGrimoire.Core.pieces 14463076421220458864
+
+MojoGrimoire.Core.importNumber 5332015552904627046
+
+MojoGrimoire.Core.exportNumber 11338219953788667899
+
+MojoGrimoire.Core.sizeInBase? 15805997981792756271
+
+MojoGrimoire.Core.gmpResult? 6826954462068759668
 ```

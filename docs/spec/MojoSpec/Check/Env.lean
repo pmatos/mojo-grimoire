@@ -96,7 +96,8 @@ of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
-fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
+fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). A pattern or a
+case that is wrong is the call of a name that says why, and has that error.
 For a construction, a failed match names the struct and a tie names
 `__init__`.
 $`p.m(e^*)` calls a method of the type of $`p`: one of
@@ -196,10 +197,10 @@ $`?` is never copied.
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
 type of a number, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
-trait, of the program or the prelude, a
+trait, of the program or the prelude, the target of a text for a C function, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
-have distinct names, whose parameters have such types
+have distinct names, whose parameters have such types,
 whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
 conventions, and no other. The same holds for a function's result, unless it is
 `None`, and for the elements of a list or an array type that a program
@@ -264,7 +265,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 11803985323470976024
+MojoGrimoire.Check.callSig 6587725919621507861
 
 MojoGrimoire.Check.methodSig 5622294511398875794
 
@@ -278,7 +279,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 11495101596347875093
+MojoGrimoire.Check.validTy 575527053063797120
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -300,7 +301,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```

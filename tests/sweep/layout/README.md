@@ -149,6 +149,10 @@ and stores of vectors (`ln_*`). `change` has functions and methods that change
 a part of memory read at another type, passed as an argument (`ch_*`).
 `names` has variables that are called as a parameter of a library method is
 (`nm_*`), and `names_self` pointers to the parts of `self` (`ns_*`).
+`kept` has structs that keep the address of their own list while they are
+built, returned or moved (`kp_*`), and copies of a list whose address is known
+(`cp_*`): a copy has memory of its own. `text_span` makes views of the bytes of
+a text from an address (`ts_*`).
 `elements` prints how many bytes the elements of a list take, with
 `byte_length()`, which needs no address (`el_*`).
 
@@ -162,7 +166,7 @@ printed lines the rule predicts each one.
 Every probe is recorded, and the rule explains each result. The model has rule 1
 (`lean/MojoGrimoire/Core/TypeLayout.lean`), addresses
 (`lean/MojoGrimoire/Interp/AddressBook.lean`) and memory read at another type
-(`Window.lean` beside it). It is behind on 47 probes (`behind.json`). They need
+(`Window.lean` beside it). It is behind on 48 probes (`behind.json`). Most need
 `List(capacity=n)`, pointers in fields or tuples, the pointer of a
 `StaticString`, or `volatile`. The `st_text_*` ones are a gap of the model: it does not say whether
 two texts share their bytes, nor whether a short text lies inside its variable.

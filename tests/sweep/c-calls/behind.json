@@ -78,7 +78,6 @@
     "c-calls/own_ulonglong": 1907,
     "c-calls/pp_imm": 1907,
     "c-calls/pp_int": 1907,
-    "c-calls/pp_str": 1907,
     "c-calls/pp_strptr": 1907,
     "c-calls/pp_x": 1907,
     "c-calls/qsort": 1907,

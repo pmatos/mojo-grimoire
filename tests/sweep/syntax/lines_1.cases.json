@@ -9,7 +9,7 @@
 {"name": "li_var_end", "statements": ["def main():\n    var\n        a = 1\n    print(a)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "li_var_end_same", "statements": ["def main():\n    var\n    a = 1\n    print(a)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "li_deeper_dot", "statements": ["def main():\n    var s = \"ab\"\n        .upper()\n    print(s)"], "outcome": "finished", "stdout": ["AB"]},
-{"name": "li_same_dot", "statements": ["def main():\n    var s = \"ab\"\n    .upper()\n    print(s)"], "outcome": "rejected", "diagnostic": "cannot resolve inferred member without a contextual type"},
+{"name": "li_same_dot", "statements": ["def main():\n    var s = \"ab\"\n    .upper()\n    print(s)"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"},
 {"name": "li_deeper_call", "statements": ["def main():\n    print\n        (1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "li_same_call", "statements": ["def main():\n    print\n    (1)"], "outcome": "finished"},
 {"name": "li_deeper_subscript", "statements": ["def main():\n    var x = [1, 2]\n    var y = x\n        [1]\n    print(y)"], "outcome": "finished", "stdout": ["2"]},

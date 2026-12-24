@@ -64,6 +64,11 @@ def textStart (r : Ref) (text : String) : EvalM Nat := do
     texts := m.book.texts.insert r.loc ((r.path, i) :: known.filter (·.1 != r.path)) } }
   entryStart i
 
+/-- A copy of the value `v`, whose lists have memory of their own. It costs
+nothing before the program asks for an address. -/
+def ownMemory (v : Value) : EvalM Value := do
+  pure (if (← get).book.entries.isEmpty then v else v.apart partDepth)
+
 /-- The type of the value `v` at a location, as far as the value tells. -/
 def rootType (loc : Nat) (v : Value) : EvalM Ty := do
   match v with

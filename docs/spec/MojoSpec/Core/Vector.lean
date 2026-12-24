@@ -20,6 +20,12 @@ is $`t` itself. The mask of a vector type has a boolean scalar for each lane.
 *Rule: the number of lanes.* It is a power of two, at most 32768.
 :::
 
+:::readable MojoGrimoire.Core.unknownLength MojoGrimoire.Core.VectorTy.isOpen MojoGrimoire.Core.VectorCall.isOpen
+*Definition: an unknown number of lanes.* Where a declaration is checked for all
+values of its parameters, a number that no vector has stands for each number
+of lanes, or number in brackets, that is not known.
+:::
+
 :::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee
 *Definition: an operation on vectors.* It is named by a method or a function,
 the numbers in its brackets, the type of the vector it is called on, and one
@@ -156,4 +162,10 @@ MojoGrimoire.Core.recastBits? 12692599333233102286
 MojoGrimoire.Core.packTruths 12921232905115282684
 
 MojoGrimoire.Core.unsignedOf? 10746773375968682551
+
+MojoGrimoire.Core.unknownLength 6774751688796258908
+
+MojoGrimoire.Core.VectorTy.isOpen 12514193540127117086
+
+MojoGrimoire.Core.VectorCall.isOpen 6378823081204499940
 ```

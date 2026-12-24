@@ -62,11 +62,10 @@ promises read-only access, so it passes on no such reference. The rule
 is a function of the variables in scope (`canChangeIn`).
 :::
 
-:::readable MojoGrimoire.Check.passOn MojoGrimoire.Check.receiverPassesOn
-*Definition: mutability through a parameter.* A reference that a callee
-returns through a `mut` or `var` parameter may be changed; through a `ref`
-parameter, when its argument may be; through a `read` parameter, never. The
-value of a shared owner may be changed through every owner.
+:::readable MojoGrimoire.Check.receiverPassesOn
+*Definition: the receiver of a shared owner.* The value of a shared owner may be
+changed through every owner. For any other receiver the convention of the
+parameter decides (`passOn`).
 :::
 
 :::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf MojoGrimoire.Check.calledOn
@@ -184,8 +183,6 @@ MojoGrimoire.Check.placeMutable 12121618321811642098
 
 MojoGrimoire.Check.passedMutable 3454926414331759720
 
-MojoGrimoire.Check.passOn 9943099988669365418
-
 MojoGrimoire.Check.lateCall 18377012750233574639
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
@@ -194,7 +191,7 @@ MojoGrimoire.Check.locOfAs 501754066550895103
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
-MojoGrimoire.Check.originsOf 520354299823739221
+MojoGrimoire.Check.originsOf 12708194457256598692
 
 MojoGrimoire.Check.locOf 18007300832153335549
 

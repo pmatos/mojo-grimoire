@@ -202,6 +202,18 @@ def Value.mayHoldList : Nat → Value → Bool
     | .list .. | .uninit => true
     | _ => false
 
+/-- A copy of the value `v`, at most `fuel` levels down: its lists have memory of
+their own, whose address no one has asked for. -/
+def Value.apart : Nat → Value → Value
+  | 0, v => v
+  | fuel + 1, v => match v with
+    | .struct s fs => .struct s (fs.map fun (f, w) => (f, Value.apart fuel w))
+    | .list es cap =>
+      -- The elements of one list are of one type.
+      if es.length == 0 || !(es.elem 0).mayHoldList fuel then .list { es with buffer := 0 } cap
+      else .list (.ofList (es.toList.map (Value.apart fuel))) cap
+    | v => v
+
 /-- The path to the list in the value `v` whose elements are in the buffer
 `id`, at most `fuel` levels down. -/
 def Value.bufferPath (id : Nat) : Nat → Value → Option (List Step)
