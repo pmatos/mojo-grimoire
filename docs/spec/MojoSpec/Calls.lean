@@ -1,0 +1,48 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.DefaultValues
+import MojoSpec.Check.Binding
+import MojoSpec.Parse.BoundCalls
+import MojoSpec.Parse.Callees
+import MojoSpec.Parse.Keywords
+import MojoSpec.Parse.PackBody
+import MojoSpec.Parse.Packs
+import MojoSpec.Parse.Subscripts
+import MojoSpec.Parse.BindCalls
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on the arguments of calls. It imports and includes the section of
+each module of its area, in reading order, so that a new section changes only
+this chapter (#525).
+-/
+
+#doc (Manual) "Calls" =>
+
+A call gives its arguments by position or by keyword, may leave out those that
+have a default value, and may give any number of them to a parameter written
+`*args`. This chapter says which argument each parameter gets, and turns every
+call into one that gives exactly one argument for each parameter, in the order
+of the parameters. The later chapters only know such calls.
+
+{includeReadable "." MojoGrimoire.Parse.DefaultValues "Default values of parameters" MojoSpec.Parse.DefaultValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Binding "Binding arguments to parameters" MojoSpec.Check.Binding (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BoundCalls "The types of bound calls" MojoSpec.Parse.BoundCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Callees "Declarations a call may run" MojoSpec.Parse.Callees (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Keywords "Calls with arguments given by keyword" MojoSpec.Parse.Keywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PackBody "The body of a function with any number of arguments" MojoSpec.Parse.PackBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Packs "Copies of functions with any number of arguments" MojoSpec.Parse.Packs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}

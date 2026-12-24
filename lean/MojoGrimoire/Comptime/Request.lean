@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.PrintedName
+import MojoGrimoire.Comptime.Reach
 import MojoGrimoire.Parse.DefaultValues
 
 /-!
@@ -30,11 +31,6 @@ def instanceIdent (x : Name) (params : List (Name × Meaning)) : M Name := do
 def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
   let st ← get
   pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
-
-/-- Whether the language calls the method `m` without its name in the
-program. -/
-def calledByLanguage (m : Name) : Bool :=
-  m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
@@ -188,7 +184,8 @@ def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
 /-- The struct `s` of the program with the parameters `params`, by its name
 there. Its other methods stand there once something calls them
 (`callMethod`), but for those that a trait promises or that the language calls,
-and those with parameters of their own (`requestMethod`, `requestInit`). -/
+the cases of an `enum` or a `union` (#1810), and those with parameters of their
+own (`requestMethod`, `requestInit`). -/
 def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M Name := do
   let key ← instanceKey s params
   if let some x := (← get).instances.lookup key then return x
@@ -222,7 +219,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if let some (fd, _) := opened.find? fun (fd, k) => calledByLanguage fd.name && several fd.name &&
       !(signatureAt fd k).any (neverExit source s fd.name (methods.map (·.1))) then
     outside s!"one of several `{fd.name}` with parameters in brackets"
-  let (now, later) := methods.partition fun (fd, _) => calledByLanguage fd.name || promised.contains fd.name
+  let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
+  let (now, later) := methods.partition fun (fd, _) =>
+    calledByLanguage fd.name || promised.contains fd.name || cases.contains fd.name
   modify fun st => { st with uncalled := later.map (fun (fd, k) => (x, fd.name, k)) ++ st.uncalled }
   let tasks ← now.mapM fun (_, k) => installMethod r x k
   for t in tasks.reverse do
@@ -313,36 +312,6 @@ def drain (r : Reader) : Nat → M Unit
     readTask r t
     drain r n
 
-/-- Whether the function `f` of the file is among `names`, called or as a
-value. -/
-def namesFunction (names : List Name) (f : Name) : Bool := names.contains f || names.contains (namedValue f)
-
-/-- The names that the run of the code that names `names` may call, by the
-bodies of the program `out`: a struct stands for its initializers, its
-destructor and the methods that the language calls, and a function named as a
-value may be called. -/
-def mayCall (out : Program) : Nat → List Name → List Name → List Name
-  | 0, seen, _ => seen
-  | n + 1, seen, names =>
-    let new := (names.filter (!seen.contains ·)).eraseDups
-    if new.isEmpty then seen else
-    let next := (out.funs.filter (namesFunction new ·.name)).flatMap (Stmt.blockCallNames ·.body) ++
-      out.structs.flatMap fun sd =>
-        let whole := new.contains sd.name
-        (if whole then ((sd.init.toList ++ sd.replacedInits).flatMap (Stmt.blockCallNames ·.body)) ++
-          sd.fields.flatMap (Ty.structNames ·.2) else []) ++
-        (sd.methods.filter fun fd => new.contains fd.name || (whole && calledByLanguage fd.name)).flatMap
-          (Stmt.blockCallNames ·.body)
-    mayCall out n (new ++ seen) next
-
-/-- Whether the run of the code that may call `names` may reach the body at
-`slot`. -/
-def Slot.mayRun (out : Program) (names : List Name) : Slot → Bool
-  | .func i => out.funs[i]?.any (names.contains ·.name)
-  | .init s | .deinit s | .replaced s _ => out.structs[s]?.any (names.contains ·.name)
-  | .method s i => out.structs[s]?.any fun sd => sd.methods[i]?.any fun fd =>
-      names.contains fd.name || (names.contains sd.name && calledByLanguage fd.name)
-
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
 still being read cannot run, but its function may be named as a value. -/
 def drainFor (r : Reader) (e : Expr) : Nat → M Unit
@@ -351,7 +320,9 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let st ← get
     -- A conversion calls an initializer that no text names.
     let converted := (st.out.structs.filter fun (sd : StructDecl) => !sd.implicitInits.isEmpty).map (·.name)
-    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted)
+    -- Nor does a case of an `enum`, which stands as a place, `E.a`, or as `.a`.
+    let cases := st.out.cases.flatMap fun t => t.name :: t.cases.map (·.1)
+    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted ++ cases)
     if st.reading.any (·.mayRun st.out names) then
       outside "a constant that needs the function that it stands in"
     let valued := (st.out.funs.map (·.name)).filter (names.contains <| namedValue ·)

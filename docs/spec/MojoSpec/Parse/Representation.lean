@@ -54,6 +54,12 @@ name above has no representation here.
 `VariadicList[T]`, where `T` is the name that `repr` gives the type of an element.
 :::
 
+:::readable MojoGrimoire.Parse.reprCasesSource
+*Rule: types with cases.* `repr` of a value of an `enum` is the text that
+`print` writes, such as `E.a`. That of a `union` has the representations of
+what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.structText 9538877472698534004
@@ -72,7 +78,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 6827066896709052770
+MojoGrimoire.Parse.reprSource 17424961029373602937
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -85,4 +91,6 @@ MojoGrimoire.Parse.reprVectorSource 37854401401453033
 MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 
 MojoGrimoire.Parse.packHead 13443318832944995561
+
+MojoGrimoire.Parse.reprCasesSource 2464382716465288174
 ```

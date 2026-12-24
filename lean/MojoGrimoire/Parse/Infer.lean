@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.ConditionalStmts
+import MojoGrimoire.Parse.Matching
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Packs
@@ -52,21 +53,25 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     List Stmt → List Stmt
   | [] => []
   | .whileLoop c body :: rest =>
+    if let some loop := BodyScope.matchLoop { prog, result, out } env c body
+        fun env => inferBlock prog result out env body then
+      loop :: inferBlock prog result out env rest
+    else
     let plain := fun (_ : Unit) =>
-      let (first, inner, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
+      let (first, inner, c) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env c)
       testedLoop first (inferCond prog inner c) (inferBlock prog result out inner body) ::
         inferBlock prog result out env rest
     match c, body with
     | .call f [source], .decl x _ none :: body' =>
       match loopBinding? f with
       | some b =>
-        let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
+        let (first, env, source) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env source)
         if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
           first ++ loop.setup ++ (.whileLoop loop.more
             (loop.next ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
-        let (source, t) := inferExpr prog env .unknown source
+        let (source, t) := env.loopSource prog source
         let t := t.getD .unknown
         let (x, b) := env.loopTuple prog x source t b body'
         let loop := env.forLoop prog x source t b |>.located prog
@@ -90,20 +95,33 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     if c == withHead then .ifElse (.bool true) (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else if let .call "$within" [.place m] := c then
       let inner := { env with errors := { env.errors with exits := (env.errorExitAt? prog m).map exitErrorTy } }
-      BodyScope.within ⟨prog, result, out⟩ env env m (inferBlock prog result out inner a) ++ inferBlock prog result out env rest
+      BodyScope.within { prog, result, out } env env m (inferBlock prog result out inner a) ++ inferBlock prog result out env rest
+    else if c == .call "$else" [] && a matches [.whileLoop (.call "$ifcase" _) _] then
+      .ifElse caseElse (inferBlock prog result out env a) (inferBlock prog result out env b) ::
+        inferBlock prog result out env rest
     else if c matches .call "$body" _ then
       .ifElse c (inferBlock prog result out env.enteringBody a) [] :: inferBlock prog result out env rest
     else
-    let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
+    if let some (here, env) := BodyScope.matchStmt { prog, result, out } env c a rest
+        (fun env => inferBlock prog result out env a) (fun env => inferBlock prog result out env b)
+        (inferCases prog result out a) then
+      here ++ inferBlock prog result out env rest
+    else
+    let (first, env, c) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env c)
     first ++ .ifElse (inferCond prog env c) (inferBlock prog result out env a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | .expr (.call "$raise" args) :: rest =>
+    -- `raise` of a t-string makes an error with its text (#1820).
+    let args := match env.templateWriter raiseCallee args with
+      | some (.call _ args) => args
+      | _ => args
     let (here, env') := (raiseStmts prog env args).foldl (init := ([], env)) fun (here, env) s =>
-      let (more, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env s) rest
+      let (more, env) := BodyScope.inferSimple { prog, result, out } env (bindCalls prog env s) rest
       (here ++ more, env)
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
   | s :: rest =>
-    let (here, env') := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env (env.entering prog s)) rest
+    let (here, env') := (BodyScope.caseStmt { prog, result, out } env s rest).getD
+      (BodyScope.inferSimple { prog, result, out } env (bindCalls prog env (env.entering prog s)) rest)
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
 
 /-- The handlers of a `try` that the parser leaves in its second block, with
@@ -116,6 +134,14 @@ def inferHandlers (prog : Program) (result : Ty) (out : Option Name) : List Stmt
   | .decl x _ (some (.call "$caught" [])) :: body => [⟨none, some x, (inferBlock prog result out · body)⟩]
   | [] => []
   | body => [⟨none, none, (inferBlock prog result out · body)⟩]
+
+/-- What inference makes of the block of each case of a `match`, whose
+statements are `cases`, where its names stand for known parts (#1810). -/
+def inferCases (prog : Program) (result : Ty) (out : Option Name) :
+    List Stmt → List (TyEnv → List Stmt)
+  | .ifElse _ b _ :: rest => (fun env => inferBlock prog result out env b) :: inferCases prog result out rest
+  | _ :: rest => (fun _ => []) :: inferCases prog result out rest
+  | [] => []
 end
 
 mutual

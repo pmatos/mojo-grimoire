@@ -3,7 +3,7 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 622 of the 660 probes. It is behind on 38, which step 4
+The model agrees on 625 of the 660 probes. It is behind on 35, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
@@ -86,10 +86,6 @@ of the loop is to model:
 - `j_radd_N` and `j_radd_S`: the model types the value as for `x += v`
   into an `Int`, but rejects a value that cannot be copied as
   `implicitCopy` before the misfit, as it does there (Appendix A, #186).
-- `k_nested_struct`, `k_nested_struct_place` and `k_nested_struct_set`:
-  a store into `s[J][0]`, where `s[J]` is a struct's element read late.
-  The compiler reads `J` after the value, and stores the element back
-  through the setter. The model rejects these as `notAList`.
 - `n_nest_del`: `n[t[d.v]][0] = 3`, where `d` dies once its field is
   read, before the getter runs again to store the element back. The
   model keeps `d` until after the store. With one `Int` level, as in

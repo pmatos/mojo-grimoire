@@ -100,6 +100,9 @@ structure TyEnv where
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
   errors : ErrorScope := {}
+  /-- What the names of the pattern of the case around the statement stand
+  for (#1810). -/
+  parts : List Part := []
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -154,6 +157,8 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
     let t ← env.placeTy prog p
     if some t == env.invalidRange then return t
     return (← (methodSig prog t m args.length).toOption).result
+  -- A pointer that is given a type, as one to a hidden variable is.
+  | .deref _ (.list t@(.listIter ..) _) => some t
   | .deref .. => none
 
 /-- Whether the place is the element of a number, `k[i]`: its base is an
@@ -194,7 +199,7 @@ into the parameters `os` points to. -/
 def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
     List Param → List Expr → Bool
   | prm :: prms, a :: as =>
-    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && env.mutableAt prog a))
+    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && prm.name != fixedParam && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
   | _, _ => true
 end

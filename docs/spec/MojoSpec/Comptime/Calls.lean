@@ -14,13 +14,9 @@ open MojoSpecSite
 *Rule: calling a method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
-is called, as in `Self.T()`.
-:::
-
-:::readable MojoGrimoire.Comptime.sameType
-*Rule: equal types.* `T == U` holds when both are one type. For a type parameter
-this is known only when both sides are the same. Otherwise the answer is a
-condition that a claim or a `comptime if` may decide.
+is called, as in `Self.T()`. The numbers in the brackets of a method of vectors
+may be constants or parameters. A method that doubles or halves a number of
+lanes that is not known, such as `join`, is outside the subset.
 :::
 
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
@@ -38,13 +34,11 @@ MojoGrimoire.Comptime.staticOpen 8146280549940479781
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 13375881307685368053
+MojoGrimoire.Comptime.methodCall 12366133057273525646
 
-MojoGrimoire.Comptime.methodStep 8442296851327400843
+MojoGrimoire.Comptime.methodStep 3402972861620306480
 
-MojoGrimoire.Comptime.sameType 11876443661277083607
+MojoGrimoire.Comptime.callStep 6449722546184249058
 
-MojoGrimoire.Comptime.callStep 7161267126175048751
-
-MojoGrimoire.Comptime.exprStep 5632879801784351707
+MojoGrimoire.Comptime.exprStep 12242452315053845009
 ```

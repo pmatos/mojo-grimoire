@@ -91,11 +91,13 @@ excluded constructs. A call of the prelude `String` gives a String
 regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of a number when its outermost index is into one, which a
-subscript of a list is not. It keeps, too, the structs that the
-program's declarations resolve in their order (`resolvedInOrder`), the
-places that each reference is bound to, and
-what a `raise` means there: the type that the function raises, whether a handler
-is around it, and the variable of the handler that it stands in.
+subscript of a list is not. A pointer made to a value that no variable holds has
+a type of its own, so what it points to has one too. Inference keeps, too, the
+structs that the program's declarations resolve in their order
+(`resolvedInOrder`), the places that each reference is bound to,
+what a `raise` means there, that is, the type that the function raises, whether a
+handler is around it, and the variable of the handler that it stands in, and, in a
+case of a `match`, the parts that the names of its pattern stand for.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
@@ -104,7 +106,8 @@ For a returned reference, this depends on the mutability of its origins.
 An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
-or `ref` ones passed what may change. Only what may change is passed to a
+or `ref` ones passed what may change. A name of a pattern without `ref`
+names what may not. Only what may change is passed to a
 `mut` parameter, which decides which method of an operator is viable.
 So may a subscript of a struct with a setter, which stores the changed
 value back.
@@ -200,7 +203,7 @@ MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
 MojoGrimoire.Parse.otherParam 7688086069475894208
 
-MojoGrimoire.Parse.TyEnv 16530552510780658981
+MojoGrimoire.Parse.TyEnv 10805201356292539304
 
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
@@ -208,13 +211,13 @@ MojoGrimoire.Parse.TyEnv.push 17850123176534471243
 
 MojoGrimoire.Parse.TyEnv.freePlace 9241010383776912996
 
-MojoGrimoire.Parse.TyEnv.placeTy 1564816188920539553
+MojoGrimoire.Parse.TyEnv.placeTy 4665482133776112249
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
 MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
+MojoGrimoire.Parse.TyEnv.mutableArgs 1805814723892870973
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 

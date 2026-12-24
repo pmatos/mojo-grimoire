@@ -115,7 +115,8 @@ be destroyed (`checkAbandoned`).
   that its own error, such as an unknown field, is reported, as Mojo does;
 * The implicit declaration at the start of each `for` iteration
   binds a range counter or an element taken from a consumed list with
-  `iteration` access. A borrowed traversal binds an immutable reference.
+  `iteration` access. A value that a case takes out of a `union` or an
+  `Optional` is a variable like any other. A borrowed traversal binds an immutable reference.
   Moving a stored borrowed iterator into another variable ends the
   old binding but keeps the same list as the new binding's origin.
   Assignment can replace the snapshot only with one of the same direction
@@ -247,7 +248,8 @@ be destroyed (`checkAbandoned`).
   Before replacement or destruction, `checkPartEnd` checks whether a
   struct would end partly built.
 That the old value may not end is a check of the flow phase's last
-stage, `ends`.
+stage, `ends`, and so is that no way reaches the end of the block of a `guard`
+(`guardFallsThrough`).
 A standalone call that returns a reference through a `var` origin
 does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
@@ -265,16 +267,15 @@ MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
 MojoGrimoire.Check.checkDeclInput 8399501925616797347
 
-MojoGrimoire.Check.checkDecl 13068782232946987134
+MojoGrimoire.Check.checkDecl 227384010177968968
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
 MojoGrimoire.Check.checkAssign 185417831217421211
 
-
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 11563172797656911204
+MojoGrimoire.Check.checkSimple 1157170350560912875
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

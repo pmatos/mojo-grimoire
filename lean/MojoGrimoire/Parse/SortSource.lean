@@ -58,28 +58,30 @@ def F(ref xs: L, start: Int, end: Int{params}):
         var i = lo + 1
         var j = last
         if lo > 0 and not Less(xs, lo - 1, lo{args}):
-            while True:
+            var apart = True
+            while apart:
                 while i < j and not Less(xs, lo, i{args}):
                     i += 1
                 while Less(xs, lo, j{args}):
                     j -= 1
-                if i >= j:
-                    break
-                Swap(xs, i, j)
-                i += 1
-                j -= 1
+                apart = i < j
+                if apart:
+                    Swap(xs, i, j)
+                    i += 1
+                    j -= 1
             Swap(xs, i - 1, lo)
         else:
-            while True:
+            var apart = True
+            while apart:
                 while Less(xs, i, lo{args}):
                     i += 1
                 while i < j and not Less(xs, j, lo{args}):
                     j -= 1
-                if i >= j:
-                    break
-                Swap(xs, i, j)
-                i += 1
-                j -= 1
+                apart = i < j
+                if apart:
+                    Swap(xs, i, j)
+                    i += 1
+                    j -= 1
             Swap(xs, i - 1, lo)
             Part(xs, lo, i - 1{args})
         lo = i

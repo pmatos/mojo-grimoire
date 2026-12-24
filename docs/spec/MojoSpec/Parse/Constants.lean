@@ -47,6 +47,11 @@ single name is a type only if a struct has it, and a type of another form needs
 error has such a type, so that handler takes none.
 :::
 
+:::readable MojoGrimoire.Parse.handlers
+*Definition: the handlers of a `try`.* They follow one another at the column of
+the `try`, and each is tried when those before it do not take the error.
+:::
+
 ```pins
 MojoGrimoire.Parse.ctParams 8792938530327420383
 
@@ -75,4 +80,6 @@ MojoGrimoire.Parse.handlerHead 18445843653827676640
 MojoGrimoire.Parse.boundName 2835737795456299521
 
 MojoGrimoire.Parse.bracketedType 15833847410797050199
+
+MojoGrimoire.Parse.handlers 9848611166754325890
 ```

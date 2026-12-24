@@ -124,6 +124,10 @@ of these classes, each with the names or types it concerns:
   an element of a list after the list changed (`invalidatedReference`);
 * loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
   class for both, named by its keyword);
+* pattern matching: a pattern that is none or that fits no value of its type
+  (`invalidPattern`), a case that its type cannot declare (`invalidCase`), a case
+  `.c` where no type is expected (`caseWithoutType`), and the block of a `guard`
+  whose end can be reached (`guardFallsThrough`);
 * compile-time code: a `where` clause that nothing at the call shows to hold
   (`unprovenConstraint`), a use in the running program of a constant that is
   not copied implicitly (`notMaterializable`), code that fails when it runs at
@@ -142,8 +146,18 @@ initializer `S.__init__`, a destructor `S.__deinit__`, a struct `S` for
 its fields, or nothing for an error about the whole program.
 :::
 
+:::readable MojoGrimoire.Core.CaseFault.error
+*Definition: the errors of patterns and cases.* A pattern that is none or fits
+no value of the type is `invalidPattern`, a case or a field that the type lacks
+`unknownAttribute`, a value written for the type of a pattern `valueAsType`, and an
+unknown name there `invalidType`. A case with no type is `caseWithoutType`, and a
+reference to a new value used by value `escapingReference`.
+:::
+
 ```pins
-MojoGrimoire.Check.CheckError 3428784522608549013
+MojoGrimoire.Core.CaseFault.error 16421899882076073151
+
+MojoGrimoire.Check.CheckError 11207535151712929106
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

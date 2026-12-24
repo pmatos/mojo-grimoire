@@ -3,7 +3,6 @@
   "behind": {
     "typed-errors/ct_raise_in_if": 1918,
     "typed-errors/dh_c8": 1918,
-    "typed-errors/en_dot2": 1918,
     "typed-errors/en_dot_noctx": 1918,
     "typed-errors/fl_noexc_else": 1918,
     "typed-errors/ft_conv": 1918,

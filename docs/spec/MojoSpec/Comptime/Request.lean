@@ -16,7 +16,7 @@ parameters is an ordinary function or struct for each set of values that its
 parameters take, with a name of its own.
 :::
 
-:::readable MojoGrimoire.Comptime.calledByLanguage MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
+:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
 *Rule: functions that are reached.* `main` is reached, and so is each function
 that the code of a reached one calls, once for each set of values of its
 parameters, whether or not the call runs. Errors that only values tell, such as
@@ -42,7 +42,7 @@ parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
-trait promises, come with it; any other method, and an initializer with parameters
+trait promises, come with it, and so do the cases of an `enum` or a `union`; any other method, and an initializer with parameters
 in brackets of its own, is reached when something calls
 it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called. In a struct with parameters, its own name as the type of a parameter, such
@@ -52,19 +52,16 @@ several have that name and one has parameters in brackets, this specification do
 not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
 :::
 
-:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.namesFunction MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
+:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.drainFor
 *Definition: the order of expansion.* The bodies that wait are read one by
 one until none is left. A constant that calls a function needs its body, and
-the bodies that this may run, before the others. A function that is named as a
-value may run too.
+the bodies that this may run, before the others.
 :::
 
 ```pins
 MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517
-
-MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
 
 MojoGrimoire.Comptime.addTask 16390306097663966308
 
@@ -76,15 +73,19 @@ MojoGrimoire.Comptime.requestFun 6051083459491562848
 
 MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
+MojoGrimoire.Comptime.installMethod 17816860157444359274
+
+MojoGrimoire.Comptime.callMethod 2245902677910792094
+
+MojoGrimoire.Comptime.requestStruct 6220367462316611494
+
+MojoGrimoire.Comptime.requestMethod 11006219742613295004
+
 MojoGrimoire.Comptime.readTask 1128513138131600846
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
-MojoGrimoire.Comptime.mayCall 16911154879753654551
-
-MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
-
-MojoGrimoire.Comptime.drainFor 2990486597939053649
+MojoGrimoire.Comptime.drainFor 10249269164826204646
 
 MojoGrimoire.Comptime.defaultValue 11903944133940832853
 
@@ -94,15 +95,5 @@ MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
 MojoGrimoire.Comptime.withSelf 8667157945310209179
 
-MojoGrimoire.Comptime.installMethod 17816860157444359274
-
-MojoGrimoire.Comptime.callMethod 2245902677910792094
-
-MojoGrimoire.Comptime.requestStruct 12786546374139808982
-
-MojoGrimoire.Comptime.requestMethod 11006219742613295004
-
 MojoGrimoire.Comptime.requestInit 8383191785934198501
-
-MojoGrimoire.Comptime.namesFunction 10184343448069579539
 ```

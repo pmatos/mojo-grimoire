@@ -191,4 +191,30 @@ def handlerHead (fuel : Nat) : P (Option Ty × Option Name) := do
   unless ← acceptKw "as" do fail "expected a name, or a type and `as`"
   return (some t, some (← declName))
 
+/-- Reads the handlers of a `try`, whose bodies `block` reads. Each stands in the
+second block of the one before. -/
+def handlers (fuel : Nat) (block : P (List Stmt)) : P (List Stmt) := do
+  let mut read : List (Option (Option Ty) × List Stmt) := []
+  for _ in (← get).toks do
+    unless ← acceptKw "except" do break
+    let handled := (← get).lines
+    let line ← curLine
+    let (type, x) ← handlerHead fuel
+    if type.isSome then markStmt
+    let body ← match x with
+      | some x => do
+        markStmt
+        let rest ← withLocals [x] block
+        pure (.decl x .unknown (some (.call caughtCall [])) :: rest)
+      | none => block
+    -- A handler for the rest stands under a head of its own before others.
+    let more ← atKw "except"
+    if type.isNone && more then
+      modify fun st => { st with
+        lines := st.lines.take (st.lines.length - handled.length) ++ line :: handled }
+    read := (if type.isSome || more then some type else none, body) :: read
+  return read.foldl (init := []) fun later (head, body) => match head with
+    | some type => [.ifElse (.call exceptCall ((type.map typeOperand).toList)) body later]
+    | none => body
+
 end MojoGrimoire.Parse

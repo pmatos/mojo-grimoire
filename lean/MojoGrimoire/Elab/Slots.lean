@@ -47,7 +47,8 @@ structure Origin where
 /-- Where the ways out of a statement go, as the slots live there. Inside
 the body of a loop (`Slots.atLoop`), `brk` holds the slots live after the
 loop, where a `break` goes, and `cont` those at its next test, where a
-`continue` goes (#276). Inside the protected body of a `try` or a `finally`,
+`continue` goes (#276). Inside a case of a `match`, `next` holds the slots
+live at the cases after it, where a case that fails goes (#1810). Inside the protected body of a `try` or a `finally`,
 `raised` holds the slots live where the error of a `raise` goes: those its
 handler or cleanup uses and those live after the statement (#1593). Inside
 that of a `finally`, `returned` holds those live where a `return` goes, and
@@ -57,6 +58,7 @@ clause does. -/
 structure Exits where
   brk : List Place := []
   cont : List Place := []
+  next : List Place := []
   raised : List Place := []
   returned : List Place := []
   around : List Place := []
@@ -65,6 +67,7 @@ structure Exits where
 def Exits.at (x : Exits) : Way → List Place
   | .exit .breakLoop => x.brk
   | .exit .continueLoop => x.cont
+  | .exit .nextCase => x.next
   | .raised => x.raised
   | .returned => x.returned
   | .around => x.around
@@ -169,15 +172,19 @@ those live after the statement. Under `$finally`, each way starts with the
 cleanup and then goes on to its own destination (`Slots.wayDest`); under
 `$leaving`, each way but that of an error does (#1821). Under
 `$try`, an error goes to the handler, and one that passes it where an error of
-the statement goes. Any other block keeps the ways of the statement. -/
+the statement goes. Under `casesHead`, a case that fails goes to the second
+block. Any other block keeps the ways of the statement. -/
 def Slots.armExits (sl : Slots) (c : Expr) (no : List Place → List Place) (after : List Place) : Exits :=
   let through (w : Way) := no (sl.wayDest w)
   if c == .call "$finally" [] then
-    ⟨through (.exit .breakLoop), through (.exit .continueLoop), through .raised, through .returned, through .around⟩
+    ⟨through (.exit .breakLoop), through (.exit .continueLoop), through (.exit .nextCase), through .raised,
+      through .returned, through .around⟩
   else if c == .call "$leaving" [] then
-    ⟨through (.exit .breakLoop), through (.exit .continueLoop), sl.exits.raised, through .returned, through .around⟩
+    ⟨through (.exit .breakLoop), through (.exit .continueLoop), through (.exit .nextCase), sl.exits.raised,
+      through .returned, through .around⟩
   else if c == .call "$try" [] || c == .call "$success" [] then
     { sl.exits with raised := no after, around := sl.raiseDest }
+  else if c == casesHead then { sl.exits with next := no after }
   else sl.exits
 
 /-- What follows the end of the first block of an `if` headed by `c`: the
@@ -188,12 +195,14 @@ def blockEnd {α : Type} (c : Expr) (no after : α) : α :=
 
 /-- The slots in the first block of an `if` headed by `c`: in the protected
 body of a `try`, an error goes where `x` says, one of an `else` clause in it
-too, and in that of a `finally` every way does. -/
+too, in that of a `finally` every way does, and in a case of a `match` a
+failure does. -/
 def Slots.yesArm (sl : Slots) (c : Expr) (x : Exits) : Slots :=
   if c == .call "$finally" [] then { sl with raising := .jump, returning := true, exits := x }
   else if c == .call "$leaving" [] then { sl with returning := true, exits := x }
   else if c == .call "$try" [] then
     { sl with raising := .jump, exits := { sl.exits with raised := x.raised, around := x.around } }
+  else if c == casesHead then { sl with exits := { sl.exits with next := x.next } }
   else sl
 
 /-- The slots in the second block of an `if` headed by `c`: in the `else`
@@ -214,6 +223,19 @@ def Slots.jumps (sl : Slots) : Way → Bool
   | .raised => sl.raising == .jump
   | .returned => sl.returning
   | .around => true
+
+/-- The way that goes on from a cleanup reads its destination. -/
+theorem wayOn_jumps {sl : Slots} {w v : Way} (h : sl.wayOn w = some v) : sl.jumps v = true := by
+  unfold Slots.wayOn at h
+  split at h
+  · cases h; rfl
+  · split at h <;> cases h <;> simp_all [Slots.jumps]
+  · split at h <;> cases h; assumption
+  · cases h
+
+/-- A condition that is one private head is not another. -/
+theorem head_ne {c e f : Expr} (h : (c == e) = true) (ne : e.beq f = false) : (c == f) = false := by
+  rw [(Expr.beq_iff c e).mp h]; exact ne
 
 /-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
 of it, or `p` is a part of `q`. -/

@@ -4,7 +4,6 @@
     "names/bx_add": 1597,
     "names/comptime_local_dup": 1597,
     "names/comptime_local_dup_var": 1597,
-    "names/comptime_via_fn_sig": 1597,
     "names/copyable_trait": 1597,
     "names/deinit_call": 1597,
     "names/dup_comptime": 1597,

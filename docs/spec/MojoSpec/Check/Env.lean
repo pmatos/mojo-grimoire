@@ -96,7 +96,8 @@ of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
-fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
+fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). A pattern or a
+case that is wrong is the call of a name that says why, and has that error.
 For a construction, a failed match names the struct and a tie names
 `__init__`.
 $`p.m(e^*)` calls a method of the type of $`p`: one of
@@ -269,7 +270,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 12040314703672788342
+MojoGrimoire.Check.callSig 490134164949241547
 
 MojoGrimoire.Check.methodSig 8278658709108723752
 
@@ -305,9 +306,10 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 
 MojoGrimoire.Check.missingMember 7217805538909883046
+
 ```
