@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "transferFromBorrowed",
   "diagnostic": "Cannot capturea by move because the value is read only"
 }

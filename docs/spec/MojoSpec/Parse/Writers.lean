@@ -32,8 +32,6 @@ written as if it had none.
 :::
 
 ```pins
-
-
 MojoGrimoire.Parse.defaultParts 1118317997164127756
 
 MojoGrimoire.Parse.writerDecl 381195626526046367

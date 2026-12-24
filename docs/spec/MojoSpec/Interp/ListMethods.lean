@@ -139,7 +139,8 @@ program with an index out of bounds. A slice runs as a strided slice (`stridedSl
 The hidden `$take(i)` and `$put(i, v)` do what `pop(i)` and `insert(i, v)` do, without
 running the move initializer of an element.
 A copy that a method adds to the list is made by the copy initializer of the
-element.
+element. A change of the capacity moves the elements to new memory
+(`Value.refilled`), so an address of one from before leads to nothing.
 :::
 
 :::readable MojoGrimoire.Interp.listInit (pin := MojoGrimoire.Interp.listSource)
@@ -169,15 +170,13 @@ made. A span that extends the list is copied once the list has room.
 ```pins
 MojoGrimoire.Interp.listSource 4284698888772420725
 
-
 MojoGrimoire.Interp.listCall 15539888079493390536
 
 MojoGrimoire.Interp.elementsEqual 9391821137548418686
 
 MojoGrimoire.Interp.listArgs 4914360506276527144
 
-MojoGrimoire.Interp.listMethodRun 7653250061415304068
-
+MojoGrimoire.Interp.listMethodRun 38216902787579814
 
 MojoGrimoire.Interp.newLength 8366484751166757212
 
@@ -187,7 +186,6 @@ MojoGrimoire.Interp.listOperand 2798658752354271872
 
 MojoGrimoire.Interp.sideOfResult 11588326048955181096
 
-
 MojoGrimoire.Interp.loadResult 18208860377834455763
 
 MojoGrimoire.Interp.listArgRank 11239822848947925259
@@ -195,7 +193,6 @@ MojoGrimoire.Interp.listArgRank 11239822848947925259
 MojoGrimoire.Interp.listInit 17576865909729324182
 
 MojoGrimoire.Interp.compareFields 10616271666352481800
-
 
 MojoGrimoire.Interp.sideOf 7326291352441085577
 

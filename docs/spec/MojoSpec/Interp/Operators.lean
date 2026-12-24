@@ -88,7 +88,6 @@ made of numbers written in the program and operators alone.
 ```pins
 MojoGrimoire.Interp.Value.order 1280269636468864167
 
-
 MojoGrimoire.Interp.orderList 11385344662032506347
 
 MojoGrimoire.Interp.ordered 9554934326353934424
@@ -107,7 +106,6 @@ MojoGrimoire.Interp.literalBinary 2555642572593704936
 
 MojoGrimoire.Interp.computed 15597528711156139508
 
-
 MojoGrimoire.Core.wrap 7298779235526811806
 
 MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
@@ -119,7 +117,6 @@ MojoGrimoire.Interp.truthOf 18361551430578324442
 MojoGrimoire.Interp.asTruth 3612781674530773324
 
 MojoGrimoire.Interp.unary 14794933271900272909
-
 
 MojoGrimoire.Interp.invertedValue 4295269515632919646
 

@@ -18,6 +18,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The function that hashes the keys of a dictionary or the elements of a set,
+as the name of their type inside another gives it. -/
+def hashBuilderText : String :=
+  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
+
+/-- The name of the dictionaries or the sets `g`, declared in the module `m`,
+of the types named `args`, `depth` types deep. Inside another type it says
+where it is declared, from two types deep on, and how it hashes. The
+name of a set always says the latter. -/
+def tableText (depth : Nat) (m g : String) (args : List String) : String :=
+  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
+    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
+  s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
+
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
 and that of a tuple or a variant its types, which it does not say inside
@@ -53,10 +67,16 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let [t, n] ← appliedArguments prog s | none
       let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
       pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
-    else if isTupleName s || isOptionalName s || isVariantName s then do
+    else if isTupleName s || isOptionalName s || isVariantName s || genericOf? s == some sharedOwner then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant" else namedInModule depth "std.collections.optional" "Optional"
+      let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant"
+        else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
+        else namedInModule depth "std.memory.arc_pointer" sharedOwner
       pure s!"{g}[{", ".intercalate args}]"
+    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
+      pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
     else do
@@ -121,6 +141,20 @@ def F(x: T) -> String:
     if x:
         return \"{head}(\" + R0(x.value()) + \")\"
     return \"{head}(None)\"
+"
+
+/-- `repr` of a dictionary or a set whose type is named `head`, in the order in
+which it keeps its entries, each written as `entry`. -/
+def reprTableSource (head entry : String) : String := s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\" + \"\{\")
+    for i in range(len(x._entries)):
+        var j = _tableAt(x._table, i)
+        if i > 0:
+            w.write(\", \")
+        w.write({entry})
+    w.write(\"})\")
+    return w
 "
 
 /-- `repr` of a struct with a method of its own for it. -/
@@ -210,6 +244,12 @@ def F(x: T) -> String:
       let [t, n] ← appliedArguments prog s | none
       let n ← typeNumber? n
       pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
+    else if genericOf? s == some "Dict" then
+      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
+    else if genericOf? s == some "Set" then
+      pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
+    else if genericOf? s == some sharedOwner then
+      pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s
       pure (reprPartsSource head ((List.range ts.length).map fun k => ("", s!"[{k}]")) (if ts.length == 1 then "," else ""),

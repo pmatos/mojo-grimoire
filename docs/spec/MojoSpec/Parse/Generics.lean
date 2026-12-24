@@ -68,7 +68,8 @@ round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
 The types of vectors that a call takes or gives count as names it calls, and so
-does a type of the library whose member the program names.
+does a type of the library before a member that the program names, as in
+`Atomic[Int].load(p)`.
 :::
 
 ```pins
@@ -102,7 +103,7 @@ MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
 MojoGrimoire.Parse.Place.callNames 9115865160885608926
 
-MojoGrimoire.Parse.Expr.callNames 6729917950535743041
+MojoGrimoire.Parse.Expr.callNames 11288625127869915391
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 

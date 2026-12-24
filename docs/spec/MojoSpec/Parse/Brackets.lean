@@ -29,12 +29,13 @@ same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
 :::
 
-:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
+:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
 *Rule: types that need an import.* `Set[K]` is a type of sets,
 `Variant[A, B]` one of variants, `StaticTuple[T, 3]` and `IndexList[3]` one of static tuples,
 `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and `BitSet[n]` are collections, and
 `DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
-imports the name. In any other file it is a type of that name that the
+imports the name. So are `ArcPointer[T]`, `Allocation[T]` and `Layout[T]` the
+types of memory, and `Atomic[T]` a type of atomic values. In any other file it is a type of that name that the
 program declares, or none, although the program may have such values. The
 same holds for a name inside the brackets of another, as in `Box[Set[Int]]`.
 Where the text of a name is read again, what it applies tells which of these
@@ -47,7 +48,7 @@ variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
 no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
 single value after the name of a method of vectors that is called,
-`v.slice[4]()`. Any other single value, or a slice, reads as an index, and is an argument
+`v.slice[4]()`, or of a method of a variant. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
 :::
 
@@ -79,11 +80,9 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 17525054967193225935
-
+MojoGrimoire.Parse.appliedPlace 14187326533616618271
 MojoGrimoire.Parse.called 11689167315280487961
-
-MojoGrimoire.Parse.importedGenerics 10597994608100289418
+MojoGrimoire.Parse.importedGenerics 9465583813599415622
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 
@@ -94,4 +93,8 @@ MojoGrimoire.Parse.textState 90807930533321451
 MojoGrimoire.Parse.ownName 10680956091985693565
 
 MojoGrimoire.Parse.atUnitIndex 1113511919057784990
+
+MojoGrimoire.Parse.appliedGenerics 9236024867036075726
+
+MojoGrimoire.Parse.appliesHere 11055070640883273546
 ```

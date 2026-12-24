@@ -71,4 +71,12 @@ to hold as one of a type that it does not have (#2059). It fails only when its
 function is instantiated. -/
 def otherType (t : Ty) : Expr := .call (functionName "otherType" [Print.tyText t]) []
 
+/-- The struct that the first of `parts` declares, with the methods of the
+other parts too. -/
+def joined : List StructDecl → Option StructDecl
+  | [] => none
+  | sd :: parts => some { sd with
+      methods := sd.methods ++ parts.flatMap (·.methods)
+      statics := sd.statics ++ parts.flatMap (·.statics) }
+
 end MojoGrimoire.Parse

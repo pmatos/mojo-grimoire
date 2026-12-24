@@ -13,6 +13,8 @@ rest of the interpreter may take a `Storage` for a list.
 
 It counts its elements that hold no complete value (`holes`), so that
 whether a whole list can be read is known without a visit to each element.
+It also carries the number of the buffer that the program knows the address
+of (`buffer`, #1903), which stays with the elements when the list moves.
 -/
 
 namespace MojoGrimoire.Interp
@@ -25,13 +27,15 @@ class Stored (α : Type) extends Inhabited α where
 
 /-- A sequence of `length` elements, from the position `first` of the tree
 `root` of depth `depth`, `holes` of which lack a part. What the tree holds
-at any other position has no meaning. -/
+at any other position has no meaning. `buffer` is 0 where no address of an
+element was asked for. -/
 structure Storage (α : Type) where
   first : Nat
   length : Nat
   holes : Nat
   depth : Nat
   root : BlockTree α
+  buffer : Nat := 0
 
 namespace Storage
 
@@ -40,7 +44,7 @@ open Stored
 variable {α : Type} [Stored α]
 
 /-- The sequence of no elements. -/
-def empty : Storage α := ⟨0, 0, 0, 0, .empty⟩
+def empty : Storage α := ⟨0, 0, 0, 0, .empty, 0⟩
 
 instance : Inhabited (Storage α) := ⟨empty⟩
 

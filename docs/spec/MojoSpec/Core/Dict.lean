@@ -50,12 +50,12 @@ have the values 64, 64, no limit, `True` and 0.
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
-a comparison of tuples whose elements lack it, or `==` and `!=` of variants. The same holds for every method
-of a set that takes another set, even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
+a comparison of tuples, or `==` and `!=` of variants or of shared owners, whose
+values lack it. The same holds for every method of a set that takes another set,
+even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 :::
 
 ```pins
-
 MojoGrimoire.Core.isDictTy 17320728090843178203
 
 MojoGrimoire.Core.entriesField 13470830320684516676
@@ -72,7 +72,7 @@ MojoGrimoire.Core.copyingLookups 12769608295199296786
 
 MojoGrimoire.Core.constrainedLookup 8888530128193964462
 
-MojoGrimoire.Core.constrainedMethod 1297664749843614001
+MojoGrimoire.Core.constrainedMethod 14668859905276595685
 
 MojoGrimoire.Core.setCall 6002696378027110187
 

@@ -4,8 +4,8 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- `DType` as a value of the running program, and of `SIMD` vectors the types
-  whose element type is a parameter or is inferred, the functions of
+- Of `DType` the static methods, such as `mantissa_width`, and of `SIMD` vectors
+  the types that leave a parameter out, such as `SIMD[_, 4]`, the functions of
   `std.math`, and the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - Of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
@@ -53,9 +53,7 @@ be unrecognized.
   a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Closures, nested functions and function types that are not `thin`
-  ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
-  overloaded operators and the other overloaded methods that the
+- Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`

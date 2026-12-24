@@ -89,6 +89,17 @@ are kept together: none of them dies before the last use of the t-string. A
 function of all these values, which only borrows them and does nothing, gives this use.
 :::
 
+:::readable MojoGrimoire.Parse.exitSource
+*Rule: `exit(code)`.* The program ends at once with the code `Int(code)`. The
+rest of the text is there for its type alone, and never runs.
+:::
+
+:::readable MojoGrimoire.Parse.prefetchSource
+*Rule: `prefetch(p)`.* It does nothing that a program can see. It is a use of
+the pointer $`p`, so the target lives until then, and it does not read what is
+behind $`p`.
+:::
+
 :::readable MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
 *Definition: the declarations of a function.* A program declares each of
 these functions once for each list of types that it calls it with, and the
@@ -131,15 +142,19 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 9944700820405214402
+MojoGrimoire.Parse.functionSource 11479640946093812495
 
-MojoGrimoire.Parse.functionNames 2213367500427051164
+MojoGrimoire.Parse.functionNames 12918740780902136247
 
-MojoGrimoire.Parse.functionDecl 6884994961885255894
+MojoGrimoire.Parse.functionDecl 17070713328172306295
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
 MojoGrimoire.Parse.codepointNames 16754841639015635
+
+MojoGrimoire.Parse.exitSource 1237611985396900545
+
+MojoGrimoire.Parse.prefetchSource 16832423821685109866
 
 MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 

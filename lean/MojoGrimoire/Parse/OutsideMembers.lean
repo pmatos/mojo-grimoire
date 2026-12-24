@@ -15,7 +15,7 @@ open MojoGrimoire.Check (findStruct)
 /-- The members of the standard library's `List` that the pinned compiler
 has and whose types the model does not have yet (#911). -/
 def unmodelledListMembers : List Name :=
-  ["__hash__", "write_to", "write_repr_to", "unsafe_ptr", "unsafe_take_allocation",
+  ["__hash__", "write_to", "write_repr_to", "unsafe_take_allocation",
    "_storage", "_storage_ptr", "_unsafe_next_uninit_ptr", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
 
@@ -59,7 +59,7 @@ vectors with a result that the model does not have (#1813), and of a member
 whose type only the place it stands in tells. -/
 def numberCallOutside (prog : Program) (f : Name) (args : List Expr) : Option String :=
   if f == vectorOutside then some "a vector with values missing, or an operation with arguments not written out" else
-  if f == expectedMember then some "a member of the type that is expected" else
+  if f == expectedMember && !prog.structs.any (·.name == "DType") then some "a member of the type that is expected" else
   if args.length > 1 && (numberCallee? prog f).isSome then
     some "a number made of several values" else none
 

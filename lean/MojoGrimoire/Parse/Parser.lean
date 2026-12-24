@@ -173,17 +173,6 @@ def functionTrait : Ty → Name
       (if r == .noneType then "" else " -> " ++ Print.tyText r)
   | t => Print.tyText t
 
-/-- The generic types that the parser reads applied to type arguments
-(`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
-
-/-- Whether `s` is such a type where the parser stands: also one of
-`libraryGenerics` in the library's own text. -/
-def appliesHere (s : Name) : P Bool := do
-  let st ← get
-  pure (if importedGenerics.contains s then st.imports.contains s
-    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
-
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
 def namedType : Name → Ty
@@ -241,13 +230,15 @@ def originPlaces : Nat → P (List Name)
     return [x]
 
 /-- Reads the origin of the type of a view: `_`, which leaves it to the
-value, `origin_of(…)`, or the origin of another view, `s.origin`. -/
+value, `origin_of(…)`, the origin of another view, `s.origin`, or one that
+names no variable (`untrackedName?`). -/
 def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
   if ← acceptKw "_" then return none
   let x ← name
   if x == "origin_of" then
     expectSym "("
     return some (← originPlaces fuel)
+  if let some o ← untrackedName? x then return some [o]
   expectSym "."
   unless ← acceptKw "origin" do fail "an origin that is no place's"
   return some [x]
@@ -356,6 +347,10 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           let os ← viewOrigin fuel
           expectSym "]"
           modify fun s => { s with viewOrigin := os }
+          let access := match os with
+            | some ["MutUntrackedOrigin"] => .changing
+            | some ["ImmUntrackedOrigin"] => .reading
+            | _ => access
           return .listIter t (.view access)
       if s == "StringSpan" || s == "StringSlice" then return ← textView s fuel
       if let some kind := Check.pointerNames.lookup s then

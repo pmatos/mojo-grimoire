@@ -127,14 +127,6 @@ The methods of a pointer have the signatures that the section on them gives, and
 `Pointer(to=p)` that of a method of `p` which gives the pointer.
 :::
 
-:::readable MojoGrimoire.Core.CaseFault.error
-*Definition: the errors of patterns and cases.* A pattern that is none or fits
-no value of the type is `invalidPattern`, a case or a field that the type lacks
-`unknownAttribute`, a value written for the type of a pattern `valueAsType`, and an
-unknown name there `invalidType`. A case with no type is `caseWithoutType`, and a
-reference to a new value used by value `escapingReference`.
-:::
-
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
 *Equality of fields and elements.* The number types, `Bool` and `String` conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
@@ -272,9 +264,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 490134164949241547
+MojoGrimoire.Check.callSig 6587725919621507861
 
-MojoGrimoire.Check.methodSig 13364380705120332208
+MojoGrimoire.Check.methodSig 5622294511398875794
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -311,6 +303,4 @@ MojoGrimoire.Check.validParams 9299469407985828707
 MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
-
-MojoGrimoire.Core.CaseFault.error 16421899882076073151
 ```

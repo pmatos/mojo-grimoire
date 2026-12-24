@@ -161,6 +161,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
       if let some r := (if hidden then none else env.conversion prog f typed) then r else
+      if let some r := (if hidden then none else sharedConversion prog f typed (inferArgs prog env · args)) then r else
       if !hidden && builtinIteration prog f then
         let (es, ts) := typed.get.unzip
         (.call f es, env.iterationType f ts)
@@ -213,7 +214,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
     let m := typedMethodName prog pt m args typed
     let getter := env.stringGetter prog p'
-    if m != pointerMaker && (textMethod pt m || getter.isSome) then
+    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
+    if !pointer && (textMethod pt m || getter.isSome) then
       let m := textWriterName prog m args (typed.get.map (·.2))
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))

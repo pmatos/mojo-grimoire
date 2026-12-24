@@ -42,7 +42,8 @@ turn, a subscript `s[i]` calls its getter, a field `s[i].f` calls the getter
 and refers to the field, a `var` parameter copies a place, and a literal is
 made. The fields are read last, when the operation runs. A literal takes its
 elements in the same two steps: the places and the getters in their turn, and
-then the fields of what the getters gave, in their order.
+then the fields of what the getters gave, in their order. What a getter gave dies as
+soon as the last of its fields is read, before the next element is.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.twoUses
@@ -97,7 +98,7 @@ MojoGrimoire.Parse.BodyScope.loadFirst 9765373544341475035
 
 MojoGrimoire.Parse.BodyScope.loadElems 11130960099935484265
 
-MojoGrimoire.Parse.BodyScope.loadLiteral 14700750292107272113
+MojoGrimoire.Parse.BodyScope.loadLiteral 11619907000478222592
 
 MojoGrimoire.Parse.inParamOrder 14670492378232981562
 

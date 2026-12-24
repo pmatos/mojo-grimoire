@@ -10,13 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.typeTokens MojoGrimoire.Parse.librarySplice MojoGrimoire.Parse.elemOfNone MojoGrimoire.Parse.libraryText MojoGrimoire.Parse.libraryStructs MojoGrimoire.Parse.fromSource
+:::readable MojoGrimoire.Parse.typeTokens MojoGrimoire.Parse.librarySplice MojoGrimoire.Parse.elemOfNone MojoGrimoire.Parse.libraryText MojoGrimoire.Parse.libraryStructs MojoGrimoire.Parse.fromSource MojoGrimoire.Parse.joined
 *Definition: a type given by a text.* Some types of the standard library
 are defined here by a struct written in Mojo. In that text a name may stand
 for a type, as a type parameter does, and each use of the type reads the
 text again with the types that its names stand for. A name in the text that
 starts with one underscore stands for a name that no program can write. The type
-of `None` is written `NoneType` there.
+of `None` is written `NoneType` there. Several
+texts can give the methods of one type, each only when its arguments allow it.
 :::
 
 :::readable MojoGrimoire.Parse.otherType
@@ -26,6 +27,7 @@ the function around it is instantiated, after every error in the types.
 :::
 
 ```pins
+MojoGrimoire.Parse.joined 6447950157798401021
 
 MojoGrimoire.Parse.typeTokens 18019775489104883169
 

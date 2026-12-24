@@ -278,7 +278,7 @@ claim where the compiler accepts the program; those programs stay out of
 the suite. Rejected: reporting them `unknownAttribute` until each type
 arrives. The members are `try_index` (an
 `Optional`), `__hash__`,
-`write_to`, `write_repr_to`, `unsafe_ptr`,
+`write_to`, `write_repr_to`,
 `unsafe_take_allocation`, `deinit_with` (a closure), and the private
 methods, fields and parameters that Mojo does not hide: `_storage`,
 `_storage_ptr`, `_unsafe_next_uninit_ptr`, `_dangling_storage`,

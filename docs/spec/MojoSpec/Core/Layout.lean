@@ -55,6 +55,11 @@ offsets eight and nine. A `Bool`, an `Int` and a `Bool`, in that order,
 start at offsets zero, eight and sixteen.
 :::
 
+:::readable MojoGrimoire.Core.Layout.raised
+*Definition: a raised alignment.* A layout that is given another alignment has
+the greater of the two, and a size that is padded to it.
+:::
+
 :::readable MojoGrimoire.Core.Layout.aggregate MojoGrimoire.Core.Layout.field_fits MojoGrimoire.Core.Layout.aggregate_least MojoGrimoire.Core.Layout.aligned_for_field MojoGrimoire.Core.Layout.array_field_aligned
 *Rule: struct size.* Round the final offset up to the struct's
 alignment. This gives the least aligned size that holds all the fields.
@@ -85,6 +90,8 @@ as elements occupy 72 bytes, whatever their lengths.
 :::
 
 ```pins
+MojoGrimoire.Core.Layout.raised 2108705533621743517
+
 MojoGrimoire.Core.Alignment 13656372500358039369
 
 MojoGrimoire.Core.Alignment.bytes 10713748401165681794

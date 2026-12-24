@@ -21,7 +21,6 @@
     "fixed-arrays/am_repeat_MV": 2060,
     "fixed-arrays/am_repeat_zero": 2060,
     "fixed-arrays/am_sort_span": 2060,
-    "fixed-arrays/am_unsafeptr": 2060,
     "fixed-arrays/il_eltype": 2060,
     "fixed-arrays/il_hash": 2060,
     "fixed-arrays/il_iter": 2060,

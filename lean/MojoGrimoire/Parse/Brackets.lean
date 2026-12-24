@@ -108,7 +108,18 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 /-- The generic types of the library that a file names only once it imports
 them. -/
 def importedGenerics : List Name := ["Set", "DictEntry", "Variant", "StaticTuple", "IndexList", "Counter", "CountTuple", "Deque",
-  "LinkedList", "BinaryHeap", "BitSet"]
+  "LinkedList", "BinaryHeap", "BitSet", "Atomic"] ++ importedOwners
+
+/-- The generic types that the parser reads applied to type arguments
+(`appliedTy`), beside `List` and `Array`. -/
+def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
+
+/-- Whether `s` is such a type where the parser stands: also one of
+`libraryGenerics` in the library's own text. -/
+def appliesHere (s : Name) : P Bool := do
+  let st ← get
+  pure (if importedGenerics.contains s then st.imports.contains s
+    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
 
 /-- What the name `s` before brackets begins the text of. In a file that does
 not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which
@@ -177,7 +188,7 @@ def atUnitIndex : P Bool := do
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
 none before the arguments of a call, `f[](x)`, or those of an operation on
-vectors or on variants, `v.slice[4]()` (`vectorParameters`, `variantMethods`). The name of a unit, as in
+vectors or on variants, `v.slice[4]()` (`vectorParameters`, `laneMoves`, `variantMethods`). The name of a unit, as in
 `p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
 index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
@@ -186,7 +197,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := (st.toks.drop 1).map (·.tok) |>.take 2 |> (· == [.sym "]", .sym "("])
-    let operation := (vectorParameters.contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
+    let operation := ((vectorParameters ++ laneMoves).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
       (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       -- A type is the index of a variant, but not before the arguments of a call.

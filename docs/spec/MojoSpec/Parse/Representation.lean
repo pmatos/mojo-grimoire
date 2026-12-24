@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
-variant. A static tuple is `StaticTuple[T, 3]`, and a list of indices
+variant. A shared owner
+is `ArcPointer[T]`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
 `IndexList[3, int64]`. Inside another type, their number is written with its
 type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
@@ -23,7 +24,15 @@ starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprVariantSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
+:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+*Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
+`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
+`H` also says the module that declares it. Two types deep or more, so do `Dict` and
+`Set` themselves.
+:::
+
+:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprVariantSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprTableSource MojoGrimoire.Parse.reprOwnSource
 *Rule: `repr`.*
 
 - A number, a `Bool` or a text is written as `{!r}` writes it: `Int(1)`,
@@ -38,6 +47,9 @@ of the file `main.mojo`.
 - An optional value is the name of its type, then in parentheses the
   representation of what it holds, or `None`. A variant is written so too, with
   the names of all its types.
+- A dictionary is the name of its type, then `({`, each key and its value by
+  their representations with `: ` between them, in the order in which the
+  dictionary walks them, and `})`. A set has its elements in place of the pairs.
 - A tuple is the name of its type, then in parentheses the representations
   of its elements, with a comma after the only one of a tuple of one.
 - A struct that declares `Writable` with a method `write_repr_to` is what
@@ -67,7 +79,7 @@ what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
 
 ```pins
 
-MojoGrimoire.Parse.structText 16786977502689895361
+MojoGrimoire.Parse.structText 11160709093259507934
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -83,7 +95,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 16088582749163294971
+MojoGrimoire.Parse.reprSource 10503465541184759689
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -96,6 +108,9 @@ MojoGrimoire.Parse.reprVectorSource 37854401401453033
 MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 
 MojoGrimoire.Parse.reprCasesSource 2464382716465288174
+MojoGrimoire.Parse.hashBuilderText 16462957466411959587
+MojoGrimoire.Parse.tableText 11849677309812516536
+MojoGrimoire.Parse.reprTableSource 16632246050062268892
 MojoGrimoire.Parse.reprVariantSource 8962372369459232483
 MojoGrimoire.Parse.reprCounterSource 5901452408632408615
 ```

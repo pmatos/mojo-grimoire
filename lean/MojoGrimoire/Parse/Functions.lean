@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.FunctionDefaults
 import MojoGrimoire.Parse.Representation
@@ -160,7 +161,14 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     if t == .noneType then return (.str "None", some .string)
     if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
+  | "exit", 1 =>
+    if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none
+  | "prefetch", 1 => match t with
+    | .listIter (.num u) (.pointer ..) =>
+      some (.call (functionName f [Print.tyText (.num u)]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+    | _ => none
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
+  | "alloc", 1 | "dealloc", 1 => rs.head?.bind (memoryCall prog f t)
   | "hex", 2 | "bin", 2 | "oct", 2 => do
     let (t, rs) ← match t, rs with
       | .bool, (e, _) :: rs => some (Ty.int, (.unary (.cast (.int .int)) e, some Ty.int) :: rs)
@@ -168,6 +176,20 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       | _, _ => none
     callFor prog env f [t, .string] rs .string
   | _, _ => env.mathCall prog f t rs <|> env.assertCall prog f t rs
+
+/-- The call of the function `f` of `std.os` or `std.time` on the inferred
+arguments `rs`, when a declaration takes them (#1906). A parameter that owns
+its value takes what a transfer gives. -/
+def TyEnv.systemCall (prog : Program) (env : TyEnv) (f : Name) (rs : List TypedArg) :
+    Option (Expr × Option Ty) := do
+  let f := if f == "sleep" && rs.any fun r => materialized r.1 r.2 == some .int then wholeSleep else f
+  let sig ← systemFunctionSig f
+  guard (sig.params.length == rs.length)
+  let es ← (sig.params.zip rs).mapM fun (p, r) => do
+    match p.conv, ← argumentFor prog env p.ty r with
+    | .owned, .place (.transferred q) => some (.transfer q)
+    | _, e => some e
+  pure (.call (systemCallee f) es, some sig.result)
 
 /-- Whether `f` names a function of the library that `TyEnv.functionCall`
 reads: one of the prelude, or one of `importedFunctions` that the program
@@ -207,7 +229,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := fitting <|> env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then return r
+  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then return r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
@@ -216,7 +238,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
 
 /-- The functions of the prelude whose one type a call may write in
 brackets. -/
-def typedFunctions : List Name := ["min", "max", "abs", "divmod", "swap", "any", "all", "repr"]
+def typedFunctions : List Name := ["min", "max", "abs", "divmod", "swap", "any", "all", "repr"] ++ allocationFunctions
 
 /-- The call of a function of the prelude with a type in brackets, such as
 `max[T](…)`, whose callee is `c`: `infer` gives the arguments for the
@@ -224,11 +246,12 @@ parameters. The functions that are not in `typedFunctions` have no such
 declaration. -/
 def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Expr) : Option (Expr × Option Ty) := do
   let .place (.index (.var f) a) := c | none
-  guard (libraryFunctions.contains f && builtinName prog f)
+  guard (libraryFunctions.contains f && builtinName prog f || allocationFunctions.contains f && prog.imported.contains f)
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
   let .ok t := typeArgTy prog (typeArgText a) | unfit
-  let conv := if f == "swap" then .mutable else .read
+  let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
+  let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read
   let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)
   (TyEnv.fittingCall prog { vars := [], resolved := [] } f t (args.map (·, some t))) <|> unfit
 

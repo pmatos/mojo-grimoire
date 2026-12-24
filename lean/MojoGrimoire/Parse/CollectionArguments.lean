@@ -1,5 +1,4 @@
 import MojoGrimoire.Parse.Parser
-import MojoGrimoire.Parse.Term
 
 /-!
 A subscript of a local variable named `List` or `Array` (#232, #1522).
@@ -9,9 +8,6 @@ variable, and `List[i]` is then an element of that variable. The readers
 here tell such a subscript from the application of the type, by the names
 in scope where it stands, and keep the text of an index that stands where a
 type is expected.
-
-What a call of one of the library's types makes is here too, for the types that
-values of several types or many values make up (#2059, #2060, #2061).
 -/
 
 namespace MojoGrimoire.Parse
@@ -91,33 +87,5 @@ def collectionApplication (readType : P Ty) (x : Name) : P (Option Ty) := do
     unless rest.toks.head?.any (·.tok == .sym "(") do return none
   set rest
   return some t
-
-/-- The value that a call of the type `x` of the library makes where the
-program gives it no arguments in brackets, if such a call is next: `args` reads
-the arguments of a call, and `values` those that no keyword gives. -/
-def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) := do
-  unless (← peek2) == some (.sym "(") do return none
-  let read (p : P (List Expr)) : P (List Expr) := do
-    let _ ← next
-    expectSym "("
-    p
-  if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x then
-    let es ← read values
-    return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
-  unless x == "Variant" || x == "StaticTuple" || x == "Counter" || collectionNames.contains x do return none
-  unless ← appliesHere x do return none
-  if x == "Variant" then fail "a variant without its types"
-  if x == "StaticTuple" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
-  if x == "Counter" then return some (.call counterCall (← read values))
-  some <$> (do collectionValue x none (← read args))
-
-/-- The value that a call of the type `t` makes, an application of the generic
-type `x`, once its `(` is read; `args` and `values` are as for
-`openCollection?`. -/
-def appliedValue (x : Name) (t : Ty) (args values : P (List Expr)) : P Expr := do
-  if x == "StaticTuple" || x == "IndexList" then return .list t (← staticValues (← args))
-  if x == "Variant" then return .list t (← variantValues (← args))
-  if collectionNames.contains x then return ← collectionValue x t (← args)
-  return .list t (← values)
 
 end MojoGrimoire.Parse

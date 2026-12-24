@@ -13,14 +13,21 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.libraryParts
 *Definition: the library types of a program.* A program declares each type
 of dictionaries that it uses, after the type of its pairs, each type of sets, and the
-type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
-A type of vectors is declared once, and so is one of static tuples or of another collection.
-A counter is declared after the type of a key with its count.
+type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
+owners comes after that of what they share, and `Allocation[T]` after `Layout[T]`.
+It declares each type `Atomic[T]` that it uses too. A type of vectors is
+declared once, and so is one of static tuples or of another collection. A
+counter is declared after the type of a key with its count.
+:::
+
+:::readable MojoGrimoire.Parse.neverDecl
+*Definition: the type `Never`.* It is a struct that nothing can make a value
+of. It converts to no other type, and can be neither printed nor tested.
 :::
 
 ```pins
+MojoGrimoire.Parse.libraryDecl 7449116799854626332
 
-MojoGrimoire.Parse.libraryDecl 4163415421763867882
-
-MojoGrimoire.Parse.libraryParts 18192845368714731396
+MojoGrimoire.Parse.libraryParts 11989241106086003852
+MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

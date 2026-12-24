@@ -15,7 +15,7 @@ open MojoSpecSite
 equality.
 :::
 
-:::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.joined MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. It is never copied
@@ -50,8 +50,6 @@ MojoGrimoire.Parse.keyTy 14265593682279689883
 MojoGrimoire.Parse.entryDecl 18277633850210968665
 
 MojoGrimoire.Parse.dictParts 5423014761084662511
-
-MojoGrimoire.Parse.joined 6447950157798401021
 
 MojoGrimoire.Parse.dictDecl 3800635107563560477
 

@@ -36,19 +36,7 @@ A type as an index, the pair in `Array[T, n]`, and the callee in
 still applies to the result of that subscript.
 :::
 
-:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedValue
-*Definition: making a value of a generic type of the library.* `Counter(xs)`,
-`Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
-types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
-other types, and no initializer fits `StaticTuple(x)`. With brackets, as in
-`Variant[Int, String](x)`, the call makes a value of that type.
-:::
-
 ```pins
-
-MojoGrimoire.Parse.openCollection? 6479270898418940303
-
-MojoGrimoire.Parse.appliedValue 7539728933642718645
 
 MojoGrimoire.Parse.indexWord 11446047007549826838
 

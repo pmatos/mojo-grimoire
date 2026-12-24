@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.Term
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
+import MojoGrimoire.Parse.LayoutArguments
 import MojoGrimoire.Parse.Comprehension
 
 /-!
@@ -218,12 +219,17 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
+      if f == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
         expectSym "("
         expectSym ")"
         return ← trailers n (.expr (.call u.name [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
+      if Check.castMethods.contains f && (← atSym "[") then
+        let _ ← next
+        let u ← pointerCast f (annotation n) n
+        noArguments
+        return ← trailers n (.expr (.list u [.method p f []]))
       if ← acceptSym "(" then
         let args ← argList n
         if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
@@ -261,7 +267,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if (isVectorMethod m || isVariantMethod m || isStaticMethod m) && m.endsWith "]" then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if takesBrackets m then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -318,14 +324,14 @@ def primary (fuel : Nat) : P Term :=
       if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
-        if ← atVariantType then return .expr (typeValue t)
-        if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
-        expectSym "("
-        return .expr (← appliedValue x t (argList n) (exprList n ")"))
+        return ← appliedTerm x t (exprList n ")") (argList n)
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
-        let t := pointerApplied (← annotation n)
-        expectSym "("
-        return .expr (.list t (← argList n))
+        return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
+      if let some m := Check.layoutMethods.lookup x then
+        if (← get).imports.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+          return .expr (← layoutQuestion m (annotation n))
+      if x == "Span" && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+        if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
@@ -337,19 +343,17 @@ def primary (fuel : Nat) : P Term :=
       if ← acceptSym "," then return .expr (.call tupleCall (e :: (← exprList n ")")))
       expectSym ")"
       pure (.expr e)
-    | some (.sym ".") =>
-      -- A case or another member of the type that is expected here (#1810, #1813).
-      let some (.ident _) ← peek2 | fail "expected a name"
-      let _ ← next
-      let c ← memberName
-      if ← acceptSym "(" then return .expr (.call (caseOfExpected true) (.str c :: (← argList n)))
-      pure (.expr (.call (caseOfExpected false) [.str c]))
+    | some (.sym ".") => .expr <$> memberOfExpected (argList n)
     | some (.sym "[") =>
       if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
         return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
-    | some (.sym "{") => let _ ← next; .expr <$> braces n [] []
+    | some (.sym "{") =>
+      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+        return .expr e
+      let _ ← next
+      .expr <$> braces n [] []
     | some (.sym "t\"") => .expr <$> .call templateCall <$> templateParts n ""
     | some (.indent _) => fail "a line at the column of no statement"
     | _ => fail "expected an expression"
@@ -395,6 +399,10 @@ def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
   | 0 => fail "braces too long"
   | n + 1 => do
     if ← acceptSym "}" then return bracesCall ks vs
+    if ks.isEmpty && (← peek2) == some (.sym "=") then
+      let args ← argList n [] "}"
+      if (layoutLength? args).isSome then return .call layoutCall args
+      fail "outside the subset: braces with names other than those of a `Layout`"
     let ks := ks ++ [← expr n]
     let vs ← if ks.length == vs.length + 1 && (ks.length == 1 || !vs.isEmpty) && (← acceptSym ":")
       then pure (vs ++ [← expr n]) else pure vs
@@ -440,16 +448,6 @@ def annotation (fuel : Nat) : P Ty :=
     if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
     ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
-
-/-- Keep the enclosing type of a `Self` operand separate from the
-source spelling. Replacing it by a bare name would let a local hide
-that type. The separator cannot occur in a source name or index, and
-prevents tagging the same expression twice. -/
-def indexWithSelf (owner s : Name) : Name :=
-  if s.contains 'S' && indexSpelling s &&
-      (lex s).toOption.any (fun ts => ts.any (·.tok == .ident "Self")) then
-    s ++ "$" ++ owner
-  else s
 
 /-- Read the saved subscript and recover the type denoted by `Self`
 if present. A bare `List` or `Array` in a scalar expression can only

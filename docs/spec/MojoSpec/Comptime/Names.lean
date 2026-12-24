@@ -23,11 +23,14 @@ for each part of `e`. A constant that a trait declares without a value is known
 of a type parameter with that trait only by its type or its bounds.
 :::
 
-:::readable MojoGrimoire.Comptime.force
+:::readable MojoGrimoire.Comptime.force MojoGrimoire.Comptime.forceOf
 *Rule: a constant is computed when it is used.* It is computed at most once
 for each set of values of the parameters around it, in the scope of its own
 declaration. A constant that nothing uses is checked, but not computed. One
-that needs its own value is `recursiveStruct`.
+that needs its own value is `recursiveStruct`, and so is a constant with
+parameters, or of a struct with parameters, that needs itself with other ones,
+as in `comptime F[n: Int] = n * F[n - 1]`. A constant may call a function whose
+body needs the constant again.
 :::
 
 :::readable MojoGrimoire.Comptime.memberOf MojoGrimoire.Comptime.isMemberName
@@ -50,6 +53,11 @@ the error of its type. The name of a type of the prelude, such as `Int` or
 `NoneType`, names that type there too.
 :::
 
+:::readable MojoGrimoire.Comptime.traitMethodMarkers
+*Rule: markers in a trait.* The markers `/` and `*` of a trait's method hold for a
+call through a type parameter that has the trait.
+:::
+
 ```pins
 MojoGrimoire.Comptime.Reader 5288690669486932734
 
@@ -65,7 +73,7 @@ MojoGrimoire.Comptime.constantOf 15713614287339604202
 
 MojoGrimoire.Comptime.promised 12231161122837599063
 
-MojoGrimoire.Comptime.force 6957040282646543675
+MojoGrimoire.Comptime.force 11277846040361409525
 
 MojoGrimoire.Comptime.memberOf 7209269443240763368
 
@@ -80,4 +88,8 @@ MojoGrimoire.Comptime.typeOf 12589794044818846812
 MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
+
+MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
+
+MojoGrimoire.Comptime.forceOf 16306838797011824692
 ```

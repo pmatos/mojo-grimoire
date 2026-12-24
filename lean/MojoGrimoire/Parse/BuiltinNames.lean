@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.TextView
 
@@ -38,6 +39,7 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .num t => if declaresStruct prog t.name then .struct t.name else .num t
   | .bool => if declaresStruct prog "Bool" then .struct "Bool" else .bool
   | .string => if declaresStruct prog "String" then .struct "String" else .string
+  | .struct "Never" => .struct (if declaresStruct prog "Never" then "Never" else neverName)
   | .struct "StaticString" => if declaresStruct prog "StaticString" then .struct "StaticString" else staticText
   | .struct "NoneType" => if declaresStruct prog "NoneType" then .struct "NoneType" else .noneType
   | .struct "Codepoint" => if declaresStruct prog "Codepoint" then .struct "Codepoint" else codepointTy

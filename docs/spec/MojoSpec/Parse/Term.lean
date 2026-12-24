@@ -29,7 +29,8 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index or a
 transfer reads from a place. After a call or a quoted literal, it reads
 from the location that the value names, and so does a field or a method
-after an operator expression in parentheses. Any other value has none,
+after an operator expression in parentheses. A pointer made by a cast has
+one too. Any other value has none,
 and the program is outside the subset.
 :::
 
@@ -64,26 +65,82 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
+:::readable MojoGrimoire.Parse.indexWithSelf
+*Definition: `Self` in an index.* An index that names `Self` keeps the name of
+the struct that it is written in, so a local variable cannot hide the type.
+:::
+
+:::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.layoutQuestion MojoGrimoire.Parse.viewFrom?
+*Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
+stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none.
+`size_of[T]()` and `align_of[T]()` have no arguments either.
+`Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
+pointer $`p`.
+:::
+
+:::readable MojoGrimoire.Parse.appliedCall
+*Definition: what follows an applied type.* After `T[…]` stand the arguments
+that make a value of the type, in parentheses. After `Atomic[T]` a name may
+stand first, `.m(…)`, which calls that operation. The arguments of `Layout[T]`
+may have names, and `Layout[T].single()` is the layout of one value.
+:::
+
+:::readable MojoGrimoire.Parse.memberOfExpected
+*Definition: a member of the expected type.* `.c` and `.c(e, …)` name the
+member `c` of the type that is expected where they stand: a case of an `enum`
+or a `union`, or a type of numbers where a `DType` is expected. A name follows
+the dot.
+:::
+
+:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm
+*Definition: making a value of a generic type of the library.* `Counter(xs)`,
+`Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
+types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
+other types, and no initializer fits `StaticTuple(x)`. With brackets, as in
+`Variant[Int, String](x)`, the call makes a value of that type. In `v[List[Int]]` the
+type is the index of a variant.
+:::
+
+:::readable MojoGrimoire.Parse.takesBrackets
+*Definition: methods with arguments in brackets.* A call `x.m[…](…)` is a call of a
+method of the library when $`m` is a method of vectors, variants or static
+tuples that takes such arguments, as in `v.isa[Int]()`.
+:::
+
 ```pins
+MojoGrimoire.Parse.memberOfExpected 8572549951265438737
+
+MojoGrimoire.Parse.noArguments 13750557666787077219
+
+MojoGrimoire.Parse.pointerFrom 15535678932829654230
+
+MojoGrimoire.Parse.layoutQuestion 4021447279826787384
+
+MojoGrimoire.Parse.viewFrom? 2941138764722041096
+
+MojoGrimoire.Parse.appliedCall 6923816289890428486
+
 MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 3584553084244433353
+MojoGrimoire.Parse.Term.asPlace 11456792414337330804
 
 MojoGrimoire.Parse.atListField 15062524428773369965
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
+MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 MojoGrimoire.Parse.atVariantType 1739162804754270839
-
 MojoGrimoire.Parse.variantValues 1941355561996219395
-
 MojoGrimoire.Parse.staticValues 6523938117059805805
-
 MojoGrimoire.Parse.collectionNames 16238285633441767516
-
 MojoGrimoire.Parse.memberTypes 8959211450393929506
-
 MojoGrimoire.Parse.collectionValue 8951300320015419991
+
+MojoGrimoire.Parse.openCollection? 6479270898418940303
+
+MojoGrimoire.Parse.appliedTerm 6645462797231437307
+
+MojoGrimoire.Parse.takesBrackets 6493939739242710510
 ```

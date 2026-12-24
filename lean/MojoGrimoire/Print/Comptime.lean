@@ -90,15 +90,19 @@ def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List Stri
     fun c => constText c.name c.sig c.ty c.value
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, and those of the functions that it
+its functions or methods takes a hasher, and those of the functions and types that it
 imports and of the names of `std.ffi` that it declares (#1907). -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   let foreign := (prog.constants.filter (·.isForeign)).map (·.name)
   let imports := [("std.bit", prog.imported.filter bitFunctions.contains),
     ("std.math", prog.imported.filter mathFunctions.contains),
-    ("std.memory", prog.imported.filter memoryFunctions.contains),
-    ("std.testing", prog.imported.filter assertFunctions.contains), ("std.ffi", foreign)]
+    ("std.memory", prog.imported.filter (importedOwners ++ allocationFunctions ++ memoryFunctions).contains),
+    ("std.os", prog.imported.filter environmentFunctions.contains),
+    ("std.sys", prog.imported.filter (layoutFunctions ++ exitFunctions ++ adviceFunctions).contains),
+    ("std.testing", prog.imported.filter assertFunctions.contains),
+    ("std.time", prog.imported.filter clockFunctions.contains), ("std.ffi", foreign),
+    ("std.atomic", prog.imported.filter (· == "Atomic"))]
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 

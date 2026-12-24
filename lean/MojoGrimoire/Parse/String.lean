@@ -157,6 +157,11 @@ def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
   if f == "String" then
     return (.call f (args.get.map fun arg => borrowedTransfer (env.printArg prog arg)), some .string)
   let [(e, t)] := args.get | none
+  if f == "Int" && t.any isPointer then
+    let p := match e with
+      | .place p => p
+      | e => .deref "$refPointer" e
+    return (.method p pointerAddress [], some .int)
   guard (textTy t || viewsText t)
   return receiverCall t (if f == "Int" then "__int__" else "__bool__") e []
 

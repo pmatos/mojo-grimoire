@@ -73,6 +73,7 @@ import MojoSpec.Parse.CollectionArguments
 import MojoSpec.Parse.ArgNames
 import MojoSpec.Parse.Term
 import MojoSpec.Parse.Expr
+import MojoSpec.Parse.Term
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes

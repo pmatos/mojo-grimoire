@@ -51,7 +51,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -130,6 +130,10 @@ means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
+MojoGrimoire.Parse.abiEffect 9273732734901484451
+
+MojoGrimoire.Parse.effects 18043837504134737374
+
 MojoGrimoire.Core.Name.keywords 16705694696628628281
 
 MojoGrimoire.Parse.loopExits 504114154156664219
@@ -148,7 +152,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 13844785086344304345
+MojoGrimoire.Parse.ty 5189408552164653388
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -166,10 +170,6 @@ MojoGrimoire.Parse.fnConv 5507441143185307144
 
 MojoGrimoire.Parse.typeArgs 15958838934295243951
 
-MojoGrimoire.Parse.appliedGenerics 9236024867036075726
-
-MojoGrimoire.Parse.appliesHere 11055070640883273546
-
 MojoGrimoire.Parse.heldType 11135220129100382810
 
 MojoGrimoire.Parse.viewName? 4082834582365626378
@@ -180,21 +180,16 @@ MojoGrimoire.Parse.originPath 7601396701157422426
 
 MojoGrimoire.Parse.originPlaces 2316204971265821610
 
-MojoGrimoire.Parse.viewOrigin 1312474595681935654
+MojoGrimoire.Parse.viewOrigin 16443094036557579664
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
-MojoGrimoire.Parse.word 14161192423671903780
-
 MojoGrimoire.Parse.functionTrait 3401585425185642271
+MojoGrimoire.Parse.word 14161192423671903780
 
 MojoGrimoire.Parse.writtenParams 16753078746495571188
 
 MojoGrimoire.Parse.textView 15546385681446800892
 
 MojoGrimoire.Parse.bareTextView 16998758143144136241
-
-MojoGrimoire.Parse.abiEffect 9273732734901484451
-
-MojoGrimoire.Parse.effects 18043837504134737374
 ```

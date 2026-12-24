@@ -35,14 +35,6 @@ def dictParts (k v : Ty) : List Name :=
   let entry := appliedName "DictEntry" [Print.tyText k, Print.tyText v]
   [hasherName, entry, optionalName (Print.tyText v), optionalName entry]
 
-/-- The struct that the first of `parts` declares, with the methods of the
-other parts too. -/
-def joined : List StructDecl → Option StructDecl
-  | [] => none
-  | sd :: parts => some { sd with
-      methods := sd.methods ++ parts.flatMap (·.methods)
-      statics := sd.statics ++ parts.flatMap (·.statics) }
-
 /-- The struct of the dictionaries from `k` to `v`, named `s`. -/
 def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
   let [_, entry, maybe, maybeEntry] := dictParts k v | none

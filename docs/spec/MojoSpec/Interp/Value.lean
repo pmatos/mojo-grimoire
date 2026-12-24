@@ -48,7 +48,7 @@ view    \mathsf{Span}(r,a,n)
 none    \mathsf{None}
 uninit  \bot
 fn      f
-pointer \mathsf{Pointer}(r)
+pointer \mathsf{Pointer}(r) \mid \mathsf{Pointer}(n)
 error   \mathsf{Error}(m)
 ```
 
@@ -60,7 +60,7 @@ see updates to the elements. Adding elements does not extend an existing
 traversal. A consuming iterator holds the remaining list itself.
 A view keeps a reference $`r` to a list or an array, the position $`a` of its
 first element there and its length $`n`.
-A pointer keeps the location $`r` of its target.
+A pointer keeps the location $`r` of its target, or its address $`n`.
 $`\mathsf{intLit}\ n` is the exact value of an expression made only of
 integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
 one. $`n_t` is a number of a type $`t` other than $`\mathsf{Int}`. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
@@ -101,7 +101,29 @@ its type $`\mathsf{Array}[t, N]`, which validation ensures.
 Looking up a path through $`\bot` also gives $`\bot`, so a reference
 to an element of a moved list still reports a read of an absent value.
 Otherwise a lookup fails when the path names no part. Replacing a part
-requires a path that reaches it.
+requires a path that reaches it. In a String, the element $`i` is a byte of its
+UTF-8, and a zero byte follows the last one.
+:::
+
+:::readable MojoGrimoire.Interp.Value.follow MojoGrimoire.Interp.Value.replace MojoGrimoire.Interp.Ref.throughBytes MojoGrimoire.Interp.WindowPiece.steps MojoGrimoire.Interp.Value.bits? MojoGrimoire.Interp.Value.ofBits MojoGrimoire.Interp.Value.throughWindow MojoGrimoire.Interp.Value.writeWindow
+*Definition: parts read as another type.* The last step of a path may read bytes
+at another type (`MojoGrimoire.Interp.Window`). The value is made of the bits of
+the numbers that the bytes belong to. A write changes only the bytes that it
+covers, in one number or in several. Taking such a value away changes no byte. A byte that is neither 0 nor 1 is no
+`Bool`. Bytes that belong to no number can be written, with no effect, but not
+read.
+:::
+
+:::readable MojoGrimoire.Interp.textByte MojoGrimoire.Interp.replaceByte
+*Definition: the bytes of a text.* A write to a byte of a String changes the
+text. A text that would no longer be valid UTF-8 is outside the subset, and so is
+a write to the zero byte.
+:::
+
+:::readable MojoGrimoire.Interp.Value.refilled
+*Definition: the memory of a list.* The elements stay in the list's memory as
+long as its capacity stays the same. A change of the capacity moves them to
+new memory.
 :::
 
 :::readable MojoGrimoire.Interp.Value.blank MojoGrimoire.Interp.Value.blankFields MojoGrimoire.Interp.Value.empty MojoGrimoire.Interp.Value.emptyFields
@@ -142,7 +164,6 @@ MojoGrimoire.Interp.grownCapacity 16965584009872495964
 
 MojoGrimoire.Interp.Value.fromIterable 15386847418171825076
 
-
 MojoGrimoire.Interp.Value.packed 2871778738156367646
 
 MojoGrimoire.Interp.Value 4510386862378976140
@@ -153,11 +174,11 @@ MojoGrimoire.Interp.Value.narrowFields 2057537446975173711
 
 MojoGrimoire.Interp.Value.toInt 16251487319736681587
 
-MojoGrimoire.Interp.Step 11790838311114371513
+MojoGrimoire.Interp.Step 17601242321481856434
 
-MojoGrimoire.Interp.Value.get 6992389664009929954
+MojoGrimoire.Interp.Value.get 10296065116233538385
 
-MojoGrimoire.Interp.Value.set 11526995323685651322
+MojoGrimoire.Interp.Value.set 3099323820951346197
 
 MojoGrimoire.Interp.Value.blank 480287294311579533
 
@@ -177,10 +198,31 @@ MojoGrimoire.Interp.Value.ofNumber 2344157479048241418
 
 MojoGrimoire.Interp.Value.number? 5046856929837088429
 
-
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
 MojoGrimoire.Interp.Value.sizeOf_elem 7232614252795918029
 
-MojoGrimoire.Interp.PointerTarget 168084448288323918
+MojoGrimoire.Interp.PointerTarget 14570582571461561987
+
+MojoGrimoire.Interp.Value.follow 13289506885558451021
+
+MojoGrimoire.Interp.Value.replace 15721678214506837658
+
+MojoGrimoire.Interp.Ref.throughBytes 17461101944268778292
+
+MojoGrimoire.Interp.WindowPiece.steps 1904522598809366731
+
+MojoGrimoire.Interp.Value.bits? 5497309338669747003
+
+MojoGrimoire.Interp.Value.ofBits 3946971515034108781
+
+MojoGrimoire.Interp.Value.throughWindow 11957789296711056708
+
+MojoGrimoire.Interp.Value.writeWindow 3313395208688902652
+
+MojoGrimoire.Interp.textByte 6377134388614874206
+
+MojoGrimoire.Interp.replaceByte 395040562287738097
+
+MojoGrimoire.Interp.Value.refilled 4819404349600876201
 ```

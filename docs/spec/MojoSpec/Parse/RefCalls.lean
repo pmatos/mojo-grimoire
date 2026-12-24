@@ -51,7 +51,6 @@ walked into, what runs no call stays, and anything else is saved once
 ```pins
 MojoGrimoire.Parse.callPlace 16136561745295409303
 
-
 MojoGrimoire.Parse.saveDestination 14100079108243466380
 
 MojoGrimoire.Parse.saveLate 3101376205217661100

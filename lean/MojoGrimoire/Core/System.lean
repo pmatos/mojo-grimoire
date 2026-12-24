@@ -1,12 +1,16 @@
+import MojoGrimoire.Core.FloatOps
+
 /-!
 What a program finds around it when it runs: its arguments, the variables of
-its environment, its standard input, and the files below the directory where
-it runs (#1907, #1821, #1906).
+its environment, its standard input, the files below the directory where it
+runs, and a clock (#1907, #1821, #1906).
 
 The language leaves all of these to the machine, so they are an input of the
 run, and nothing by default: no arguments but the program's own name, no
 variables, no input and an empty directory. A run is then a function of the
-program and of what surrounds it.
+program and of what surrounds it. The clock moves only when the program reads
+it, by a fixed step, or sleeps, so that two runs print the same and a loop that
+waits for a time to pass ends.
 
 The operations are those that the system offers to every program, and the
 library's own functions are made of them. A path leads from the directory
@@ -90,6 +94,8 @@ structure System where
   /-- The open files, each by its descriptor. The two descriptors for output
   are never here. -/
   opened : List (Nat × OpenFile) := [(0, { target := .input, access := { reads := true } })]
+  /-- The nanoseconds that the clock shows. -/
+  clock : Nat := 1000000000
   deriving DecidableEq
 
 /-! # The environment -/
@@ -112,6 +118,19 @@ one. -/
 def System.unsetVariable (s : System) (x : String) : Option System :=
   if !variableName x then none
   else some { s with environment := s.environment.filter (·.1 != x) }
+
+/-! # The clock -/
+
+/-- The nanoseconds from one reading of the clock to the next. -/
+def clockStep : Nat := 1000
+
+/-- Reads the clock, which then moves on. -/
+def System.readClock (s : System) : Nat × System := (s.clock, { s with clock := s.clock + clockStep })
+
+/-- Waits for `seconds`, rounded up to nanoseconds, and not at all for a number
+that is not above 0. -/
+def System.wait (s : System) (seconds : Rat) : System :=
+  { s with clock := s.clock + (seconds * 1000000000).ceil.toNat }
 
 /-! # Paths -/
 
