@@ -54,15 +54,22 @@ def keyExpr : Expr → Keyed Expr
     pure (.call "$if" [c, a, ← keyExpr b])
   -- The parser reads the element of `[e for x in xs if c]` once to find the
   -- clauses, and again after them.
-  | .call "$comp" [.call f [x, xs, .call "$when" [c, .call "$each" [e]]]] => do
-    let _ ← keyExpr e
+  | .call "$comp" [.call f [x, xs, .call "$when" [c, last]]] => do
+    let _ ← keyExpr last
     let xs ← keyExpr xs
     let c ← keyExpr c
-    pure (.call "$comp" [.call f [x, xs, .call "$when" [c, .call "$each" [← keyExpr e]]]])
-  | .call "$comp" [.call f [x, xs, .call "$each" [e]]] => do
-    let _ ← keyExpr e
+    pure (.call "$comp" [.call f [x, xs, .call "$when" [c, ← keyExpr last]]])
+  | .call "$comp" [.call f [x, xs, last]] => do
+    let _ ← keyExpr last
     let xs ← keyExpr xs
-    pure (.call "$comp" [.call f [x, xs, .call "$each" [← keyExpr e]]])
+    pure (.call "$comp" [.call f [x, xs, ← keyExpr last]])
+  -- `{k: e, …}` holds its keys before its values, but the parser reads pairs.
+  | .call "$pairs" es => do
+    let (ks, vs) := unpaired (← keyExprs es)
+    pure (.call "$dict" (ks ++ vs))
+  | .call "|=" [.place p, e] => do
+    let p ← keyPlace p
+    pure (.call "|=" [.place p, ← keyExpr e])
   | .call "+=" [.place p, e] => do
     let p ← keyPlace p
     pure (.call "+=" [.place p, ← keyExpr e])

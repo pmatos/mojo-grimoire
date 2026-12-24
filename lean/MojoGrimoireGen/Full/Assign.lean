@@ -24,11 +24,11 @@ structure Shape where
 
 /-- The types a variable may have: `Int`, `Bool`, and, as the features
 allow, the program's other number types, `String`, the structs, the tuple
-types, the types of optional values, `List[Int]`, lists of another number type and of strings, and lists of structs and tuples. -/
+types, the types of optional values, `List[Int]`, lists of another number type and of strings, lists of structs and tuples, and the types of the dictionaries. -/
 def varTypes (env : Env) : List Ty :=
   let numbers := env.features.numbers.map .num
   [.int, .int, .bool] ++ numbers ++ (if env.features.structs then (env.structs.filter (!·.archetype)).map (.struct ·.name) else []) ++
-    env.tuples ++ env.optionals ++
+    env.tuples ++ env.optionals ++ env.dicts ++
     (if env.features.strings then [Ty.string, .string] else []) ++
     (if env.features.lists then [.list .int] ++
       (numbers.take 1 ++ (if env.features.strings then [Ty.string] else []) ++ env.elems).map .list else [])
@@ -43,7 +43,7 @@ def declareFresh (pfx : String) (t : Ty) (init : Bool) (minLen : Nat := 0) : GC 
 /-- A `print` of a part of the variable `v`: a number or a `Bool`, or else a
 tuple of these, or the length of a list, or whether an `Optional` is empty. -/
 def printPart (env : Env) (v : Var) : List Stmt :=
-  if (rowTy? v.ty).isSome then [.print [.call "len" [.place (.var v.name)]]] else
+  if (rowTy? v.ty).isSome || (pairTys? v.ty).isSome then [.print [.call "len" [.place (.var v.name)]]] else
   match (paths env v).find? (isScalar ·.2) <|> (paths env v).find? (printable ·.2) with
   | some (p, _) => [.print [.place p]]
   | none => if (heldTy? v.ty).isSome then [.print [isNone (.var v.name)]] else []
