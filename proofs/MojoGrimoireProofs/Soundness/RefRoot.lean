@@ -28,8 +28,8 @@ theorem At.var_ref {env : Env} {y : Name} {r : Ref} {c : Binding} (origin : At e
 own reference, and `y` is in scope, no reference, and of the reference's
 type. -/
 theorem ScalarFrameAt.refRoot {parts} {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    (frame : ScalarFrameAt parts prog store vars env building) {x y : Name} {v : VarState} {m sub : Bool}
-    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] m sub false) :
+    (frame : ScalarFrameAt parts prog store vars env building) {x y : Name} {v : VarState} {ss : List Shape} {m : Bool}
+    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] ss m false) :
     ∃ b w, env.lookup x = some b ∧ At env (.var y) b.ref ∧ vars.find? (·.name == y) = some w ∧
       ScalarAccess w.access ∧ w.ty = v.ty := by
   cases building
@@ -38,22 +38,22 @@ theorem ScalarFrameAt.refRoot {parts} {prog : Program} {store : Array Value} {va
       (fun h => h.notAlias _ _ _ _ access)
     rw [access] at out
     cases out
-  obtain ⟨b, bound, o, mem, at_⟩ := frame.refs.origins x v [.var y] m sub found access
+  obtain ⟨b, bound, o, mem, at_⟩ := frame.refs.origins x v [.var y] ss m found access
   rw [List.mem_singleton.mp mem] at at_
-  obtain ⟨w, root, notAlias⟩ := frame.refs.rooted x v [.var y] m sub false found access (.var y)
+  obtain ⟨w, root, notAlias⟩ := frame.refs.rooted x v [.var y] ss m false found access (.var y)
     (List.mem_singleton_self _)
   replace root : vars.find? (·.name == y) = some w := by simpa [splitPlace] using root
   refine ⟨b, w, bound, at_, root, Classical.byContradiction fun plain => ?_,
     frame.positional.rootTy frame.distinct found access root⟩
-  obtain ⟨_, -, ⟨os, m', sub', tmp, alias⟩, -⟩ := frame.refBindings w (List.mem_of_find?_eq_some root) plain
+  obtain ⟨_, -, ⟨os, m', ss', tmp, alias⟩, -⟩ := frame.refBindings w (List.mem_of_find?_eq_some root) plain
   exact notAlias (by rw [alias])
 
 /-- In a frame, a reference to an `Int` or a `Bool` into a whole variable
 `y` has a binding that it does not own, at the root of `y`'s cell, which
 holds a scalar of the reference's type where `y` is initialized. -/
 theorem ScalarFrame.refCell {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    (frame : ScalarFrame prog store vars env building) {x y : Name} {v : VarState} {m sub : Bool}
-    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] m sub false)
+    (frame : ScalarFrame prog store vars env building) {x y : Name} {v : VarState} {ss : List Shape} {m : Bool}
+    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] ss m false)
     (scalar : v.ty = .int ∨ v.ty = .bool) :
     ∃ b w loc cell, env.lookup x = some b ∧ b.owned = false ∧ b.ref = ⟨loc, []⟩ ∧
       store[loc]? = some cell ∧ vars.find? (·.name == y) = some w ∧

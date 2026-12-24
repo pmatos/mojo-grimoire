@@ -47,7 +47,7 @@ is not. Where a function or a type asks for the trait, the error is that of any
 type without it.
 :::
 
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.usedMark MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
@@ -61,7 +61,7 @@ MojoGrimoire.Comptime.declareChecks 695390271135727560
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.withStrings 14907253813209203538
+MojoGrimoire.Comptime.withStrings 17695309885062924607
 
 MojoGrimoire.Comptime.unknownParams 14809874135695179724
 
@@ -77,15 +77,13 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 3004251484256478070
+MojoGrimoire.Comptime.declared 442470997395188633
 
-MojoGrimoire.Comptime.checkDeclared 9474886318826921534
+MojoGrimoire.Comptime.checkDeclared 14062275958892974556
 
-MojoGrimoire.Comptime.expand 4095209227502616456
+MojoGrimoire.Comptime.expand 17709519604320881024
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
-
-MojoGrimoire.Comptime.usedMark 12832077460282324239
 
 MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 

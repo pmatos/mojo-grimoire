@@ -96,7 +96,7 @@ theorem ScalarFrame.write {prog store vars env} (frame : ScalarFrame prog store 
   obtain ⟨-, oldAccess⟩ := same e he named
   refine ⟨(setVar_names new vars).symm ▸ frame.names, (setVar_names new vars).symm ▸ frame.distinct,
     fun u mem access => ?_, fun u mem access => ?_, frame.apart.aligned aligned, frame.refs.aligned aligned,
-    frame.positional.aligned aligned, fun b mem => by simpa using frame.allocated b mem, frame.noDeinit⟩
+    frame.positional.aligned aligned, fun b mem => by simpa using frame.allocated b mem, frame.noDeinit, frame.structs⟩
   · rcases mem_setVar frame.distinct mem with rfl | ⟨mem, ne⟩
     · exact ⟨⟨loc, []⟩, w, name, by rw [partAt_root]; exact Array.getElem?_setIfInBounds_self_of_lt valid,
         .inl ⟨rfl, fits⟩⟩

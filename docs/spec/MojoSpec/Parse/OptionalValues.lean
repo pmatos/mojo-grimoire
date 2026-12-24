@@ -22,6 +22,10 @@ argument is. `Optional[T]()` and `Optional[T](None)` are empty, and
 `Optional[T](o)` of an `Optional[T]` is $`o` itself.
 :::
 
+:::readable MojoGrimoire.Parse.libraryInit
+*Rule: an empty dictionary.* `Dict[K, V]()` calls the initializer that the type declares.
+:::
+
 :::readable MojoGrimoire.Parse.bareOptional MojoGrimoire.Parse.optionalConversion
 *Rule: a type found from the value.* `Optional(x)`, and a variable declared
 with the type `Optional` alone, hold a value of the type that $`x` has with
@@ -29,7 +33,10 @@ nothing expected of it.
 :::
 
 :::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.identity MojoGrimoire.Parse.identityCall
-*Rule: tests for `None`.* `o is None`, `o == None` and `None == o` hold when
+*Rule: identity, and tests for `None`.* `a is b` on a struct calls its method
+`__is__`, and `a is not b` its method `__isnot__`, which is not derived from the
+first. Both borrow the two operands, and give what the method returns.
+`o is None`, `o == None` and `None == o` hold when
 $`o` is empty, and `o is not None`, `o != None` and `None != o` when it is
 full. This needs no comparison of what $`o` holds. `None is o` is rejected:
 `is` belongs to the optional value on its left.
@@ -64,13 +71,15 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
-MojoGrimoire.Parse.identity 9566693919987873397
+MojoGrimoire.Parse.identity 3397583055857160151
 
-MojoGrimoire.Parse.identityCall 13452467606469266262
+MojoGrimoire.Parse.identityCall 18431793398905013055
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 
 MojoGrimoire.Parse.optionalComparison 6029173483268922224
 
 MojoGrimoire.Parse.mergedOptionals 8812449621984855420
+
+MojoGrimoire.Parse.libraryInit 765010192496331134
 ```

@@ -47,7 +47,9 @@ parameters bounded by those traits and by `Copyable`, `Writable`,
 `Movable` and `Deinitable`, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
-`ref` parameter; `ref` bindings, transfers `x^`, declarations without a
+`ref` parameter; in half of the programs, arguments by keyword (#2046), in
+any order, `/` and `*` among the parameters, and the `sep` and `end` of
+`print`; `ref` bindings, transfers `x^`, declarations without a
 value that both branches of an `if` give one, and the statements of the
 scalar fragment over every type. Each program draws which of these it may
 use, as in swarm testing (Groce et al., ISSTA 2012).
@@ -79,8 +81,8 @@ defined:
 - calls are acyclic, so every program terminates;
 - `break` and `continue` stand under a test that reads a variable, and leave
   no `finally`; in the body of a `try` with a handler, the branch that ends
-  with one raises nothing, since the model is behind on it
-  (`e_handler_value_used_break.mojo.held` in `tests/sweep/finally/`);
+  with one raises nothing, since the model was behind on it when the
+  generator was written (`e_handler_value_used_break` in `tests/sweep/finally/`);
 - a loop's test reads no field (D-0015), and no struct is both
   `@fieldwise_init` and has an `__init__` (D-0016);
 - a variable from outside a loop whose field the loop assigns is read
@@ -111,7 +113,7 @@ defined:
   its template; a string is tested by comparing it with `""` in a program
   where a constant test makes code dead, which the model rejects otherwise
   (#346), and in one with a `finally`, where its check of the elaborated
-  program does (`r_test_after_finally.mojo.held` in `tests/sweep/finally/`);
+  program once did (`r_test_after_finally` in `tests/sweep/finally/`);
   and no element of a list joins that list (`join_own_element` in
   `tests/sweep/string-members/`);
 - `o.value()` and `o.take()` stand only where the variable `o` holds a value
@@ -123,6 +125,9 @@ defined:
   beside no place, where the compiler moves nothing
   ([a likely compiler bug](../conformance/compiler-bugs/issue-1753.json)); and
   an arm is `None` only where the type is written;
+- the arguments by keyword of a library function keep the order of its
+  parameters, since the model leaves another order outside the subset where
+  they have effects (`MojoGrimoireGen.Full.Keywords`);
 - every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
   checksum, and printing it, and prints the strings and floating-point

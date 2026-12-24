@@ -1,0 +1,156 @@
+struct T:
+    var n: Int
+    var w: W
+    def __init__(out self, n: Int):
+        self.n = n
+        self.w = W(n * 10)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def me(self) -> Pointer[T, origin_of(self)]:
+        return Pointer(to=self)
+
+    def after(self, j: Int) -> Pointer[T, origin_of(self)]:
+        print("after", j)
+        return Pointer(to=self)
+
+    def both(self, t: T) -> Pointer[T, origin_of(self, t)]:
+        print("both")
+        return Pointer(to=t)
+
+    def other(self, t: T) -> Pointer[T, origin_of(t)]:
+        print("other", self.n)
+        return Pointer(to=t)
+
+    def __getitem__(self, i: Int) -> W:
+        print("inner", i)
+        return W(self.n * 100 + i)
+
+
+struct W:
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("delw", self.n)
+
+    def me(self) -> Pointer[W, origin_of(self)]:
+        return Pointer(to=self)
+
+
+def show(i: Int) -> Int:
+    print("arg", i)
+    return i
+
+
+def mk(i: Int) -> T:
+    print("mk", i)
+    return T(i)
+
+
+struct H(Movable):
+    var k: Int
+    def __init__(out self):
+        self.k = 0
+
+    def __getitem__(self, i: Int) -> T:
+        print("get", i)
+        return T(i)
+
+    def __setitem__(mut self, i: Int, var v: T):
+        print("set", i)
+
+    def pick(self, t: T, j: Int) -> Pointer[T, origin_of(t)]:
+        print("pick", j)
+        return Pointer(to=t)
+
+
+struct D:
+    def __init__(out self):
+        pass
+
+    def __getitem__(self, i: Int, j: Int) -> T:
+        print("get2", i, j)
+        return T(i + j)
+
+    def __setitem__(mut self, i: Int, j: Int, var v: T):
+        print("set", i, j)
+
+
+struct G:
+    var t: T
+    def __init__(out self):
+        self.t = T(7)
+
+    def __getitem__(ref self, i: Int) -> ref [self] T:
+        print("ref", i)
+        return self.t
+
+
+struct L:
+    def __init__(out self):
+        pass
+
+    def __getitem__(self, i: Int) -> List[Int]:
+        print("list", i)
+        return [i, i + 1]
+
+
+struct S:
+    def __init__(out self):
+        pass
+
+    def __getitem__(self, i: Int) -> String:
+        print("text", i)
+        return String(i) + "!"
+
+
+struct N:
+    def __init__(out self):
+        pass
+
+    def __getitem__(self, i: Int) -> Int:
+        print("num", i)
+        return i + 1
+
+
+def fpick(t: T, j: Int) -> Pointer[T, origin_of(t)]:
+    print("pick", j)
+    return Pointer(to=t)
+
+
+def wpick(t: W, j: Int) -> Pointer[W, origin_of(t)]:
+    print("wpick", j)
+    return Pointer(to=t)
+
+
+def last(j: Int, t: T) -> Pointer[T, origin_of(t)]:
+    print("last", j)
+    return Pointer(to=t)
+
+
+def rpick(ref t: T, j: Int) -> Pointer[T, origin_of(t)]:
+    print("rpick", j)
+    return Pointer(to=t)
+
+
+def over(a: T, b: T) -> Pointer[T, origin_of(b)]:
+    print("over", a.n)
+    return Pointer(to=b)
+
+
+def two(a: T, b: T) -> Pointer[T, origin_of(a, b)]:
+    print("two")
+    if a.n > b.n:
+        return Pointer(to=a)
+    return Pointer(to=b)
+
+
+def main() raises:
+    var h = H()
+#each
+    $body
+#end
+    print("end")

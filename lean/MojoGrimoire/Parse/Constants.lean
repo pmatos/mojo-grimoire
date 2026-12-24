@@ -19,6 +19,13 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- Reads the name of a trait, or a function type that is one. -/
+def boundName (fuel : Nat) : P Name := do
+  unless ← atKw "def" do return ← name
+  match ← annotation fuel with
+  | .struct k => pure k
+  | _ => fail "expected a trait"
+
 /-- Reads what follows the `:` of a parameter in brackets: names joined by
 `&`, or a type that is no name. -/
 def paramBound (fuel : Nat) : P (List Name × Ty) := do
@@ -35,7 +42,7 @@ where
   names : Nat → P (List Name)
     | 0 => fail "a bound too long"
     | n + 1 => do
-      let k ← name
+      let k ← boundName n
       if ← acceptSym "&" then pure (k :: (← names n)) else pure [k]
 
 /-- Reads parameters in brackets after their `[`, up to their `]`. After `*`
@@ -118,12 +125,15 @@ def constNames : Nat → Name → P Name
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
 and records it. A string literal alone on the line after it is its docstring,
-and the end of that line is left. -/
-def constDecl (owner : Option Name) (before fuel : Nat) : P Unit := do
+and the end of that line is left. Where a value is `required`, as everywhere
+but in a trait, one without is an error at its `:`. -/
+def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P Unit := do
   let x ← constNames fuel (← nonDiscardName)
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
+  let line ← curLine
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
+  if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
   let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
   modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then

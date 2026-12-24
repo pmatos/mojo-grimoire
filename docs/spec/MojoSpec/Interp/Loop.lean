@@ -47,7 +47,7 @@ The values that the scopes it leaves own were destroyed before it, where
 the destruction of values puts their ends.
 :::
 
-:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.topCall MojoGrimoire.Interp.leadingDrops MojoGrimoire.Interp.unwindStep
+:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.topCall MojoGrimoire.Interp.leadingDrops MojoGrimoire.Interp.dropFields MojoGrimoire.Interp.dropPresent MojoGrimoire.Interp.fieldByField MojoGrimoire.Interp.diesRaised MojoGrimoire.Interp.leaveRaised MojoGrimoire.Interp.unwindStep
 *Leaving a protected scope.* When a return or an error skips the end
 of the block, destroy its remaining owned values. Preserve the outer
 variables for the next clause. A mark separates the parameters of a body
@@ -57,7 +57,18 @@ the statement made for an operation that never ran, and then the
 locals, the newest first by where they are declared, whatever the order in
 which they were given their values. When the error comes from the callee
 of the call at the top of the statement, the values that die right after
-that statement die first, as the call's normal end would destroy them.
+that statement die first, as the call's normal end would destroy them, but for
+the value that the statement never stored. A part of a variable that is
+still whole does not die there: it would end only because the statements after
+the call assign it again, and the error never gets to them (`diesRaised`).
+
+An error also ends what a `deinit` parameter and the `self` of an
+initializer still hold, field by field, since neither has a destructor to
+run, and the value that an `out` parameter was given (`leaveRaised`).
+
+Cleanup that runs only when a value is there skips a value that holds
+nothing. A struct that an error out of its initializer leaves partly built
+destroys only the fields it holds, in the order of the fields.
 :::
 
 :::readable MojoGrimoire.Interp.returnStmt
@@ -66,7 +77,7 @@ names, in a function that returns a reference, and otherwise with the
 value of $`e`; a bare `return` leaves it with no value.
 :::
 
-:::readable MojoGrimoire.Interp.runFinally MojoGrimoire.Interp.Signal.way? MojoGrimoire.Interp.holdingResult MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
+:::readable MojoGrimoire.Interp.completion MojoGrimoire.Interp.runCleanup MojoGrimoire.Interp.Signal.way? MojoGrimoire.Interp.holdingResult MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
 *Handling errors.* A `try` runs its body first. On an error it skips
 the rest of that body and transfers control to `except`, binding the
 error if the clause names it. On normal completion it runs `else`, if
@@ -80,6 +91,9 @@ change that the suite makes to the variable that the `return` named leaves
 the value as it was. If it completes normally, the pending transfer
 resumes. If it transfers control itself, that transfer takes precedence, and the
 value that waited is destroyed.
+
+In a `with` whose `__exit__` takes errors, an error of the body goes to that
+method, and any other end of the body runs the plain `__exit__` as a cleanup.
 An exhausted evaluation budget, a failed bounds check or a request
 outside the subset bypasses these clauses.
 :::
@@ -91,26 +105,23 @@ MojoGrimoire.Interp.leadingDrops 16519393379777648078
 
 MojoGrimoire.Interp.topCall 7544131187031860338
 
-MojoGrimoire.Interp.unwindOrder 14192561548234227676
+MojoGrimoire.Interp.unwindOrder 9458046489326294822
 
-MojoGrimoire.Interp.frameMark 12047403995741767314
+MojoGrimoire.Interp.frameMark 876887972255189670
 
 MojoGrimoire.Interp.writePosition 5237825300598352927
 
 MojoGrimoire.Interp.readCursor 14359296742855638920
 
-
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
-MojoGrimoire.Interp.unwindStep 14479326577753235382
+MojoGrimoire.Interp.unwindStep 5058331880888974676
 
-MojoGrimoire.Interp.protectedEnv 7953862066187985462
+MojoGrimoire.Interp.protectedEnv 13634367684228876818
 
-MojoGrimoire.Interp.runBranches 3512499749219519033
+MojoGrimoire.Interp.runBranches 6459104048609093652
 
-MojoGrimoire.Interp.runHandler 15607090089268251547
-
-MojoGrimoire.Interp.runFinally 1635521483532413452
+MojoGrimoire.Interp.runHandler 933824760380598681
 
 MojoGrimoire.Interp.iterate 10065702915195399555
 
@@ -138,5 +149,19 @@ MojoGrimoire.Core.FloatRange.element 3072847740567748215
 
 MojoGrimoire.Interp.Signal.way? 18008736146215496669
 
-MojoGrimoire.Interp.holdingResult 10633835339848970958
+MojoGrimoire.Interp.holdingResult 11405247087998122624
+
+MojoGrimoire.Interp.dropFields 3830563019091109979
+
+MojoGrimoire.Interp.dropPresent 17894885997121352306
+
+MojoGrimoire.Interp.fieldByField 10455542094120755258
+
+MojoGrimoire.Interp.diesRaised 218872062856226468
+
+MojoGrimoire.Interp.leaveRaised 588996525188085347
+
+MojoGrimoire.Interp.completion 1116431021177563688
+
+MojoGrimoire.Interp.runCleanup 3027225114796857302
 ```

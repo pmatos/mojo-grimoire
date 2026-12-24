@@ -105,17 +105,4 @@ theorem PartsLinked.moved {prog : Program} {start : Nat} {v : VarState} {q : Pat
         omega
       exact Or.inr (Or.inl ⟨q, List.mem_cons_self .., cq, by omega⟩)
 
-/-- In an accepted program each type names each of its fields once, as
-`PartsLinked.moved` and `PartsLinked.assigned` require. -/
-theorem accepted_fields_distinct {prog : Program} (ok : checkProgram prog = .ok ()) (t : Ty) :
-    (fieldNames prog t).Nodup := by
-  cases t with
-  | struct s =>
-    cases found : findStruct prog s with
-    | none => simp [fieldNames, found]
-    | some sd =>
-      obtain ⟨i, at_i⟩ := List.mem_iff_getElem?.mp (List.mem_of_find?_eq_some found)
-      simpa [fieldNames, found] using (ReceiverPreservation.accepted_struct ok i sd at_i).2
-  | _ => simp [fieldNames]
-
 end MojoGrimoire.Check

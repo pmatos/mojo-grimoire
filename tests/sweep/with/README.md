@@ -47,17 +47,28 @@ exit. The probes kept that and added two things: a manager with no
 2. **The name** is a new variable of the block, which can be changed
    (`assign_as`). It hides an outer one of any type (`as_existing`,
    `as_existing_str`). It is not known after the block, and nor is a
-   variable that the body declares, `unknownVariable` (`scope`, `vis`).
+   variable that the body declares, `unknownVariable` (`scope`, `vis`). The
+   body is a scope in that block, so it may declare the name again
+   (`redecl`, `body_redeclares`). So may a second manager (`same_twice`).
    - It owns its value: a reference that `__enter__` returns is copied, or
      is `implicitCopy` for a type that cannot be (`refS_*`, `refF_*`).
      `as ref x` holds the reference (`t_ref`, `t_ref_mut`), and is
      `escapingReference` for a value (`as_ref`).
    - `as (a, b)` takes a tuple apart (`t_tuple`), `as _` drops the value
      (`as_under`), `as var x` is `as x` (`as_var`).
-   - `as o[i]` and `as h.v` assign to that place, whose subscript is
-     evaluated after `__enter__` (`as_member`, `t_field`, `t_index_order`).
-     A literal is `immutablePlace` (`t_literal`).
-   - A type after the name, `as x: Int:`, is `valueAsType` (`as_typed`).
+   - `as o[i]`, `as h.v` and `as f(o)`, for an `f` that returns a reference,
+     assign to that place (`as_member`, `t_field`, `to_call_int`). A literal
+     or another value is `immutablePlace` (`t_literal`, `to_value`, `to_sum`).
+     In parentheses, a name is a new variable (`to_name_in_parens`).
+   - The subscript or the call of such a place is evaluated after
+     `__enter__` when the value is passed in registers: numbers, `Bool`, an
+     `Optional` or a tuple of them, a struct that is register passable
+     (`t_index_order`, `to_index_int`, `_float`, `_optional`, `_small`). Any
+     other value is built in its place. So the subscript and the end of the
+     old value come first, after the manager is made (`to_index_struct`,
+     `_owned`, `_text`, `_list`, `to_call_owned`), as in an assignment.
+   - `as x: Int:` has no type in it. The body starts after `x:`, and is the
+     statement `Int:`, which is `valueAsType` (`as_typed`).
 3. **What dies when** depends on whether the manager's type has an
    `__exit__`.
    - **With one**, the value of `__enter__` dies after its last use, at once
@@ -77,9 +88,9 @@ exit. The probes kept that and added two things: a manager with no
      needs a value, `c^`, or a type that can be copied, which is copied
      unless this is its last use (`own`, `place_own`, `place_own_move`,
      `cp_var_last`, `cp_var_later`). A type that has such an `__enter__`
-     and an `__exit__` is an error with no class yet (in the table below).
-     When another overload takes `self`, that one is called
-     (`ent_overload`).
+     and any `__exit__` is `consumingManager` (`taken_*`), found once the
+     manager has its type. When another overload takes `self`, that one is
+     called, and there is no error (`ent_overload`, `taken_either`).
    - `__exit__(var self)` and `(deinit self)` consume it at the end
      (`rInt_v_*`, `rInt_d_*`, `cp_exitvar_later`).
    - `mut self` changes the manager in place, and is `immutablePlace` where
@@ -101,7 +112,9 @@ exit. The probes kept that and added two things: a manager with no
      goes on after the `with` (`e_eat`), false raises the error again. It
      may be anything that can be a condition (`x_Int_bad`, `x_Int0_bad`,
      `x_Str_bad`, `x_Bool2_bad`), and `missingMethod` otherwise, even if the
-     body cannot raise (`x_None_ok`, `x_T_ok`).
+     body cannot raise (`x_None_ok`, `x_T_ok`, `try_no_result`). Only in a
+     function that cannot raise, outside a `try`, is it not looked at when
+     the body cannot raise either (`quiet_*`, `handler_no_result`).
    - An error that it raises itself takes the place of the first
      (`r_exitE`, `x_bad_bad`). So does one of a plain `__exit__`
      (`r_exit_bad`).
@@ -142,7 +155,10 @@ exit. The probes kept that and added two things: a manager with no
      bound, `noMatchingMethod` otherwise (`x_g_IC_boom`). A body that cannot raise is taken to
      raise the parameter's own type, which must be one that the function
      around can raise, unless the function cannot raise at all
-     (`x_typed_ok`, `ty_fn_raisesO`, `ty_fn_no`, `ty_in_try`).
+     (`x_typed_ok`, `ty_fn_raisesO`, `ty_fn_no`, `ty_in_try`). In a function
+     that `raises`, that is any type that converts to `Error`, such as an
+     `Int` or a list (`raises_of_*`). In a `try` it is any type
+     (`try_of_plain`).
 7. **Which error comes first:** the managers with their `__enter__`s, in
    order, then the body, then the `__exit__`s (`order_err*`).
 
@@ -167,7 +183,10 @@ Twenty of the programs are here (`rand_*`).
   `__exit__` (`no` none, `r`, `m`, `v`, `d` by the convention of `self`,
   `E` for errors only, `rE` both), and `named`, `anon` for no name,
   `place` for a manager in a variable, or `bad` for a body that raises.
-- `errors_*`: `x_FORM_BODY`. A form of the `__exit__` for errors, and a body
+- `facts`: managers that `__enter__` consumes (`taken_*`), a body that cannot
+  raise, by where it stands (`quiet_*`, `try_*`, `raises_*`), and names.
+- `targets`: `to_*`, targets that are no name.
+- `errors_*` and `exits_*`: `x_FORM_BODY`. A form of the `__exit__` for errors, and a body
   that cannot raise (`ok`), raises an `Error` (`bad`) or a struct (`boom`).
 - `random_*`: the random programs.
 
@@ -177,12 +196,10 @@ they are made, entered, left and destroyed.
 ## Errors with no class yet
 
 These have the class null when recorded, which the probe guard does not
-allow, so the probes are left out. The model step needs a class, or a
-ruling, for each.
+allow, so the probes are left out.
 
 | Error | The compiler's message |
 | --- | --- |
-| `__enter__(var self)` in a type with an `__exit__` | context manager of type 'X' defines a consuming __enter__ method as well as an __exit__ method; … |
 | `with` at the top level of a file | 'with' must be contained in a function |
 | errors of two types in one `try` around a `with` | cannot find a unified error type for the try body |
 
@@ -204,6 +221,21 @@ Drafts for #177, in `docs/conformance/compiler-bugs/`:
 
 ## Status
 
-Steps 1 to 3 are done. The model has no `with`: it rejects the word as a
-syntax error, so all 497 probes are in this folder's `behind.json`. The model
-step can start without a decision on input.
+The model runs `with` (#1821). A script wrote 1,800 random programs, and the
+model agrees with the rule on 1,780 of them. In the other 20 a value that only
+the handler or the cleanup uses dies at another time, which a plain `try`
+shows too (#1593). The probes still in `behind.json` need something other
+than `with`:
+
+- errors of the program's own types, `raises T` (`*_boom`, `ty_fn_raisesO`,
+  `typed_enter`);
+- an `__exit__` that is generic or takes `Some[…]`, with `Error` as the type
+  argument (`x_g_*`, `x_gen*`, `x_some*`, `x_three_*`, `x_oopsgen_*`);
+- static methods (`ent_static`, `x_static_*`) and a trait's method in a generic
+  function (`gen_trait_err`);
+- when the old value of an outer variable dies that an inner block assigns
+  (`ref_*`, `m_ref_change`, `ep_place_later`, `x_reassign_noexit`,
+  `to_field_owned`, `dead_after_ret_*`; #1592, #1594);
+- an `Optional` or a tuple stored at a subscript (`to_index_optional`,
+  `to_index_tuple`), and the messages for `as x: Int:` and `as a + 1`
+  (`as_typed`, `to_sum`).

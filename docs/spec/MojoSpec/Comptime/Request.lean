@@ -17,16 +17,17 @@ parameters take, with a name of its own.
 :::
 
 :::readable MojoGrimoire.Comptime.calledByLanguage MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
-*Rule: functions that are reached.* `main` is reached, and so is each
-function that the code of a reached one calls, once for each set of values of
-its parameters, whether or not the call runs. Errors that only values tell,
-such as a `comptime assert` that fails, are errors of reached code alone. Within
-a function they come in the order of the text, then those of what it calls,
-*the last call first*. A program that reaches a call of `inlined_assembly` or
-`llvm_intrinsic` is outside this semantics.
+*Rule: functions that are reached.* `main` is reached, and so is each function
+that the code of a reached one calls, once for each set of values of its
+parameters, whether or not the call runs. Errors that only values tell, such as
+a `comptime assert` that fails, are errors of reached code alone. Within a
+function they come in the order of the text, then those of what it calls,
+*the last call first*. The methods that the language itself calls, such as
+`write_to`, stand in every struct that is reached. A program that reaches a call
+of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.isMadeInit MojoGrimoire.Comptime.countedKey MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
+:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.isMadeInit MojoGrimoire.Comptime.countedKey MojoGrimoire.Comptime.declaredKeys MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
 *Rule: the value of a default.* A default value is computed as a constant of the
 type of its parameter, in the scope of its declaration: a parameter in brackets
 and `Self` have the values that the call gives them. Naming a parameter of the
@@ -42,7 +43,7 @@ parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
 trait promises, come with it; any other method is reached when something calls
-it. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called.
 :::
 
@@ -57,7 +58,7 @@ MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
-MojoGrimoire.Comptime.calledByLanguage 17287833036531844066
+MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
 
 MojoGrimoire.Comptime.addTask 16390306097663966308
 
@@ -77,7 +78,7 @@ MojoGrimoire.Comptime.installMethod 14809827885649231176
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 2326669055258467097
+MojoGrimoire.Comptime.requestStruct 10853041412924289150
 
 MojoGrimoire.Comptime.requestMethod 16823612464770542094
 
@@ -98,4 +99,6 @@ MojoGrimoire.Comptime.isMadeInit 15987479498309897805
 MojoGrimoire.Comptime.countedKey 1990268200726222766
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
+
+MojoGrimoire.Comptime.declaredKeys 10011847455284485383
 ```

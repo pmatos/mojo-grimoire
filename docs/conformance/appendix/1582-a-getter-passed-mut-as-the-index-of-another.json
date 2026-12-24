@@ -1,0 +1,11 @@
+{
+  "program": 25883997730241,
+  "outcome": "finished",
+  "stdout": [
+    "slset [0, 1]",
+    "0 7",
+    "[0, 1]"
+  ],
+  "class": null,
+  "diagnostic": null
+}

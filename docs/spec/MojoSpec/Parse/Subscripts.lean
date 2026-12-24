@@ -27,12 +27,19 @@ keyword.
 :::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices
 *Rule: reading.* A subscript that is read calls the getter with its indices, as
 a subscript with one index does.
+A pointer names its index `unsafe_offset`.
 :::
 
 :::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
 number or a `range` they are an error of the arguments.
+:::
+
+:::readable MojoGrimoire.Parse.textSubscript
+*Rule: the subscripts of a text.* `t[byte=i]`, `t[codepoint=i]` and `t[grapheme=i]` give a view
+of one codepoint or cluster, and with a slice in place of `i` a view of a part of the
+text. A step is not allowed. A slice counted in clusters exists only on a view.
 :::
 
 :::readable MojoGrimoire.Parse.misfit?
@@ -62,9 +69,10 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 14100021877966766741
 
-MojoGrimoire.Parse.bindIndices 1329405576083844610
+MojoGrimoire.Parse.bindIndices 13296072928017139637
 
-MojoGrimoire.Parse.readIndices 9339643362044069839
+
+MojoGrimoire.Parse.readIndices 5614187636247793129
 
 MojoGrimoire.Parse.storeIndices 14837547020053549971
 
@@ -75,4 +83,6 @@ MojoGrimoire.Parse.libraryIndex 4482454889393829620
 MojoGrimoire.Parse.misfitIndices 15801900129383743100
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
+
+MojoGrimoire.Parse.textSubscript 4051639145674701341
 ```

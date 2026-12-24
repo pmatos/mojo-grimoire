@@ -155,7 +155,8 @@ def declared (r : Reader) : M Program := do
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
-  modify fun st => { st with out := { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark } }
+  modify fun st => { st with out :=
+    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported } }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []
@@ -266,7 +267,7 @@ def declared (r : Reader) : M Program := do
           declaredConstants r (some sd.name) names fun _ => true
           declaredPromises r sd
           declaredConformances r sd
-          for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
+          for x in declaredKeys source do
             if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x (defaultParams source x).1 names true)
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
@@ -300,7 +301,7 @@ def declared (r : Reader) : M Program := do
 /-- The program with `String` for the type of a string literal that is known at
 compile time. -/
 def withStrings (prog : Program) : Program :=
-  let ty := Ty.substStructs [("StaticString", .string)]
+  let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
   let prog := mapFuns prog (FunDecl.mapIn ty id)
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
@@ -335,24 +336,14 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks : Except Rejection Unit := do
-    let missing ← checkTypes terms false
-    if let some r := st.late.find? (·.error matches .uncopyableField ..) then throw r
-    checkTraitRequirements { terms with structs := terms.structs.map (unconditional st) }
-    if let some r := st.late.head? then throw r
+    let field := st.late.find? (·.error matches .uncopyableField ..)
+    let missing ← checkDecls terms false fun _ =>
+      unless field.isSome do checkTraitRequirements { terms with structs := terms.structs.map (unconditional st) }
+    if let some r := field <|> st.late.head? then throw r
     let (reached, kept) := flowPart terms st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
   checks.mapError fun r => .rejected (lackingWhere st (unmarked st.marks r))
   pure st
-
-/-- The rejection of the program `prog`, some of whose default values stand for
-the errors `marks` (`defaultValue`), if a call uses one of these. -/
-def usedMark (prog : Program) (marks : List (Name × CheckError)) : Option Rejection :=
-  if marks.isEmpty then none else
-  let prog := inferRaw prog
-  let fds := prog.funs ++ prog.structs.flatMap fun sd =>
-    sd.init.toList ++ sd.replacedInits ++ sd.methods ++ (sd.deinit.map (deinitDecl sd.name)).toList
-  fds.findSome? fun fd => (Stmt.blockCallNames fd.body).findSome? fun x =>
-    (marks.lookup x).map fun e => ⟨fd.name, e⟩
 
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
@@ -363,6 +354,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
     { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
+  if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")
   pure prog
 
 end MojoGrimoire.Comptime

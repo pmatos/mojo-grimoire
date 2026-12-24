@@ -116,7 +116,7 @@ def setterLiteral (prog : Program) (q : Place) (t : Ty) (params : List Param) (e
 value of `q[i] = v`, which a hidden variable holds: only a conversion takes
 its value, as inference makes a written construction before (#1753). -/
 def storedValue : Expr → Expr
-  | v@(.call _ (a :: _)) =>
+  | v@(.call _ (a :: _)) | v@(.withDrops (.call _ (a :: _)) _ _ _) =>
     match a with
     | .place p => if isCondValue p then a else v
     | .transfer p => if isCondValue (.transferred p) then a else v
@@ -134,8 +134,9 @@ nor a rejected cycle that copying its arguments or result finds, nor a later pas
 cycle inside the receiver or an index does: each is checked again by
 reference, the elements of a literal index one by one, then
 the type of `v` against what the getter gives (`typeArg`), before the setter
-converts it (`storedValue`), a literal as
-`setterLiteral` says. The state is left as it was. -/
+converts it (`storedValue`), a literal as `setterLiteral` says. That the
+getter raises does not matter, since it is not called. The state is left as
+it was. -/
 def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let .call f (.place q :: args) := e | pure ()
   let some (s, "__setitem__", false) := calleeMethod f | pure ()
@@ -146,6 +147,7 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let indices := args.eraseIdx last
   let g := turnedCallee (ts.filter (· != args.length)) (methodCallee s "__getitem__")
   let s0 ← get
+  modify ({ · with raises := true })
   inTypePhase do
     resolveCallee prog g (typePlace prog q)
     resolveCallee prog f (typePlace prog q)

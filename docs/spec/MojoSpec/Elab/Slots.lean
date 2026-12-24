@@ -63,22 +63,42 @@ a pending `return` is a slot too, which the caller reads unless the cleanup
 leaves another way.
 :::
 
-:::readable MojoGrimoire.Elab.Exits MojoGrimoire.Elab.Exits.at MojoGrimoire.Elab.Raising MojoGrimoire.Elab.Slots.keptOut MojoGrimoire.Elab.Slots.raiseDest MojoGrimoire.Elab.Slots.wayDest MojoGrimoire.Elab.Slots.armExits MojoGrimoire.Elab.Slots.yesArm MojoGrimoire.Elab.Slots.noArm MojoGrimoire.Elab.Slots.atLoop MojoGrimoire.Elab.Slots.jumps
+:::readable MojoGrimoire.Elab.Exits MojoGrimoire.Elab.Exits.at MojoGrimoire.Elab.Raising MojoGrimoire.Elab.Slots.keptOut MojoGrimoire.Elab.Slots.wayOn MojoGrimoire.Elab.Slots.keptBy MojoGrimoire.Elab.Slots.raiseDest MojoGrimoire.Elab.Slots.wayDest MojoGrimoire.Elab.Slots.armExits MojoGrimoire.Elab.blockEnd MojoGrimoire.Elab.Slots.yesArm MojoGrimoire.Elab.Slots.noArm MojoGrimoire.Elab.Slots.atLoop MojoGrimoire.Elab.Slots.jumps
 *Definition: where the ways out go.* The error of a `raise` leaves the
-function, jumps to the handler or the cleanup around it, or goes through,
-as an ordinary statement does. When it leaves the function, the slots live
+function, goes to the handler or the cleanup around it, or passes the
+handler beside it (`Slots.wayOn`). When it leaves the function, the slots live
 there are the kept ones but the value that an initializer would have
 returned, which dies first, with the fields it holds. In the protected
-body of a `try`, the error jumps to the slots that the handler uses and
-those live after the statement. In the `else` clause of a `try`, whose
-handler lies behind it, it goes through.
+body of a `try`, the error jumps to the slots live where the handler starts. In the `else` clause of a `try`, which that
+handler does not protect, it goes where an error of the whole `try` does: to
+the handler or the cleanup around the `try`, or out of the function. So in
+
+```
+try:
+    try:
+        check(1)
+    except:
+        print("inner")
+    else:
+        check(2)
+        x = T(20)
+except:
+    use(x)
+```
+
+the old value of `x` lives until `check(2)` returns, and the outer handler
+uses it when `check(2)` raises.
 
 In the body of a `finally`, an error, a `return`, a `break` and a `continue`
 all go to the cleanup first. The slots live there are those that the cleanup
 uses, and those live where that way goes on to afterwards: the next cleanup,
-the loop, a handler, or outside the function. They differ from one way to
+the loop, a handler, or outside the function (`Slots.keptBy`). They differ from one way to
 the next, so a value may die before the cleanup on one way and after it on
-another. The body of a loop gives `break` and `continue` new destinations
+another. In the body of a `with` that has an `__exit__` for errors, each way
+but that of an error goes to the plain `__exit__` first. The normal end of a
+body with a cleanup goes on to the cleanup, and that of a body with an `else`
+clause to that clause (`blockEnd`). The body of a loop
+gives `break` and `continue` new destinations
 and leaves the others as they are.
 :::
 
@@ -106,19 +126,19 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots.noArm 13238394327922408469
+MojoGrimoire.Elab.Slots.noArm 5837091715416109989
 
-MojoGrimoire.Elab.Slots.yesArm 5257931399386429183
+MojoGrimoire.Elab.Slots.yesArm 6691995269101650745
 
-MojoGrimoire.Elab.Slots.raiseDest 1695751253563610408
+MojoGrimoire.Elab.Slots.raiseDest 15432473459446007221
 
 MojoGrimoire.Elab.Slots.keptOut 12011195631424184013
 
 MojoGrimoire.Elab.Raising 2394944232087128838
 
-MojoGrimoire.Elab.Exits 9734595292417256924
+MojoGrimoire.Elab.Exits 9326723876577852285
 
-MojoGrimoire.Elab.Slots 6347056517046568491
+MojoGrimoire.Elab.Slots 9591820153642654271
 
 MojoGrimoire.Elab.Slots.within 4008739346679049866
 
@@ -158,13 +178,19 @@ MojoGrimoire.Elab.Slots.atReturn 17552865223684376140
 
 MojoGrimoire.Elab.Slots.retDest 6215087175353868227
 
-MojoGrimoire.Elab.Exits.at 15467626286937800049
+MojoGrimoire.Elab.Exits.at 17788252381799173358
 
-MojoGrimoire.Elab.Slots.wayDest 5001564157007775158
+MojoGrimoire.Elab.Slots.wayDest 13272113537435911598
 
-MojoGrimoire.Elab.Slots.armExits 2535695687563199882
+MojoGrimoire.Elab.Slots.armExits 17983938418230957465
 
 MojoGrimoire.Elab.Slots.atLoop 4909270911290499604
 
-MojoGrimoire.Elab.Slots.jumps 13233550150721819473
+MojoGrimoire.Elab.Slots.jumps 17921534960020082599
+
+MojoGrimoire.Elab.blockEnd 16441405773658480423
+
+MojoGrimoire.Elab.Slots.wayOn 6111915836310461246
+
+MojoGrimoire.Elab.Slots.keptBy 11458476148822023005
 ```

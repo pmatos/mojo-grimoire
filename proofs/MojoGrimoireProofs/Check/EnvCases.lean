@@ -31,17 +31,63 @@ theorem byValueIn_scalar (prog : Program) {t : Ty} (h : t = .int ∨ t = .bool �
     byValueIn prog t = true := by
   rcases h with rfl | rfl | rfl <;> rfl
 
+/-- A struct of the program has its own declaration as its data. Only a name
+that the program does not declare is looked up among the types of `range`. -/
+theorem dataStruct_found {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
+    dataStruct prog s = some sd := by
+  simp [dataStruct, found]
+
 /-- A struct is passed by value exactly when it is register passable. -/
 theorem byValueIn_struct (prog : Program) (s : Name) :
-    byValueIn prog (.struct s) = (findStruct prog s).any (·.registerPassable) := by
+    byValueIn prog (.struct s) = (dataStruct prog s).any (·.registerPassable) := by
   simp [byValueIn, Ty.byValue]
+
+/-- A callee that is no internal name of an operation of the model: not an
+operation on strings, numbers, hashes, tables or vectors, not a tuple, a
+`None` or an `is` call, not a call with a misbound keyword, and not one whose
+arguments have turns. A name of the source is such a callee. -/
+structure OrdinaryCallee (f : Name) : Prop where
+  string : stringOp f = none
+  inPlace : numInPlaceSig f = none
+  library : (hashSig f <|> tableSig f <|> numberSig f <|> inputSig f) = none
+  tuple : (f == tupleCall || f == dictCall) = false
+  none : (f == noneCall) = false
+  vector : vectorSig f = Option.none
+  isNone : (f == isCall) = false
+  isNotNone : (f == isNotCall) = false
+  bound : misbinding? f = Option.none
+  method : missingInPlace f = Option.none
+  met : unmetMethod? f = Option.none
+  turns : f.startsWith "#" = false
+  unfit : unfitSig f = Option.none
+
+/-- The struct that an ordinary callee constructs is the one it finds. -/
+theorem OrdinaryCallee.struct {f : Name} (h : OrdinaryCallee f) (prog : Program) :
+    calleeStruct prog f = findStruct prog f := by
+  simp [calleeStruct, h.turns]
+
+/-- No operation on strings has the signature of an ordinary callee. -/
+theorem OrdinaryCallee.stringSig {f : Name} (h : OrdinaryCallee f) : stringSig f = Option.none := by
+  simp [Check.stringSig, h.string]
 
 /-- A call of a `@fieldwise_init` struct that declares no `__init__` calls
 its fieldwise initializer, which takes each field `var`. -/
-theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (found : findStruct prog f = some sd)
-    (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
-    callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩ := by
-  simp only [callSig, found, init, fieldwise, ite_true]
+theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinary : OrdinaryCallee f)
+    (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
+    callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+    ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
+    ordinary.struct, found, init, fieldwise, ite_true, Bool.false_eq_true, ite_false]
+  rfl
+
+/-- A call of a struct that declares an `__init__` takes its parameters
+after `self`. -/
+theorem callSig_declaredInit {prog : Program} {f : Name} {sd : StructDecl} {fd : FunDecl}
+    (ordinary : OrdinaryCallee f) (found : findStruct prog f = some sd) (init : sd.init = some fd) :
+    callSig prog f = .ok ⟨none, fd.params.tail, .struct sd.name, none, false⟩ := by
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+    ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
+    ordinary.struct, found, init, Bool.false_eq_true, ite_false]
   rfl
 
 theorem funSig_origin (fd : FunDecl) (method : Bool) :
@@ -63,7 +109,9 @@ theorem funSig_result (fd : FunDecl) (method : Bool) :
 /-- A function's signature says nothing of its body. -/
 theorem funSig_body (fd : FunDecl) (body : List Stmt) (method : Bool) :
     funSig { fd with body } method = funSig fd method := by
-  cases method <;> simp [funSig, FunDecl.resultOut]
+  have result : ({ fd with body } : FunDecl).resultOut = fd.resultOut := rfl
+  have origins : originParam { fd with body } = originParam fd := rfl
+  cases method <;> simp only [funSig, result, origins]
 
 /-- A function with no `out` parameter has none that is its result. -/
 theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
@@ -73,11 +121,17 @@ theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out)
   intro p mem
   simp [h p mem]
 
+/-- A function whose result refers to no parameter keeps the convention of
+each of its parameters. -/
+theorem originParam_none {fd : FunDecl} (h : fd.origin = none) (prm : Param) : originParam fd prm = prm := by
+  simp [originParam, h]
+
 /-- The non-method signature keeps all the declared parameters when
-the result is not passed through an output parameter. -/
-theorem funSig_params_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
+the result is not passed through an output parameter and refers to none
+of them. -/
+theorem funSig_params_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) (origin : fd.origin = none) :
     (funSig fd false).params = fd.params := by
-  simp [funSig, resultOut_none h]
+  simp [funSig, resultOut_none h, funext (originParam_none origin)]
 
 /-- The signature of a function with no `out` parameter is as declared. -/
 theorem funSig_of_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) (method : Bool) :
@@ -97,15 +151,16 @@ theorem deinit_of_declaresDestructor {sd : StructDecl} (h : declaresDestructor s
 /-- A field of a struct of the program has its declared type. -/
 theorem fieldOf_found {prog : Program} {s f : Name} {sd : StructDecl} {t : Ty} (found : findStruct prog s = some sd)
     (declared : fieldTy sd f = some t) : fieldOf prog (.struct s) f = .ok t := by
-  simp [fieldOf, found, declared]; rfl
+  simp [fieldOf, dataStruct_found found, declared]; rfl
 
-/-- Only a field that a struct of the program declares has a type. -/
+/-- Only the length of a list and a field of a struct have a type. -/
 theorem fieldOf_ok {prog : Program} {t u : Ty} {f : Name} (h : fieldOf prog t f = .ok u) :
-    ∃ s sd, t = .struct s ∧ findStruct prog s = some sd ∧ fieldTy sd f = some u := by
+    (∃ e, t = .list e ∧ u = .int) ∨
+      ∃ s sd, t = .struct s ∧ dataStruct prog s = some sd ∧ fieldTy sd f = some u := by
   cases t with
   | struct s =>
     simp only [fieldOf] at h
-    cases found : findStruct prog s with
+    cases found : dataStruct prog s with
     | none => simp [found] at h
     | some sd =>
       cases declared : fieldTy sd f with
@@ -113,66 +168,128 @@ theorem fieldOf_ok {prog : Program} {t u : Ty} {f : Name} (h : fieldOf prog t f 
       | some ft =>
         simp only [found, declared] at h
         cases h
-        exact ⟨s, sd, rfl, found, declared⟩
+        exact .inr ⟨s, sd, rfl, found, declared⟩
+  | list e =>
+    simp only [fieldOf] at h
+    split at h
+    · cases h; exact .inl ⟨e, rfl, rfl⟩
+    · cases h
+  | listIter e traversal =>
+    simp only [fieldOf] at h
+    split at h <;> simp_all
   | _ => simp [fieldOf] at h
 
-/-- A struct that a name finds is one of the program's structs, and has
-that name. -/
+/-- The program declares the struct `sd` under the name `s`. A name that
+selects one of several initializers (`overloadIndex`) declares nothing,
+though `findStruct` finds the struct with that initializer. -/
+def Declares (prog : Program) (s : Name) (sd : StructDecl) : Prop :=
+  prog.structs.find? (·.name == s) = some sd
+
+theorem Declares.found {prog : Program} {s : Name} {sd : StructDecl} (h : Declares prog s sd) :
+    findStruct prog s = some sd := by
+  simp only [findStruct, show prog.structs.find? (·.name == s) = some sd from h]
+
+/-- A declared struct is one of the program's structs. -/
+theorem Declares.mem {prog : Program} {s : Name} {sd : StructDecl} (h : Declares prog s sd) : sd ∈ prog.structs :=
+  List.mem_of_find?_eq_some h
+
+/-- A struct is declared under its own name. -/
+theorem Declares.name {prog : Program} {s : Name} {sd : StructDecl} (h : Declares prog s sd) : sd.name = s := by
+  simpa using List.find?_some h
+
+/-- A name declares at most one struct. -/
+theorem Declares.unique {prog : Program} {s : Name} {sd sd' : StructDecl} (h : Declares prog s sd)
+    (h' : Declares prog s sd') : sd = sd' :=
+  Option.some.inj (Eq.trans (Eq.symm h) h')
+
+/-- A name with no index of an overload finds only a declared struct. -/
+theorem findStruct_plain {prog : Program} {s : Name} (plain : overloadIndex s = none) {sd : StructDecl} :
+    findStruct prog s = some sd ↔ Declares prog s sd := by
+  constructor
+  · intro found
+    unfold Declares
+    cases first : prog.structs.find? (·.name == s) with
+    | some sd' => simpa [findStruct, first] using found
+    | none => simp [findStruct, first, plain] at found
+  · exact Declares.found
+
+/-- A struct seen with one of its initializers differs from its declaration
+only in the initializer. -/
+theorem variant_eq {decl sd : StructDecl} {k : Nat} (h : decl.variant k = some sd) :
+    sd = { decl with init := sd.init } := by
+  unfold StructDecl.variant at h
+  split at h
+  · cases h; rfl
+  · split at h
+    · cases h; rfl
+    · cases h
+
+/-- A struct that a name finds is one of the program's structs, but
+perhaps for its initializer, which the name may select. -/
 theorem findStruct_some {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
-    sd ∈ prog.structs ∧ sd.name = s := by
+    ∃ decl ∈ prog.structs, sd = { decl with init := sd.init } := by
   unfold findStruct at found
-  exact ⟨List.mem_of_find?_eq_some found, by simpa using List.find?_some found⟩
+  split at found
+  · next first => cases found; exact ⟨sd, List.mem_of_find?_eq_some first, rfl⟩
+  · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at found
+    obtain ⟨k, _, decl, first, selected⟩ := found
+    exact ⟨decl, List.mem_of_find?_eq_some first, variant_eq selected⟩
 
-/-- The type of a field is the type of the first declared field of its name. -/
-theorem fieldTy_some {sd : StructDecl} {f : Name} {u : Ty} :
-    fieldTy sd f = some u ↔ (sd.fields.find? (·.1 == f)).map (·.2) = some u := by
-  unfold fieldTy
-  exact Iff.rfl
+/-- No struct of the program is a tuple type, and none has a second
+initializer, which only a name with an index reaches. -/
+structure PlainStructs (prog : Program) : Prop where
+  untupled : ∀ sd ∈ prog.structs, isTupleName sd.name = false
+  single : ∀ sd ∈ prog.structs, ∀ k, sd.variant k = none
 
-/-- A type that a variable may have names no struct that the program does
-not declare: `unknownTyName` finds none in it. -/
-theorem unknownTyName_eq_none_of_declarable (prog : Program) (t : Ty) :
-    declarableTy prog t = true → unknownTyName prog t = none := by
-  induction t with
-  | int | bool | noneType => intro _; rfl
-  | str | unknown => intro h; simp [declarableTy, validTy, elemBase] at h
-  | struct s =>
-    intro h
-    by_cases hs : (findStruct prog s).isSome
-    · simp [unknownTyName, hs]
-    · simp [declarableTy, validTy, elemBase, hs] at h
-  | list t ih => intro h; exact ih (by simpa [declarableTy, validTy, elemBase] using h)
-  | array t _ ih => intro h; exact ih (by simpa [declarableTy, validTy, elemBase] using h)
+/-- Every name that finds a struct of a program of plain structs is the
+name of its declaration. -/
+theorem PlainStructs.declares {prog : Program} (plain : PlainStructs prog) {s : Name} {sd : StructDecl}
+    (found : findStruct prog s = some sd) : Declares prog s sd := by
+  unfold findStruct at found
+  split at found
+  · next first => cases found; exact first
+  · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at found
+    obtain ⟨k, _, decl, first, selected⟩ := found
+    rw [plain.single decl (List.mem_of_find?_eq_some first) k] at selected
+    cases selected
 
-/-- A type names the same declarations in two programs that declare the
-same struct names. -/
-theorem unknownTyName_names (p q : Program)
-    (names : p.structs.map StructDecl.name = q.structs.map StructDecl.name) (t : Ty) :
-    unknownTyName p t = unknownTyName q t := by
-  have named (r : Program) (n : Name) :
-      (findStruct r n).isSome = (r.structs.map StructDecl.name).contains n := by
-    apply Bool.eq_iff_iff.mpr
-    simp [findStruct, List.isSome_find?]
-  induction t with
-  | struct s => simp only [unknownTyName, named, names]
-  | list t ih | array t _ ih => exact ih
-  | _ => rfl
+/-- Structs are plain when none is a tuple type, names a method as an
+initializer, or asks for a fieldwise initializer beside its own. -/
+theorem plainStructs_of {prog : Program}
+    (h : ∀ sd ∈ prog.structs, isTupleName sd.name = false ∧
+      (sd.methods.all fun fd => !initName fd.name) = true ∧ (sd.fieldwiseInit && sd.init.isSome) = false) :
+    PlainStructs prog := by
+  refine ⟨fun sd mem => (h sd mem).1, fun sd mem k => ?_⟩
+  obtain ⟨-, named, both⟩ := h sd mem
+  have none : (sd.methods.find? fun fd => initName fd.name && fd.name == overloadName "__init__" k) = none := by
+    rw [List.find?_eq_none]
+    intro fd fm
+    have := List.all_eq_true.mp named fd fm
+    simp only [Bool.not_eq_true'] at this
+    simp [this]
+  simp [StructDecl.variant, none, Bool.and_assoc, both]
 
-/-- The error of a name in a type is the same in two programs that declare
-the same struct names. -/
-theorem typeNameError_names (p q : Program)
-    (names : p.structs.map StructDecl.name = q.structs.map StructDecl.name) (t : Ty) :
-    typeNameError p t = typeNameError q t := by
-  simp only [typeNameError]
-  cases t.hidden with
-  | none => simp only [unknownTyName_names p q names]
-  | some x => rfl
+/-- The type that the struct `sd` declares for its field `f`. -/
+def declaredTy (sd : StructDecl) (f : Name) : Option Ty :=
+  (sd.fields.find? (·.1 == f)).map (·.2)
 
-/-- The error of a type that no value may have is the same in two programs
-that declare the same struct names. -/
-theorem typeError_names (p q : Program)
-    (names : p.structs.map StructDecl.name = q.structs.map StructDecl.name) (t : Ty) :
-    typeError p t = typeError q t := by
-  simp only [typeError, typeNameError_names p q names]
+/-- A declared field has its declared type. -/
+theorem fieldTy_declared {sd : StructDecl} {f : Name} {u : Ty} (h : declaredTy sd f = some u) :
+    fieldTy sd f = some u := by
+  unfold declaredTy at h
+  simp [fieldTy, h]
+
+/-- The type of a field of a struct that is no tuple type is the type of
+the first declared field of its name. A tuple type gives a type to an index
+past its elements too. -/
+theorem fieldTy_some {sd : StructDecl} (tuple : isTupleName sd.name = false) {f : Name} {u : Ty} :
+    fieldTy sd f = some u ↔ declaredTy sd f = some u := by
+  simp [fieldTy, declaredTy, outsideElementTy, tuple, guard, failure]
+
+/-- In a program of plain structs, a field has a type only as a declared
+field. -/
+theorem PlainStructs.declaredTy {prog : Program} (plain : PlainStructs prog) {s f : Name} {sd : StructDecl} {u : Ty}
+    (found : findStruct prog s = some sd) (typed : fieldTy sd f = some u) : Check.declaredTy sd f = some u :=
+  (fieldTy_some (plain.untupled sd (plain.declares found).mem)).mp typed
 
 end MojoGrimoire.Check

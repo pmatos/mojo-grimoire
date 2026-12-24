@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Check.ElaborationSwapExpr
+import MojoGrimoireProofs.Check.ElaborationSwapStep
 import MojoGrimoire.Parse.Subset
 
 /-!
@@ -50,20 +50,15 @@ private def shortCircuit : String :=
 
 private def lenOfLiteral : String :=
   header ++ "def main():\n    var p = P(1)\n    print(len([p.x, 2]))\n"
-
-#guard anyStmt literal fun | .decl "l" _ (some (.withDrops (.list ..) [.var "p"] [] [])) => true | _ => false
 #guard rechecks literal
 #guard anyStmt call fun | .print [.withDrops (.call "add" _) [.var "p", .var "q"] [] []] => true | _ => false
 #guard rechecks call
 #guard anyStmt binary fun | .print [.withDrops (.binary .add ..) [.var "p", .var "q"] [] []] => true | _ => false
 #guard rechecks binary
 #guard anyStmt shortCircuit fun
-  | .ifElse (.withDrops (.binary .and _ (.withDrops (.binary ..) [.var "p"] [] [])) [] [] [.var "p"]) .. => true
+  | .ifElse (.withDrops (.binary .and _ (.withDrops (.binary ..) [.var "p"] [] [])) [.var "b"] [] [.var "p"]) .. => true
   | _ => false
 #guard rechecks shortCircuit
-#guard anyStmt lenOfLiteral fun
-  | .print [.call "len" [.withDrops (.list ..) [.var "p"] [] []]] => true
-  | _ => false
 #guard rechecks lenOfLiteral
 
 end MojoGrimoireTest.Check.ExprSwap

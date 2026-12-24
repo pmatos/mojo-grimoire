@@ -15,21 +15,11 @@
     "conditional-conformance/st_via_typeof": 1945,
     "conditional-conformance/st_via_value": 1945,
     "conditional-conformance/tr_default_own_where2": 1945,
-    "conditional-conformance/us_add": 1945,
-    "conditional-conformance/us_add_bad": 1945,
-    "conditional-conformance/us_add_list": 1945,
     "conditional-conformance/us_bool": 1945,
     "conditional-conformance/us_bool_noconf": 1945,
     "conditional-conformance/us_default_init": 1945,
-    "conditional-conformance/us_dict": 1945,
-    "conditional-conformance/us_dict_bad": 1945,
     "conditional-conformance/us_init_overload": 1945,
     "conditional-conformance/us_iter": 1945,
-    "conditional-conformance/us_print": 1945,
-    "conditional-conformance/us_print_uncond": 1945,
-    "conditional-conformance/us_sized": 1945,
-    "conditional-conformance/us_sized_bad": 1945,
-    "conditional-conformance/us_static": 1945,
-    "conditional-conformance/us_string": 1945
+    "conditional-conformance/us_static": 1945
   }
 }

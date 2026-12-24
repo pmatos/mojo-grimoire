@@ -18,7 +18,7 @@ its origin names. -/
 theorem VarShape.resolve {vars : List VarState} {y : Name} {w : VarState}
     (found : vars.find? (·.name == y) = some w) (shape : VarShape w.access) :
     ∃ z, resolvePlace vars (.var y) = [.var z] := by
-  rcases shape with plain | ⟨z, m, sub, access⟩
+  rcases shape with plain | ⟨z, ss, m, access⟩
   · refine ⟨y, Check.RefFacts.resolvePlace_plain fun u seen => ?_⟩
     simp only [splitPlace] at seen
     rw [found] at seen
@@ -27,10 +27,10 @@ theorem VarShape.resolve {vars : List VarState} {y : Name} {w : VarState}
   · exact ⟨z, by rw [Check.RefFacts.resolvePlace_alias (by simpa [splitPlace] using found) access]; rfl⟩
 
 /-- A variable of such a shape may point into no temporary. -/
-theorem VarShape.notTemp {a : Access} (shape : VarShape a) : ∀ os m sub, a ≠ .alias os m sub true := by
-  intro os m sub eq
+theorem VarShape.notTemp {a : Access} (shape : VarShape a) : ∀ os ss m, a ≠ .alias os ss m true := by
+  intro os ss m eq
   subst eq
-  rcases shape with plain | ⟨z, m, sub, same⟩
+  rcases shape with plain | ⟨z, ss, m, same⟩
   · rcases plain with h | h | h <;> cases h
   · cases same
 
@@ -44,7 +44,7 @@ theorem ScalarFrame.refOrigin {prog : Program} {store : Array Value} {vars : Lis
       vars.find? (·.name == z) = some wz ∧ (¬ wz.access matches .alias ..) ∧ At env (.var z) b.ref ∧
       wz.ty = w.ty := by
   have name : w.name = y := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == y) found)
-  rcases shape with plain | ⟨z, m, sub, access⟩
+  rcases shape with plain | ⟨z, ss, m, access⟩
   · obtain ⟨loc, -, bound, -, -⟩ := frame.cells w (List.mem_of_find?_eq_some found) plain
     rw [name] at bound
     obtain ⟨z, resolved⟩ := VarShape.resolve found (.inl plain)
@@ -58,9 +58,9 @@ theorem ScalarFrame.refOrigin {prog : Program} {store : Array Value} {vars : Lis
       rfl
     subst same
     exact ⟨_, z, w, bound, resolved, found, by rcases plain with h | h | h <;> rw [h] <;> simp, .var bound, rfl⟩
-  · obtain ⟨b, bound, o, mem, at_⟩ := frame.refs.origins y w [.var z] m sub found access
+  · obtain ⟨b, bound, o, mem, at_⟩ := frame.refs.origins y w [.var z] ss m found access
     rw [List.mem_singleton.mp mem] at at_
-    obtain ⟨wz, root, notAlias⟩ := frame.refs.rooted y w [.var z] m sub false found access (.var z)
+    obtain ⟨wz, root, notAlias⟩ := frame.refs.rooted y w [.var z] ss m false found access (.var z)
       (List.mem_singleton_self _)
     replace root : vars.find? (·.name == z) = some wz := by simpa [splitPlace] using root
     exact ⟨b, z, wz, bound, by rw [Check.RefFacts.resolvePlace_alias (by simpa [splitPlace] using found) access]; rfl,
@@ -73,44 +73,44 @@ keeps the frame. -/
 theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     (frame : ScalarFrame prog store vars env) {y z : Name} {wz : VarState} {by_ : Binding}
     (bound : env.lookup y = some by_) (root : vars.find? (·.name == z) = some wz)
-    (plainZ : ¬ wz.access matches .alias ..) (at_ : At env (.var z) by_.ref) {v : VarState} {m sub : Bool}
+    (plainZ : ¬ wz.access matches .alias ..) (at_ : At env (.var z) by_.ref) {v : VarState} {ss : List Shape} {m : Bool}
     (ty : wz.ty = v.ty) (mutable : m = true → wz.access.canChange = true)
-    (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] m sub false) :
-    ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true⟩) :: env) := by
+    (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] ss m false) :
+    ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true, none⟩) :: env) := by
   have notIn : v.name ∉ vars.map VarState.name := fun h => by
     obtain ⟨u, hu, eq⟩ := List.mem_map.mp h
     have := List.find?_eq_none.mp fresh u hu
     simp [eq] at this
-  have past : ∀ u ∈ vars, ((v.name, (⟨by_.ref, false, by_.ty, true⟩ : Binding)) :: env).lookup u.name =
+  have past : ∀ u ∈ vars, ((v.name, (⟨by_.ref, false, by_.ty, true, none⟩ : Binding)) :: env).lookup u.name =
       env.lookup u.name := fun u hu => lookup_cons_ne fun eq => notIn (eq ▸ List.mem_map_of_mem hu)
-  have here : ((v.name, (⟨by_.ref, false, by_.ty, true⟩ : Binding)) :: env).lookup v.name =
-      some ⟨by_.ref, false, by_.ty, true⟩ := by simp [List.lookup]
+  have here : ((v.name, (⟨by_.ref, false, by_.ty, true, none⟩ : Binding)) :: env).lookup v.name =
+      some ⟨by_.ref, false, by_.ty, true, none⟩ := by simp [List.lookup]
   have notRef : ¬ ScalarAccess v.access := fun h => by rcases h with h | h | h <;> rw [access] at h <;> cases h
-  have roots : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os,
+  have roots : ∀ os ss m tmp, v.access = .alias os ss m tmp → ∀ o ∈ os,
       ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias .. := by
-    intro os m sub tmp h o mem
+    intro os ss m tmp h o mem
     rw [access, Access.alias.injEq] at h
     rw [← h.1, List.mem_singleton] at mem
     subst mem
     exact ⟨wz, by simpa [splitPlace] using root, plainZ⟩
-  have typed : ∀ y m sub, v.access = .alias [.var y] m sub false → ∀ w,
+  have typed : ∀ y ss m, v.access = .alias [.var y] ss m false → ∀ w,
       vars.find? (·.name == y) = some w → w.ty = v.ty := by
-    intro y m sub h w seen
+    intro y ss m h w seen
     rw [access, Access.alias.injEq, List.cons.injEq, Place.var.injEq] at h
     rw [← h.1.1, root] at seen
     cases seen
     exact ty
-  have changes : ∀ y sub, v.access = .alias [.var y] true sub false → ∀ w,
+  have changes : ∀ y ss, v.access = .alias [.var y] ss true false → ∀ w,
       vars.find? (·.name == y) = some w → w.access.canChange = true := by
-    intro y sub' h w seen
+    intro y ss' h w seen
     rw [access, Access.alias.injEq, List.cons.injEq, Place.var.injEq] at h
     rw [← h.1.1, root] at seen
     cases seen
-    exact mutable h.2.1
+    exact mutable h.2.2.1
   refine ⟨.cons _ frame.names, List.nodup_cons.mpr ⟨notIn, frame.distinct⟩, fun u hu ok => ?_, fun u hu free => ?_,
     fun u hu u' hu' ne a b ha hb pa pb over => ?_,
-    frame.refs.push fresh roots fun os m sub h => ?_, .cons roots typed changes frame.positional, fun e he => ?_,
-    frame.noDeinit⟩
+    frame.refs.push fresh roots fun os ss m h => ?_, .cons roots typed changes frame.positional, fun e he => ?_,
+    frame.noDeinit, frame.structs⟩
   · rcases List.mem_cons.mp hu with rfl | hu
     · exact absurd ok notRef
     · rw [past u hu]
@@ -139,9 +139,9 @@ a shape, which may be changed through when `y` may, runs, whether or not
 `y` holds a value: it adds `x` in front of the frame, as a reference into
 the variable that `y` resolves to, and changes no cell. -/
 theorem RunsStmt.refVar {prog : Program} {res : Ty} {vars : List VarState} {x y : Name} {w v : VarState}
-    {m sub : Bool} (name : v.name = x) (ty : v.ty = w.ty) (fresh : vars.find? (·.name == x) = none)
+    {ss : List Shape} {m : Bool} (name : v.name = x) (ty : v.ty = w.ty) (fresh : vars.find? (·.name == x) = none)
     (found : vars.find? (·.name == y) = some w) (shape : VarShape w.access)
-    (access : v.access = .alias (resolvePlace vars (.var y)) m sub false)
+    (access : v.access = .alias (resolvePlace vars (.var y)) ss m false)
     (mutable : m = canChangeIn vars (.var y)) :
     RunsStmt prog res vars (v :: vars) true (.refDecl x (.place (.var y))) := by
   apply RunsStmt.ofExec
@@ -149,7 +149,7 @@ theorem RunsStmt.refVar {prog : Program} {res : Ty} {vars : List VarState} {x y 
   obtain ⟨b, z, wz, bound, resolved, root, plainZ, at_, rootTy⟩ := frame.refOrigin found shape
   have changes (hm : m = true) : wz.access.canChange = true := by
     rw [mutable, canChangeIn, splitPlace, found, Option.any_some] at hm
-    rcases shape with plain | ⟨z', m', sub', alias⟩
+    rcases shape with plain | ⟨z', m', ss', alias⟩
     · rw [Check.RefFacts.resolvePlace_plain fun u seen => by
         simp only [splitPlace] at seen
         rw [found] at seen

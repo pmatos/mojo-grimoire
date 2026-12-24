@@ -78,7 +78,7 @@ theorem ScalarFrameAt.weaken {parts prog store ss ws env} (frame : ScalarFrameAt
   have aligned := less.aligned
   refine ⟨less.names ▸ frame.names, less.names ▸ frame.distinct, fun w mem access => ?_,
     fun w mem access => ?_, frame.apart.aligned aligned, frame.refs.aligned aligned,
-    frame.positional.aligned aligned, frame.allocated, frame.noDeinit⟩
+    frame.positional.aligned aligned, frame.allocated, frame.noDeinit, frame.structs⟩
   · obtain ⟨s, hs, h⟩ := less.mem mem
     obtain ⟨r, v, found, slot, cell⟩ := frame.lookupAny hs (h.access ▸ access)
     have same : partBinding r s = partBinding r w := by simp [partBinding, h.type, h.access]

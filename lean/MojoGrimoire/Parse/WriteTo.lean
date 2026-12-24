@@ -9,7 +9,8 @@ parameter of type `Some[Writer]`, or of a type parameter whose only bound
 is `Writer`, is a `String` parameter: `def write_to(self, mut w:
 Some[Writer])` and `def write_to[W: Writer](self, mut w: W)` both read as
 `def write_to(self, mut w: String)`, and the function is not generic.
-`Some[K]` with any other trait `K` is a syntax error.
+A parameter of type `Some[K & L]` with other traits is of a type parameter
+without a name, which only the argument gives (`someName`, #1814).
 
 A `Writer` that is a `String` has more members than `Writer` promises. So
 the body may only write to such a parameter, `w.write(…)`, or pass it on
@@ -34,18 +35,32 @@ def writerMark : Ty := .struct "Some[Writer]"
 or that is declared `Some[Hasher]`: the hashers of the standard library. -/
 def hasherTy : Ty := .struct hasherName
 
-/-- Reads `Some[K]` where a parameter's type starts, if it is next: the
+/-- The name of the type of a parameter declared `Some[K & L]` with the traits
+`ks`, until the program is one without such code. -/
+def someName (ks : List Name) : Name := s!"Some[{" & ".intercalate ks}]"
+
+/-- The traits of the type named `s`, if that is `Some[K & L]` (`someName`). -/
+def someBounds? (s : Name) : Option (List Name) :=
+  if s.startsWith "Some[" && s.endsWith "]" then some (((s.drop 5).dropEnd 1).toString.splitOn " & ") else none
+
+/-- Reads `Some[K & L]` where a parameter's type starts, if it is next: the
 mark of a `Writer` (`writerMark`) for `Some[Writer]`, a hasher for
-`Some[Hasher]`, and a syntax error for any other trait. -/
+`Some[Hasher]`, and the type `someName` for other traits. -/
 def someType : P (Option Ty) := do
   unless (← peek) == some (.ident "Some") && (← peek2) == some (.sym "[") do return none
   let _ ← next
   let _ ← next
   let k ← name
+  let mut ks := [k]
+  while (← peek) == some (.sym "&") do
+    let _ ← next
+    ks := ks ++ [← name]
   expectSym "]"
+  if ks.length > 1 then
+    if ks.any (["Writer", "Hasher"].contains ·) then fail "a `Some` parameter of `Writer` and another trait"
+    return some (.struct (someName ks))
   if k == "Hasher" then return some (if (← get).imports.contains k then hasherTy else .struct k)
-  unless k == "Writer" do fail s!"a `Some[{k}]` parameter: only `Some[Writer]` is in the subset"
-  pure (some writerMark)
+  pure (some (.struct (someName [k])))
 
 /-- The parameters `ps` and type parameters `tps` of a function with each
 `Writer` parameter a `String` one: a parameter of type `Some[Writer]`, or

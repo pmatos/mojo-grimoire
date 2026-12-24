@@ -16,11 +16,10 @@ of its fields. To make it, no initializer of the program runs. When it dies, its
 destructor runs as that of any other value.
 :::
 
-:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
+:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
-variable is. A string literal, or several joined with `+`, is a value of
-`StaticString`, and no computed string is one. Where the values of parameters
+variable is. Where the values of parameters
 are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
@@ -56,11 +55,9 @@ MojoGrimoire.Comptime.makeStruct 543160813105142829
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
-MojoGrimoire.Comptime.literalText? 6004532326584160982
+MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
-MojoGrimoire.Comptime.unknownValue 5715712671574990365
-
-MojoGrimoire.Comptime.valueOf 8594337214931205149
+MojoGrimoire.Comptime.valueOf 13681006184967221207
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
@@ -72,11 +69,11 @@ MojoGrimoire.Comptime.headOf 13899640435432493791
 
 MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
-MojoGrimoire.Comptime.knownStep 14905462658443916862
+MojoGrimoire.Comptime.knownStep 5665861325486118787
 
 MojoGrimoire.Comptime.meaningStep 10763275435655861045
 
-MojoGrimoire.Comptime.tyStep 13517691323361982597
+MojoGrimoire.Comptime.tyStep 13508982646462795538
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 ```

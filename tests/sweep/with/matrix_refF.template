@@ -32,7 +32,7 @@ struct X_refF_no(Movable):
         self.t = T(n * 10)
         print("make", self.n)
 
-    def __enter__(ref self) -> ref[self.t] T:
+    def __enter__(ref self) -> ref[self] T:
         print("enter", self.n)
         return self.t
 
@@ -49,7 +49,7 @@ struct X_refF_r(Movable):
         self.t = T(n * 10)
         print("make", self.n)
 
-    def __enter__(ref self) -> ref[self.t] T:
+    def __enter__(ref self) -> ref[self] T:
         print("enter", self.n)
         return self.t
 
@@ -69,7 +69,7 @@ struct X_refF_m(Movable):
         self.t = T(n * 10)
         print("make", self.n)
 
-    def __enter__(ref self) -> ref[self.t] T:
+    def __enter__(ref self) -> ref[self] T:
         print("enter", self.n)
         return self.t
 
@@ -90,7 +90,7 @@ struct X_refF_v(Movable):
         self.t = T(n * 10)
         print("make", self.n)
 
-    def __enter__(ref self) -> ref[self.t] T:
+    def __enter__(ref self) -> ref[self] T:
         print("enter", self.n)
         return self.t
 
@@ -110,7 +110,7 @@ struct X_refF_d(Movable):
         self.t = T(n * 10)
         print("make", self.n)
 
-    def __enter__(ref self) -> ref[self.t] T:
+    def __enter__(ref self) -> ref[self] T:
         print("enter", self.n)
         return self.t
 
@@ -130,7 +130,7 @@ struct X_refF_rE(Movable):
         self.t = T(n * 10)
         print("make", self.n)
 
-    def __enter__(ref self) -> ref[self.t] T:
+    def __enter__(ref self) -> ref[self] T:
         print("enter", self.n)
         return self.t
 

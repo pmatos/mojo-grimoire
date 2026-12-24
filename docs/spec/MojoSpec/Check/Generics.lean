@@ -44,22 +44,25 @@ meets the traits it names and those they inherit, transitively, and
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
-no trait of the program. A list or an array is `Movable`, `Deinitable`, `Sized`
+no trait of the program. `NoneType` can be moved, copied, destroyed, written and
+made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are.
+its elements are. A `String` is not `Sized`.
 :::
 
-:::readable MojoGrimoire.Check.lacksBound
+:::readable MojoGrimoire.Check.lacksBound MojoGrimoire.Check.lacksWithin
 *Definition: a bound that lacks a trait.* A type parameter lacks `Movable`
 unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
 inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 `ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
-A concrete type lacks neither.
+A list, an array, a tuple or an optional value lacks `Deinitable` when what it
+holds does. A concrete type lacks neither.
 :::
 
-:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
+:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
 *Definition: a type argument.* A type argument is a type's name: a number
-type's, `Bool`, `String`, or a struct's or an archetype's. A literal or a trait
+type's, `Bool`, `String`, or a struct's or an archetype's; or it is
+`List[A]` or `Array[A, n]` of a type argument $`A`. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -93,19 +96,25 @@ after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
-*Rule: the instance a call runs.* A call of a generic function or method with as
-many arguments as parameters binds each type parameter to the type argument written for
-it, or else to the type of the first argument whose parameter has that type, or holds it as the type of an
-element of a tuple; an integer literal is an `Int`. When every one is bound to a type that meets its bounds, the call
-runs that instance, with its parameters and its result at those types.
-When one is left unbound, the call names an instance that cannot exist
-(`arityMismatch`). Otherwise the call stays a call of the generic function
-itself, whose arguments do not convert to their parameters' archetypes:
-`typeMismatch`, or `arityMismatch` for too few or too many.
-The type of what an optional value holds is read from its declaration in
-the same way.
-A view given for a parameter whose type is a view binds the type of its
-elements.
+*Rule: the instance a call runs.* A call of a generic function or method
+with as many arguments as parameters binds each type parameter to the type
+argument written for it, or else to a type that the arguments give. It
+matches the type of each parameter with its argument's, in order, and the
+first argument that has a type where the type parameter stands binds it. The
+type parameter may be the whole type, the element of a list, an array, a view
+or an optional value, one of the elements of a tuple, or a parameter or the
+result of a function type, at any depth. A list, an array or a view given
+for a view binds the type of its elements, and a value given for an optional
+value binds what it holds. An integer literal is an `Int`.
+
+When every type parameter is bound to a type that meets its bounds, the call
+runs that instance, with its parameters and its result at those types. When
+one is left unbound that no parameter's type holds, the call names an instance
+that cannot exist (`arityMismatch`). Otherwise the call stays a call of the
+generic function itself, whose arguments do not convert to their parameters'
+archetypes: `typeMismatch`, as for an `Int` given for a `List[T]`, or
+`arityMismatch` for too few or too many.
+The type of what an optional value holds is read from its declaration.
 :::
 
 ```pins
@@ -121,29 +130,29 @@ MojoGrimoire.Check.intTraits 13516554495937027151
 
 MojoGrimoire.Check.boolTraits 9705158589051177863
 
-MojoGrimoire.Check.stringTraits 9683189277420796250
+MojoGrimoire.Check.stringTraits 14380346994831778134
 
 MojoGrimoire.Check.conformsTo 13468197060281105282
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 4916946377808103887
+MojoGrimoire.Check.tyKey 7031344349770645019
 
-MojoGrimoire.Check.typeArgTy 5804604737792611092
+MojoGrimoire.Check.typeArgTy 604684600341895657
 
 MojoGrimoire.Check.instanceError 4875773830584275619
 
 MojoGrimoire.Check.instanceError.firstError 11509213981556567621
 
-MojoGrimoire.Check.Ty.substStructs 16239445127577075781
+MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 14647564600415114800
+MojoGrimoire.Check.genericCall 13973383825184755516
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 3161233737662082530
+MojoGrimoire.Check.lacksBound 12460387992044808564
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
@@ -155,7 +164,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 17209617463467345293
+MojoGrimoire.Check.bindTypes 9710131189822662502
 
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
@@ -164,4 +173,10 @@ MojoGrimoire.Check.heldTy? 17553294136030221065
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
+
+MojoGrimoire.Check.lacksWithin 2036882384181940522
+
+MojoGrimoire.Check.typeTextTy 14800537991817139521
+
+MojoGrimoire.Check.typeNameTy 342476938732280691
 ```

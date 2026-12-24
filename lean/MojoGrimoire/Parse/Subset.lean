@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.SubsetTyped
@@ -43,6 +44,8 @@ outside the subset:
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
   "'List' has no free parameters" has no class in the model;
+- a function inside a function, a `lambda`, and a function type that is not
+  `thin`, until they run (#937);
 - a compile-time member of a value, until compile-time parameters are
   modelled, by the ruling of 2026-12-11 on #977.
 - a member of `List` or of an array whose types the model lacks
@@ -147,7 +150,9 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .unary _ a => Expr.outside prog vs a
   | .binary _ a b => Expr.outside prog vs a <|> Expr.outside prog vs b
   | .list _ es => Expr.listOutside prog vs es
-  | .listInit (.fn ..) (_ :: _) => some outsideFnListInit
+  | .listInit (.fn _ r _) (e :: es) =>
+    if (appliedGeneric? r).isNone then some outsideFnListInit
+    else Expr.outside prog vs e <|> Expr.listOutside prog vs es
   | .listInit _ es => Expr.listOutside prog vs es
   | .withDrops e _ _ _ | .temp _ e => Expr.outside prog vs e
   | .funRef _ => none
@@ -294,19 +299,26 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   first.map (·.1.line) <|> computedDefaultLine prog ds <|> if Comptime.usesComptime prog then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
-with `bodies` and `declared` (`parseTokens`), or its first construct outside
+with `bodies` and `declared` (`parseTokens`), and with the declarations of the
+library that read what surrounds it (`withInput`), or its first construct outside
 the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
-reported where such code first stands. -/
-def expandedProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
+reported where such code first stands. A function inside a function is outside
+the subset wherever it stands (`nestedLine`). -/
+def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
+  if let some line := nestedLine 0 false .newline toks then throw (.outside ⟨line, outsideNested⟩)
+  let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
+  let own := names raw
+  let (raw, bodies) := withInput toks raw bodies
+  let library := (names raw).filter (!own.contains ·)
   if let some line := comptimeLine raw declared toks then
     let outside (p : Program) : Option String :=
-      let ds := declaredOn line p
+      let ds := (declaredOn line p).filter fun d => !library.contains (d.owner.getD d.decl.name)
       (programOutside p (ds.map (·, [])) ds).map (·.message)
-    match Comptime.expand outside raw with
+    match Comptime.expand outside (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog
     | .error (.rejected r) => throw (.rejected r)
     | .error (.outside what) => throw (.outside ⟨line, what⟩)
@@ -314,17 +326,12 @@ def expandedProgram (toks : List Token) (raw : Program) (bodies : List (Declared
   if let some o := Outside.first applied (programOutside raw bodies declared) then throw (ReadError.outside o)
   pure (inferRaw raw)
 
-/-- The program of the subset that `raw` is, as `expandedProgram` gives it, once
-the questions about the build that it imports are declared (`withBuildSources`). -/
-def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
-    (declared : List Declared) : Except ReadError Program :=
-  expandedProgram toks (withBuildSources toks raw) bodies declared
-
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error, a construct outside the subset or
-an error of its compile-time code (`subsetProgram`). -/
-def parseSubset (source : String) : Except ReadError Program := do
+an error of its compile-time code (`subsetProgram`). The file is the module
+`module`, or `main` when none is given. -/
+def parseSubset (source : String) (module : Option String := none) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  subsetProgram (← (lex source).mapError ReadError.syntax) raw bodies declared
+  subsetProgram (← (lex source).mapError ReadError.syntax) { raw with modules := module.toList } bodies declared
 
 end MojoGrimoire.Parse

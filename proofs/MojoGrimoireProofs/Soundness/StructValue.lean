@@ -27,7 +27,7 @@ mutual
 of the program with its declared fields, each whole. -/
 inductive WholeValue (prog : Program) : Ty → Value → Prop where
   | scalar {t v} (typed : ScalarValue t v) : WholeValue prog t v
-  | struct {s sd fs} (found : findStruct prog s = some sd) (fields : WholeFields prog sd.fields fs) :
+  | struct {s sd fs} (found : Check.Declares prog s sd) (fields : WholeFields prog sd.fields fs) :
       WholeValue prog (.struct s) (.struct s fs)
 
 /-- The fields `fs` of a value follow the declared fields `ds`: the same
@@ -97,14 +97,6 @@ theorem WholeValue.toScalar {prog : Program} {t : Ty} {v : Value} (h : WholeValu
   | scalar typed => exact typed
   | struct => rcases scalar with h | h <;> cases h
 
-/-- The struct a program finds is one of its structs, under the name it was
-found by. -/
-theorem findStruct_mem {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
-    sd ∈ prog.structs ∧ sd.name = s := by
-  have mem := List.mem_of_find?_eq_some found
-  have name := List.find?_some found
-  exact ⟨mem, by simpa using name⟩
-
 /-- The field `f` of whole fields that follow the declared fields `ds`
 holds a whole value of the type that `ds` declares for it. -/
 theorem WholeFields.lookup {prog : Program} {f : Name} {t : Ty} : {ds : List (Name × Ty)} →
@@ -127,7 +119,7 @@ theorem WholeFields.lookup {prog : Program} {f : Name} {t : Ty} : {ds : List (Na
 one of its struct's declared fields, and the path ends at the type `u`. -/
 inductive FieldPath (prog : Program) : Ty → List Step → Ty → Prop where
   | nil {t} : FieldPath prog t [] t
-  | field {s sd f t u rest} (found : findStruct prog s = some sd) (declared : fieldTy sd f = some t)
+  | field {s sd f t u rest} (found : Check.Declares prog s sd) (declared : Check.declaredTy sd f = some t)
       (tail : FieldPath prog t rest u) : FieldPath prog (.struct s) (.field f :: rest) u
 
 /-- Following a path of fields from a whole value reaches a whole value of
@@ -141,8 +133,7 @@ theorem WholeValue.get {prog : Program} {t u : Ty} {path : List Step} (typed : F
     cases h with
     | scalar typed => cases typed
     | struct found' fields =>
-      rw [found] at found'
-      cases found'
+      cases found.unique found'
       obtain ⟨w, look, whole⟩ := fields.lookup declared
       obtain ⟨w', get, whole'⟩ := ih whole
       exact ⟨w', by simp [Value.get, look, get], whole'⟩

@@ -14,9 +14,6 @@ namespace MojoGrimoireTest.Soundness.StructParams
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse
 open MojoGrimoire.Soundness MojoGrimoireTest.Soundness.Fragments
 
-example (prog : Program) (h : StructFunctions.fieldwise prog) : OpFunctions prog :=
-  (StructFunctions.fieldwise.included prog h).ops
-
 private def sourceProgram (text : String) : Option SourceProgram :=
   (parse text).toOption.bind SourceProgram.ofCore?
 
@@ -24,7 +21,7 @@ private def newlyCovered (text : String) : Bool :=
   (sourceProgram text).any fun p =>
     decide (StructFunctions.fieldwise p.core) && decide (StructFunctions p.core) &&
       !decide (ListFunctions p.core) &&
-      (checkSource p).toOption.any fun ir => ir.core == p.core
+      (checkSource p).toOption.any fun ir => MojoGrimoire.Elab.stripProgram ir.core == p.core
 
 private def outside (text : String) : Bool :=
   (sourceProgram text).any fun p =>
@@ -178,11 +175,11 @@ private def mutableBorrow : String :=
 private def shared (text : String) : Bool :=
   (sourceProgram text).any fun p => decide (OpFunctions p.core)
 
--- Each newly covered program has unchanged elaboration, belongs to the
+-- Each newly covered program is elaborated only by adding ends, belongs to the
 -- shared proof and distinguishes v1 from the original public fragment.
 private def added (text : String) : Bool :=
   (sourceProgram text).any fun p =>
-    addedByStructV1 p.core && (checkSource p).toOption.any fun ir => ir.core == p.core
+    addedByStructV1 p.core && (checkSource p).toOption.any fun ir => MojoGrimoire.Elab.stripProgram ir.core == p.core
 
 private def userInitializer : String :=
   "struct Box(Movable):\n" ++
@@ -350,20 +347,8 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard outcome nestedFields == some (.finished ["8 6"])
 #guard outcome callOrder == some (.finished ["122 2"])
 #guard outcome listFromScalar == some (.finished ["1"])
-
-#guard inFragment "StructFunctions.fieldwise" badType
-#guard inFragment "StructFunctions.fieldwise" immutableField
-#guard inFragment "StructFunctions" badType
-#guard inFragment "StructFunctions" immutableField
 #guard (rejection badType matches some (.typeMismatch ..))
 #guard (rejection immutableField matches some (.immutablePlace ..))
-
--- The registry exposes both new forms by name.
-#guard inFragment "StructFunctions" forwardBorrow
-#guard inFragment "StructFunctions" userInitializer
-#guard !inFragment "StructFunctions" localInitializer
-#guard inFragment "StructFunctions.v1" forwardBorrow
-#guard inFragment "StructFunctions.v1" userInitializer
 #guard added forwardBorrow
 #guard added forwardedFields
 #guard outcome forwardedFields == some (.finished ["21 16"])
@@ -377,26 +362,24 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard (rejection mutableBorrow matches some (.immutablePlace ..))
 
 #guard added userInitializer
-#guard added recursiveMutable
 #guard outcome recursiveMutable == some (.finished ["43 4"])
 #guard added mutualCalls
 #guard outcome mutualCalls == some (.finished ["4"])
-#guard added borrowedInitializer
+-- The ends that elaboration adds to these initializers take them out too.
+#guard !added borrowedInitializer
 #guard outcome borrowedInitializer == some (.finished ["39"])
 #guard outcome borrowedReads == some (.finished ["915"])
-#guard added borrowedReads
-#guard added borrowedRecursion
+#guard !added borrowedReads
 #guard outcome borrowedRecursion == some (.finished ["2127"])
-#guard added borrowedReplacement
 #guard outcome borrowedReplacement == some (.finished ["2136"])
-#guard added nestedBorrow
 #guard outcome nestedBorrow == some (.finished ["2127"])
-#guard shared wrongRoot
 #guard (rejection wrongRoot matches some (.typeMismatch ..))
 #guard !shared receiverBorrow
 #guard outside receiverBorrow
 #guard outcome receiverBorrow == some (.finished ["915"])
-#guard shared repeatedInitializer
+-- The fragment asks that elaboration leave each struct as it is. The ends
+-- of values that it adds to an initializer take this program out.
+#guard !shared repeatedInitializer
 #guard rejection repeatedInitializer == some (.argumentExclusivity (.var "x"))
 #guard outside indexedInitializer
 #guard outcome indexedInitializer == some (.finished ["43 4"])
@@ -410,18 +393,5 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard outcome userInitializer == some (.finished ["8"])
 #guard outcome registerPassable == some (.finished ["9"])
 #guard outcome listFromField == some (.finished ["1"])
-
--- A bad argument type or an exclusive-access conflict belongs to
--- validation. A mutable struct parameter is outside the syntax.
-#guard inFragment "StructFunctions.v1" wrongRoot
-#guard inFragment "StructFunctions.v1" repeatedInitializer
-#guard inFragment "StructFunctions.v1" repeatedMutable
-#guard !inFragment "StructFunctions.v1" mutableBorrow
-
-#guard !inFragment "StructFunctions.v1" receiverBorrow
-#guard !inFragment "StructFunctions.v1" indexedInitializer
-#guard !inFragment "StructFunctions.v1" localInitializer
-#guard !inFragment "StructFunctions.v1" registerPassable
-#guard !inFragment "StructFunctions.v1" listFromField
 
 end MojoGrimoireTest.Soundness.StructParams

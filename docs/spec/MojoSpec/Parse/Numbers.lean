@@ -20,13 +20,14 @@ infinity or a NaN. As a condition, a literal is true unless its value is
 zero.
 :::
 
-:::readable MojoGrimoire.Parse.given MojoGrimoire.Parse.viewable MojoGrimoire.Core.Param.keepsPlace MojoGrimoire.Parse.wholeSlice MojoGrimoire.Parse.wholeView MojoGrimoire.Parse.takenAsList MojoGrimoire.Parse.readingView (pin := MojoGrimoire.Core.Number.ofInt)
+:::readable MojoGrimoire.Parse.given MojoGrimoire.Parse.laneGiven MojoGrimoire.Parse.viewable MojoGrimoire.Core.Param.keepsPlace MojoGrimoire.Parse.wholeSlice MojoGrimoire.Parse.wholeView MojoGrimoire.Parse.takenAsList MojoGrimoire.Parse.readingView (pin := MojoGrimoire.Core.Number.ofInt)
 *Rule: a literal where a type is expected.* Where a number type is expected,
 an integer literal becomes a number of that type, its value wrapped to an
 integer type and rounded to a floating-point one. A floating-point literal
 takes a floating-point type in the same way. Where an integer type or a
 boolean scalar is expected, even `2.0` is `violatedConstraint`. Where a
-boolean scalar is expected, a $`\mathsf{Bool}` converts to one. Nothing else
+boolean scalar is expected, a $`\mathsf{Bool}` converts to one. Where a vector
+is expected, a number may fill its lanes (`filled?`). Nothing else
 converts by being expected.
 A list, an array or a view that a place holds, or that a call gives,
 converts to a view where a view is expected, and shows all of its elements,
@@ -60,6 +61,7 @@ the exponent takes the type of a floating-point base.
 *Rule: the elements of a literal.* In a list literal with no
 expected type, the literals of numbers take the type of the first element
 that is a number with a type. So `[1, Int8(2), 3]` has elements of type `Int8`.
+A vector among the elements gives them all its type.
 :::
 
 :::readable MojoGrimoire.Parse.foldIntegers MojoGrimoire.Parse.foldBinary MojoGrimoire.Parse.foldUnary (pin := MojoGrimoire.Core.IntOp.evalLiteral) (pin := MojoGrimoire.Core.FloatOp.evalLiteral) (pin := MojoGrimoire.Core.FloatCmp.eval)
@@ -89,13 +91,13 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 5128869759475380658
+MojoGrimoire.Parse.given 11905088797058969367
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
 MojoGrimoire.Parse.balanced 4749072097670899197
 
-MojoGrimoire.Parse.mergedElems 6507471215900396007
+MojoGrimoire.Parse.mergedElems 15036537233163404842
 
 MojoGrimoire.Parse.foldBinary 1945846629470405704
 
@@ -140,4 +142,6 @@ MojoGrimoire.Parse.wholeView 1469891141094916111
 MojoGrimoire.Parse.takenAsList 4326356162506300392
 
 MojoGrimoire.Parse.readingView 14683855632774569090
+
+MojoGrimoire.Parse.laneGiven 4109783016742841306
 ```

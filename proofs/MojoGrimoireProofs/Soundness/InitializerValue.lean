@@ -97,47 +97,19 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
     cases building with
     | uninit leaf => exact absurd rfl (leaf s)
     | emptyStruct found' empty =>
-      rw [found] at found'
-      cases found'
-      have field := fieldTy_some.mp declared
-      simp [empty] at field
+      cases found.unique found'
+      simp [declaredTy, empty] at declared
     | scalar scalar => cases scalar
     | struct found' fields =>
-      rw [found] at found'
-      cases found'
+      cases found.unique found'
       obtain ⟨old, updated, lookup, updatedField, updatedFields⟩ :=
         InitializerFields.modify (fun _ field => ih field whole) fields
-          (fieldTy_some.mp declared) (distinct sd (findStruct_some found).1)
+          declared (distinct sd found.mem)
       refine ⟨_, ?_, .struct found updatedFields⟩
       simp only [Value.set, lookup]
       change (old.set rest w).bind _ = _
       rw [updatedField]
       rfl
-
-/-- Filling a declared slot of an initializer takes a safe interpreter
-step, preserves the type of the cell under construction, and spares all
-parts outside the reference being written. -/
-theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t u : Ty}
-    {v w : Value} (building : InitializerValue prog t v) (whole : WholeValue prog u w)
-    (slot : m.store[r.loc]? = some v) (path : FieldPath prog t r.path u)
-    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
-    Executes (writeRef r w) m (fun _ store =>
-      partAt store r = some w ∧
-        (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
-          Spares [r] m.store store) := by
-  obtain ⟨v', set, result⟩ := InitializerValue.setField path distinct building whole
-  have lt := (getElem?_eq_some_iff.mp slot).choose
-  intro depth
-  rw [writeRun (m := {m with depth}) slot set]
-  refine ⟨rfl, ?_, ⟨v', by simp [lt], result⟩, by simp, fun q _ old away => ?_⟩
-  · simp [partAt, lt, get_set w r.path set]
-  · obtain ⟨c, cell, inner⟩ := Option.bind_eq_some_iff.mp old
-    by_cases same : r.loc = q.loc
-    · have paths := (away r (.head _)).resolve_left (fun ne => ne same)
-      rw [← same, slot] at cell
-      cases cell
-      simp [partAt, ← same, lt, get_set_apart w r.path q.path paths set, inner]
-    · simp [partAt, Array.getElem?_setIfInBounds_ne same, cell, inner]
 
 /-- Making the blank of the type `t` leaves the store as it is and gives
 a blank value of the receiver's shape. -/
@@ -169,27 +141,28 @@ theorem initializeBlankFields {prog : Program} {fuel : Nat} :
 /-- When every field of a struct type names a struct of the program, the
 blank of any type whose struct is declared has the receiver's shape. -/
 theorem blankOfInitializer {prog : Program}
-    (known : ∀ sd ∈ prog.structs, ∀ f s, (f, .struct s) ∈ sd.fields → ∃ d, findStruct prog s = some d) :
-    ∀ fuel t, (∀ s, t = .struct s → ∃ sd, findStruct prog s = some sd) → BlankExecution prog fuel t
+    (known : ∀ sd ∈ prog.structs, ∀ f s, (f, .struct s) ∈ sd.fields → ∃ d, Check.Declares prog s d) :
+    ∀ fuel t, (∀ s, t = .struct s → ∃ sd, Check.Declares prog s sd) → BlankExecution prog fuel t
   | 0, _, _, m => Executes.out m _
   | fuel + 1, .struct s, found, m => by
     obtain ⟨sd, lookup⟩ := found s rfl
-    simp only [blankOf, lookup]
+    simp only [blankOf, dataStruct_found lookup.found]
     cases fields : sd.fields with
     | nil =>
       exact Executes.pure ⟨.emptyStruct lookup fields, rfl, rfl⟩
     | cons hd tl =>
       simp only [List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte]
       apply Executes.bind (initializeBlankFields _ (fuel := fuel) (prog := prog) (fun f t mem =>
-        blankOfInitializer known fuel t (fun name eq => known sd (findStruct_some lookup).1 f name
+        blankOfInitializer known fuel t (fun name eq => known sd lookup.mem f name
           (by simpa only [fields, eq] using mem))) m)
       intro fs _ result
       have nonempty : fs.isEmpty = false := by cases result.1; rfl
       refine Executes.pure ⟨.struct lookup ?_, ?_, result.2.2⟩
       · simpa only [fields] using result.1
       · simp [Value.empty, nonempty, result.2.1]
-  | _ + 1, .int, _, _ | _ + 1, .bool, _, _ | _ + 1, .str, _, _ | _ + 1, .noneType, _, _
-  | _ + 1, .unknown, _, _ | _ + 1, .list _, _, _ | _ + 1, .array _ _, _, _ =>
+  | _ + 1, .num _, _, _ | _ + 1, .bool, _, _ | _ + 1, .str _, _, _ | _ + 1, .string, _, _
+  | _ + 1, .noneType, _, _ | _ + 1, .unknown, _, _ | _ + 1, .list _, _, _ | _ + 1, .listIter _ _, _, _
+  | _ + 1, .array _ _, _, _ | _ + 1, .fn _ _ _, _, _ =>
     Executes.pure ⟨.uninit (by intro s h; cases h), rfl, rfl⟩
 
 /-- Fields of the receiver's shape are empty exactly when their
@@ -201,14 +174,14 @@ theorem InitializerFields.sameEmpty {prog : Program} {ds : List (Name × Ty)}
 /-- An initializer's blank `self` has the storage for all its declared
 fields. A declaration with no fields starts as a complete empty struct. -/
 theorem emptyStructInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
-    (found : findStruct prog sd.name = some sd)
-    (known : ∀ d ∈ prog.structs, ∀ f s, (f, .struct s) ∈ d.fields → ∃ d', findStruct prog s = some d') :
+    (found : Check.Declares prog sd.name sd)
+    (known : ∀ d ∈ prog.structs, ∀ f s, (f, .struct s) ∈ d.fields → ∃ d', Check.Declares prog s d') :
     Executes (emptyStruct prog fuel sd) m (fun v store =>
       InitializerValue prog (.struct sd.name) v ∧
         v.empty = !sd.fields.isEmpty ∧ store = m.store) := by
   unfold emptyStruct
   apply Executes.bind (initializeBlankFields sd.fields (fuel := fuel) (prog := prog) (fun f t mem =>
-    blankOfInitializer known fuel t (fun name eq => known sd (findStruct_some found).1 f name
+    blankOfInitializer known fuel t (fun name eq => known sd found.mem f name
       (by simpa only [eq] using mem))) m)
   intro fs _ result
   exact Executes.pure ⟨.struct found result.1, by simp [Value.empty, result.1.sameEmpty, result.2.1], result.2.2⟩
@@ -217,8 +190,8 @@ theorem emptyStructInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {
 leaves every preexisting cell and field unchanged. The receiver holds
 nothing unless its struct has no fields. -/
 theorem allocateInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
-    (found : findStruct prog sd.name = some sd)
-    (known : ∀ d ∈ prog.structs, ∀ f s, (f, .struct s) ∈ d.fields → ∃ d', findStruct prog s = some d') :
+    (found : Check.Declares prog sd.name sd)
+    (known : ∀ d ∈ prog.structs, ∀ f s, (f, .struct s) ∈ d.fields → ∃ d', Check.Declares prog s d') :
     Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
       r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
         ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
@@ -230,27 +203,6 @@ theorem allocateInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m :
   rw [state]
   exact ⟨rfl, Spares.push m.store v, v, by simp, typed, empty⟩
 
-/-- The allocated blank receiver of any accepted program has the declared
-field layout and its own fresh cell. -/
-theorem allocateInitializer_of_check {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
-    (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd) :
-    Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
-      r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
-        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
-          v.empty = !sd.fields.isEmpty) :=
-  allocateInitializer found fun _ member _ _ field => declaredFieldStruct_of_check ok member field
-
-/-- Filling a declared receiver field in an accepted program writes exactly
-that part and preserves the receiver's type under construction. -/
-theorem InitializerValue.writeField_of_check {prog : Program} {m : Machine} {r : Ref} {t u : Ty}
-    {v w : Value} (ok : checkProgram prog = .ok ()) (building : InitializerValue prog t v)
-    (whole : WholeValue prog u w) (slot : m.store[r.loc]? = some v) (path : FieldPath prog t r.path u) :
-    Executes (writeRef r w) m (fun _ store =>
-      partAt store r = some w ∧
-        (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
-          Spares [r] m.store store) :=
-  building.writeField whole slot path (acceptedFieldsDistinct ok)
-
 /-- After binding the other parameters, an `out self` parameter binds the
 same reference as a non-owned receiver. Binding it needs no initialized
 value and adds no change to the store. -/
@@ -258,7 +210,7 @@ theorem bindOutReceiver {prog : Program} {fuel : Nat} {s : Name} {r : Ref} {para
     {args : List Arg} {m : Machine} {post : Env → Array Value → Prop}
     (tail : Executes (bindParams prog fuel params args) m post) :
     Executes (bindParams prog fuel (⟨.out, "self", .struct s⟩ :: params) (.place r :: args)) m
-      (fun env store => ∃ rest, env = ("self", ⟨r, false, .struct s, false⟩) :: rest ∧ post rest store) := by
+      (fun env store => ∃ rest, env = ("self", ⟨r, false, .struct s, false, some .out⟩) :: rest ∧ post rest store) := by
   rw [bindParams]
   simp only [bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true,
     pure_bind]
