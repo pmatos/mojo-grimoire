@@ -91,8 +91,8 @@ def TyEnv.sequenceComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : 
   guard (compares op && walked t)
   let reflected := (typed a).isNone && (typed b).isSome
   let op ← if reflected then comparison? (reflectedMethod op) else some op
-  let misfit := [a, b].any fun r => materialized r.1 r.2 != some t && (converted? prog t r).isNone &&
-    ((untypedList r.1).isNone || env.literalFit prog t r.1 == some false)
+  let misfit := [a, b].any fun r => (typed r).bind (materialized r.1 ∘ some) != some t &&
+    (converted? prog t r).isNone && ((untypedList r.1).isNone || env.literalFit prog t r.1 == some false)
   let answer (negated : Bool) (g : Name) (u : Ty) (needs : Bool) (more : List Bool) :=
     let (e, _) := env.listFunction prog (if reflected then g ++ "Reflected" else g) (binaryMethod op) u [] (needs || misfit) .bool
       ([a, b].map ((false, t, ·)) ++ more.map fun same => (false, .bool, (.bool same, some .bool)))

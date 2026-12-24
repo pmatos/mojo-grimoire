@@ -30,5 +30,7 @@ private def outcome (body : List String) : Option Outcome :=
 #guard outcome ["var x: Array[S, 1] = [S(1)]", "print(x >= x)"] == some (.finished ["lt 1 1", "lt 1 1", "True"])
 #guard outcome ["var x: List[S] = [S(1)]", "print([S(2)] == x)"] == some (.finished ["eq 1 2", "False"])
 #guard outcome ["var x = List[Z]()", "print(x == x)"] matches some (.rejected ⟨_, .violatedConstraint ..⟩)
+#guard outcome ["var x = List[Z]()", "print(x == [])"] matches some (.rejected ⟨_, .violatedConstraint ..⟩)
+#guard outcome ["var x = List[Z]()", "print(x != [Z(1)])"] matches some (.rejected ⟨_, .violatedConstraint ..⟩)
 
 end MojoGrimoireTest.Parse.SequenceComparisons
