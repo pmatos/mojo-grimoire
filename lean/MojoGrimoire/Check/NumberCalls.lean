@@ -95,6 +95,11 @@ def mathSig (f : Name) : Option Signature :=
   | "comb" | "perm" => some (readingSig [.int, .int] .int)
   | "sleep" => none
   | "prefetch" => some (readingSig [.struct "Pointer"] .noneType)
+  | "unsafe_memcpy" | "unsafe_memmove" | "unsafe_memcmp" => some (readingSig [.struct "Pointer", .struct "Pointer", .int] .int)
+  | "unsafe_memset" => some (readingSig [.struct "Pointer", .num (.int .uint8), .int] .noneType)
+  | "unsafe_destroy_n" => some (readingSig [.struct "Pointer", .int] .noneType)
+  | "forget_deinit" => some (readingSig [.struct "Movable"] .noneType)
+  | "unsafe_alloc" => some (readingSig [] .noneType)
   | "rotate_bits_left" | "rotate_bits_right" => some (numbers 2)
   | f => if bitFunctions.contains f then some (numbers 1) else systemFunctionSig f
 where
@@ -115,6 +120,7 @@ def unfitSig (f : Name) : Option Signature :=
   | "swap" => some ⟨none, [⟨.mutable, "lhs", .struct "Movable"⟩, ⟨.mutable, "rhs", .struct "Movable"⟩], .noneType, none, false⟩
   | "chr" => some ⟨none, [⟨.read, "c", .int⟩], .string, none, false⟩
   | "hash" => some hashFunSig
+  | "dealloc" => some ⟨none, [⟨.owned, "allocation", .struct allocationOwner⟩], .noneType, none, false⟩
   | f => if f.startsWith misfitMark then mathSig (f.drop misfitMark.length).toString else none
 
 end MojoGrimoire.Check

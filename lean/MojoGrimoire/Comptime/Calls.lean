@@ -173,7 +173,8 @@ def staticOpen (r : Reader) (sc : Scope) (s m call : Name) (brackets : List Brac
   firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
 
 /-- Reads a call of the method `m` of `p` with `brackets` after its name. A
-member of a type that is a type itself creates a value: `Self.T()`. -/
+member of a type that is a type itself creates a value: `Self.T()`. A constant
+of the type `StaticString` keeps it where a literal lacks the method. -/
 def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg)
     (args : List Expr) : M Expr := do
   let call := Print.exprText 0 (.method p m args)
@@ -204,7 +205,13 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
       .method (.var (Print.tyText t)) m args)
   | _ =>
-    let q ← r.place sc p
+    let checking := (← get).checking
+    -- The pass that computes nothing has refused a constant that is a literal.
+    let q ← match ← r.place sc p with
+      | .deref k (.str s) =>
+        let kept := m == "unsafe_ptr" && !checking && !(p matches .deref ..)
+        pure (.deref k (if kept then .call "StaticString" [.str s] else .str s))
+      | q => pure q
     if (← get).checking && ["join", "interleave", "split", "deinterleave"].contains m then
       if ((← typeOf sc (.place q)).bind Ty.lanes?).any (·.isOpen) then
         outside "a vector of twice or half an unknown number of lanes"

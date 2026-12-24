@@ -77,7 +77,11 @@ README, and this page adds to it.
      gives a new list, and is `noMatchingMethod` for an array
      (`sl_slice_*`); with a `ContiguousSlice` it gives a view
      (`sl_cslice_*`).
-7. **Other types.** A slice of a tuple or a `range` is `typeMismatch`, of an
+7. **Names of the element type.** `Span[Byte, _]` is `Span[UInt8, _]`, and
+   the same holds for the target of a `Pointer`. If the program declares a
+   struct with the name of a built-in type, such as `UInt8`, the name means
+   that struct there too (`mt_name_*`).
+8. **Other types.** A slice of a tuple or a `range` is `typeMismatch`, of an
    `Optional` `arityMismatch`, of `None` `notAList`. A slice whose getter
    takes only an `Int`, as those of `Int`, `Float64` and many structs do, or
    whose parts do not fit a `Slice`, has an error with no class yet: "value
@@ -95,5 +99,5 @@ The pointers and the members named `unsafe_` are left out too.
 
 ## Probes
 
-`cv_` conversions, `op_` operators, `mb_` members, `mt_ty_` written types,
+`cv_` conversions, `op_` operators, `mb_` members, `mt_ty_` written types, `mt_name_` other names of the element type,
 `sl_` slices of structs and other types, and slices with other bounds.

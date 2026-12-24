@@ -153,10 +153,11 @@ $`?` is never copied.
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
 type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
-trait, of the program or the prelude, a
+trait, of the program or the prelude, the target of a text for a C function, a
+pointer to a value of no known type, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
-have distinct names, whose parameters have such types
+have distinct names, whose parameters have such types,
 whose result is one, and whose `abi`, if any, names
 conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
@@ -213,7 +214,7 @@ MojoGrimoire.Check.methodSig 1691843187558503450
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 5574098569240332081
+MojoGrimoire.Check.validTy 14012955056899622132
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Layout
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Quick.Slice
@@ -49,7 +50,8 @@ def typeLayout (table : List (Name × TypeLayout)) : Ty → Option TypeLayout
 
 /-- The layout of the struct `sd`. Its fields lie in the order of their
 declaration. A tuple is laid out as a struct, and leaves a pattern unused
-where one of its elements does. An optional value is what it may hold, and a
+where one of its elements does, and so do the owners of memory of the library, which
+start with a pointer. An optional value is what it may hold, and a
 flag where that leaves none unused. The decorators `ds` may raise the
 alignment of a struct. -/
 def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : List Decorator := []) :
@@ -60,7 +62,7 @@ def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : Lis
     return ⟨.optional held.layout held.spare, false⟩
   let fields ← sd.fields.mapM fun f => typeLayout table f.2
   return ⟨(Layout.aggregate (fields.map (·.layout))).raised ⟨(alignmentOf ds).log2⟩,
-    isTupleName sd.name && fields.any (·.spare)⟩
+    ownsMemory sd.name || isTupleName sd.name && fields.any (·.spare)⟩
 
 /-- The layouts of the structs `structs`, with their decorators. Each round lays out the structs
 whose fields the previous round could, and there are as many rounds as

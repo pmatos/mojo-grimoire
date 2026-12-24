@@ -26,14 +26,15 @@ standard library are written with them.
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
 `divmod`, `swap` and `hash` have one declaration each, for every type that has
-what it needs, and `chr` has one that takes an `Int`. A call with another number of arguments is an `arityMismatch`,
+what it needs, `chr` has one that takes an `Int`, and `dealloc` one that takes an
+`Allocation`. A call with another number of arguments is an `arityMismatch`,
 and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
 
 :::readable MojoGrimoire.Check.misfitMark MojoGrimoire.Check.mathSig MojoGrimoire.Check.mathSig.numbers MojoGrimoire.Check.mathSig.number MojoGrimoire.Check.mathSig.closeness
 *Rule: a call that does not fit an imported function.* The functions of
-`std.math`, `std.testing`, `std.bit`, `std.os` and `std.time` that have one
+`std.math`, `std.testing`, `std.bit`, `std.os`, `std.time` and `std.memory` that have one
 declaration follow the same rule:
 `arityMismatch` for the number of arguments, and `typeMismatch` for a value of
 another type. A turn of bits with no count in brackets is an `arityMismatch`
@@ -58,11 +59,11 @@ MojoGrimoire.Check.numberFunctions 17658560250827145050
 
 MojoGrimoire.Check.numberSig 7236106665025564624
 
-MojoGrimoire.Check.unfitSig 16825792846227633388
+MojoGrimoire.Check.unfitSig 2611838602897288813
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 17096241381384975491
+MojoGrimoire.Check.mathSig 3330673985800939868
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 
