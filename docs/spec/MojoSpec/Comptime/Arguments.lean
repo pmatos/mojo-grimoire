@@ -10,14 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
 takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
 and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
-argument that gives a parameter a value decides.
+argument that gives a parameter a value decides. For `*a: *Ts`, each argument
+gives `*Ts` one more type.
 
 `SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
 the lanes have the type `t` and `W` is declared with the type `SIMDLength`.
@@ -78,6 +79,11 @@ use the parameters before it. Then each claim after `where` must hold for these
 values, or be proved from the claims that are known where the call stands. It may ask for
 the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
+
+A parameter `*ns: Int` or `*Ts: K` takes all the arguments in brackets that the
+others leave, and there may be none. In `g[*ns]` it takes what a parameter of that
+kind stands for where the call is. This must then be all: `g[5, *ns]` is
+`badUnpack`, and so is `*ns` for a single parameter.
 :::
 
 ```pins
@@ -92,11 +98,12 @@ MojoGrimoire.Comptime.Found.add 7975054571568858716
 MojoGrimoire.Comptime.paramName 3362934714494985796
 
 MojoGrimoire.Comptime.matchTy 1174404732196016068
+
 MojoGrimoire.Comptime.matchAll 5624205009082076937
 
 MojoGrimoire.Comptime.matchArg 16628884705901815354
 
-MojoGrimoire.Comptime.inferFrom 5345165052309885421
+MojoGrimoire.Comptime.inferFrom 18291385788784767161
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
@@ -112,11 +119,13 @@ MojoGrimoire.Comptime.checkBounds 8186311420032819205
 
 MojoGrimoire.Comptime.argumentFor 7684595631940900716
 
-MojoGrimoire.Comptime.bindParams 12515630001533642288
+MojoGrimoire.Comptime.bindParams 15392762365989885125
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.inferDefaults 11133422294378746226
+
+MojoGrimoire.Comptime.Found.addToPack 16196662054763140563
 
 MojoGrimoire.Comptime.writtenArguments 7948343682011016938
 ```

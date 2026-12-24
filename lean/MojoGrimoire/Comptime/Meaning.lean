@@ -101,6 +101,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
     if k == "FieldAt" then return .handle (← fieldTypeAt r sc t e)
     if k == "Field" || k == "field" then return .handle (← fieldTypeNamed sc t (← constantText r sc e))
   | .fieldTypes t, [(none, e)] => return .type (← fieldTypeAt r sc t e)
+  | .types _ ts texts, [(none, i)] => return ← typeAt r sc ts texts i
   | _, _ => pure ()
   let .family g := m | reject sc (.arityMismatch "" 0 args.length)
   if g == reflectWord then
@@ -168,6 +169,10 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
     if (← sourceStruct? "DType").all isLibraryDType then return some (.value (← dtypeMember sc k) t)
   if let some m ← laneMember? t k then return some m
   match m with
+  | .types x .. => match k, ← packSize? m with
+    | "length", some n => pure (some (.value n .int))
+    | _, _ => reject sc (.unknownAttribute x k)
+  | .pack p .. => reject sc (.unknownAttribute (bareName p.name) k)
   | .handle t =>
     if k == "T" then return some (.type t)
     let known := ["name", "base_name", "is_struct", "field_count", "field_names", "field_types", "field_index",
@@ -269,11 +274,11 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
     | some m => memberMeaning r sc m k
   | .index (.var g) i => match ← headOf r sc g true with
     | some m => match ← force r sc m with
-      | m@(.family _) | m@(.fieldTypes _) => some <$> applied r sc m (indexArgs i)
+      | m@(.family _) | m@(.fieldTypes _) | m@(.types ..) => some <$> applied r sc m (indexArgs i)
       | _ => pure none
     | none => if g == "Scalar" then some <$> .type <$> vectorApplied r sc g [(none, i)] else pure none
   | .index q i => match ← r.known sc q with
-    | some m@(.question ..) | some m@(.fieldTypes _) => some <$> applied r sc m (indexArgs i)
+    | some m@(.question ..) | some m@(.fieldTypes _) | some m@(.types ..) => some <$> applied r sc m (indexArgs i)
     | _ => pure none
   | _ => pure none
 
@@ -320,7 +325,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if (markIn? [v]).isSome then return m
       if t == .unknown || t == u then return m
     | some m@(.family _) | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
-    | some .dynamic | some (.held _) => reject sc (dynamicError (placeRoot p))
+    | some .dynamic | some (.held _) | some (.pack ..) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x => if preludeTraits.contains x then return .traits [x]
       | _ => pure ()
@@ -336,6 +341,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family _) => if sc.open_ then pure .unknown else reject sc (.invalidType t)
+    | some (.types ..) => reject sc (.valueAsType s)
     | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
     | _ => pure t
   | .list u => .list <$> ordinaryType <$> r.ty sc u

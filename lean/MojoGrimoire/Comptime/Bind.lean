@@ -94,7 +94,8 @@ def meaningText (table : Name → Option Norm) : Meaning → String
   | .traits ks => " & ".intercalate ks
   | .later k .. | .family k | .nested k => k
   | .handle t | .question t _ | .fieldTypes t => Print.tyText t
-  | .dynamic | .held _ | .uncaptured => "?"
+  | .types _ ts _ => ", ".intercalate (ts.map Print.tyText)
+  | .dynamic | .held _ | .uncaptured | .pack .. => "?"
 where
   /-- The text of a value, without the conversions that give its type. -/
   valueText : Expr → String

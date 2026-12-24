@@ -19,12 +19,14 @@ of parameters written before each: those before `/` take no name, and those
 after `*` take nothing else. For the choice among overloads, `brackets` is the
 number of parameters that the declaration has in brackets, one that takes any
 number of values counting as two, and `generic` names the parameters whose type
-is one of those and may be any type (#1917). -/
+is one of those and may be any type (#1917). `pack` tells how many
+parameters are written before `*a: *Ts`, and how many arguments stand for it. -/
 structure Markers where
   slash : Option Nat := none
   star : Option Nat := none
   brackets : Nat := 0
   generic : List Name := []
+  pack : Option (Nat × Nat) := none
   deriving BEq, Repr
 
 /-- Whether the parameter at the index `i` stands after `*`, so that only

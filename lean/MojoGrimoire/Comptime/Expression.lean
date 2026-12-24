@@ -44,10 +44,12 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     else erroneous sc (.notMaterializable t)
   | .type t => named (Print.tyText t)
   | .traits _ => named x
+  | .types .. => erroneous sc (.valueAsType x)
   | .family g => erroneous sc (.arityMismatch g 0 0)
   | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
+  | .pack .. => if sc.static then erroneous sc (dynamicError x) else outside s!"`{x}` as a value, which holds arguments of several types"
   | .held p => if sc.static then erroneous sc (dynamicError x) else pure (.place p)
   | .uncaptured => erroneous sc (.notCaptured x)
   | .nested g => outside s!"the function `{g}`"
@@ -258,6 +260,8 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
     | .index q i => do
+      if let some (.pack a n texts) ← r.known sc q then
+        return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
       if let some t ← typeOf sc (.place q) then

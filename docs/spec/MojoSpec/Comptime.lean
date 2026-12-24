@@ -14,6 +14,9 @@ import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Reach
 import MojoSpec.Comptime.Choice
+import MojoSpec.Comptime.PackUses
+import MojoSpec.Comptime.Packs
+import MojoSpec.Comptime.PackTargets
 import MojoSpec.Comptime.Construct
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.Expression
@@ -114,6 +117,12 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PackUses "Uses of arguments of several types" MojoSpec.Comptime.PackUses (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Packs "Arguments of several types" MojoSpec.Comptime.Packs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PackTargets "What takes the arguments of several types" MojoSpec.Comptime.PackTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Choice "Which of several declarations a call runs" MojoSpec.Comptime.Choice (level := 1)}
 

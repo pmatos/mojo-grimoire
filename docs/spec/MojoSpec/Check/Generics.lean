@@ -128,7 +128,7 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 625419714501270164
+MojoGrimoire.Check.archetypeName 1096637854915158063
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 

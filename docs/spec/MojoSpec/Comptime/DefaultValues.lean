@@ -31,7 +31,7 @@ other: that of a parameter may ask for the type of one before it, `type_of(a)`.
 ```pins
 MojoGrimoire.Comptime.defaultValue 8735627470398572492
 
-MojoGrimoire.Comptime.copyDefaults 17644680482656940185
+MojoGrimoire.Comptime.copyDefaults 5067991153137755467
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 

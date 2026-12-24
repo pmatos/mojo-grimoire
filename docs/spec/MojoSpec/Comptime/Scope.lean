@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: meanings.* A name of compile-time code stands for a value with
 its type, a type, a combination of traits, a constant that is computed when it
 is first used, a declaration that still needs arguments in brackets, such
-as `Box`, or `reflect[T]` and what it can be asked. Every other name in a function is a variable of the running program,
+as `Box`, or `reflect[T]` and what it can be asked. A parameter `*Ts` stands for several types, and `*a: *Ts` for as many
+arguments. Every other name in a function is a variable of the running program,
 which is $`\mathsf{dynamic}`. In a function inside another, a variable that it
 captures is $`\mathsf{held}` by the closure or its caller, and any other
 variable around it is $`\mathsf{uncaptured}`.
@@ -77,7 +78,7 @@ value of it is copied, moved or destroyed only when a bound says so.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Meaning 15163380880802332063
+MojoGrimoire.Comptime.Meaning 1552454946305128376
 
 MojoGrimoire.Comptime.Scope 75782946379988807
 

@@ -21,7 +21,11 @@ something uses it, from the scope of its own declaration. A `family` is a
 struct, a function or a constant that still needs arguments in brackets. A
 `dynamic` name is a variable of the running program. A `handle` is
 `reflect[t]`, a `question` a member of it that needs arguments, and `fieldTypes`
-the list of the types of the fields of `t`.
+the list of the types of the fields of `t`. `types` are those that
+`*Ts` stands for, and `pack` the `size` arguments that the parameter `p`, `*a: *Ts`,
+takes. Where a declaration is checked for any number of them, `texts` holds
+the indices that its text uses, and there is one type and one argument for each
+(#1917).
 
 In a function inside another, a variable that it captures is `held` at a place
 of its own, and one that it does not capture is `uncaptured`. The name of a
@@ -37,6 +41,8 @@ inductive Meaning where
   | question (t : Ty) (member : Name)
   | fieldTypes (t : Ty)
   | dynamic
+  | types (name : Name) (ts : List Ty) (texts : List String)
+  | pack (p : Param) (size : Nat) (texts : List String)
   | held (p : Place)
   | uncaptured
   | nested (g : Name)

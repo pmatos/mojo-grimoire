@@ -40,7 +40,7 @@ tells it from the others of the struct, and `name` is what a call of it names. -
 def declareOwn (r : Reader) (sd : StructDecl) (outer : List (Name × Meaning)) (earlier : List Own) (o : Own)
     (ident name : Name) : M Own := do
   let source := (← get).source
-  let params ← unknownParams r o.key o.sig [("Self", Meaning.type (.struct sd.name))]
+  let params ← unknownParams r o.key o.sig [("Self", Meaning.type (.struct sd.name))] [o.source]
   if o.repeats source (some sd.name) earlier then addError (.duplicate o.source.name)
   if let some x := (params.map (·.1) ++ o.source.params.map (·.name)).find? (outer.lookup · |>.isSome) then
     addError (.duplicate x)
@@ -65,8 +65,9 @@ def withInits (r : Reader) (sd done : StructDecl) (inits : List Own) : M StructD
     signatures := signatures ++ [if tagged then taggedInit (ownTag k) sig else sig]
     if tagged then
       let key := overloadName (sd.name ++ ".__init__") k
+      let m ← withSlotMarkers r { names := o.params ++ names, within := declScope key } fd.params (((← get).source.markers.lookup key).getD {})
       modify fun st => { st with out := { st.out with
-        markers := st.out.markers ++ [(key, taggedMarkers fd ((st.source.markers.lookup key).getD {}))] } }
+        markers := st.out.markers ++ [(key, taggedMarkers { fd with params := sig.params } m)] } }
   let replacedInits ← (sd.replacedInits.zipIdx 1).mapM fun (fd, k) =>
     if fd.name == "__init__" then pure fd else stub r names (ofSelf sd.name fd) (.init sd.name k)
   pure (withWrittenInits { done with replacedInits } signatures)
@@ -88,7 +89,7 @@ def declared (r : Reader) : M Program := do
   for sd in source.structs do
     let first ← if sd.trait then pure [] else ordered do
       let sig := (signature? source sd.name).getD {}
-      let params ← unknownParams r sd.name sig []
+      let params ← unknownParams r sd.name sig [] (sd.methods ++ writtenInits sd)
       modify fun st => { st with structs := (sd.name, sd.name, params) :: st.structs }
       let key ← instanceKey sd.name params
       modify fun st => { st with instances := (key, sd.name) :: st.instances }
@@ -118,7 +119,7 @@ def declared (r : Reader) : M Program := do
   let mut beforeFuns : List (List Decl) := []
   for (o, i) in funs.zipIdx do
     let mut params : List (Name × Meaning) := []
-    params ← unknownParams r o.key o.sig []
+    params ← unknownParams r o.key o.sig [] [o.source]
     if o.repeats source none funs' then addError (.duplicate o.source.name)
     if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
     let key ← instanceKey s!"{o.source.name}#{i}" params
@@ -195,8 +196,8 @@ def declared (r : Reader) : M Program := do
       let some sd := source.structs[i]? | pure ()
       let names := (← calledIn sd.name) ++ [("Self", Meaning.type (.struct sd.name))]
       let (outer, ms, is) := (owns[i]?).getD ([], [], [])
-      let ownOf (x : Name) : List (Name × Meaning) := if baseName x != sd.name ++ ".__init__" then names else
-        ((is[(overloadIndex x).getD 0]?).map (·.params)).getD [] ++ names
+      let ownOf (x : Name) : List (Name × Meaning) :=
+        (((is ++ ms).find? (·.markerKey == x)).map (·.params)).getD [] ++ names
       -- What a trait gives its parameters, and what a struct takes from it.
       let given := source.defaults.filterMap fun (x, _) =>
         if sd.trait && x.startsWith (sd.name ++ ".") then some (x, x, (defaultParams source x).1) else none

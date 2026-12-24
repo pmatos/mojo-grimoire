@@ -64,11 +64,11 @@ MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
 MojoGrimoire.Comptime.Scope.inside 17518682725612139689
 
-MojoGrimoire.Comptime.visited 16031715382078746022
+MojoGrimoire.Comptime.visited 15413928930927539550
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.stmtStep 4448758455284584279
+MojoGrimoire.Comptime.stmtStep 9269236478209150698
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 

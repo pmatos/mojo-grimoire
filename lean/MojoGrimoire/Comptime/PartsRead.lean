@@ -149,13 +149,20 @@ def partPlaces (r : Reader) (sc : Scope) (ps : List Part) : M (List Place) :=
 def Scope.variables (sc : Scope) : List Name :=
   ((sc.names.filter fun (_, m) => m.isVariable).map (·.1)).eraseDups
 
+/-- The owned arguments of each `*a: *Ts` in `sc` whose name `reads` holds of,
+the last one first. -/
+def packReads (sc : Scope) (reads : Name → Bool) : List Place :=
+  (sc.names.flatMap fun
+    | (x, .pack p n _) => if p.conv == .owned && reads x then (packPlaces p n).reverse else []
+    | _ => []).eraseDups
+
 /-- A use of each variable of the running program in `sc` whose value the block
 reads: of the fields it reads alone, when others may have no value
 (`Scope.partly`). -/
 def usesOf (r : Reader) (sc : Scope) (block : List Stmt) : M (List Stmt) := do
   let places ← (sc.variables.filter fun x => (Stmt.blockReadsFirst x block).1).flatMapM fun x =>
     if sc.partly x then partPlaces r sc ((Stmt.blockPartsFirst [] block).1.filter (·.1 == x)) else pure [.var x]
-  pure (places.map fun p => .discard (.place p))
+  pure ((places ++ packReads sc fun x => (Stmt.blockReadsFirst x block).1).map fun p => .discard (.place p))
 
 /-- Whether the statements end by raising an error. -/
 def raises (ss : List Stmt) : Bool :=
@@ -206,6 +213,8 @@ def othersOf (r : Reader) (sc : Scope) (chosen : List Stmt) (others : List (List
       uses := uses ++ [(x, [])]
   let used ← partPlaces r sc uses
   let made ← (← partPlaces r sc news).filterMapM fun p => do pure ((← someValue sc p).map (.assign p))
-  pure (used.map (fun p => .discard (.place p)) ++ made)
+  let packs := packReads sc fun x => paths.any fun (b, path, _) =>
+    (Stmt.blockNames x b || ends 100 chosen) && (Stmt.blockReadsFirst x path).1
+  pure ((used ++ packs).map (fun p => .discard (.place p)) ++ made)
 
 end MojoGrimoire.Comptime

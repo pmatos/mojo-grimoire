@@ -29,7 +29,7 @@ of its parts after a declaration without a value and after a transfer
 $`\mathtt{x.f\^}`.
 :::
 
-:::readable MojoGrimoire.Comptime.othersOf MojoGrimoire.Comptime.Scope.partly MojoGrimoire.Comptime.partPlaces MojoGrimoire.Comptime.Scope.variables MojoGrimoire.Comptime.raises MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.someValue
+:::readable MojoGrimoire.Comptime.othersOf MojoGrimoire.Comptime.Scope.partly MojoGrimoire.Comptime.partPlaces MojoGrimoire.Comptime.Scope.variables MojoGrimoire.Comptime.raises MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.someValue MojoGrimoire.Comptime.packReads
 *Rule: values that another branch needs.* Unless its condition is known in
 every instance, a `comptime if` is an `if` for the death of values. A variable
 that only another branch reads dies where the chosen one begins, and so does a
@@ -42,6 +42,8 @@ This holds for each field on its own in a variable that may be without some of
 its fields: the result of an initializer, a variable declared without a value,
 and one that a field was moved out of. So each branch of an initializer may set
 the same field. An initializer that returns needs all the fields of its result.
+Where another branch reads the owned arguments of `var *a: *Ts`, all of them
+count as read.
 :::
 
 ```pins

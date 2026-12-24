@@ -113,6 +113,14 @@ structure Pack where
 def namedIn (x : Name) (body : List Stmt) : Bool :=
   Stmt.blockMapIn id (fun e => if (exprVars e).contains x then .bool false else e) body != body
 
+/-- The parameters of `ps` before the one that takes any number of arguments, whose
+values die unused in `body`, each named by a statement, the last first. A copy
+has them after those of `*xs` (`packFirst`), but they die after them. -/
+def unusedBefore (ps : List Param) (body : List Stmt) : List Stmt :=
+  let before := ps.takeWhile fun p => (packOf? p.name).isNone
+  let dies := fun p => p.conv == .owned && !(p.ty.isNum || p.ty == .bool) && !namedIn p.name body
+  (before.filter dies).reverse.map fun p => .discard (.place (.var p.name))
+
 /-- The name of `xs`. -/
 def Pack.name (b : Pack) : Name := bareName b.param.name
 

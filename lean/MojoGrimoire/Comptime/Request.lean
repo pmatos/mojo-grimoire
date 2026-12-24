@@ -57,7 +57,7 @@ def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : F
 the method around it. -/
 def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
   let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
-  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (p.name, .dynamic)) ++ names
+  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, .dynamic)) ++ names
 
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. -/
@@ -198,8 +198,10 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   for (fd, k) in (sd.replacedInits.map own).zipIdx.reverse do
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, [], []⟩
   if let some fd := sd.init.map own then addTask ⟨.init i, fd, bodyNames fd names, [], []⟩
+  -- A method with parameters in brackets has its own with each copy (`requestMethod`).
+  let ownKeys := opened.map fun (fd, k) => s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
   for key in declaredKeys source do
-    if key == s || key.startsWith (s ++ ".") then
+    if (key == s || key.startsWith (s ++ ".")) && !ownKeys.contains key then
       let own := x ++ (key.drop s.length).toString
       let own := if baseName key != s ++ ".__init__" then some own else
         (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
@@ -250,8 +252,9 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
   let slot ← addInit x (← signature r names (x ++ "." ++ tag) (taggedInit tag fd))
   addTask { slot, source := fd, names := bodyNames fd names, refs := env.refs }
   let own := overloadName (s ++ ".__init__") k
+  let written := ((← get).source.markers.lookup own).getD {}
+  let m := taggedMarkers { fd with params := (← stub r names fd).params } (← withSlotMarkers r { names, within := declScope own } fd.params written)
   modify fun st =>
-    let m := taggedMarkers fd ((st.source.markers.lookup own).getD {})
     { st with out := { st.out with markers := st.out.markers ++ [(taggedKey x tag st.out, m)] } }
   copyDefaults r own "" fd.params names (place := taggedKey x tag)
   pure tag
@@ -272,7 +275,10 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let refs := t.refs ++ hiddenRefs ((st.passes.lookup (t.slot.place st.out)).getD [])
   set { st with
     reading := t.slot :: st.reading, refs, kept := [], current := s!"{owner}.{t.source.name}({types})" }
-  let body ← r.block { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length } t.source.body
+  let sc : Scope :=
+    { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length }
+  let (names, ss) ← withPackNames r sc t.source.params t.source.body
+  let body ← r.block { sc with names } ss
   modify fun st' => { st' with
     out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, refs := st.refs, kept := st.kept, current }
 

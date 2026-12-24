@@ -34,7 +34,7 @@ share its name with another member.
 
 ```pins
 
-MojoGrimoire.Comptime.visitedType 14615814120556870511
+MojoGrimoire.Comptime.visitedType 7720293290628459117
 
 MojoGrimoire.Comptime.declaredStep 14372443819767903345
 

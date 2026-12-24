@@ -17,8 +17,8 @@ without a default value may not follow one that has one, unless it is given by
 name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
 parameters. Neither may use an argument of the call (`valueAsType`). A
 parameter of the type `SIMDLength` stands as an unknown number, and one of the
-type `DType` as an unknown member of it. In the body, the claims are known to
-hold.
+type `DType` as an unknown member of it. A parameter `*Ts` stands as one unknown type for
+each text that is an index of it. In the body, the claims are known to hold.
 :::
 
 :::readable MojoGrimoire.Comptime.conditionClaim
@@ -39,10 +39,9 @@ are. It does not matter that they stand in separate blocks.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.onlyOnce 8203426722464964622
 
-MojoGrimoire.Comptime.unknownParams 7130716652801675377
+MojoGrimoire.Comptime.unknownParams 6188654032812888161
 
 MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
