@@ -38,7 +38,7 @@ value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` owns it. `hash(x)` has its own rule (`hashConversion`), and so
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
-`Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
+`Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them.
 :::
 
@@ -65,5 +65,5 @@ MojoGrimoire.Parse.TyEnv.typeMember 4577291949146284689
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 12994035106625681502
+MojoGrimoire.Parse.elementsConversion 6578652024758489909
 ```

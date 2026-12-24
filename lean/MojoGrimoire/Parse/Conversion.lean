@@ -63,6 +63,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   if f == "List" then return (.listInit u [borrowedTransfer e], some (.list u))
   let view := Ty.listIter u (.view .inferred)
   if isView t then return (readingView e, some (.listIter u (.view .reading)))
+  if let .list _ es := e then return (.method (.deref "$refWhole" (.list (.list u) es)) wholeSlice [], some view)
   guard (e matches .place _ | .call .. | .method ..)
   return (wholeView e, some view)
 

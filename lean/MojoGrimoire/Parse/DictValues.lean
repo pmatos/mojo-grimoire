@@ -131,8 +131,8 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     | none => (.call setCall ((elements []).map Prod.fst), none)
 
 /-- `a in b` on the operands that `elements` gives: the method
-`__contains__` of a struct, a search among the elements of a list, an array
-or a tuple, or for a text in another. A number holds itself alone. The
+`__contains__` of a struct, a search among the elements of a list, an array, a
+view or a tuple, or for a text in another. A number holds itself alone. The
 elements must be comparable, which the comparison of `b` with itself
 tests. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
@@ -147,6 +147,12 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   match ← materialized b.1 b.2 with
   | .list t => search (.list t) t
   | .array t n => search (.array t n) t
+  | row@(.listIter t (.view _)) => do
+    guard !(isTextSpan row)
+    let [a, _] := elements [t, row] | none
+    if equatable prog t && a.2 == some t then search (.listIter t (.view .inferred)) t else
+    let p := match b.1 with | .place p => p | e => .deref "$refView" e
+    some (.method p (noMatchName "__contains__") [borrowedTransfer a.1], none)
   | .string => pure (.call "$textIn" [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do

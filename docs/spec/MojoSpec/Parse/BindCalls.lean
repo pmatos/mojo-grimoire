@@ -34,7 +34,8 @@ section on transfers of whole values says.
 :::readable MojoGrimoire.Parse.bindGiven
 *Rule: the value given to a variable.* In a declaration and in an assignment,
 a transfer of a whole value is kept until the statement is read, since it moves the
-value once more.
+value once more. A conditional that chooses one of two variables of a view
+gives a copy of that view.
 :::
 
 :::readable MojoGrimoire.Parse.bracketsOf MojoGrimoire.Parse.bindSort
@@ -72,5 +73,5 @@ MojoGrimoire.Parse.turnCall 16316931514190888672
 
 MojoGrimoire.Parse.bindTurn 17708959770519871421
 
-MojoGrimoire.Parse.bindGiven 3663473669971932022
+MojoGrimoire.Parse.bindGiven 15230580326039268547
 ```

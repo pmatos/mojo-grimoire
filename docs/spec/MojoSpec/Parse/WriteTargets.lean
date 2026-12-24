@@ -20,11 +20,12 @@ fails when the Lean changes under it.
 A write finds its destination before it evaluates the value. An augmented
 assignment reads and writes the same destination, and finds it once.
 
-:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.refSubscript MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.savedValue MojoGrimoire.Parse.lateElement MojoGrimoire.Parse.elementAfterValue MojoGrimoire.Parse.lateStore MojoGrimoire.Parse.movedKeys MojoGrimoire.Parse.movedArgs MojoGrimoire.Parse.movedPlace (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
+:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.refSubscript MojoGrimoire.Parse.slicesChoice MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.savedValue MojoGrimoire.Parse.lateElement MojoGrimoire.Parse.elementAfterValue MojoGrimoire.Parse.lateStore MojoGrimoire.Parse.movedKeys MojoGrimoire.Parse.movedArgs MojoGrimoire.Parse.movedPlace (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
 *Rule: the destination of a write.* If a call that returns a reference
 supplies the base of a destination, save the returned location once
 before the write, in the same block. So is the place that a conditional
-chooses: `(x if c else y) += g()` evaluates `c` once, before `g`. A call that returns a value gives a
+chooses: `(x if c else y) += g()` evaluates `c` once, before `g`. So is a
+slice of such a place, as in `(xs if c else ys)[1:][0] = g()`. A call that returns a value gives a
 temporary that cannot be changed, and is left in the destination, which
 the write then rejects: `mk(1).n = 5` is `immutablePlace`. When `f`
 returns a reference, `f(p).a += g()` runs `f` just once, even though the
@@ -135,7 +136,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 ```pins
 MojoGrimoire.Parse.targetCall 13850750754608630769
 
-MojoGrimoire.Parse.bindTarget 9577950271520718226
+MojoGrimoire.Parse.bindTarget 1713040843300790687
 
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 
@@ -186,4 +187,6 @@ MojoGrimoire.Parse.writesThrough 11849041177925604552
 MojoGrimoire.Parse.saveDestination 14100079108243466380
 
 MojoGrimoire.Parse.genericIndexArg 15788135673309832092
+
+MojoGrimoire.Parse.slicesChoice 1121464115208825656
 ```

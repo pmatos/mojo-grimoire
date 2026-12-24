@@ -147,8 +147,12 @@ end
 
 /-- The value `e` that a variable is given, with the calls in it bound. A
 transfer of a whole value (`TyEnv.wholeValue?`) moves it into the variable from a
-temporary of its own (`movedValue`). -/
+temporary of its own (`movedValue`). A conditional that is a reference to one of
+two views gives a copy of the view (#1225). -/
 def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
+  | e@(.call "$if" [_, a, b]) =>
+    let e := bindExpr prog env e
+    if (env.picked prog a b).any (isView ·.2) then .copy (.deref "$ref" e) else e
   | .transfer p =>
     let p := bindPlace prog env p
     ((env.wholeValue? prog p).map fun e => .transfer (.deref movedValue e)).getD (.transfer p)

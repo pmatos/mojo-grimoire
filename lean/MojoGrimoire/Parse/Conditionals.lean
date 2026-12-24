@@ -114,6 +114,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       let no ← asBlock do sc.emit (.assign (.var h) (.bool false)); let _ ← sc.lower .unknown b
       modify fun st => { st with done := .ifElse test yes no :: st.done }
       pure (.call condCall [← sc.heldValue h, x, y])
+    else if let some (x, y) := env.viewArms? sc.prog a b then
+      sc.chooseView (inferCond sc.prog env (← sc.lower .unknown c)) x y
     else
     let known ← if !(Expr.names compCall a || Expr.names compCall b) then
         pure (sc.typeOf env exp (.call condCall [c, a, b]))

@@ -21,7 +21,8 @@ it has a type for its elements. It is met only in the head of a `for`.
 *Definition: what an iterator does with its argument.* An owned list or array
 that is only read is kept until the loop ends. A place that is to be owned
 is taken by the iterator. `reversed` keeps a list or an array that no place
-holds in the same way, and walks it by reference.
+holds in the same way, and walks it by reference. `reversed` of a view walks
+what the view shows, and keeps nothing.
 :::
 
 :::readable MojoGrimoire.Parse.Steps MojoGrimoire.Parse.Steps.held MojoGrimoire.Parse.Steps.moved
@@ -107,7 +108,7 @@ MojoGrimoire.Parse.Steps.held 9027145661718749877
 
 MojoGrimoire.Parse.Steps.moved 6505146438550247776
 
-MojoGrimoire.Parse.TyEnv.valueLoop 16678941700856676053
+MojoGrimoire.Parse.TyEnv.valueLoop 5413080911896196874
 
 MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
@@ -127,7 +128,7 @@ MojoGrimoire.Parse.TyEnv.sharedPlace? 12353075151941125592
 
 MojoGrimoire.Parse.TyEnv.walkable 3703565491914989629
 
-MojoGrimoire.Parse.TyEnv.bindable 5741431920292117820
+MojoGrimoire.Parse.TyEnv.bindable 8929861715197218507
 
 MojoGrimoire.Parse.namedElement 15175936285368971068
 

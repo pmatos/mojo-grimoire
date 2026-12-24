@@ -319,7 +319,10 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     return .value v
   if m == "$move_at" || m == "$swap_at" then
     let ks ← args.mapM fun e => do asInt (← ev.expr e)
-    let es := ks.map fun k => { r with path := r.path ++ [.elem k.toNat] }
+    let (r, first) := match ← readRef r (elements := false) with
+      | .view o start _ => (o, start)
+      | _ => (r, 0)
+    let es := ks.map fun k => { r with path := r.path ++ [.elem (first + k.toNat)] }
     match es with
     | [x] => writeRef x (← movedElement prog fuel ev (placeTy prog env p) (← readRef x))
     | [x, y] => do

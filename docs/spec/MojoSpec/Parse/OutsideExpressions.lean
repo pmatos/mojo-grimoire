@@ -54,7 +54,8 @@ annotation such as `List[Int]` denote a subscript. Its index is checked.
 *Views outside the subset.* A variable that holds a view and is declared
 with no initial value is outside the subset, since nothing in its
 declaration tells which elements it may show. So is a conditional expression
-one of whose values is a view.
+one of whose values is a view, unless it is known what both arms show
+(`TyEnv.knownViews`).
 :::
 
 :::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
@@ -139,7 +140,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 8248226063307066627
 
-MojoGrimoire.Parse.Expr.typedOutside 10253324994337195267
+MojoGrimoire.Parse.Expr.typedOutside 12684143574302650819
 
 MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 

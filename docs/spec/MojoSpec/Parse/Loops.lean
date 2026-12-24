@@ -27,7 +27,7 @@ the body, so that `continue` reaches the next element.
 `for var` binds instead a variable of its own: a copy of a borrowed
 element, or the element or the range's value itself. `for ref` binds a
 reference to the element at the cursor's position of a borrowed list or
-array, counted from the end for `reversed`, which may change where the list or array may, or a range's value as
+array, counted from the end for `reversed`, which may change where the list, the array or the view may, or a range's value as
 a variable. A pointer to a loop variable that is a reference points to the
 element, and it can only read it unless the loop is `for ref`. The origin of the
 element is that of the list, except in `for ref`, where it is that of an element.
@@ -61,7 +61,7 @@ MojoGrimoire.Parse.iteratorOrigin 16972629898858492988
 
 MojoGrimoire.Parse.ForLoop 4846245756239085431
 
-MojoGrimoire.Parse.TyEnv.listLoop 4039051160500404562
+MojoGrimoire.Parse.TyEnv.listLoop 4836430038037311005
 
 MojoGrimoire.Parse.TyEnv.containerLoop 12074736469935262230
 

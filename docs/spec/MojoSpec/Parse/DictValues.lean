@@ -40,8 +40,8 @@ elements from its arguments.
 
 :::readable MojoGrimoire.Parse.containsCall
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
-first, and it has the type that the method returns. In a list, an array or a
-tuple it is a search among the elements, which must be comparable. In a
+first, and it has the type that the method returns. In a list, an array, a
+view or a tuple it is a search among the elements, which must be comparable. In a
 string it looks for a part equal to $`a`. A number holds only itself.
 Anything else is `missingMethod`.
 :::
@@ -80,5 +80,5 @@ MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 11038208396328345573
 
-MojoGrimoire.Parse.containsCall 5576906247611436148
+MojoGrimoire.Parse.containsCall 10843378414120654645
 ```

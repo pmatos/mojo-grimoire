@@ -249,8 +249,6 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
-        if p matches .deref _ (.list _ (_ :: _)) then
-          fail "outside the subset: a view of a literal"
         trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start

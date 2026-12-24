@@ -39,7 +39,8 @@ expects does not count.
 - `repr` takes a value that `print` can write.
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
 - `prefetch` takes a pointer to a number.
-- `sort` takes a list or an array in a place that can change. Its elements
+- `sort` takes a list or an array in a place that can change, or a view that
+  can change its elements. The elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
   of them by `read`, gives a `Bool` and does not raise.
 - `alloc` takes a `Layout` and `dealloc` an `Allocation` (`memoryCall`).
@@ -98,7 +99,7 @@ MojoGrimoire.Parse.walksTruths.boolable 45647587282034914
 
 MojoGrimoire.Parse.ordersValues 5415034510323915957
 
-MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
+MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
 MojoGrimoire.Parse.TyEnv.fittingCall 1878295860455127378
 

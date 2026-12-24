@@ -24,9 +24,18 @@ passed by value, such as `Int`, the value is the one that was assigned. $`x`
 must exist, for `:=` declares nothing, and it may be uninitialized before.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.chooseView
+*Rule: evaluating a conditional of views.* In `xs[a:b] if c else ys[d:e]` the
+condition runs first, and then the bounds of the arm that it chooses. The
+result is the slice with those bounds of the list that it chooses. A bound that
+is not written is the start or the end of that list. When the arms slice places
+of two types, such as a list and a view, each place first becomes a view of
+all its elements.
+:::
+
 :::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.typeInPlace? MojoGrimoire.Parse.storesDirectly
-*Definition: storage for a conditional.* The value of a conditional can be
-made where the statement puts it when it has a type other than `None`, which
+*Definition: storage for a conditional.* The value of a conditional that
+is no reference to a place and no view can be made where the statement puts it when it has a type other than `None`, which
 is the one expected if there is one, and when an assignment stores into the
 place directly: a variable, what a returned reference points to, or a field or
 an element of one that no setter writes and whose index runs no call.
@@ -107,7 +116,7 @@ MojoGrimoire.Parse.dryRun 4306499214311671483
 
 MojoGrimoire.Parse.BodyScope.assignTo 15105818386524008525
 
-MojoGrimoire.Parse.valueConditional? 10886063446458344723
+MojoGrimoire.Parse.valueConditional? 4881533056832782459
 
 MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
 
@@ -116,4 +125,6 @@ MojoGrimoire.Parse.storesDirectly 2565414235657849039
 MojoGrimoire.Parse.turnName 5501106500509250791
 
 MojoGrimoire.Parse.elementName 2875228915077958482
+
+MojoGrimoire.Parse.BodyScope.chooseView 332726546292241575
 ```

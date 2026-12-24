@@ -33,7 +33,7 @@ is `implicitCopy` when its type cannot be copied so.
 - `map` and `filter` take the iterable first, then a function of one
   parameter of the type of its elements, which does not raise. That of
   `filter` gives a `Bool`.
-- `reversed` takes a list or an array whose elements can be copied, or a
+- `reversed` takes a list, an array or a view whose elements can be copied, or a
   range of a signed integer type. A list literal is `ambiguousCall`.
 
 Any other arguments are `noMatchingInit`.
@@ -53,5 +53,5 @@ MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
 
 MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 10419672452065286142
+MojoGrimoire.Parse.TyEnv.iteratorCall 7826650929883127359
 ```

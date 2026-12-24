@@ -115,7 +115,7 @@ struct's fields compares them; any other method of a struct is called
 with its receiver located and its arguments loaded, after the places
 that die before the call. What the call made is released when the method
 returns, and when it raises. The two steps of `sort` move one element of a
-list or an array where it is, by its move initializer, and exchange two
+list, an array or what a view shows where it is, by its move initializer, and exchange two
 elements, whose moves are steps of their own. An element that a loop made
 itself gets its name with no move. `unsafe_ptr()` gives a pointer to the
 first element of a list, an array or a view, or to the first byte of a String.
@@ -166,7 +166,7 @@ MojoGrimoire.Interp.movedFrom 7547423013609794865
 
 MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 5731570110739270905
+MojoGrimoire.Interp.methodCallWith 11789865487363259782
 
 MojoGrimoire.Interp.heldAtTop 8383093634292865755
 

@@ -87,6 +87,8 @@ def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
     some ⟨some read, [⟨.read, "other", .list t⟩], .noneType, none, false⟩
   | .view _, "swap_elements" =>
     some ⟨some read, [⟨.read, "a", .int⟩, ⟨.read, "b", .int⟩], .noneType, none, false⟩
+  | .view _, "$move_at" => some ⟨some read, [⟨.read, "i", .int⟩], .noneType, none, false⟩
+  | .view _, "$swap_at" => some ⟨some read, [⟨.read, "i", .int⟩, ⟨.read, "j", .int⟩], .noneType, none, false⟩
   | .view _, "__getitem__" => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | .view _, _ => contiguousMethod self t m
   | _, _ => none

@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
+import MojoGrimoire.Parse.ViewConditional
 import MojoGrimoire.Parse.OutsideKeywords
 import MojoGrimoire.Parse.OutsideMembers
 import MojoGrimoire.Check.ArrayMembers
@@ -235,7 +236,8 @@ def TyEnv.pointerArgOutside (env : TyEnv) (prm : Option Param) : Option String :
 nothing tells which elements it may show. -/
 def outsideLateView := "a variable of a view with no initial value"
 
-/-- A conditional expression that gives a view is outside the subset (#1225). -/
+/-- A conditional expression that gives a view is outside the subset where the
+model does not know what its arms show (`TyEnv.knownViews`, #1225). -/
 def outsideViewConditional := "a conditional expression with a view as one of its values"
 
 /-- What a t-string is that a list, a tuple or a call keeps while what it refers
@@ -299,7 +301,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
       | _ => []
     foreignOutside sc.prog t c <|> Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call "$if" [c, a, b] =>
-    if [a, b].any fun e => (inferExpr sc.prog env .unknown e).2.any (· matches .listIter _ (.view _)) then
+    let shown := [a, b].map fun e => (inferExpr sc.prog env .unknown e).2
+    if shown.any (·.any MojoGrimoire.Check.isView) && !env.knownViews sc.prog a b then
       some outsideViewConditional
     else Expr.listTypedOutside sc env [c, a, b] []
   | .call f args =>
