@@ -219,6 +219,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
+  | "arrayMade", [.array _ n] => some (madeArraySource n)
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
       sortFunction? g (ts.length == 2) <|> mathSource g ts <|> assertSource g ts <|> bitSource g
 

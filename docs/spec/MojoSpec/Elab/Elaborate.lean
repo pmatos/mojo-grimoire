@@ -133,7 +133,10 @@ explicit statements, blocks and bodies.
   `elabAssign`'s. The operation at the top of $`\_ = e` is
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
   after those, as in Mojo; so is the value of the typed discard
-  $`\_ : t = e`, which declares no slot;
+  $`\_ : t = e`, which declares no slot. When that operation returns a
+  reference, what the reference may point into dies after the other values. A
+  call that is a statement of its own reads no reference, so there all of them
+  die in one order;
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor

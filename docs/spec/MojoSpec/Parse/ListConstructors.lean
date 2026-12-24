@@ -35,7 +35,9 @@ constructors are outside the subset.
 
 :::readable MojoGrimoire.Parse.defaultArray
 *Rule: `Array[T, n]()`.* Each element is what `T()` makes. When `T` is not
-`Defaultable`, no constructor matches, `noMatchingInit`.
+`Defaultable`, no constructor matches, `noMatchingInit`. Generic code in which
+$`n` is not known yet is checked with a function that makes such an array
+(`madeArraySource`).
 :::
 
 :::readable MojoGrimoire.Parse.bindNewList

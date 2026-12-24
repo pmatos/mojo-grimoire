@@ -126,7 +126,9 @@ them, and destroys those slots before the ones its operands destroy. At
 the top of a statement, the local variables, and the parameters that a
 reference it returns may point into, are left to the statement; those
 parameters die after the statement's other values, once it has read the
-reference. The hidden variables of the temporaries made in its operands
+reference. A call that returns a reference leaves to the statement only what
+the reference may point into: the other local variables die once the call is
+done, before the statement copies what the reference refers to. The hidden variables of the temporaries made in its operands
 die with the temporaries that a call borrows, the last made first.
 :::
 

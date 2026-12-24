@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.mayRefer MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.replacesField MojoGrimoire.Elab.dropsLast MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
@@ -86,9 +86,7 @@ parameter dies once the operands are read, as before:
 
 Those that die with a whole slot, and those that die before the old value of
 a field or an element, die once the value is made, before it is stored
-(`beforeStore`), but those that a reference the operation
-returns may point into, which the store reads through it: with such a
-operation, the slots that die after a whole slot die after the statement. The
+(`beforeStore`). The
 store destroys
 the old value of a field or an element, unless the operation did; the rest
 die after the statement. The same holds for a call that may raise
@@ -97,6 +95,22 @@ operation does not read the old value, or only a nested one does, the values
 die after the statement, as before. While the store writes a proper part, the
 variable and the parts above it stay live, so the part's new value dies
 where its variable does.
+
+When the operation at the top of $`e` is a call that returns a reference
+(`returnsRef`), the store copies what the reference refers to, and what the
+reference may refer to must live until then:
+
+- the values that the reference cannot refer to die once the call is done,
+  before the copy, and the old value of $`p` with them when only the call
+  reads it: that of a whole slot in the place of its slot, and that of
+  another field after them all (`replacesField`, `dropsLast`). In
+  `a = first(b, a)`, where the reference can only refer to $`b`, the old $`a`
+  dies, then $`b` is copied into $`a`, and then $`b` dies;
+- when the reference may refer to $`p`, to a part of it or to what holds it
+  (`mayRefer`), the copy is made first, apart from $`p`. Then all that the
+  reference may refer to and that is used last dies, the old value of $`p`
+  among it, and the copy moves into $`p`. So `a = either(b, a)` copies, then
+  destroys the old $`a` and $`b`, the last declared first.
 
 When the statement may raise, the old value of $`p` must outlive $`e` if any
 part of it is still read where the error goes (`oldKept`): $`p` then keeps it.

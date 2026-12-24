@@ -233,7 +233,7 @@ theorem simple_out_congr (ctx : Ctx) (s : Stmt)
       rw [dying_congr _ _ _ h, retained_congr _ _ h]
   case assign p e => exact elabAssign_congr ctx p e h
   case refDecl _ e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
-  case expr e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case expr e => rw [elabExpr_congr ctx _ e h, dying_congr _ _ _ h, retained_congr _ _ h]
   case discard e => rw [elabExpr_congr ctx _ e h, dying_congr _ _ _ h, retained_congr _ _ h]
   case print args => rw [elabPrintArgs_congr ctx args h, dying_congr _ _ _ h, retained_congr _ _ h]
 

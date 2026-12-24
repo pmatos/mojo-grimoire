@@ -57,7 +57,10 @@ neither walks its blocks again to find them (#304). What dies at it, given
 what its expressions destroy or consume, dies right after it. The value an
 assignment replaces is not live after its expression; a discarded value
 dies after what its operation last uses (#191, #250), the value of the
-typed discard `_: T = e` too, which declares no slot (#401). -/
+typed discard `_: T = e` too, which declares no slot (#401). When the
+operation returns a reference, what that may point into dies after the rest,
+but at an expression statement, which reads no reference, all die in one
+order (#1594). -/
 def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × List Stmt :=
   let sl := ctx.sl
   let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
@@ -80,7 +83,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   | .drop p => here [.drop p]
   | .dropIfPresent p => here [.dropIfPresent p]
   | .decl x t init =>
-    let init' := init.map fun e => elabExpr (ctx.valueOf e) (x != "_") e after
+    let init' := init.map fun e => elabExpr (ctx.valueOf e) (x != "_" || returnsRef ctx.prog ctx.env e) e after
     rest (.decl x t (init'.map (·.out)))
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
       (if x == "_" || isPointer t then [] else (init.map (keptSlots ctx)).getD [])
@@ -89,7 +92,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)
   | .assign p e => here (elabAssign ctx p e after)
   | .expr e =>
-    let e' := elabExpr ctx true e after
+    let e' := elabExpr ctx (!returnsRef ctx.prog ctx.env e) e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
   | .discard e =>
     let e' := elabExpr ctx (returnsRef ctx.prog ctx.env e) e after

@@ -22,6 +22,12 @@ elements. `List[T](move=xs^)` is the list `xs`, and moves no element.
 `v`, which it borrows. Each copy is made where it stays.
 :::
 
+:::readable MojoGrimoire.Parse.madeArraySource
+*Definition: an array of default values in generic code.* Where $`n` is a
+parameter, `Array[T, n]()` is checked as a function that makes as many values
+`T()`. No such function runs: each instance of the generic code knows $`n`.
+:::
+
 :::readable MojoGrimoire.Parse.sumSource MojoGrimoire.Parse.addSource
 *Rule: `+` and `+=`.* `xs + ys` copies `xs`, then moves the elements of
 `ys` to the end of the copy. It takes `ys`, so a plain variable there is

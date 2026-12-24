@@ -69,6 +69,24 @@ it.
    `ko_again_*`). A field is always copied, since its variable must die whole
    (`ko_field*`, `ko_out_*`).
 
+9. **A call that returns a reference** gives `p` a copy of what it refers to.
+   What the reference cannot refer to, by the origins of its type, is done
+   with once the call is: the values that the statement uses last die before
+   the copy, the last declared first. So does the old value of `p` when only
+   the call reads it (`rr_g_by_*`, `rr_g_m_h_l`, `rr_g_m_tmp_l`, `rr_h_decl`);
+   an old field dies after the variables (`rr_i_fB_*`), and so does an old element
+   (`rr_i_eB_*`). The copy is then built in `p`, with no move, also
+   when the call may raise (`rr_i_rh_l`) or takes `p^` (`rr_i_tk_l`), and it is
+   not made when nothing reads it (`rr_g_m_h_d`).
+   What the reference may refer to dies after the copy. When `p` is part of
+   that, the copy is built apart: it is made, then these values die, the old
+   `p` among the variables in the same order, and then the copy moves in
+   (`rr_g_ay_*`, `rr_g_m_two_l`, `rr_i_fA_*`, `rr_i_eA_*`), even when nothing
+   reads it later (`rr_g_m_one_d`, `rr_e_loop`). `_ = f(z, y)` and
+   `var a = f(z, y)` have the same two groups (`rr_h_disc`, `rr_h_declu`), and so
+   has an element of a list literal (`rr_j_*`). A call that is a statement of its
+   own reads no reference: there all die in one order (`rr_k_x_*`).
+
 80 random programs with such assignments to variables, fields and elements,
 in branches, loops and `mut` parameters, gave rules 5 and 7. Before
 rule 8 was in the model, 73 of them agreed. The others show rule 8, and a new
@@ -90,10 +108,13 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
 - `rd_*`: what is replaced after a call that may raise.
 - `ko_*`: a call that may raise and reads what it replaces.
 - `ss_*`: a place assigned to itself.
+- `rr_*`: a call that returns a reference, with the structs and functions of
+  `refs.template`: `W` prints no moves, `Q` is register-passable and `M` prints
+  its copies and moves. `mh(z, x)` refers to `z`, and `m2(z, x)` to either.
 
 ## Status
 
-The model agrees with 178 of the 192 probes. The other 14 are in
+The model agrees with 395 of the 403 probes. The other 8 are in
 `behind.json`, by cause:
 
 - Rule 4, the last use of `p` as the argument of a `var` parameter: the model

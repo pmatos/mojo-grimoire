@@ -82,13 +82,13 @@ end
 
 /-- Whether the argument `a` copies a part of the variable `x`, or the whole,
 into `prm`, which owns it: `a` is a place of `x`, or a call that returns a
-reference into it. -/
+reference into it, whatever dies with that call. -/
 def copiesPart (prog : Program) (env : TyEnv) (prm : Param) (x : Name) (a : Expr) : Bool :=
   owns prm && match a with
     | .place p => rootOf p == x
-    | .call f _ => exprMentions x a != 0 && !lateGetter prog f &&
+    | .call f _ | .withDrops (.call f _) _ _ _ => exprMentions x a != 0 && !lateGetter prog f &&
       (callSig prog f).toOption.any (·.origin.isSome)
-    | .method p m es => exprMentions x a != 0 &&
+    | .method p m es | .withDrops (.method p m es) _ _ _ => exprMentions x a != 0 &&
       (methodSigOn prog env p m es.length).any (·.origin.isSome)
     | _ => false
 

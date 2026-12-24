@@ -60,7 +60,7 @@ element out of the list into the loop's variable. A case of a `match` moves each
 part that it takes, but not the whole value, which only gets another name.
 :::
 
-:::readable MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
+:::readable MojoGrimoire.Interp.refersAtTop MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
 *Rule: what an assignment does to its value.* $`p = e` finds $`p` once, before
 it evaluates $`e`. It then destroys the old value of $`p`, if there still is
 one, and $`p` holds the value of $`e`. A value that $`e` makes is built in
@@ -73,6 +73,11 @@ store, in these cases:
   values die between that operation and the store (`heldAtTop`);
 - that operation is a call that may raise (`raisesAtTop`), so that $`p` is
   written only when there is a value for it.
+
+A call that returns a reference makes no value (`refersAtTop`): the copy of
+what it refers to is made once the call is done. So neither case holds for it
+unless the old value of $`p` outlives the copy, because the reference may
+refer to it.
 
 What only an error of an operation still needed dies once the operation has
 its result, before that result is stored (`endHeld`). A path may have moved

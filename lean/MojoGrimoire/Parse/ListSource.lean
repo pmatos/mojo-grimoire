@@ -103,6 +103,16 @@ def F(fill: Element) -> T:
     return made^._toArray{n}()
 "
 
+/-- The array `Array[E, n]()` in generic code, where `n` is a number that no
+program has (`unknownLength`): it is checked, and never run. -/
+def madeArraySource (n : Nat) : String := s!"
+def F() -> T:
+    var made = List[Element]()
+    for i in range({n}):
+        made.append(Element())
+    return made^._toArray{n}()
+"
+
 /-- The text of the function `g` on lists, one of `listFunctions`, with `n`
 arguments more than it needs. -/
 def listSource (g : Name) (n : Nat) : Option String :=
