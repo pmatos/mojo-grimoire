@@ -1,0 +1,4 @@
+def main() raises:
+#each
+    $body
+#end
