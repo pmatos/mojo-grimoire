@@ -84,12 +84,17 @@ parameter dies once the operands are read, as before:
   references they return use (`topDirect`), dies when the new value is
   stored, after them all.
 
-Those that die before the old value die once the value is read, before it
-is stored (`beforeStore`), but those that a reference the operation
-returns may point into, which the store reads through it; the store destroys the old value, unless the
-operation did; the rest die after the statement. When the operation does
-not read the old value, or only a nested one does, the values die after
-the statement, as before. While the store writes a proper part, the
+Those that die with a whole slot, and those that die before the old value of
+a field or an element, die once the value is made, before it is stored
+(`beforeStore`), but those that a reference the operation
+returns may point into, which the store reads through it: with such a
+operation, the slots that die after a whole slot die after the statement. The
+store destroys
+the old value of a field or an element, unless the operation did; the rest
+die after the statement. The same holds for a call that may raise
+(`raisesAtTop`), whether it reads the old value or not. When any other
+operation does not read the old value, or only a nested one does, the values
+die after the statement, as before. While the store writes a proper part, the
 variable and the parts above it stay live, so the part's new value dies
 where its variable does.
 
@@ -114,7 +119,7 @@ MojoGrimoire.Elab.topReads 10586522573058088970
 
 MojoGrimoire.Elab.topDrops 14128727219849332156
 
-MojoGrimoire.Elab.storeSplit 8316607651286556250
+MojoGrimoire.Elab.storeSplit 11337248465266839298
 
 MojoGrimoire.Elab.beforeStore 5838444273762088771
 
