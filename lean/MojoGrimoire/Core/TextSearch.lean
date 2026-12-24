@@ -28,11 +28,12 @@ def wideSpace (c : Char) : Bool :=
 /-- Whether `text` is not empty and holds only whitespace (`wideSpace`). -/
 def onlySpace (text : String) : Bool := !text.isEmpty && text.all wideSpace
 
-/-- Whether `text` is not empty and holds only characters that end a line,
-those of `splitlines`. -/
-def onlyNewlines (text : String) : Bool :=
-  !text.isEmpty && text.all fun c =>
-    ['\n', '\r', '\x0b', '\x0c', '\x1c', '\x1d', '\x1e', '\u0085', '\u2028', '\u2029'].contains c
+/-- Whether the character `c` ends a line for `splitlines`. -/
+def endsLine (c : Char) : Bool :=
+  ['\n', '\r', '\x0b', '\x0c', '\x1c', '\x1d', '\x1e', '\u0085', '\u2028', '\u2029'].contains c
+
+/-- Whether `text` is not empty and holds only characters that end a line. -/
+def onlyNewlines (text : String) : Bool := !text.isEmpty && text.all endsLine
 
 /-- Whether every byte of `text` is a character that ASCII can show. -/
 def onlyPrintable (text : String) : Bool := text.all fun c => 32 ≤ c.toNat && c.toNat < 127

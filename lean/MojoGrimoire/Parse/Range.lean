@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Compared
+import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.TupleValues
@@ -36,6 +37,15 @@ structure InferredPlace where
   ty : Option Ty
   computed : Bool
 
+/-- The location `x` that the value `e` names, inferred as `r`: the place
+itself when `e` is one. The temporary that holds a literal list has the
+type of the literal (`Elab.valueRootTy`). -/
+def valuePlace (x : Name) (r : Expr × Option Ty) : InferredPlace :=
+  match r with
+  | (.place p, t) => ⟨p, t, false⟩
+  | (.list .unknown es, some u) => ⟨.deref x (.list u es), some u, false⟩
+  | (a, t) => ⟨.deref x a, t, false⟩
+
 /-- Infer the index using the receiver's type once. A range uses
 the generic index parameter. A String also keeps the index's own
 type, so `[0]` cannot become an integer index in an assignment.
@@ -56,11 +66,23 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     | _, _ => result
   ⟨.index p i, result, computed⟩
 
+/-- The name of the place that a member of a type is, a value with no other
+name. A place whose name starts so is one of a source program. -/
+def typeMemberMark : Name := "$refmember"
+
+/-- The place of the value that `typeMember` gives for `p`, if it does: that of
+a temporary, which has no other name. -/
+def TyEnv.memberPlace (prog : Program) (env : TyEnv) (p : Place) : Option InferredPlace := do
+  let (e, t) ← env.typeMember prog p
+  pure ⟨.deref typeMemberMark e, t, false⟩
+
 /-- A subscript of a range produces a value, including where a
-reference is expected. Its getter has no setter and no origin. -/
+reference is expected. Its getter has no setter and no origin. So does a
+member of a type (`memberPlace`). -/
 def InferredPlace.read (p : InferredPlace) : Expr :=
   match p.place with
   | .index q i => if p.computed then .method q "__getitem__" [i] else .place p.place
+  | .deref x e => if x == typeMemberMark then e else .place p.place
   | _ => .place p.place
 
 /-- The annotation `range` on a range value names the overloaded

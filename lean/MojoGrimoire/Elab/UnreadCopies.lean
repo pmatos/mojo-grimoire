@@ -33,10 +33,12 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Whether `e` is a call of a function, a method or an initializer that does
 not raise itself, whatever its operands do: it builds its result where the
 result goes, so a result that a new variable takes and that dies at once dies
-as the call ends (`unreadOf`). -/
+as the call ends (`unreadOf`). What a case of a `union` gives away
+(`$takeFirst`) moves into its variable all the same. -/
 def buildsResult (prog : Program) : Expr → Bool
   | .withDrops e .. => buildsResult prog e
   | .call f _ => !callRaises prog f
+  | .method _ "$takeFirst" _ => false
   | .method _ m _ => !methodRaises prog m
   | .callValue (.fn _ _ effect) _ _ => effect != .mayRaise
   | .copy _ | .listInit _ [_] => true

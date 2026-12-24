@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "new 1",
+    "new 2",
+    "move 2",
+    "copy 1002",
+    "del 1002",
+    "g 1 1102",
+    "del 1102",
+    "del 1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

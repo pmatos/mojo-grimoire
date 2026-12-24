@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "immutablePlace",
   "diagnostic": "Cannot capture a by mut because it could be immutable"
 }

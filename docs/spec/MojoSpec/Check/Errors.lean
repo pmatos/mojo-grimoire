@@ -121,6 +121,10 @@ of these classes, each with the names or types it concerns:
   an element of a list after the list changed (`invalidatedReference`);
 * loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
   class for both, named by its keyword);
+* pattern matching: a pattern that is none or that fits no value of its type
+  (`invalidPattern`), a case that its type cannot declare (`invalidCase`), a case
+  `.c` where no type is expected (`caseWithoutType`), and the block of a `guard`
+  whose end can be reached (`guardFallsThrough`);
 * compile-time code: a `where` clause that nothing at the call shows to hold
   (`unprovenConstraint`), a use in the running program of a constant that is
   not copied implicitly (`notMaterializable`), code that fails when it runs at
@@ -129,7 +133,11 @@ of these classes, each with the names or types it concerns:
   no default value after one that has one (`invalidParameter`);
 * decorators: one that its declaration cannot have, whose arguments it does
   not take, or that contradicts another (`invalidDecorator`), and a function
-  that is always inlined and calls itself (`inlinedRecursion`).
+  that is always inlined and calls itself (`inlinedRecursion`);
+* functions inside functions: an entry of a capture list that names no
+  variable, or says `^` without `var` (`invalidCapture`), and a use of a
+  variable of the function around it that a function does not capture, or of
+  the function itself (`notCaptured`).
 :::
 
 :::readable MojoGrimoire.Check.Rejection
@@ -140,7 +148,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 13971711094112962613
+MojoGrimoire.Check.CheckError 10490168587636285978
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

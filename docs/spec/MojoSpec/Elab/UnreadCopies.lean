@@ -33,7 +33,8 @@ their temporaries first.
 *Definition: a call that builds its result in place.* It is a call of a
 function, a method, an initializer or a function value that does not raise,
 whatever its operands do. An explicit copy `x.copy()` and a list built from
-another, `List[T](x)`, are such calls.
+another, `List[T](x)`, are such calls. What a case of a `union` gives away moves
+into its variable, and is no such call.
 :::
 
 :::readable MojoGrimoire.Elab.stripBlock_withoutDrop MojoGrimoire.Elab.stripBlock_unmadeCopy
@@ -48,7 +49,7 @@ MojoGrimoire.Elab.withoutDrop 5124192080700293996
 
 MojoGrimoire.Elab.unmadeCopy 17656884225367980286
 
-MojoGrimoire.Elab.buildsResult 6904697189167276212
+MojoGrimoire.Elab.buildsResult 14913858742215203027
 
 MojoGrimoire.Elab.stripBlock_withoutDrop 4111776020477505999
 

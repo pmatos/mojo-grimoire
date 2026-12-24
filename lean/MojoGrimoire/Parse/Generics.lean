@@ -264,7 +264,12 @@ def Place.callNames : Place → List Name
 def Expr.callNames : Expr → List Name
   | .place p | .transfer p | .copy p => Place.callNames p
   | .call f args => f :: Expr.listCallNames args
-  | .method p m args => m :: Place.callNames p ++ Expr.listCallNames args
+  | .method p m args =>
+    -- The name of a type before a method, as in `Atomic[Int].load(p)`.
+    let owner := match p with
+      | .var s => if isAppliedName s then [s] else []
+      | _ => Place.callNames p
+    m :: owner ++ Expr.listCallNames args
   | .unary _ x | .temp _ x => Expr.callNames x
   | .binary _ x y => Expr.callNames x ++ Expr.callNames y
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es

@@ -55,4 +55,12 @@ def fromSource (σ : List (Name × Ty)) (texts : List (String × String)) (sourc
     Option StructDecl :=
   (libraryStructs σ (texts.foldl (fun s (a, b) => s.replace a b) source)).head?
 
+/-- The struct that the first of `parts` declares, with the methods of the
+other parts too. -/
+def joined : List StructDecl → Option StructDecl
+  | [] => none
+  | sd :: parts => some { sd with
+      methods := sd.methods ++ parts.flatMap (·.methods)
+      statics := sd.statics ++ parts.flatMap (·.statics) }
+
 end MojoGrimoire.Parse

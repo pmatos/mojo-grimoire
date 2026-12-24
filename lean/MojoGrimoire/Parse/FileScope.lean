@@ -65,14 +65,38 @@ def refusedKeywords : List String :=
   compoundKeywords ++ ["elif", "else", "except", "finally", "case", "guard", "enum", "union", "comptime", "lambda",
     "yield", "del", "global", "nonlocal", "and", "or", "in", "is", "as"]
 
+/-- The tokens `ts` up to a `:` that ends its line after a `)`. -/
+def beforeLastColon : List Token → List Token
+  | p :: t :: u :: ts =>
+    if p.tok == .sym ")" && t.tok == .sym ":" && t.line < u.line then [p, ⟨.newline, t.line⟩]
+    else p :: beforeLastColon (t :: u :: ts)
+  | ts => ts
+
 /-- The error of the statement that starts with `t`, before the tokens `ts`,
-at file scope, where none may stand: its own, or else that it stands there. -/
+at file scope, where none may stand: its own, or else that it stands there. A
+`:` at the end of its line is not reached after a `)`. -/
 def statementError (t : Token) (ts : List Token) : SyntaxError :=
   let scope : SyntaxError := ⟨t.line, "expected a struct or a function"⟩
   if refusedKeywords.any (t.tok == .ident ·) then scope else
-  match (simpleStmt (10 * ts.length + 100)).run { toks := t :: ts, lines := [], bodies := [] } with
+  match (simpleStmt (10 * ts.length + 100)).run { toks := beforeLastColon (t :: ts), lines := [], bodies := [] } with
   | .ok _ => scope
   | .error e => e
+
+/-- The words that start a statement or a declaration also after a decorator on
+its line. -/
+def decoratedKeywords : List String :=
+  ["def", "struct", "comptime", "import", "from", "var", "for", "while", "if", "return", "raise", "pass", "try",
+    "with", "break", "continue", "async", "fn", "match", "enum", "union", "trait"]
+
+/-- Whether what follows a decorator on its line `line`, with the tokens `ts`,
+holds something that starts a statement, outside `depth` brackets. -/
+def besideDecorator (line depth : Nat) : List Token → Bool
+  | [] => false
+  | t :: ts => match t.tok with
+    | .sym "(" | .sym "[" | .sym "{" => besideDecorator line (depth + 1) ts
+    | .sym ")" | .sym "]" | .sym "}" => besideDecorator line (depth - 1) ts
+    | u => t.line == line && u != .newline &&
+        ((depth == 0 && decoratedKeywords.any (u == .ident ·)) || besideDecorator line depth ts)
 
 /-- The first error of the line at file scope that starts with `t`, before
 the tokens `ts`, or of a part of it after a `;`, if it is one that precedes
@@ -83,8 +107,10 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
   let error : Option SyntaxError := some ⟨t.line, "expected a struct or a function"⟩
   let after := ts.head?.map (·.tok)
   match t.tok with
-  | .ident "def" | .ident "struct" | .ident "trait" => if first then nameError t.line ts else error
-  | .ident "fn" | .ident "__extension" | .ident "__enum" | .sym "@" => none
+  | .ident "def" | .ident "struct" | .ident "trait" | .ident "enum" | .ident "union" =>
+    if first then nameError t.line ts else error
+  | .ident "fn" | .ident "__extension" | .ident "__enum" => none
+  | .sym "@" => if besideDecorator t.line 0 ts then some ⟨t.line, "a decorator stands on a line of its own"⟩ else none
   | .ident "from" | .ident "import" => if decorated then error else importLineError (t :: ts)
   | .ident "async" => if after == some (.ident "def") then nameError t.line (ts.drop 1) else error
   | .ident "comptime" =>
@@ -94,15 +120,16 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
   | _ => if decorated then error else some (statementError t ts)
 
 /-- Where `walkLines` is: the number of blocks open; whether a part of a line
-starts, and whether it is the first of its line; whether the line before is a
-decorator; and whether the line may hold several parts, and declares
+starts, and whether it is the first of its line; the line of the decorator that
+is the line before, if it is one; and whether the line may hold several parts, and declares
 something that a docstring may follow, or is that docstring, after which a `;`
 may start a line. -/
 structure LineWalk where
   depth : Nat := 0
   start : Bool := true
   first : Bool := true
-  decorator : Bool := false
+  decorator : Option Nat := none
+  whole : Bool := false
   parts : Bool := false
   constant : Bool := false
   docstring : Bool := false
@@ -111,14 +138,18 @@ structure LineWalk where
 body, whose tokens start with `ts`, outside the blocks in them. It takes the
 first token of a line, or of a part of one after a `;`, and the tokens after
 it, with whether it is the first part and whether a decorator stands before
-it. A string literal alone on the line after a constant or a field is its
-docstring. `body` holds for a type's body, which its last dedent ends. -/
+it. What follows a decorator stands at its column, or it is the error. A string
+literal alone on the line after a constant or a field is its docstring. `body` holds for a type's body, which its last dedent ends. -/
 def walkLines (error : Token → List Token → Bool → Bool → Option SyntaxError) (body : Bool) (w : LineWalk) :
     List Token → Option SyntaxError
   | [] => none
   | t :: ts => match t.tok with
-    | .indent _ => walkLines error body { w with depth := w.depth + 1, constant := false } ts
-    | .dedent => if body && w.depth == 0 then none else walkLines error body { w with depth := w.depth - 1 } ts
+    | .indent _ =>
+      if w.decorator.isSome && w.whole then some ⟨t.line, "expected a declaration after a decorator"⟩ else
+      walkLines error body { w with depth := w.depth + 1, constant := false } ts
+    | .dedent =>
+      if let (some line, true) := (w.decorator, w.whole) then some ⟨line, "expected a declaration after a decorator"⟩ else
+      if body && w.depth == 0 then none else walkLines error body { w with depth := w.depth - 1 } ts
     | .newline => walkLines error body { w with start := true, first := true } ts
     | .sym ";" => if w.start && w.first && w.depth == 0 && !w.docstring then some ⟨t.line, "expected an expression"⟩ else
         walkLines error body { w with start := w.depth == 0 && w.parts, first := false, constant := false, docstring := false } ts
@@ -126,14 +157,15 @@ def walkLines (error : Token → List Token → Bool → Bool → Option SyntaxE
       if !w.start || w.depth != 0 then walkLines error body { w with start := false } ts
       else if (u matches .str _) && w.constant && ts.head?.map (·.tok) == some .newline then
         walkLines error body { w with start := false, constant := false, docstring := true } ts
-      else match error t ts w.first w.decorator with
+      else match error t ts w.first w.decorator.isSome with
         | some e => some e
         | none =>
           let inline := ((ts.takeWhile (·.tok != .newline)).getLast?.map (·.tok)) != some (.sym ":")
           walkLines error body
-            { start := false, decorator := u == .sym "@"
-              constant := u == .ident "comptime" || u == .ident "var" || u == .ident "struct" && inline
-              parts := ![.sym "@", .ident "def", .ident "struct", .ident "trait", .ident "async"].contains u } ts
+            { start := false, decorator := if u == .sym "@" then some t.line else none
+              whole := (nameError t.line ts).isNone && (ts[1]?.any fun t => t.tok == .newline || t.tok == .sym "(")
+              constant := u == .ident "comptime" || u == .ident "var" || body && u == .ident "case" || u == .ident "struct" && inline
+              parts := ![.sym "@", .ident "def", .ident "struct", .ident "trait", .ident "enum", .ident "union", .ident "async"].contains u } ts
 
 /-- The tokens of a file after its docstring: a string literal alone on the
 first line. -/
@@ -152,8 +184,9 @@ def fileScopeError (ts : List Token) : Option SyntaxError :=
 
 /-- The error of the member of a struct or a trait that starts with `t`,
 before the tokens `ts`, if it is one that precedes the errors of the types and
-of the methods: that of its name, or of what is no member. -/
-def memberLineError (t : Token) (ts : List Token) (first _decorated : Bool) : Option SyntaxError :=
+of the methods: that of its name, or of what is no member. Only an `enum` or
+a `union` has cases, as `cases` says (#1810). -/
+def memberLineError (cases : Bool) (t : Token) (ts : List Token) (first _decorated : Bool) : Option SyntaxError :=
   match t.tok with
   | .ident "def" =>
     if !first then some ⟨t.line, "'def' statement must be on its own line"⟩ else
@@ -161,6 +194,7 @@ def memberLineError (t : Token) (ts : List Token) (first _decorated : Bool) : Op
     | .ok _ => none
     | .error e => some e
   | .ident "var" => nameError t.line ts
+  | .ident "case" => if cases then nameError t.line ts else some ⟨t.line, "expected a field or a method"⟩
   | .ident "comptime" => constantError t.line ts
   | .ident "pass" | .sym "..." => partEnd ts
   | .ident "fn" | .sym "@" => none
@@ -172,7 +206,7 @@ before the types and the methods (`memberLineError`). -/
 def checkMembers (inline : Bool) : P Unit := do
   let ts := (← get).toks
   let ts := if inline then ts.takeWhile (·.tok != .newline) ++ [⟨.newline, 0⟩] else ts
-  if let some e := walkLines memberLineError true {} ts then throw e
+  if let some e := walkLines (memberLineError (← get).caseType.isSome) true {} ts then throw e
 
 /-- The error of a file that precedes every error of its declarations, if
 any: the earlier of the error in its text and the first error at file scope,

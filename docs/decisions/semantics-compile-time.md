@@ -67,6 +67,22 @@ A function with a parameter `x: Some[K]` goes through `expand` as one with a
 type parameter that only the argument gives. `Some[Writer]` stays a `String`,
 as before.
 
+## Code generic over number types
+
+In `def f[dt: DType](x: Scalar[dt])` the first pass needs a type for `x`. It is
+a number type of its own, `IntKind.param`, one for each value of `DType` that is
+not known, `Scalar[wide(dt)]` included. So the checks and the inference of
+numbers work on it as they are, and each says where such a type differs: it
+takes literals with a fraction, and has every operation that some number type
+has. The alternative was a struct that only its bounds describe, as for a type
+parameter `T: K`, which would repeat each rule of the numbers. No value of such
+a type is ever made, since the second pass has a known type in each copy.
+
+In the running program `DType` is a struct written in Mojo
+(`MojoGrimoire.Parse.dtypeSource`), added to a program that uses it as a type
+or a value. Its one field holds the number that the compiler keeps, because the
+hash shows it. A `DType` in brackets stays a name, as before.
+
 ## Classes of error
 
 The errors that only compile-time code has are five classes

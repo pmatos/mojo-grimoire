@@ -260,16 +260,17 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let no ← instBlock prog fd b
       endScope prog before.vars.length
       return no
+    let cases := c == casesHead
     let guard := guardedHead c
     let catches := c == .call "$try" []
-    let test ← if guard then pure none else instCond prog fd c
+    let test ← if guard || cases then pure none else instCond prog fd c
     let before ← get
     let optional := catches && leavingBody a
     if catches then modify fun s => { s with raises := true }
     if catches then modify fun s => { s with tries := { depth := before.vars.length, cleanup := false } :: s.tries }
     let dead : InstExits := { fallsThrough := false }
     let yes ← if test == some false then pure dead else instBlock prog fd a
-    leaveEdge
+    leaveEdge prog
     endScope prog before.vars.length
     let afterYes ← get
     if catches then modify fun s => { s with tries := s.tries.drop 1 }
@@ -282,7 +283,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let own := if c == .call "$finally" [] then [] else afterYes.tries.take 1
       modify fun s => { s with tries := s.tries.drop own.length }
       let no ← instBlock prog fd b
-      leaveEdge
+      leaveEdge prog
       modify fun s => { s with tries := own ++ s.tries }
       endScope prog before.vars.length
       return { fallsThrough := yes.fallsThrough && no.fallsThrough

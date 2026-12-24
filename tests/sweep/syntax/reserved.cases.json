@@ -1,0 +1,11 @@
+{"template": "program.template", "cases": [
+{"name": "nw_guard_method", "statements": ["@fieldwise_init\nstruct S:\n    var a: Int\n    def guard(self): print(1)\ndef main(): S(1).guard()"], "outcome": "finished", "stdout": ["1"]},
+{"name": "nw_guard_mem", "statements": ["def main():\n    var x = 1\n    print(x.guard)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'guard'"},
+{"name": "nw_enum_method", "statements": ["@fieldwise_init\nstruct S:\n    var a: Int\n    def enum(self): print(1)\ndef main(): S(1).enum()"], "outcome": "finished", "stdout": ["1"]},
+{"name": "nw_enum_mem", "statements": ["def main():\n    var x = 1\n    print(x.enum)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'enum'"},
+{"name": "nw_union_method", "statements": ["@fieldwise_init\nstruct S:\n    var a: Int\n    def union(self): print(1)\ndef main(): S(1).union()"], "outcome": "finished", "stdout": ["1"]},
+{"name": "nw_union_mem", "statements": ["def main():\n    var x = 1\n    print(x.union)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'union'"},
+{"name": "nw_type_of_method", "statements": ["@fieldwise_init\nstruct S:\n    var a: Int\n    def type_of(self): print(1)\ndef main(): S(1).type_of()"], "outcome": "finished", "stdout": ["1"]},
+{"name": "nw_type_of_mem", "statements": ["def main():\n    var x = 1\n    print(x.type_of)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'type_of'"},
+{"name": "nw_tof_2", "statements": ["def main():\n    var x = 1\n    print(type_of(x)(3))"], "outcome": "finished", "stdout": ["3"]}
+]}

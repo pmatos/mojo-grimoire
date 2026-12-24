@@ -1,0 +1,8 @@
+{"template": "owners_main.template", "cases": [
+{"name": "ll_count_index", "statements": ["var d = LinkedList[Int](1, 2, 1)\nprint(d.count(1), d.index(2), 2 in d, 5 in d)\ntry:\n    print(d.index(7))\nexcept e:\n    print(e)"], "outcome": "finished", "stdout": ["2 1 True False", "ValueError: Given element is not in linked list"]},
+{"name": "ll_get_nth", "statements": ["var d = LinkedList[Int](1, 2)\nd.get_nth(1) = 7\nprint(d, d.get_nth(e(0)))"], "outcome": "finished", "stdout": ["e 0", "[1, 7] 1"]},
+{"name": "ll_get_nth_neg", "statements": ["var d = LinkedList[Int](1, 2)\nprint(d.get_nth(e(-1)))"], "outcome": "failed", "stdout": ["e -1"], "diagnostic": "index -1 is out of bounds, valid range is 0 to 1"},
+{"name": "ll_get_nth_oob", "statements": ["var d = LinkedList[Int](1, 2)\nprint(d.get_nth(e(2)))"], "outcome": "failed", "stdout": ["e 2"], "diagnostic": "index 2 is out of bounds, valid range is 0 to 1"},
+{"name": "ll_pop_errors", "statements": ["var d = LinkedList[Int]()\ntry:\n    _ = d.pop()\nexcept e:\n    print(e)\ntry:\n    _ = d.pop(0)\nexcept e:\n    print(e)\nd.append(1)\ntry:\n    _ = d.pop(3)\nexcept e:\n    print(e)"], "outcome": "failed", "stdout": ["Pop on empty list."], "diagnostic": "index 0 is out of bounds, valid range is 0 to -1"},
+{"name": "ow_ll_reversed_C", "statements": ["var d = LinkedList[C](C(1), C(2))\nfor x in reversed(d):\n    print(x.n)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"}
+]}

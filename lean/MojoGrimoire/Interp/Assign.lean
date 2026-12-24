@@ -90,7 +90,9 @@ def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
   if (env.lookup x).any (·.alias) then
     -- Locate the field prefix with the same steps as the write, including
     -- a list length, without evaluating any subscript twice.
-    discard (readRef (← locate (partPlace x fields)) (elements := false))
+    let r ← locate (partPlace x fields)
+    -- Memory of the program's own may have held no value so far.
+    unless ← inMemory r do discard (readRef r (elements := false))
   match intElem prog env p with
   | some (q, i) => do
     let base ← intElemBase prog env (fun p => do pure (.ref (← locate p))) operand q
