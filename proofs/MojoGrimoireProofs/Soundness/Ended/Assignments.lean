@@ -245,7 +245,7 @@ theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (
   refine Sim.level (Sim.noReturn ?_)
   refine Sim.bind (E true true k g sc) fun v w s' S' g' ⟨e, fl, m⟩ => ?_
   subst e
-  simp only [fl.movedFrom, pure_bind]
+  simp only [fl.declared, pure_bind]
   refine Sim.bindLeft (detAlloc _).own fun r st ⟨e, e'⟩ => ?_
   subst e
   cases (congrArg St.store e' : st = _)
