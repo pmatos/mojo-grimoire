@@ -323,7 +323,7 @@ def primary (fuel : Nat) : P Term :=
         let _ ← next
         expectSym "("
         return .expr (.call counterCall (← exprList n ")"))
-      if (x == "Deque" || x == "LinkedList") && (← appliesHere x) && (← peek2) == some (.sym "(") then
+      if collectionNames.contains x && (← appliesHere x) && (← peek2) == some (.sym "(") then
         let _ ← next
         expectSym "("
         return .expr (← collectionValue x none (← argList n))

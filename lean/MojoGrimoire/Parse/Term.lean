@@ -78,7 +78,8 @@ def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
   if names.all (·.isNone) then
     return match t with
       | some t => if args.isEmpty || g == "Deque" || g == "LinkedList" then .list t values else other
-      | none => if args.isEmpty then other else .call (if g == "Deque" then dequeCall else linkedListCall) values
+      | none => if args.isEmpty then other else
+          if g == "Deque" then .call dequeCall values else if g == "LinkedList" then .call linkedListCall values else other
   let given := (names.map (·.getD "")).zip values
   if let ("BitSet", some _, [("resized_from", .place p)]) := (g, t, given) then
     return .call (made "$from") [.place p]
