@@ -103,7 +103,7 @@ MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
 MojoGrimoire.Parse.Place.callNames 11885760813733680880
 
-MojoGrimoire.Parse.Expr.callNames 11288625127869915391
+MojoGrimoire.Parse.Expr.callNames 6743740741448189080
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 

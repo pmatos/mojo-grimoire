@@ -207,7 +207,7 @@ MojoGrimoire.Check.CheckError.phase 10392051006755454586
 
 MojoGrimoire.Check.calleeBody 11644191655522312546
 
-MojoGrimoire.Check.instCall 188125971797689179
+MojoGrimoire.Check.instCall 14849607520286822388
 
 MojoGrimoire.Check.destructorOf 12049069016528788376
 
@@ -264,5 +264,4 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
 MojoGrimoire.Check.pointerMismatch 8764981985643965570
-
 ```

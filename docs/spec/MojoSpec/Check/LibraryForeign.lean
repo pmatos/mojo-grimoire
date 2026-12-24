@@ -22,9 +22,9 @@ program that reads a file and calls `read` with other kinds is not valid.
 :::
 
 ```pins
-MojoGrimoire.Check.writingCalls 0
+MojoGrimoire.Check.writingCalls 7644256018120728378
 
-MojoGrimoire.Check.refusalCalls 0
+MojoGrimoire.Check.refusalCalls 3320017768031102187
 
-MojoGrimoire.Check.libraryCalls 0
+MojoGrimoire.Check.libraryCalls 666921206066708074
 ```

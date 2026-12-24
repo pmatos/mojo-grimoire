@@ -41,7 +41,7 @@ that breaks another one too is rejected for that.
 ```pins
 MojoGrimoire.Check.checkForeign 220585852872904957
 
-MojoGrimoire.Check.recordPrint 15116563801195256463
+MojoGrimoire.Check.recordPrint 17800541153449297184
 
 MojoGrimoire.Check.foreignEvent 2376208696267813995
 ```
