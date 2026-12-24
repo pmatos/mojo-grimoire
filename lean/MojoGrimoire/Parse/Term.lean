@@ -37,9 +37,10 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.unary ..) => if member then callPlace e else fail message
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
-  | .expr e@(.list (.listIter _ (.pointer ..)) _) => callPlace e
-  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) | .expr e@(.list (.fn ..) _) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
+  -- Parentheses around a place keep it a place.
+  | .expr (.place p) => pure p
+  | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
   | .expr _ => fail message
 
 /-- Whether the applied type just read ends an index in brackets, where the
@@ -128,6 +129,14 @@ def indexWithSelf (owner s : Name) : Name :=
       (lex s).toOption.any (fun ts => ts.any (·.tok == .ident "Self")) then
     s ++ "$" ++ owner
   else s
+
+/-- Reads a name declared where a value stands, `var x` or `ref x`, which the
+checker rejects, or a tuple after `var`. `target` reads what follows `word`. -/
+def declaredHere (word : String) (target : P Term) : P Term := do
+  let _ ← next
+  match word, ← target with
+  | _, e@(.place (.var _)) | "var", e@(.expr (.call "$tuple" _)) => pure (.expr (.call ("$" ++ word) [e.toExpr]))
+  | _, _ => fail s!"'{word}' patterns are only valid on the left side of an assignment"
 
 /-- Reads `()`. -/
 def noArguments : P Unit := do

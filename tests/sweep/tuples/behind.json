@@ -7,7 +7,6 @@
     "tuples/b_two": 1332,
     "tuples/c_for_array_move_only": 1332,
     "tuples/c_for_tuple": 1332,
-    "tuples/c_new_ref": 1332,
     "tuples/c_set_call_target": 1332,
     "tuples/c_set_literal_target": 1332,
     "tuples/g_concat": 1332,

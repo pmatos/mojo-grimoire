@@ -19,7 +19,7 @@ arguments. A local declaration of the same name takes precedence.
 negative constant is an error, and another index that is out of range stops the program.
 :::
 
-:::readable MojoGrimoire.Parse.InferredPlace MojoGrimoire.Parse.TyEnv.rangeRead MojoGrimoire.Parse.InferredPlace.read (pin := MojoGrimoire.Parse.TyEnv.indexInfo) (pin := MojoGrimoire.Check.subscriptType) (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Check.typeNameError) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
+:::readable MojoGrimoire.Parse.InferredPlace MojoGrimoire.Parse.valuePlace MojoGrimoire.Parse.TyEnv.rangeRead MojoGrimoire.Parse.InferredPlace.read (pin := MojoGrimoire.Parse.TyEnv.indexInfo) (pin := MojoGrimoire.Check.subscriptType) (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Check.typeNameError) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
 *Subscripts.* For a range `r`, the expression `r[i]` reads
 `r.__getitem__(i)`, even where a reference is expected. The type
 of the receiver determines this choice. An integer result alone
@@ -34,6 +34,8 @@ an assignment or reference binding. When a range hides the name
 `List` or `Array`, a subscript that has the form of a collection
 type, such as `List[Int]`, can fail to resolve. It then supplies no
 integer result to serve as a loop source.
+A subscript may also stand after a value that is no variable, as in
+$`[1, 2][0]`, whose literal takes the type it has on its own (`valuePlace`).
 An index into a pointer names the place that many values after its target.
 :::
 
@@ -80,6 +82,8 @@ MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 MojoGrimoire.Parse.TyEnv.rangeCallOutside 14245293175921485503
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
+
+MojoGrimoire.Parse.valuePlace 16763808968687831857
 
 MojoGrimoire.Parse.InferredPlace 6583239085789386852
 

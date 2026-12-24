@@ -22,9 +22,10 @@ def compClauses (operand : P Expr) : Nat → P ((Expr → Expr) × List Name)
   | n + 1 => do
     if ← acceptKw "for" then
       let b ← loopKeyword
-      let bound ← namePattern (fun _ => false) n
+      let bound ← namePattern (fail "outside the subset: a comprehension that stores into a place") (fun _ => false) n
       expectKw "in"
       let source ← operand
+      let (b, bound) := ownBinding b bound
       let (x, parts) := loopTarget b bound
       let names := x :: boundIn parts
       let (rest, inner) ← withLocals names (compClauses operand n)

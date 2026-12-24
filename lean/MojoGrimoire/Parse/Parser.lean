@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.PointerSyntax
+import MojoGrimoire.Parse.Words
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
@@ -6,7 +7,7 @@ import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.TextView
 
 /-!
-The names, keywords and types of the concrete syntax.
+The types of the concrete syntax.
 
 Every recursive function of the parser takes fuel, which each call spends, so parsing is
 total; a run that spends it all reports a program too deeply nested to
@@ -21,67 +22,6 @@ as `None` (#131). Inference replaces it.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-
-/-- The keywords of the statements `break` and `continue`, which the parser
-reads as the statement `loopExit` (#276). -/
-def loopExits : List String := Core.Name.loopExits
-
-/-- The keywords that start an expression or a pattern of their own,
-outside the subset, where a name or a type is read: a syntax error at the
-token after the keyword, which may stand on a later line, inside
-brackets. -/
-def expressionKeywords : List String := ["async", "await", "comptime", "not", "ref", "var"]
-
-/-- The names of the prelude's values that no declaration may bind,
-though an expression may use them, and `None` is also a type (#921). -/
-def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"]
-
-/-- Reads a word as it stands, a keyword too. -/
-def word : P Name := do
-  let some (.ident x) ← peek | failMissing "expected a name"
-  let _ ← next
-  pure x
-
-/-- Reads a name where the compiler also takes every keyword, since it reads
-it with `allowKeyword`: a method's name in a struct, and the name of a field
-or a method after `.` (#268, #278). A reserved word there is the name that
-backticks give elsewhere (`quotedName`). -/
-def memberName : P Name := do
-  let x ← word
-  pure (if reservedNames.contains x then quotedName x else x)
-
-/-- Reads a name, or fails at a keyword: at the token after it for one
-that starts an expression, and at its own line otherwise. -/
-def name : P Name := do
-  if let some (.ident x) ← peek then
-    if expressionKeywords.contains x then
-      let _ ← next
-      fail s!"`{x}` is a keyword"
-    if keywords.contains x then fail s!"`{x}` is a keyword"
-  else fail "expected a name"
-  word
-
-/-- Reads the name that a declaration binds: of a variable, a parameter,
-a field, a function or a struct, or fails at the line of a keyword. -/
-def bindingName : P Name := do
-  if let some (.ident x) ← peek then
-    if unbindableNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
-    if keywords.contains x then failMissing s!"`{x}` is a keyword"
-  word
-
-/-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
-def fnRemoved {α : Type} : P α := fail "`fn` has been removed; use `def` instead"
-
-/-- Reads the name of a `var` or `ref` declaration, which the compiler reads
-as an expression, where `fn` is removed. -/
-def declName : P Name := do
-  if ← atKw "fn" then fnRemoved else bindingName
-
-/-- Reads a name where a declaration cannot use the discard pattern.
-Local declarations may discard, and methods take any member name. -/
-def nonDiscardName : P Name := do
-  if ← atKw "_" then fail "expected a name"
-  bindingName
 
 /-- A type argument of `List` or `Array` as the parser reads it: `None`
 there is a value where Mojo expects a type, which the compiler rejects. It
@@ -317,11 +257,29 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
-    if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
+    if ← acceptSym "(" then
+      -- Parentheses around one type group it; those with a comma hold a tuple.
+      let st ← get
+      if let some t ← (do
+          if ← atSym ")" then return none
+          let t ← ty value argument fuel
+          if ← acceptSym ")" then return some t else return none) then return t
+      set st
+      return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
     match ← name with
+    | "type_of" => do
+      let st ← get
+      expectSym "("
+      let _ ← value
+      let comma ← acceptSym ","
+      expectSym ")"
+      let some (inner, _) := closedBrackets 0 st.toks | fail "expected `)`"
+      let inner := if comma then inner.dropLast.dropLast ++ [.sym ")"] else inner
+      pure (.struct ("type_of" ++ spell none inner))
     | "List" => do
       unless ← writtenParams do return .struct "List"
       let t ← argument "List" (heldType (ty value argument fuel) true)
+      let _ ← acceptSym ","
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
@@ -386,6 +344,8 @@ def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → Stri
   | fuel + 1, close => do
     if ← acceptSym close then return []
     let t := typeArgument (← heldType (ty value argument fuel))
+    if let .struct s := t then
+      if s.startsWith "type_of(" then fail "outside the subset: `type_of` in a type with arguments"
     if ← acceptSym "," then return t :: (← typeArgs value argument fuel close)
     expectSym close
     return [t]

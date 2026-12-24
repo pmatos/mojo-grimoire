@@ -132,6 +132,8 @@ so that it takes its turn among the other errors. -/
 structure State where
   source : Program
   checking : Bool
+  /-- Whether the program is what stands before a syntax error. -/
+  cut : Bool := false
   out : Program := { structs := [], funs := [] }
   /-- The bodies that the run reaches, the next one first. -/
   pending : List Task := []

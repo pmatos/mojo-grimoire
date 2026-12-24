@@ -26,7 +26,7 @@ with their bounds is a generic one, and the program keeps any other's
 parameters with the claim after its `where`.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
 \mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type})^?~(= (e \mid \mathit{type}))^? \\
@@ -35,10 +35,10 @@ $$`\begin{array}{lcl}
 What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. A constant in a block has a value and no parameters.
 `comptime a, b = e` declares two constants from the parts of one tuple.
-A string literal alone on the line after a constant of the file, a struct or a
-trait is its docstring. A constant of the file that names an origin of the
-library, such as `MutUntrackedOrigin`, is another name of that origin
-(`originConstants`).
+A string literal after a constant on its line is the constant's docstring, and so
+is one alone on the line after a constant of the file, a struct or a trait. A
+constant of the file that names an origin of the library, such as
+`MutUntrackedOrigin`, is another name of that origin (`originConstants`).
 :::
 
 ```pins
@@ -54,15 +54,17 @@ MojoGrimoire.Parse.ctClaims 5346781156468907562
 
 MojoGrimoire.Parse.addSignature 6130417844818587582
 
-MojoGrimoire.Parse.constValue 14225108803560291616
+MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 99637485075389307
+MojoGrimoire.Parse.constDecl 549030050991118510
 
-MojoGrimoire.Parse.ctConstant 11046651858212141394
+MojoGrimoire.Parse.ctConstant 12993355834115532936
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
+
+MojoGrimoire.Parse.lineDocstring 6830251554830353584
 
 MojoGrimoire.Parse.boundName 2835737795456299521
 ```

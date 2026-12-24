@@ -27,7 +27,8 @@ the indices in it and runs any call that returns a reference to it, then runs
 the first group, reads the source, and runs the second and third groups. If
 locating the source raises, the first group does not run. Every other
 expression reads
-itself first and then runs all three groups in that order.
+itself first and then runs all three groups in that order. A copy whose
+value nothing uses is destroyed before the second group.
 :::
 
 :::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.lateDrops MojoGrimoire.Interp.finishCall
@@ -70,7 +71,7 @@ MojoGrimoire.Interp.finishCall 1804242628859740382
 
 MojoGrimoire.Interp.callTemps 686839634590284241
 
-MojoGrimoire.Interp.evalReleased 2008140379927274064
+MojoGrimoire.Interp.evalReleased 4106298569952485668
 
 MojoGrimoire.Interp.lateDrops 17990633783805464721
 
