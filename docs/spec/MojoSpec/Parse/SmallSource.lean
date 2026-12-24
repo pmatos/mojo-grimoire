@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.smallTokens
+:::readable MojoGrimoire.Parse.smallSource MojoGrimoire.Parse.besideTypes MojoGrimoire.Parse.smallTokens
 *Rule: small functions of the library.* A file that imports one of these names has
 the declaration of it above. The build is the one that the section on questions
 about the build describes, so `is_64bit()` holds, `optimization_level` is 3,

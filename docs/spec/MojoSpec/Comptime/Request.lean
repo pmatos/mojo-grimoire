@@ -47,10 +47,12 @@ it. The struct writes itself under the name that says its parameters. So a metho
 called.
 :::
 
-:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
+:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.writesValue MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.reachable MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
 *Definition: the order of expansion.* The bodies that wait are read one by
 one until none is left. A constant that calls a function needs its body, and
-the bodies that this may run, before the others.
+the bodies that this may run, before the others. A constant that prints nothing
+does not need `write_to`, so the `write_to` of a struct may name the constants of
+that struct.
 :::
 
 ```pins

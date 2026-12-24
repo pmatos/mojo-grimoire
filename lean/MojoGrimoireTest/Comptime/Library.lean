@@ -93,6 +93,30 @@ def main():
 #guard fails (withTexts "x: StaticString, y: Int" "x: String, y: Float64" "\"a\", 1") "ambiguousCall"
 #guard fails (withTexts "x: StaticString" "x: Int" "v") "noMatchingInit"
 
+/-- A program that has a logger with the arguments `l`, and the statement `s`. -/
+private def withLogger (l s : String) : String := "from std.logger import Level, Logger
+def main():
+    var l = Logger" ++ l ++ "
+    " ++ s ++ "
+"
+
+#guard prints (withLogger "[Level.info]()" "l.info(\"a\"); l.info(\"b\", 2, sep=\"-\"); l.debug(\"c\")") ["info::: a", "info::: b-2"]
+#guard prints (withLogger "[Level.trace](prefix=\"p \")" "l.error(1, end=\"!\\n\")") ["p 1!"]
+#guard prints (withLogger "()" "l.error(\"a\"); print(Level.info, Level.info < Level.error)") ["info True"]
+#guard fails (withLogger "[Level.info]()" "l.critical(\"a\")") "a critical message, which ends the program"
+#guard fails (withLogger "[Level.info]()" "l.loud(\"a\")") "unknownAttribute"
+
+-- A struct can have a parameter whose type is declared further down.
+#guard prints "struct S[v: Late]:
+    var x: Int
+    def __init__(out self): self.x = Self.v.n
+def main():
+    print(S[Late(2)]().x)
+@fieldwise_init
+struct Late(ImplicitlyCopyable):
+    var n: Int
+" ["2"]
+
 -- A program is printed with the import of each small name.
 #guard ((parseRaw "from std.builtin.globals import global_constant\ndef main():\n    print(global_constant[3]())\n").toOption.map (·.print)) ==
   some "from std.builtin.globals import global_constant\n\ndef main():\n    print(global_constant[3]())\n"

@@ -71,9 +71,10 @@ branch that is not chosen, or in a function that is never called, has a
 meaning; one that reaches it has none here.
 :::
 
-:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.argumentCount
+:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.methodCounts MojoGrimoire.Parse.argumentCount MojoGrimoire.Parse.withLogNames
 *Definition: the calls of a file.* There is one declaration of these two
-functions for each number of arguments that the file calls it with.
+functions, and of each method of a `Logger`, for each number of arguments that
+the file calls it with.
 :::
 
 ```pins
