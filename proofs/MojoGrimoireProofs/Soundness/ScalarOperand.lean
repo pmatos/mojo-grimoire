@@ -153,4 +153,10 @@ theorem forM_steps {m : Type → Type} [Monad m] (n : Nat) (f : (i : Nat) → i 
       ∀ k (lt : k < n), steps (k + 1) lt = (do f (n - k - 1) (by omega); steps k (Nat.le_of_lt lt)) :=
   ⟨_, rfl, rfl, fun _ _ => rfl⟩
 
+/-- The first element of a list that has any is one of its elements. -/
+theorem first_mem {es : Storage Value} (some : (!es.isEmpty) = true) : es.elem 0 ∈ es.toList := by
+  rw [Storage.toList_eq]
+  simp only [Storage.isEmpty, Bool.not_eq_true', beq_eq_false_iff_ne] at some
+  exact List.mem_map.mpr ⟨0, List.mem_range.mpr (by omega), rfl⟩
+
 end MojoGrimoire.Soundness
