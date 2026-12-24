@@ -72,9 +72,21 @@ number is its own truth value.
 `0x`, `0b` or `0o`, then the digits of its magnitude in the base 16, 2 or 8.
 :::
 
+:::readable MojoGrimoire.Parse.uncheckedSource
+*Rule: `assert`.* `assert c, m` evaluates the `Bool` $`c` and the message
+$`m`, and does nothing with them: a program runs with its asserts off. So
+`assert False` ends no path.
+:::
+
 :::readable MojoGrimoire.Parse.chrSource MojoGrimoire.Parse.codepointNames
 *Rule: `chr`.* `chr(n)` is the text of the codepoint with the number $`n`. For a number
 that names no codepoint the program ends at run time.
+:::
+
+:::readable MojoGrimoire.Parse.holdSource
+*Holding values.* The values of the holes of a t-string that a variable holds
+are kept together: none of them dies before the last use of the t-string. A
+function of all these values, which only borrows them and does nothing, gives this use.
 :::
 
 :::readable MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
@@ -119,13 +131,17 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 10765754785142306232
+MojoGrimoire.Parse.functionSource 13882367368992371875
 
-MojoGrimoire.Parse.functionNames 12837748731298485139
+MojoGrimoire.Parse.functionNames 2213367500427051164
 
-MojoGrimoire.Parse.functionDecl 14552440622700752402
+MojoGrimoire.Parse.functionDecl 6884994961885255894
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
 MojoGrimoire.Parse.codepointNames 16754841639015635
+
+MojoGrimoire.Parse.uncheckedSource 18007074825993123061
+
+MojoGrimoire.Parse.holdSource 2195033726228239033
 ```

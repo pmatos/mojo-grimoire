@@ -28,6 +28,7 @@ walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
 (`inOperatorResult`), and so does a transfer out of a member of a value
 that a call returns (`TyEnv.valueRooted`).
+A declaration can lie outside it for the pointers that its variable holds.
 :::
 
 :::readable MojoGrimoire.Parse.invalidRangeResult MojoGrimoire.Parse.TypedExclusion MojoGrimoire.Parse.foundTyped MojoGrimoire.Parse.Stmt.typedOutside MojoGrimoire.Parse.Stmt.blockTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.inferExpr)
@@ -36,7 +37,7 @@ file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
 may extend. The type that a declaration writes is examined before its value
 (`TyEnv.typeOfOutside`). The condition of an `if` or a `while` is inferred as a
-condition. In a `for`, the iterable must give a list, an array, a list iterator, a
+condition. A name of a pattern has the type of the part that it stands for. In a `for`, the iterable must give a list, an array, a list iterator, a
 range or a dictionary, whole or a part of it, stored or given by an
 expression. Its type is inferred before the counter
 enters scope with the iterable's element type. The header and its declaration
@@ -52,6 +53,13 @@ keeps its own error. In `for i in List[Int]():`, the index fails before the call
 or the loop. An ordinary value subscript gives the range's element
 type here. In `for i in List[True]:`, the header is therefore
 excluded before checking the Boolean index.
+:::
+
+:::readable MojoGrimoire.Parse.subjectName MojoGrimoire.Parse.TyEnv.withParts MojoGrimoire.Parse.TyEnv.matching MojoGrimoire.Parse.TyEnv.namedPart?
+*Definition: the names of a pattern.* Where the parts of a subject are looked
+for by their types alone, the subject stands under a name of its own, and each
+name of the pattern has the type of its part, or of the slice that it stands
+for after a `*`.
 :::
 
 :::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
@@ -80,7 +88,7 @@ MojoGrimoire.Parse.inOperatorResult 667119427043502957
 
 MojoGrimoire.Parse.writeOutside 14460647956212590308
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 1854302999926125694
+MojoGrimoire.Parse.Stmt.ownTypedOutside 3455536955329254066
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
@@ -90,7 +98,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 15255207641387875517
+MojoGrimoire.Parse.Stmt.typedOutside 9035011930477330525
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 8210876648492747807
 
@@ -106,21 +114,29 @@ MojoGrimoire.Parse.Declared.typedOutside 3008811891522252105
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
+MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
-MojoGrimoire.Parse.inferExpr 2499268654662785168
+MojoGrimoire.Parse.inferExpr 575792163600843821
 
 MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 10936972424374308724
+MojoGrimoire.Parse.TypedScope.iterableOutside 15609951319774716627
 
 MojoGrimoire.Parse.TypedScope.clausesOutside 1325928886904438416
 
-MojoGrimoire.Parse.TypedScope.withoutComps 15625653598036866993
+MojoGrimoire.Parse.TypedScope.withoutComps 15151651413569288012
 
-MojoGrimoire.Parse.Stmt.compsOutside 9907263824882953545
+MojoGrimoire.Parse.Stmt.compsOutside 9525594612906130708
 
 MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
+
+MojoGrimoire.Parse.subjectName 15724417657150038628
+
+MojoGrimoire.Parse.TyEnv.withParts 13963332403226547126
+
+MojoGrimoire.Parse.TyEnv.matching 5196173549887697390
+
+MojoGrimoire.Parse.TyEnv.namedPart? 435933257422151744
 ```

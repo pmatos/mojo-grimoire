@@ -54,6 +54,9 @@ def takeHead : Nat → List Token → List Token × List Token
       let (head, rest) := takeHead depth ts
       (t :: head, rest)
 
+/-- The words that start a type, whose members are pieces of their own. -/
+def typeWords : List String := ["struct", "enum", "union", "trait"]
+
 /-- One declaration: the word that starts it after its decorators, its name,
 if it has one, its tokens up to the `:` of its header, those of its body, and
 whether it is left out. A line that is no header is all `head`. -/
@@ -74,13 +77,13 @@ def pieceOf (above line : List Token) : Piece :=
     let name := match ts.head?.map (·.tok) with
       | some (.ident x) => x
       | _ => ""
-    if ["def", "struct", "trait"].contains word then
+    if word == "def" || typeWords.contains word then
       let (head, body) := takeHead 0 line
       { word, name, head := above ++ head, body }
     else { word, name, head := above ++ line }
   match line with
   | ⟨.ident "async", _⟩ :: _ :: ts => named "async" ts
-  | ⟨.ident w, _⟩ :: ts => if ["def", "struct", "trait", "comptime"].contains w || w == "fn" then named w ts else { word := w, head := above ++ line }
+  | ⟨.ident w, _⟩ :: ts => if ["def", "fn", "comptime"].contains w || typeWords.contains w then named w ts else { word := w, head := above ++ line }
   | _ => { head := above ++ line }
 
 /-- The pieces of the lines `ts`, a decorator with what it stands before,
@@ -111,7 +114,7 @@ def FilePiece.tokens (p : FilePiece) : List Token :=
 /-- The members of the type `p`, taken out of its body: a block, or the
 declarations on the line of its header. -/
 def withMembers (p : Piece) : FilePiece :=
-  if p.word != "struct" && p.word != "trait" then { p with } else
+  if !typeWords.contains p.word then { p with } else
   match p.body with
   | nl :: ind@⟨.indent _, _⟩ :: rest =>
     let inside := rest.dropLast
@@ -188,9 +191,14 @@ def leftOf (column line : Nat) (ts : List Token) : Bool := ts.any fun t => match
   | .indent c => t.line ≤ line && c < column
   | _ => false
 
+/-- The first error of the members of the type `p` that is one of a name, or of
+what is no member (`memberLineError`). -/
+def FilePiece.memberError (p : FilePiece) : Option SyntaxError :=
+  walkLines (memberLineError (p.word == "enum" || p.word == "union")) true {} (p.members.flatMap Piece.tokens)
+
 /-- Which piece of the file `ps` the line `line` belongs to: the last that
 starts there or before, and a type itself for a field, for a member that has
-no name or is none (`memberLineError`), or for a line that stands left of the
+no name or is none (`FilePiece.memberError`), or for a line that stands left of the
 members. Of several on one line, it is the first that is `broken`. -/
 def pieceOfLine (broken : FilePiece → Bool) (ps : List FilePiece) (line : Nat) : Option PieceKey := do
   let start (p : FilePiece) : Nat := (p.head.head?.map (·.line)).getD 0
@@ -198,7 +206,7 @@ def pieceOfLine (broken : FilePiece → Bool) (ps : List FilePiece) (line : Nat)
   let top := (before.map (start ·.1)).foldl max 0
   let last := before.filter (start ·.1 == top)
   let (p, i) ← (if last.length ≤ 1 then none else last.find? (broken ·.1)) <|> last.getLast?
-  if (walkLines memberLineError true {} (p.members.flatMap Piece.tokens)).isSome then return { item := i }
+  if p.memberError.isSome then return { item := i }
   let some (m, j) := (p.members.zipIdx.filter (·.1.startsBy line)).getLast? | some { item := i }
   some { item := i, member := if m.isLate && !leftOf p.column line m.tokens then some j else none }
 

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Assignment
+import MojoGrimoire.Parse.PatternSyntax
 
 /-!
 The parsing of statements and blocks.
@@ -30,7 +31,9 @@ binds the counter. This puts the iterable in the enclosing scope and the
 counter in the body before inference introduces a cursor (#1029). A string
 literal on a line of its own is skipped. The first statement of a
 function's body, when it is one, is the function's docstring, which is no
-statement. Any other is an expression statement whose value is discarded. The line where each
+statement. Any other is an expression statement whose value is discarded. A
+`match` and the other statements that take a pattern are read as
+`MojoGrimoire.Core.Pattern` describes (#1810). The line where each
 statement starts is recorded with its function, for the check of the
 constructs outside the subset (`MojoGrimoire.Parse.Subset`).
 -/
@@ -47,15 +50,18 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "pass" then pure [.pass]
-    else if (← atSym "...") && (← get).ellipsis.isSome then
-      let _ ← next
-      modify fun s => { s with ellipsis := some true }
+    else if ← acceptSym "..." then
+      modify fun s => { s with ellipsis := s.ellipsis.map fun _ => true }
       pure [.pass]
+    else if ← acceptKw "assert" then
+      let c ← expr n
+      pure [.expr (.call assertCall (c :: (← if ← acceptSym "," then do pure [← expr n] else pure [])))]
     else if let some k ← loopExits.findM? acceptKw then
       pure [.loopExit (if k == "break" then .breakLoop else .continueLoop)]
     else if ← acceptKw "raise" then
       let bare := (← peek) == some .newline || (← peek) == some (.sym ";")
       let args ← if bare then pure [] else do pure [← expr n]
+      if args.any isTemplate then modify fun s => { s with raisedTemplate := true }
       pure [.expr (.call "$raise" args)]
     else if ← acceptKw "return" then
       let bare := (← peek) == some .newline || (← atSym ";") && (← get).last < (← curLine)
@@ -85,10 +91,12 @@ def stmt (fuel : Nat) : P (List Stmt) :=
   | n + 1 => do
     markStmt
     if ← acceptKw "if" then ifRest none n
+    else if ← acceptKw "match" then matchRest "$match" n
+    else if ← acceptKw "guard" then guardRest n
     else if ← acceptKw "comptime" then ctStmt n
     else if ← acceptKw "try" then
       let start := (← get).lines
-      let body ← block false n
+      let body ← raisingBlock (block false n)
       let bodyLines := (← get).lines
       let caught ← acceptKw "except"
       let guarded ← if caught then do
@@ -103,18 +111,14 @@ def stmt (fuel : Nat) : P (List Stmt) :=
           let handlerLines := (← get).lines.take ((← get).lines.length - bodyLines.length)
           modify fun st => { st with lines := bodyLines }
           let rest ← block false n
-          modify fun st =>
-            let lines := st.lines.take (st.lines.length - start.length) ++ start.take 1 ++ start
-            { st with lines := handlerLines ++ lines }
+          modify fun st => { st with lines := handlerLines ++ linesFromTry start st.lines }
           pure [.ifElse (.call "$success" []) body rest]
         else pure body
         pure [.ifElse (.call "$try" []) success handler]
       else pure body
       if ← acceptKw "finally" then
         if caught then
-          modify fun st =>
-            let lines := st.lines.take (st.lines.length - start.length) ++ start.take 1 ++ start
-            { st with lines }
+          modify fun st => { st with lines := linesFromTry start st.lines }
         pure [.ifElse (.call "$finally" []) guarded (← block false n)]
       else if caught then pure guarded
       else fail "expected 'except' or 'finally' block"
@@ -124,10 +128,13 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       modify fun st => { st with locals := h.name :: st.locals }
       pure [nestedStmt h body]
     else if ← acceptKw "while" then
-      let c ← expr n
-      pure [.whileLoop c (← block false n)]
+      let start := (← get).lines
+      let (c, names) ← condition n
+      let _ ← markParts (.pass :: names)
+      loopElse start (.whileLoop c (names ++ (← withLocals (boundIn names) (block false n)))) n
     else if ← acceptKw "with" then withRest n
     else if ← acceptKw "for" then
+      let start := (← get).lines
       markStmt
       let binding ← loopKeyword
       let bound ← targetPattern (fun _ => false) n
@@ -137,8 +144,21 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       let (x, parts) := loopTarget binding bound
       let _ ← markParts (.pass :: parts)
       let body ← withLocals (x :: boundIn parts) (block false n)
-      pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)]
+      loopElse start (.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)) n
     else simpleStmts n
+
+/-- Reads the `else` block of the loop `loop`, just read, if it has one: an
+`if` under the head `$else`, whose first block is the loop
+(`MojoGrimoire.Parse.joinElse`, #1819). Both are recorded at the line of the
+loop, where `start` ends. -/
+def loopElse (start : List Nat) (loop : Stmt) (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a statement too deeply nested"
+  | n + 1 => do
+    unless ← acceptKw "else" do return [loop]
+    modify fun st =>
+      { st with lines := st.lines.take (st.lines.length - start.length) ++ start.take 1 ++ start }
+    pure [.ifElse (.call "$else" []) [loop] (← block false n)]
 
 /-- Reads the rest of a `with` after its keyword, or after the comma that ends
 a manager and its target: `with A, B: body` is `with A:` around `with B: body`
@@ -178,6 +198,7 @@ def ctStmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "if" then ifRest (some ctIfCall) n
+    else if ← acceptKw "match" then matchRest "$ctmatch" n
     else if ← acceptKw "for" then
       markStmt
       let x ← declName
@@ -199,14 +220,79 @@ def ifRest (mark : Option Name) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
-    let c ← expr n
+    let (c, names) ← condition n
     let c := mark.elim c (.call · [c])
-    let a ← block false n
+    let _ ← markParts (.pass :: names)
+    let a ← withLocals (boundIn names) (block false n)
+    let a := names ++ a
     if ← acceptKw "elif" then
       markStmt
       pure [.ifElse c a (← ifRest mark n)]
     else if ← acceptKw "else" then pure [.ifElse c a (← block false n)]
     else pure [.ifElse c a []]
+
+/-- Reads the condition of an `if` or a `while`: an expression, or
+`case p = e`, with the statements that declare the names of `p`. -/
+def condition (fuel : Nat) : P (Expr × List Stmt) :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    unless ← acceptKw "case" do return (← expr n, [])
+    let (p, names) ← pattern false n
+    expectSym "="
+    pure (.call "$ifcase" [p, ← expr n], names)
+
+/-- Reads the rest of a `match`, or of a `comptime match`, whose head is
+`f`: its subject, and its cases, which are indented or stand at the column
+of the `match`. -/
+def matchRest (f : Name) (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a statement too deeply nested"
+  | n + 1 => do
+    let line := (← get).last
+    let e ← exprs n
+    expectSym ":"
+    unless ← atKw "case" do expectNewline
+    let cs ← match ← peek with
+      | some (.indent _) => do
+        let _ ← next
+        let cs ← matchCases n
+        unless cs.isEmpty || (← next) == .dedent do fail "expected a `case`"
+        pure cs
+      | _ => matchCases n
+    if cs.isEmpty then throw ⟨line, "'match' statement must have at least one 'case' block"⟩
+    pure [.ifElse (.call f [e]) cs []]
+
+/-- Reads the cases of a `match`. -/
+def matchCases (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a `match` too long"
+  | n + 1 => do
+    unless ← atKw "case" do return []
+    markStmt
+    let _ ← next
+    let (p, names) ← pattern true n
+    let locals := boundIn names
+    let c ← if ← acceptKw "if" then do pure [Stmt.expr (.call "$when" [← withLocals locals (expr n)])] else pure []
+    let _ ← markParts (.pass :: names ++ c)
+    let body ← withLocals locals (block false n)
+    pure (.ifElse (.call "$of" [p]) (names ++ c ++ body) [] :: (← matchCases n))
+
+/-- Reads the rest of a `guard`: the statements that declare the names of
+its pattern, if it has one, come after it. -/
+def guardRest (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a statement too deeply nested"
+  | n + 1 => do
+    let (c, names) ← condition n
+    let c : Expr := match c with
+      | .call "$ifcase" es => .call "$guardcase" es
+      | c => .call "$guard" [c]
+    unless ← acceptKw "else" do fail "expected 'else' after guard condition"
+    let b ← block false n
+    let ss ← markParts (.ifElse c [] b :: names)
+    modify fun st => { st with locals := boundIn names ++ st.locals }
+    pure ss
 
 /-- Reads a block, from its `:`, with whether it is a function's body. The
 simple statements on the same line are recorded where they start. A

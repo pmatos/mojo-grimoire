@@ -25,12 +25,30 @@ a setter.
   cannot be copied; `e_late_*`: errors.
 - `r_late_0` to `r_late_4`: random programs that the rule predicted, eight
   functions each.
+- `g_*`, `n_*`, `x_*`: reading a part of what a getter gives, next to other
+  operands that print. They share `getters.template`: `q` has a late
+  subscript with a `UInt32` index, `g` a getter with a `String` index, `s` a
+  getter that changes it, `r` one that returns a reference, and `o`, `w`, `k`
+  and `m` give something that has a subscript itself. `g_*` is one form each,
+  `n_*` a subscript of a subscript, and `x_*` are random programs.
+- `w` and a letter: changing a part of what a getter gives (rule 5), all from
+  `writes.template`. `wa_*` and `wb_*` are assignments, `op=` and `mut`
+  arguments next to other operands; `wc_*` getters and setters that raise, or
+  take two indices or a `String`, conversions, and subscripts inside other
+  places; `wd_*` getters that return a reference, converted arguments, and
+  subscripts of values; `we_*`, `wf_*`, `wh_*` and `wi_*` unpacking; `wg_*`
+  tuple literals that read such parts; `wj_*` a late getter in an index; and
+  `wx_*` random programs; `wk_*` stores into a subscript of a subscript.
+- `d_*`: members of the elements of a dictionary, with `Int`, `UInt32` and
+  `String` keys (`dictionaries.template`).
 - `i198_*`: the examples of #198, folded into the feature.
 
 ## Status
 
-The model agrees with 32 of the 116 probes, and `behind.json` lists the
-other 84. On most of them the model rejects a part of a late subscript as
-`notAList`; a member of a call that returns a value is a place in a
-temporary since the model step of
-[members-places](../members-places/README.md).
+The model agrees with 705 of the 745 probes, and `behind.json` lists the
+other 41. It reads and changes a part of a late subscript as rules 4 and 5
+say. The others wait for more of the language: subscripts with several
+indices as places, static methods called through a value, `-> ref [self.f]`,
+and a part moved out with `^`. A few are rare forms of rule 5: a pattern that
+assigns to an element of a list in a late subscript, a `for` whose target is
+a part of one, and a tuple literal inside another.

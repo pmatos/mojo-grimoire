@@ -1,0 +1,39 @@
+{
+  "issue": 1813,
+  "title": "`SIMD.from_bytes` crashes: it loads the vector from a byte array as if the array were aligned for it",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var bytes = SIMD[DType.int64, 2](7).as_bytes()\n    var first = bytes[0]\n    print(bytes, first)\n    print(SIMD[DType.int64, 2].from_bytes(bytes))\n",
+  "compiler": "prints the bytes, then stops with a segmentation fault at the default level, and prints `[7, 7]` with -O0. Other programs crash with -O0 only, or at both levels: it depends on where the array lies in memory",
+  "fixed": "proposed, not ruled: prints `[7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0] 7` and `[7, 7]` at every level",
+  "model": "rejects the member `from_bytes` of a number as outside the subset, so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `SIMD.from_bytes` segfaults: aligned load from a byte array\n\n### Bug description\n\n`SIMD.from_bytes` takes an `Array[UInt8, N]`, which is only 1-byte aligned, but reads the vector from it with an aligned load. When the array doesn't happen to lie at a multiple of the vector's alignment, the program stops with a segmentation fault. No unsafe code is involved.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var bytes = SIMD[DType.int64, 2](7).as_bytes()\n    var first = bytes[0]\n    print(bytes, first)\n    print(SIMD[DType.int64, 2].from_bytes(bytes))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\n[7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0] 7\n[7, 7]\n```\n\n### Actual behavior\n\n```\n[7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0] 7\nSegmentation fault\n```\n\nThe instruction that fails is `vmovaps 0x8(%rsp),%xmm0`, with `%rsp` a multiple of 16.\n\nWith `-O0` this program happens to work, but this one crashes there:\n\n```mojo\n@no_inline\ndef f(v: SIMD[DType.int32, 4]) -> Bool:\n    return SIMD[DType.int32, 4].from_bytes(v.as_bytes()) == v\n\n\ndef main():\n    print(f(SIMD[DType.int32, 4](7)))\n```\n\nWider vectors crash more often: of random round trips through `as_bytes` and `from_bytes`, every crash was on a 64-byte vector.\n\n### Possible cause\n\nThe load seems to use the alignment of the SIMD type instead of 1. An unaligned load would do.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7271"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#7271, closed, is about an aligned load at an unaligned address in matrix multiplication, not this function. A search for `from_bytes` finds no report of it."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing the methods of `SIMD` with Python on random vectors. It is a crash in safe code, so it ranks high among the drafts."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin: crashes at the default level; with -O0 this program works and others crash; no newer nightly was run"
+  }
+}

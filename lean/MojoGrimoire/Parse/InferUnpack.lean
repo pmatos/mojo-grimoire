@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.InferStmt
+import MojoGrimoire.Parse.KeptTargets
 import MojoGrimoire.Core.Comprehension
-import MojoGrimoire.Parse.Unpacking
 import MojoGrimoire.Parse.Iterators
 
 /-!
@@ -130,19 +130,32 @@ def readsPlace (prog : Program) (env : TyEnv) : Expr → Bool
     match declaredMethod prog (env.placeTy prog q) "__getitem__" with
     | some _ => (declaredMethod prog (env.placeTy prog q) "__setitem__").isSome || getsReference prog env q i
     | none => true
-  | .place _ => true
+  | .place p => !isCondValue p
+  | _ => false
+
+/-- Whether a pattern takes the place `p` as a value: an element of a list that
+a getter read late gives, or a part of one, and for an assignment
+(`assigning`) a subscript whose getter is such a one. A field of what the
+getter gives is a place. -/
+def TyEnv.gotten (prog : Program) (env : TyEnv) (assigning : Bool) : Place → Bool
+  | .index q i => if env.storedBack prog (.index q i) then assigning else
+      env.storedBack prog q || env.gotten prog assigning q
+  | .field (.index q i) _ => !env.storedBack prog (.index q i) && env.gotten prog assigning (.index q i)
+  | .field p _ => env.gotten prog assigning p
   | _ => false
 
 mutual
 /-- Whether each element of the tuple literal `es` is a place, or a literal
-of places in its turn. -/
-def placesOnly (prog : Program) (env : TyEnv) : List Expr → Bool
+of places in its turn; `assigning` as in `TyEnv.gotten`. -/
+def placesOnly (prog : Program) (env : TyEnv) (assigning : Bool) : List Expr → Bool
   | [] => true
-  | e :: es => placeOrPlaces prog env e && placesOnly prog env es
+  | e :: es => placeOrPlaces prog env assigning e && placesOnly prog env assigning es
 
-/-- Whether `e` is a place or a tuple literal of places. -/
-def placeOrPlaces (prog : Program) (env : TyEnv) : Expr → Bool
-  | .call "$tuple" es => placesOnly prog env es
+/-- Whether `e` is a place or a tuple literal of places, where what a pattern
+takes as a value (`TyEnv.gotten`) is none. -/
+def placeOrPlaces (prog : Program) (env : TyEnv) (assigning : Bool) : Expr → Bool
+  | .call "$tuple" es => placesOnly prog env assigning es
+  | .place p => readsPlace prog env (.place p) && !env.gotten prog assigning p
   | e => readsPlace prog env e || env.refResult prog (inferExpr prog env .unknown e).1
 end
 
@@ -157,42 +170,6 @@ def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → 
       | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
     pure (.struct (tupleName (ts.map Print.tyText)))
-
-/-- The name of what the place that takes the element `k` of `h` keeps while
-the right side runs. -/
-def keptName (h : Name) (k : Nat) : Name := h ++ "@" ++ toString k
-
-/-- The place `p`, which takes the element `k` of `h`, in terms of what is
-kept of it (`keptName`), and the statement that keeps it, before the right
-side: an index of a struct with a setter, or a reference to a place inside
-an element. A variable, and a field of one, needs nothing. -/
-def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) : Option (Stmt × Place) :=
-  let kept := keptName h k
-  match p with
-  | .index q i =>
-    if (declaredMethod prog (env.placeTy prog q) "__setitem__").isSome then
-      if i matches .int _ then none
-      else some (.decl kept .unknown (some i), .index q (.place (.var kept)))
-    else if (env.placeTy prog q).any isTupleTy then none
-    else some (.refDecl kept (.place p), .var kept)
-  | p => if hasIndex p then some (.refDecl kept (.place p), .var kept) else none
-where
-  /-- Whether the place lies in an element of a list or an array, or in the
-  result of a call. -/
-  hasIndex : Place → Bool
-    | .var _ => false
-    | .field p _ | .transferred p => hasIndex p
-    | .index p _ => hasIndex p || !(env.placeTy prog p).any isTupleTy
-    | .deref .. => true
-
-/-- What the places that the pattern `ms` assigns to keep, in the order of
-the text. -/
-def keptTargets (prog : Program) (env : TyEnv) (ms : List Stmt) : List Stmt :=
-  ms.filterMap fun
-    | .assign p e => do
-      let (h, k) ← unpackPart? e
-      pure (← keptTarget prog env h k p).1
-    | _ => none
 
 /-- Whether the statement `s` of a pattern binds `*b`, which no element is
 bound to. -/
@@ -250,14 +227,21 @@ def bindPart? (env : TyEnv) (h : Name) (k : Nat) (x : Name) (t : Ty) : Option (L
   else if (env.lookup (if isUnpacked x then ownedUnpack x else x)).isSome then some []
   else none
 
+/-- The type that the pattern of the statements `ms`, of the hidden variable
+`h`, expects of its value, when the program writes `t`. -/
+def unpackedTy (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (ms : List Stmt) : Ty :=
+  if t != .unknown || !assigns ms then t else (targetTy prog env ms unpackDepth h).getD .unknown
+
 /-- The statements that hold in the hidden variable `h` the tuple `e`, of
 the type `t` if the program writes it, for the statements `rest` after it,
-which start with those of the pattern. -/
-def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (rest : List Stmt) : List Stmt :=
+which start with those of the pattern; `held` says that the places keep their
+indices already. -/
+def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (rest : List Stmt) (held : Bool) :
+    List Stmt :=
   let ms := (patternSplit rest).1
   let inner := (unpackPart? e).map fun (h, k) => takenPart env h k
-  let exp := if t != .unknown || !assigns ms then t else (targetTy prog env ms unpackDepth h).getD .unknown
-  let kept := if inner.isNone then keptTargets prog env ms else []
+  let exp := unpackedTy prog env h t ms
+  let kept := if inner.isNone && !held then keptTargets prog env ms else []
   let (e, moved) := inner.getD (e, false)
   let (e', u) := if e matches .place _ then inferTarget prog env .unknown e else inferExpr prog env exp e
   let u := (materialized e' u).getD .unknown
@@ -269,7 +253,7 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
     if moved then [.decl (ownedUnpack h) t (some e)]
     else if inner.isSome || (t == .unknown || t == u) && (readsPlace prog env e || env.refResult prog e') then
       [.refDecl h e]
-    else if placeOrPlaces prog env e then
+    else if placeOrPlaces prog env (assigns ms) e then
       let all := h ++ "="
       [.decl all exp (some e), .refDecl h (.place (.var all))]
     else
@@ -280,8 +264,8 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
       [.decl (ownedUnpack h) exp (some e)]
 
 /-- The statements that the statement `s` of a pattern stands for, before
-the statements `rest`, if it is one. -/
-def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
+the statements `rest`, if it is one; `held` as in `holdTuple`. -/
+def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (held : Bool) : Option (List Stmt) :=
   match s with
   | .decl x t (some e) =>
     let bound := do
@@ -300,7 +284,7 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
         | some u => if isUnpacked x then unpackError prog (partsOf x (patternSplit rest).1) (.place (.var own)) u ++ ss else ss
         | none => ss)
     else
-    if isUnpacked x then some (holdTuple prog env x t e rest) else
+    if isUnpacked x then some (holdTuple prog env x t e rest held) else
     (unpackPart? e).map fun (h, k) =>
       let (e, moved) := takenPart env h k
       if !moved then [if x == "_" then .discard e else .decl x t (some e)]
@@ -318,10 +302,13 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       if moved then [] else [.discard e]
   | .assign p e =>
     (unpackPart? e).map fun (h, k) =>
-      let e := (takenPart env h k).1
-      let p := if (env.lookup (keptName h k)).isSome then
-        ((keptTarget prog env h k p).map (·.2)).getD p else p
-      [.assign p e]
+      let (part, moved) := takenPart env h k
+      let q := foundPlace prog env p e
+      -- What a setter takes dies once it is called, and not with the tuple.
+      if moved && setsSubscript prog env p && !(inferExpr prog env .unknown part).2.any (byValueIn prog) then
+        let own := keptName h k ++ "^"
+        [.decl own .unknown (some part), .assign q (.transfer (.var own))]
+      else [.assign q part]
   | _ => none
 
 /-- The variable and the binding of a `for` over `source`, of the type `t`,
@@ -351,10 +338,11 @@ def loopMisfit (prog : Program) (env : TyEnv) (x : Name) (body : List Stmt) : Li
   | _, _ => []
 
 /-- Infers the statements that a statement of a pattern stands for
-(`unpackStmt`), each where the ones before it are in scope. -/
-def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+(`unpackStmt`), each where the ones before it are in scope; `held` as in
+`holdTuple`. -/
+def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) (held : Bool) :
     Option (List Stmt × TyEnv) :=
-  (unpackStmt prog env s rest).map fun ss =>
+  (unpackStmt prog env s rest held).map fun ss =>
     let (rev, env) := ss.foldl (init := ([], env)) fun (ss, env) st =>
       let (st', env) := inferSimpleStmt prog result env st
       (st' :: ss, env)

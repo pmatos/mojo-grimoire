@@ -27,6 +27,7 @@ keyword.
 :::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices
 *Rule: reading.* A subscript that is read calls the getter with its indices, as
 a subscript with one index does.
+A pointer names its index `unsafe_offset`.
 :::
 
 :::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
@@ -68,7 +69,8 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 14100021877966766741
 
-MojoGrimoire.Parse.bindIndices 2164606594453840937
+MojoGrimoire.Parse.bindIndices 13296072928017139637
+
 
 MojoGrimoire.Parse.readIndices 5614187636247793129
 

@@ -83,6 +83,14 @@ structure PState where
   /-- The names of the origin written in the type of a view last read, if
   it names one (`viewArgs`). -/
   viewOrigin : Option (List Name) := none
+  /-- The type with cases being read, if one is, and those read so far. -/
+  caseType : Option CaseType := none
+  caseTypes : List CaseType := []
+  /-- The origin parameters of the function being read, `[o: Origin]`, and
+  what a pointer with each may do (#1822). -/
+  originParams : List (Name × PointerKind) := []
+  /-- Whether a `raise` of a t-string was read (#1820). -/
+  raisedTemplate : Bool := false
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
@@ -115,6 +123,21 @@ def markStmt : P Unit := do
 
 /-- Fails with a syntax error at the next token. -/
 def fail {α : Type} (message : String) : P α := do throw ⟨← curLine, message⟩
+
+/-- The lines `lines` of the statements read, last first, with that of a `try`
+once more before those read since it, for the statement that `else` or
+`finally` adds around it. `start` holds the lines up to the `try`. -/
+def linesFromTry (start lines : List Nat) : List Nat :=
+  lines.take (lines.length - start.length) ++ start.take 1 ++ start
+
+/-- Reads the block that a `try` protects, by `p`. One that raises a
+t-string is outside the subset: its error is no `Error` but the t-string,
+whose holes may name what the `try` declares (#1820). -/
+def raisingBlock {α : Type} (p : P α) : P α := do
+  modify fun s => { s with raisedTemplate := false }
+  let body ← p
+  if (← get).raisedTemplate then fail "outside the subset: a `raise` of a t-string in a `try`"
+  pure body
 
 /-- Fails with a syntax error where something is missing: after the token
 read last, when the next one stands on a later line. The end of a

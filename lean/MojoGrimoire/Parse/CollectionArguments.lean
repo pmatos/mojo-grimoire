@@ -73,7 +73,7 @@ Keep the written type on the index, so the resulting place can be
 assigned, called or subscripted again. -/
 def collectionApplication (readType : P Ty) (x : Name) : P (Option Ty) := do
   let st ← get
-  unless st.locals.contains x do return none
+  unless st.locals.contains x && (← peek2) == some (.sym "[") do return none
   -- A local List takes one ordinary index. Only try the type grammar
   -- for a possible type name, type application or function type.
   if x == "List" then

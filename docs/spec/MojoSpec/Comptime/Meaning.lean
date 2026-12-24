@@ -10,26 +10,25 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeMark MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
+:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeCase MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
 *Definition: values of structs.* A value of a struct at compile time is that
-of its fields. To make it, no initializer of the program runs.
+of its fields. To make it, no initializer of the program runs. When it dies, its
+destructor runs as that of any other value. A value of an `enum` or a `union` is
+made by its case.
 :::
 
-:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
+:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
-variable is. A string literal, or several joined with `+`, is a value of
-`StaticString`, and no computed string is one. Where the values of parameters
+variable is. Where the values of parameters
 are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.sizeOf MojoGrimoire.Comptime.applied
+:::readable MojoGrimoire.Comptime.applied
 *Rule: declarations with arguments in brackets.* `P[3]` is a type, `f[3]` a
-function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value. The size
-of an array may be any value of type `Int`, and two arrays have one type when
-the sizes have one normal form. Arguments in brackets after anything else are
-an error.
+function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
+Arguments in brackets after anything else are an error.
 :::
 
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
@@ -43,22 +42,20 @@ be copied.
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
-may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`, `Self.T`. A
+may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
+`SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
+of the type that is expected, a case of an `enum` included, or
+`unknownAttribute`. A
 struct with parameters needs them all in a type, but the type of an initialized
 variable, `var b: Box = Box(1)`, may leave them out.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.madeMark 9349384147257307921
-
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
-MojoGrimoire.Comptime.makeStruct 15033091814580448103
+MojoGrimoire.Comptime.makeStruct 3160805115183034661
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
-
-MojoGrimoire.Comptime.literalText? 6004532326584160982
 
 MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
@@ -66,17 +63,19 @@ MojoGrimoire.Comptime.valueOf 13681006184967221207
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.sizeOf 5558392393760718409
-
 MojoGrimoire.Comptime.applied 10556872211691134640
 
 MojoGrimoire.Comptime.headOf 17682802552757261879
 
 MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
-MojoGrimoire.Comptime.knownStep 5665861325486118787
+MojoGrimoire.Comptime.knownStep 13213219276497516834
 
-MojoGrimoire.Comptime.meaningStep 10763275435655861045
+MojoGrimoire.Comptime.meaningStep 17075452198822148641
 
-MojoGrimoire.Comptime.tyStep 13517691323361982597
+MojoGrimoire.Comptime.tyStep 13508982646462795538
+
+MojoGrimoire.Comptime.runsDestructor 5611597257370822122
+
+MojoGrimoire.Comptime.makeCase 6213704347016544331
 ```

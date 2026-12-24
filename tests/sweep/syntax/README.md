@@ -9,9 +9,9 @@ with `syntax_prose_` before it, in `tests/parse/`
 ([Probes](#probes)).
 
 It covers functions, structs, traits, `comptime`, imports, and the
-statements and expressions the other features use. `enum`, `union`,
-`match`, `guard`, `with`, `lambda` and function types are features of their
-own; only their words are reserved here.
+statements and expressions the other features use. Of `enum`,
+`union`, `match`, `guard`, `with`, `lambda` and function types it has only the
+words and the order of errors.
 
 ## The rule: lines and blocks
 
@@ -225,7 +225,13 @@ own; only their words are reserved here.
     `elif` and `else` is read in two passes: first all conditions, stepping
     over the bodies, and the `:` of the `else` (`syntax_prose_or_chain_else_colon`),
     then each condition's type and its body in turn
-    (`ic_c1y_b1e`, `ic_b1y_c1e`). `while`, `for` and `try` are read in order.
+    (`ic_c1y_b1e`, `ic_b1y_c1e`). So is a `match`: its
+    subject is checked (`or_match_subject`), the heads of its cases are read, then
+    each case is checked in turn (`or_match_body_then_pattern`).
+    `while`, `for`, `try`, `guard`, `with` and its managers are read in order.
+
+    A type with cases stands in the order as a struct. What follows a complete
+    case is an error of its members (`syntax_prose_or_union_cases_first`).
 
     A line whose indentation matches no block is an error in its turn: in a
     body, that of the statement that would stand there
@@ -262,8 +268,7 @@ The model's change needs a ruling for each: an assignment to an undeclared
 name (`i897_undeclared`), a repeated or misplaced marker or default in a
 signature (`df_two_star`, `df_default_order`), a keyword argument given
 twice (`ex_call_kw_dup`), an unknown or misplaced decorator
-(`df_deco_unknown`), `.name` with no type to look in (`pr_dot_lead_noctx`),
-and the wrong number of arguments of `type_of` (`ty_type_of_two`).
+(`df_deco_unknown`) and the wrong number of arguments of `type_of` (`ty_type_of_two`).
 
 ## Tested by prediction
 
@@ -284,10 +289,9 @@ with the misses of each round fixed before the next:
 | 3 | 480 | 8 |
 | 4 | 400 | 2 |
 
-After the last fixes, two of the 1,420 are left, with an error in a
-declaration that an earlier body uses, which the predictor does not follow. When
-the compiler's first error was one of types, the predictor's syntax error,
-if any, was looked for among the compiler's later errors.
+Two of the 1,420 are left, with an error in a
+declaration that an earlier body uses. When the compiler's first error was one
+of types, the predicted one was looked for among its later errors.
 
 Points 8 to 10 say what a program does as well as what is read. Only
 hand-written probes test that part.
@@ -305,7 +309,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1300 probes here and 547 in
+Steps 1 to 3 of the loop are done, with 1338 probes here and 563 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -313,8 +317,7 @@ Steps 1 to 3 of the loop are done, with 1300 probes here and 547 in
 - Chains of assignments and types on assignments (`Parse/Assignment.lean`),
   `type_of` (`Parse/TypeOf.lean`) and the other forms of points 7 to 11 are
   done, but for a pattern, an element or `_` as the value of a chain
-  (`as_c_tuple`, `as_c_setitem`, `as_an_disc`), an element in a pattern of
-  `for` (`as_f_elem`), a method of a literal number or of an operator's
+  (`as_c_tuple`, `as_c_setitem`, `as_an_disc`), a method of a literal number or of an operator's
   result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
 - The order of point 12, where a type error can come before a syntax error
   (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done, but for `or_const_bad_value` and `or_for_iter_body` (a
@@ -328,10 +331,9 @@ Steps 1 to 3 of the loop are done, with 1300 probes here and 547 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 277 of the probes here, listed in `behind.json`, and
-reports another line for 17 of those in `tests/parse/`, marked `excused`.
-Many need features that are modelled elsewhere, such as decorators and small
-forms (#1819), closures (#937) and patterns (#1810). The model never copies
+The model disagrees with 214 of the probes here, listed in `behind.json`, and
+reports another line for 14 of those in `tests/parse/`, marked `excused`.
+Many need features that are modelled elsewhere, such as closures (#937). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.
 
 `ternary_getter` (a conditional expression) and `in_list_literal` (`in`)

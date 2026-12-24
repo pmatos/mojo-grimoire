@@ -19,8 +19,11 @@ modules. -/
 def typeError (mark : String) (modules : List String) (ts : List Token) : Option Rejection := do
   let (raw, bodies, declared) ← (parseTokens ts).toOption
   let raw := { raw with mark, modules }
-  if let some line := comptimeLine raw ts then
-    return ← Comptime.declaredTypeError (comptimeOutside line) (withBuildSources ts raw)
+  let (whole, _, library) := withLibrary ts raw bodies
+  match withCases whole with
+  | .error r => return r
+  | .ok whole => if let some line := comptimeLine whole declared ts then
+    return ← Comptime.declaredTypeError (comptimeOutside line library) (withBuildSources ts whole)
   let prog ← (subsetProgram ts raw bodies declared).toOption
   match checkDecls prog false with
   | .error r => some r

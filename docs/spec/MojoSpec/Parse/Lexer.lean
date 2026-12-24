@@ -60,7 +60,8 @@ that the longest symbol at a position is read: `->` before `-`, `==`
 before `=`. So are `**=` before `**`, `//=` before `//`, and `...` before `.`.
 The symbol `&` also joins traits in a struct's conformance list. The symbol
 `~` inverts its operand. A name starts with a letter or `_` and continues
-with letters, digits and `_`.
+with letters, digits and `_`. Braces also stand in
+patterns.
 :::
 
 :::readable MojoGrimoire.Parse.reservedNames MojoGrimoire.Parse.quotedName
@@ -131,7 +132,7 @@ escape, which names the opening line. An unterminated string reports
 only its missing delimiter.
 :::
 
-:::readable MojoGrimoire.Parse.scanString
+:::readable MojoGrimoire.Parse.OpenString MojoGrimoire.Parse.prefixedString MojoGrimoire.Parse.scanString
 *Definition: string literals.* A string opens with `'`, `"`, `'''` or
 `"""`, taking three quotes when possible. It ends at the next unescaped
 occurrence of its opening delimiter. The other kind of quote is text,
@@ -146,6 +147,21 @@ An ordinary string must otherwise close on its opening line.
 After the prefix `r` or `R` a string is raw: a backslash and the character
 after it both belong to its text. A quote after a backslash does not close
 it.
+
+After the prefix `t` or `T` a string is a t-string, and with both letters, in
+either order, a raw t-string. In its text `{{` stands for `{` and `}}` for `}`.
+A single `{` starts a hole, which ends at the `}` that closes it, and the text
+goes on after that. A single `}` in the text is a syntax error. An unknown
+escape stands for the character after its backslash: `t"\q"` is `q`.
+:::
+
+:::readable MojoGrimoire.Parse.templateOpen MojoGrimoire.Parse.templateClose
+*Definition: the tokens of a t-string.* A t-string is a sequence of tokens: one
+that opens it, its first text, and one that closes it. Between the last two
+stand, for each hole, a `{`, the tokens of the expression, a `}` and the text
+up to the next hole or the end. So a hole may hold strings with the same quotes,
+other t-strings, line breaks and comments. For example, `t"a{x}b"` is the
+opening token, the text `a`, `{`, `x`, `}`, the text `b` and the closing token.
 :::
 
 :::readable MojoGrimoire.Parse.Spot MojoGrimoire.Parse.Spot.push MojoGrimoire.Parse.Spot.mixes
@@ -195,7 +211,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 17127029964775526472
+MojoGrimoire.Parse.lexChars 7571822025872161314
 
 MojoGrimoire.Parse.Lexed 10729615270817283507
 
@@ -205,19 +221,19 @@ MojoGrimoire.Parse.escapeDigits 3508280918784367033
 
 MojoGrimoire.Parse.stringEscape 15739558306238146455
 
-MojoGrimoire.Parse.scanString 455243694483483322
+MojoGrimoire.Parse.scanString 12151558655252464319
 
 MojoGrimoire.Parse.scanNumber 17549419955886447730
 
 MojoGrimoire.Parse.scanDecimal 15819445901222245666
 
-MojoGrimoire.Parse.reservedWords 7103298233232103623
+MojoGrimoire.Parse.reservedWords 3170745568566422414
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.Spot 9181007935040854443
+MojoGrimoire.Parse.Spot 2093444840652741880
 
-MojoGrimoire.Parse.Spot.push 9676191857724751276
+MojoGrimoire.Parse.Spot.push 17126193395024538749
 
 MojoGrimoire.Parse.Spot.mixes 5211303168820393405
 
@@ -226,4 +242,12 @@ MojoGrimoire.Parse.joinedLine 13899254675806699478
 MojoGrimoire.Parse.quotedName 16002720314085189188
 
 MojoGrimoire.Parse.reservedNames 9282424629528557192
+
+MojoGrimoire.Parse.OpenString 7946378293205358118
+
+MojoGrimoire.Parse.prefixedString 16530893602354109549
+
+MojoGrimoire.Parse.templateOpen 18011681577832867480
+
+MojoGrimoire.Parse.templateClose 8035894152466978767
 ```

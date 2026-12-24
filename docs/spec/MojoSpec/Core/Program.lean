@@ -29,7 +29,7 @@ and move initializers; Mojo synthesizes those it leaves out.
 name $`x` and a type $`t`.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl
+:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.raises
 *Definition: functions.* A function
 $`\mathsf{def}~f(c_1~x_1 : t_1, \dots, c_n~x_n : t_n) \to t : s^*` has a
 name $`f`, parameters, a result type $`t` and a body $`s^*`. A function that
@@ -40,8 +40,8 @@ whose values the reference may point into.
 
 An instance method takes its receiver as its first input, conventionally
 named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
-A function declared $`\mathsf{raises}` records it, for
-its type as a value.
+Its effect $`\epsilon` says whether it is declared $`\mathsf{raises}` or
+$`\mathsf{abi}(\text{"C"})`, and its type as a value has the same effect.
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.resultOut
@@ -169,7 +169,8 @@ decorators of each declaration that Mojo's syntax does not keep with it, under i
 name, or `S.m` for a method, and the functions of the standard library that
 it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
-bounded types, and its constants, which run no code of their own. It runs by
+bounded types, and its constants, which run no code of their own. A program
+says which of its structs stand for an `enum` or a `union`, with their cases. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
 are.
 
@@ -223,7 +224,7 @@ its slot.
 ```pins
 MojoGrimoire.Core.Param 15254264730588750988
 
-MojoGrimoire.Core.FunDecl 3276137203359770455
+MojoGrimoire.Core.FunDecl 14878663229391555261
 
 MojoGrimoire.Core.FunDecl.resultOut 13934803187809654376
 
@@ -237,7 +238,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 2814332230387884692
+MojoGrimoire.Core.Program 7067505038859072701
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 
@@ -296,4 +297,6 @@ MojoGrimoire.Core.importedCheck 9008065754612252462
 MojoGrimoire.Core.isImportedCheck 4411764662930284658
 
 MojoGrimoire.Core.isImported 1938566622513857265
+
+MojoGrimoire.Core.FunDecl.raises 6662490243834020992
 ```

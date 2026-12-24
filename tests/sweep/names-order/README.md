@@ -46,6 +46,9 @@ needed it.
      field, the brackets of a call (`brackets_*`) and inside another such type;
      it does not in a `var`, `mut` or `ref` parameter or in `var s: List[S]`,
      nor for a pointer or a function type (`su_*`, `ge_*`, `gt_*`, `param_*`).
+     What a pointer points to counts on its own: `Pointer[List[S], o]` needs
+     level (b) of `S`, `List[Pointer[S, o]]` does not (`su_p_ptrlist_ftype`,
+     `su_p_listptr_ftype`).
 2. **The turns.** What no use brings forward is checked in rounds, each in
    the order of the text.
    - *Round 0*: names used twice at the top level, unless both are

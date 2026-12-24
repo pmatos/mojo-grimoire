@@ -149,6 +149,7 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   | "startswith" => [required ["prefix"] ++ [optional "start", optional "end"]]
   | "endswith" => [required ["suffix"] ++ [optional "start", optional "end"]]
   | "strip" | "lstrip" | "rstrip" => [[], required ["chars"]]
+  | "splitlines" => if literal then [] else [[optional "keepends"]]
   | "replace" => [required ["old", "new"]]
   | "join" => [required ["elems"]]
   | "ascii_rjust" | "ascii_ljust" | "ascii_center" => [required ["width"] ++ [optional "fillchar"]]

@@ -1,6 +1,6 @@
-import MojoGrimoire.Parse.Unpacking
 import MojoGrimoire.Parse.WithForm
-import MojoGrimoire.Print.Comptime
+import MojoGrimoire.Print.Simple
+import MojoGrimoire.Print.Pattern
 
 /-!
 Printing statements and functions, with their decorators
@@ -23,98 +23,6 @@ def decoratorArgText : DecoratorArg → String
 /-- The text of a decorator. -/
 def decoratorText (d : Decorator) : String :=
   "@" ++ d.name ++ (d.args.map fun as => "(" ++ ", ".intercalate (as.map decoratorArgText) ++ ")").getD ""
-
-/-- The text of an augmented assignment that the parser reads as a call of
-the callee `+=`, `-=` or `*=` (`augCallee`), if `f` is one. -/
-def augText (f : Name) : Option String :=
-  if augOps.any (·.1 == f) then some f else none
-
-/-- The indentation of a line at the depth `d`, four spaces a level. -/
-def indent (d : Nat) : String := "".pushn ' ' (4 * d)
-
-/-- A line at the depth `d`. -/
-def line (d : Nat) (s : String) : List String := [indent d ++ s]
-
-/-- The text of a simple statement, one that holds no block. -/
-def simpleText : Stmt → String
-  | .pass => "pass"
-  | .decl x t init =>
-    if let some c := constName? x then constText c {} t init else
-    let annot := if t == .unknown then "" else ": " ++ tyText t
-    "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
-  | .refDecl x e => "ref " ++ x ++ " = " ++ exprText 0 e
-  | .assign p e => placeText p ++ " = " ++ exprText 0 e
-  | .expr (.call "$raise" []) => "raise"
-  | .expr (.call "$ctassert" args) => "comptime assert " ++ argsText args
-  | .expr (.call "$raise" [e]) => "raise " ++ exprText 0 e
-  | .expr (.call f [.place p, e]) => match augText f with
-    | some op => placeText p ++ " " ++ op ++ " " ++ exprText 0 e
-    | none => exprStmtText (.call f [.place p, e])
-  | .expr e => exprStmtText e
-  | .discard e => "_ = " ++ exprText 0 e
-  | .print args => "print(" ++ argsText args ++ ")"
-  | .ret none => "return"
-  | .ret (some e) => "return " ++ exprText 0 e
-  | .loopExit k => k.keyword
-  | .drop p => "pass  # drop " ++ placeText p
-  | .dropIfPresent p => "pass  # drop if present " ++ placeText p
-  | .ifElse .. | .whileLoop .. => "pass"
-
-/-- The word before a part that the statement `s` binds, in a pattern that
-binds as `kind` says: none where it binds so too. -/
-def partMark (kind : PatternKind) (s : Stmt) : String :=
-  match kind, s with
-  | .ref, .decl .. | .assign, .decl .. => "var "
-  | .var, .refDecl .. | .assign, .refDecl .. | .var, .discard _ => "ref "
-  | _, _ => ""
-
-/-- The text of the pattern that takes apart the hidden variable `h`, among
-the statements `ms` of the whole pattern (`unpackInto`), which binds as
-`kind` says: the names or places of its parts, with a comma after a single
-one, and each nested pattern in parentheses, which `fuel` bounds. -/
-def patternText (kind : PatternKind) (ms : List Stmt) : Nat → Name → String
-  | 0, _ => ""
-  | fuel + 1, h =>
-    let parts := (partsOf h ms).map fun
-      | .decl x t e =>
-        if isUnpacked x then "(" ++ patternText kind ms fuel x ++ ")" else partMark kind (.decl x t e) ++ x
-      | .refDecl x e => partMark kind (.refDecl x e) ++ x
-      | .assign p _ => placeText p
-      | s => partMark kind s ++ "_"
-    ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
-
-/-- The text `p` of a pattern, in parentheses when its first part has a word
-of its own, which would be that of the whole pattern without them. -/
-def wholePattern (p : String) : String :=
-  if p.startsWith "var " || p.startsWith "ref " then "(" ++ p ++ ")" else p
-
-/-- The word before the whole pattern of the statements `ms`, and how it
-binds: as the first of an assignment, a `var` and a `ref` that a part has. -/
-def patternWord (ms : List Stmt) : String × PatternKind :=
-  let bound := ms.filter fun s => !(match s with | .decl x .. => isUnpacked x | _ => false)
-  if bound.any (· matches .assign (.var _) _) then ("", .assign)
-  else if bound.any (· matches .decl ..) then ("var ", .var)
-  else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else ("", .assign)
-
-/-- The text of `var a, b: T = e`, `ref a, b = e` or `a, b = e`, whose
-pattern is the statements `ms`. -/
-def unpackText (ms : List Stmt) (h : Name) (t : Ty) (e : Expr) : String :=
-  let (word, kind) := patternWord ms
-  word ++ wholePattern (patternText kind ms unpackDepth h) ++ (if t == .unknown then "" else ": " ++ tyText t) ++
-    " = " ++ exprText 0 e
-
-/-- The lines at the depth `d` of the statement `s` of a pattern, before the
-statements `rest`, if it is one: those of the whole pattern stand on the
-line of the tuple that it takes apart, or in the head of a `for`. A place
-with a type and its value are two statements too (`typedName`), and so is
-the place that a `for` stores into (`targetName`). -/
-def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
-  match s, rest with
-  | .decl "$unpack" t (some e), rest => some (line d (unpackText (patternSplit rest).1 unpackName t e))
-  | .decl "$typed" t (some e), .assign p _ :: _ =>
-    some (line d (placeText p ++ ": " ++ tyText t ++ " = " ++ exprText 0 e))
-  | .assign _ (.transfer (.var "$typed")), _ | .assign _ (.place (.var "$target")), _ => some []
-  | s, _ => (stmtPart? s).map fun _ => []
 
 /-- The text of the head of the `def` in a block, up to its `:`. -/
 def nestedText (h : NestedHead) : String :=
@@ -165,13 +73,19 @@ def stmtLines (d : Nat) : Stmt → List String
       line d "try:" ++ blockLines (d + 1) body ++ handler ++
         line d "else:" ++ blockLines (d + 1) success
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
+  | .ifElse (.call "$else" []) a b => stmtsLines d a ++ line d "else:" ++ blockLines (d + 1) b
   | .ifElse (.call "$with" []) held _ => line d ("with " ++ withText held ++ ":") ++ withLines d held
   | .ifElse (.call "$ctif" [c]) a b =>
     line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
+  | .ifElse (.call "$match" [e]) cases _ => line d ("match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
+  | .ifElse (.call "$ctmatch" [e]) cases _ =>
+    line d ("comptime match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
+  | .ifElse (.call "$of" [p]) body _ => line d (caseText p body) ++ blockLines (d + 1) body
+  | .ifElse (.call "$guard" [c]) _ b => line d ("guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
   | .ifElse c@(.call "$def" es) a _ => match NestedHead.ofExprs? es with
     | some h => line d (nestedText h ++ ":") ++ blockLines (d + 1) a
     | none => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a
-  | .ifElse c a b => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
+  | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
     line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
   | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
@@ -186,7 +100,7 @@ def stmtLines (d : Nat) : Stmt → List String
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
         (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
     | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
-  | .whileLoop c body => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) body
+  | .whileLoop c body => line d ("while " ++ conditionText c body ++ ":") ++ blockLines (d + 1) body
   | s => line d (simpleText s)
 termination_by s => (sizeOf s, 0)
 
@@ -206,14 +120,18 @@ if` as the `if` before it when `ct` holds. -/
 def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
   | [] => []
   | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)]
+  | [s@(.ifElse (.call "$else" []) _ _)]
   | [s@(.ifElse (.call "$def" _) _ _)] =>
+    line d "else:" ++ stmtLines (d + 1) s
+  | [s@(.ifElse (.call "$match" _) _ _)] | [s@(.ifElse (.call "$ctmatch" _) _ _)]
+  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
     if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
     else line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse c a b)] =>
     if ct then line d "else:" ++ stmtLines (d + 1) s
-    else line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
+    else line d ("elif " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
   | b => line d "else:" ++ blockLines (d + 1) b
 termination_by b => (sizeOf b, 2)
 
@@ -221,13 +139,16 @@ termination_by b => (sizeOf b, 2)
 writes, is `pass`. -/
 def blockLines (d : Nat) : List Stmt → List String
   | [] => line d "pass"
-  | s :: rest => stmtsLines d (s :: rest)
+  | s :: rest => stmtsLines d (s :: rest) ++ (if (s :: rest).all onPatternLine then line d "\"\"" else [])
 termination_by b => (sizeOf b, 1)
 
 /-- The lines of the statements `ss` at the depth `d`. -/
 def stmtsLines (d : Nat) : List Stmt → List String
   | [] => []
-  | s :: rest => (patternLines d s rest).getD (stmtLines d s) ++ stmtsLines d rest
+  | .ifElse c@(.call "$guardcase" _) _ b :: rest =>
+    line d ("guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
+  | s :: rest =>
+    (if onPatternLine s then [] else (patternLines d s rest).getD (stmtLines d s)) ++ stmtsLines d rest
 termination_by ss => (sizeOf ss, 0)
 end
 
@@ -270,7 +191,7 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    (if fd.raises then " raises" else "") ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    effectText fd.effect ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/

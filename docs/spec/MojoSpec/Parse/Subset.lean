@@ -100,7 +100,8 @@ assignment is no such construct, since a name may be a function there and
 the assignment is rejected as an immutable place; a field, a subscript or a
 transfer of one is still walked. A quoted literal is no
 such construct. A call of `range` is walked like any
-other call, also inside a list construction. $`\mathsf{List}[T](\ldots)`
+other call, also inside a list construction. After the `*` of a list pattern
+only a name or `_` is in the subset. $`\mathsf{List}[T](\ldots)`
 of a function type $`T` with arguments is itself outside the subset.
 :::
 
@@ -132,10 +133,12 @@ is an element, unless `e` names a generic function, whose instance it calls.
 A field or a method after the call of an element is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
-constant or takes a parameter in brackets other than a type bounded by traits.
+constant, takes a parameter in brackets other than a type bounded by traits, or
+names a vector type whose parameters are not written out, or
+has a default value that must be computed (`computedDefault`).
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
@@ -143,21 +146,25 @@ that is reached and in every declaration as it is checked. One is reported at
 the line where the first compile-time code stands.
 :::
 
-:::readable MojoGrimoire.Parse.comptimeOutside MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
+:::readable MojoGrimoire.Parse.withLibrary MojoGrimoire.Parse.comptimeOutside MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
-line recorded for its statement. A syntax error of the file comes first. On the
+line recorded for its statement. A syntax error comes first, then a
+`comptime match` or a type with cases that has parameters, and then an error in
+the declaration of a type with cases. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
-overload, then an excluded default value (`defaultOutside`), then a
+overload, then a
 construct in a body. Within a body, a `for` over
 an unsupported iterable is excluded at its header, before
 its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 The declarations of the questions about the build that the file imports
-are added first.
+are added first. Those of the library that read the surroundings are part of the
+program from the start too (`withLibrary`), and no construct in them is outside
+the subset.
 In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.
@@ -174,7 +181,7 @@ MojoGrimoire.Parse.Place.outside 12526623711203984748
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
-MojoGrimoire.Parse.Expr.outside 3098311170941703152
+MojoGrimoire.Parse.Expr.outside 7749988522168323341
 
 MojoGrimoire.Parse.Expr.listOutside 1067039594136359739
 
@@ -194,15 +201,19 @@ MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 12374382456651131455
+MojoGrimoire.Parse.subsetProgram 8517786048892767862
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 503073642997310716
+MojoGrimoire.Parse.comptimeLine 17100732457087531787
 
-MojoGrimoire.Parse.programOutside 12097263665173741516
+MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
 
-MojoGrimoire.Parse.comptimeOutside 4260363128128028246
+MojoGrimoire.Parse.comptimeOutside 13861553538426913615
+
+MojoGrimoire.Parse.openVectorLine 14682276602277821403
+
+MojoGrimoire.Parse.withLibrary 6303405238989679941
 ```

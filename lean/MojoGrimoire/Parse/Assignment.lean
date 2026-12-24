@@ -22,6 +22,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- Whether the place `p` has an element in it, whose index a program
+computes. -/
+def hasElement : Place → Bool
+  | .var _ => false
+  | .field p _ | .transferred p => hasElement p
+  | .index .. => true
+  | .deref .. => true
+
 /-- What an `=` of a chain stores into: the names that `var` or `ref`
 declares, or what the expression `e` names. -/
 inductive Target where
@@ -57,9 +65,11 @@ where it stands, between the type written after a place and the place. -/
 def typedName : Name := "$typed"
 
 /-- Whether the value `e` takes the type of its parts from where it stands:
-a literal in brackets, a tuple or a conditional. -/
+a literal in brackets or braces, a tuple, a conditional, or a member of the
+type that is expected, such as `.red` (#1810). -/
 def takesContext : Expr → Bool
-  | .list .. | .call "$tuple" _ | .call "$if" _ => true
+  | .list .. => true
+  | .call f _ => [tupleCall, condCall, dictCall, setCall, caseOfExpected true, caseOfExpected false].contains f
   | _ => false
 
 /-- The statements that store the value `v` into the target of the link
@@ -68,7 +78,8 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   match l.target, l.op with
   | .names .ref (.call "$tuple" ps), none => pure (unpackStmts .ref ps .unknown v)
   | .names .ref (.place (.var "_")), none => pure [.discard v]
-  | .names .ref (.place (.var x)), none => pure [.refDecl x v]
+  | .names .ref (.place (.var x)), none =>
+    pure [.refDecl x (if l.ty == .unknown then v else .call typedRefCall [.list l.ty [], v])]
   | .names .var (.call "$tuple" ps), none => pure (unpackStmts .var ps l.ty v)
   | .names .var (.place (.var "_")), none =>
     pure [if l.ty == .unknown then .discard v else .decl "_" l.ty (some v)]
@@ -125,14 +136,16 @@ def chainStmts : List ChainLink → Expr → P (List Stmt)
     pure (ss ++ (← chainStmts (k :: ls) (← linkValue l k.target)))
 
 /-- Reads the names that a `var` or a `ref` declares, after it, with the
-type of a `var`. -/
+type of a `var` or of a `ref` of one name. -/
 def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
   let line := (← get).last
   let bound ← targetPattern (fun t => t == .sym "=" || t == .sym ":") n
   let bound := match bound with
     | .call "$var" [p] => p
     | p => p
-  if kind == .ref then return { target := .names .ref bound }
+  if kind == .ref then
+    let typed ← if bound matches .place (.var _) then acceptSym ":" else pure false
+    return { target := .names .ref bound, ty := ← if typed then annotation n else pure .unknown }
   if ← atSym "(" then throw ⟨line, "'var' patterns are only valid on the left side of an assignment"⟩
   return { target := .names .var bound, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
 

@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Elab.Slots
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
+import MojoSpec.Elab.PointerSlots
 import MojoSpec.Elab.LiveStmt
 import MojoSpec.Elab.OwnedIndex
 import MojoSpec.Elab.LiveFormula
@@ -10,6 +11,7 @@ import MojoSpec.Elab.LiveSummary
 import MojoSpec.Elab.LiveSummaryStmt
 import MojoSpec.Elab.ExitSlots
 import MojoSpec.Elab.LiveTree
+import MojoSpec.Elab.ExitInputs
 import MojoSpec.Elab.LiveTreeInputs
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
@@ -78,6 +80,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.PointerSlots "What a pointer keeps alive" MojoSpec.Elab.PointerSlots (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.LiveStmt "The live slots of a statement" MojoSpec.Elab.LiveStmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.OwnedIndex "Selecting owned slots in order" MojoSpec.Elab.OwnedIndex (level := 1)}
@@ -91,6 +95,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.ExitSlots "Slots in scope at a loop exit" MojoSpec.Elab.ExitSlots (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveTree "The summaries of a body" MojoSpec.Elab.LiveTree (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ExitInputs "The destinations inside a block" MojoSpec.Elab.ExitInputs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveTreeInputs "The summaries with their destinations" MojoSpec.Elab.LiveTreeInputs (level := 1)}
 

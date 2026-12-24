@@ -15,11 +15,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The parts of the conditional `e`, if it is one that makes a value. -/
-def valueConditional? (prog : Program) (env : TyEnv) : Expr → Option (Expr × Expr × Expr)
-  | .call "$if" [c, a, b] => if (env.picked prog a b).isNone then some (c, a, b) else none
-  | _ => none
-
 /-- The conditional `e` that makes a value of the type `t`, of which the
 type `exp` is expected, with that type: any other `t` than `None`, and no
 other than `exp` where one is. -/
@@ -27,21 +22,8 @@ def BodyScope.madeInPlace? (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) 
     Option (Ty × Expr × Expr × Expr) := do
   let parts ← valueConditional? sc.prog env e
   let (e, env) := (Expr.visit sc.typedStandIn e).run env
-  let t ← sc.typeOf env exp e
-  guard (t != .noneType && (exp == .unknown || t == exp))
+  let t ← sc.typeInPlace? env exp e
   pure (t, parts)
-
-/-- Whether an assignment to the place `p` stores into it directly: it is a
-variable, what a returned reference points to, or a field or an element of
-one that no setter writes, whose index runs no call. -/
-def storesDirectly (prog : Program) (env : TyEnv) : Place → Bool
-  | .var _ => true
-  | .field p _ => storesDirectly prog env p
-  | .index p i => storesDirectly prog env p && !lateBase prog env p &&
-      (declaredMethod prog (env.placeTy prog p) "__getitem__").isNone &&
-      !exprRunsCall (inferExpr prog env .unknown i).1
-  | .deref _ e => env.refResult prog (inferExpr prog env .unknown e).1
-  | _ => false
 
 /-- The parts of the place `p = q[i]`, when `p = e` calls a setter whose
 arguments are converted after `e` has the type given (`TyEnv.storedAs`). -/
@@ -63,7 +45,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.emit (.decl x u none)
       sc.choose (fun e => sc.emit (.assign (.var x) e)) none u c a b
       pure []
-    | none => pure [.decl x t (some (← sc.lower exp e))]
+    | none => pure [.decl x t (some (← sc.loadLiteral (← sc.lower exp e)))]
   | .refDecl x e =>
     match sc.madeInPlace? env .unknown e with
     | some (u, c, a, b) =>
@@ -79,6 +61,12 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure []
     | none => pure [.refDecl x (← sc.lower .unknown e)]
   | .assign p e =>
+    if env.locatedLast prog p || env.lateIndex prog p then
+      let exp := env.takenTy prog p
+      let p ← sc.lowerPlace (foundPlace prog env p e)
+      let p ← if Expr.splits prog env e then sc.hoistPlace p else pure p
+      sc.assignPart p (← sc.lower exp e)
+      return []
     if let some (q, i, t) := storedAs? prog env p e then
       let q ← sc.hoistPlace (← sc.lowerPlace q)
       let i ← sc.hoist (← sc.lower .unknown i)
@@ -91,7 +79,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
       pure []
     | none =>
-      let e ← sc.lower exp e
+      let e ← sc.loadLiteral (← sc.lower exp e)
       let p ← sc.lowerPlace p
       let own := match e with
         | .call "$if" [_, a, b] => Expr.names (splitPlace p).1 a || Expr.names (splitPlace p).1 b
@@ -109,29 +97,75 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
     let p ← sc.lowerPlace p
     let p ← if Expr.splits prog (← get).env e then sc.hoistPlace p else pure p
+    if env.locatedLast prog p then
+      sc.augmentPart f p (← sc.lower .unknown e)
+      return []
     pure [.expr (.call f [.place p, ← sc.lower .unknown e])]
   | .expr e =>
     let r ← sc.lower .unknown e
     pure (if r matches .call "$none" [] then [] else [.expr r])
   | .discard e => pure [.discard (← sc.lower .unknown e)]
-  | .print es => pure [.print (← sc.lowerAll [] es)]
+  | .print es => pure [.print (← sc.beforeConversions (.call "print" es) (← sc.lowerAll [] es))]
   | .ret (some e) =>
     match sc.madeInPlace? env sc.result e with
     | some (u, c, a, b) =>
       sc.choose (fun e => sc.emit (.ret (some e))) none u c a b
       pure []
-    | none => pure [.ret (some (← sc.lower sc.result e))]
+    | none => pure [.ret (some (← sc.loadLiteral (← sc.lower sc.result e)))]
   | s => pure [s]
 
 /-- Whether the simple statement `s` makes the value of a conditional,
 assigns from or to one, which has an order of its own, or stores a value
 before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => Expr.splits prog env e
-  | .assign p e => Place.splits prog env p || Expr.splits prog env e || Place.names condCall p ||
-      Expr.names condCall e || (storedAs? prog env p e).isSome
-  | .print es => Expr.listSplits prog env es
+  | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
+      env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome && env.locatedLast prog p
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
+    Expr.splits prog env e || env.mixedLiteral prog e
+  | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
+      Expr.names condCall e || (storedAs? prog env p e).isSome || env.locatedLast prog p || env.lateIndex prog p
+  | .print es => Expr.splits prog env (.call "print" es)
   | _ => false
+
+/-- Adds the statement `s` as it is, though it declares a hidden variable of a
+pattern, which would otherwise be read as one more pattern. -/
+def BodyScope.emitPlain (sc : BodyScope) (s : Stmt) : LowerM Unit :=
+  modify fun st =>
+    let (s, env) := inferSimpleStmt sc.prog sc.result st.env s
+    { env, done := s :: st.done }
+
+/-- The tuple literal `e` that an unpacking assignment takes apart, with each
+subscript read late among its elements (`placeOrPlaces`) read in its turn, and
+the operands of the others evaluated in theirs. -/
+def BodyScope.elementsInTurn (sc : BodyScope) (e : Expr) : LowerM Expr := do
+  let env := (← get).env
+  let whole : Expr → Bool
+    | .place (.index q i) => env.storedBack sc.prog (.index q i)
+    | _ => false
+  match e with
+  | .call "$tuple" es =>
+    if !es.any whole then return e
+    let es ← es.mapM fun e => do
+      let read ← sc.hoist (← sc.lower .unknown e)
+      if whole e then sc.valueNow .unknown read else pure read
+    pure (.call tupleCall es)
+  | e => pure e
+
+/-- `lowerStmt` for the statement that holds the tuple `e`, of the type `t` if
+the program writes it, in the hidden variable `h` of the pattern that starts
+`rest`. What the places of the pattern keep comes before the value (`sc.kept`),
+and a literal of places is built first, for its elements to be copied out. -/
+def BodyScope.lowerPattern (sc : BodyScope) (h : Name) (t : Ty) (e : Expr) (rest : List Stmt) :
+    LowerM (List Stmt) := do
+  let ms := (patternSplit rest).1
+  (keptTargets sc.prog (← get).env ms).forM sc.emitPlain
+  let env := (← get).env
+  if e matches .place _ || !placeOrPlaces sc.prog env (assigns ms) e then
+    return ← sc.lowerStmt (.decl h t (some (← if assigns ms then sc.elementsInTurn e else pure e)))
+  let exp := unpackedTy sc.prog env h t ms
+  let all := h ++ "="
+  sc.emitPlain (.decl all exp (some (← sc.lower exp e)))
+  pure [.decl h t (some (.place (.var all)))]
 
 /-- Infers the statement `s`, which holds no block, before the statements
 `rest` of its block, with the values of the conditionals in it made first. -/
@@ -139,7 +173,13 @@ def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List
     List Stmt × TyEnv :=
   if !Stmt.splits sc.prog env s then sc.inferLine env s rest else
   let s := if Stmt.names listCompCall s then ((Stmt.visit (freshTargets clauseDepth) s).run env.vars.length).1 else s
-  let (left, st) := (sc.lowerStmt s).run { env }
+  let pattern := match s with
+    | .decl h t (some e) => if isUnpacked h && (unpackPart? e).isNone then some (h, t, e) else none
+    | _ => none
+  let sc := { sc with kept := pattern.isSome }
+  let (left, st) := (match pattern with
+    | some (h, t, e) => sc.lowerPattern h t e rest
+    | none => sc.lowerStmt s).run { env }
   left.foldl (init := (st.done.reverse, st.env)) fun (ss, env) s =>
     let (here, env) := sc.inferLine env s rest
     (ss ++ here, env)

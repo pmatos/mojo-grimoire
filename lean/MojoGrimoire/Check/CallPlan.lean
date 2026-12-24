@@ -103,10 +103,10 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
             if ← intElemBool prog q then pure (some (rest, false))
             else
               let some (qs, mq) ← p.loc b | do pure (if b then none else some (rest, false))
-              pure (some (qs ++ rest, m && passOn prm.conv mq))
+              pure (some (qs ++ rest, m && prm.passOn mq))
           else
             let some (qs, mq) ← p.loc b | do pure (if b then none else some (rest, false))
-            pure (some (qs ++ rest, m && passOn prm.conv mq))
+            pure (some (qs ++ rest, m && prm.passOn mq))
         else pure (some (rest, m))
     changed := fun ps => match ps with
       | [] => pure []
@@ -119,7 +119,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
     locs := fun ps => match ps with
       | [] => pure []
       | prm :: prms => do
-        let rest ← tail.locs prms
+        let rest := (← pointerLocs prog prm e) ++ (← tail.locs prms)
         if let .transfer q := e then
           let c := if prm.conv == .owned then .mutable else prm.conv
           return (← passedPlace prog c q) :: rest

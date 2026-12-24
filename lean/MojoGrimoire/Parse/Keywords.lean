@@ -1,5 +1,8 @@
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
+import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.TemplateParts
 
 /-!
 The binding of a call's arguments to the parameters of its callee (#1740).
@@ -79,17 +82,22 @@ def outOfTurn (turns : List Nat) (early : List Early) : Bool :=
 /-- The call of the declaration `f` with the values `args`, whose parameters
 `ps` are filled as `filled` tells (`bindArgs`), the others by their default
 values: with an argument for each parameter in its place, or, where the
-order of the text matters (`outOfTurn`), as the text gives them, the default
-values last (`turnedCallee`). -/
+order in which the arguments are made matters (`outOfTurn`), in that order:
+as the text gives them, the default values last (`turnedCallee`). A default
+value other than a literal has a destructor that may show the order, also
+beside an argument that is converted (#1689). -/
 def boundTo (prog : Program) (env : TyEnv) (f : Name) (ps : List (Param × Formal))
     (filled : List (Option Nat)) (args : List Expr) : Name × List Expr :=
   let given := (ps.zip filled).zipIdx.filterMap fun ((_, i), j) => i.bind fun i =>
     (args[i]?).map fun e => (i, j, e)
   let given := given.mergeSort fun a b => a.1 ≤ b.1
-  if outOfTurn (given.map (·.2.1)) (given.map fun g => env.early prog g.2.2) then
-    let rest := (ps.zip filled).zipIdx.filterMap fun (((_, p), i), j) =>
-      if i.isSome then none else p.default.map (j, ·)
-    let all := given.map (·.2) ++ rest
+  let rest := (ps.zip filled).zipIdx.filterMap fun (((_, p), i), j) =>
+    if i.isSome then none else p.default.map (j, ·)
+  let all := given.map (·.2) ++ rest
+  let converted := hasConversions prog && rest.any (madeConstant ·.2)
+  let made := (given.map fun g => if converted then .effect else env.early prog g.2.2) ++
+    rest.map fun (_, e) => if computedValue e then .effect else .late
+  if outOfTurn (all.map (·.1)) made then
     (turnedCallee (all.map (·.1)) f, all.map (·.2))
   else (f, (ps.zip filled).filterMap fun ((_, p), i) => (i.bind (args[·]?)) <|> p.default)
 
@@ -184,6 +192,7 @@ reports it. A function of the standard library keeps the keywords, which
 are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let (names, values) := (args.map splitKeyword).unzip
+  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=
@@ -193,6 +202,8 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       let (g, vs) := boundTo prog env f ps filled values
       .call (boundCallee g) vs
     | .error why => .call (misboundCallee why) values
+  if f == templateCall then env.templateValue args else
+  if f == "$raise" then (env.templateWriter f args).getD (.call f args) else
   if (boundName? f).isSome || f.startsWith "$" then .call f args else
   if isVectorName f && !plain then
     .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
@@ -217,9 +228,10 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       let cs := funCallees prog f
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
-        if plain then .call f args else
+        if plain then (env.templateWriter f args).getD (.call f args) else
+        if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
-            (.call f args) fun (g, vs) => .call g vs)
+            (.call f args) fun (g, vs) => (env.templateWriter g vs).getD (.call g vs))
       else if plain && !marked cs then .call f args else
       match bindTo prog env cs names values known with
       | .call g vs => .call (boundCallee g) vs
@@ -227,8 +239,8 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       | .noneFit => .call (noMatchName f) values
       | .ambiguous => .call (ambiguousName f) values
 
-/-- The call `p.m(args)`, whose own calls are bound: of a method called on
-its struct, `S.m(…)`, whose receiver is an argument like any other; of a
+/-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
+`Codepoint(t)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
 method of a value; or of a value that a field holds. A method of the
 standard library keeps the keywords, as in `bindCall`. -/
 def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Expr :=
@@ -240,6 +252,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
   let unbound := match p with
     | .var x => if (env.lookup x).isNone then (findStruct prog x).map fun (sd : StructDecl) => sd.name else none
     | _ => none
+  if p == .var "Codepoint" && m == "ord" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
+    .call "Codepoint" values else
   match unbound with
   | some s =>
     let cs := viewCallees prog views s m
@@ -253,8 +267,9 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | .ambiguous => .call (ambiguousName (methodCallee s m)) values
   | none =>
     let (recv, t) := inferExpr prog env .unknown (.place p)
-    match t with
+    match if t == some staticText then some .string else t with
     | some (.struct s) =>
+      if let some e := writeText? prog env s p m names values then e else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else
@@ -275,9 +290,11 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
-      if plain then .method p m args else
+      if plain then .method p m (if textTy t then env.writerArgs m args else args) else
       if lacksMember t m then .method p m values else
-        ((env.library? prog (libraryMethod t m) m names values).elim (.method p m args)
+        let bound := if m == "split" && (textTy t || viewsText t) then bindSplit names values
+          else env.library? prog (libraryMethod t m) m names values
+        (bound.elim (.method p m args)
           fun (g, vs) => .method p g vs)
     | none => .method p m values
 

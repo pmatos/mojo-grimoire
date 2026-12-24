@@ -1,4 +1,5 @@
 import MojoGrimoire.Elab.Live
+import MojoGrimoire.Elab.PointerSlots
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Exit
 import MojoGrimoire.Check.FnTypes
@@ -71,7 +72,8 @@ def givesView (prog : Program) (env : TyEnv) : Expr → Bool
 mutual
 /-- The slots that the located operand `e` may point into: those of a place,
 or those of the origin arguments of a call that returns a reference, the
-receiver of a method among them, which may be such a call in turn. -/
+receiver of a method among them, which may be such a call in turn. A value
+that holds pointers keeps what they may point to (#1822). -/
 def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
   | .place p => sl.of p
   | .copy p => if givesView prog env (.copy p) then sl.of p else []
@@ -79,17 +81,19 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
     if givesView prog env (.binary op a b) then union (locSlots prog sl env a) (locSlots prog sl env b) else []
   | .call f args =>
     match callSig prog f with
-    | .ok sig => originArgs prog sl env (sig.origin.getD []) sig.params args
+    | .ok sig => union (originArgs prog sl env (sig.origin.getD []) sig.params args)
+      (givenPointed prog sl env sig (.call f args))
     | .error _ => []
   | .method p m args =>
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
       let os := sig.origin.getD []
       union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then sl.of p else [])
-        (originArgs prog sl env os sig.params args)
+        (union (originArgs prog sl env os sig.params args) (givenPointed prog sl env sig (.method p m args)))
     | none => []
   | .withDrops e _ _ _ => locSlots prog sl env e
   | .temp x _ => sl.of (.var x)
+  | .list t _ => sl.pointed t
   | _ => []
 
 /-- The slots of the arguments `args` passed to the parameters named `os`
@@ -159,6 +163,7 @@ def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Origin
     | .ok sig => wholeOrigins (originPlaces prog sl env (sig.origin.getD []) sig.params args)
     | .error _ => []
   | .method p m args =>
+    if let some os := pointeeOrigins prog sl env p m then os else
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
       let os := sig.origin.getD []
@@ -244,15 +249,19 @@ def refTarget (sl : Slots) : Expr → Option Place
     | some _, none => none
   | _ => none
 
+/-- The slots that a variable of the type `t`, which holds iterators or
+pointers, keeps alive: those of the lists that its value `init` goes
+through, and what the pointers may point to (#1822). -/
+def heldSlots (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
+  if iteratorArray t then (init.toList.flatMap iteratorSources).flatMap sl.of else sl.pointed t
+
 /-- The slots and types in scope after a statement. A declaration enters
 only the remainder of its own block. Each branch inherits the incoming
 scope and can bind a reference to its own origins. -/
 def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots × TyEnv :=
   match s with
   | .decl x t init =>
-    let aliases := if iteratorArray t then
-      let origins := (init.toList.flatMap iteratorSources).flatMap sl.of
-      (x, origins) :: sl.aliases
+    let aliases := if iteratorArray t || holdsPointer t then (x, heldSlots sl t init) :: sl.aliases
       else sl.aliases
     ({ sl with aliases }, (x, t) :: env)
   | .refDecl x e =>
@@ -292,7 +301,9 @@ end
 parameters alive across a return, and the assigned parts of each one. -/
 def slotsOf (fieldwise : List (Name × List Name)) (parts : List Place) (params : List Param) :
     Slots :=
-  { fieldwise := fieldwise, parts := parts, aliases := [], binds := [], targets := [],
+  let own : Slots := { fieldwise, parts, aliases := [], binds := [], targets := [], kept := [] }
+  { own with
+    aliases := own.pointers (params.map fun p => (p.name, p.ty))
     kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts }
 
 /-- The parameters of a call of `f`, as its signature says, those of the
@@ -305,9 +316,10 @@ def callParams (prog : Program) (f : Name) : List Param :=
 
 /-- Whether a call is done with what the argument of the parameter `prm`
 shows once the argument is read: when it is passed by value, unless it is a
-view, whose elements the call still reads (#1225). -/
+view, whose elements the call still reads (#1225), or holds a pointer, whose
+target the call may read (#1822). -/
 def readsOnce (prog : Program) (prm : Param) : Bool :=
-  passedByValue prog prm && !isView prm.ty
+  passedByValue prog prm && !isView prm.ty && !holdsPointer prm.ty
 
 /-- Whether each argument of a call of `f` is passed by value, when it is a
 place, as its parameters say (`callParams`). `len`, which has none, takes
@@ -340,7 +352,10 @@ def methodModes (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) 
     Bool × List Bool :=
   (fun modes : Bool × List Bool => (m != "copy" && modes.1, modes.2)) <|
   match methodSigOn prog env p m n with
-  | some sig => (sig.self.any (readsOnce prog), sig.params.map (readsOnce prog))
+  | some sig =>
+    -- A comparison of pointers reads only the pointers (#1822).
+    if sig.self.any (isPointer ·.ty) && sig.result == .bool then (true, sig.params.map fun _ => true)
+    else (sig.self.any (readsOnce prog), sig.params.map (readsOnce prog))
   | none => (false, [])
 
 end MojoGrimoire.Elab

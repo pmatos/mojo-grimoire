@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Parse.RunsCall
 import MojoGrimoire.Parse.Unpacking
 
 /-!
@@ -10,20 +11,12 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- Whether the place `p` has an element in it, whose index a program
-computes. -/
-def hasElement : Place → Bool
-  | .var _ => false
-  | .field p _ | .transferred p => hasElement p
-  | .index .. => true
-  | .deref .. => true
-
-/-- The place that the pattern `e` of a `for` or a `var` stores into, one
-without elements: those of an element are read once more than the loop
-runs, which the model does not follow (#1819). -/
+/-- The place that the pattern `e` of a `for` or a `var` stores into. The calls
+in one of a `for` run once more than the loop has rounds, which the model does
+not follow (#1819). -/
 def targetPlace (e : Expr) : P Place := do
   match e with
-  | .place p => if hasElement p then fail "outside the subset: a pattern with an element in it" else pure p
+  | .place p => if placeRunsCall p then fail "outside the subset: a pattern with a call in it" else pure p
   | _ => fail "expected a name"
 
 /-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`

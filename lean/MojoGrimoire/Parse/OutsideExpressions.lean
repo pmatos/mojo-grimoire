@@ -79,8 +79,14 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
+  | .struct "Codepoint[]" =>
+    if call && MojoGrimoire.Check.unmodelledCodepointMembers.contains m then some s!"the member `{m}` of a `Codepoint`"
+    else none
   | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
-  | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
+  | .struct s =>
+    if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
+      some s!"the member `{m}` of a file or a path" else
+    if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
@@ -137,6 +143,28 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 
+/-- The construct outside the subset that the member `m` of a list of views of
+a text is (#1820), when `t` is the type of one: the model follows what such a
+list shows from the text that it was cut from, so nothing may add a view to
+the list or take one out. -/
+def viewListOutside (t : Option Ty) (m : Name) : Option String :=
+  if t.any (fun t => MojoGrimoire.Check.isView t && t matches .list _) && !["__iter__", "__len__"].contains m && !m.startsWith "$" then
+    some s!"the member `{m}` of a list of views"
+  else none
+
+/-- Whether a list literal of the type `t` holds views. -/
+def holdsViews : Ty → Bool
+  | t@(.list u) => MojoGrimoire.Check.isView t || MojoGrimoire.Check.isView u
+  | .array u _ => MojoGrimoire.Check.isView u
+  | t => MojoGrimoire.Check.isView t
+
+/-- What a list literal of views is, which is outside the subset. -/
+def outsideViewList := "a list literal of views"
+
+/-- What the copy or the transfer of a list of views is, which is outside the
+subset. -/
+def outsideViewListCopy := "a copy or a transfer of a list of views"
+
 /-- A reference binding outside the subset. A strided list slice
 produces a temporary (#124). -/
 def refBindingOutside (prog : Program) (env : TyEnv) : Expr → Option String
@@ -155,8 +183,46 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
     Option String × Option Ty :=
   let (found, t) := receiver
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
-  (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
+  (found <|> turnsOutside true m <|> viewListOutside t m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
+
+/-- A pointer in a tuple or in an optional value is outside the subset
+(#1822): the text that names such a type hides what the pointer may point to. -/
+def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
+
+/-- Whether the type `t` holds a pointer where `holdsPointer` does not see
+it. -/
+def hidesPointer : Ty → Bool
+  | .struct s => isAppliedName s && (s.splitOn "Pointer[").length > 1
+  | .list t | .array t _ | .listIter t _ => hidesPointer t
+  | _ => false
+
+/-- A pointer to any origin beside a value whose end shows is outside the
+subset (#1822): each use of the pointer keeps every variable in scope
+alive. -/
+def outsideAnyPointer := "a pointer to any origin beside a value that is destroyed"
+
+/-- Whether the type `t` is that of a pointer that may point to any
+variable. -/
+def pointsAnywhere (t : Ty) : Bool := t matches .listIter _ (.pointer _ .any)
+
+/-- Whether the end of a value of the type `t` runs code. -/
+def endShows : Ty → Bool
+  | t@(.struct _) => (rangeType? t).isNone
+  | .list t | .array t _ => endShows t
+  | _ => false
+
+/-- What is outside the subset in a new variable of the type `t`, for the
+pointers that it or a variable in scope holds. -/
+def TyEnv.pointersOutside (env : TyEnv) (t : Ty) : Option String :=
+  if hidesPointer t then some outsideHeldPointer
+  else if pointsAnywhere t && env.vars.any (endShows ·.2) || endShows t && env.vars.any (pointsAnywhere ·.2)
+  then some outsideAnyPointer else none
+
+/-- What is outside the subset in an argument passed for the parameter `prm`,
+for the pointers that it holds. -/
+def TyEnv.pointerArgOutside (env : TyEnv) (prm : Option Param) : Option String :=
+  if prm.any (pointsAnywhere ·.ty) && env.vars.any (endShows ·.2) then some outsideAnyPointer else none
 
 /-- A variable of a view with no first value is outside the subset (#1225):
 nothing tells which elements it may show. -/
@@ -164,6 +230,26 @@ def outsideLateView := "a variable of a view with no initial value"
 
 /-- A conditional expression that gives a view is outside the subset (#1225). -/
 def outsideViewConditional := "a conditional expression with a view as one of its values"
+
+/-- What a t-string is that a list, a tuple or a call keeps while what it refers
+to can change or die, which is outside the subset (#1820). -/
+def outsideTemplate := "a t-string with a hole, held by another value"
+
+/-- Whether one of `es` is a t-string as a value that shows a value that can
+change, or that dies with it: a t-string holds references, and the model's value
+only its text. An argument of a function lives as long as the call, so there
+only a hole with a struct counts, which writes itself, and one that shares a
+variable with another argument. -/
+def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (es : List Expr) : Bool :=
+  let root : Expr → Option Name
+    | .place p | .transfer p | .copy p => some (MojoGrimoire.Check.splitPlace p).1
+    | _ => none
+  es.any fun
+    | .call f [.call "String" args] => isTemplateValue f && (splitLayout args).2.any fun e =>
+      !(e matches .str _ | .int _ | .num _ | .bool _) && (!argument ||
+        (inferExpr sc.prog env .unknown e).2.any (· matches .struct _) ||
+        (root e).any fun x => es.any (root · == some x))
+    | _ => false
 
 mutual
 /-- The first construct outside the subset and the type of the place.
@@ -193,7 +279,9 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
 in the order of its text. -/
 def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .int _ | .num _ | .bool _ | .str _ => none
-  | .place (.var _) | .transfer (.var _) | .copy (.var _) => none
+  | .place (.var _) => none
+  | .transfer (.var x) | .copy (.var x) =>
+    if (env.lookup x).any fun t => MojoGrimoire.Check.isView t && t matches .list _ then some outsideViewListCopy else none
   | .transfer p =>
     if env.valueRooted sc.prog p then some outsideValueTransfer else (Place.typedOutside sc env p).1
   | .place p | .copy p => (Place.typedOutside sc env p).1
@@ -202,7 +290,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let params := match t with
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
       | _ => []
-    Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
+    foreignOutside sc.prog t c <|> Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call "$if" [c, a, b] =>
     if [a, b].any fun e => (inferExpr sc.prog env .unknown e).2.any (· matches .listIter _ (.view _)) then
       some outsideViewConditional
@@ -211,14 +299,18 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
+    if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
     (keywordName? f).map outsideKeyword <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
+    if sc.heldTemplate env true (.place p :: args) then some outsideTemplate else
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
-  | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es
+  | .list t es | .listInit t es =>
+    Expr.listTypedOutside sc env es <|>
+      if holdsViews t then some outsideViewList else if sc.heldTemplate env false es then some outsideTemplate else none
   | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e
 
 /-- Walk the expressions and their matching parameters in source order. -/
@@ -227,6 +319,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
   match es with
   | [] => none
   | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|> env.lateLiteral sc.prog e es <|>
+      env.pointerArgOutside params.head? <|>
       Expr.listTypedOutside sc env es params.tail
 end
 

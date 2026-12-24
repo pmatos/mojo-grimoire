@@ -19,7 +19,7 @@ open MojoGrimoire.Core
 
 /-- A block that is open at a statement: the word that starts its header, the
 token at which this starts, and the token at which its chain of `if`, `elif`
-and `else` starts. -/
+and `else` starts, or the `match` of a `case` at the column of this. -/
 structure HeldBlock where
   word : String
   start : Nat
@@ -54,7 +54,7 @@ def bodyStarts (i : Nat) (start header : Bool) (opened : List HeldBlock) (last :
       let word := match tok with
         | .ident w => w
         | _ => ""
-      let chain := if word == "elif" || word == "else" then last.head?.elim i (·.chain) else i
+      let chain := if ["elif", "else", "case"].contains word then last.head?.elim i (·.chain) else i
       { index := i, line := t.line, word, opened } ::
         bodyStarts (i + 1) false header opened [{ word, start := i, chain }] ts
 
@@ -104,6 +104,52 @@ before it checks a condition or reads a block. -/
 def headsAt (ts : List Token) (s : Start) : List Token :=
   ts.take s.index ++ chainHeads ts.length true (ts.drop s.index) ++ endBlocks (emptyBlock s.line) s.line s.opened
 
+/-- The heads of the cases of the `match` that starts `ts`, after its own, each
+with an empty block. -/
+def caseHeads : Nat → List Token → List Token
+  | 0, _ => []
+  | n + 1, ts =>
+    if ts.head?.map (·.tok) != some (.ident "case") then [] else
+    let line := ts.takeWhile (·.tok != .newline)
+    match ts.drop line.length with
+    | nl :: ind@⟨.indent _, l⟩ :: rest =>
+      let (_, rest) := takeBlock 1 rest
+      line ++ [nl, ind, ⟨.ident "pass", l⟩, ⟨.newline, l⟩, ⟨.dedent, l⟩] ++ caseHeads n rest
+    | nl :: rest => line ++ nl :: caseHeads n rest
+    | [] => line
+
+/-- The body `ts` up to the `match` at the statement `s`, and the heads of its
+cases (`headsAt`). -/
+def matchHeadsAt (ts : List Token) (s : Start) : List Token :=
+  let own := ts.drop s.index
+  let line := own.takeWhile (·.tok != .newline)
+  ts.take s.index ++ line ++ match own.drop line.length with
+    | nl :: ind@⟨.indent _, l⟩ :: rest => nl :: ind :: caseHeads ts.length rest ++ endBlocks [⟨.dedent, l⟩] s.line s.opened
+    | nl :: rest => nl :: caseHeads ts.length rest ++ endBlocks [] s.line s.opened
+    | [] => []
+
+/-- The body `ts` cut at the `match` `s`, one of whose heads has the syntax
+error `n`: what the `match` takes is evaluated before that. -/
+def cutMatch (n : Nat) (ts : List Token) (s : Start) : List Token :=
+  let subject := ((ts.drop (s.index + 1)).takeWhile (·.tok != .newline)).dropLast
+  let first := [Tok.ident "_", .sym "="].map (⟨·, s.line⟩) ++ subject ++ [⟨.newline, s.line⟩]
+  ts.take s.index ++ endBlocks (first ++ markedLine n s.line) s.line s.opened
+
+/-- The body `ts` with the syntax error `n` at the end of the block before the
+statement `s`, which is that of a `try` when this is its `except` or its
+`finally`. -/
+def cutInside (n : Nat) (ts : List Token) (s : Start) : List Token :=
+  let before := ts.take s.index
+  if (before.getLast?.map (·.tok)) != some .dedent then [] else
+  let block := { word := if s.word == "except" || s.word == "finally" then "try" else "", start := 0, chain := 0 }
+  before.dropLast ++ endBlocks (markedLine n s.line) s.line (block :: s.opened)
+
+/-- The body `ts` with the syntax error `n` in the place of the managers of the
+`with` `s` after its `i`th token, a comma. -/
+def cutManagers (n : Nat) (ts : List Token) (s : Start) (i : Nat) : List Token :=
+  let at_ : List Tok → List Token := List.map (⟨·, s.line⟩)
+  ts.take (s.index + i) ++ at_ [.sym ":", .newline, .indent 1] ++ endBlocks (markedLine n s.line ++ at_ [.dedent]) s.line s.opened
+
 /-- Whether the piece `p` has a syntax error of its own. -/
 def FilePiece.isBroken (p : FilePiece) : Bool := !(parseTokens (fileTokens [p])).isOk
 
@@ -131,8 +177,8 @@ def cutBehind (ps : List FilePiece) (k : PieceKey) (ts : List Token) (n : Nat) (
 
 /-- The body `ts` of the function at `k` in the file `ps` with its syntax error
 `e`, the error `n`, in the place of the statement that has it, and the error
-that comes first: `e`, or one in the conditions of a chain that holds this
-statement. A statement that is complete before the error is checked first. -/
+that comes first: `e`, or one in the conditions of a chain, or in the heads of
+the cases of a `match`, that holds this statement. A statement that is complete before the error is checked first. -/
 def cutBody (ps : List FilePiece) (k : PieceKey) (ts : List Token) (n : Nat) (e : SyntaxError) :
     List Token × SyntaxError :=
   let all := bodyStarts 0 true true [] [] ts
@@ -141,16 +187,25 @@ def cutBody (ps : List FilePiece) (k : PieceKey) (ts : List Token) (n : Nat) (e 
     let chains := (last.opened.reverse.map (·.chain)) ++
       (if last.word == "elif" || last.word == "else" then (all.filter fun s =>
         s.word == "if" && s.index < last.index && s.opened.length == last.opened.length).getLast?.toList.map (·.index)
-       else if last.word == "if" then [last.index] else [])
+       else if last.word == "case" then (all.filter fun s =>
+        s.word == "match" && s.index < last.index && s.opened.length == last.opened.length).getLast?.toList.map (·.index)
+       else if last.word == "if" || last.word == "match" then [last.index] else [])
     chains.findSome? fun i => do
-      let s ← starts.find? fun s => s.index == i && s.word == "if"
-      let e ← errorWith ps k (headsAt ts s)
-      some (cutAt n ts s, e)
+      let s ← starts.find? fun s => s.index == i && (s.word == "if" || s.word == "match")
+      if s.word == "if" then
+        let e ← errorWith ps k (headsAt ts s)
+        some (cutAt n ts s, e)
+      else
+        let e ← errorWith ps k (matchHeadsAt ts s)
+        let body := cutMatch n ts s
+        some (if (errorWith ps k body).isNone then body else cutAt n ts s, e)
   chain.getD <|
     if let some body := (if e.message == notAtEnd then cutBehind ps k ts n starts else none) then (body, e) else
     (starts.reverse.findSome? fun s =>
-      let body := cutAt n ts s
-      if (errorWith ps k body).isNone then some (body, e) else none).getD (markedLine n e.line, e)
+      let line := if s.word == "with" then (ts.drop s.index).takeWhile (·.tok != .newline) else []
+      let managers := (line.zipIdx.filter (·.1.tok == .sym ",")).reverse.map fun (_, i) => cutManagers n ts s i
+      (managers ++ [cutAt n ts s, cutInside n ts s]).findSome? fun body =>
+        if !body.isEmpty && (errorWith ps k body).isNone then some (body, e) else none).getD (markedLine n e.line, e)
 
 /-- Whether the piece `p` has the name of a syntax error in its header. -/
 def Piece.isMarked (p : Piece) : Bool := p.head.any fun t => match t.tok with
@@ -168,7 +223,7 @@ def markedFunction (n line : Nat) (name : Name) (member : Bool) : Piece :=
 
 /-- The declaration `p` at file scope with the syntax error `n` in the place of
 its signature: the signature of a function, the value of a constant, a trait
-that a trait or a struct inherits from, or, if `header` holds, the fields of a
+that a type inherits from, or, if `header` holds, the fields of a
 struct whose header stays, with its initializers if the error is one of a field
 (`field`). -/
 def markedItem (n : Nat) (header field : Bool) (p : FilePiece) : FilePiece :=
@@ -178,19 +233,21 @@ def markedItem (n : Nat) (header field : Bool) (p : FilePiece) : FilePiece :=
   | "def" | "fn" => { markedFunction n line p.name false with }
   | "comptime" => { p with head := at_ [.ident "comptime", .ident p.name, .sym "=", .ident (syntaxName n), .newline], body := [] }
   | word =>
-    if word != "struct" && word != "trait" then { p with gone := true } else
-    if header && word == "struct" then
-      let head := (p.head.reverse.dropWhile fun t => t.tok == .newline || t.tok matches .indent _).reverse
+    if !typeWords.contains word then { p with gone := true } else
+    -- The error stands before what tells a type with cases from a struct.
+    if header && word != "trait" then
+      let whole := p.head.map fun t => if t.tok == .ident word then { t with tok := .ident "struct" } else t
+      let head := (whole.reverse.dropWhile fun t => t.tok == .newline || t.tok matches .indent _).reverse
       { p with head := head ++ at_ [.newline, .indent 1], body := at_ [.dedent]
                members := { head := at_ [.ident "var", .ident "$f", .sym ":", .ident (syntaxName n), .newline] } ::
                  if field then p.members.filter fun m => m.word == "def" && m.name == "__init__" else [] }
-    else { p with head := at_ [.ident word, .ident p.name, .sym "(", .ident (syntaxName n), .sym ")", .sym ":"]
+    else { p with head := at_ [.ident (if word == "trait" then word else "struct"), .ident p.name, .sym "(", .ident (syntaxName n), .sym ")", .sym ":"]
                   members := [], body := emptyBlock line }
 
 /-- Whether the error on the line `line` is one inside a field of the type `p`,
 whose members all start as members do. -/
 def FilePiece.errorInField (p : FilePiece) (line : Nat) : Bool :=
-  (walkLines memberLineError true {} (p.members.flatMap Piece.tokens)).isNone &&
+  p.memberError.isNone &&
     ((p.members.filter (·.startsBy line)).getLast?.any fun m => m.word == "var" && !leftOf p.column line m.tokens)
 
 /-- The method or constant `m` of a type with the syntax error `n` in the place
@@ -216,14 +273,15 @@ def FirstSyntax.add (mains : Nat) (f? : Option FirstSyntax) (k : PieceKey) (e : 
       else { f with errors := e :: f.errors }
 
 /-- Cuts what stands at the error `e` after a field or a constant of a type
-that is complete, in the file `ps`, and gives where this member stands. The
+that is complete, in the file `ps`, and gives where this member stands. A case is
+no such member. The
 member itself is read with its type, but the compiler reports what follows it
 only when it goes through the methods, so that the error `n` is one there. -/
 def cutAfterMember (ps : List FilePiece) (k : PieceKey) (n : Nat) (e : SyntaxError) :
     Option (List FilePiece × PieceKey) := do
   let item ← ps[k.item]?
   let (m, j) ← (item.members.zipIdx.filter (·.1.startsBy e.line)).getLast?
-  if m.word == "def" || m.isMarked then none else
+  if m.word == "def" || m.word == "case" || m.isMarked then none else
   let text := m.head.takeWhile (·.tok != .newline)
   let under := m.head.drop (text.length + 1)
   let below := under.head?.any (·.line ≤ e.line)

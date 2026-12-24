@@ -69,7 +69,7 @@ def vectorOf (v : VectorTy) (args : List Operand) : Option Operand :=
         else misfit
       | none => misfit
     | none => misfit
-  | rs => if rs.length == v.length then
+  | rs => if rs.length == v.length || v.isOpen then
       some (vectorOfLanes v (rs.map fun r => let (e, t) := given (.num v.lane) r; (borrowedTransfer e, t)))
     else if rs.all fun r => (given (.num v.lane) r).2 == some (.num v.lane) then
       some (.call vectorOutside (rs.map (·.1)), some v.ty)

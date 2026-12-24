@@ -41,11 +41,6 @@ that one. The parts of a nested pattern are taken after all of those of the
 pattern around it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
 :::
 
-:::readable MojoGrimoire.Parse.targetName
-*Definition: a loop into a place.* `for s.a in xs` stores each element into
-the place $`s.a`, which keeps the last one after the loop.
-:::
-
 ```pins
 
 MojoGrimoire.Parse.unpackPart 6233885443087014337
@@ -73,6 +68,4 @@ MojoGrimoire.Parse.unpackStmts 4918982978715944948
 MojoGrimoire.Parse.varPart 5390914685092142969
 
 MojoGrimoire.Parse.refPart 15702186107570295399
-
-MojoGrimoire.Parse.targetName 9545657258744243149
 ```

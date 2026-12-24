@@ -42,52 +42,26 @@ named `List` follows the ordinary rules for variables.
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
-:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
-*Definition: tokens that start an operand.* A token can start an
-expression when it is a number or a string literal, one of the symbols
-`+`, `-`, `~`, `*`, `(`, `[`, `{` and `==`, or a name that is not one of Mojo's
-keywords `and`, `as`, `assert`, `break`, `case`, `class`,
-`continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
-`global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
-`raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
-:::
-
-:::readable MojoGrimoire.Parse.stringRest
-*Definition: adjacent string literals.* In an expression, a run of string
-literal tokens forms one string. Join their decoded text in order with
-no separator. For example, `print("a" 'b')` prints `ab`, even with a
-comment and a line break between the literals inside the parentheses. An
-error after the run is on the line of its last literal.
-A comma separates arguments, so `print("a", "b")` prints `a b`. A
-docstring must be a single token.
-:::
-
-:::readable MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex
-*Definition: the index in an annotation.* An index that stands where a type
-argument is expected is read as an expression from the text that the
-annotation keeps. Within a struct, `Self` there designates that struct.
-:::
-
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.keywordIndex MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.templateParts MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces MojoGrimoire.Parse.keywordIndex
 *Definition: expressions.* An index that has a name may be a slice, as in
 `s[byte=1:3]`.
 
 $$`\begin{array}{lcl}
-e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
+e & ::= & p \mathrel{:=} e \\
+ & \mid & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
- & \mid & e \mathbin{\mathit{cmp}} e \mid e~\mathsf{is}~e \mid e~\mathsf{is}~\mathsf{not}~e \\
+ & \mid & e~(\mathit{cmp}~e)^+ \qquad \mathit{cmp} ::= {<} \mid {\le} \mid {>} \mid {\ge} \mid {==} \mid {\ne} \mid \mathsf{is} \mid \mathsf{is}~\mathsf{not} \mid \mathsf{in} \mid \mathsf{not}~\mathsf{in} \\
  & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
  & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \mid \mathsf{var}~x \mid \mathsf{ref}~x \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
- & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
+ & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathit{tstring}^+ \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
- & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
- & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \\
+ & \mid & \{(e : e)^*\} \mid \{e^+\} \mid \mathsf{Set}[\mathit{type}](e^*) \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
+ & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \mid .c \mid .c(e^*) \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
 
@@ -97,10 +71,14 @@ operator. The
 rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
 operators of those levels associate to the left, and a conditional to
-the right: `a if c else b if d else e` is `a if c else (b if d else e)`. A
-comparison, `is` and `is not` among them, is not chained, and `not` takes a comparison or another `not`.
-`not` may also start the operand of an operator, and takes the comparison after it there too:
-`a == not b == c` is `a == (not (b == c))`.
+the right: `a if c else b if d else e` is `a if c else (b if d else e)`.
+`:=` is the loosest of all and associates to the left. A part of a conditional
+or of a slice holds one only in parentheses.
+Comparisons, `is`, `is not`, `in` and `not in` among them, chain: `a < b < c` is no comparison of
+`a < b` with `c`. `not` takes the comparisons that follow it or another `not`, also
+as the right operand of a comparison: `a == not b < c` is `a == (not b < c)`. After
+the first comparison of a chain `is not x` is `is (not x)`, and `not in` is a syntax
+error. `not` may also start the operand of any other operator.
 `var x` and `ref x` are read where an operand may stand, but only a target of an
 assignment may be one.
 Unary `-`, `+` and `~` associate to the right, so `~-x` inverts `-x`. `**`
@@ -139,25 +117,24 @@ With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
 expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
-just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary.
-A comma may follow the last element or pair.
+just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary,
+and around other expressions a set. A comma may follow the last element or pair.
+A dot at the start of an operand, `.c`, names a case, or another member, of the
+type that is expected there.
 `Span(e)` makes a view of the list, the array or the view $`e`.
+A t-string holds an expression in each of its holes, and t-strings that stand
+side by side are one.
 
 $`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
 after a name that hold several arguments, a type, or an argument with the
 name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
+The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
 :::
 
 ```pins
-MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
-
-MojoGrimoire.Parse.startsOperand 13913076104536322388
-
-MojoGrimoire.Parse.stringRest 18255458067004723072
-
-MojoGrimoire.Parse.expr 15177541071817879316
+MojoGrimoire.Parse.expr 2395104475267093591
 
 MojoGrimoire.Parse.orRest 7078733576157587827
 
@@ -165,7 +142,7 @@ MojoGrimoire.Parse.andExpr 1623331955423433817
 
 MojoGrimoire.Parse.andRest 15482247339797834089
 
-MojoGrimoire.Parse.notExpr 14630983720960190131
+MojoGrimoire.Parse.notExpr 7066305907765736376
 
 MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
@@ -173,17 +150,13 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 10841925224765532916
 
-MojoGrimoire.Parse.primary 5422856558820704569
+MojoGrimoire.Parse.primary 8661738886704524674
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
-MojoGrimoire.Parse.sliceBound 12524558909309915137
+MojoGrimoire.Parse.sliceBound 11639812638988729287
 
 MojoGrimoire.Parse.annotation 1230914507192336700
-
-MojoGrimoire.Parse.indexWithSelf 17945998974165624089
-
-MojoGrimoire.Parse.writtenIndex 7442698545506470241
 
 MojoGrimoire.Parse.arith 10446449266142932724
 
@@ -195,9 +168,21 @@ MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
 MojoGrimoire.Parse.argList 9064142663652099344
 
-MojoGrimoire.Parse.condRest 18419277342589371968
+MojoGrimoire.Parse.condRest 6619654977932855498
 
-MojoGrimoire.Parse.braces 380603128862363132
+MojoGrimoire.Parse.braces 12097394935735203308
+
+MojoGrimoire.Parse.assignRest 11619950056637455950
+
+MojoGrimoire.Parse.valueExpr 10462749370801925516
+
+MojoGrimoire.Parse.comparand 5296520794195784176
+
+MojoGrimoire.Parse.compareRest 1853366384269718739
+
+MojoGrimoire.Parse.chainLinks 13120146580984300946
 
 MojoGrimoire.Parse.keywordIndex 16745557508899711649
+
+MojoGrimoire.Parse.templateParts 4921022832781723857
 ```

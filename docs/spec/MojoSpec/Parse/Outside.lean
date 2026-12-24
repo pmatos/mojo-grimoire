@@ -25,7 +25,7 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideNested MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideNested MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.outsideRest MojoGrimoire.Parse.outsideCases
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a function inside a function, a `lambda`, a function type
@@ -39,7 +39,8 @@ a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
 types are not specified yet, a member of a String or of a string literal that is not specified
 yet, a compile-time member of a value, or a field or method of the result of a
-call of a value (`outsideValueCall`). A type argument applied to
+call of a value (`outsideValueCall`), a pattern after the `*` of a list pattern
+that is no name, a `comptime match`, or a type with cases that has parameters. A type argument applied to
 a name that the program declares as a struct, $`\mathsf{List}[\ldots]` or
 $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
 at the line of the name: the struct takes no type arguments, so Mojo
@@ -50,11 +51,12 @@ code has an error, which is found while that code is replaced. Of two constructs
 line that holds both.
 :::
 
-:::readable MojoGrimoire.Parse.isThin MojoGrimoire.Parse.nestedLine
+:::readable MojoGrimoire.Parse.thinFollows MojoGrimoire.Parse.isThin MojoGrimoire.Parse.nestedLine
 *Rule: functions inside functions.* A `def` that stands in the block of a
 function, or deeper in the block of a struct than its methods do, is a function
 inside a function. It puts the program outside the subset wherever it stands,
-as do a `lambda` and a function type without `thin`. A word after `.` or `def`
+as do a `lambda` and a function type without `thin`, which may stand before or
+after its other effects, `raises` and `abi("C")`. A word after `.` or `def`
 is a name, so a method may be named `lambda`.
 :::
 
@@ -95,7 +97,13 @@ MojoGrimoire.Parse.outsideValueCall 8401396810017132692
 
 MojoGrimoire.Parse.outsideNested 15902236428740649290
 
-MojoGrimoire.Parse.isThin 6825994032613853426
+MojoGrimoire.Parse.isThin 12527225895785108232
 
-MojoGrimoire.Parse.nestedLine 1021986079433953231
+MojoGrimoire.Parse.nestedLine 9506652066522039534
+
+MojoGrimoire.Parse.thinFollows 8121384863584726275
+
+MojoGrimoire.Parse.outsideRest 1779817625416678723
+
+MojoGrimoire.Parse.outsideCases 3439420556053804176
 ```

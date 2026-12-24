@@ -10,7 +10,7 @@
   "reproducer": "def main():\n    match Optional[String](String(\"hello\")):\n        case .some(var a) as whole:\n            print(a, whole.value())\n        case _:\n            print(\"none\")\n",
   "compiler": "rejects the program: use of uninitialized value '(expression temporary)'",
   "fixed": "prints `hello hello`: with `as`, `var a` copies, as it does for a tuple, a struct and a union",
-  "model": "has no `match` yet; the probes leave the case out (tests/sweep/match/README.md)",
+  "model": "prints `hello hello`, as the rule says",
   "upstream": {
     "status": "unfiled",
     "draft": null,

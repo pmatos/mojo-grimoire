@@ -24,7 +24,7 @@ no block are the section before.
 A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.testedLoop
+:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferCases MojoGrimoire.Parse.testedLoop
 *Definition: statements and blocks.*
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
@@ -42,7 +42,9 @@ element type. Forward iteration takes ownership when given a new list or
 a transfer. Iteration over a place or a reversed view borrows it. A loop over
 a dictionary is the one of `dictLoop?`. The
 statements that take a tuple apart are inferred as the section on the types
-of unpacking says, each in the scope of the ones before it.
+of unpacking says, each in the scope of the ones before it. Those that take a
+pattern become the statements that the chapter on pattern matching gives, and
+the block of a case is inferred where its names stand for known parts.
 A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it. A statement that holds a
 conditional expression comes after the statements that make its value. Those
@@ -62,7 +64,7 @@ nor an element or a place reached through a `ref` binding. A `var`
 parameter returned this way lives until the `return`.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
+:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.unlocated MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
 *Definition: parsing a program.* Inference resolves the collection
 names in a signature (`collectionTypes`) and starts each function from its
 parameters, and each destructor from `self`, with the structs that the
@@ -70,9 +72,10 @@ program's declarations resolve in their order (`resolvedInOrder`). The values a 
 are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
 location. The hidden variables of a function that hold what its views show
-are numbered once it is inferred (`numberedViews`). Reading a program splits
+are numbered once it is inferred (`numberedViews`). The library's
+declarations for the surroundings are added first (`withInput`). Reading a program splits
 its text into tokens and reads its syntax and binds the builtin type names
-that a struct of the program takes (`bindBuiltinNames`). It then (`lowered`) makes each type
+that a struct of the program takes (`bindBuiltinNames`). It then (`unlocated`) makes each type
 parameter of a generic function stand for its archetype
 (`withArchetypes`), marks the types
 whose name a variable hides (`markHidden`) and the fields of the type `List`
@@ -80,7 +83,8 @@ whose name a variable hides (`markHidden`) and the fields of the type `List`
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
 own (`unshadow`), and replaces each `type_of(e)` in a signature by the type of
-$`e` (`signatureTypesOf`). It then (`supplied`) gives each
+$`e` (`signatureTypesOf`). In that program it finds the origins in the types of each
+signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
 default bodies of the traits it declares, and each trait its parents'
@@ -97,10 +101,9 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 13609859674872770327
+MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
 
-MojoGrimoire.Parse.inferBlock 12557873902792896245
-
+MojoGrimoire.Parse.inferBlock 10057899735340341421
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
@@ -113,11 +116,13 @@ MojoGrimoire.Parse.inferProgram 11033903488176167484
 
 MojoGrimoire.Parse.inferRaw 604279422163108156
 
-MojoGrimoire.Parse.lowered 13858467906859471904
+MojoGrimoire.Parse.lowered 4236734365285323096
 
-MojoGrimoire.Parse.loweredFun 8977380027318898443
+MojoGrimoire.Parse.loweredFun 3120456867071426152
 
-MojoGrimoire.Parse.parse 909073263098664137
+MojoGrimoire.Parse.parse 12017452527819454013
+
+MojoGrimoire.Parse.unlocated 7271762818729716733
 
 MojoGrimoire.Parse.supplied 13069366332078488350
 
@@ -126,4 +131,6 @@ MojoGrimoire.Parse.inferDeclared 4788995530908262526
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 
 MojoGrimoire.Parse.testedLoop 6407391156893366924
+
+MojoGrimoire.Parse.inferCases 9207745486848029040
 ```

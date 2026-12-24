@@ -21,8 +21,8 @@ Which syntax error of a file is reported first. Those of the lines at file
 scope come before the errors within declarations.
 
 :::readable MojoGrimoire.Parse.bareLine MojoGrimoire.Parse.nameError MojoGrimoire.Parse.partEnd MojoGrimoire.Parse.importLineError MojoGrimoire.Parse.constantError
-*Definition: a line that declares.* The name of a `def`, a `struct`, a `trait`
-or a constant stands on the line of that word, and is neither `_` nor a
+*Definition: a line that declares.* The name of a `def`, a `struct`, an `enum`,
+a `union`, a `trait` or a constant stands on the line of that word, and is neither `_` nor a
 keyword. A constant has a `:`, a `=`, a `,` or a `[` after its name. An
 `import`, a `from` and a line of `pass`, `break`, `continue` and `...` end at
 the end of their line or at a `;`. They open no block, so a deeper line after
@@ -52,8 +52,8 @@ statement outside every block. These lines are errors there:
 
   when a declaration or a statement such as `pass` follows it on its line.
 
-A declaration starts its line: a `def`, `struct` or `trait` after a `;` is an
-error. A line that starts with `fn`, `__extension` or `__enum` is
+A declaration starts its line: a `def`, `struct`, `enum`, `union` or `trait`
+after a `;` is an error. A line that starts with `fn`, `__extension` or `__enum` is
 no error at file scope, and other errors of a decorator are those of the
 declaration under it. A statement ends before a `:` that ends its line after a
 `)`.
@@ -78,7 +78,8 @@ one.
 :::readable MojoGrimoire.Parse.memberLineError MojoGrimoire.Parse.checkMembers
 *Definition: errors of members.* The members of a type are read in the same way
 before any of their types and bodies. A member is a `def` on a line of its own,
-a field, a constant, a decorator, or `pass` or `...`. Any other line is an
+a field, a constant, a decorator, or `pass` or `...`, and in an `enum` or a
+`union` also a case. Any other line is an
 error, and so is a member whose name is missing or is a keyword. A method may
 have a keyword as its name.
 :::
@@ -93,7 +94,7 @@ line. It comes before every other syntax error.
 ```pins
 MojoGrimoire.Parse.beforeLastColon 15236398926703438722
 
-MojoGrimoire.Parse.decoratedKeywords 18070033233151325656
+MojoGrimoire.Parse.decoratedKeywords 13116347312835961784
 
 MojoGrimoire.Parse.besideDecorator 16056428422020747908
 
@@ -101,8 +102,7 @@ MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-
-MojoGrimoire.Parse.fileLineError 797486448787018029
+MojoGrimoire.Parse.fileLineError 15220893983901441922
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
@@ -120,11 +120,11 @@ MojoGrimoire.Parse.statementError 11497764180680742980
 
 MojoGrimoire.Parse.LineWalk 9668498199756650291
 
-MojoGrimoire.Parse.walkLines 2935517369445629146
+MojoGrimoire.Parse.walkLines 17313607373626281338
 
 MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
 
-MojoGrimoire.Parse.memberLineError 18368060521617246577
+MojoGrimoire.Parse.memberLineError 16397121887614934515
 
-MojoGrimoire.Parse.checkMembers 16293557130984275122
+MojoGrimoire.Parse.checkMembers 17006427095414292442
 ```

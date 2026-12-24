@@ -38,6 +38,8 @@ one that it never calls is not. Finally apply the changes
 to the borrowed places and return the result type. The late getters
 among the arguments wait for the call, which checks its steps
 (`settleSteps`) and then makes their changes before its own.
+The origins in the type of any other result are those of the arguments
+(`settledSig`).
 :::
 
 :::readable MojoGrimoire.Check.textFit MojoGrimoire.Check.checkTextPosition
@@ -57,7 +59,7 @@ for `None`. A variable named `None` is an ordinary argument instead. `String` gi
 Writing a value instantiates its writer (`checkWriters`), so an error in
 the instantiation of a struct's `write_to` rejects a program that prints
 the struct, and a list whose elements cannot be copied is
-`violatedConstraint`.
+`violatedConstraint`. `print` calls two C functions (`recordPrint`).
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -102,7 +104,7 @@ MojoGrimoire.Check.callOrder 8785426352198096248
 
 MojoGrimoire.Check.writableArg 5339077418382903413
 
-MojoGrimoire.Check.checkWriting 153363755070388714
+MojoGrimoire.Check.checkWriting 7656806633224357636
 
 MojoGrimoire.Check.printable 16385775086804750166
 
@@ -120,7 +122,8 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 14702356872650331931
+MojoGrimoire.Check.literalResult 13567937575185194898
+
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 
@@ -130,7 +133,7 @@ MojoGrimoire.Check.checkLayout 15620758898923091229
 
 MojoGrimoire.Check.finishText 6851062190722572689
 
-MojoGrimoire.Check.textFit 12782033979770992851
+MojoGrimoire.Check.textFit 12106243445648178871
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 ```

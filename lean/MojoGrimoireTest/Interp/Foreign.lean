@@ -1,0 +1,165 @@
+import MojoGrimoire.Driver.Main
+
+/-!
+Tests of calls of C functions (#1907). The rule is checked by the probes of
+`tests/sweep/c-calls/`; this is one test of each part of it. Each verdict is
+the pinned compiler's.
+-/
+
+namespace MojoGrimoireTest.Interp.Foreign
+
+open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
+
+/-- What the program `source` prints, or the class of its error. -/
+private def result (source : String) : Except String (List String) :=
+  match parseSubset source with
+  | .error (.rejected r) => .error (CheckError.className r.error)
+  | .error (.syntax _) => .error "syntax"
+  | .error (.outside _) => .error "outside"
+  | .ok prog => match run prog 100000 with
+    | .rejected r => .error (CheckError.className r.error)
+    | .finished out => .ok out
+    | _ => .error "outside"
+
+private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
+
+private def gives (source error : String) : Bool :=
+  match result source with
+  | .error e => e == error
+  | .ok _ => false
+
+-- A C function takes numbers and gives one.
+#guard prints "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", Int](-5))
+"
+  ["5"]
+
+-- Its name may be a constant, and its result unused.
+#guard prints "from std.ffi import external_call
+comptime n = \"labs\"
+def main():
+    _ = external_call[n, Int](-5)
+    print(external_call[n, Int](-6))
+"
+  ["6"]
+
+-- `c_int` is `Int32`.
+#guard prints "from std.ffi import c_int, external_call
+def main():
+    var x: Int32 = c_int(-7)
+    print(external_call[\"abs\", c_int](x))
+"
+  ["7"]
+
+-- Both names must be imported.
+#guard gives "def main():
+    print(external_call[\"labs\", Int](-5))
+"
+  "unknownVariable"
+
+-- Two results come back as a tuple.
+#guard prints "from std.ffi import external_call
+def main():
+    var r = external_call[\"ldiv\", Tuple[Int, Int]](-22, 7)
+    print(r[0], r[1])
+"
+  ["-3 -1"]
+
+-- A number wider than what C declares loses its upper bits, and a wider result too.
+#guard prints "from std.ffi import external_call
+def main():
+    print(external_call[\"abs\", Int32](4294967291))
+    print(external_call[\"labs\", Bool](256))
+"
+  ["5", "False"]
+
+-- The other way round the upper bits are not defined.
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"abs\", Int](Int32(1)))
+"
+  "outside"
+
+-- Two calls of one C function pass values of the same kinds, whatever the types.
+#guard prints "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", Int](-5))
+    print(external_call[\"labs\", UInt64](UInt(6)))
+"
+  ["5", "6"]
+
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", Int](-5))
+    print(external_call[\"labs\", Int](Int32(-5)))
+"
+  "conflictingSignature"
+
+#guard prints "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", UInt32](5))
+    print(external_call[\"labs\", Int32](6))
+"
+  ["5", "6"]
+
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", UInt16](5))
+    print(external_call[\"labs\", Int16](6))
+"
+  "conflictingSignature"
+
+-- `print` calls `close`.
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"close\", Int](-1))
+"
+  "conflictingSignature"
+
+#guard prints "from std.ffi import external_call
+def main():
+    print(external_call[\"close\", Int32](Int32(-1)))
+"
+  ["-1"]
+
+-- A function that nothing calls does not count.
+#guard prints "from std.ffi import external_call
+def f():
+    print(external_call[\"labs\", Int](Int32(-5)))
+def main():
+    print(external_call[\"labs\", Int](-5))
+"
+  ["5"]
+
+-- That is the last error looked for.
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", Int](-5))
+    print(external_call[\"labs\", Int](Int32(-5)))
+    var x: Int
+    print(x)
+"
+  "uninitializedUse"
+
+-- A `String` is no argument, nor a result.
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", Int](String(\"a\")))
+"
+  "violatedConstraint"
+
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", String](5))
+"
+  "typeMismatch"
+
+-- A C function without a definition is outside the subset.
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"getpid\", Int32]())
+"
+  "outside"
+
+end MojoGrimoireTest.Interp.Foreign

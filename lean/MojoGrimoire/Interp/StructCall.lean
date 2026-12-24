@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Release
+import MojoGrimoire.Interp.Pointer
 
 /-!
 A method call on a place, and the copies and moves that run a struct's own
@@ -71,7 +72,8 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
 move initializer runs it, which takes `v`; a struct without one moves its
-fields. A list moves as a whole. -/
+fields. A list moves as a whole, but for the hidden one of a field that
+holds a value for its struct (`isHeldField`). -/
 def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
   | 0, v => pure v
   | depth + 1, v => match v with
@@ -79,7 +81,10 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
       | some sd => match sd.moveInit with
         | some fd => runInit prog fuel ev sd fd (.value v)
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moveValue prog fuel ev depth w)))
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
+            | true, .list es c => do
+              pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c)
+            | _, w => moveValue prog fuel ev depth w)))
       | none => pure v
     | v => pure v
 
@@ -118,9 +123,10 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
-an owned traversal removes from its list (`$takeFirst`, #1594), with or
-without the places that die around it. A loop that made the element itself
-only names it (#1825). -/
+an owned traversal removes from its list, or a case of a `match` from the
+value that holds it (`$takeFirst`, #1594, #1810), with or without the places
+that die around it. A loop that made the element itself only names it
+(#1825). -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
   | .method (.transferred _) "$takeFirst" _ => false
@@ -130,9 +136,11 @@ def takesValue : Expr → Bool
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
 (`takesValue`), once the places that die at `e` have died, and as is,
-with no move, when `e` makes it. -/
+with no move, when `e` makes it, or gives the whole of what a case takes
+apart (`takenWhole`). -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
+  if e.asTransfer.movedVar?.any isTakenWhole then pure v else
   if takesValue e then moved prog fuel ev v else pure v
 
 /-- The struct `v` that a fieldwise construction builds: each field's
@@ -186,7 +194,7 @@ def returnedValue (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e
   | e => do pure (.value (← movedFrom prog fuel ev e (← value)))
 
 /-- Calls the method `m` on the place `p` with `args`: a built-in one, one
-of a list or a sequence, the comparison of a struct's fields, or the
+of a list, a sequence or a pointer, the comparison of a struct's fields, or the
 struct's method. `ends` releases what the call made, when it returns and when
 it raises (`callEnds`), and `dropPre` the places that die before the call. -/
 def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
@@ -218,17 +226,20 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure .none) []
     return .value .none
-  if seqMethodCall prog env p m then do
-    let res ← seqMethodValue r ev.placeRef ev.expr m args
+  let give (res : Result) : EvalM Result := do
     dropPre
     fin 0 [] (pure res.owned) []
-    return res
+    pure res
+  if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if seqMethodCall prog env p m then do
+    return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
       (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
       dropPre (fin 0 [] · []) fuel r m args
+  | .pointer target => do give (← pointerCall (placeTy prog env p) target m args load)
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

@@ -43,7 +43,7 @@ private def mutString : List String := ["def m(mut s: String):", "    s += \"x\"
 
 -- A member of a literal that the model has no operation for yet.
 #guard rejects ["var s = String(1)", "print(\"ab\".find(s))"] "typeMismatch"
-#guard outside ["var n = \"a,b\".split(\",\")"] 1
+#guard outside ["var n = \"a,b\".codepoints()"] 1
 
 /-- Two overloads of `f`, one of which takes a String. -/
 private def overloads : List String :=

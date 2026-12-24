@@ -89,10 +89,6 @@ takes apart the value `e`, of the type `t` if the program writes it. -/
 def unpackStmts (kind : PatternKind) (ps : List Expr) (t : Ty) (e : Expr) : List Stmt :=
   .decl unpackName t (some e) :: unpackInto kind unpackDepth unpackName ps
 
-/-- The hidden variable of a `for` that stores each element into a place
-that exists, as in `for s.a in xs`. -/
-def targetName : Name := "$target"
-
 /-- The statements at the start of `ss` that take parts of a tuple, those
 of one pattern, and the ones after them. -/
 def patternSplit (ss : List Stmt) : List Stmt × List Stmt :=

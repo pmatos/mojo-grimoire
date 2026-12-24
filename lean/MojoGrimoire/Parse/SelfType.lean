@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Stmt
+import MojoGrimoire.Parse.WrittenIndex
 
 /-!
 `Self` in the fields and methods of a struct.
@@ -27,7 +28,7 @@ def Ty.withSelf (s : Name) : Ty → Ty
   | .struct n => .struct (indexWithSelf s n)
   | .list t => .list (Ty.withSelf s t)
   | .array t n => .array (Ty.withSelf s t) n
-  | .fn ps r raises => .fn (FnParams.withSelf s ps) (Ty.withSelf s r) raises
+  | .fn ps r effect => .fn (FnParams.withSelf s ps) (Ty.withSelf s r) effect
   | t => t
 
 /-- The parameters `ps` of a function type with `Self` replaced by `s`. -/
