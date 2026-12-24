@@ -148,7 +148,8 @@ point can be reached; after a `return`, a `break` or a `continue` it
 cannot. Inside a loop's body, it holds how many variables are in scope
 outside the body, and what the body's `break` statements and its
 `continue` statements leave so far, joined (`LoopEdge`), which a state
-restored to an earlier one keeps. It holds the same for the errors
+restored to an earlier one keeps. It holds the same for the case of a `match`
+around the point and its failures, and for the errors
 and the `return` statements that leave the body of each `try` and `finally`
 around the point (`Clause`), marks an operation whose error edge has not
 left yet, and says for which way out a cleanup is checked. It holds the set of
@@ -190,7 +191,7 @@ runs in a monad that reads and updates this state and may reject the
 program.
 :::
 
-:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer MojoGrimoire.Check.elementThroughTransfer
+:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.assignsSelf MojoGrimoire.Check.throughTransfer MojoGrimoire.Check.elementThroughTransfer
 *Definition: the parts of a place.* A place has a root and a path.
 The root is a variable or the identity of a call returning a location.
 $`x` is $`x` with $`\epsilon`, and $`p.f` is the variable of $`p`
@@ -200,7 +201,9 @@ $`p[e]` stops at $`p`, so an element counts as initialized when its list
 or array is. An element of a tuple is initialized, and dies, with the whole
 tuple in the same way, although it is a place apart from the others. The
 exception is a tuple taken apart by a pattern, whose elements move out one by
-one as the fields of a struct do. $`p\,\hat{}` has the variable and path of $`p`. A place is
+one as the fields of a struct do. $`p\,\hat{}` has the variable and path of $`p`. An
+assignment gives a variable or a field its own value when both sides are the
+same place, with or without a transfer (`assignsSelf`). A place is
 reached through a transfer when $`p\,\hat{}` is on its way down from its
 variable, not counting its indices: nothing may be changed through it.
 It goes through an element of a place reached through a transfer when
@@ -291,7 +294,7 @@ MojoGrimoire.Check.Path 3423132348887796262
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
-MojoGrimoire.Check.State 14285394777167759058
+MojoGrimoire.Check.State 17297679783550507799
 
 MojoGrimoire.Check.CheckM 11609401921472024557
 
@@ -303,7 +306,7 @@ MojoGrimoire.Check.flowThrowAt 6603202760901971421
 
 MojoGrimoire.Check.flowThrow 1450376575760172311
 
-MojoGrimoire.Check.restoreKeeping 8238482244667244424
+MojoGrimoire.Check.restoreKeeping 11210627663736466176
 
 MojoGrimoire.Check.inTypePhase 14925547271986500074
 
@@ -318,6 +321,8 @@ MojoGrimoire.Check.splitPlace 15208007830925109109
 MojoGrimoire.Check.splitPlace.indexed 17080361453271531035
 
 MojoGrimoire.Check.throughTransfer 8219656268208220306
+
+MojoGrimoire.Check.assignsSelf 10094036756262139425
 
 MojoGrimoire.Check.elementThroughTransfer 12491546711232732471
 

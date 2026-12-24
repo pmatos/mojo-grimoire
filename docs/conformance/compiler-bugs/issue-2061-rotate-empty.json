@@ -1,0 +1,39 @@
+{
+  "issue": 2061,
+  "title": "`Deque.rotate` on an empty deque moves an element that does not exist",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.collections import Deque\n\n\nstruct Noisy(Copyable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __init__(out self, *, copy: Self):\n        self.n = copy.n\n\n    def __init__(out self, *, deinit move: Self):\n        print(\"move\")\n        self.n = move.n\n\n\ndef main():\n    var d = Deque[Noisy]()\n    print(\"length\", len(d))\n    d.rotate(1)\n    print(\"length\", len(d))\n",
+  "compiler": "prints `length 0`, `move`, `length 0`, at the default level and with -O0: it runs the move initializer on memory that never held a value",
+  "fixed": "proposed, not ruled: prints `length 0` twice",
+  "model": "has no `Deque` yet (#2061), and no probe records it, since what such a move does is not defined; dq_rotate_empty records the rotation of an empty `Deque[Int]`, which shows nothing",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `Deque.rotate` on an empty deque moves an element that does not exist\n\n### Bug description\n\n`rotate` on an empty deque moves one element for each step, although there is none. The move initializer of the element's type runs on memory that was never initialized.\n\n### Steps to reproduce\n\n```mojo\nfrom std.collections import Deque\n\n\nstruct Noisy(Copyable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __init__(out self, *, copy: Self):\n        self.n = copy.n\n\n    def __init__(out self, *, deinit move: Self):\n        print(\"move\")\n        self.n = move.n\n\n\ndef main():\n    var d = Deque[Noisy]()\n    print(\"length\", len(d))\n    d.rotate(1)\n    print(\"length\", len(d))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nAn empty deque stays as it is, and no move runs: `length 0` twice.\n\n### Actual behavior\n\n```\nlength 0\nmove\nlength 0\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/8044"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search of modular/modular's issues for `Deque` finds modular/modular#8044, open, on the time that `rotate` takes, and no report of this."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by random programs for the rule of #2061."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the three lines above, at the default level and with -O0; no newer nightly was run"
+  }
+}

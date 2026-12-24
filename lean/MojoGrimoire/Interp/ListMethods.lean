@@ -206,7 +206,7 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
   | "_realloc", [k] | "_grow_amortized", [k] => do
     let n ← newLength (← asInt k) (if m == "_realloc" then es.length else 0)
     let size := if m == "_realloc" then n else grownCapacity cap n
-    if size != cap then writeRef r (.list es size)
+    if size != cap then writeRef r (.refilled es cap es size)
     pure (.value .none)
   | "_unsafe_assume_destroyed_and_deallocate", [] => do
     unless es.toList.all Value.empty || trivialType (← get).trivial.get elem do fail .indexOutOfBounds
@@ -216,18 +216,18 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
   | "_annotate_increase", [_] | "_annotate_shrink", [_] => pure (.value .none)
   | "reserve", [k] => do
     let requested := (← asInt k).toNat
-    if cap < requested then writeRef r (.list es requested)
+    if cap < requested then writeRef r (.refilled es cap es requested)
     pure (.value .none)
   | "insert", [k, v] => do
     let i ← position (es.length + 1) (← asInt k)
-    writeRef r (.list (.ofList (es.toList.insertIdx i v)) (grownCapacity cap (es.length + 1)))
+    writeRef r (.refilled es cap (.ofList (es.toList.insertIdx i v)) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "clear", [] | "__deinit__", [] => do
-    writeRef r (.list .empty (if m == "clear" then cap else 0))
+    writeRef r (.refilled es cap .empty (if m == "clear" then cap else 0))
     es.forM drop
     pure (.value .none)
   | "reverse", [] => do
-    writeRef r (.list (.ofList es.toList.reverse) cap)
+    writeRef r (.refilled es cap (.ofList es.toList.reverse))
     pure (.value .none)
   | "$intoIter", [] => do pure (.value (← take r))
   | "__iter__", [] | "$iterate", [] | "__reversed__", [] | "$reverse", [] => do
@@ -276,7 +276,7 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
       let made ← if v matches .struct .. | .list .. then do
           pure (es.append ((← (List.replicate (n - len) v).mapM copy).map Value.narrow))
         else pure (es.pushMany (n - len) v)
-      writeRef r (.list made (grownCapacity cap n))
+      writeRef r (.refilled es cap made (grownCapacity cap n))
     pure (.value .none)
   | "unsafe_get", [k] => do
     let some e := es[← position es.length (← asInt k)]? | stuck "unsafe_get out of range"
@@ -291,7 +291,7 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
   | m, [k] =>
     if m == "extend" || extendsBySpan m then do
       let .list other _ := k | stuck "extend needs a list or an array"
-      writeRef r (.list (es.append other.toList) (grownCapacity cap (es.length + other.length)))
+      writeRef r (.refilled es cap (es.append other.toList) (grownCapacity cap (es.length + other.length)))
       pure (.value .none)
     else if m == arrayGetName then do
       let j ← position es.length (← asInt k)

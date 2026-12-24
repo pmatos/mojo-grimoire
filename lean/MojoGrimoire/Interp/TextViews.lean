@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.String
 import MojoGrimoire.Core.TextParts
+import MojoGrimoire.Core.TextSplit
 import MojoGrimoire.Interp.Args
 
 /-!
@@ -61,9 +62,43 @@ def viewValue (op : ViewOp) (text : String) (vs : List Value) : EvalM Value := d
     pure (.view (← alloc (.packed bytes)) 0 bytes.length)
   | _, _ => stuck "unexpected arguments to a view of a text"
 
-/-- The result of a call that gave `v`: a view is a value of its own, in a
-new place. -/
+/-- The limit that the value `v` sets on the cuts of `split`: none for -1, and
+no number below that. -/
+def cutLimit (v : Value) : EvalM (Option Nat) := do
+  let n ← asInt v
+  if n < -1 then fail .indexOutOfBounds
+  pure (if n < 0 then none else some n.toNat)
+
+/-- The parts of `text` that the operation `op` cuts it into, with the values
+`vs` of its other arguments. -/
+def cutText (op : PieceOp) (text : String) (vs : List Value) : EvalM (List String) := do
+  match op, vs with
+  | .split false false, [] => pure (textSplitSpace none text)
+  | .split false true, [max] => do pure (textSplitSpace (← cutLimit max) text)
+  | .split true false, [.string sep] => pure (textSplit sep none text)
+  | .split true true, [.string sep, max] => do pure (textSplit sep (← cutLimit max) text)
+  | .lines, [.bool keep] => pure (textLines keep text)
+  | .units unit back, [] =>
+    let parts := if unit == .grapheme then graphemes text else text.toList.map String.singleton
+    pure (if back then parts.reverse else parts)
+  | _, _ => stuck "unexpected arguments to the parts of a text"
+
+/-- The list of the parts that the operation `op` cuts `text` into: views, or
+each a `StaticString` when they are parts of what never dies, or the values
+of its codepoints or bytes. -/
+def pieceValues (op : PieceOp) (lasting : Bool) (text : String) (vs : List Value) : EvalM Value := do
+  if let .values bytes := op then
+    let number (t : IntKind) (n : Nat) := Value.num (.ofInt (.int t) n)
+    let parts := if bytes then text.toUTF8.toList.map fun b => number .uint8 b.toNat
+      else text.toList.map fun c => .struct codepointName [("$code", number .uint32 c.toNat)]
+    return .list (.ofList parts) parts.length
+  let parts ← cutText op text vs
+  let piece (s : String) : Value := if lasting then .struct staticName [(staticField, .string s)] else .string s
+  pure (.list (.ofList (parts.map piece)) parts.length)
+
+/-- The result of a call that gave `v`: a view, or a list of views, is a value
+of its own, in a new place. -/
 def viewResult (op : StringOp) (v : Value) : EvalM Result :=
-  if op matches .view _ then do pure (.ref (← alloc v)) else pure (.value v)
+  if op matches .view _ | .pieces _ false then do pure (.ref (← alloc v)) else pure (.value v)
 
 end MojoGrimoire.Interp

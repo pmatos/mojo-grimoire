@@ -4,6 +4,7 @@ import MojoSpec.Reference
 import MojoSpec.Structure
 import MojoSpec.Comptime
 import MojoSpec.Implicit
+import MojoSpec.Patterns
 import MojoSpec.Validation
 import MojoSpec.Elaboration
 import MojoSpec.Destruction
@@ -75,6 +76,8 @@ describes.
 {include 1 MojoSpec.Comptime}
 
 {include 1 MojoSpec.Implicit}
+
+{include 1 MojoSpec.Patterns}
 
 {include 1 MojoSpec.Validation}
 

@@ -113,18 +113,8 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
 def isArchetype (prog : Program) (s : Name) : Bool :=
   (findStruct prog s).any (·.archetype)
 
-/-- Whether `t` is a type parameter whose bound does not give the trait
-`k`: `Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as
-they inherit it, and `Deinitable` only with itself or a trait that
-inherits it. A concrete type is never lacking here (#1333). -/
-def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
-  | .struct s => match findStruct prog s with
-    | some sd => sd.archetype && !conformsTo prog t k && !(k == "Movable" && sd.copying != .none)
-    | none => false
-  | _ => false
-
-/-- The name of the type `t` as a type argument of an instance; it holds `?`
-for a type that no instance takes. -/
+/-- The name of the type `t` as a type argument of an instance, which
+holds a `?` for a type that no instance takes. -/
 def tyKey : Ty → String
   | .num t => t.key
   | .bool => "Bool"
@@ -158,21 +148,35 @@ def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
 /-- The type that the written type argument `a` denotes, or the error of
 a name of no type there: an integer literal or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
-unknown (`nameError`). A list or an array has its elements' type in brackets,
-`fuel` levels deep at most. -/
-def typeArgTy (prog : Program) (a : String) (fuel : Nat := 100) : Except CheckError Ty :=
-  match a, fuel, decodeInstance a with
-  | "Bool", _, _ => pure .bool
-  | "String", _, _ => pure .string
-  | _, fuel + 1, some ("List", [t]) => .list <$> typeArgTy prog t fuel
-  | _, fuel + 1, some ("Array", [t, n]) => do pure (.array (← typeArgTy prog t fuel) (n.toNat?.getD 0))
-  | _, _, _ =>
+unknown (`nameError`). -/
+def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
+  match a with
+  | "Bool" => pure .bool
+  | "String" => pure .string
+  | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
     if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
     | some e, _ => throw e
     | none, some sd => if sd.trait then throw typeArgumentMismatch else pure (.struct a)
     | none, none => throw typeArgumentMismatch
+
+/-- The type that the type argument `a` of an instance denotes: a list or an
+array of the type inside its brackets (`tyKey`), or the type of its name
+(`typeNameTy`), `fuel` levels deep. -/
+def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
+  | 0, a => typeNameTy prog a
+  | fuel + 1, a => match decodeInstance a with
+    | some ("List", [t]) => .list <$> typeTextTy prog fuel t
+    | some ("Array", [t, n]) => match n.toNat? with
+      | some n => (.array · n) <$> typeTextTy prog fuel t
+      | none => throw typeArgumentMismatch
+    | _ => typeNameTy prog a
+
+/-- The type that the type argument `a` of an instance denotes
+(`typeTextTy`), as deep as its text. -/
+def typeArgTy (prog : Program) (a : String) : Except CheckError Ty :=
+  typeTextTy prog a.length a
 
 /-- The error of a call of the instance `f` that the program does not
 declare, if `f` names an instance of a function: a type parameter
@@ -261,6 +265,30 @@ def heldTy? (prog : Program) (t : Ty) : Option Ty :=
     else none
   | _ => none
 
+/-- Whether `t` is a type parameter whose bound does not give the trait
+`k`: `Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as
+they inherit it, and `Deinitable` only with itself or a trait that
+inherits it. A list, an array, a tuple or an optional value has
+`Deinitable` when what it holds does, `fuel` levels deep. A concrete type is
+never lacking here (#1333). -/
+def lacksWithin (prog : Program) (k : Name) : Nat → Ty → Bool
+  | fuel + 1, .list u | fuel + 1, .array u _ => k == "Deinitable" && lacksWithin prog k fuel u
+  | fuel, t@(.struct s) => match findStruct prog s with
+    | some sd =>
+      (sd.archetype && !conformsTo prog t k && !(k == "Movable" && sd.copying != .none)) ||
+      match fuel with
+      | fuel + 1 => k == "Deinitable" &&
+        ((heldTy? prog t).toList ++ (tupleTypes? prog t).getD []).any (lacksWithin prog k fuel)
+      | 0 => false
+    | none => false
+  | _, _ => false
+
+/-- Whether a value of the type `t` lacks the trait `k` for a type parameter
+in it (`lacksWithin`), or `Deinitable` for memory of the program's own
+(`givenAway`, #1822). -/
+def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool :=
+  k == "Deinitable" && givenAway t || lacksWithin prog k (Print.tyText t).length t
+
 /-- The type parameters `arch`, bound as `binds`, with those that the
 parameter type `p` holds and `binds` lacks bound as the type `u` of an
 argument has them: `p` is one itself, a type of tuples as `u` is, of
@@ -274,11 +302,21 @@ def bindTypes (prog : Program) (arch : List Name) :
     | .listIter p (.view _), _, _ => match u with
       | .list u | .array u _ | .listIter u (.view _) => bindTypes prog arch fuel binds p u
       | _ => binds
-    | .list p, _, _ | .array p _, _, _ => match u with
-      | .list u | .array u _ => bindTypes prog arch fuel binds p u
-      | _ => binds
     | .struct a, none, _ =>
-      if arch.contains a && (binds.lookup a).isNone then binds ++ [(a, u)] else binds
+      if arch.contains a then if (binds.lookup a).isNone then binds ++ [(a, u)] else binds
+      else match heldTy? prog p, heldTy? prog u with
+        | some p, held => bindTypes prog arch fuel binds p (held.getD u)
+        | none, _ => binds
+    | .list p, _, _ => match u with
+      | .list u => bindTypes prog arch fuel binds p u
+      | _ => binds
+    | .array p _, _, _ => match u with
+      | .array u _ => bindTypes prog arch fuel binds p u
+      | _ => binds
+    | .fn ps r _, _, _ => match u with
+      | .fn us v _ => ((ps.types ++ [r]).zip (us.types ++ [v])).foldl
+          (fun acc (p, u) => bindTypes prog arch fuel acc p u) binds
+      | _ => binds
     | _, some ps, some us =>
       if ps.length != us.length then binds
       else (ps.zip us).foldl (fun acc (p, u) => bindTypes prog arch fuel acc p u) binds
@@ -310,9 +348,12 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
   if given.any fun (_, a) => (typeArgTy prog a).toOption.isNone then return (f, ps, fd.result)
   let given := given.filterMap fun (a, w) => (typeArgTy prog w).toOption.map (a, ·)
   let binds := (ps.zip ts).foldl (fun acc (p, t) =>
-    t.elim acc (bindTypes prog arch (prog.structs.length + 1) acc p.ty)) given
+    t.elim acc (bindTypes prog arch (Print.tyText p.ty).length acc p.ty)) given
   match arch.mapM (fun a => binds.lookup a) with
-  | none => pure (instanceName g ["?"], ps, fd.result)
+  | none =>
+    guard (ps.all fun p => (bindTypes prog arch (Print.tyText p.ty).length [] p.ty p.ty).all fun (a, _) =>
+      (binds.lookup a).isSome)
+    pure (instanceName g ["?"], ps, fd.result)
   | some us =>
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
     let σ := arch.zip us

@@ -22,7 +22,7 @@
 {"name": "pr_dot_kw", "statements": ["def main():\n    print(\"a\".if)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'StringLiteral[\"a\"]' value has no attribute 'if'"},
 {"name": "pr_dot_bt", "statements": ["def main():\n    print(\"a\".`upper`())"], "outcome": "finished", "stdout": ["A"]},
 {"name": "pr_dot_lead", "statements": ["def main():\n    var x: DType = .int8\n    print(x)"], "outcome": "finished", "stdout": ["int8"]},
-{"name": "pr_dot_lead_noctx", "statements": ["def main():\n    var x = .int8"], "outcome": "rejected", "diagnostic": "cannot resolve inferred member without a contextual type"},
+{"name": "pr_dot_lead_noctx", "statements": ["def main():\n    var x = .int8"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"},
 {"name": "pr_xfer_infix", "statements": ["def main():\n    var a = 6\n    print(a^ ^ 3)"], "outcome": "finished", "stdout": ["5"]},
 {"name": "pr_xor", "statements": ["def main():\n    var a = 6\n    print(a ^ 3, a^3, a ^3, a^ 3)"], "outcome": "finished", "stdout": ["5 5 5 5"]},
 {"name": "pr_xor_neg", "statements": ["def main():\n    var a = 6\n    print(a ^ -1)"], "outcome": "finished", "stdout": ["-7"]},

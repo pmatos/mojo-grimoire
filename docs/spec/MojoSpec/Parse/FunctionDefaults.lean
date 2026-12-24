@@ -20,8 +20,10 @@ and `equal_nan` `False`, and an assert has an empty message. `perm(n)` counts
 the orders of all $`n` things. `sort` need not keep the order of equal elements.
 `count()` starts at 0 and has the step 1.
 The count of a turn of bits has no default value: a call without it is an error.
+`exit()` has the code 0. `getenv(name)` gives the empty text when there is no
+such variable, and `setenv(name, value)` replaces one that is there.
 :::
 
 ```pins
-MojoGrimoire.Parse.settled 2368378477907396876
+MojoGrimoire.Parse.settled 8855222187554400042
 ```

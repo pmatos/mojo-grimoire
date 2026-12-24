@@ -70,17 +70,4 @@ theorem checkBlock_append (p : Program) (sig : FunDecl) (a b : List Stmt) :
   | nil => simp [checkBlock]
   | cons st tail ih => simp only [List.cons_append, checkBlock, ih, bind_assoc]
 
-open MojoGrimoire.Elab
-
-/-- A nullary call returns no reference into a parameter, since a reference
-needs an origin argument. -/
-theorem locSlots_nullary (ctx : Ctx) (f : Name) :
-    locSlots ctx.prog ctx.sl ctx.env (.call f []) = [] := by
-  unfold locSlots
-  split <;> simp [originArgs]
-
-/-- No slot is kept by the reference a nullary call returns. -/
-theorem keptSlots_nullary (ctx : Ctx) (f : Name) : keptSlots ctx (.call f []) = [] := by
-  simp [keptSlots, locSlots_nullary]
-
 end MojoGrimoire.Check.SlotPreservation

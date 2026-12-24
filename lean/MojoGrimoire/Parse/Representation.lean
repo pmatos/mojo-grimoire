@@ -18,6 +18,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The function that hashes the keys of a dictionary or the elements of a set,
+as the name of their type inside another gives it. -/
+def hashBuilderText : String :=
+  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
+
+/-- The name of the dictionaries or the sets `g`, declared in the module `m`,
+of the types named `args`, `depth` types deep. Inside another type it says
+where it is declared, from two types deep on, and how it hashes. The
+name of a set always says the latter. -/
+def tableText (depth : Nat) (m g : String) (args : List String) : String :=
+  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
+    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
+  s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
+
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
 and that of a tuple the types of its elements, which it does not say inside
@@ -30,10 +44,16 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isTupleName s || isOptionalName s then do
+    else if isTupleName s || isOptionalName s || genericOf? s == some sharedOwner then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple" else namedInModule depth "std.collections.optional" "Optional"
+      let g := if isTupleName s then "Tuple"
+        else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
+        else namedInModule depth "std.memory.arc_pointer" sharedOwner
       pure s!"{g}[{", ".intercalate args}]"
+    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
+      pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
     else do
@@ -100,6 +120,20 @@ def F(x: T) -> String:
     return \"{head}(None)\"
 "
 
+/-- `repr` of a dictionary or a set whose type is named `head`, in the order in
+which it keeps its entries, each written as `entry`. -/
+def reprTableSource (head entry : String) : String := s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\" + \"\{\")
+    for i in range(len(x._entries)):
+        var j = _tableAt(x._table, i)
+        if i > 0:
+            w.write(\", \")
+        w.write({entry})
+    w.write(\"})\")
+    return w
+"
+
 /-- `repr` of a struct with a method of its own for it. -/
 def reprOwnSource : String := "
 def F(x: T) -> String:
@@ -120,6 +154,22 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a value of the type with cases `t`, whose struct is `sd`: the
+name of its case, and for a `union` the representations of what it holds in
+parentheses (#1810). `R1` is that of the value in the field `A1`. -/
+def reprCasesSource (t : CaseType) (sd : StructDecl) : String :=
+  let fields := (sd.fields.map (·.1)).zipIdx
+  let text (c : Name) : String :=
+    let held := (fields.filter fun (f, _) => isFieldOfCase c f).map fun (_, k) => s!"R{k}(x.A{k}[0])"
+    let start := t.name ++ "." ++ c
+    if !t.union then s!"\"{start}\"" else
+    s!"\"{start}(\"" ++ String.join (held.zipIdx.map fun (r, i) => (if i == 0 then " + " else " + \", \" + ") ++ r) ++ " + \")\""
+  let branch (c : Name) (k : Nat) := s!"    if x.A0 == {k}:\n        return {text c}\n"
+  s!"
+def F(x: T) -> String:
+{String.join (t.cases.zipIdx.map fun ((c, _), k) => branch c k)}    return \"\"
+"
+
 /-- The text of `repr` for a value of the type `t`, and what its names stand
 for beside `F` and `T`. -/
 def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
@@ -133,6 +183,12 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
     else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
+    else if genericOf? s == some "Dict" then
+      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
+    else if genericOf? s == some "Set" then
+      pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
+    else if genericOf? s == some sharedOwner then
+      pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s
       pure (reprPartsSource head ((List.range ts.length).map fun k => ("", s!"[{k}]")) (if ts.length == 1 then "," else ""),
@@ -140,6 +196,9 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     else
       let sd ← findStruct prog s
       if writesItself sd "write_repr_to" then return (reprOwnSource, [])
+      if let some k := prog.cases.find? (·.name == s) then
+        return (reprCasesSource k sd, parts (sd.fields.map fun (f, u) => heldBy f u) ++
+          sd.fields.zipIdx.map fun ((f, _), i) => (s!"A{i}", Ty.struct f))
       pure (reprPartsSource head (sd.fields.zipIdx.map fun ((f, _), k) => (f ++ "=", s!".A{k}")) "",
         parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (reprPlainSource, [])

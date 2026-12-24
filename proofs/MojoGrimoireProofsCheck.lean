@@ -9,5 +9,5 @@ model alone. `MojoGrimoireProofsCheckImports`, which the Lake target
 check, since it would not see it.
 -/
 
-#check_axioms MojoGrimoireProofs MojoGrimoireProofsTest MojoGrimoire MojoGrimoireTest
+#check_axioms MojoGrimoireProofs MojoGrimoireProofsTest MojoGrimoire MojoGrimoireGen MojoGrimoireTest
   MojoGrimoireProofsCheckImports

@@ -38,7 +38,7 @@ def copiesItself (prog : Program) (env : TyEnv) (y : Name) : Expr → Bool
 
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
-(`unmadeOf`). -/
+(`unmadeOf`). `y = y` copies nothing (`assignsSelf`). -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl y t (some e) =>
@@ -46,7 +46,8 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       (withoutDrop y rest).map (.decl y t (some (unmadeOf y e)) :: ·)
     else none
   | .assign (.var y) e =>
-    if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) && !copiesItself prog env y e then
+    if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) && !copiesItself prog env y e &&
+        !assignsSelf (.var y) e then
       (withoutDrop y rest).map (.assign (.var y) (unmadeOf y e) :: ·)
     else none
   | _ => none

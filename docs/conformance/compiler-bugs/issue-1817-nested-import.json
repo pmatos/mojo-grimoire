@@ -1,0 +1,38 @@
+{
+  "issue": 1817,
+  "title": "the compiler segfaults when a nested function imports a name from a precompiled package, such as std, and uses it",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    def f():\n        from std.math import sqrt\n        print(sqrt(4.0))\n\n    f()\n",
+  "compiler": "segfaults (exit status 139) with a stack dump, at the default level and with -O0",
+  "fixed": "builds and prints `2.0`, as it does when the module is a source file (`modules/docs_nested_def`)",
+  "model": "has no nested functions yet, so it answers that the program is outside its subset",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults on `from std.math import sqrt` inside a nested function when the name is used\n\n### Bug description\n\nA nested `def` imports a name with `from ... import` and uses it. If the module comes from a precompiled package, such as the standard library, `mojo build` crashes with a segmentation fault.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    def f():\n        from std.math import sqrt\n        print(sqrt(4.0))\n\n    f()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `2.0`. An import may stand in the body of a nested function: when the module is a source file beside the program, the same shape builds and runs.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump whose first named frame below the signal handler is `mlir::BytecodeReader::isMaterializable(mlir::Operation*)`; exit status 139, at the default level and with `-O0`. `mojo run` crashes too.\n\nThese crash as well:\n\n- another name, such as `pi`, `argv` from `std.sys` or `Set` from `std.collections`;\n- `from std.math import pi as p` and `from std.math import *`;\n- the same import also at the top of the file, or in the function around the nested one;\n- a nested function with a capture list, one inside a method, one inside another nested function, and one that is never called.\n\nThese build and run:\n\n- `import std.math` in the nested function, with `std.math.sqrt(4.0)`;\n- the import moved to the function around the nested one, or to the top of the file;\n- the import in a method or in a generic function that is not nested;\n- the import in the nested function, when the name is not used.\n\nThe package decides: with a package `mine` of one function `helper`, a nested function with `from mine import helper` runs when `mine` is a directory of source files, and crashes the compiler when `mine` was made with `mojo precompile`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: five searches of the issues of modular/modular, for imports in nested functions and for the function named in the stack dump, found no report of this."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found on 2026-12-23 by moving the bodies of recorded programs into a nested function, which must not change what they do.",
+    "2026-12-23: every variant in the draft was run on the pin."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the fixed compiler accepts the program"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "on the pin: the crash. Not run on a later nightly yet"
+  }
+}

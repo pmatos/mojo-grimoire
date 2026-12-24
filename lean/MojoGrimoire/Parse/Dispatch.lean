@@ -85,6 +85,9 @@ structure TyEnv where
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
+  /-- What the names of the pattern of the case around the statement stand
+  for (#1810). -/
+  parts : List Part := []
   /-- Whether the function may raise, and whether a `try` around the
   statement takes its errors (#1821). -/
   raises : Bool := false
@@ -175,7 +178,7 @@ def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
     if let some (_, k, _) := t.bind pointerTy? then pointeeMethod m && k == .changing else
     match t.bind fun t => (methodSig prog t m args.length).toOption with
     | some ⟨self, prms, _, some os@(_ :: _), _⟩ =>
-      (self.all fun s => !os.contains s.name || s.conv == .mutable ||
+      (self.all fun s => os.contains sharedOrigin || !os.contains s.name || s.conv == .mutable ||
         (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog os prms args
     | _ => false
   | _ => false
@@ -185,9 +188,9 @@ into the parameters `os` points to. -/
 def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
     List Param → List Expr → Bool
   | prm :: prms, a :: as =>
-    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && env.mutableAt prog a))
+    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && prm.name != fixedParam && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
-  | _, _ => true
+  | _, _ => !readsUntracked os
 end
 
 /-- Whether the operand `e` may be passed to the parameter `prm` with its

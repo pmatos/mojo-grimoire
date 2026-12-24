@@ -75,3 +75,13 @@ Where these errors come among the others of a declaration is in
 Rejected: one class per message, and two classes, one for a missing
 requirement and one for `TrivialRegisterPassable`'s rules (the human's
 ruling).
+
+Two traits that each give a default for one method, or for one `comptime`
+member, leave a struct with no choice between them, so "trait method
+requirement 'f' has conflicting default implementations in 'P' and 'Q'" and
+its form for a member are `traitConformance`: the struct lacks a member of
+its own (#2057,
+[the rule](../../tests/sweep/trait-inheritance/README.md#rule)). A trait that
+inherits a struct is `traitConformance` as a struct that does is. "cannot
+bind type 'M' to trait 'Copyable'" is `typeMismatch`, the class of a type
+argument that does not meet its bound.

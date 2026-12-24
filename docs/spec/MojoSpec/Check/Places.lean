@@ -196,7 +196,7 @@ MojoGrimoire.Check.requireInit 4401835159486752308
 
 MojoGrimoire.Check.readPlace 1457241651888432666
 
-MojoGrimoire.Check.memberTy 4847563098848955871
+MojoGrimoire.Check.memberTy 1152226667263336559
 
 MojoGrimoire.Check.rejectLackedMember 7907146443898830272
 
@@ -213,7 +213,6 @@ MojoGrimoire.Check.typedPrefix 10143429120434420934
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
 MojoGrimoire.Check.checkAssign 185417831217421211
-
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
@@ -239,7 +238,7 @@ MojoGrimoire.Check.invalidates 13277035451238714991
 
 MojoGrimoire.Check.throughPart 9971586746758471018
 
-MojoGrimoire.Check.placeShapes 5416031631883292534
+MojoGrimoire.Check.placeShapes 6338167760496725505
 
 MojoGrimoire.Check.intIndexed 4667376468820158541
 

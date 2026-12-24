@@ -85,7 +85,8 @@ def itemsOf (piece : List Token) : Except SyntaxError (List Item) := do
       return ⟨.imports (← readImport p), first.line, p⟩
   | .ident "def" :: .ident x :: _ | .ident "fn" :: .ident x :: _
   | .ident "async" :: .ident "def" :: .ident x :: _ => return item (.declares .function x)
-  | .ident "struct" :: .ident x :: _ | .ident "__enum" :: .ident x :: _ => return item (.declares .struct x)
+  | .ident "struct" :: .ident x :: _ | .ident "enum" :: .ident x :: _ | .ident "union" :: .ident x :: _
+  | .ident "__enum" :: .ident x :: _ => return item (.declares .struct x)
   | .ident "trait" :: .ident x :: _ => return item (.declares .trait x)
   | .ident "comptime" :: .ident x :: _ => return item (.declares .constant x)
   | .ident "comptime" :: _ => throw ⟨first.line, "expected a name"⟩

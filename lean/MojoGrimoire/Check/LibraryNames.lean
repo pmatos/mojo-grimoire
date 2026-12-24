@@ -71,11 +71,17 @@ def assertParameters : Name → List (List Formal)
     [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["rtol", "atol", "equal_nan"]]
   | _ => []
 
-/-- The parameters of the function `f` of `std.bit`. -/
-def bitParameters (f : Name) : List (List Formal) :=
+/-- The parameters of the function `f` of `std.bit`, `std.os` or
+`std.time`. -/
+def systemParameters (f : Name) : List (List Formal) :=
   match f with
+  | "getenv" => [required ["name"] ++ [optional "default"]]
+  | "setenv" => [required ["name", "value"] ++ [optional "overwrite"]]
+  | "unsetenv" => [required ["name"]]
+  | "sleep" => [required ["sec"], required ["sec"]]
   | "rotate_bits_left" | "rotate_bits_right" => [required ["x"]]
-  | f => if bitFunctions.contains f then [required ["val"]] else []
+  | f => if bitFunctions.contains f then [required ["val"]]
+    else if clockFunctions.contains f then [[]] else []
 
 /-- The parameters of the function `f` of `std.itertools`. All but `count` and
 `repeat` have a form that reads what they walk and one that owns it, with the
@@ -110,8 +116,10 @@ def libraryFunction : Name → List (List Formal)
   | "any" | "all" => [formNamed "iterable", formNamed "value"]
   | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])
   | "repr" => List.replicate 2 (required ["value"])
+  | "exit" => [[], required ["code"]]
+  | "prefetch" => [required ["addr"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
-  | f => mathParameters f ++ assertParameters f ++ bitParameters f ++ iterationParameters f
+  | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iterationParameters f
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)
@@ -163,6 +171,7 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   | "startswith" => [required ["prefix"] ++ [optional "start", optional "end"]]
   | "endswith" => [required ["suffix"] ++ [optional "start", optional "end"]]
   | "strip" | "lstrip" | "rstrip" => [[], required ["chars"]]
+  | "splitlines" => if literal then [] else [[optional "keepends"]]
   | "replace" => [required ["old", "new"]]
   | "join" => [required ["elems"]]
   | "ascii_rjust" | "ascii_ljust" | "ascii_center" => [required ["width"] ++ [optional "fillchar"]]
