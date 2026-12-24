@@ -391,6 +391,21 @@ class Report(unittest.TestCase):
             text.rstrip().endswith("(https://github.com/o/r/actions/runs/1)")
         )
 
+    def test_the_log_holds_every_change_and_no_command(self):
+        """GitHub runs a line of a log that starts with `::` or holds `##[`."""
+        said = "::error::x\n::stop-commands::y\n##[error]z"
+        bad = {"outcome": "rejected", "stdout": [], "class": None, "diagnostic": said}
+        found = [entry(name=f"::p{i}", new=bad) for i in range(300)]
+        share = self.share("a", self.data(found, [entry(name="b", kind="bug")]))
+        out = str(self.root / "report.md")
+        code, log = quietly(nightly.report, ["--shards", "1", "--out", out, share])
+        self.assertEqual(code, 0)
+        lines = log.splitlines()
+        self.assertEqual(len(lines), 301)
+        self.assertTrue(all(line.startswith("{") for line in lines))
+        self.assertNotIn("#", log)
+        self.assertEqual(json.loads(lines[0])["new"]["diagnostic"], said)
+
     def test_an_unsound_share_counts_as_missing(self):
         good = self.share("good", self.data())
         unsound = [
