@@ -13,14 +13,11 @@
     "number-generic/dt_size": 2052,
     "number-generic/dt_static": 2052,
     "number-generic/sc_struct_ops": 2052,
-    "number-generic/ve_alias": 2052,
     "number-generic/ve_auto": 2052,
     "number-generic/ve_auto_dtype": 2052,
-    "number-generic/ve_auto_two": 2052,
     "number-generic/ve_auto_two_indep": 2052,
     "number-generic/ve_auto_two_lit": 2052,
     "number-generic/ve_auto_two_lit_first": 2052,
-    "number-generic/ve_cast": 2052,
     "number-generic/ve_len_other": 2052,
     "number-generic/ve_reduce_doc": 2052
   }

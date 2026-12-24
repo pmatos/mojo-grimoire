@@ -59,7 +59,7 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
   match cs.head? with
   | none => pure none
   | some c =>
-    if !c.sig.params.isEmpty then pure (some (.family (owner.elim x (· ++ "." ++ x)))) else
+    if !c.sig.params.isEmpty then pure (some (.family (owner.elim x (· ++ "." ++ x)) (if owner.isSome then names else []) [])) else
     let some e := c.value | pure none
     pure ((constMeanings keys names (declScope (owner.getD x)) id c.name c.ty e).lookup x)
 

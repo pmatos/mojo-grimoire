@@ -15,7 +15,7 @@ open MojoSpecSite
 gives each of them.
 :::
 
-:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
+:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
 variable is. Where the values of parameters
@@ -23,30 +23,29 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.applied
-*Rule: declarations with arguments in brackets.* `P[3]` is a type, `f[3]` a
-function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
-Arguments in brackets after anything else are an error.
-:::
-
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.openMember MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
+
+A member of an open type is known when it needs nothing that is open: with
+`comptime Q = P[3, _]`, `Q.a` is `3` and `Q.b` is `arityMismatch`. An argument `x`
+of an open type has each parameter of it as `x.a`, also in the types after it.
 :::
 
-:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
+:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.elementTy MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
 `SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
 of the type that is expected, a case of an `enum` included, or
 `unknownAttribute`. A
-struct with parameters needs them all in a type, but the type of an initialized
-variable, `var b: Box = Box(1)`, may leave them out.
+type that leaves a parameter open is `invalidType`, but for the types of
+arguments, of parameters and of variables with a first value. As the argument of
+another type, or where a type parameter needs a type, it is a `typeMismatch`.
 :::
 
 ```pins
@@ -56,17 +55,19 @@ MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 15489646729635910200
 
-MojoGrimoire.Comptime.functionValue 13921283171638293354
+MojoGrimoire.Comptime.headOf 7000301495605215411
 
-MojoGrimoire.Comptime.applied 10556872211691134640
+MojoGrimoire.Comptime.memberMeaning 16893427409432671791
 
-MojoGrimoire.Comptime.headOf 17682802552757261879
+MojoGrimoire.Comptime.knownStep 1596495075111509573
 
-MojoGrimoire.Comptime.memberMeaning 17659741797752716361
+MojoGrimoire.Comptime.meaningStep 6399077031044904709
 
-MojoGrimoire.Comptime.knownStep 13872067682857505162
+MojoGrimoire.Comptime.tyStep 6652642659714164928
 
-MojoGrimoire.Comptime.meaningStep 17075452198822148641
+MojoGrimoire.Comptime.openMember 2563034425130855678
 
-MojoGrimoire.Comptime.tyStep 13508982646462795538
+MojoGrimoire.Comptime.placeTy 7681278748213278942
+
+MojoGrimoire.Comptime.elementTy 11594883654117175637
 ```

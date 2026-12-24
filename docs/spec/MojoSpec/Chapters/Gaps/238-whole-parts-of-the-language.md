@@ -5,8 +5,11 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - Of `DType` the static methods, such as `mantissa_width`, and of `SIMD` vectors
-  the types that leave a parameter out, such as `SIMD[_, 4]`, the functions of
-  `std.math`, and the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+  the functions of `std.math`, and the hash
+  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+- A constant with parameters inside a function, and types that leave
+  parameters open in the arguments of an initializer or an operator, or as a
+  bare `Tuple` ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop

@@ -1,0 +1,43 @@
+import MojoGrimoire.Comptime.Opened
+
+/-!
+The types of a file that only compile-time code gives a meaning, found in its
+tokens: a vector type that computes its number of lanes (#1813), and a type that
+leaves parameters open (#2052).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The line of the first vector type among the tokens whose parameters are not
+written out (`simdArguments`). -/
+def openVectorLine : List Token → Option Nat
+  | [] => none
+  | t :: ts =>
+    let written (x : Name) : Bool := (simdArguments x).run { toks := ts, lines := [], bodies := [] } matches .ok _
+    match t.tok with
+    | .ident x => if isSimdName x && ts.head?.any (·.tok == .sym "[") && (closedBrackets 0 ts).isSome && !written x then
+        some t.line else openVectorLine ts
+    | _ => openVectorLine ts
+
+/-- The line of the first type in the tokens that leaves parameters open
+(#2052): one of the library or of the program `prog` with `_` in its brackets,
+or one of the library with none after `:` or in brackets. `heads` are the names
+before the brackets around. -/
+def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Nat
+  | ⟨.ident x, _⟩ :: ⟨.sym "[", l⟩ :: ts => openTypeLine prog (x :: heads) (⟨.sym ",", l⟩ :: ts)
+  | ⟨.sym a, l⟩ :: ⟨.ident x, l'⟩ :: t :: ts =>
+    let library := (Comptime.openLibrary.lookup x).isSome
+    let around := heads.head?.any fun h => (Comptime.openLibrary.lookup h).isSome || (Check.findStruct prog h).isSome
+    let ends := [.sym ",", .sym "]"].contains t.tok
+    if (a == "," && around && ends && (x == "_" || library)) || (a == ":" && library && (ends || t.tok == .sym ")" || t.tok == .sym "=")) then
+      some l
+    else openTypeLine prog heads (⟨.ident x, l'⟩ :: t :: ts)
+  | ⟨.sym "[", _⟩ :: ts => openTypeLine prog ("" :: heads) ts
+  | ⟨.sym "]", _⟩ :: ts => openTypeLine prog (heads.drop 1) ts
+  | _ :: ts => openTypeLine prog heads ts
+  | [] => none
+termination_by ts => 2 * ts.length
+
+end MojoGrimoire.Parse

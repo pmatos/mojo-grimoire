@@ -45,7 +45,7 @@ def fitsRegisters (prog : Program) : Nat → Ty → Bool
 /-- The type of the result that the argument `e` in brackets gives: `NoneType`
 for a C function that gives nothing. `None` is a value and no type here. -/
 def foreignResult (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
-  if BracketArg.isOpen (none, e) then reject sc (.arityMismatch externalCall 2 1)
+  if isOpen (none, e) then reject sc (.arityMismatch externalCall 2 1)
   if e == .place (.var "NoneType") then return .noneType
   let trait : Ty := .struct "RegisterPassable"
   match e == .place (.var "None"), ← typeOrTraits? r sc e with

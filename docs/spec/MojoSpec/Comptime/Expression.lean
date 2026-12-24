@@ -21,7 +21,7 @@ of lanes of the type `SIMDLength` and a `DType` make no values of the running
 program here.
 :::
 
-:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
+:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.constructOpen
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
@@ -29,11 +29,14 @@ arguments, by the first initializer that they fit. When none fits, it is
 one is given by name.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the first whose
 parameters and claims fit, and it is `ambiguousCall` when two with the same
-parameters do. An argument of the wrong type is reported before a parameter
+parameters do. The fewer parameters the types of its arguments leave open, the
+earlier a function is tried, and two that both leave the same number open are
+ambiguous where both fit. When none of several fits, the call is
+`noMatchingInit`. An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
 :::
 
@@ -52,25 +55,25 @@ brackets: `arityMismatch`.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 14968376699504012340
+MojoGrimoire.Comptime.use 17641746410639214279
 
 MojoGrimoire.Comptime.construct 2405171770962575543
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
-MojoGrimoire.Comptime.firstOf 70696862025112287
+MojoGrimoire.Comptime.constructOpen 10895840290201601990
 
-MojoGrimoire.Comptime.constructOpen 11051368017949026983
+MojoGrimoire.Comptime.callOpen 18355073183906872776
 
-MojoGrimoire.Comptime.candidates 5230888744865368244
-
-MojoGrimoire.Comptime.callOpen 4061735973315426428
-
-MojoGrimoire.Comptime.methodOpen 6422860911638667383
+MojoGrimoire.Comptime.methodOpen 14269977882417882141
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 187640759924517370
+
+MojoGrimoire.Comptime.structScope 4262812064832458511
+
+MojoGrimoire.Comptime.fitsOpened 15468130910978435595
 ```

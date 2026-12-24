@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.TraitDefaults
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.Questions
@@ -40,7 +41,7 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
   | .type _ | .traits _ => erroneous sc (.valueAsType x)
-  | .family g => erroneous sc (.arityMismatch g 0 0)
+  | .family g .. => erroneous sc (.arityMismatch g 0 0)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
 
@@ -63,60 +64,66 @@ def initParams (sd : StructDecl) : List (Name × List Param) :=
   (if sd.fieldwiseInit then [("", sd.fields.map fun (f, t) => ⟨.read, f, t⟩)] else []) ++
     inits.map fun (fd, i) => (overloadName (sd.name ++ ".__init__") i, fd.params)
 
-/-- Tries each of the readings `xs` in order, and gives the first that is not
-rejected, or the error of the last. -/
-def firstOf {α β : Type} (other : M β) (f : α → M β) : List α → M β
-  | [] => other
-  | [a] => f a
-  | a :: as => do
-    let st ← get
-    match (f a).run st with
-    | .ok (b, st) => set st; pure b
-    | .error (.rejected _) => firstOf other f as
-    | .error e => throw e
+/-- The scope of the declarations in the struct `s`, whose parameters have no
+values. -/
+def structScope (s : Name) : Scope := { names := [("Self", .family s [] [])], within := declScope s }
 
 /-- Creates a value of the struct `s`, which has parameters, with the
-arguments `args`: those that the brackets `brackets` leave open come from the
+arguments `args`: those that `start` and the brackets `brackets` leave open come from the
 arguments of the call. -/
-def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketArg) (args : List Expr) :
+def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (brackets : List BracketArg) (args : List Expr) :
     M Expr := do
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let sig := (signature? (← get).source s).getD {}
   let source := (← get).source
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
-    let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
+    let params ← bindParams r sc s sig [] brackets (fun f => inferFrom r sc (structScope s) given f >>= inferDefaults r init.1 init.2 [] args)
+      (some (.noMatchingInit (.struct s))) start
     pure (.call (← requestStruct r s params) args)
   firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
 
-/-- The functions of the program named `g`, each with its index and its
-signature in brackets. -/
-def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
-  let p := (← get).source
-  let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
-  pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
+/-- Rejects an argument whose type leaves parameters open there, when what these
+brackets give is not what its own type has: a `P[4, 5]` for a `P[3, _]`. `params`
+are the values of the parameters of the function, which takes `ps`, and `filled`
+its arguments with their types. With `all`, among overloads, that holds for
+every type. -/
+def fitsOpened (r : Reader) (sc : Scope) (ps : List Param) (params : List (Name × Meaning)) (filled : List (Ty × Expr))
+    (all := false) : M Unit := do
+  for (t, a) in filled do
+    if all || params.any fun (x, _) => isOpened x && mentions x (Print.tyText t) then
+      let u ← r.ty { sc with names := params, static := true, within := { sc.within with params := ps }, wrap := id } t
+      if let (.struct x, some (.struct y)) := (u, ← typeOf sc a) then
+        let st ← get
+        if x != y && (st.structs.lookup x).any (fun a => (st.structs.lookup y).any (·.1 == a.1)) then
+          reject sc (.typeMismatch u (.struct y))
 
 /-- Calls the function `g` of the program, one of whose declarations has
-parameters, with `brackets` in brackets. -/
-def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
+parameters, with `brackets` in brackets after what `start` has. -/
+def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (brackets : List BracketArg) (args : List Expr) :
     M Expr := do
   let source := (← get).source
   let key (i : Nat) := overloadName g ((source.funs.take i).countP (·.name == g))
   let filled (i : Nat) (fd : FunDecl) := filledBy source (key i) fd.params args
+  let opened (c : Nat × FunDecl × CtSig) := c.2.2.params.countP (isOpened ·.name)
+  let overloaded := (← candidates g).length > 1 && (← candidates g).any (opened · > 0)
   let one (c : Nat × FunDecl × CtSig) : M Expr := do
     let (i, fd, sig) := c
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit g fd.params.length args.length why)
-    let params ← bindParams r sc g sig [] brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args
+    let params ← bindParams r sc g sig [] brackets (start := start) (ps := fd.params) fun f =>
+      inferFrom r sc { within := declScope g } given f >>= inferDefaults r (key i) fd.params [] args
+    fitsOpened r sc fd.params params given overloaded
     pure (.call (← requestFun r i params) args)
   let st ← get
   let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
   let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.map (·.kind))
   if let c :: cs := fits then
-    if args.isEmpty && cs.any (types · == types c) then return ← erroneous sc (.ambiguousCall g)
+    if args.isEmpty && cs.any (types · == types c) || opened c > 0 && cs.any (opened · == opened c) then
+      return ← erroneous sc (.ambiguousCall g)
   let call := firstOf (reject sc (.unknownVariable g)) one (← candidates g)
-  let [(i, fd, sig)] ← candidates g | call
+  let [(i, fd, sig)] ← candidates g | caught call fun _ => erroneous sc (.noMatchingInit (.struct g))
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
@@ -155,7 +162,10 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
       | .error why => match filledBy p key fd.params args with
         | .ok given => pure given
         | .error _ => reject sc (misfit m ps.length args.length why)
-    requestMethod r x i (← bindParams r sc m sig names brackets fun f => inferFrom sc given f >>= inferDefaults r key ps names args)
+    let params ← bindParams r sc m sig names brackets (ps := fd.params) fun f =>
+      inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r key ps names args
+    fitsOpened r sc fd.params (params ++ names) given
+    requestMethod r x i params
   firstOf (pure m) one all
 
 /-- The place that holds the value `e` of a constant while an operation uses

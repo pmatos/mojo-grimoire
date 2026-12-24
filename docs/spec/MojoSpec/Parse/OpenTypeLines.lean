@@ -1,0 +1,24 @@
+import VersoManual
+import MojoGrimoire.Parse.OpenTypeLines
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Types that need compile-time code: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.openTypeLine
+*Definition: types of compile-time code.* A vector type whose number of lanes is
+no literal, `SIMD[DType.int8, n]`, makes the code that holds it compile-time code.
+So does a type with `_` in its brackets, and a type of the library that has
+parameters where they are not written: `x: SIMD`, `List[Array]`.
+:::
+
+```pins
+MojoGrimoire.Parse.openVectorLine 14682276602277821403
+
+MojoGrimoire.Parse.openTypeLine 2974884003831037101
+```

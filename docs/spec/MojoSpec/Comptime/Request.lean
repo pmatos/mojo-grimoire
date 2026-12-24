@@ -35,7 +35,10 @@ same function is `valueAsType`, and calling a function that raises is
 `raisingCall`. A default value that calls its own function, directly or through
 other default values, is `recursiveStruct`. These are errors of the declaration,
 whether or not anything calls it. For `a: X = 5`, where the type `X` is a
-parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
+parameter, whether `5` is an `X` is asked only of a call that leaves `a` out. For
+an argument of an open type, `x: P[3, _] = d`, the default value tells what is
+open where no argument does, and it is a `typeMismatch` if it has another type than
+the call needs.
 :::
 
 :::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
@@ -92,7 +95,7 @@ MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
 MojoGrimoire.Comptime.drainFor 13548279519738447845
 
-MojoGrimoire.Comptime.defaultValue 11903944133940832853
+MojoGrimoire.Comptime.defaultValue 11937942103054255132
 
 MojoGrimoire.Comptime.isMadeInit 15987479498309897805
 

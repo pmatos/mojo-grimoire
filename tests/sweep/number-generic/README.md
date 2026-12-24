@@ -117,22 +117,21 @@ them.
 
 ## What the model does not do
 
-245 of the 267 probes agree with the model. The others, in
+248 of the 267 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
-- brackets that a signature leaves out, `x: SIMD` and `SIMD[_, 4]`, the rule of
-  [open-types](../open-types/README.md) (`ve_alias`, `ve_auto*`, `ve_cast`,
-  `ve_reduce_doc`);
+- `type_of(x)` as a type, #1946 (`ve_auto`, `ve_auto_two_*`);
+- a number of lanes that is half or twice an unknown one (`ve_auto_dtype`,
+  `ve_len_other`), or a value (`ve_reduce_doc`);
 - overloads that differ in their brackets, #1917 (`bo_overload_dt`,
   `bo_overload_int`);
 - a literal as an operand of an operator of the program's own struct
   (`dt_mix_dunder`, `sc_struct_ops`);
 - a trait's constant in the signature of its methods (`bo_trait`), and `match`
   on types (`dt_match`);
-- the static methods of `DType`, `size_of`, three more types of numbers, `join`
-  of vectors with an unknown number of lanes, and `Scalar[dt](x, x)`
-  (`dt_static`, `dt_from_str2`, `bo_size`, `dt_size`, `dt_all_f`,
-  `ve_len_other`, `bo_ctor_two`).
+- the static methods of `DType`, `size_of`, three more types of numbers, and
+  `Scalar[dt](x, x)` (`dt_static`, `dt_from_str2`, `bo_size`, `dt_size`,
+  `dt_all_f`, `bo_ctor_two`).
 
 ## Probes
 

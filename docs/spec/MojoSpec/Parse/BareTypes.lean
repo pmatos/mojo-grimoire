@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.standsFor MojoGrimoire.Parse.bareDecl
+:::readable MojoGrimoire.Parse.bareName MojoGrimoire.Parse.isBareType MojoGrimoire.Parse.standsFor MojoGrimoire.Parse.bareDecl
 *Rule: a declaration with a bare type.* `var xs: List = e` is `var xs: T = e`
 with the type $`T` that $`e` has alone. `List`, `Array`, `SIMD` and `Scalar` can
-stand so, and the first two also as `List[_]` and `List[...]`. A list literal
+stand so, also as `List[_]` and `List[...]`. A list literal
 gives a `List` of the type that its first element has, and the others convert to
 that type. An empty literal gives no type, which is
 $`\mathsf{noMatchingInit}`, and a value of another kind is a
@@ -30,11 +30,15 @@ would make a new value.
 
 MojoGrimoire.Parse.standsFor 18351611999845288283
 
-MojoGrimoire.Parse.bareDecl 13870982638384651022
+MojoGrimoire.Parse.bareDecl 6154012662432344365
 
 MojoGrimoire.Parse.typedRef 15316676408260274471
 
-MojoGrimoire.Parse.standsAlone 14602651489983644333
+MojoGrimoire.Parse.standsAlone 1444234772735330995
 
 MojoGrimoire.Parse.misfitRef 11529294950061272340
+
+MojoGrimoire.Parse.bareName 4277109153681452786
+
+MojoGrimoire.Parse.isBareType 3124056862920728007
 ```

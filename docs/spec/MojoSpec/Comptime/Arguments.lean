@@ -10,21 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
-*Rule: inference.* What the brackets of a call leave open comes from the
-types of its arguments: the declared type of each parameter is laid beside the
-type of its argument, and a parameter `T` or `n` in brackets that stands alone
-takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
-Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
-argument that gives a parameter a value decides.
+:::readable MojoGrimoire.Comptime.isOpened MojoGrimoire.Comptime.inferFrom
+*Rule: arguments tell parameters.* The arguments of a call are taken in order, each
+with the type of the parameter that it fills, and each tells what its type tells.
+:::
 
-`SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
-the lanes have the type `t` and `W` is declared with the type `SIMDLength`.
-`Scalar[dt]` or `SIMD[dt, W]` beside a number or a vector gives `dt` the type of its
-lanes: an `Int` gives `DType.int` and a literal such as `2.5` gives `DType.float64`. A
-parameter of the type `Int` learns nothing there. A number of lanes that is still
-open after its argument is a type mismatch, even when a later argument would
-tell it.
+:::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
+*Rule: conversion to an open type.* An argument whose own type tells nothing may
+convert, when that determines all that is open: `3` to an `Optional`, `[1, 2]` to
+a `SIMD[_, 2]`, and any value by an `@implicit` initializer of the struct.
 :::
 
 :::readable MojoGrimoire.Comptime.inferDefaults
@@ -64,29 +58,20 @@ a value, which converts to that type as an argument of a call does. The type may
 be `SIMDLength` or `DType`.
 :::
 
-:::readable MojoGrimoire.Comptime.bindParams
-*Rule: the parameters of a call.* Each parameter takes the first of these
+:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
+*Rule: the parameters of a call.* What brackets have given before, as in
+`comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
-value. A parameter that has none of them is `arityMismatch`. A default value may
+value. A parameter that has none of them is `arityMismatch`. A parameter before `//`
+may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
+`dt` for `def f[dt: DType, //, v: Scalar[dt]]()`. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
 values, or be proved from the claims that are known where the call stands. A
 claim that does not hold is `violatedConstraint`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Found 2552256058076135932
-
-MojoGrimoire.Comptime.Found.add 7975054571568858716
-
-MojoGrimoire.Comptime.paramName 3362934714494985796
-
-MojoGrimoire.Comptime.matchTy 13532879577245647349
-
-MojoGrimoire.Comptime.matchAll 5624205009082076937
-
-MojoGrimoire.Comptime.matchArg 16628884705901815354
-
-MojoGrimoire.Comptime.inferFrom 5345165052309885421
+MojoGrimoire.Comptime.inferFrom 2767926014875197573
 
 MojoGrimoire.Comptime.bracketed? 15595283724232416787
 
@@ -100,15 +85,27 @@ MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
 MojoGrimoire.Comptime.checkBounds 10200488990265247920
 
-MojoGrimoire.Comptime.argumentFor 8345487979063168822
+MojoGrimoire.Comptime.argumentFor 6435555566261368354
 
-MojoGrimoire.Comptime.bindParams 13805310491173420120
+MojoGrimoire.Comptime.bindParams 9984748717844886764
 
-MojoGrimoire.Comptime.mentions 11130917762983592811
-
-MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
+MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
 
 MojoGrimoire.Comptime.literalText? 6004532326584160982
 
-MojoGrimoire.Comptime.inferDefaults 4315915758876733906
+MojoGrimoire.Comptime.inferDefaults 16596241481018172157
+
+MojoGrimoire.Comptime.isOpened 4974265094577434042
+
+MojoGrimoire.Comptime.matchConverted 2543691411354423201
+
+MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
+
+MojoGrimoire.Comptime.Start 13856510872568250594
+
+MojoGrimoire.Comptime.openFrom 13948735882430886029
+
+MojoGrimoire.Comptime.namesAround 5183501685315468305
+
+MojoGrimoire.Comptime.givenValues 5154020627996477818
 ```

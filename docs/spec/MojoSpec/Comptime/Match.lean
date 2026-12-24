@@ -1,0 +1,72 @@
+import VersoManual
+import MojoGrimoire.Comptime.Match
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "What the type of an argument tells: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.constantKey MojoGrimoire.Comptime.constantAt? MojoGrimoire.Comptime.parametersOf MojoGrimoire.Comptime.appliedOf
+*Definition: the declaration that a type applies.* `P[3, n]` applies `P`, with `3`
+and `n` for its parameters. With `comptime Q = P[3, _]`, so does `Q[n]`.
+:::
+
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
+*Rule: inference.* What the brackets of a call leave open comes from the
+types of its arguments: the declared type of each parameter is laid beside the
+type of its argument, and a parameter `T` or `n` in brackets that stands alone
+takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
+Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
+argument that gives a parameter a value decides. The elements of `[]` have no type
+and give none.
+
+A constant with parameters stands for its value: with
+`comptime Q[k: Int] = P[k, k]`, the type `Q[n]` beside `P[3, 3]` gives `n` the
+value `3`.
+
+`SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
+the lanes have the type `t` and `W` is declared with the type `SIMDLength`.
+`Scalar[dt]` or `SIMD[dt, W]` beside a number or a vector gives `dt` the type of its
+lanes: an `Int` gives `DType.int` and a literal such as `2.5` gives `DType.float64`. A
+parameter of the type `Int` learns nothing there. A number of lanes that is still
+open after its argument is a type mismatch, even when a later argument would
+tell it.
+:::
+
+:::readable MojoGrimoire.Comptime.signatureShape
+*Rule: equal signatures.* `f(x: P)`, `f(x: P[_, _])` and
+`f[k: Int, j: Int](x: P[k, j])` have the same signature: two of them in one file
+are a `duplicate`.
+:::
+
+```pins
+MojoGrimoire.Comptime.constantKey 7806210115701633179
+
+MojoGrimoire.Comptime.constantAt? 14766057429324253856
+
+MojoGrimoire.Comptime.parametersOf 12681902762796815199
+
+MojoGrimoire.Comptime.appliedOf 4690238292618625194
+
+MojoGrimoire.Comptime.Found 2552256058076135932
+
+MojoGrimoire.Comptime.Found.add 1301312761210807819
+
+MojoGrimoire.Comptime.paramName 3362934714494985796
+
+MojoGrimoire.Comptime.mentions 11130917762983592811
+
+MojoGrimoire.Comptime.valuesOf 5495595274806038221
+
+MojoGrimoire.Comptime.matchTy 13535629009382292448
+
+MojoGrimoire.Comptime.matchAll 11082660199755909251
+
+MojoGrimoire.Comptime.matchArg 9777811043838468934
+
+MojoGrimoire.Comptime.signatureShape 15859249755282790299
+```

@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Meaning
+import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.Decided
 
 /-!
@@ -134,14 +134,20 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       modify fun st => { st with fresh := n + 1 }
       let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (init.getD (.bool false))
       return { out := [], scope := { sc with names := ms ++ sc.names } }
-    let t ← r.ty { sc with static := true, open_ := init.isSome } t
-    let init ← init.mapM (if t == .int then asInt r sc else r.expr sc)
+    let (t, init) ← match init with
+      | none => do pure (← r.ty { sc with static := true } t, none)
+      | some e => (fun (t, e) => (t, some e)) <$> openVariable r sc t e
     let read := simple (.decl x t init)
     pure { read with scope := read.scope.dynamics [x] }
   | .refDecl x e =>
     if let .place p := e then
       if (← r.known sc p) matches some (.value ..) then reject sc (.escapingReference x)
-    let read := simple (.refDecl x (← r.expr sc e))
+    let e' ← match e with
+      | .call "$typed" [.list t [], e] => do
+        let (t, e) ← openVariable r sc t e
+        pure (.call "$typed" [.list t [], e])
+      | e => r.expr sc e
+    let read := simple (.refDecl x e')
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
     if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)

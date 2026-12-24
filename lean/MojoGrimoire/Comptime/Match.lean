@@ -1,0 +1,195 @@
+import MojoGrimoire.Comptime.Opened
+import MojoGrimoire.Comptime.VectorTypes
+import MojoGrimoire.Core.Tuple
+
+/-!
+What the type of an argument tells of the parameters in brackets that the
+type of its parameter names.
+
+Nothing is solved: `Array[T, n]` as the type of an argument gives `n`, and
+`P[n + 1]` gives none (`tests/sweep/comptime-params/README.md`). A constant
+stands for its value: with `comptime Q[k: Int] = P[k, k]`, a `P[3, 3]` tells
+the `n` of `Q[n]` (`tests/sweep/open-types/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- What inference knows: the parameters that are open, and the values found
+for them. An argument tells the number of lanes of its type only to the parameters
+`lengths`, and it is a `misfit` when its number of lanes stays open after it. -/
+structure Found where
+  names : List Name
+  lengths : List Name := []
+  misfit : Bool := false
+  got : List (Name × Meaning) := []
+
+/-- `m` as the value of the parameter `x`, unless it is not open or has one. The type of
+the elements of `[]` is none. -/
+def Found.add (f : Found) (x : Name) (m : Meaning) : Found :=
+  if f.names.contains x && (f.got.lookup x).isNone && !(m matches .type .unknown) then { f with got := f.got ++ [(x, m)] } else f
+
+/-- The parameter that the name `x` in the type of an argument is: `n`, or
+`Self.n` in a struct. -/
+def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x
+
+/-- Whether the text `s` of a type names the parameter `x`. -/
+def mentions (x s : Name) : Bool :=
+  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
+
+/-- The name of a constant with parameters as an open type (`Meaning.family`). -/
+def constantKey (c : CtConst) : Name := c.owner.elim c.name (· ++ "." ++ c.name)
+
+/-- The constant of the program `p` that the key `g` names. -/
+def constantAt? (p : Program) (g : Name) : Option CtConst := p.constants.find? (constantKey · == g)
+
+/-- The parameters in brackets of the struct, the function or the constant
+`g` of the program `p`. -/
+def parametersOf (p : Program) (g : Name) : CtSig :=
+  (signature? p g).getD <| ((constantAt? p g).map (·.sig)).getD { params := (libraryParams? p g).getD [] }
+
+/-- The struct, the function or the constant that the type named `s` applies,
+in the scope `sc`, with what its parameters are given: the values that a
+constant on the way has given them, and the expressions in the brackets of
+`s`. -/
+def appliedOf (r : Reader) (sc : Scope) (s : Name) :
+    M (Option (Name × CtSig × List (Name × Meaning) × List (Name × Expr))) := do
+  let (h, lists) := splitText s
+  if lists.isEmpty && h != "Self" then return none
+  let st ← get
+  let .ok (some (.family g given closed), _) := (r.known { sc with static := true } (.var h)).run st | return none
+  let sig := parametersOf st.source g
+  if h == "Self" && lists.isEmpty then
+    return some (g, sig, given, sig.params.map fun q => (q.name, .place (.var q.name)))
+  let mut left := sig.params.filter fun q => (given.lookup q.name).isNone && !closed.contains q.name
+  let mut pairs : List (Name × Expr) := []
+  for args in lists do
+    let .ok taken := assignArgs g left args | return none
+    pairs := pairs ++ taken.filterMap fun (q, es) => match es with
+      | [e] => some (q.name, e)
+      | _ => none
+    let open_ := leftOpen left args
+    left := left.filter (open_.contains ·.name)
+  return some (g, sig, given, pairs)
+
+/-- The values that the type `u` has for the parameters of the declaration
+`g`, a struct of the program or a generic type of the library, if it is of
+that. -/
+def valuesOf (st : State) (g : Name) (u : Ty) : Option (List (Name × Meaning)) :=
+  let library (values : List Meaning) := (libraryParams? st.source g).map fun ps => (ps.map (·.name)).zip values
+  match g, u with
+  | "List", .list t => library [.type t]
+  | "Array", .array t n => library [.type t, .value (st.sizeValue n) .int]
+  | "Scalar", .num v => library [.value (st.dtypeOf v) dtypeTy]
+  | "SIMD", u => u.vector?.bind fun v =>
+    library [.value (st.dtypeOf v.lane) dtypeTy, .value (st.sizeValue v.length) lengthTy]
+  | g, .struct i => do
+    let (s, params) ← st.structs.lookup i
+    guard (g == s)
+    pure params
+  | g, .fn us r _ => do
+    guard (appliedGeneric? r == some g)
+    library (us.toList.map fun (_, _, t) => .type t)
+  | _, _ => none
+
+mutual
+/-- Compares the type `p` of a parameter of a call, in the scope `sc` of its
+declaration, with the type `u` of its argument, and gives what this tells of
+the open parameters. -/
+def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
+  | 0, _, _, f => pure f
+  | n + 1, p, u, f => do
+    let st ← get
+    match p, u with
+    | .list p, .list u => matchTy r sc n p u f
+    | .listIter p _, .listIter u _ | .listIter p _, .list u | .listIter p _, .array u _ => matchTy r sc n p u f
+    | .array p k, .array u k' => if k == k' then matchTy r sc n p u f else pure f
+    | .struct s, u =>
+      if f.names.contains (paramName s) then return f.add (paramName s) (.type (settledTy u))
+      match nameParts s, u with
+      | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
+        matchArg r sc n k (.value (st.sizeValue k') .int) (← matchArg r sc n t (.type u) f)
+      | some ("SIMD", [.brackets [(_, t), (_, k)]]), u => do
+        let x := match k with
+          | .place (.var x) => paramName x
+          | _ => ""
+        let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
+        let f ← match u.vector? with
+          | some v => do
+            let f ← matchArg r sc n t (.value (st.dtypeOf v.lane) dtypeTy) f
+            pure (if f.lengths.contains x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f)
+          | none => pure f
+        let text := Print.exprText 0 k
+        pure (if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f)
+      | some ("Scalar", [.brackets [(_, t)]]), .num v => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
+      | _, u => do
+        let some (g, sig, given, pairs) ← appliedOf r sc s | return f
+        let through (values : List (Name × Meaning)) := pairs.foldlM (init := f) fun f (q, e) =>
+          match values.lookup q with
+          | some m => matchArg r sc n e m f
+          | none => pure f
+        if let some values := valuesOf st g u then return ← through values
+        -- A constant with parameters: its value tells what they are.
+        let some t := (constantAt? st.source g).bind (·.value) |>.bind writtenType? | return f
+        through (← matchTy r { sc with names := given } n t u { names := sig.params.map (·.name) }).got
+    | .fn ps g _, .struct i =>
+      if (appliedGeneric? g).isNone then pure f else
+      match writtenTy (.struct i) with
+      | .fn us g' _ =>
+        if g == g' then matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f else pure f
+      | _ => pure f
+    | .fn ps g _, .fn us g' _ => do
+      matchTy r sc n g g' (← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f)
+    | _, _ => pure f
+
+/-- Compares types in pairs (`matchTy`). -/
+def matchAll (r : Reader) (sc : Scope) : Nat → List Ty → List Ty → Found → M Found
+  | 0, _, _, f => pure f
+  | n + 1, p :: ps, u :: us, f => do matchAll r sc n ps us (← matchTy r sc n p u f)
+  | _, _, _, f => pure f
+
+/-- Compares an argument in brackets in the type of a parameter with the
+value `m` that it has in the type of the argument. -/
+def matchArg (r : Reader) (sc : Scope) : Nat → Expr → Meaning → Found → M Found
+  | 0, _, _, f => pure f
+  | n + 1, e, m, f => do
+    let st ← get
+    match e, m with
+    | .place (.var x), m =>
+      match m, nameParts x with
+      | .type u, some _ => matchTy r sc n (.struct x) u f
+      | _, _ => pure (f.add x m)
+    | .place (.field (.var "Self") x), m => pure (f.add x m)
+    | .place (.index (.var "Scalar") t), .type (.num v) => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
+    | e, .type u => match writtenType? e with
+      | some t => matchTy r sc n t u f
+      | none => pure f
+    | _, _ => pure f
+end
+
+/-- The types of the arguments of `fd` in one form for all that say the same:
+`f(x: P)`, `f(x: P[_, _])` and `f[k: Int, j: Int](x: P[k, j])` have one
+signature. `none` where no type applies a declaration with parameters. -/
+def signatureShape (r : Reader) (fd : FunDecl) (sig : CtSig) : M (Option (List String)) := do
+  let own := sig.params.map (·.name)
+  let mut seen : List Name := []
+  let mut texts : List String := []
+  let mut applies := false
+  for a in fd.params do
+    let mut text := Print.tyText a.ty
+    if let .struct s := a.ty then
+      if let some (g, sig', given, pairs) ← appliedOf r { within := declScope fd.name } s then
+        applies := true
+        let table := (← get).table
+        text := g ++ "; " ++ "; ".intercalate (sig'.params.map fun q => match given.lookup q.name, pairs.lookup q.name with
+          | some m, _ => meaningText table m
+          | none, some e => Print.exprText 0 e
+          | none, none => q.name)
+    for x in text.splitToList fun c => !(c.isAlphanum || c == '_') do
+      if own.contains x && !seen.contains x then seen := seen ++ [x]
+    let order := seen
+    texts := texts ++ [renamedWords (fun x => if order.contains x then s!"#{order.idxOf x}" else x) text]
+  pure (if applies then some texts else none)
+
+end MojoGrimoire.Comptime

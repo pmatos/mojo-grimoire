@@ -6,9 +6,10 @@ Arguments in brackets and the parameters they go to.
 
 Arguments without a name go to the parameters in order, the ones left over
 to the variadic one if there is one, and the others to the parameters they
-name. `_`, and `*` for all that are left, leave a parameter open. What is
+name. `_`, and `...` for all that are left, leave a parameter open. What is
 open then comes from the types of the arguments of the call, or from a
-default value (`tests/sweep/comptime-params/README.md`).
+default value (`tests/sweep/comptime-params/README.md`), or from more brackets
+(`tests/sweep/open-types/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -46,18 +47,21 @@ def nameParts (s : Name) : Option (Name × List Suffix) := do
   let (r, _) ← (read.run (textState s toks)).toOption
   return r
 
+/-- Whether the argument leaves open every parameter that no other one gives. -/
+def isRest (a : BracketArg) : Bool := a.2 == .place (.var "...") || a.2 == .place (.var "*")
+
 /-- Whether the argument leaves its parameter open. -/
-def BracketArg.isOpen (a : BracketArg) : Bool := a.2 == .place (.var "_") || a.2 == .place (.var "*")
+def isOpen (a : BracketArg) : Bool := a.2 == .place (.var "_") || isRest a
 
 /-- The arguments in brackets that go to each of the parameters `ps`, in
 their order, or the error of one that goes to none. `taken` counts the
 arguments without a name that are left. -/
 def assignArgs (g : Name) (ps : List CtParam) (args : List BracketArg) :
     Except CheckError (List (CtParam × List Expr)) := do
-  let plain := (args.filter (·.1.isNone)).filter fun a => a.2 != .place (.var "*")
+  let plain := (args.filter (·.1.isNone)).filter (!isRest ·)
   let slots := ps.filter fun p => p.kind == .either
   let variadic := ps.any (·.kind == .variadic)
-  if plain.length > slots.length && !variadic then
+  if plain.length > slots.length && (!variadic || (plain.drop slots.length).any (isOpen ·)) then
     throw (.arityMismatch g slots.length plain.length)
   let named := args.filterMap fun a => a.1.map (·, a.2)
   for (x, _) in named do
@@ -71,8 +75,20 @@ def assignArgs (g : Name) (ps : List CtParam) (args : List BracketArg) :
       | .variadic => plain.drop slots.length
       | _ => []
     let byName : List BracketArg := (named.filter fun (x, _) => x == p.name).map fun (_, e) => (none, e)
-    ((own ++ byName).filter fun a => !BracketArg.isOpen a).map fun a => a.2
+    ((own ++ byName).filter fun a => !isOpen a).map fun a => a.2
   pure (ps.map fun p => (p, given p))
+
+/-- The parameters among `ps` that the arguments in brackets `args` leave open:
+those in whose place `_` stands, with `...` all that nothing gives, and
+otherwise those before `//` that nothing gives. -/
+def leftOpen (ps : List CtParam) (args : List BracketArg) : List Name :=
+  let plain := (args.filter (·.1.isNone)).filter (!isRest ·)
+  let slots := (ps.filter (·.kind == .either)).zip plain
+  let named := args.filterMap fun a => a.1.map (·, a)
+  (ps.filter fun p =>
+    match (slots.find? (·.1.name == p.name)).map (·.2) <|> named.lookup p.name with
+    | some a => isOpen a
+    | none => args.any (isRest ·) || p.kind == .inferred).map (·.name)
 
 /-- The text of an argument in brackets in the name of an instance, where
 `table` gives the normal forms of unknown values. -/
@@ -80,9 +96,15 @@ def meaningText (table : Name → Option Norm) : Meaning → String
   | .value e _ => valueText e
   | .type t => Print.tyText t
   | .traits ks => " & ".intercalate ks
-  | .later k .. | .family k => k
+  | .later k .. => k
+  -- The text tells two open types apart, not what they are.
+  | .family k given closed => s!"{k}[{", ".intercalate (boundTexts given)}; {", ".intercalate closed}]"
   | .dynamic => "?"
 where
+  /-- The texts of parameters with their values. -/
+  boundTexts : List (Name × Meaning) → List String
+    | [] => []
+    | (x, m) :: rest => s!"{x}={meaningText table m}" :: boundTexts rest
   /-- The text of a value, without the conversions that give its type. -/
   valueText : Expr → String
     | .call "Int" [e] | .call "Bool" [e] | .call "String" [e] => valueText e

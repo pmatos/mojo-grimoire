@@ -77,8 +77,17 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     | .value e _ => pure e
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
+  let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')
+  let isOpen := words.any fun x => x.startsWith "_" && (sc.names.lookup x).isSome
   if !own then
-    match (do read (← r.ty sc p.ty)).run (← get) with
+    let given : M Expr := do
+      let t ← r.ty sc p.ty
+      if !isOpen then return ← read t
+      -- The value gives what the type leaves open, but not where an argument does.
+      match ← r.meaning sc .unknown e with
+      | .value e u => if t == u then pure e else reject sc (.typeMismatch t u)
+      | _ => reject sc (.typeMismatch t .unknown)
+    match given.run (← get) with
     | .ok (e, st) => set st; return e
     | .error (.rejected why) => return .call (← marked why.error) []
     | .error e => throw e
@@ -87,7 +96,7 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   modify fun st => { st with extra := [] }
   let e ← caught (do
     let t ← r.ty sc p.ty
-    if !(Ty.structNames t).any (isArchetype out) then return ← read t
+    if !isOpen && !(Ty.structNames t).any (isArchetype out) then return ← read t
     -- Whether it is a value of a type that a parameter in brackets gives is
     -- known where that has a value.
     let _ ← read (if t matches .struct _ then .unknown else t)

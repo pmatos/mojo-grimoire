@@ -72,7 +72,7 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 `List` and `Array` may stand without their parameters, or with `[_]` or
-`[...]`, where the value of a variable gives them (`bareDecl`). A number type
+`[...]`, where the value of a variable or an argument gives them (`bareDecl`). A number type
 is written by its name or through the field $`x` of `DType`
 that stands for it (`MojoGrimoire.Core.NumTy`). An integer literal $`n` read as a type is a value where a type is
 expected, which is rejected later (`literalTy`). A function type that is not
@@ -147,7 +147,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 18024458139830193070
+MojoGrimoire.Parse.ty 290789902570378446
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -187,7 +187,7 @@ MojoGrimoire.Parse.word 14161192423671903780
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
 
-MojoGrimoire.Parse.writtenParams 16753078746495571188
+MojoGrimoire.Parse.writtenParams 8662959270407215196
 
 MojoGrimoire.Parse.textView 15546385681446800892
 

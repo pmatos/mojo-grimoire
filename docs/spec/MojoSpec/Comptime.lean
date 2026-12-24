@@ -5,10 +5,13 @@ import MojoSpec.Comptime.Claims
 import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Names
+import MojoSpec.Comptime.Opened
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Comptime.Questions
+import MojoSpec.Comptime.Match
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.Apply
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
@@ -19,8 +22,10 @@ import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Decided
+import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Declared
+import MojoSpec.Comptime.DeclaredParameters
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Program
 import MojoSpec.Parse.BuildSource
@@ -64,15 +69,21 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Opened "Types that leave parameters open" MojoSpec.Comptime.Opened (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.VectorTypes "Vectors whose lanes are counted at compile time" MojoSpec.Comptime.VectorTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Match "What the type of an argument tells" MojoSpec.Comptime.Match (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Apply "A declaration with arguments in brackets" MojoSpec.Comptime.Apply (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.MadeStructs "Values of structs from compile time" MojoSpec.Comptime.MadeStructs (level := 1)}
 
@@ -92,9 +103,13 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Decided "Conditions known in every instance" MojoSpec.Comptime.Decided (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.OpenVariables "Variables whose first value completes their type" MojoSpec.Comptime.OpenVariables (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Declared "Statements checked for all values" MojoSpec.Comptime.Declared (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.DeclaredParameters "Checking parameters and constants" MojoSpec.Comptime.DeclaredParameters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 

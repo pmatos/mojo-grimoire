@@ -10,6 +10,7 @@ import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
 import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
 
 /-!
@@ -287,17 +288,6 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
   prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
     (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
 
-/-- The line of the first vector type among the tokens whose parameters are not
-written out (`simdArguments`). -/
-def openVectorLine : List Token → Option Nat
-  | [] => none
-  | t :: ts =>
-    let written (x : Name) : Bool := (simdArguments x).run { toks := ts, lines := [], bodies := [] } matches .ok _
-    match t.tok with
-    | .ident x => if isSimdName x && ts.head?.any (·.tok == .sym "[") && (closedBrackets 0 ts).isSome && !written x then
-        some t.line else openVectorLine ts
-    | _ => openVectorLine ts
-
 /-- The line of the first code of compile time, whose tokens are `toks`: a
 word `comptime` that names no method, a call of `materialize` or of
 `conforms_to`, or else the first declaration of `ds` with a default value that
@@ -311,7 +301,7 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
-  first.map (·.1.line) <|> computedDefaultLine prog ds <|> openVectorLine toks <|>
+  first.map (·.1.line) <|> computedDefaultLine prog ds <|> openVectorLine toks <|> openTypeLine prog [] toks <|>
     if Comptime.usesComptime prog then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`

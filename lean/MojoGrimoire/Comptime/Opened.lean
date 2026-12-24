@@ -1,0 +1,231 @@
+import MojoGrimoire.Comptime.Names
+
+/-!
+Open types where a type is inferred (#2052): the type of an argument, and of
+a parameter in brackets.
+
+`P[3, _]`, or `P` alone, leaves parameters open. As the type of an argument
+each of these is a parameter of the function too, which only the arguments
+give. So the function has it under a name that no program can write, and
+the type names it: `P[3, _]` becomes `P[3, _][b=_0_b]`. Inside another type
+only brackets leave a parameter open: `List[P]` is no type
+(`tests/sweep/open-types/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The text `s` of a name as the part before the brackets that end it, and
+those, each with its arguments. -/
+def splitText (s : Name) : Name × List (List BracketArg) :=
+  match nameParts s with
+  | none => (s, [])
+  | some (h, parts) =>
+    let members := parts.takeWhile fun | .member _ => true | _ => false
+    let rest := parts.drop members.length
+    let lists := rest.filterMap fun | .brackets args => some args | _ => none
+    if lists.length < rest.length then (s, []) else
+      (members.foldl (fun h m => match m with | .member x => h ++ "." ++ x | _ => h) h, lists)
+
+/-- The type that the value `e` of a constant is written as, when it is
+written as one. -/
+def writtenType? : Expr → Option Ty
+  | .place (.var s) => some (.struct s)
+  | .place (.index (.var "List") (.list t [])) => some (.list t)
+  | .place (.index (.var g) i) => some (.struct s!"{g}[{Print.exprText 0 i}]")
+  | .method (.var g) "__getitem__" [] => some (.struct (g ++ "[]"))
+  | .call "$type" [.list t []] => some t
+  | _ => none
+
+/-- The constant that the name `x` is, in the struct `owner` or in none. -/
+def constantNamed? (p : Program) (owner : Option Name) (x : Name) : Option CtConst :=
+  match x.dropPrefix? "Self." with
+  | some k => p.constants.find? fun c => c.owner.isSome && c.owner == owner && c.name == k.toString
+  | none => p.constants.find? fun c => c.owner.isNone && c.name == x
+
+/-- The parameters of the declaration that the type named `s` is of, and those
+of them that `s` leaves open, where the struct `owner` is around it. -/
+def opensIn (p : Program) (owner : Option Name) : Nat → Name → Option (List CtParam × List CtParam)
+  | 0, _ => none
+  | n + 1, s => do
+    let (h, lists) := splitText s
+    let (all, first) ← match p.structs.find? fun sd => sd.name == h && !sd.trait with
+      | some _ => (signature? p h).map fun sig => (sig.params, sig.params)
+      | none => do
+        let c ← constantNamed? p owner h
+        if !c.sig.params.isEmpty then pure (c.sig.params, c.sig.params) else
+          let .struct t ← c.value >>= writtenType? | none
+          opensIn p owner n t
+    pure (all, lists.foldl (init := first) fun ps args =>
+      let open_ := leftOpen ps args
+      ps.filter (open_.contains ·.name))
+
+/-- The text `s` with each of its words `x` replaced by `f x`. -/
+def renamedWords (f : String → String) (s : String) : String :=
+  let word (c : Char) := c.isAlphanum || c == '_'
+  let (done, last) := s.toList.foldl (init := ("", "")) fun (done, w) c =>
+    if word c then (done, w.push c) else (done ++ (if w.isEmpty then "" else f w) ++ c.toString, "")
+  done ++ (if last.isEmpty then "" else f last)
+
+/-- The type `t`, whose names are renamed by `f`. -/
+def renamedTy (f : String → String) : Ty → Ty
+  | .struct s => .struct (renamedWords f s)
+  | .list t => .list (renamedTy f t)
+  | .array t n => .array (renamedTy f t) n
+  | t => t
+
+/-- The generic types of the library that may leave parameters open, with
+their parameters: the traits that bound a type, or the type of a value. -/
+def openLibrary : List (Name × List (Name × List Name)) :=
+  [("List", [("T", ["Copyable"])]), ("Optional", [("T", ["Movable", "Deinitable"])]), ("Set", [("T", ["KeyElement"])]),
+    ("Dict", [("K", ["KeyElement"]), ("V", ["Copyable", "Deinitable"])]), ("Array", [("T", ["Copyable"]), ("length", ["Int"])]),
+    ("SIMD", [("dtype", ["DType"]), ("length", ["SIMDLength"])]), ("Scalar", [("dtype", ["DType"])])]
+
+/-- The parameters of the generic type `g` of the library, if the program `p`
+declares nothing of its name. -/
+def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
+  guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
+  pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
+
+/-- The generic type `g` of the library with the arguments `args`. -/
+def libraryTy (g : Name) (args : List Ty) : Ty :=
+  match g, args with
+  | "List", [t] => .list t
+  | _, _ => appliedTy g args
+
+/-- The generic type of the library that `t` leaves parameters of open, with its
+arguments: `_` stands for each that is open. -/
+def openApplied? : Ty → Option (Name × List BracketArg)
+  | .list (.struct "_") => some ("List", [(none, .place (.var "_"))])
+  | .fn ps r _ => do
+    let g ← appliedGeneric? r
+    let ts := ps.toList.map (·.2.2)
+    guard (ts.contains (.struct "_") && (openLibrary.lookup g).isSome)
+    pure (g, ts.map fun t => (none, if t == .struct "_" then .place (.var "_") else typeValue t))
+  | _ => none
+
+/-- The type `t` with a name, which `pre` begins, for each parameter that it
+leaves open, and these as parameters that only arguments give. `top` tells
+whether `t` stands in no other type, and `owner` is the struct around it. -/
+def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty → Ty × List CtParam
+  | 0, _, _, t => (t, [])
+  | n + 1, top, pre, t =>
+    let inner (g : Option Name) (i : Nat) (t : Ty) : Ty × List CtParam :=
+      let bound := ((g.bind (openLibrary.lookup ·)).bind (·[i]?)).getD ("T", ["AnyType"])
+      if t == .struct "_" then
+        let x := s!"{pre}_{i}"
+        (.struct x, [{ kind := .inferred, name := x, bounds := bound.2 }])
+      else openTy p owner n false s!"{pre}_{i}" t
+    match t with
+    | .list u => let (u, qs) := inner (some "List") 0 u; (.list u, qs)
+    | .array u k => let (u, qs) := inner none 0 u; (.array u k, qs)
+    | .fn ps r e =>
+      match appliedGeneric? r with
+      | none => (t, [])
+      | some g =>
+        let parts := ps.toList.zipIdx.map fun ((x, c, u), i) => ((x, c, (inner (some g) i u).1), (inner (some g) i u).2)
+        (.fn (.ofList (parts.map (·.1))) r e, parts.flatMap (·.2))
+    | .struct s =>
+      match someBounds? s with
+      | some bounds =>
+        if top then (.struct s!"{pre}_Some", [{ kind := .inferred, name := s!"{pre}_Some", bounds }]) else (t, [])
+      | none =>
+        let (h, lists) := splitText s
+        -- A constant alone is what it stands for.
+        let named := (constantNamed? p owner h).filter fun c => top && lists.isEmpty && c.sig.params.isEmpty
+        if let some u := (named.bind (·.value)).bind writtenType? then openTy p owner n top pre u else
+        let library := (libraryParams? p h).filter fun _ => (top && lists.isEmpty) || lists.length == 1
+        if let some ps := library then
+          match assignArgs h ps (lists.headD [(none, .place (.var "..."))]) with
+          | .error _ => (t, [])
+          | .ok given =>
+            let parts := given.zipIdx.map fun ((q, es), i) => match es.head? with
+              | none => (Print.tyText (.struct s!"{pre}_{q.name}"), [{ q with name := s!"{pre}_{q.name}", kind := .inferred }])
+              | some e => match writtenType? e with
+                | some u =>
+                  let (u, qs) := openTy p owner n false s!"{pre}_{i}" u
+                  (if qs.isEmpty then Print.exprText 0 e else Print.tyText u, qs)
+                | none => (Print.exprText 0 e, [])
+            let qs := parts.flatMap (·.2)
+            if qs.isEmpty then (t, []) else
+            if ["Array", "SIMD", "Scalar"].contains h then (.struct s!"{h}[{", ".intercalate (parts.map (·.1))}]", qs) else
+              (libraryTy h (parts.map (.struct ·.1)), qs)
+        else
+        match opensIn p owner 100 s with
+        | some (all, open_) =>
+          if !open_.isEmpty && (top || !lists.isEmpty) then
+            let name (x : Name) := s!"{pre}_{x}"
+            let new (x : Name) : Name :=
+              if open_.any (·.name == x) then name x else if all.any (·.name == x) then s ++ "." ++ x else x
+            let ps := open_.map fun q =>
+              { q with name := name q.name, kind := .inferred, default := none, bounds := q.bounds.map (renamedWords new), ty := renamedTy new q.ty }
+            (.struct (s ++ "[" ++ ", ".intercalate (open_.map fun q => q.name ++ "=" ++ name q.name) ++ "]"), ps)
+          else match lists with
+            | [args] =>
+              let parts := args.zipIdx.map fun ((x, e), i) =>
+                let (text, qs) := match writtenType? e with
+                  | some u => let (u', qs) := openTy p owner n false s!"{pre}_{i}" u
+                              (if qs.isEmpty then Print.exprText 0 e else Print.tyText u', qs)
+                  | none => (Print.exprText 0 e, [])
+                (x.elim "" (· ++ "=") ++ text, qs)
+              if parts.all (·.2.isEmpty) then (t, []) else
+                (.struct (h ++ "[" ++ ", ".intercalate (parts.map (·.1)) ++ "]"), parts.flatMap (·.2))
+            | _ => (t, [])
+        | none => (t, [])
+    | t => (t, [])
+
+/-- The signature `sig` where the types of parameters in brackets leave
+parameters open: these are parameters too then, which only the values of the
+others give. -/
+def openedSig (p : Program) (owner : Option Name) (sig : CtSig) : CtSig :=
+  { sig with params := sig.params.zipIdx.flatMap fun (q, k) =>
+      let t : Ty := match q.bounds with
+        | [b] => if (opensIn p owner 100 b).isSome || (libraryParams? p b).isSome then .struct b else .unknown
+        | _ => q.ty
+      let (ty, qs) := openTy p owner 100 true s!"_{k}p" t
+      if qs.isEmpty then [q] else qs ++ [{ q with bounds := [], ty }] }
+
+/-- The function `fd` with the signature `sig`, where the types of its
+arguments, and of its parameters in brackets, leave parameters open: these
+are parameters of `fd` then, which only its arguments give. So is the type
+of an argument declared `Some[K]`. A number tells apart those of each. -/
+def openedParams (p : Program) (owner : Option Name) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
+  let args := fd.params.zipIdx.map fun (a, k) =>
+    let (ty, qs) := openTy p owner 100 true s!"_{k}" a.ty
+    (if qs.isEmpty then a else { a with ty }, qs)
+  ({ fd with params := args.map (·.1) }, { sig with params := args.flatMap (·.2) ++ (openedSig p owner sig).params })
+
+/-- The declarations `fds` of the struct `owner`, or of the file, with the
+parameters that `openedParams` finds, and the new signatures. The receiver of
+a method is of its own struct. -/
+def openedDecls (p : Program) (owner : Option Name) (fds : List FunDecl) :
+    List FunDecl × List (Name × CtSig) :=
+  let step (acc : List FunDecl × List (Name × CtSig)) (fd : FunDecl) : List FunDecl × List (Name × CtSig) :=
+    let key := signatureKey owner fd.name (acc.1.countP fun (g : FunDecl) => g.name == fd.name)
+    let (self, others) := fd.params.partition fun (a : Param) => a.name == "self"
+    let sig := (signature? p key).getD {}
+    let (fd', sig') := openedParams p owner { fd with params := others } sig
+    if sig' == sig then (acc.1 ++ [fd], acc.2)
+    else (acc.1 ++ [{ fd' with params := self ++ fd'.params }], acc.2 ++ [(key, sig')])
+  fds.foldl step ([], [])
+
+/-- Whether a function or a method of the program has an argument whose type
+leaves parameters open. -/
+def takesOpen (p : Program) : Bool :=
+  !(openedDecls p none p.funs).2.isEmpty ||
+    p.structs.any fun sd => !sd.trait && !(openedDecls p (some sd.name) sd.methods).2.isEmpty
+
+/-- The program with the parameters that `openedDecls` finds. -/
+def withOpened (p : Program) : Program :=
+  let own (s : Name) (sig : CtSig) := if p.structs.any (·.name == s) then openedSig p none sig else sig
+  let p := { p with
+    signatures := p.signatures.map fun (s, sig) => (s, own s sig)
+    constants := p.constants.map fun c => { c with sig := openedSig p c.owner c.sig } }
+  let (funs, new) := openedDecls p none p.funs
+  p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
+    fun (q : Program) (sd : StructDecl) =>
+      let (methods, new) := if sd.trait then (sd.methods, []) else openedDecls p (some sd.name) sd.methods
+      { q with structs := q.structs ++ [{ sd with methods }], signatures := new ++ q.signatures }
+
+end MojoGrimoire.Comptime

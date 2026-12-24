@@ -19,6 +19,14 @@ may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 :::
 
+:::readable MojoGrimoire.Comptime.calleeParts MojoGrimoire.Comptime.openCallee MojoGrimoire.Comptime.inferThrough MojoGrimoire.Comptime.callFamily
+*Rule: calling an open declaration.* A call infers what the brackets of its callee
+leave open: `V[_, 2](3)`, or `g(x)` with `comptime g = f[3, _]`. The arguments come
+before the default values. A constant with parameters is what it stands for, and
+the arguments of the struct that it names tell its own parameters. What stays open is
+`noMatchingInit` for a type.
+:::
+
 :::readable MojoGrimoire.Comptime.rebound?
 *Rule: `rebind`.* `rebind[T](x)` is `x`, for a type `T` that `x` has. It lets a
 declaration use what is known of a parameter: below
@@ -38,17 +46,25 @@ A function of the library that stands behind a name, such as the one that gives
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 5426593361782556384
+MojoGrimoire.Comptime.staticOpen 2723312884946095779
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 4929511293075393592
+MojoGrimoire.Comptime.methodCall 18407821076801867722
 
-MojoGrimoire.Comptime.methodStep 1199522886708483303
+MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 3057682516549566421
+MojoGrimoire.Comptime.callStep 5751076251216245802
 
-MojoGrimoire.Comptime.exprStep 7232014491495707128
+MojoGrimoire.Comptime.exprStep 7172260809505634732
 
 MojoGrimoire.Comptime.rebound? 5396950023555855006
+
+MojoGrimoire.Comptime.calleeParts 14279428244442753077
+
+MojoGrimoire.Comptime.openCallee 17757464299493765685
+
+MojoGrimoire.Comptime.inferThrough 5588332463026169502
+
+MojoGrimoire.Comptime.callFamily 11035928025060906215
 ```

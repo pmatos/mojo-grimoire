@@ -18,7 +18,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 A `value` is known: the expression `e`, of the type `t`, gives it wherever
 it stands, with nothing to look up. A `later` constant is computed only when
 something uses it, from the scope of its own declaration. A `family` is a
-struct, a function or a constant that still needs arguments in brackets. A
+struct, a function or a constant that still needs arguments in brackets, but
+for the parameters that are `bound` and those that are `closed`, which have
+their default values (`tests/sweep/open-types/README.md`). A
 `dynamic` name is a variable of the running program. -/
 inductive Meaning where
   | value (e : Expr) (t : Ty)
@@ -26,7 +28,7 @@ inductive Meaning where
   | traits (ks : List Name)
   | later (key : Name) (t : Ty) (e : Expr) (scope : List (Name × Meaning))
       (within : FunDecl) (wrap : List Stmt → List Stmt)
-  | family (name : Name)
+  | family (name : Name) (bound : List (Name × Meaning)) (closed : List Name)
   | dynamic
 
 /-- Where an expression stands: the names in scope, innermost first; the
@@ -34,8 +36,7 @@ function around it, with a stub for its body; how the statements before it
 stand around what follows them (`wrap`), which gives the types of the
 variables; the statements that may run after the block, as the source has them
 (`next`); whether it is itself computed at compile time (`static`), so
-that it may use no variable and a constant in it needs no copy; for a
-type, whether it may leave out its arguments in brackets (`open_`); and the
+that it may use no variable and a constant in it needs no copy; and the
 claims that are known to hold there (`facts`). -/
 structure Scope where
   names : List (Name × Meaning) := []
@@ -43,7 +44,6 @@ structure Scope where
   wrap : List Stmt → List Stmt := id
   next : List Stmt := []
   static : Bool := false
-  open_ : Bool := false
   facts : List Claim := []
 
 /-- The names `xs` as variables of the running program. -/

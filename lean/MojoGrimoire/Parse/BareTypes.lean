@@ -13,6 +13,17 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The name that `s` is with nothing in brackets but `_` or `...`, which leave
+the parameters open as the name alone does. -/
+def bareName (s : Name) : Name :=
+  ((s.dropSuffix? "[_]" <|> s.dropSuffix? "[...]").map (·.toString)).getD s
+
+/-- Whether a variable of the type `t` with a value has its parameters in
+brackets from that (`bareDecl`), in the program `prog`. -/
+def isBareType (prog : Program) : Ty → Bool
+  | .struct s => ["List", "Array", "SIMD", "Scalar"].contains (bareName s) && (findStruct prog (bareName s)).isNone
+  | _ => false
+
 /-- Whether `u` is a type that `s`, written alone, can stand for. -/
 def standsFor (s : Name) (u : Ty) : Bool :=
   match s, u with
@@ -29,7 +40,8 @@ def bareDecl (prog : Program) (infer : Expr → Expr × Option Ty) (t : Ty) (ini
     Ty × Option Expr :=
   match t, init with
   | .struct s, some e =>
-    if !["List", "Array", "SIMD", "Scalar"].contains s || (findStruct prog s).isSome then (t, init) else
+    if !isBareType prog t then (t, init) else
+    let s := bareName s
     let own (e : Expr) := let r := infer e; materialized r.1 r.2
     match s, e with
     | "List", .list .unknown [] | "Array", .list .unknown [] => (.unknown, some (.call (noMatchName s) []))
@@ -48,7 +60,7 @@ def typedRef : Expr → Option Ty × Expr
 /-- Whether the type `t`, written without its parameters, can stand for `u`. -/
 def standsAlone (prog : Program) (t u : Ty) : Bool :=
   match t with
-  | .struct s => (findStruct prog s).isNone && standsFor s u
+  | .struct s => (findStruct prog s).isNone && standsFor (bareName s) u
   | _ => false
 
 /-- The type written for the reference to the value `e`, with that value, when

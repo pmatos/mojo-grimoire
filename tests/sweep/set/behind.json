@@ -5,7 +5,6 @@
     "set/mg_setop_ctx": 1770,
     "set/ow_listctor_set": 1770,
     "set/ow_setctor_range": 1770,
-    "set/sy_set_bare": 1770,
     "set/sy_set_two": 1770
   }
 }
