@@ -35,6 +35,8 @@ def importable : List (String × List Name) :=
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
+   ("std.algorithm", ["vectorize"]),
+   ("std.algorithm.functional", ["vectorize"]),
    ("std.testing", assertFunctions)]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/

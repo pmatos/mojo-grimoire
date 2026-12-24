@@ -1,0 +1,76 @@
+import VersoManual
+import MojoGrimoire.Parse.Vectorize
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Calls of vectorize" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.vectorizeLines
+*Rule: the groups of `vectorize`.* `vectorize[W](n, f)` calls `f[W](i)` for
+$`i = 0, W, 2W, \ldots` while a whole group fits, and then `f[1](i)` for each index
+that is left. $`W` must be at least 1.
+
+```
+from std.algorithm import vectorize
+
+def main():
+    def f[width: Int](i: Int):
+        print(width, i)
+    vectorize[4](9, f)
+```
+
+This program calls `f[4](0)`, `f[4](4)` and `f[1](8)`.
+
+- With the size in the brackets, `vectorize[W, size=n](f)`, a rest $`r` that is
+  a power of two is one call `f[r](n - r)`.
+- A function of two arguments gets the number of indices to handle as the
+  second. Its width is always $`W`, and the rest is one call.
+- `unroll_factor=U` changes no call when the size is not negative. $`U` must be at least 1.
+- For a negative size, let $`\mathit{down}(n, k) = n - ((n \bmod 2^{64}) \bmod k)`.
+  The calls of width $`W` are those for the indices from 0 below
+  $`\mathit{down}(n, W U)` and from there below $`\mathit{down}(n, W)`. Those
+  of width 1 go from there to $`n`. A negative size in the brackets is an
+  error.
+:::
+
+:::readable MojoGrimoire.Parse.groupArity MojoGrimoire.Parse.misfitsVectorize
+*Rule: the function.* It has one parameter in brackets and one or two arguments,
+all of the type `Int`, and it neither raises nor gives a result. Their names
+do not matter. The arguments of `vectorize` have the names `size` and
+`closure`, and $`W` has none. Any other call is a `noMatchingInit`. A function
+that is not given by its name is outside the subset.
+:::
+
+:::readable MojoGrimoire.Parse.vectorizeTokens MojoGrimoire.Parse.withoutVectorize MojoGrimoire.Parse.vectorizeCall
+*Definition: where a call stands.* A call of `vectorize` is a statement. The size
+is evaluated once, before the first group.
+:::
+
+:::readable MojoGrimoire.Parse.commaParts MojoGrimoire.Parse.namedPart
+*Definition: the arguments of a call.* A comma inside brackets is part of an
+argument.
+:::
+
+```pins
+
+MojoGrimoire.Parse.vectorizeLines 827208418885789887
+
+MojoGrimoire.Parse.groupArity 4142139899184593447
+
+MojoGrimoire.Parse.misfitsVectorize 11229498084759836958
+
+MojoGrimoire.Parse.vectorizeTokens 10375157437137438923
+
+MojoGrimoire.Parse.withoutVectorize 8981170950381840259
+
+MojoGrimoire.Parse.vectorizeCall 11861008141577113044
+
+MojoGrimoire.Parse.commaParts 10431346226850065395
+
+MojoGrimoire.Parse.namedPart 10148310778689000725
+```

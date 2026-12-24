@@ -57,6 +57,15 @@ never changes the calls. That is so for a size of zero or more, but not for
 
 ## In the model
 
-Not modelled yet: `behind.json` lists every probe on which the model is behind.
-The calls of points 1 to 5 follow from a few lines of the language itself, once
-the model runs functions that capture (#937).
+A call stands for the loops of points 1 to 5, with the assertions of point 6
+(`Parse/Vectorize`), since no type of the model can say that a function has
+brackets of its own. The model reads a call that is a line by itself and gives
+the function by its name. `behind.json` lists the probes on which it is
+behind:
+
+- vectors (`v_vec`, `v_simd`) and a function generic over a number type
+  (`v_generic`);
+- a `lambda` as the function (`v_lambda`) and the decorator `@inline(.always)`
+  (`v_inline`);
+- another class of error than the compiler's (`v_literal`, `v_floatwidth`), or
+  none for a struct with `__call__` (`v_struct`).

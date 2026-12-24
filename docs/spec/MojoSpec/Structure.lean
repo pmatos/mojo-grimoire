@@ -77,6 +77,7 @@ import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Import
 import MojoSpec.Parse.ImportForms
+import MojoSpec.Parse.Vectorize
 import MojoSpec.Parse.ModuleFiles
 import MojoSpec.Parse.ModuleItems
 import MojoSpec.Parse.ModuleNames
@@ -340,6 +341,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ImportForms "The forms of an import" MojoSpec.Parse.ImportForms (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Vectorize "Calls of vectorize" MojoSpec.Parse.Vectorize (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleFiles "The files of a program" MojoSpec.Parse.ModuleFiles (level := 1)}
 
