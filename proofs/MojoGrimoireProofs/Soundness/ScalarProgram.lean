@@ -97,7 +97,8 @@ theorem callSig_of_found {prog : Program} {f : Name} {fd : FunDecl} (ordinary : 
     callSig prog f = .ok (funSig fd false) := by
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, calleeStruct_free free, found, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, calleeStruct_free free, found,
+    Bool.or_false, Bool.false_eq_true, ite_false]
   split
   · next h => simp [methodStruct_free free h]; rfl
   · rfl
@@ -108,7 +109,8 @@ theorem callSig_missing {prog : Program} {f : Name} (ordinary : OrdinaryCallee f
     ∃ err, callSig prog f = .error err := by
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, calleeStruct_free free, missing, ordinary.unfit, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, calleeStruct_free free, missing,
+    ordinary.unfit, Bool.or_false, Bool.false_eq_true, ite_false]
   repeat' split
   all_goals exact ⟨_, rfl⟩
 
