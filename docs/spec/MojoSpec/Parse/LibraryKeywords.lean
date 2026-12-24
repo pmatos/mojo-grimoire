@@ -28,7 +28,9 @@ and no parameter is left out before one that is given.
 :::readable MojoGrimoire.Parse.fillers
 *Rule: parameters that only a keyword reaches.* A function that has some may be
 given any of them, and may lack a parameter with a default value before them:
-`assert_almost_equal(a, b, atol=0.1)` has no message.
+`assert_almost_equal(a, b, atol=0.1)` has no message. The same holds for
+`count` of `std.itertools`, both of whose parameters have a default value:
+`count(step=2)` starts at 0.
 :::
 
 :::readable MojoGrimoire.Parse.bindText
@@ -51,7 +53,7 @@ MojoGrimoire.Parse.bindLibrary 3936211888648143577
 
 MojoGrimoire.Parse.bindText 3091731079057393329
 
-MojoGrimoire.Parse.fillers 15408190604008401643
+MojoGrimoire.Parse.fillers 5797976319766128661
 
 MojoGrimoire.Parse.bindSplit 15850434848161964860
 ```

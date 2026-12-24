@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.CaseMember
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
+import MojoGrimoire.Parse.SuiteTokens
 import MojoGrimoire.Parse.Vectorize
 
 /-!
@@ -373,7 +374,7 @@ def parseTokens (toks : List Token) :
   let toks := setCalls toks
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := withConstants imports (← vectorizeTokens imports (afterModuleDocstring toks)), lines := [], bodies := [], imports
+    { toks := withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks))), lines := [], bodies := [], imports
       originNames := originConstants (toks.map (·.tok))
       ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast" }
   let prog := bindBuiltinNames raw

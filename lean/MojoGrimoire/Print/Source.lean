@@ -126,10 +126,20 @@ def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
   if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
 
+/-- The imports of the names that `prog` imports of `std.itertools`, of test
+suites and of the functions that hold a value back, each as one text. -/
+def helperImports (prog : Program) : List (List String) :=
+  [("std.itertools", iterationFunctions), ("std.testing.suite", suiteNames), ("std.testing", ["assert_raises"]),
+    ("std.benchmark", heldBackFunctions)].filterMap fun (m, names) =>
+      let used := prog.imported.filter names.contains
+      if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
+
 /-- The texts `decls` of the declarations of the program `prog`, after the
-imports of the generic types of the library that they use: apply, or call as
-the callee beside its name. A type that the program declares needs none. -/
+imports of `helperImports` and of the generic types of the library that they
+use: apply, or call as the callee beside its name. A type that the program
+declares needs none. -/
 def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
+  let decls := helperImports prog ++ decls
   let text := "\n".intercalate decls.flatten
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .call c args => .call (if c == f then "" else c) args
