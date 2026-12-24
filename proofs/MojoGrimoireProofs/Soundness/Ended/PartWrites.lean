@@ -129,10 +129,10 @@ theorem Fits.none : ∀ {t : Parts} {v : Value}, t.solid = true → (∀ s, t �
 
 theorem sureInspect {S : St} {r : Ref} {v w : Value} (cell : S.store[r.loc]? = some v) (part : v.get r.path = some w) :
     Sure T (inspectRef r) S w S := by
-  intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  refine .ofStep fun D => ?_
+  have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold inspectRef
-  rw [runReadBind, state]
+  rw [runStepBind, state]
   simp only [St.at, cell, part]
   rfl
 

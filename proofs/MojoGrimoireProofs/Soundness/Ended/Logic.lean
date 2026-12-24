@@ -30,9 +30,9 @@ theorem logicWith_eq {prog : Program} {operand : Expr → EvalM Operand} {force 
     (test : copiedTest prog a = none) (temps : post = [] ∨ tempsIn b = []) :
     ∃ rest : Operand → EvalM Value, logicWith prog operand force getter call destroy drop eval isOr a b pre post = operand a >>= rest ∧
       (∀ v, Flat v → (∀ es c, v ≠ .list es c) → rest (.val v) = settle drop (eval b) isOr post pre v (Pure.pure v) (Pure.pure ())) ∧
-      (∀ es c, rest (.val (.list es c)) = alloc (.list es c) >>= fun r => settle drop (eval b) isOr post pre (.list es c) (take r)
+      (∀ es c, rest (.val (.list es c)) = (alloc (.list es c) : EvalM Ref) >>= fun r => settle drop (eval b) isOr post pre (.list es c) (take r)
         (do destroy (← take r))) ∧
-      ∀ r, ∃ g : Value → EvalM Value, rest (.loc r) = readRef r >>= g ∧ ∀ v, Flat v → g v = settle drop
+      ∀ r, ∃ g : Value → EvalM Value, rest (.loc r) = (readRef r : EvalM Value) >>= g ∧ ∀ v, Flat v → g v = settle drop
         (eval b) isOr post pre v (readRef r) (Pure.pure ()) := by
   have due : post.filter (fun p => !(if post.isEmpty then [] else tempsIn b).contains p) = post := by
     rcases temps with e | e <;> rw [e] <;> simp

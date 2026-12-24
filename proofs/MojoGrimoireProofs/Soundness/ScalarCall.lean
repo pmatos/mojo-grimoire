@@ -46,7 +46,7 @@ theorem fieldStepRead (prog : Program) (env : Env) (q : Place) (f : Name) (m : M
   unfold fieldStep
   split
   · split
-    · exact ⟨.listLength (trivialType m.trivial.get _), ReadOnly.look fun depth => ReadOnly.pure _ m⟩
+    · exact ⟨.listLength (trivialType m.trivial.get _), ReadOnly.ofStep fun _ => rfl⟩
     · exact ⟨_, ReadOnly.pure _ m⟩
   · exact ⟨_, ReadOnly.pure _ m⟩
 

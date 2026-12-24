@@ -32,10 +32,10 @@ theorem Kept.set {r : Ref} {b : Binding} (kept : Kept v) (is : Within r b) (at' 
 /-- Looking at a place. -/
 theorem Has.inspect {r : Ref} (has : Has S.store r w) : Sure T (inspectRef r) S w S := by
   obtain ⟨v, cell, part⟩ := has
-  intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  refine .ofStep fun D => ?_
+  have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold inspectRef
-  rw [runReadBind, state]
+  rw [runStepBind, state]
   simp only [St.at, cell, part]
   rfl
 
@@ -63,10 +63,12 @@ theorem simStore {n : Nat} (moves : ownsInits q false = false) (g : Good s S) (s
   refine Sim.bindRight has'.inspect.det ?_
   have a : Stored s.store (s.store.set! r.loc v') b.ref.loc v' := by rw [is.1]; exact stored_set cell
   have a' : Stored S.store (S.store.set! r.loc v') b.ref.loc v' := by rw [is.1]; exact stored_set at1.cell
-  simp only [full, Bool.false_eq_true, ite_false]
+  simp only [full, Bool.false_or]
   refine Sim.bindLeft (sureWrite (is.1 ▸ cell) set).own fun _ st ⟨_, e⟩ => ?_
   cases (congrArg St.store e : st = _)
   refine Sim.bindRight (sureWrite (is.1 ▸ at1.cell) set).det ?_
+  refine Sim.sureLeft (sureKeeps f.notStruct r) (Sim.bindRight (sureKeeps f.notStruct r).det ?_)
+  simp only [Bool.false_eq_true, ite_false]
   refine Sim.apart (P := fun _ st => st = { s with store := s.store.set! r.loc v' }) ((f.ownEnd n).and fun _ _ e => .pure e) (f.detEnd.bind .pure) fun _ st e => ?_
   cases (congrArg St.store e : st = _)
   exact ⟨⟨g.output, g.system, a.size.trans (g.size.trans a'.size.symm), a.plain (fun _ => kept.1.plain) g.left,

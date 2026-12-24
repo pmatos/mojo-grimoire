@@ -45,7 +45,7 @@ theorem placeTy_field (prog : Program) (q : Place) (f : Name) :
   rw [placeTy]; rfl
 
 theorem placeTy_index (prog : Program) (q : Place) (i : Expr) :
-    placeTy prog (.index q i) = (do StateT.lift (indexedOf (← placeTy prog q))) := by
+    placeTy prog (.index q i) = (do StateT.lift (elementOf prog (← placeTy prog q))) := by
   rw [placeTy]; rfl
 
 theorem placeTy_transferred (prog : Program) (q : Place) :
@@ -68,7 +68,7 @@ theorem shapeOf_index (prog : Program) (q : Place) (i : Expr) :
         pure (match ← placeTy prog q with
           | .list _ | .string => ShapeStep.listElem
           | .num _ => .intElem
-          | _ => .arrayElem)) fun _ => pure .listElem
+          | t => if ownsAlone t then .listElem else .arrayElem)) fun _ => pure .listElem
       pure (x, steps ++ [step])) := by
   rw [shapeOf]; rfl
 

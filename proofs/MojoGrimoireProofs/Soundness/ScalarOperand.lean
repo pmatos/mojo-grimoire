@@ -44,7 +44,8 @@ theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]
     (part : c.part r.path = some w) : ReadOnly (inspectRef r) m w := by
   intro depth
   left
-  have state : (get : EvalM Machine) {m with depth, deferred := []} = (.ok {m with depth, deferred := []}, {m with depth, deferred := []}) := rfl
+  rw [runLift]
+  have state : (get : StepM Machine) {m with depth, deferred := []} = (.ok {m with depth, deferred := []}, {m with depth, deferred := []}) := rfl
   simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get part]
   rfl
 
@@ -53,13 +54,14 @@ theorem readPart {m : Machine} {r : Ref} {c w : Value} {t : Ty} (slot : m.store[
     (part : c.part r.path = some w) (typed : ScalarValue t w) (elements : Bool := true) :
     ReadOnly (readRef r elements) m w := by
   unfold readRef readValue
+  rw [lift_bind]
   refine (inspectPart slot part).bind ?_
   cases typed <;> cases elements <;> exact ReadOnly.pure _ m
 
 /-- A located scalar can be read at every depth without changing the machine. -/
 theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some w)
     (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef b.ref elements) m w :=
-  fun d => .inl (readScalarSlot (m := {m with depth := d, deferred := []}) slot typed elements)
+  fun d => .inl ((runLift _ _).trans <| readScalarSlot (m := {m with depth := d, deferred := []}) slot typed elements)
 
 /-- The root of a cell that holds a complete scalar can be read at every
 depth without changing the machine. -/
@@ -144,6 +146,7 @@ at every depth, without changing the machine. -/
 theorem readListRoot {m : Machine} {loc : Nat} {es : Storage Value} {cap : Nat} (slot : m.store[loc]? = some (.list es cap)) :
     ReadOnly (readRef ⟨loc, []⟩ (elements := false)) m (.list es cap) := by
   unfold readRef
+  rw [lift_bind]
   exact (inspectPart (r := ⟨loc, []⟩) slot rfl).bind (ReadOnly.pure _ _)
 
 /-- Counting through `n` numbers runs the action on each, in order. -/
