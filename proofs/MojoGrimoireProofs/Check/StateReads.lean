@@ -239,6 +239,16 @@ theorem catch_ok {α : Type} {x : CheckM α} {h : CheckError → CheckM α} {s :
   show tryCatch (x.run s) (fun e => (h e).run s) = _
   rw [ok]; rfl
 
+/-- An action whose handler always throws succeeds only by itself. -/
+theorem catch_throws {α : Type} {x : CheckM α} {h : CheckError → CheckM α} (throws : ∀ e, ∃ e', h e = throw e')
+    {s : State} {v : α × State} (ok : (tryCatch x h).run s = .ok v) : x.run s = .ok v := by
+  cases run : x.run s with
+  | ok w => rw [catch_ok run] at ok; exact ok
+  | error e =>
+    obtain ⟨e', eq⟩ := throws e
+    rw [try_fails x h s e run, eq] at ok
+    cases ok
+
 end MojoGrimoire.Check.TypeCleanup
 
 namespace MojoGrimoire.Check

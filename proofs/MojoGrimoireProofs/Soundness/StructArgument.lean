@@ -137,7 +137,7 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
 theorem scalarNoWriter (prog : Program) {t : Ty} (value : ValueTy t) : conformsTo prog t "Writer" = false := by
   have other : ("Writer" == "KeyElement") = false := by decide
   rcases value with rfl | rfl | rfl <;>
-    simp [conformsTo, conformsToOne, other, isTypeValueTy, intTraits, boolTraits]
+    simp [conformsTo, conformsTo.meets, other, isTypeValueTy, intTraits, boolTraits]
 
 /-- A value bound to a `mut` parameter has the parameter's type. -/
 theorem expectBoundSame {s : Check.State} (prog : Program) (fit : Fit) (target t : Ty) (value : ValueTy t) :

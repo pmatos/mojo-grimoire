@@ -98,7 +98,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
         pure (k, ← check fit)) fun (k, ks) => do
         checkRaises false
         let _ ← (do recheckLocs prog (([.var x], k) :: ks); recheckLiterals prog args (ks.map (·.2)))
-        leaveEdge prog
+        leaveEdge
         recordCall prog false name (.place (.var x) :: args)
           (.arguments (⟨.mutable, "self", .list u⟩ :: params) false)
           (← changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args))

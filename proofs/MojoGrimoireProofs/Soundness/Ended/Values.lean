@@ -47,38 +47,35 @@ theorem detCopied (v : Value) (prog : Program) [NoCopies prog] {f : Nat → Nat}
   simp only [copied_own]
   exact (sureOwn v).det
 
-instance {q : Program} [no : NoCopies q] : NoCopies (Elab.stripProgram q) where
-  none := by
-    have := no.none
-    simp only [ownsInits, declaresInit, Elab.stripProgram, List.any_map, List.any_eq_false, Function.comp_apply, ite_true] at this ⊢
-    intro sd hsd
-    have none := this sd hsd
-    simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.copyInit,
-      List.find?_eq_none] at none
-    simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.copyInit,
-      List.find?_eq_none, Elab.stripStruct, List.mem_map]
-    rintro _ ⟨fd, hfd, rfl⟩
-    exact none fd hfd
+/-- A program without copy or move initializers has none without its ends. -/
+theorem strip_moves {q : Program} {c : Bool} (no : ownsInits q c = false) : ownsInits (Elab.stripProgram q) c = false := by
+  simp only [ownsInits, declaresInit, Elab.stripProgram, List.any_map, List.any_eq_false, Function.comp_apply] at no ⊢
+  intro sd hsd
+  have none := no sd hsd
+  cases c <;>
+    simp only [ite_true, ite_false, Bool.false_eq_true, Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none,
+      StructDecl.copyInit, StructDecl.moveInit, List.find?_eq_none, Elab.stripStruct, List.mem_map] at none ⊢ <;>
+    (rintro _ ⟨fd, hfd, rfl⟩; exact none fd hfd)
 
-theorem Flat.moved (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) : moved prog n ev v = pure v := by
-  unfold Interp.moved; split
-  · cases n <;> cases v <;> simp_all [Flat, moveValue]
-  · rfl
+instance {q : Program} [no : NoCopies q] : NoCopies (Elab.stripProgram q) := ⟨strip_moves no.none, strip_moves no.stay⟩
 
-theorem Flat.movedFrom (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) (e : Expr) :
-    movedFrom prog n ev e v = pure v := by
-  unfold Interp.movedFrom; split
-  · rfl
-  · split
-    · exact h.moved ..
-    · rfl
+/-- A value moves as it is. -/
+theorem moved_still (prog : Program) [no : NoCopies prog] (n : Nat) (ev : Evaluators) (t : Option Ty) (v : Value) :
+    moved prog n ev t v = pure v := by
+  unfold Interp.moved; rw [no.stay]; rfl
 
-/-- What a declaration gives its variable, which a case may fill with a whole value (`isTakenWhole`). -/
-theorem Flat.declared (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) (e : Expr) (x : Name) :
-    (if isTakenWhole x then pure else Interp.movedFrom prog n ev e) v = pure v := by
+theorem movedFrom_still (prog : Program) [NoCopies prog] (n : Nat) (ev : Evaluators) (env : Env) (e : Expr) (v : Value) :
+    movedFrom prog n ev env e v = pure v := by
+  unfold Interp.movedFrom
   split
   · rfl
-  · exact h.movedFrom ..
+  · exact moved_still ..
+
+/-- What a declaration gives its variable. -/
+theorem bound_still (prog : Program) [NoCopies prog] (n : Nat) (ev : Evaluators) (env : Env) (x : Name) (e : Expr) (v : Value) :
+    bound prog n ev env x e v = pure v := by
+  unfold Interp.bound
+  simp only [movedFrom_still, ite_self]
 
 theorem Flat.shown (h : Flat v) : shownList v = pure v := by cases v <;> simp_all [Flat, shownList]
 
