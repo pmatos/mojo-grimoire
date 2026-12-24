@@ -206,6 +206,25 @@ theorem Pair.gives {s S : Array Value} {l : Option Late} {o O : Operand} (p : Pa
     · obtain ⟨-, g | ⟨_, g, has⟩⟩ := g <;> cases g
       exact .inr ⟨r, o'.symm.imp (·.1) fun e => ⟨_, e⟩, has⟩
 
+/-- An operand of either run is no variable that a call moves. -/
+theorem Pair.still {s S : Array Value} {l : Option Late} {o O : Operand} (p : Pair s S h env l o O) (r : Ref) (last : Bool) :
+    o ≠ .moved r last := by
+  cases l with
+  | none => obtain ⟨w, -, rfl, -⟩ := p; simp
+  | some l => obtain ⟨_, _, -, -, -, rfl | ⟨rfl, -⟩⟩ := p <;> simp
+
+theorem Pair.still' {s S : Array Value} {l : Option Late} {o O : Operand} (p : Pair s S h env l o O) (r : Ref) (last : Bool) :
+    O ≠ .moved r last := by
+  cases l with
+  | none => obtain ⟨w, -, -, rfl | ⟨_, rfl, -⟩⟩ := p <;> simp
+  | some l => obtain ⟨_, _, -, -, rfl, -⟩ := p; simp
+
+/-- An operand that an argument copies is read, when it is no variable that the call moves. -/
+theorem loadArg_copy {load : Operand → EvalM Value} {getter : GetterCall} {drop : List Place → EvalM Unit}
+    {locate : Place → EvalM Ref} {move : Value → EvalM Value} {o : Operand} (still : ∀ r last, o ≠ .moved r last) :
+    loadArgWith env load getter drop locate move (.copy o) = (do pure (.value (← load o))) := by
+  cases o <;> first | rfl | exact absurd rfl (still _ _)
+
 theorem ownArg {h₀ : Held} {s₀ : St} {p : Pending} (n : Nat) (st : Step s₀.store S.store env h p h')
     (a : At S.store env h₀ s₀ h s) :
     Tri true t (fun _ => loadArg prog n env p) s (fun a s' => Yields S.store p a ∧ At S.store env h₀ s₀ h' s')
@@ -237,7 +256,7 @@ theorem ownArg {h₀ : Held} {s₀ : St} {p : Pending} (n : Nat) (st : Step s₀
           rintro w' _ ⟨⟨r, f'⟩, st, rfl⟩
           exact .pure ⟨.inr ⟨own, o, w', w, rfl, r.1, p'.gives.2 r⟩, f.trans f', _, rfl⟩
       cases own with
-      | true => cases w; exact run true _ rfl
+      | true => cases w; rw [loadArg_copy p'.still]; exact run true _ rfl
       | false =>
         rcases w with rfl | ⟨w, rfl, rfl⟩
         · exact run false _ (.inl rfl)
@@ -270,7 +289,11 @@ theorem detArg {p : Pending} (y : (∃ a, Yields S.store p a) ∨ Gone S.store p
         · exact .inr ⟨r, rfl, h⟩
         · exact (notLast _ _ _ wait).elim
       cases own with
-      | true => cases wait; exact run
+      | true =>
+        cases wait
+        have still (r' : Ref) (last : Bool) : o ≠ .moved r' last := by rcases r with rfl | ⟨_, rfl | ⟨_, rfl⟩, -⟩ <;> simp
+        simp only [loadArg_copy still]
+        exact run
       | false =>
         rcases wait with rfl | ⟨w, rfl, rfl⟩
         · exact run
