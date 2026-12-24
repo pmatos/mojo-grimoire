@@ -59,9 +59,14 @@ and the like do what the same text does with the type written out.
 
    | written without its bound | error |
    | --- | --- |
-   | `T()` | `arityMismatch` (`bd_no_bound`) |
+   | `T()` with `Movable`, not `Copyable` | `arityMismatch` (`bd_no_bound`) |
+   | `T()` with `Copyable` or without `Movable` | `noMatchingInit` (`bd_copyable`, `bd_trait`) |
    | `Int(x)`, `Bool(x)`, `T(3)` | `noMatchingInit` (`bi_no_bound`, `bb_no_bound`, `bd_with_argument`) |
    | `if x` | `missingMethod` (`bb_if_no_bound`) |
+
+   `T()` then has the initializers that `T`'s bounds give it, also through
+   a trait (`bd_trait_movable`, `bd_iterator`): the one that moves a value,
+   whose argument is missing, that one and the one that copies, or none.
 
    `Indexer` does not allow `Int(x)` (`bi_indexer`), nor `Intable` `Bool(x)`
    (`bi_bool_of`). `Float64(x)` of a `T: Intable` passes the check of the body

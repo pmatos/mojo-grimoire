@@ -67,8 +67,8 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
-The construction of a type parameter that can't be copied is `arityMismatch`
-instead.
+The construction of a type parameter that can be moved and not copied is
+`arityMismatch` instead: the initializer that moves a value lacks its argument.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,

@@ -182,7 +182,9 @@ def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
       some ⟨"__init__", [⟨.out, "self", .struct a⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩
     copying := if names.contains "ImplicitlyCopyable" || names.contains "TrivialRegisterPassable" then .implicit
       else if names.contains "Copyable" then .explicit else .none,
-    methods := ms, conformances := bs, archetype := true, required := ms.map (·.name),
+    -- What it inherits shows only in the initializer that moves a value.
+    methods := ms, conformances := if names.contains "Movable" then (bs ++ ["Movable"]).eraseDups else bs,
+    archetype := true, required := ms.map (·.name),
     statics := (prog.structs.filter fun sd => sd.trait && names.contains sd.name).flatMap (·.statics) }
 
 /-- The markers of the methods of the archetype `a`, each those of the
