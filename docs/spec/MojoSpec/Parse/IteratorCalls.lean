@@ -11,13 +11,14 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Parse.IterableCost MojoGrimoire.Parse.TyEnv.iterableCost MojoGrimoire.Parse.costSum MojoGrimoire.Parse.TyEnv.iterablesOwned MojoGrimoire.Parse.TyEnv.iterableFor MojoGrimoire.Parse.TyEnv.ownsIterable
-*Rule: read or owned.* `enumerate`, `zip`, `map` and `filter` each have a
-version that reads all of its iterables and one that owns them. A place given
-to the version that owns costs 2, and an owned value, such as `xs^` or the
-result of a call, given to the one that reads costs 1. The lower sum wins,
-and equal sums are `ambiguousCall`. A range, and `reversed` of one, can only
-be read, and an iterator that owns the elements it walks can only be owned.
-One over `enumerate(xs)`, such as `enumerate(enumerate(xs))`, does not own them.
+*Rule: read or owned.* `enumerate`, `zip`, `map`, `filter` and the functions of
+`std.itertools` but `count` and `repeat` each have a version that reads all of
+its iterables and one that owns them. A place given to the version that owns
+costs 2, and an owned value, such as `xs^` or the result of a call, given to
+the one that reads costs 1. The lower sum wins, and equal sums are
+`ambiguousCall`. A range, and `reversed` of one, can only be read, and an
+iterator that owns the elements it walks can only be owned. One over
+`enumerate(xs)`, such as `enumerate(enumerate(xs))`, does not own them.
 
 So `zip(a, b^)` reads both, and the elements of `b` are copied too. With
 three lists, `zip(a, b^, c^)` is `ambiguousCall`, and with four
@@ -35,6 +36,17 @@ is `implicitCopy` when its type cannot be copied so.
   `filter` gives a `Bool`.
 - `reversed` takes a list or an array whose elements can be copied, or a
   range of a signed integer type. A list literal is `ambiguousCall`.
+- `take` and `drop` take an iterable and an `Int`, `take_while` and `drop_while`
+  an iterable and a function like that of `filter`, and `cycle` an iterable.
+  `product` takes two to four iterables. The version of it that owns takes
+  only iterators after the first iterable, and none of these owns elements. The
+  version that reads copies each element, also that of a list that no place
+  holds. So `product(xs^, count())` moves the elements of `xs` out, and
+  `product(xs^, ys^)` copies all elements.
+- `count` takes an `Int` to start from and one for the step, which are 0 and 1
+  when they are left out. `repeat` takes a value that can be copied, and the
+  number of copies by the name `times`. Each has one declaration, so an
+  argument that does not fit has the error of a call of a function.
 
 Any other arguments are `noMatchingInit`.
 :::
@@ -53,5 +65,5 @@ MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
 
 MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 10419672452065286142
+MojoGrimoire.Parse.TyEnv.iteratorCall 14233402524464915869
 ```

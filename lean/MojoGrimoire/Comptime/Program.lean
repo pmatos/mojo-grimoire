@@ -134,6 +134,8 @@ is no plain type parameter bounded by traits, an argument of the type
 receiver that says which struct's it is, or a default value that must be
 computed. -/
 def usesComptime (p : Program) : Bool :=
+  -- The text of a helper of the library has parameters in brackets (#2053).
+  if p.imported.any helperNames.contains then true else
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k

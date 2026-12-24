@@ -22,10 +22,11 @@ def leading (filled : List (Option Nat)) : Option (List Nat) :=
 
 /-- The arguments that fill the parameters `ps`, by the place of each in the
 text (`bindArgs`), and the names of the parameters that the last of them fill
-where the function has some that only a keyword reaches. Any other function has
-values only for its first parameters (`leading`). -/
+where the function has some that only a keyword reaches, or is `count`, which
+has a value for each. Any other function has values only for its first
+parameters (`leading`). -/
 def fillers (ps : List Formal) (filled : List (Option Nat)) : Option (List Nat × List Name) :=
-  if !ps.any (·.kind == .keyword) then (leading filled).map (·, []) else
+  if !ps.any (·.kind == .keyword) && ps.map (·.name) != ["start", "step"] then (leading filled).map (·, []) else
   let given := filled.zip ps
   let front := given.takeWhile fun (i, p) => i.isSome && p.kind != .keyword
   let rest := (given.drop front.length).filterMap fun (i, p) => i.map (·, p.name)

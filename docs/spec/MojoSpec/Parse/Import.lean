@@ -26,7 +26,7 @@ module `std.atomic`, `Hasher`,
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing`,
-`std.bit`, `std.sys`, `std.os` and `std.time` that the section on types of the
+`std.bit`, `std.itertools`, `std.sys`, `std.os` and `std.time` that the section on types of the
 library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
 `pack_bits`, `ArcPointer`, `Allocation`, `Layout`, `alloc` and `dealloc` of
 `std.memory`, the test suites and `assert_raises` of `std.testing`, the
@@ -48,7 +48,7 @@ forms and rules of their own.
 :::readable MojoGrimoire.Parse.importsOf MojoGrimoire.Parse.setCalls
 *Rule: the scope of an import.* An imported name is known in the whole file,
 also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and the
-names of `std.math`, `std.testing`, `std.benchmark`, `std.bit`, `std.memory`, `std.ffi`,
+names of `std.math`, `std.testing`, `std.benchmark`, `std.itertools`, `std.bit`, `std.memory`, `std.ffi`,
 `std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
 a file that imports them. The other names above are known in every file. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
@@ -79,7 +79,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 13082677094495456711
+MojoGrimoire.Parse.importable 9155004596492725851
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

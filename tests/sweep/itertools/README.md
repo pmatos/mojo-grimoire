@@ -36,8 +36,14 @@ each pair.
    functions (`i_compose`, `ie_cyclearr`, `ie_dict`, `it_nest`, `it_enum`). The
    function of `take_while` and `drop_while` takes one element and gives a
    `Bool`. Anything else is `noMatchingInit` (`ie_int`, `ie_cnt`,
-   `ie_pred`, `ie_pred2`). Two arguments that use one variable, where one may
-   change it, are `argumentExclusivity` (`i_dict`).
+   `ie_pred`, `ie_pred2`).
+   Two arguments of a `zip` or a `product` that use one variable, where one may
+   change it, are `argumentExclusivity` (`i_dict`, `ij_*`). `enumerate(xs)`,
+   `cycle(xs)` and `product(xs, …)` may change `xs`; `take`, `drop`,
+   `take_while`, `drop_while`, `map` and `zip` only read it. `product` walks a
+   list that it is given itself as one that may change, which another list
+   may share and an iterator may not: `product(xs, xs)` is accepted, and
+   `product(xs, take(xs, 1))` is not.
 3. **What a step costs,** where taking an element from a borrowed list copies
    it and from an owned one moves it (`im_*`, `io_*`):
 
@@ -54,9 +60,19 @@ each pair.
    What the loop does with the element after that is the rule of
    [iterators](../iterators/README.md). One that the body does not use dies
    before the body runs (`it_go`).
-4. **`product`** copies each element even from a list given with `^`, since it
-   may need it again. The lists die at the end of the loop, first the held
-   element and then the last list (`ix_oo`, `ix_ob`, `ix_bo`, `ip_prodown`).
+4. **`product`** has a version that reads its iterables and one that owns them,
+   and the cheaper one is called as for the other functions. The one that owns
+   needs to walk all but the first again, so these must be iterators that own no
+   elements: `product(xs^, count())` moves the elements of `xs` out (`ir_72`,
+   `ir_84`). The one that reads copies each element even from a list given with
+   `^`. No iterator that owns elements can be read, so `product(xs, take(ys^, 1))`
+   is `noMatchingInit` (`ij_product_take_1_2_1`).
+
+   The lists die at the end of the loop, first the held elements and then the
+   last list (`ix_oo`, `ix_ob`, `ix_bo`, `ip_prodown`). A held element dies when
+   the next one is there, or when there is none. When the others have no element
+   for two elements of the first iterable, the product ends
+   (`iw_product_none`).
    With three and four iterables it is the product of the first with the
    product of the others: each level adds its moves (`ix_obb`, `ix_oob`,
    `ix_boo`).
@@ -67,6 +83,28 @@ each pair.
 6. An owned list of a type that cannot be copied cannot be given to `cycle`
    (`io_cycle`): the compiler's message has no class.
 
+7. An iterator that is given `repeat(x, times=n)` moves or copies the `x` that
+   it holds a few times more before the loop starts (`ir_61`, `ir_68`, `ir_71`).
+
 ## In the model
 
-Not modelled yet: `behind.json` lists every probe on which the model is behind.
+Loops over these functions, and over what `enumerate`, `zip`, `map` and `filter`
+make of them, follow points 1 to 4. Each function changes the steps by which
+the loop takes an element (`Parse/IteratorSteps.lean`). Outside the subset, and
+listed in `behind.json`:
+
+- the results as values (point 5), and point 7 for a type of the program;
+- predicates that are a `lambda` or a function inside a function;
+- `drop_while` anywhere but in the first place of a loop, as in
+  `zip(xs, drop_while(ys, p))`;
+- `cycle` of a list that it owns, of a type of the program, and of an iterator
+  that leaves elements out or is a product;
+- in `product`, every iterable but the first must be one that can start again:
+  a list, an array, a range, `count`, `repeat`, or `enumerate`, `map` and
+  `take` of these;
+- a `Dict` as an iterable.
+
+The model lets the lists of a `product` die in another order when one that no
+place holds stands before one that a variable holds (`ix_ob`, `ix_obb`,
+`ix_oob`), and the held elements too early in a loop whose body always ends it
+(`iw_product_break`).

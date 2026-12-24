@@ -136,6 +136,10 @@ def bitFunctions : List Name :=
    "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
     turnFunctions
 
+/-- The functions of `std.itertools`, which make an iterator (#1825). -/
+def iterationFunctions : List Name :=
+  ["count", "take", "drop", "take_while", "drop_while", "cycle", "repeat", "product"]
+
 /-- The functions of `std.sys` that a text of the library declares. -/
 def exitFunctions : List Name := ["exit"]
 
@@ -164,7 +168,7 @@ def clockFunctions : List Name :=
 /-- The functions of the library that a program must import. -/
 def importedFunctions : List Name :=
   mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ exitFunctions ++ adviceFunctions ++
-    environmentFunctions ++ clockFunctions
+    environmentFunctions ++ clockFunctions ++ iterationFunctions
 
 /-- The functions of `std.memory` that are operations on vectors (#1813). Only
 a program that imports one has it. -/
