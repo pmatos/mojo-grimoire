@@ -182,7 +182,7 @@ def withoutStop (args : List Expr) : List Expr :=
 its form that takes texts (`textForm`) if one of the arguments is a place that
 holds a `String` and none is a path. -/
 def pathCallee (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Name :=
-  if !prog.funs.any (·.name == textForm f) || (env.lookup f).isSome then f else
+  if (funNamed prog (textForm f)).isNone || (env.lookup f).isSome then f else
   let kinds := args.map fun e => (e, (inferExpr prog env .unknown (splitKeyword e).2).2)
   let place := kinds.any fun (e, t) => t == some .string && (splitKeyword e).2 matches .place _
   let path := kinds.any fun (_, t) => t matches some (.struct _)

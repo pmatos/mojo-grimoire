@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.Equality
-import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.ProgramFacts
 
 /-!
 Finding a function or a struct by its name, as a run does it. A program's
@@ -128,12 +128,14 @@ def Index.of (structs : List StructDecl) (funs : List FunDecl) : Index where
     sd.methods.flatMap fun fd => [methodCallee sd.name fd.name, methodCallee sd.name fd.name true]
   copyInits := structs.any (·.copyInit.isSome)
   moveInits := structs.any (·.moveInit.isSome)
+  late := .mk fun _ => structs.any (·.readsLate)
   structAt_eq := firstNamed_eq _ _
   funAt_eq := firstNamed_eq _ _
   repeated_eq f := (repeatedNames_eq _ f).2
   methodAt_eq := methodParts_eq _
   copyInits_eq := rfl
   moveInits_eq := rfl
+  late_eq := rfl
 
 /-- The program with tables of its names. -/
 def Program.withTables (prog : Program) : Program :=
@@ -266,6 +268,15 @@ def hasMoveInit (prog : Program) : Bool :=
 
 theorem hasMoveInit_eq (prog : Program) :
     hasMoveInit prog = prog.structs.any (·.moveInit.isSome) := withIndex_eq _ _ _
+
+/-- `readsLate`, from the tables of the program when it has some. -/
+def quickReadsLate (prog : Program) : Bool :=
+  withIndex prog.index (Index.forStructs prog (fun _ => prog.structs.any (·.readsLate)) (·.late.get))
+    (Index.forStructs_eq fun ix e => by rw [ix.late_eq, e])
+
+@[csimp] theorem readsLate_eq_quick : readsLate = quickReadsLate := by
+  funext prog
+  exact (withIndex_eq _ _ _).symm
 
 /-- `declaresInit`, from the tables of the program when it has some. -/
 def quickDeclaresInit (prog : Program) (copy : Bool) : Bool :=

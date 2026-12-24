@@ -164,11 +164,15 @@ def withoutPrintedUnpacks : Expr → Expr
   | .call f args => if f == unpackCall then .call (misboundCallee .unpack) args else .call f args
   | e => e
 
+/-- Whether the statements `body` have a `*e` among the arguments of a call. -/
+def unpacksIn (body : List Stmt) : Bool := (Stmt.blockCallShapes body).any (·.1 == unpackCall)
+
 /-- The program `prog` with each function that takes any number of arguments
 replaced by its copies. -/
 def withPacks (prog : Program) : Program :=
   let ds := packDecls prog
-  let unpacks := (programCallSizes prog).any (·.1 == unpackCall)
+  let unpacks := prog.funs.any (unpacksIn ·.body) || prog.structs.any fun sd =>
+    sd.init.any (unpacksIn ·.body) || sd.deinit.any unpacksIn || sd.methods.any (unpacksIn ·.body)
   if ds.isEmpty && !unpacks then prog else
     let one (owner : Option Name) (fd : FunDecl) : FunDecl := if !hasPack fd then fd else
       match ds.find? fun d => d.owner == owner && d.fd == fd with

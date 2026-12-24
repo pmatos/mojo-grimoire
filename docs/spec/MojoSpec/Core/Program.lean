@@ -124,13 +124,9 @@ method of a program can have. A construction never calls them: only a
 copy and a move do. Each is an initializer, as `__init__` is.
 :::
 
-:::readable MojoGrimoire.Core.repeats
-*Whether a name is repeated.* Two or more functions of the program have it.
-:::
-
-:::readable MojoGrimoire.Core.declaresInit
-*Whether a struct declares a copy or a move initializer.* A program in which
-none does copies and moves each value as it is.
+:::readable MojoGrimoire.Core.StructDecl.readsLate
+*Definition: a struct whose parts are read late.* It has both `__getitem__` and
+`__setitem__`, or both `__getattr__` and `__setattr__`.
 :::
 
 :::readable MojoGrimoire.Core.StructDecl.deinitDecls
@@ -180,7 +176,8 @@ errors of a program are reported in the order of the source.
 *Definition: tables of names.* The tables of a list of structs and a list of
 functions give for each name what a search of the lists gives: the first
 declaration of that name. They also give which names several functions have,
-what each name stands for as a method, and whether a struct declares a copy or a move initializer.
+what each name stands for as a method, whether a struct declares a copy or a move
+initializer, and whether the parts of one are read late.
 :::
 
 :::readable MojoGrimoire.Core.Program MojoGrimoire.Core.writtenName MojoGrimoire.Core.writtenName.go MojoGrimoire.Core.ofOtherFile MojoGrimoire.Core.importedCheck MojoGrimoire.Core.isImportedCheck MojoGrimoire.Core.isImported MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts MojoGrimoire.Core.Program.shownName MojoGrimoire.Core.Program.moduleOf
@@ -247,11 +244,7 @@ its slot.
 :::
 
 ```pins
-MojoGrimoire.Core.Index 16821419063443864100
-
-MojoGrimoire.Core.declaresInit 16580581977765240897
-
-MojoGrimoire.Core.repeats 13509520608891842315
+MojoGrimoire.Core.Index 11918565948755908359
 
 MojoGrimoire.Core.Param 15254264730588750988
 
@@ -306,6 +299,8 @@ MojoGrimoire.Core.initName 173259638314264464
 MojoGrimoire.Core.StructDecl.copyInit 13781206663176095396
 
 MojoGrimoire.Core.StructDecl.moveInit 12270400619821282537
+
+MojoGrimoire.Core.StructDecl.readsLate 1583557382926766283
 
 MojoGrimoire.Core.replacedInitName 5103058342438591837
 

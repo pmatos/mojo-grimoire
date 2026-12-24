@@ -16,7 +16,7 @@ and a block gives what stands for each in the program without compile-time
 code. Reading an expression at compile time gives what it means.
 :::
 
-:::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.constantOf
+:::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.declaresName MojoGrimoire.Comptime.constantOf
 *Definition: constants and their declarations.* A constant belongs to the
 file, to a struct or a trait, or to a block. `comptime a, b = e` declares one
 for each part of `e`.
@@ -94,13 +94,15 @@ MojoGrimoire.Comptime.declScope 9991891437438598929
 
 MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
-MojoGrimoire.Comptime.constantOf 11349673168106351850
+MojoGrimoire.Comptime.constantOf 5261152615600431824
+
+MojoGrimoire.Comptime.declaresName 1963920748635616538
 
 MojoGrimoire.Comptime.force 8457803810505065450
 
 MojoGrimoire.Comptime.memberOf 16028227444949239675
 
-MojoGrimoire.Comptime.isMemberName 3036078977370244805
+MojoGrimoire.Comptime.isMemberName 715303134459108059
 
 MojoGrimoire.Comptime.unknownIn 4915507254868261332
 
