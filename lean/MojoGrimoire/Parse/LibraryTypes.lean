@@ -23,16 +23,17 @@ def neverDecl : StructDecl :=
     methods := [], conformances := ["Movable", "Deinitable"] }
 
 /-- The declaration of the type named `s`, the generic type of
-`MojoGrimoire.Core.libraryGenerics` applied to `ts`. -/
-def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :=
+`MojoGrimoire.Core.libraryGenerics` applied to `ts`. Its errors name a type as
+`shown` does. -/
+def libraryDecl (prog : Program) (shown : Ty → String) (s : Name) (ts : List Ty) : Option StructDecl :=
   match genericOf? s, ts with
-  | some "Dict", [k, v] => dictDecl prog s k v
+  | some "Dict", [k, v] => dictDecl prog shown s k v
   | some "DictEntry", [k, v] => entryDecl prog s k v
   | some "ArcPointer", [t] => sharedOwnerDecl prog s t
   | some "ArcCell", [t] => sharedCellDecl prog s t
   | some "Layout", [t] => layoutDecl t
   | some "Allocation", [t] => allocationDecl prog t
-  | some "Set", [t] => setDecl prog s t
+  | some "Set", [t] => setDecl prog shown s t
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Hasher", [] => hasherDecl

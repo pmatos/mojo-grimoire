@@ -7,6 +7,8 @@ import MojoGrimoire.Check.Printable
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
 import MojoGrimoire.Parse.SliceTypes
+import MojoGrimoire.Core.TypeText
+import MojoGrimoire.Core.Vector
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -158,6 +160,55 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
       (if ts.all (conformsTo prog · "Defaultable") then ["Defaultable"] else []) ++
       (if ts.all (hashable prog) then ["Hashable"] else []) }
 
+/-- The function that hashes the keys of a dictionary or the elements of a set,
+as the name of their type inside another gives it. -/
+def hashBuilderText : String :=
+  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
+
+/-- The name of the dictionaries or the sets `g`, declared in the module `m`,
+of the types named `args`, `depth` types deep. Inside another type it says
+where it is declared, from two types deep on, and how it hashes. The
+name of a set always says the latter. -/
+def tableText (depth : Nat) (m g : String) (args : List String) : String :=
+  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
+    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
+  s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
+
+/-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
+applied types deep at most: that of an optional value names what it can hold,
+and that of a tuple the types of its elements, which it does not say inside
+another type. A `StaticString` is named as the view that it is. A struct with
+parameters has the name that says them (`Program.shownName`), and deep in
+another type a struct of the program names its file. -/
+def structText (prog : Program) : Nat → Nat → Name → Option String
+  | 0, _, _ => none
+  | fuel + 1, depth, s =>
+    if isVectorName s then some s else
+    if isTupleName s && depth ≥ 1 then
+      some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
+    else if isTupleName s || isOptionalName s || genericOf? s == some sharedOwner then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let g := if isTupleName s then "Tuple"
+        else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
+        else namedInModule depth "std.memory.arc_pointer" sharedOwner
+      pure s!"{g}[{", ".intercalate args}]"
+    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
+      pure (tableText depth m g args)
+    else if s == staticName then
+      some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+    else do
+      guard (depth ≤ 1 || (findStruct prog s).isSome)
+      let name := prog.shownName s
+      guard (name != "")
+      pure (namedInModule depth (prog.moduleOf s) name)
+
+/-- The name of the type `t` in that of another that is applied to it, as an
+error that names such a type gives it. -/
+def argumentText (prog : Program) (t : Ty) : String :=
+  (typeText (structText prog 64) 1 t).getD (Print.tyText t)
+
 /-- The program `prog` with the tuples or the optional values named `s`
 declared after its other declarations, the types of what they hold first; `fuel` bounds how deep
 the types nest. -/
@@ -179,9 +230,9 @@ def declareTuple : Nat → Program → Name → Program
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple fuel) prog
       let sd := if isOptionalName s then
-          let sd := optionalDecl prog s (ts.headD .unknown)
+          let sd := optionalDecl prog (argumentText prog) s (ts.headD .unknown)
           if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
-        else (libraryDecl prog s ts).getD (tupleDecl prog s ts)
+        else (libraryDecl prog (argumentText prog) s ts).getD (tupleDecl prog s ts)
       { prog with
         structs := prog.structs ++ [sd]
         order := if prog.order.isEmpty then [] else
