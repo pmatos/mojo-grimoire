@@ -29,7 +29,7 @@ theorem takeScalar {m : Machine} {env : Env} {loc : Nat} {t : Ty} {w : Value} {c
   have cleared := bindings.clear owners mem (by rw [binding]; rfl)
     (by rw [binding]; exact (getElem?_eq_some_iff.mp slot).choose)
   rw [binding] at cleared
-  unfold take
+  simp only [take, lift_bind, lift_pure]
   apply read.bindExec
   change Executes (writeRef ⟨loc, []⟩ w.blank >>= fun _ => pure w) m _ ret
   apply (writeRoot slot w.blank).noReturn.bind

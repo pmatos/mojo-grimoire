@@ -237,6 +237,8 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
       Sure T (Interp.outResult prog fd' (("self", me) :: E) r) st (.value v) st := by
     unfold Interp.outResult
     simp only [is, List.find?_cons, conv, beq_self_eq_true, name, List.lookup_cons]
+    change Sure T (liftM (readRef me.ref >>= fun w => Pure.pure (.value w) : StepM Result)) st _ st
+    rw [lift_bind]
     exact (Has.readWhole ⟨v, cell, rfl⟩ whole.facts.1 true).bind .pure
   refine Sim.bindLeft (result q _ params₁ s₂ t cell _).own fun _ st ⟨e₁, e₂⟩ => ?_
   subst e₁

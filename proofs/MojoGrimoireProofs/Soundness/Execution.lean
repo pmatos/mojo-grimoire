@@ -227,11 +227,16 @@ theorem runTryCatch {α : Type} (x : EvalM α) (handler : Signal → EvalM α) (
       match x.run m with
       | (.ok a, s) => (.ok a, s)
       | (.error e, s) => (handler e).run s := by
-  cases h : x.run m with
-  | mk r s =>
-    change x m = (r,s) at h
-    change ExceptT.tryCatch x handler m = _
-    cases r <;> simp only [ExceptT.tryCatch, ExceptT.mk, bind, StateT.bind, h] <;> rfl
+  change (Pausing.tryCatch x handler m).alone = match (x m).alone with
+    | (.ok a, s) => (.ok a, s)
+    | (.error e, s) => (handler e s).alone
+  have handled : Pausing.tryCatch x handler m = (x m).handle handler := by
+    unfold Pausing.tryCatch
+    split <;> next h => simp only [h, Part.handle]
+  rw [handled]
+  induction x m with
+  | done | stopped => rfl
+  | paused s rest ih => exact ih s
 
 /-- An iteration of a loop's body that no `break` or `continue` leaves
 goes on to the loop's next test, with what the body meets. -/
@@ -270,5 +275,29 @@ theorem Executes.releasing {α : Type} {act : EvalM α} {release : EvalM Unit} {
     cases sig with
     | raised e => exact prior.1.elim
     | _ => exact prior
+
+/-- What ends a value runs, or the value is a struct that stays as it is, whose
+end runs nothing. -/
+theorem Executes.unlessKept {α : Type} {r : Ref} {v : Value} {m : Machine} {a : α} {next : EvalM α} {post ret}
+    (kept : (∃ s fs, v = .struct s fs) → post a m.store) (gone : Executes next m post ret) :
+    Executes ((liftM (keepsBytes r v) : EvalM Bool) >>= fun b => if b = true then Pure.pure a else next) m post ret := by
+  obtain ⟨b, read, struct⟩ := keepsRead r v m
+  refine read.bindExec ?_
+  cases b with
+  | true => exact Executes.pure (kept (struct rfl))
+  | false => exact gone
+
+/-- What destroys the old value of an assigned place runs, or there is no old
+value, or it is a struct whose end runs nothing. -/
+theorem Executes.unlessKeptOver {α : Type} {r : Ref} {v : Value} {m : Machine} {a : α} {next : EvalM α} {post ret}
+    (kept : (∃ s fs, v = .struct s fs) → post a m.store)
+    (gone : Executes (if v.empty = true then Pure.pure a else next) m post ret) :
+    Executes ((liftM (keepsBytes r v) : EvalM Bool) >>= fun b => if (v.empty || b) = true then Pure.pure a else next)
+      m post ret := by
+  obtain ⟨b, read, struct⟩ := keepsRead r v m
+  refine read.bindExec ?_
+  cases b with
+  | true => simp only [Bool.or_true, ite_true]; exact Executes.pure (kept (struct rfl))
+  | false => simpa only [Bool.or_false] using gone
 
 end MojoGrimoire.Soundness

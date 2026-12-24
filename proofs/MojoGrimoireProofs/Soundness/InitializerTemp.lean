@@ -15,8 +15,23 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 variable {prog : Program} {name : Name} {rest env : Env} {loc fuel : Nat}
   {val : Value} {m : Machine} {refs : Bool} {e : Expr} {old : Array Value}
 
-/-- A conditional drop leaves an empty receiver alone. -/
-def clearedReceiver (v : Value) : Value := if v.empty then v else v.blank
+/-- What the end of the receiver `v` leaves in its cell: its blank, or `v`
+itself when it is empty or a struct whose end runs nothing. -/
+def EndedReceiver (v w : Value) : Prop := w = v ∨ w = v.blank
+
+/-- What is left of a receiver has its shape. -/
+theorem EndedReceiver.typed {v w : Value} {t : Ty} (ended : EndedReceiver v w) (typed : InitializerValue prog t v) :
+    InitializerValue prog t w := by
+  rcases ended with rfl | rfl
+  · exact typed
+  · exact typed.blank
+
+/-- What is left of a receiver is empty or whole, as the receiver was. -/
+theorem EndedReceiver.prior {v w : Value} {t : Ty} (ended : EndedReceiver v w)
+    (prior : v.empty = true ∨ WholeValue prog t v) : w.empty = true ∨ WholeValue prog t w := by
+  rcases ended with rfl | rfl
+  · exact prior
+  · exact .inl (blank_empty _)
 
 /-- A variable that is wholly present or wholly absent ends at once. -/
 theorem dropPresentWhole {α : Type} {destroy : Value → EvalM Unit} {next : Unit → EvalM α}
@@ -34,7 +49,7 @@ theorem dropInitializerReceiver
     (slot : m.store[loc]? = some val) (noDeinit : NoDeinit prog)
     (prior : val.empty = true ∨ WholeValue prog (.struct name) val) :
     Executes (execStmt prog fuel refs env (.dropIfPresent (.var "self"))) m
-      (fun result store => result = env ∧ store = m.store.setIfInBounds loc (clearedReceiver val)) := by
+      (fun result store => result = env ∧ ∃ w, EndedReceiver val w ∧ store = m.store.setIfInBounds loc w) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
@@ -48,23 +63,29 @@ theorem dropInitializerReceiver
     apply dropPresentWhole slot filled
     simp only [destroyRef, bind_assoc]
     apply (inspectRoot slot).bindExec
+    have kept : ∃ w, EndedReceiver val w ∧ m.store = m.store.setIfInBounds loc w := by
+      obtain ⟨lt, eq⟩ := getElem?_eq_some_iff.mp slot
+      exact ⟨val, .inl rfl, by simp [Array.setIfInBounds, lt, ← eq]⟩
     rcases prior with empty | whole
-    · obtain ⟨lt, eq⟩ := getElem?_eq_some_iff.mp slot
-      simp only [empty]
-      exact Executes.pure ⟨rfl, by simp only [clearedReceiver, empty, ite_true]; simp [Array.setIfInBounds, lt, ← eq]⟩
-    · simp only [bind_assoc, whole.notEmpty, Bool.and_false, Bool.false_eq_true, ite_false, clearedReceiver]
+    · simp only [empty]
+      exact Executes.pure ⟨rfl, kept⟩
+    · refine Executes.bind (q := fun _ store => ∃ w, EndedReceiver val w ∧ store = m.store.setIfInBounds loc w) ?_
+        fun _ _ held => Executes.pure ⟨rfl, held⟩
+      simp only [whole.notEmpty, Bool.and_false, Bool.false_eq_true, ite_false]
+      refine Executes.unlessKept (fun _ => kept) ?_
       apply (writeRoot slot val.blank).bind
       intro _ state stored
-      exact (destroyWhole noDeinit whole n state).bindExec (Executes.pure ⟨rfl, stored⟩)
+      exact (destroyWhole noDeinit whole n state).executes.weaken fun _ _ h => h.2 ▸ ⟨_, .inr rfl, stored⟩
 
 /-- The replacement can be computed directly or moved from a temporary.
-In either case its destination is empty. The extra postcondition records
+In either case its destination is empty or whole. The extra postcondition records
 what remains of the temporary, if any. -/
 theorem assignInitializerReceiver {keep : Array Value → Prop} (structs : PlainStructs prog)
-    (made : (Stmt.assign (.var "self") e).unmade? = none) (other : assignsSelf (.var "self") e = false)
+    (noDeinit : NoDeinit prog) (made : (Stmt.assign (.var "self") e).unmade? = none) (other : assignsSelf (.var "self") e = false)
     (lookup : env.lookup "self" = some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩)
     (value : ∀ n < fuel, Executes (evalExpr prog n env e true) m (fun w store =>
-      WholeValue prog (.struct name) w ∧ ∃ blank, store[loc]? = some blank ∧ blank.empty = true ∧
+      WholeValue prog (.struct name) w ∧ ∃ blank, store[loc]? = some blank ∧
+          (blank.empty = true ∨ WholeValue prog (.struct name) blank) ∧
         Overwrites rest (old.setIfInBounds loc blank) store ∧ keep (store.setIfInBounds loc w.narrow))) :
     Executes (execStmt prog fuel refs env (.assign (.var "self") e)) m
       (fun result store => result = env ∧ InitializerPost prog name [] rest loc old
@@ -91,8 +112,14 @@ theorem assignInitializerReceiver {keep : Array Value → Prop} (structs : Plain
     apply (inspectRoot slot).bindExec
     apply (writeRoot slot w.narrow).bind
     intro _ next written
-    simp only [empty]
-    exact Executes.pure ⟨⟨rfl, w.narrow, ready, by rw [written]; exact done⟩, by rw [written]; exact kept⟩
+    have stored : InitializerPost prog name [] rest loc old (receiverEnv name loc rest) next.store ∧ keep next.store :=
+      ⟨⟨rfl, w.narrow, ready, by rw [written]; exact done⟩, by rw [written]; exact kept⟩
+    refine Executes.unlessKeptOver (fun _ => stored) ?_
+    rcases empty with empty | old
+    · simp only [empty]
+      exact Executes.pure stored
+    · simp only [old.notEmpty]
+      exact (destroyWhole noDeinit old k next).executes.weaken fun _ _ h => h.2 ▸ stored
 
 /-- Moving from the fresh cell leaves it empty, including for a struct
 with no fields. -/
@@ -106,7 +133,7 @@ theorem takeInitializerTemp {i : Nat}
   | succ n =>
     apply Executes.nested 1
     apply (readVariableRef temp prog n m).bindExec
-    unfold take
+    simp only [take, lift_bind, lift_pure]
     apply (readReceiver slot whole).bindExec
     apply (writeRoot slot val.blank).bind
     exact fun _ _ stored => Executes.pure ⟨rfl, stored⟩

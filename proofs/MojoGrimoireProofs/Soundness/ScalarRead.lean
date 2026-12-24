@@ -25,6 +25,15 @@ unchanged, or exhausts its fuel or depth budget. -/
 def ReadsAs {α : Type} (act : EvalM α) (m : Machine) (w : α) : Prop :=
   (act.run m = (.ok w, m)) ∨ (act.run m).1 = .error (.error .outOfFuel)
 
+/-- A step that cannot pause runs the same as a part of an evaluation. -/
+theorem runStep {α : Type} (x : StepM α) (m : Machine) : (Pausing.ofStep x).run m = x.run m := by
+  change (Pausing.ofStep x m).alone = x m
+  unfold Pausing.ofStep
+  split <;> next h => rw [h]; rfl
+
+/-- A lifted step runs the same as a part of an evaluation. -/
+theorem runLift {α : Type} (x : StepM α) (m : Machine) : (liftM x : EvalM α).run m = x.run m := runStep x m
+
 /-- An integer literal gives its own value at every fuel and depth budget. -/
 theorem readInt (prog : Program) (fuel : Nat) (env : Env) (n : Int) (m : Machine) :
     ReadsAs (evalExpr prog fuel env (.int n)) m (.intLit n) := by
@@ -59,7 +68,7 @@ theorem readScalarSlot {m : Machine} {b : Binding} {t : Ty} {w : Value}
   | some v =>
     simp [root] at slot
     have access : (inspectRef b.ref).run m = (.ok w, m) := by
-      have state : (get : EvalM Machine) m = (.ok m, m) := rfl
+      have state : (get : StepM Machine) m = (.ok m, m) := rfl
       simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, root, Value.part_get slot]
       rfl
     change inspectRef b.ref m = _ at access

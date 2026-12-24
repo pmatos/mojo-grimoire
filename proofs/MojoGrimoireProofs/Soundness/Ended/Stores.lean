@@ -93,6 +93,10 @@ theorem ownPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : s.store[r.lo
       obtain ⟨-, eq⟩ := eq
       exact ⟨_, rfl, by rw [congrArg St.store eq]; exact (one.again two).again (stored_set two.new)⟩
     · exact .pure ⟨_, rfl, one⟩
+  refine (sureKeeps pw.other r).own.and fun _ st ⟨e, e'⟩ => ?_
+  subst e
+  cases (congrArg St.store e' : st = _)
+  simp only [Bool.or_false]
   cases emp : a.empty with
   | true =>
     simp only [ite_true]
@@ -124,7 +128,8 @@ theorem detPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : S.store[r.lo
       exact (detWrite (S := { S with store := (S.store.set! r.loc v.narrow).set! r.loc .uninit }) path two.new v.narrow).det
     · exact ⟨_, .pure, one⟩
   obtain ⟨st, d, p⟩ := last (ownsInits prog false && (takesValue e || !w.empty || heldAtTop p e || raisesAtTop prog (Interp.placeTy prog env) e))
-  refine ⟨st, (detInspect path cell).det.bind ((detWrite path cell v.narrow).det.bind ?_), p⟩
+  refine ⟨st, (detInspect path cell).det.bind ((detWrite path cell v.narrow).det.bind ((sureKeeps pw.other r).det.bind ?_)), p⟩
+  simp only [Bool.or_false]
   cases emp : w.empty with
   | true =>
     simp only [ite_true]
