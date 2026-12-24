@@ -1,12 +1,14 @@
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.Templates
+import MojoGrimoire.Parse.UnreadPlaces
 
 /-!
 Type inference for one statement that holds no block, where it stands in
 its block: a statement of a pattern stands for several (`inferUnpack`), an
 assignment to a slice for a call (`inferWrites`), a
-write saves what its place evaluates (`bindTargets`), and a `return` in a
+write saves what its place evaluates (`bindTargets`), a place alone stands for
+what runs to name it (`namedPlace?`), and a `return` in a
 function whose result is an `out` parameter initializes that parameter.
 -/
 
@@ -118,6 +120,11 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
       match inferWrites sc.prog sc.result env s rest sc.kept with
       | some r => r
       | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
-    (env.templateLines sc.prog simple s).getD (simple env s)
+    let named := match s with
+      | .expr (.place p) => namedPlace? sc.prog env p
+      | _ => none
+    match named with
+    | some ss => (ss.flatMap fun s => (simple env s).1, env)
+    | none => (env.templateLines sc.prog simple s).getD (simple env s)
 
 end MojoGrimoire.Parse
