@@ -23,7 +23,7 @@ type that it holds is, but never `TrivialRegisterPassable`. `KeyElement` is a sh
 
 ```pins
 
-MojoGrimoire.Comptime.namedTraits 3643426272649323577
+MojoGrimoire.Comptime.namedTraits 11391035324238816064
 
-MojoGrimoire.Comptime.traitParts 11144292380020160770
+MojoGrimoire.Comptime.traitParts 17178804472414006074
 ```

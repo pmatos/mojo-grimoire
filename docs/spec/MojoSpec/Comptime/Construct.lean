@@ -49,5 +49,5 @@ MojoGrimoire.Comptime.callOf 9065998734596557668
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
-MojoGrimoire.Comptime.constructOpen 1933319790680224591
+MojoGrimoire.Comptime.constructOpen 2980478219514283413
 ```

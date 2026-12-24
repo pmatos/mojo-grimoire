@@ -130,7 +130,7 @@ MojoGrimoire.Parse.TyEnv.sharedPlace? 12353075151941125592
 
 MojoGrimoire.Parse.TyEnv.walkable 7793012704886754980
 
-MojoGrimoire.Parse.TyEnv.bindable 13038136775785112919
+MojoGrimoire.Parse.TyEnv.bindable 2467863197167071532
 
 MojoGrimoire.Parse.namedElement 15175936285368971068
 

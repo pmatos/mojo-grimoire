@@ -48,9 +48,9 @@ cannot be moved or destroyed.
 
 MojoGrimoire.Comptime.told 16026472085924337637
 
-MojoGrimoire.Comptime.traitAndParents 5677796814093050955
+MojoGrimoire.Comptime.traitAndParents 10738041671342641770
 
-MojoGrimoire.Comptime.withParents 5831457467394403626
+MojoGrimoire.Comptime.withParents 18279000798316286290
 
 MojoGrimoire.Comptime.conditionsOf 635390337596702966
 

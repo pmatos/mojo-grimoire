@@ -93,7 +93,7 @@ MojoGrimoire.Check.checkConventions 6960344558851238152
 
 MojoGrimoire.Check.checkParamOrder 9849725628267514875
 
-MojoGrimoire.Check.memberParam 16504482472786332016
+MojoGrimoire.Check.memberParam 6518323999393431121
 
 MojoGrimoire.Check.memberParams 7867842345021935132
 

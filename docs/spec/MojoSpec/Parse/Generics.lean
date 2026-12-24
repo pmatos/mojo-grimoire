@@ -77,7 +77,7 @@ called. The type that a call of a C function gives counts too.
 :::
 
 ```pins
-MojoGrimoire.Parse.construct 2312085038076855126
+MojoGrimoire.Parse.construct 18361201536860781275
 
 MojoGrimoire.Parse.instanceOf 3533211490298559241
 
@@ -97,11 +97,11 @@ MojoGrimoire.Parse.mapFuns 12855530497966901021
 
 MojoGrimoire.Parse.explicitCall 4990404834385370014
 
-MojoGrimoire.Parse.renameCall 2278758076363327281
+MojoGrimoire.Parse.renameCall 3367039457025626862
 
 MojoGrimoire.Parse.boundMethods 3215310281064131877
 
-MojoGrimoire.Parse.archetype 8484776984288328249
+MojoGrimoire.Parse.archetype 6882479537361405624
 
 MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 

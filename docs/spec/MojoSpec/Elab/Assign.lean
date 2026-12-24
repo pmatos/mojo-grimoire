@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.mayRefer MojoGrimoire.Elab.copiesLast MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.replacesField MojoGrimoire.Elab.dropsLast MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.mayRefer MojoGrimoire.Elab.copiesLast MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.replacesField MojoGrimoire.Elab.dropsLast MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.indexTemps MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
@@ -156,11 +156,11 @@ MojoGrimoire.Elab.keptSlots 1619958591476015919
 
 MojoGrimoire.Elab.dropsAfter 7243756097705669432
 
-MojoGrimoire.Elab.indexTemps 5009111194628056575
-
 MojoGrimoire.Elab.oldKept 12232253906782848437
 
-MojoGrimoire.Elab.elabAssignWith 8710497010143374136
+MojoGrimoire.Elab.indexTemps 5009111194628056575
+
+MojoGrimoire.Elab.elabAssignWith 9409392513631753776
 
 MojoGrimoire.Elab.elabAssign 10561204056110601240
 

@@ -59,7 +59,7 @@ order. `None` as the separator is none, so the text is cut at whitespace.
 ```pins
 MojoGrimoire.Parse.leading 10698552636184227038
 
-MojoGrimoire.Parse.bindLibrary 18313011417559220635
+MojoGrimoire.Parse.bindLibrary 15594618199745588458
 
 MojoGrimoire.Parse.bindText 18297440863556370493
 

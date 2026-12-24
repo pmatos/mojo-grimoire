@@ -38,4 +38,16 @@ implicitly, moved, destroyed and written. All but `Error` are also `Equatable`,
 :::
 
 ```pins
+
+MojoGrimoire.Check.preludeParents 9842795713309622639
+
+MojoGrimoire.Check.intTraits 44470397403367119
+
+MojoGrimoire.Check.boolTraits 5628433282628884940
+
+MojoGrimoire.Check.stringTraits 9497069587082796944
+
+MojoGrimoire.Check.errorTraits 18312651608359429847
+
+MojoGrimoire.Check.staticStringTraits 15819012429600606402
 ```

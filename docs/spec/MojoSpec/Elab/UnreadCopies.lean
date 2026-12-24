@@ -48,7 +48,7 @@ written.
 :::
 
 ```pins
-MojoGrimoire.Elab.withoutDrop 5124192080700293996
+MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
 MojoGrimoire.Elab.unmadeCopy 9383496847890614075
 

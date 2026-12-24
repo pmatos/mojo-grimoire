@@ -129,13 +129,13 @@ MojoGrimoire.Parse.pointerFrom 15535678932829654230
 
 MojoGrimoire.Parse.viewFrom? 2941138764722041096
 
-MojoGrimoire.Parse.appliedCall 4603716878899331234
+MojoGrimoire.Parse.appliedCall 14219239670090167414
 
 MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 14733754514832336454
+MojoGrimoire.Parse.Term.asPlace 14037488545601433993
 
 MojoGrimoire.Parse.atListField 15062524428773369965
 

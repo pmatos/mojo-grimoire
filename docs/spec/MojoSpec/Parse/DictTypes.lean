@@ -66,7 +66,7 @@ MojoGrimoire.Parse.counterParts 13145806054125322305
 
 MojoGrimoire.Parse.countedDecl 7864122418494775641
 
-MojoGrimoire.Parse.counterDecl 15823164116906290487
+MojoGrimoire.Parse.counterDecl 9367919833183396348
 
 MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
 ```
