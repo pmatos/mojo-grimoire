@@ -16,6 +16,47 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
+mutual
+/-- The statements whose operands are plain: an expression statement, a
+`print`, a `return`, a declaration with a plain initializer or a literal
+of plain elements, an assignment of a variable, and a conditional and a
+loop of plain statements. -/
+def plainStmt : Stmt → Bool
+  | .pass => true
+  | .expr e => plainExpr e
+  | .print args => plainArgs args
+  | .ret none => true
+  | .ret (some e) => plainExpr e
+  | .decl _ _ init => plainInit init
+  | .assign (.var _) e => plainExpr e
+  | .ifElse c yes no => plainExpr c && plainBlock yes && plainBlock no
+  | .whileLoop c body => plainExpr c && plainBlock body
+  | _ => false
+
+/-- A block of plain statements. -/
+def plainBlock : List Stmt → Bool
+  | [] => true
+  | s :: rest => plainStmt s && plainBlock rest
+end
+
+mutual
+/-- A plain statement holds no `break` or `continue`. -/
+theorem plainStmt_ownExits : (s : Stmt) → plainStmt s = true → Stmt.ownExits s = false
+  | .ifElse _ yes no, h => by
+    simp only [plainStmt, Bool.and_eq_true] at h
+    simp [Stmt.ownExits, plainBlock_ownExits yes h.1.2, plainBlock_ownExits no h.2]
+  | .loopExit _, h => by simp [plainStmt] at h
+  | .pass, _ | .expr _, _ | .ret _, _ | .decl .., _ | .assign .., _ | .print _, _
+  | .whileLoop .., _ | .refDecl .., _ | .discard _, _ | .drop _, _ | .dropIfPresent _, _ => rfl
+
+/-- A plain block holds no `break` or `continue`. -/
+theorem plainBlock_ownExits : (b : List Stmt) → plainBlock b = true → blockOwnExits b = false
+  | [], _ => rfl
+  | s :: rest, h => by
+    obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp h
+    simp [blockOwnExits, plainStmt_ownExits s hs, plainBlock_ownExits rest hr]
+end
+
 /-- Whether a `return` of the function `sig` assigns its value to `self`. -/
 def returnsSelf (sig : FunDecl) : Bool :=
   sig.result == .noneType && sig.params.head?.any (·.conv == .out)

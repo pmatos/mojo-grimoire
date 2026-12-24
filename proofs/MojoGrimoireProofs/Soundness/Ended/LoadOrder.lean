@@ -87,13 +87,13 @@ theorem releasing_ok {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {a : α}
   rw [runTryCatch, h]
 
 theorem releasing_error {x : EvalM α} {rel : EvalM Unit} {m m' : Machine} {e : Signal} (h : x.run m = (.error e, m'))
-    (no : ∀ w, e ≠ .raised w) : (Interp.releasing rel x).run m = (.error e, m') := by
+    (no : ∀ w u, e ≠ .raised w u) : (Interp.releasing rel x).run m = (.error e, m') := by
   unfold Interp.releasing
   rw [runReadBind]
   change (tryCatch x _ : EvalM α).run m = _
   rw [runTryCatch, h]
   cases e with
-  | raised w => exact (no w rfl).elim
+  | raised w u => exact (no w u rfl).elim
   | _ => rfl
 
 theorem Fails.releasing {x : EvalM α} {rel : EvalM Unit} {m : Machine} (h : Fails x m E) : Fails (Interp.releasing rel x) m E := by

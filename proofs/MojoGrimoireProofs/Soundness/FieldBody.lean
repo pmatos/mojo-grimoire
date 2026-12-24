@@ -1,12 +1,9 @@
+import MojoGrimoireProofs.Check.InitializerAssign
 import MojoGrimoireProofs.Soundness.ScalarEval
 import MojoGrimoireProofs.Soundness.ScalarCheckOperand
 import MojoGrimoireProofs.Soundness.FieldPermissions
-import MojoGrimoireProofs.Check.InitializerAssign
-import MojoGrimoireProofs.Soundness.ScalarAssignCheck
-import MojoGrimoireProofs.Soundness.StructArgCheck
-import MojoGrimoireProofs.Soundness.InitializerFrame
-import MojoGrimoireProofs.Soundness.ListStore
-import MojoGrimoireProofs.Soundness.StructReadCheck
+import MojoGrimoireProofs.Soundness.InitializerAssignCheck
+import MojoGrimoireProofs.Soundness.InitializerParamCheck
 import MojoGrimoireProofs.Soundness.StructEffect
 import MojoGrimoireProofs.Soundness.ScalarControlEffect
 

@@ -1,6 +1,6 @@
-import MojoGrimoireProofs.Soundness.ScalarArgCheck
-import MojoGrimoireProofs.Check.ElementRead
-import MojoGrimoireProofs.Soundness.ScalarMutCheck
+import MojoGrimoireProofs.Soundness.StructArgument
+import MojoGrimoireProofs.Soundness.ScalarExclusive
+import MojoGrimoireProofs.Soundness.CallFinish
 
 /-!
 The check of a call of the fragment once its callee's signature is found:
@@ -15,12 +15,33 @@ and returns the signature's result, changing nothing else.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- A derivation types a value, or a construction of a struct. -/
+theorem ScalarTypedAs.valueOrStruct {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
+    (h : ScalarTypedAs prog strict vars e t) : ValueTy t ∨ ∃ S, t = .struct S := by
+  cases e with
+  | call f args =>
+    cases h with
+    | construct | initializer => exact .inr ⟨_, rfl⟩
+    | call _ _ result => exact .inl result
+    | len => exact .inl (.inl rfl)
+    | lenList => exact .inl (.inl rfl)
+    | print => exact .inl (.inr (.inr rfl))
+  | _ => exact .inl (h.valueTy fun _ _ eq => by cases eq)
+
+/-- An expression of the fragment is no construction. -/
+theorem opExpr_notConstruct {prog : Program} {P : List (Name × Ty)} {e : Expr}
+    (h : opExpr prog P e = true) : NotConstruct prog e := by
+  intro S args eq
+  subst eq
+  simp only [opExpr, Bool.and_eq_true] at h
+  exact constructs_free (Bool.and_eq_true_iff.mp h.1.2).1
+
 /-- A call of the fragment's expressions calls a function that runs no
 code of a struct. -/
 theorem opExpr_free {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
     (h : opExpr prog P (.call f args) = true) : structFree prog f = true := by
-  simp only [opExpr, Bool.and_eq_true] at h
-  exact h.1.2
+  simp only [opExpr, opFree, Bool.and_eq_true] at h
+  exact h.1.2.1
 
 /-- A variable that the struct parameters do not name is a scalar or a
 list. -/
@@ -62,20 +83,37 @@ theorem opActuals_parts {prog P} : ∀ {args params}, opActuals prog P args para
           exact h.1
         · exact paired b q mem
 
-/-- Checking again the literals among arguments of the fragment reads the
-state: there are none. -/
-theorem scalarRecheckLiterals {P : List (Name × Ty)} (prog : Program) (s : Check.State) :
-    ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, opArg prog P a = true ∨ ∃ p, a = .place p) →
-      CheckReads (recheckLiterals prog args ks) s (fun _ => True)
-  | a :: rest, k :: ks, fields => by
-    have none : literalLocs prog a = pure [] := by
-      rcases fields a (.head _) with field | ⟨p, rfl⟩
-      · exact ScalarCheck.scalarLiteralLocs field
-      · rfl
-    rw [Check.recheckLiterals_cons prog a rest k ks none]
-    exact scalarRecheckLiterals prog s rest ks fun b mem => fields b (.tail _ mem)
-  | [], _, _ => by rw [Check.recheckLiterals_nil]; exact CheckReads.pure _ trivial
-  | _ :: _, [], _ => by rw [Check.recheckLiterals_cons_nil]; exact CheckReads.pure _ trivial
+/-- Checking a forwarded place reads its fields from the caller's
+parameter and compares the resulting struct type with the callee's. -/
+theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)}
+    {a : Expr} {prm : Param} (readOnly : ReadOnlyRoot P s.vars a) (param : structParam prog prm = true)
+    (borrowed : forwardPlace prog P a = true) (fit : Fit) {f : Name} (ordinary : OrdinaryCallee f) (load : ArgLoad)
+    (rest : Option (CheckError → CheckM Unit)) :
+    CheckReads (checkArg prog fit f prm load a rest) s (fun _ => Forwarded prog s.vars a prm) := by
+  obtain ⟨p, x, t, S, rfl, root, named, typed⟩ := forwardPlace_parts borrowed
+  obtain ⟨steps, path⟩ := fieldSteps_of_root root typed
+  have conv := (passedByValue_struct param).2
+  have value : CheckReads (checkExprAs prog (prm.conv == .read) (.place p)) s
+      (fun u => u = .struct S ∧ (prm.ty = .struct S → Forwarded prog s.vars (.place p) prm)) := by
+    rw [conv, show (Conv.read == Conv.read) = true from rfl, Check.checkExprAs_place]
+    apply CheckReads.bind (checkIndicesFields prog s path)
+    intro _ _
+    rw [Check.usePlace_true]
+    cases found : s.vars.find? (·.name == x) with
+    | none =>
+      have never : CheckReads (readPlace prog p) s (fun _ => False) := by
+        rw [Check.readPlace_eq]
+        exact CheckReads.bind (placeTyFound prog s path) fun _ ⟨v, hv⟩ => by rw [found] at hv; cases hv
+      exact never.weaken fun _ f => f.elim
+    | some v =>
+      obtain ⟨type, read, structTy⟩ := readOnly p x t v rfl root named found
+      rw [← type] at typed
+      refine (readPlaceFields found (by intros; simp [read]) (by intros; simp [read]) path typed).weaken ?_
+      rintro _ rfl
+      exact ⟨rfl, fun ty => ⟨param, p, x, v, rfl, root, found, read, structTy, by rw [ty]; exact typed⟩⟩
+  refine (ScalarCheck.placeArgument (.inl conv) fit ordinary load rest (plainParam (.inr param)) ?_ value).weaken fun _ h => h.2 h.1
+  rintro _ ⟨rfl, -⟩
+  rfl
 
 /-- Arguments typed at the fields of a fieldwise initializer are typed at
 the struct's fields. -/
@@ -90,5 +128,75 @@ theorem typed_fields {prog : Program} {strict : Prop} {vars : List VarState} {ar
     exact List.mem_map.mpr ⟨(a, d), mem, rfl⟩
   · intro borrow
     simpa [structParam] using borrow.1
+
+/-- Checking a call of the fragment whose signature `sig` has parameters
+that its arguments are passed to and no origin, and that passes no list
+element to a `mut` parameter, once the signature is found, reads the
+state, whatever misfit the call computes from it. Success finds one argument for each parameter, typed at its
+parameter's type, a variable that may change for each `mut` parameter,
+no two of which reach the same variable, and gives the signature's
+result. -/
+theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {f : Name}
+    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (ordinary : OrdinaryCallee f)
+    (sig : Signature)
+    (locals : CallVars prog P s.vars args sig.params) (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
+    (fields : opActuals prog P args sig.params = true) (fit : Fit) (typing : CheckM Unit) (misfit : Option CheckError)
+    (asRef late : Bool) (noElemMut : NoMutableElement args sig.params)
+    (argChecks : ∀ a ∈ args, opArg prog P a = true → ∀ k ref,
+      CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a)) :
+    CheckReads (do
+      let locs ← locationArgs prog sig.params args
+      Check.callOrder typing misfit locs
+        (checkArgs prog fit f .call sig.params args sig.params.length args.length)
+        (finishCall prog asRef late f sig args)) s
+      (fun t => t = sig.result ∧ args.length = sig.params.length ∧
+        (∀ a prm, (a, prm) ∈ args.zip sig.params →
+          ¬ Forwarded prog s.vars a prm → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
+        (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
+        ((mutNames args sig.params).map (varRoot s.vars)).Nodup ∧ MutChangeable s.vars args sig.params) := by
+  obtain ⟨fieldsAll, paired⟩ := opActuals_parts fields
+  have noDrops : ∀ a ∈ args, ∀ inner pre early post, a ≠ .withDrops inner pre early post := by
+    rintro a mem inner pre early post rfl
+    simpa [opArg, opExpr] using fieldsAll _ mem
+  apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment sig.params args params fieldsAll)
+  intro locs hlocs
+  rw [Check.callOrder_eq]
+  let s1 : Check.State := {s with slotted := true, slotFrom := s.deferred.size}
+  refine CheckReads.operation (P := fun _ => args.length = sig.params.length ∧
+      (∀ a prm, (a, prm) ∈ args.zip sig.params → (¬ Forwarded prog s.vars a prm → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
+        (prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧ MutArgChangeable s.vars a prm) ∧
+      ((mutNames args sig.params).map (varRoot s.vars)).Nodup) ?_ ?_
+  · apply CheckReads.bind (CheckReads.rejectMisfit _ _ _)
+    intro _ _
+    apply CheckReads.bind (ScalarCheck.checkedArguments (s := s1)
+      (fun a prm => (¬ Forwarded prog s.vars a prm → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
+        (prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧ MutArgChangeable s.vars a prm)
+      fit ordinary .call (by simp) sig.params.length args.length sig.params args noDrops ?_)
+    · rintro ks ⟨arity, each⟩
+      apply CheckReads.bind (ScalarCheck.exclusiveMut s1 s.vars _
+        (hlocs (fun a prm mem => (each a prm mem).2.1) locals.shape locals.varOrigins))
+      intro _ exclusive
+      exact CheckReads.pure _ ⟨arity, each, exclusive⟩
+    · intro a prm mem rest
+      obtain ⟨ha, hp⟩ := List.of_mem_zip mem
+      by_cases field : opArg prog P a = true
+      · have mutableField : prm.conv = .mutable → ∀ q f, a = .place (.field q f) → ReadOnlyRoot P s.vars a :=
+          fun mutableParam q f eq => (locals.fields a prm mem).resolve_right (fun h => h.2 mutableParam q f eq)
+        exact (ScalarCheck.scalarArgument (s := s1) fragment field mutableField (params _ hp) fit ordinary .call
+          (noElemMut _ _ mem) (fun k ref => argChecks a ha field k ref) rest).weaken
+            fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
+      · obtain ⟨param, borrow⟩ := (paired a prm mem).resolve_left field
+        have read := (passedByValue_struct param).2
+        have immutable : prm.conv ≠ .mutable := by simp [read]
+        have root := (locals.fields a prm mem).resolve_right (fun h => field h.1)
+        exact (checkForwarded (s := s1) root param borrow fit ordinary .call rest).weaken fun _ forward =>
+          ⟨fun no => absurd forward no, fun m => absurd m immutable, fun m => absurd m immutable⟩
+  · rintro ks ⟨arity, each, exclusive⟩
+    refine (ScalarCheck.finishReads (s := {s with slotFrom := s.deferred.size}) ⟨mode.phase, mode.quiet⟩ fragment
+      ordinary sig locals.shape locals.varOrigins origin params fields (Nat.le_refl _) asRef late
+      (fun a prm mem => (each a prm mem).2.1) ks).weaken ?_
+    rintro _ rfl
+    exact ⟨rfl, arity, fun a prm mem => (each a prm mem).1, fun a prm mem => (each a prm mem).2.1, exclusive,
+      MutChangeable.of_args fun a prm mem => (each a prm mem).2.2⟩
 
 end MojoGrimoire.Soundness

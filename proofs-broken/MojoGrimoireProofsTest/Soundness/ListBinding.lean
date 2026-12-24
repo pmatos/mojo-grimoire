@@ -20,7 +20,7 @@ example (prog : Program) (safe : NoDeinit prog) (fuel : Nat) (m : Machine)
     Executes (bindParams prog fuel (pair u).params [.place ⟨loc, []⟩, .place ⟨loc, []⟩]) m
       (fun env store => ScalarFrame prog store (funStart prog (pair u) .flow).vars env ∧
         Borrowed prog env store ∧ store[loc]? = some (.list es)) := by
-  let outer : Env := [("xs", ⟨⟨loc, []⟩, true, .list u, false⟩)]
+  let outer : Env := [("xs", ⟨⟨loc, []⟩, true, .list u, false, none⟩)]
   have arg (x : Name) : ArgAt prog outer m.store ⟨.read, x, .list u⟩ (.place ⟨loc, []⟩) :=
     .inr (.inr ⟨rfl, rfl, ⟨_, .head _, rfl, rfl⟩, u, rfl, es, slot, typed⟩)
   have noOut : ∀ p ∈ (pair u).params, p.conv ≠ .out := by simp [pair]
@@ -35,7 +35,7 @@ example (prog : Program) (safe : NoDeinit prog) (fuel : Nat) (m : Machine)
 
 /-- The caller's declared element type matters even when there are no elements. -/
 example (prog : Program) :
-    ¬ ArgAt prog [("xs", ⟨⟨0, []⟩, true, .list .bool, false⟩)] #[.list []]
+    ¬ ArgAt prog [("xs", ⟨⟨0, []⟩, true, .list .bool, false, none⟩)] #[.list []]
       ⟨.read, "a", .list .int⟩ (.place ⟨0, []⟩) := by
   simp [ArgAt, StructBorrow]
 
@@ -53,9 +53,9 @@ example {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {v : V
 /-- The actual binding retains the same root for both names and allocates
 no temporary, including when the argument is an empty list. -/
 example (prog : Program) (u : Ty) (es : List Value) (n : Nat) :
-    let m : Machine := ⟨#[.list es], #[], 0⟩
+    let m : Machine := (atStore #[.list es])
     let r : Ref := ⟨0, []⟩
-    let b : Binding := ⟨r, false, .list u, false⟩
+    let b : Binding := ⟨r, false, .list u, false, none⟩
     (bindParams prog n (pair u).params [.place r, .place r]).run m =
       (.ok [("a", b), ("b", b)], m) := rfl
 

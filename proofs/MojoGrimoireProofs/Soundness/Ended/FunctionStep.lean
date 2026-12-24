@@ -83,7 +83,7 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
   intro env h fd ms as s S t T fin fin' raised raised' Q _ fine given all nodup g sc last
   refine Sim.succ ?_
   simp only [function, Bool.and_eq_true] at fine
-  obtain ⟨origin, body⟩ := fine
+  obtain ⟨⟨origin, own⟩, body⟩ := fine
   obtain ⟨g₀, params⟩ : ∃ g₀, Ended.params q fd.params = some g₀ := by
     cases e : Ended.params q fd.params with
     | none => rw [e] at body; cases body
@@ -91,7 +91,10 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
   rw [params, Option.bind_some] at body
   have origin : fd.origin.isSome = false := by simpa using origin
   have noOut : fd.params.find? (·.conv == .out) = none := List.find?_eq_none.mpr fun prm hp => by simpa using params_ins params prm hp
+  have own : isGather fd.name = false := by simpa using own
+  have own' : isGather (stripFun fd).name = false := own
   unfold callFun
+  simp only [own, own', Bool.false_eq_true, ite_false]
   refine Sim.level (Sim.releasing ?_)
   refine Sim.bind (bindOk given params all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
   subst eq
@@ -124,7 +127,7 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
       exact bodyStep (κ := κ) B k (fun h'' e => by cases e; exact body) g₁ b.scope inside frame
   have origin' : (stripFun fd).origin.isSome = false := origin
   rw [origin, origin']
-  refine Sim.bind (Sim.releasing (run)) fun r r' s₂ S₂ g₂ ⟨le, w, e, e', f, same, fr⟩ => ?_
+  refine Sim.bind (Sim.releasing run.leaving) fun r r' s₂ S₂ g₂ ⟨le, w, e, e', f, same, fr⟩ => ?_
   subst e e'
   rw [outResult_none noOut, outResult_none (fd := stripFun fd) noOut]
   simp only [pure_bind]
