@@ -23,7 +23,7 @@ is a tuple whose elements are types. It is a value, and no type.
 :::readable MojoGrimoire.Core.tupleName MojoGrimoire.Core.isTupleName MojoGrimoire.Core.isTupleTy
 *Definition: a type of tuples.* `Tuple[A, B]` is a type like that of a
 struct, and its name is its text. Two such types are equal when their
-elements have the same types in the same order. `Tuple[]` is the type of
+elements have the same types in the same order, with the same origins. `Tuple[]` is the type of
 the empty tuple.
 :::
 
@@ -66,7 +66,7 @@ MojoGrimoire.Core.tupleOfTypes 17860348157884729970
 
 MojoGrimoire.Core.tupleName 9175518025401473589
 
-MojoGrimoire.Core.isTupleName 4835807927546459557
+MojoGrimoire.Core.isTupleName 510021590527845314
 
 MojoGrimoire.Core.isTupleTy 6653099017909906342
 

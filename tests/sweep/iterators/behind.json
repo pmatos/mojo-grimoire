@@ -73,8 +73,6 @@
     "iterators/zp_ref": 1825,
     "iterators/zp_strict": 1825,
     "iterators/zp_view": 1825,
-    "iterators/zp_view_mut": 1825,
-    "iterators/zp_view_mut_slice": 1825,
     "iterators/zp_view_slice": 1825
   }
 }

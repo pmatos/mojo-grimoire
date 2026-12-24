@@ -1,0 +1,70 @@
+import VersoManual
+import MojoGrimoire.Check.HeldTypes
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Origins in the types of tuples and optional values" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.originsIn
+*Definition: the origins that a type brings.* The type of a pointer, of a view or of a
+struct that holds one names the places that it may point into. A list or an
+array of such values brings the origins of its elements.
+:::
+
+:::readable MojoGrimoire.Check.broughtOrigin MojoGrimoire.Check.closedTy
+*Definition: a type with parameters for its origins.* `Pointer[Int, origin_of(a)]` becomes
+`Pointer[Int, o]` with an origin parameter $`o`, and a type with two origins gets two parameters. A
+pointer to memory that no variable holds stays as it is.
+:::
+
+:::readable MojoGrimoire.Check.heldSlot MojoGrimoire.Check.isHeldSlot MojoGrimoire.Check.closedTypes MojoGrimoire.Check.holdingTy MojoGrimoire.Check.tupleOf MojoGrimoire.Check.optionalOf
+*Rule: the type of a tuple with pointers.* `(Pointer(to=a), 1)` has the type
+`Tuple[Pointer[Int, origin_of(a)], Int]`, and it is used as a value of a struct with an origin
+parameter that is given the origin of `a`:
+
+```
+struct Pair[o: Origin]:
+    var first: Pointer[Int, Self.o]
+    var second: Int
+```
+
+So `a` lives as long as any part of the tuple is used, even when only the second element is. A
+move of `a` ends the tuple, and a later use of either element is an error. Two tuples whose pointers
+have different origins are of different types: after `var t = (Pointer(to=a), 1)`, the
+assignment `t = (Pointer(to=b), 1)` is rejected. `Optional[Pointer[Int, origin_of(a)]]` is a
+type in the same way, and `None` fits each such type.
+:::
+
+:::readable MojoGrimoire.Check.openedTy
+*Rule: the type of an element.* The element `t[0]` of the tuple above has the type
+`Pointer[Int, origin_of(a)]`, and so has the variable `p` after `var p, n = t`. What `o.value()`,
+`o.take()` and `o.or_else(q)` give for an optional value $`o` names its origins as well.
+:::
+
+```pins
+
+MojoGrimoire.Check.originsIn 11814412437169452879
+
+MojoGrimoire.Check.broughtOrigin 9002202953568939743
+
+MojoGrimoire.Check.closedTy 3978294599532988948
+
+MojoGrimoire.Check.heldSlot 2455837872180036704
+
+MojoGrimoire.Check.isHeldSlot 13344638098867928647
+
+MojoGrimoire.Check.closedTypes 14791443892403569055
+
+MojoGrimoire.Check.holdingTy 7825207814135362929
+
+MojoGrimoire.Check.tupleOf 1285194120429891921
+
+MojoGrimoire.Check.optionalOf 14875989876811454261
+
+MojoGrimoire.Check.openedTy 12342330464025684655
+```

@@ -158,7 +158,7 @@ MojoGrimoire.Elab.placeTyOf 14439725423685650677
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 
-MojoGrimoire.Elab.locSlots 3944160171779401711
+MojoGrimoire.Elab.locSlots 2526679048345749231
 
 MojoGrimoire.Elab.originArgs 4830623306323580066
 

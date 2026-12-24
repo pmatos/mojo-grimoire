@@ -68,6 +68,12 @@ must have the origin $`o`. The list `[m: Bool, //, o: Origin[mut=m]]` means
 the same as `[o: Origin]`.
 :::
 
+:::readable MojoGrimoire.Parse.writtenParts MojoGrimoire.Parse.FnParams.writtenParts
+*Definition: the origins that a type names.* An origin parameter can also stand inside
+the arguments of a type: in $`t` of `Tuple[Pointer[T, o], Int]`, `Optional[Pointer[T, o]]`
+and lists of these.
+:::
+
 :::readable MojoGrimoire.Parse.sharedParams MojoGrimoire.Parse.withPlaces MojoGrimoire.Parse.withShared
 *Definition: what an origin parameter stands for.* When no pointer that the
 function takes has the origin $`o`, then in the type of the result and in the
@@ -97,9 +103,9 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 15428547451791852105
+MojoGrimoire.Parse.funDecl 8685079057211133957
 
-MojoGrimoire.Parse.sharedParams 10814870316490536135
+MojoGrimoire.Parse.sharedParams 1086528929780609681
 
 MojoGrimoire.Parse.withShared 7201669554107178135
 
@@ -114,4 +120,7 @@ MojoGrimoire.Parse.raising 1212513667881140219
 
 MojoGrimoire.Parse.withPlaces 11261994065177769789
 
+MojoGrimoire.Parse.writtenParts 5453074168051194079
+
+MojoGrimoire.Parse.FnParams.writtenParts 7073588397371922396
 ```

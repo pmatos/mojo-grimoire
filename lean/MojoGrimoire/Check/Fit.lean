@@ -92,6 +92,8 @@ def Fit.misfit : Fit → CheckError → CheckError
   | .bound, .immutablePlace _ => .typeMismatch .unknown .unknown
   | .bound, e => e
   | .init (.struct s), _ => .noMatchingInit (.struct (baseName s))
+  -- What an optional value holds is converted before its initializer takes it.
+  | .init (.list (.listIter _ (.held ..))), .typeMismatch t u => .typeMismatch t u
   | .init t, _ => .noMatchingInit t
   | .overload m, .typeMismatch t u =>
     if extendConversion m t u then .typeMismatch t u else .noMatchingMethod (listMethodName m)

@@ -1,21 +1,20 @@
 import MojoGrimoire.Check.Binding
 import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
-import MojoGrimoire.Print.Type
+import MojoGrimoire.Check.HeldTypes
 
 /-!
 Generic functions and their instances (#1333).
 
 A generic function, `def g[T: K & L](x: T)`, is checked once, against its
 bounds: each of its type parameters stands for any type that meets them,
-a declaration of its own (an archetype, `StructDecl.archetype`) named
+a declaration (an archetype, `StructDecl.archetype`) named
 after the parameter and the function (`archetypeName`). A call runs an
 instance of the function, its declaration with each archetype replaced
 by a type: the call names the instance, `g[S]`, by its type arguments,
 written in the call or inferred from its arguments' types
-(`genericCall`). An instance exists only when its type arguments are
-types that meet the bounds; the call of any other names the error
-(`instanceError`).
+(`genericCall`). An instance exists only when its type arguments meet
+the bounds; the call of any other names the error (`instanceError`).
 -/
 
 namespace MojoGrimoire.Check
@@ -245,7 +244,7 @@ def genericMethod (prog : Program) (t : Option Ty) (m : Name) : Option Name :=
 of tuples that the program declares. -/
 def tupleTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
   match t with
-  | .struct s => if isTupleName s then (findStruct prog s).map (·.fields.map (·.2)) else none
+  | .struct s => if isTupleName s then (findStruct prog s).map (·.fields.map (openedTy s ·.2)) else none
   | _ => none
 
 /-- The type of what the optional values of type `t` hold, if `t` is a type
@@ -254,7 +253,7 @@ def heldTy? (prog : Program) (t : Ty) : Option Ty :=
   match t with
   | .struct s => if isOptionalName s then
       match findStruct prog s with
-      | some { fields := [(_, .list u)], .. } => some u
+      | some { fields := [(_, .list u)], .. } => some (openedTy s u)
       | _ => none
     else none
   | _ => none

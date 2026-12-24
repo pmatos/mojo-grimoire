@@ -7,6 +7,7 @@ import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.PointerConvert
 import MojoSpec.Check.PointerTypes
+import MojoSpec.Check.HeldTypes
 import MojoSpec.Check.PointerMethods
 import MojoSpec.Check.TextOps
 import MojoSpec.Check.TextViewOps
@@ -160,6 +161,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PointerConvert "Conversion of pointers" MojoSpec.Check.PointerConvert (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerTypes "Origins in a signature" MojoSpec.Check.PointerTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.HeldTypes "Origins in tuples" MojoSpec.Check.HeldTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerMethods "The methods of a pointer" MojoSpec.Check.PointerMethods (level := 1)}
 

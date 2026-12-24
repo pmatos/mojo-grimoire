@@ -54,11 +54,25 @@ def withShared (refs : List (Name × List OriginPart)) (os : List OriginPart) : 
       let access := (within.findSome? (·.canChange?)).toList.map .mut
       return ⟨x, access⟩)
 
+mutual
+/-- The places that the pointers in the type `t` name, as a program writes it:
+also those in the arguments of a type of tuples or of optional values. -/
+def writtenParts : Ty → List OriginPart
+  | .fn ps _ _ => FnParams.writtenParts ps
+  | .list t | .array t _ => writtenParts t
+  | t => Check.originParts t
+
+/-- The places that the pointers in the types of `ps` name (`writtenParts`). -/
+def FnParams.writtenParts : FnParams → List OriginPart
+  | .nil => []
+  | .cons _ _ t ps => writtenParts t ++ FnParams.writtenParts ps
+end
+
 /-- The parameters among `ps` with each origin parameter, from their origins
 `refs`, for the origin parameters that no pointer among `ps` has
 (`PState.sharedParams`). -/
 def sharedParams (refs : List (Name × List OriginPart)) (ps : List Param) : List (Name × List Name) :=
-  let pointed := ps.flatMap fun p => (Check.originParts p.ty).map (·.root)
+  let pointed := ps.flatMap fun p => (writtenParts p.ty).map (·.root)
   let roots := ((refs.flatMap (·.2)).map (·.root)).eraseDups.filter fun o => isOpenRoot o && !pointed.contains o
   roots.filterMap fun o => (originName? o).map fun x =>
     (x, (refs.filter (·.2.any (·.root == o))).map (·.1))
@@ -110,7 +124,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let shared := sharedParams m.refs (ps.filter (·.conv != .out))
   modify fun s => { s with sharedParams := shared }
   let ps := ps.map fun p => if p.conv == .out then { p with ty := withPlaces shared p.ty } else p
-  let named := (m.refs.flatMap (·.2) ++ ps.flatMap (Check.originParts ·.ty)).map (·.root)
+  let named := (m.refs.flatMap (·.2) ++ ps.flatMap (writtenParts ·.ty)).map (·.root)
   unless ps.any (·.ty matches .listIter _ (.view _)) do
     for (o, _) in (← get).originParams do
       unless named.contains (openRoot o) || (← get).ownOrigins.any (·.1 == o) do fail s!"the origin parameter `{o}`, which no parameter has"

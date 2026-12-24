@@ -100,6 +100,8 @@ with no origin takes that of the value, so it is the type of a parameter or of a
 variable with a first value. As the type of an element, as in `List[StringSpan]`, or of a
 variable with no value, it is incomplete and is rejected. The older name `StringSlice`
 means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
+In the arguments of `Tuple` and `Optional`, `Span[T, o]` and `StringSpan[o]` name the origin of the view, as
+`Pointer[T, o]` does.
 :::
 
 ```pins
@@ -109,7 +111,7 @@ MojoGrimoire.Parse.effects 17824087933242100734
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 1285142403526224921
+MojoGrimoire.Parse.ty 17613527919345222593
 
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
@@ -138,7 +140,8 @@ MojoGrimoire.Parse.functionTrait 3401585425185642271
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.textView 3903496020390283278
+MojoGrimoire.Parse.textView 6561586627734217691
 
 MojoGrimoire.Parse.bareTextView 16998758143144136241
+
 ```

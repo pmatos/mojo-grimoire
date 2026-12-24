@@ -41,8 +41,7 @@ library declares (`functionDecl`, #1824). -/
 def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let (g, inner) ← libraryFunction? f
   let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
-    else if inner == Print.tyText textSpan then some [textSpan] -- No tuple holds a view.
-    else appliedArguments prog (tupleName [inner])
+    else (appliedArguments prog (tupleName [inner])).map (·.map plainViews)
   FunDecl.withTuples prog <$> if g == "repr" then ts.head?.bind (reprDecl prog f)
     else if allocationFunctions.contains g then ts.head?.bind (memoryDecl prog f g) else functionDecl f g ts
 

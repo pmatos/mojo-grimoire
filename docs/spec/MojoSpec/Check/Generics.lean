@@ -179,9 +179,9 @@ MojoGrimoire.Check.renameTypes 15993558287201896122
 
 MojoGrimoire.Check.bindTypes 11569634489069244170
 
-MojoGrimoire.Check.tupleTypes? 3105195587257595286
+MojoGrimoire.Check.tupleTypes? 4732159732248835067
 
-MojoGrimoire.Check.heldTy? 17553294136030221065
+MojoGrimoire.Check.heldTy? 4059339871497852316
 
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 

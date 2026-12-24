@@ -49,14 +49,14 @@ value converts (`fnConverts`), or a quoted literal to `String`.
 *Rule: a pointer that does not convert.* Where a variable, a place or a result
 takes a pointer that does not convert to its type, the error is
 `typeMismatch`, or, when only the origins differ and the expected pointer can
-only read, `unprovenConstraint`.
+only read, `unprovenConstraint`. The same holds for two tuples whose types differ only in origins.
 :::
 
 :::readable MojoGrimoire.Check.checkTemp
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
-A cell that takes the pointer a call gives has the origin of that pointer.
+A cell that takes the pointer a call gives, or a struct that holds one, has the origin of that value.
 A pointer is never destroyed, so the condition of a loop may fill its cell
 again.
 :::
@@ -197,7 +197,7 @@ MojoGrimoire.Check.lift 5963033531978230434
 
 MojoGrimoire.Check.expect 7955286609129940618
 
-MojoGrimoire.Check.checkTemp 3976020520989589661
+MojoGrimoire.Check.checkTemp 8523828345929296166
 
 MojoGrimoire.Check.lateErrors 15336877659919807914
 
@@ -263,5 +263,5 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
-MojoGrimoire.Check.pointerMismatch 8764981985643965570
+MojoGrimoire.Check.pointerMismatch 3460942851739720950
 ```

@@ -119,7 +119,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | t => t
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (inferExpr prog env t raw)
-      (raw, if bare then bareOptional r else r)
+      (raw, if bare then bareOptional (env.heldElement prog r) else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let made := init'.bind fun (_, e, u) => materialized e u

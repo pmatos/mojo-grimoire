@@ -73,6 +73,13 @@ def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option 
     | _ => MojoGrimoire.Parse.given exp (shownView r)
   env.settle prog r
 
+/-- The inferred `r` as what a tuple or an optional value holds: a view is one
+whose type names its origin. -/
+def TyEnv.heldElement (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r.2 with
+  | some (.listIter u (.view _)) => env.givenAs prog (.listIter u (.held .inferred .open)) r
+  | _ => env.settle prog r
+
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
 def pointerMade : Expr → Expr

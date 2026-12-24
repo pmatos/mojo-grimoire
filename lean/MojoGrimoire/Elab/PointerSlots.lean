@@ -33,8 +33,17 @@ point to. The origins that a caller gives are none of the function's. -/
 def Slots.pointed (sl : Slots) (t : Ty) : List Place :=
   ((originParts t).filter fun p => !isOpenRoot p.root && p.root != consumedRoot).flatMap fun p => sl.of p.place
 
+/-- Whether `e` makes an empty list, or the empty value of a type of optional values:
+the type names the places of a pointer that the value does not hold. -/
+def makesEmpty : Expr → Bool
+  | .list _ [] => true
+  | .call f [.list _ []] | .list _ [.call f [.list _ []]] => isOptionalName f
+  | .withDrops e .. => makesEmpty e
+  | _ => false
+
 /-- The slots that the pointers in what `e` gives point into. -/
 def pointedBy (prog : Program) (sl : Slots) (env : List (Name × Ty)) (e : Expr) : List Place :=
+  if makesEmpty e then [] else
   ((exprTyAt prog (originEnv sl env) e).map sl.pointed).getD []
 
 /-- What the pointers in the value that the call `e`, of the signature `sig`,

@@ -19,7 +19,7 @@ every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
 tuple can always be moved. `__len__` gives the number of elements. A tuple
 is written, compared for equality, ordered and hashed when all of its elements
-are.
+are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
 :::readable MojoGrimoire.Parse.tuplePart MojoGrimoire.Parse.tupleComparison MojoGrimoire.Parse.tupleEquality MojoGrimoire.Parse.tupleOrder
@@ -40,7 +40,8 @@ comma after it, `(7,)`, and the empty tuple is `()`.
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element. A pointer whose origin is
-`MutUntrackedOrigin`, `ImmUntrackedOrigin` or `ImmStaticOrigin` may be one.
+`MutUntrackedOrigin`, `ImmUntrackedOrigin` or `ImmStaticOrigin` may be one, and so may a pointer
+or a view with an origin of places (`tupleOf`).
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
 one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
@@ -61,7 +62,7 @@ its elements.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 6399070215500657702
+MojoGrimoire.Parse.tupleDecl 17943181060726336117
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
@@ -69,11 +70,11 @@ MojoGrimoire.Parse.tupleEquality 14746945021260389601
 
 MojoGrimoire.Parse.tupleOrder 4713019183683452646
 
-MojoGrimoire.Parse.tupleWriter 10572961966328497560
+MojoGrimoire.Parse.tupleWriter 11406839435390941008
 
-MojoGrimoire.Parse.elementTy 9911874619727845176
+MojoGrimoire.Parse.elementTy 10918267772702486850
 
-MojoGrimoire.Parse.Ty.withTuples 9197352579871487994
+MojoGrimoire.Parse.Ty.withTuples 3529979161229020442
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -81,17 +82,17 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 3174070851634484443
+MojoGrimoire.Parse.appliedArguments 16100233940435319173
 
 MojoGrimoire.Parse.programTuples 17675328373890919509
 
-MojoGrimoire.Parse.declareTuple 2450912071367713019
+MojoGrimoire.Parse.declareTuple 14098350418798149551
 
 MojoGrimoire.Parse.writtenTuples 16442205302628422366
 
 MojoGrimoire.Parse.tuplePart 3580742161669009174
 
-MojoGrimoire.Parse.tupleComparison 7677090338647023350
+MojoGrimoire.Parse.tupleComparison 7362675288113613462
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 

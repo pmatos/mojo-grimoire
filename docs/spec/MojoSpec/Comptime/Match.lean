@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 16505231433273602560
+MojoGrimoire.Comptime.matchTy 6360850028692883323
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 
