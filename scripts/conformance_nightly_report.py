@@ -18,6 +18,9 @@ LINES = 12
 # units, the longer measure for text outside the BMP.
 BUDGET = 60_000
 VERSIONS = 5
+NUMBERS = ("--jobs", "--batch", "--turn")
+# What a share says of its batches (scripts/conformance_batch.py).
+BATCHES = ("batched", "sampled", "missed")
 
 
 def options(
@@ -36,16 +39,13 @@ def options(
             return None
         else:
             opts["*"].append(arg)
-    missing = [o for o in needed if o not in opts]
-    if (
-        missing
-        or ("--jobs" in opts and not opts["--jobs"].isdigit())
-        or opts.get("--jobs") == "0"
-    ):
-        print(
-            f"missing or wrong {' '.join(missing) or '--jobs'}\n{usage}",
-            file=sys.stderr,
-        )
+    wrong = [o for o in needed if o not in opts] + [
+        o for o in NUMBERS if o in opts and not re.fullmatch("[0-9]+", opts[o])
+    ]
+    if opts.get("--jobs") == "0":
+        wrong.append("--jobs")
+    if wrong:
+        print(f"missing or wrong {' '.join(wrong)}\n{usage}", file=sys.stderr)
         return None
     return opts
 
@@ -98,15 +98,17 @@ def checked_entry(value) -> dict:
 
 def load_share(path: Path) -> dict:
     data = json.loads(path.read_text())
-    count = data.get("programs") if isinstance(data, dict) else None
-    if type(count) is not int or not 0 <= count <= 1_000_000:
+    if not isinstance(data, dict):
+        raise TypeError(f"{path} is not a share's file")
+    counts = {"programs": data.get("programs")} | {k: data.get(k, 0) for k in BATCHES}
+    if any(type(c) is not int or not 0 <= c <= 1_000_000 for c in counts.values()):
         raise TypeError(f"{path} is not a share's file")
     if not all(isinstance(data.get(k, []), list) for k in ("changed", "bugs")):
         raise TypeError(f"{path} does not list its changes")
     return {
         "version": text(data.get("version"), 80) or "",
         "shard": text(data.get("shard"), 20),
-        "programs": data["programs"],
+        **counts,
         "changed": [checked_entry(e) for e in data.get("changed", [])],
         "bugs": [checked_entry(e) for e in data.get("bugs", [])],
     }
@@ -163,6 +165,23 @@ def heading(shares: list[dict]) -> list[str]:
     ]
 
 
+def batches(shares: list[dict]) -> list[str]:
+    """What the shares say of the programs that they built together."""
+    batched, sampled, missed = (sum(s[k] for s in shares) for k in BATCHES)
+    if not batched:
+        return []
+    said = (
+        f"{batched} programs gave the pin's result when built together, and"
+        f" {sampled} of them were built by themselves too: {missed} changed there."
+    )
+    if missed:
+        said += (
+            " So the batches hide changes: run again with `--batch 0`, which"
+            " builds every program by itself."
+        )
+    return [said, ""]
+
+
 def render(shares: list[dict], expected: int, link: str | None) -> str:
     count = sum(s["programs"] for s in shares)
     changed = [e for s in shares for e in s["changed"]]
@@ -172,6 +191,7 @@ def render(shares: list[dict], expected: int, link: str | None) -> str:
     out += [
         f"{len(shares)} files reported, on {count} programs.",
         "",
+        *batches(shares),
         "| Change | Programs |",
         "| --- | ---: |",
         *(f"| {k} | {len(v)} |" for k, v in by_kind.items()),
