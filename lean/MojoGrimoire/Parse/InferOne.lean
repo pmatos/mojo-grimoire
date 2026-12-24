@@ -62,10 +62,10 @@ its place among all. -/
 def Ready.join (r s : Ready) (g : Growth) (n k : Nat) : Option Ready := do
   let base := { g.join n k r.base s.base with
     defaults := r.base.defaults ++ s.base.defaults.drop r.base.defaults.length
-    markers := s.base.markers, decorators := s.base.decorators, shown := s.base.shown }
+    markers := s.base.markers, decorators := s.base.decorators, shown := s.base.shown, cases := s.base.cases }
   let own (p : Ready) := p.named.decorators.drop p.base.decorators.length
   let named := { g.join n k r.named s.named with
-    defaults := base.defaults, markers := base.markers, shown := base.shown
+    defaults := base.defaults, markers := base.markers, shown := base.shown, cases := base.cases
     decorators := base.decorators ++ own r ++ own s }
   let named := named.indexed
   -- After those that `g` speaks of come the ones that `r` has beside them.

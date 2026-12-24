@@ -41,7 +41,7 @@ MojoGrimoire.Parse.Ready.declared 2121322815145609892
 
 MojoGrimoire.Parse.Ready.grown 14548595710592370233
 
-MojoGrimoire.Parse.Ready.join 11901845003410603217
+MojoGrimoire.Parse.Ready.join 18421581551309938100
 
 MojoGrimoire.Parse.inferredSignatures 4763485851361742194
 
