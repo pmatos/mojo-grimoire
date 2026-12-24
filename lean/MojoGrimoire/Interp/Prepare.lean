@@ -318,7 +318,7 @@ the arguments after it are evaluated; one that returns a reference gives
 that reference. If its preparation raises,
 what the arguments before it made, `made`, the last one first, dies
 (`dropPendingArg`) once the parameters have died (`defer`); with no argument before it,
-nothing needs to die. A variable given at its last use to a `var` parameter that stands for `*xs`, or in a
+nothing needs to die. A variable or a field given at its last use to a `var` parameter that stands for `*xs`, or in a
 call through a value, is moved into a place that the call makes (`standing`). Only a setter, or an argument passed `ref`, is
 taken in its turn (`takenInTurn`), so no other looks its callee up. -/
 def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
@@ -328,8 +328,8 @@ def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Exp
     EvalM Pending :=
   let setter := setterCallee callee
   let prepare : EvalM Pending := do
-    if let (true, some x) := (prm.conv == .owned && standsForPack prm.name, a.movedVar?) then
-      return .copy (.moved (← locate (.var x)) true)
+    if let (true, some p) := (prm.conv == .owned && standsForPack prm.name, a.moved?) then
+      return .copy (.moved (← locate p) true)
     let arg ← prepareArg prog env locate (assignedOperand setter rest eval operand)
       result copyResult prm a >>= intElemArg prog env prm a
     if (setter || prm.conv == .ref) && (argTurn prog callee (some prm) a).called then
