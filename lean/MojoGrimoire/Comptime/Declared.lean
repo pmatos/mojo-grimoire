@@ -44,10 +44,10 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
   let static : Scope := { sc with static := true }
   let goOn (out : List Stmt) (facts : List Claim := []) : M (Option Read) := do
     let after := out.foldl Scope.after sc
-    let after ← if facts.isEmpty then pure after else withFacts after facts
+    let after ← if facts.isEmpty then pure after else withFacts r after facts
     pure (some { out, scope := after })
   let branch (facts : List Claim) (around : List Stmt → Stmt) (ss : List Stmt) : M (List Stmt) := do
-    let ss ← r.block (← withFacts (sc.inside around) facts) ss
+    let ss ← r.block (← withFacts r (sc.inside around) facts) ss
     pure (if ss.isEmpty then [.pass] else ss)
   match s with
   | .decl x t init =>
@@ -55,12 +55,10 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
       let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (init.getD (.bool false))
-      let ms ← if ← inOtherFile then pure ms else ms.mapM fun (x, m) => do
-        let m ← caught (force r sc m) fun e => do
-          let mark ← marked e
-          addExtra (.expr (.call mark []))
-          pure (.value (.call mark []) t)
-        pure (x, m)
+      unless ← inOtherFile do
+        let st ← get
+        let place := (st.reading.head?.map (·.place st.out)).getD ""
+        for (_, m) in ms do setTurn (← checkerOf r sc m) (.unused place)
       return some { out := [], scope := { sc with names := ms ++ sc.names } }
     if (← get).own.contains x then return ← goOn [← errorStmt (.duplicate x)]
     pure none
@@ -111,6 +109,63 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     goOn [.whileLoop again (if body.isEmpty then [.pass] else body)]
   | _ => pure none
 
+/-- The statements `ss` of a block, where one that declares again a constant
+of `seen`, or a constant with the name of a variable of `seen`, stands for that
+error, after the value of a variable. Each name of `seen` tells whether it is a
+constant. -/
+def withRepeats (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
+  | [] => pure []
+  | s :: ss => do
+    let names : List (Name × Bool) := match s with
+      | .decl x .. => match constName? x with
+        | some c => (c.splitOn ", ").map (·, true)
+        | none => [(x, false)]
+      | .refDecl x _ => [(x, false)]
+      | _ => []
+    let own : List Stmt := match s with
+      | .decl x _ (some e) => if (constName? x).isSome then [] else [.discard e]
+      | .refDecl _ e => [.discard e]
+      | _ => []
+    let read ← match names.find? fun (x, c) => seen.any fun (y, d) => x == y && (c || d) with
+      | some (x, _) => pure (own ++ [← errorStmt (.duplicate x)])
+      | none => pure [s]
+    pure (read ++ (← withRepeats (names ++ seen) ss))
+
+/-- The names that the block of the scope `sc` has before its first statement,
+none of them a constant: the parameters, those in brackets too, where the block
+is the body of a function. -/
+def blockNames (sc : Scope) : M (List (Name × Bool)) := do
+  let own := (← get).own
+  let names := if sc.wrap [.pass] matches [.pass] then sc.within.params.map (·.name) ++ own else []
+  pure (names.map (·, false))
+
+/-- A name that the struct `sd` of `source` declares twice, where one of the two
+is a constant or one of its parameters in brackets `params`. -/
+def repeatedMember (source : Program) (sd : StructDecl) (params : List Name) : Option Name :=
+  let constants := source.constants.flatMap fun c => if c.owner == some sd.name then c.name.splitOn ", " else []
+  let others := sd.fields.map (·.1) ++ sd.methods.map (·.name)
+  params.find? (constants ++ others).contains <|>
+    constants.find? fun x => others.contains x || constants.count x > 1
+
+/-- Declares the check that no constant of the file has the name of an earlier
+declaration, nor an earlier constant that of a declaration, and that none is
+named `std`. -/
+def repeatedConstants : M Unit := do
+  let source := (← get).source
+  let constants := source.constants.filter (·.owner.isNone)
+  let named (n : Nat) : List Name := constants.flatMap fun c => if c.before == n then c.name.splitOn ", " else []
+  let mut seen : List (Name × Bool) := [("std", false)]
+  for (d, n) in (source.order.map some ++ [none]).zipIdx do
+    let decl := match d with
+      | some (.func i) => source.funs[i]?.map FunDecl.name
+      | some (.struct i _) => source.structs[i]?.map StructDecl.name
+      | none => none
+    for (x, constant) in (named n).map (·, true) ++ decl.toList.map (·, false) do
+      if seen.any fun (y, c) => x == y && (c || constant) then
+        let _ ← declareCheck x .repeated [← errorStmt (.duplicate x)]
+        return
+      seen := (x, constant) :: seen
+
 /-- Reads the statements of a block that is checked as it is declared. Each
 error stands where its statement does, and what follows a `return` is read
 too. -/
@@ -118,7 +173,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
     let before ← takeExtra
-    let read ← caught (do
+    let (read, places) ← withPlaces <| caught (do
         match ← declaredStep r sc s with
         | some read => pure read
         | none => stmtStep r sc s)
@@ -133,6 +188,6 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
           | _ => pure []
         pure { out := [error], scope := sc.dynamics bound }
     let extra ← takeExtra
-    pure (before ++ extra ++ read.out ++ (← declaredBlock r read.scope rest))
+    pure (before ++ extra ++ places ++ read.out ++ (← declaredBlock r read.scope rest))
 
 end MojoGrimoire.Comptime

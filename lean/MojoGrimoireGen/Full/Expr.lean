@@ -44,18 +44,18 @@ def readPlace (env : Env) (t : Ty) : GC (Option Place) := do
 elements on every path, marked busy. -/
 def element (t : Ty) : GC (Option Expr) := do
   let c ← get
-  let lists := c.vars.filter fun v => v.ty == .list t && readable c v && v.minLen > 0
+  let lists := c.vars.filter fun v => rowTy? v.ty == some t && readable c v && v.minLen > 0
   let some v ← choose? lists | pure none
   let k ← lift (below v.minLen)
-  markBusy v.name
+  for x in v.name :: v.roots do markBusy x
   pure (some (.place (.index (.var v.name) (.int k))))
 
 /-- `len(xs)` of a list that the statement may read. -/
 def lenOf (env : Env) : GC (Option Expr) := do
   let c ← get
-  let lists := c.vars.flatMap fun v => if isList v.ty then readablePlaces env c v.ty else []
+  let lists := c.vars.flatMap fun v => if (rowTy? v.ty).isSome then readablePlaces env c v.ty else []
   let some (p, v) ← choose? lists | pure none
-  markBusy v.name
+  for x in v.name :: v.roots do markBusy x
   pure (some (.call "len" [.place p]))
 
 /-- Moves the value out of a variable of type `t`: `x^`, which leaves `x`
@@ -64,6 +64,7 @@ def transferOf (env : Env) (t : Ty) : GC (Option Expr) := do
   if !env.features.transfers then return none
   let some v ← choose? (movable (← get) t) | pure none
   markLocked v.name
+  endViews v.name
   modifyVar v.name fun v => { v with init := false, moved := true, reset := true }
   pure (some (.transfer (.var v.name)))
 

@@ -80,8 +80,8 @@ named without a call that is the class of the error where it is assigned to, pri
 subscripted or converted, where a later error comes first, and for `x.__init__`
 (`b_*`). The rest is not about static methods: `Dict` literals that move their values once more (#1770),
 `*args` (#1917), overloads of a generic and a plain function (#1917), a type
-parameter bound by a quoted literal, and one with two traits that each promise the
-name (#2057), a transfer out of a call's value (#1599), and an index into a list
+parameter with two traits that each promise the
+name (#2057, `r_trait_both`), a transfer out of a call's value (#1599), and an index into a list
 literal (#1891).
 
 `var b: B; b.b = T(3)`, with a destructor on `B`, is not recorded, for the compiler

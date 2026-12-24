@@ -1,3 +1,4 @@
+import MojoGrimoire.Interp.ForeignTextCalls
 import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Pointer
@@ -27,6 +28,7 @@ def lenOf (eval : EvalM Value) : EvalM Value := do
   | .view _ _ length => pure (.int length)
   | .int _ | .intLit _ | .num _ => pure (.int 1)
   | .struct s fs =>
+    if isGather s then return .int fs.length
     let some t := rangeType? (.struct s) | stuck "len of an unsized struct"
     rangeLength t fs
   | _ => stuck "len of an unsized value"
@@ -36,6 +38,12 @@ the handler. Bare rethrow still works after a nested handler exits. -/
 def caughtError (env : Env) : EvalM String := do
   let .error msg ← readRef (← lookupVar env "$exception") | stuck "no current error"
   pure msg
+
+/-- The current error and its type. A handler takes it from its hidden variable
+at most once (#1918). -/
+def currentError (env : Env) : EvalM (Value × Ty) := do
+  let some b := env.lookup "$exception" | stuck "no current error"
+  pure (← readRef b.ref, b.ty)
 
 /-- An explicit message is evaluated before the exception leaves the call. -/
 def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
@@ -108,7 +116,7 @@ def numberValue (f : Name) (args : List Value) : EvalM Value := do
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
 takes the `fuel` left. -/
-def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
+def builtinResult (prog : Program) (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     (reference : Expr → EvalM Ref) (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
@@ -123,6 +131,8 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.numberSig f then
     return ← computedResult (numberValue f) (prepare sig.params args) load drop cleanup
+  if let some sig := Check.foreignSig f then
+    return ← computedResult (foreignTextResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.inputSig f then
     return ← computedResult (inputResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.tableSig f then
@@ -139,16 +149,25 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     release
     pure (.value v)
   match f, args with
-  | "Error", args | "$raise", args | "$caught", args => do
+  | "$catch", ts => do
+    let (_, t) ← currentError env
+    pure (.value (.bool ((operandTypes ts).contains t)))
+  | "$caught", _ => do pure (.value (← currentError env).1)
+  | "$throw", [.transfer (.var x)] | "$throw", [.place (.var x)] => do
+    let some b := env.lookup x | stuck s!"unknown variable {x}"
+    let v ← take b.ref
+    release
+    throw (.raised v b.ty)
+  | "Error", args | "$raise", args => do
     let msg ← errorMessage env read (f != "Error") args
     release
-    if f == "$raise" then throw (.raised msg)
+    if f == "$raise" then throw (raiseText msg)
     pure (.value (.error msg))
   | "$none", _ => finish .none
   | "$fromAddress", [a] => finish (.pointer (.address (addressWord (← asInt (← read a)))))
   | "len", [a] => finish (← lenOf (read a))
   | "iter", [a] => finish (← read a)
-  | "next", [a] => finish (← advanceRange (← reference a))
+  | "next", [a] => finish (← advanceRange prog (← reference a))
   | "range", args => do
     let vs ← load (← prepare (Check.rangeParams args.length) args)
     release

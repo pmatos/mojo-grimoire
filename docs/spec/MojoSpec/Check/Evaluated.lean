@@ -34,13 +34,14 @@ Its parameters, its result and its variables fit in registers: they have a type 
 transfer leaves in place (`keptByTransfer`), $`\mathsf{None}` or a string literal's.
 :::
 
-:::readable MojoGrimoire.Check.Evaluated.typeOf MojoGrimoire.Check.Evaluated.operates MojoGrimoire.Check.signatureOnly MojoGrimoire.Check.steadyVectorOp
+:::readable MojoGrimoire.Check.Evaluated.typeOf MojoGrimoire.Check.Evaluated.operates MojoGrimoire.Check.signatureOnly MojoGrimoire.Check.steadyVectorOp MojoGrimoire.Check.holdsChecks
 *Definition: the operands of an evaluated body.* The type of an operand is read off
 its form: a comparison and a logical operator give $`\mathsf{Bool}`, a number type's
 conversion gives that type, and arithmetic the type of the operand that is no integer
 literal. An operator on a struct can be evaluated when the method that it calls is
 itself an evaluated one. Every operator on vectors but `//`, `%` and `**` can be. A
-parameter in brackets stands for a declaration whose body is not known.
+parameter in brackets stands for a declaration whose body is not known. A call that only
+says when the checks of compile-time code are due does nothing in a run (`holdsChecks`).
 :::
 
 :::readable MojoGrimoire.Check.Evaluated.place MojoGrimoire.Check.Evaluated.expr MojoGrimoire.Check.Evaluated.exprs
@@ -97,11 +98,11 @@ MojoGrimoire.Check.steadyVectorOp 3410273665297946674
 
 MojoGrimoire.Check.Evaluated.place 2565229761241084623
 
-MojoGrimoire.Check.Evaluated.expr 16333016604065545722
+MojoGrimoire.Check.Evaluated.expr 18090429415509559657
 
 MojoGrimoire.Check.Evaluated.exprs 15190497765244807172
 
-MojoGrimoire.Check.Evaluated.block 11058753616843614181
+MojoGrimoire.Check.Evaluated.block 7143508210696782797
 
 MojoGrimoire.Check.calledBodies 585765411916569094
 
@@ -116,4 +117,6 @@ MojoGrimoire.Check.evaluatedBodies 6971271904029167069
 MojoGrimoire.Check.leadsTo 15209424395013309927
 
 MojoGrimoire.Check.checkEvaluated 17851332708037765414
+
+MojoGrimoire.Check.holdsChecks 1173852878820362362
 ```

@@ -39,14 +39,14 @@ is never reached.
 :::
 
 :::readable MojoGrimoire.Check.checkTypes
-*Rule: the type phase.* The type phase follows Mojo's first pass. First, no
-struct has the name of another struct or of a function, and the decorators of the
-constants are right (`constantDecorators`). Then the type phase
+*Rule: the type phase.* The type phase follows Mojo's first pass. First come
+the names that the file declares (`checkFileNames`), and then the decorators of its
+constants (`constantDecorators`). Then the type phase
 visits the declarations by name (`typeOrder`). For each free function
 it checks the name, then that the function has at most one `out`
 parameter, and then resolves the signature. After resolving the
-parameters and result of `main` it requires that `main` take nothing
-and return nothing. A decorator of the function that Mojo does not know is an
+parameters and result of `main` it requires that `main` take nothing,
+return nothing and raise nothing but an `Error`. A decorator of the function that Mojo does not know is an
 error here (`unknownDecorators`). The body comes next, before the next overload's
 signature or a redefinition (`laterDecls`). At each struct it resolves
 the struct's own declaration unless a struct before it resolved it
@@ -60,9 +60,10 @@ of the others.
 :::
 
 ```pins
-MojoGrimoire.Check.laterDecl 10275664446479518551
+MojoGrimoire.Check.laterDecl 11711701937896499511
 
 MojoGrimoire.Check.laterDecls 1011331883021611340
 
-MojoGrimoire.Check.checkTypes 15614497945994328653
+MojoGrimoire.Check.checkTypes 7582035303088585203
+
 ```

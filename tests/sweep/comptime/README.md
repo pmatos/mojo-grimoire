@@ -69,6 +69,13 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    `use_mut_method`), bound with `ref` (`const_ref`, `use_ref_field`) or
    moved from (`const_transfer`, `use_transfer`).
 
+   A constant with parameters may have claims, which stand after its type:
+   `comptime M[a: Int]: Int where a > 0 = a` (`cw_*`, `w_const_*`). They are
+   checked before the type and the value (`w_const_order*`), hold in its value,
+   and are asked for where it is used, by
+   [the rule for functions](../comptime-params/README.md#claims-where-and-conforms_to):
+   `M[0]` is `violatedConstraint`, and in generic code the claim must be proved.
+
 ### Computing a constant
 
 5. **The initializer is checked where it stands**, used or not
@@ -88,7 +95,18 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    prints is not output of the program (`eval_print*`, `eval_loud*`), and
    where the run-time code would stop the program, such as at an index out of
    range or at `value()` of an empty `Optional`, the program is rejected
-   (`eval_oob`, `eval_abort`, `reach_opt_none_value`).
+   (`eval_oob`, `eval_abort`, `reach_opt_none_value`). The program is also
+   rejected where that code reaches what surrounds a run: a C function
+   (`run_c_*`), a file, the input, the arguments, a variable of the
+   environment, the clock or `exit` (`run_sys_*`). No `try` catches this
+   (`run_c_try`, `run_sys_open`), and code that does not reach it is fine
+   (`run_c_branch_not_taken`, `run_c_short`). Printing reaches nothing, not
+   even to `stderr`, but `flush=True` does (`run_sys_flush`). A function that
+   the program declares may have `abi("C")` (`run_c_own_abi`), and one may be
+   called through its value (`run_fn_*`). The rule is the same for a default
+   value, which only a call that leaves the argument out computes
+   (`run_c_default*`). One that fails makes the constant fail whose code
+   leaves the argument out, even in a branch that does not run (`run_d_*`).
 7. **It is computed only when needed**, that is, when code that is reached
    (point 10) uses the value. So a constant that would fail is accepted while
    nothing reached uses it, at the top level or in a function that runs
@@ -194,6 +212,9 @@ Their probes have no recorded result:
   There `A` and `B` stand for constants, `t` for the result of a call, `v`
   for a variable and `x` for an element of a list, in the order of the text.
 - `reach_`: which code is reached, and the first error.
+- `run_c_`, `run_sys_`: C functions and other surroundings of a run at compile
+  time. `run_fn_`: calls of function values there. `run_d_`: default values
+  that fail.
 
 ## Errors with no class
 
@@ -206,9 +227,13 @@ language does not have. The others have theirs in
 | only traits may contain a comptime member without an initializer | `const_no_value` |
 | expected '…' after '…' | `const_expr_noparen` |
 
+Four programs with a claim on a constant are left out, as their message has no
+class: a claim in brackets with a second value that is no string, a claim that
+generic code does not prove, and a function as a claim.
+
 ## Status
 
-The four folders hold 1307 probes, 388 of them here, and the rule explains the
+The four folders hold 1379 probes, 460 of them here, and the rule explains the
 result of each. All are
 recorded at both of the suite's optimization levels, but for the six above.
 The model agrees on all but those in the folders' `behind.json`, nearly all of

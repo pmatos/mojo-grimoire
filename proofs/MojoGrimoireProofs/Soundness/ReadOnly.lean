@@ -18,6 +18,9 @@ theorem runReadBind {α β : Type} (x : EvalM α) (f : α → EvalM β) (m : Mac
   cases x.run m with
   | mk r s => cases r <;> rfl
 
+/-- Asking for the machine gives it. -/
+theorem runGet (m : Machine) : (get : EvalM Machine).run m = (.ok m, m) := rfl
+
 /-- Two read-only computations in sequence preserve the machine and
 return the second result on successful execution. -/
 theorem ReadsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
@@ -35,9 +38,10 @@ theorem ReadsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
     rw [err]
 
 /-- A read-only computation gives the same value at each depth where its
-resources suffice. Store and output are the components a read may inspect. -/
+resources suffice. Store and output are the components a read may inspect. No
+raised error is on its way, so nothing waits to die after the parameters. -/
 def ReadOnly {α : Type} (act : EvalM α) (m : Machine) (w : α) : Prop :=
-  ∀ depth, ReadsAs act {m with depth} w
+  ∀ depth, ReadsAs act {m with depth, deferred := []} w
 
 /-- Composition at any available depth. -/
 theorem ReadOnly.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
@@ -80,10 +84,10 @@ theorem ReadOnly.nested {α : Type} {x : EvalM α} {m w} (levels : Nat)
     rcases read (depth - levels) with ok | err
     · left
       rw [ok]
-      change (Except.ok (ε := Signal) w, {m with depth := depth - levels + levels}) = _
+      change (Except.ok (ε := Signal) w, {m with depth := depth - levels + levels, deferred := []}) = _
       rw [Nat.sub_add_cancel (by omega)]
     · right
-      generalize h : x.run {m with depth := depth - levels} = res at err ⊢
+      generalize h : x.run {m with depth := depth - levels, deferred := []} = res at err ⊢
       obtain ⟨signal, state⟩ := res
       change signal = _ at err
       rw [err]

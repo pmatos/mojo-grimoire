@@ -73,7 +73,7 @@ def nestedRest (value : Nat → P Expr) (type : Nat → P Ty) (h : NestedHead) (
       expectSym "["
       some <$> originNames [] n
     else pure none
-  let result ← withLocals (h.params.map (·.name)) (type n)
+  let result ← withLocals (h.params.map (bareName ·.name)) (type n)
   pure { h with origin, result }
 
 /-- Reads the head of a `def` in a block, after its `def`. -/
@@ -83,7 +83,8 @@ def nestedHead (value : Nat → P Expr) (type : Nat → P Ty) (brackets : Nat �
   let brackets ← if ← acceptSym "[" then brackets n else pure []
   expectSym "("
   let params ← params value type none false (untyped := false) n true
-  let { paramDefaults := defaults, paramMarkers := markers, .. } ← get
+  let { paramDefaults := defaults, .. } ← get
+  let markers := (← get).paramMarkers.written params
   let h ← nestedRest value type { name, brackets, params, defaults, markers } n
   let claims ← if ← acceptKw "where" then do pure [← value n] else pure []
   pure { h with claims }
@@ -105,11 +106,11 @@ def lambdaRest (value : Nat → P Expr) (type : Nat → P Ty) (n : Nat) : P Expr
   let (params, defaults, markers) ← if ← acceptSym "(" then
       let ps ← params value type none false (untyped := true) n true
       let st ← get
-      pure (ps, st.paramDefaults, st.paramMarkers)
+      pure (ps, st.paramDefaults, st.paramMarkers.written ps)
     else pure (← bareParams n, [], {})
   let h ← nestedRest value type { name := "lambda", params, defaults, markers, result := .unknown } n
   expectSym ":"
-  let body ← withLocals (params.map (·.name)) (value n)
+  let body ← withLocals (params.map (bareName ·.name)) (value n)
   if (body matches .place _) && (← atSym "=") then
     expectSym "="
     return lambdaExpr h (.call lambdaSet [body, ← value n])

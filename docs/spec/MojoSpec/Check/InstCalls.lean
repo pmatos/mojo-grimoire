@@ -24,13 +24,14 @@ that $`f` names. In the type phase a use of an `@unavailable` function is
 declares, `__deinit__` or its older name `__del__`, or else the destructor
 that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
 (`InstEvent`), and the order of the bodies follows them
-(`MojoGrimoire.Check.checkInst`).
+(`MojoGrimoire.Check.checkInst`). A call of a function of the library records the
+calls of C functions in it (`libraryCalls`).
 :::
 
 ```pins
 MojoGrimoire.Check.calleeBody 11644191655522312546
 
-MojoGrimoire.Check.instCall 2107857258854852774
+MojoGrimoire.Check.instCall 7181638684479453231
 
 MojoGrimoire.Check.destructorOf 12049069016528788376
 

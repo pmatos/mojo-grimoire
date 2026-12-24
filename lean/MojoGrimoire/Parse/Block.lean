@@ -99,13 +99,9 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       let start := (← get).lines
       let body ← raisingBlock (block false n)
       let bodyLines := (← get).lines
-      let caught ← acceptKw "except"
+      let caught ← atKw "except"
       let guarded ← if caught then do
-        let handler ← if (← peek) == some (.sym ":") then block false n else do
-          markStmt
-          let x ← declName
-          let rest ← withLocals [x] (block false n)
-          pure (.decl x .unknown (some (.call "$caught" [])) :: rest)
+        let handler ← handlers n (block false n)
         let success ← if ← acceptKw "else" then do
           -- The normal continuation nests with the protected body, before
           -- the handler in the tree. Keep line metadata in that same order.
@@ -125,7 +121,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       else fail "expected 'except' or 'finally' block"
     else if ← acceptKw "def" then
       let h ← nestedHead expr annotation (fun k => markInferred <$> ctParams k .either) n
-      let body ← withLocals (h.params.map (·.name)) (block true n)
+      let body ← withLocals (h.params.map (bareName ·.name)) (block true n)
       modify fun st => { st with locals := h.name :: st.locals }
       pure [nestedStmt h body]
     else if ← acceptKw "while" then
@@ -231,7 +227,7 @@ def ifRest (mark : Option Name) (fuel : Nat) : P (List Stmt) :=
     if ← acceptKw "elif" then
       markStmt
       pure [.ifElse c a (← ifRest mark n)]
-    else if ← acceptKw "else" then pure [.ifElse c a (← block false n)]
+    else if ← acceptKw "else" then pure [.ifElse c a (← elseBlock (← block false n))]
     else pure [.ifElse c a []]
 
 /-- Reads the condition of an `if` or a `while`: an expression, or

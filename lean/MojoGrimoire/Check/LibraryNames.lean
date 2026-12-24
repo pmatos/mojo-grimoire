@@ -45,7 +45,7 @@ def formNamed (x : Name) : List Formal := [⟨x, .keyword, none⟩]
 
 /-- The parameters of the function `f` of `std.math`, by which it is called. -/
 def mathParameters : Name → List (List Formal)
-  | "sqrt" | "modf" | "frexp" => [required ["x"]]
+  | "sqrt" | "modf" | "frexp" | "exp" | "log" | "sin" | "cos" => [required ["x"]]
   | "floor" | "ceil" | "trunc" => [required ["value"]]
   | "isnan" | "isinf" | "isfinite" => [required ["val"]]
   | "copysign" => [required ["magnitude", "sign"]]
@@ -83,6 +83,24 @@ def systemParameters (f : Name) : List (List Formal) :=
   | f => if bitFunctions.contains f then [required ["val"]]
     else if clockFunctions.contains f then [[]] else []
 
+/-- Parameters named `xs` that only a keyword reaches, and that a call must
+give. -/
+def requiredNames (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
+
+/-- The parameters of the function `f` of `std.itertools`. All but `count` and
+`repeat` have a form that reads what they walk and one that owns it, with the
+same names. -/
+def iterationParameters : Name → List (List Formal)
+  | "count" => [[optional "start", optional "step"]]
+  | "repeat" => [required ["element"] ++ [⟨"times", .keyword, none⟩]]
+  | "take" | "drop" => List.replicate 2 (required ["iterable", "count"])
+  | "take_while" | "drop_while" => List.replicate 2 (required ["iterable", "predicate"])
+  | "cycle" => List.replicate 2 (required ["iterable"])
+  | "product" =>
+    let names := ["iterable_a", "iterable_b", "iterable_c", "iterable_d"]
+    [2, 3, 4].map fun n => required (names.take n)
+  | _ => []
+
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
@@ -104,8 +122,20 @@ def libraryFunction : Name → List (List Formal)
   | "repr" => List.replicate 2 (required ["value"])
   | "exit" => [[], required ["code"]]
   | "prefetch" => [required ["addr"]]
+  | "unsafe_memcpy" | "unsafe_memmove" => [requiredNames ["dest", "src", "count"]]
+  | "unsafe_memset" => [required ["ptr", "value", "count"]]
+  | "unsafe_memset_zero" => [required ["ptr", "count"]]
+  | "unsafe_memcmp" => [required ["s1", "s2", "count"]]
+  | "unsafe_destroy_n" => [required ["pointer", "count"]]
+  | "forget_deinit" => [required ["value"]]
+  | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [requiredNames ["dest", "src", "count", inBrackets "overlapping"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
-  | f => mathParameters f ++ assertParameters f ++ systemParameters f
+  | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iterationParameters f
+
+/-- Whether every call of the function `f` on blocks of memory gives an argument by
+its name. -/
+def namesArguments (f : Name) : Bool :=
+  blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)

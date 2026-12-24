@@ -22,14 +22,12 @@ starts from the states its parameters enter in (`paramState`, `bodyStates`),
 including the receiver of a method that declares its `self` `out` outside
 `__init__`, which has type `None`.
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkBlock_cons MojoGrimoire.Check.checkBlock_nil MojoGrimoire.Check.checkStmt_expr
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkBlock_cons MojoGrimoire.Check.checkBlock_nil MojoGrimoire.Check.checkStmt_expr MojoGrimoire.Check.checkElse MojoGrimoire.Check.checkElseOf
 *Rule: blocks.* A statement that holds no block, including a standalone
 expression, is checked by the rule of statements. A condition needs a
 $`\mathsf{Bool}`. A condition whose type lacks `__bool__` gives
-`missingMethod` (`MojoGrimoire.Parse.inferCond`). The test
-$`\mathsf{truth}\ c` of an $`\mathsf{Int}` or a list gives `typeMismatch`
-in a program that holds a constant test that makes code dead
-(`rejectFolded`).
+`missingMethod` (`MojoGrimoire.Parse.inferCond`), and so does one whose
+`__bool__` gives another type than $`\mathsf{Bool}`.
 
 * `if` needs a $`\mathsf{Bool}` condition and joins only branches that can run
   and reach their ends, each a scope of its own; a variable that holds its
@@ -92,7 +90,8 @@ declaration's name and which struct types have no fields.
 An `except` can rethrow to an enclosing handler or a raising caller.
 The normal path passes through any `else`. A handler starts from what the error
 edges of its body leave, and cannot be reached when none does; an
-`else` and a handler send their own errors to the clause around them.
+`else` and a handler send their own errors to the clause around them. The types
+in the `else` are examined after those in the handlers.
 A `finally` is checked by a rule of its own (`checkFinally`), and a copy of
 its cleanup for a way out only when that way is. The handler of a `with` whose
 `__exit__` takes errors is there only when an error of the body reaches it.
@@ -116,13 +115,13 @@ text, each from the failures of the one before it.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 10582379116367721114
+MojoGrimoire.Check.checkGuarded 9481212287259087764
 
 MojoGrimoire.Check.guardedHead 2088635954109061725
 
-MojoGrimoire.Check.checkCond 7909191457462506766
+MojoGrimoire.Check.checkCond 10188235283535324164
 
-MojoGrimoire.Check.checkStmt 4473116723452581430
+MojoGrimoire.Check.checkStmt 12420768665198127129
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -148,10 +147,13 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 9610514573468545947
+MojoGrimoire.Check.prepareRefs 12862833499536015428
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
 
+MojoGrimoire.Check.checkElse 16410378521004227033
+
+MojoGrimoire.Check.checkElseOf 2544194518087127830
 
 MojoGrimoire.Check.checkCases 14067683465522617173
 ```

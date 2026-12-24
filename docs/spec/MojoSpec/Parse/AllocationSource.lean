@@ -10,9 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.layoutTy MojoGrimoire.Parse.allocationTy MojoGrimoire.Parse.memoryNames
+:::readable MojoGrimoire.Parse.layoutTy MojoGrimoire.Parse.allocationTy MojoGrimoire.Parse.thinTy MojoGrimoire.Parse.memoryNames
 *Definition: the types.* `Layout[T]` asks for memory for values of the type
-$`T`, and `Allocation[T]` is such memory.
+$`T`, `Allocation[T]` is such memory, and `ThinAllocation[T]` such memory without its size.
 :::
 
 :::readable MojoGrimoire.Parse.layoutSource MojoGrimoire.Parse.writtenLayoutSource MojoGrimoire.Parse.layoutDecl
@@ -34,6 +34,14 @@ by `unsafe_leak`.
   used once `a` is given away.
 - `a^.unsafe_leak()` gives a pointer to the first place whose origin is
   `MutUntrackedOrigin`, and the memory stays.
+- `a^.into_thin()` gives the memory to a `ThinAllocation`.
+:::
+
+:::readable MojoGrimoire.Parse.thinSource MojoGrimoire.Parse.thinDecl
+*Rule: memory without its size.* A `ThinAllocation` holds only where its memory starts. It
+has `unsafe_ptr` and `unsafe_leak` too, and must be given away as well. `dealloc` does not take
+one: `t^.unsafe_with_layout(l)` makes an `Allocation` of it, for the request $`l`
+that it was made with.
 :::
 
 :::readable MojoGrimoire.Parse.allocSource MojoGrimoire.Parse.deallocSource
@@ -47,7 +55,7 @@ MojoGrimoire.Parse.layoutTy 4291789093764817060
 
 MojoGrimoire.Parse.allocationTy 3044408077376120874
 
-MojoGrimoire.Parse.memoryNames 8409465060716282866
+MojoGrimoire.Parse.memoryNames 8271367291170183349
 
 MojoGrimoire.Parse.layoutSource 10699360872840055589
 
@@ -55,11 +63,17 @@ MojoGrimoire.Parse.writtenLayoutSource 15649558071482891868
 
 MojoGrimoire.Parse.layoutDecl 7361245474400673091
 
-MojoGrimoire.Parse.allocationSource 4034293062519831834
+MojoGrimoire.Parse.allocationSource 5304343575244162530
 
 MojoGrimoire.Parse.allocationDecl 1697579375242662950
 
 MojoGrimoire.Parse.allocSource 11758420672638544251
 
 MojoGrimoire.Parse.deallocSource 9483166443942463032
+
+MojoGrimoire.Parse.thinTy 9762236420645962602
+
+MojoGrimoire.Parse.thinSource 8399598209643544105
+
+MojoGrimoire.Parse.thinDecl 1792924036253762002
 ```

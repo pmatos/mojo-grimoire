@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Keywords
 import MojoGrimoire.Parse.TupleTypes
+import MojoGrimoire.Parse.TupleValues
 
 /-!
 The constructors of a list that take their arguments by keyword (#1891):
@@ -35,7 +36,7 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let formals := ps.map fun p => (p, Formal.mk p.name .keyword none)
     match bindArgs (formals.map (·.2)) names with
     | .ok filled =>
-      let (g, vs) := boundTo prog env (functionName g [Print.tyText t]) formals filled values
+      let (g, vs) := boundTo prog env (functionName g [Print.tyText t]) (formals.zip filled) values
       .call (boundCallee g) vs
     | .error _ => unfit
   let copies (t : Ty) := copyingOf prog t != .none
@@ -57,27 +58,44 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
 def arrayKeywords : List Name :=
   ["copy", "move", "uninitialized", "unsafe_assume_initialized", "__list_literal__"]
 
+/-- Whether `T()` makes a value of the type `t`: an array whose elements have a
+default value, and a struct with an initializer of no arguments. -/
+def hasDefault (prog : Program) : Ty → Bool
+  | .array t n => n == 0 || (defaultElement prog t).isSome || hasDefault prog t
+  | .struct s => isOptionalName s || (findStruct prog s).any fun sd =>
+      (sd.init.toList ++ sd.methods.filter (initName ·.name)).any fun fd => fd.params.length == 1 && !sd.archetype
+  | _ => false
+
 /-- The new array that a call of `f` with the arguments `args`, given by the
 names `names`, makes: `Array[E, n](fill=v)`, where `v` is an `E` that can be
-copied, or converts to one. A call that names only one of `arrayKeywords`
-stays as it is, and any other that names a parameter has no matching constructor. -/
+copied, or converts to one, `Array[E, n]()`, where `E` has a default value, and
+`Array[E, n](fill_with=f)`, where `f` gives an `E` for each index. A call that
+names only one of `arrayKeywords` stays as it is, and any other has no matching
+constructor. -/
 def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option Name)) (args : List Expr)
     (typed : Thunk (List TypedArg)) : Option Expr := do
-  guard ((f == "Array" || f.startsWith "Array[") && names.any (·.isSome))
+  guard (f.startsWith "Array[" || f == "Array" && (names.any (·.isSome) || builtinName prog f && (env.lookup f).isNone))
   if let [x] := names.filterMap id then
     if arrayKeywords.contains x then return .call f args
   let filled : Option Expr := do
-    let [some "fill"] := names | none
-    let [r] := typed.get | none
     let [.array t n] ← appliedArguments prog (tupleName [f]) | none
-    guard (copyingOf prog t != .none)
-    let e ← argumentFor prog env t r
-    pure (.call (functionName "arrayFilled" [Print.tyText (.array t n)]) [e])
+    let made (g : Name) (es : List Expr) := Expr.call (functionName g [Print.tyText (.array t n)]) es
+    match names, typed.get with
+    | [], _ => if (defaultElement prog t).isSome || hasDefault prog t then some (made "arrayDefault" []) else none
+    | [some "fill"], [r] =>
+      guard (copyingOf prog t != .none)
+      pure (made "arrayFilled" [← argumentFor prog env t r])
+    | [some "fill_with"], [(e, some (.fn ps u .plain))] =>
+      guard (ps.types == [.int] && u == t)
+      pure (made "arrayBuilt" [e])
+    | _, _ => none
   pure (filled.getD (.call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))))
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound: a
 constructor of a list of elements of the type `t`, when it is written
-(`TyEnv.newList`), or what `other` makes of any other call. -/
+(`TyEnv.newList`), or what `other` makes of any other call. No constructor
+makes a list from numbers, truth values or texts, not even from the characters
+of a text. -/
 def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args : List Expr)
     (other : List Expr → Expr) : Expr :=
   let list := f == "List" && (t.isSome ||
@@ -85,6 +103,12 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
   let (names, values) := (args.map splitKeyword).unzip
   let typed := Thunk.mk fun _ => values.map (inferExpr prog env .unknown)
   if let some e := filledArray prog env f names args typed then e else
-  if list then (env.newList prog t names values typed).getD (other args) else other args
+  let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
+    isTextSpan u || u matches .num _ | .bool | .string
+  if !list then other args else
+  (env.newList prog t names values typed).getD <|
+    if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
+      .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))
+    else other args
 
 end MojoGrimoire.Parse

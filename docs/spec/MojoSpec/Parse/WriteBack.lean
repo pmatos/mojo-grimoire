@@ -122,7 +122,7 @@ MojoGrimoire.Parse.TyEnv.wholeLate 12563819735424986104
 
 MojoGrimoire.Parse.Place.splits 11138560268885112235
 
-MojoGrimoire.Parse.Expr.splits 15731381877684316124
+MojoGrimoire.Parse.Expr.splits 681587163696509828
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 ```

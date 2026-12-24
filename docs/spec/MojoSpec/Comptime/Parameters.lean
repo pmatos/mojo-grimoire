@@ -21,34 +21,31 @@ type `DType` as an unknown member of it. In the body, the claims are known to
 hold.
 :::
 
-:::readable MojoGrimoire.Comptime.widen MojoGrimoire.Comptime.withFacts MojoGrimoire.Comptime.conditionClaim
+:::readable MojoGrimoire.Comptime.conditionClaim
 *Rule: claims in branches.* In the branch that `comptime if c` chooses, `c`
 is known to hold, and in the other its opposite. After `comptime assert c`, `c`
-is known. Where `conforms_to(T, K)` is known, `T` has what `K` promises.
+is known.
 :::
 
 :::readable MojoGrimoire.Comptime.errorStmt MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks
-*Definition: the place of an error.* The errors of a constant, of a parameter and
-of a claim stand where the declaration does.
+*Definition: the place of an error.* An error of a parameter or of a claim
+stands where the declaration does, and one of a constant where it is first used.
 :::
 
 :::readable MojoGrimoire.Comptime.onlyOnce
 *Rule: one name, one closure.* Two functions with one name inside one function are
 `duplicate` when their parameters have the same types, and two closures always
-are. It does not matter that they stand in separate blocks.
+are. It does not matter that they stand in separate blocks. A type that names a
+parameter in brackets of the function counts as it is written.
 :::
 
 ```pins
 
-MojoGrimoire.Comptime.onlyOnce 8203426722464964622
+MojoGrimoire.Comptime.onlyOnce 8166044225239448937
 
-MojoGrimoire.Comptime.unknownParams 7130716652801675377
+MojoGrimoire.Comptime.unknownParams 17772428090910227715
 
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
-
-MojoGrimoire.Comptime.widen 8705453441604879001
-
-MojoGrimoire.Comptime.withFacts 16323363837926962858
+MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
 MojoGrimoire.Comptime.conditionClaim 1870864407755693301
 
@@ -56,5 +53,5 @@ MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
 MojoGrimoire.Comptime.addError 14881037303580076214
 
-MojoGrimoire.Comptime.declareChecks 695390271135727560
+MojoGrimoire.Comptime.declareChecks 14145706834961638414
 ```

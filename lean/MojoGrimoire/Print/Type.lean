@@ -68,7 +68,7 @@ def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ stringText text ++ ")"
+  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
@@ -84,7 +84,8 @@ def tyText : Ty → String
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
-  | .noneType | .unknown => "None"
+  | .noneType => "NoneType"
+  | .unknown => "None"
   | .struct "Hasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
   | .struct "Never[]" => "Never"
@@ -96,6 +97,12 @@ def tyText : Ty → String
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
+  | .listIter (.struct "C text") (.pointer k o) => s!"CStringSpan[{originText k o}]"
+  | .listIter .noneType (.pointer k o) =>
+    (match k with
+      | .changing => "Mut"
+      | .reading => "Imm"
+      | _ => "") ++ s!"OpaquePointer[{originText k o}]"
   | .listIter t (.pointer k o) =>
     (match k with
       | .changing => "MutPointer["
@@ -108,7 +115,7 @@ def tyText : Ty → String
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
       else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ tyText r
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change

@@ -102,4 +102,38 @@ def main():
 "
   ["3", "?"]
 
+-- Each branch of an initializer sets the field.
+#guard prints "struct P[b: Bool](Movable):
+    var m: Int
+    def __init__(out self):
+        comptime if Self.b:
+            self.m = 1
+        else:
+            self.m = 2
+def main():
+    print(P[True]().m, P[False]().m)" ["1 2"]
+
+-- What the chosen branch replaces dies where it begins, since the other keeps
+-- it, unless the condition is known.
+private def replacing (cond : String) : String := s!"struct S(Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def __deinit__(deinit self):
+        print(\"del\", self.n)
+@fieldwise_init
+struct P(Movable):
+    var a: S
+def f[b: Bool]():
+    var p = P(S(1))
+    print(\"x\")
+    comptime if {cond}:
+        print(\"b\")
+        p.a = S(2)
+    print(p.a.n)
+def main():
+    f[True]()"
+#guard prints (replacing "b") ["x", "del 1", "b", "2", "del 2"]
+#guard prints (replacing "True") ["del 1", "x", "b", "2", "del 2"]
+
 end MojoGrimoireTest.Comptime.Statements

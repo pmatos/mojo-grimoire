@@ -27,16 +27,34 @@ the address $`n`. The type must give the origin, because a number does not.
 converted to a number.
 :::
 
-:::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer
+:::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer MojoGrimoire.Check.bytePointer
 *Rule: pointers to elements.* `xs.unsafe_ptr()` is a pointer to the first element of
 a list, an array or a view. Its origin is the elements of a list, or the array
 or the view itself. `s.unsafe_ptr()` is a pointer to the first byte of the String
-`s` that only reads, and `s.unsafe_ptr_mut()` one that may change the bytes.
+`s` that only reads, and `s.unsafe_ptr_mut()` one that may change the bytes. For a view of `s` it
+is a pointer to the first byte that the view shows, with the origin of `s`, and for a
+`StaticString` one to a byte that lives as long as the program. Both only read.
 :::
 
 :::readable MojoGrimoire.Check.layoutMethods
 *Rule: sizes.* `size_of[T]()` is the number of bytes of a value of type $`T`,
 and `align_of[T]()` the number that its address is a multiple of.
+:::
+
+:::readable MojoGrimoire.Check.newMethod MojoGrimoire.Check.stackMethod MojoGrimoire.Check.bracketMark MojoGrimoire.Check.typedMethods
+*Rule: new memory.* `unsafe_alloc[T](n)` gives a pointer to `n` places for values
+of type $`T`, with no value in them, whose origin is `MutUntrackedOrigin`. An
+`alignment` may follow by keyword. `unsafe_stack_allocation[n, T]()`, also
+called `stack_allocation`, gives places that last as long as the call of the
+function that asks for them.
+:::
+
+:::readable MojoGrimoire.Check.helperMethods
+*Definition: the methods made of others.* `p.write(v)`,
+`p.unsafe_write(copy=x)`, `p.unsafe_write(init_with=f)`,
+`p.unsafe_write_move_from(q)`, `p.swap_pointees(q)` and
+`p.unsafe_deinit_pointee_with(f)` stand for other methods and calls (the section
+on vectors in memory).
 :::
 
 :::readable MojoGrimoire.Check.castMethods MojoGrimoire.Check.castResult
@@ -52,7 +70,7 @@ and `align_of[T]()` the number that its address is a multiple of.
 :::readable MojoGrimoire.Check.spanMethod MojoGrimoire.Check.changesTarget
 *Rule: views and writes.* `Span(unsafe_ptr=p, length=n)` is a view with the
 origin of `p`. It can change its elements when `p` can change its target. `unsafe_write`, `unsafe_store`,
-`unsafe_take_pointee` and `unsafe_deinit_pointee` need a pointer that can
+`unsafe_take_pointee`, `unsafe_deinit_pointee` and `unsafe_free` need a pointer that can
 change its target, `noMatchingMethod` otherwise.
 :::
 
@@ -68,8 +86,18 @@ type $`T`:
 - `p.unsafe_write(v)`, `p.unsafe_store(v)`, `p.unsafe_load()`,
   `p.unsafe_take_pointee()` and `p.unsafe_deinit_pointee()` write, read and end
   the target;
+- `p.unsafe_free()` gives back the memory that starts at the target, and ends no
+  value in it;
 - the six comparisons compare the places of two pointers, whatever their
   origins.
+:::
+
+:::readable MojoGrimoire.Check.bytesMethod MojoGrimoire.Check.shownMethod MojoGrimoire.Check.textAtMethod MojoGrimoire.Check.bytesAtMethod MojoGrimoire.Check.readingOnly
+*Definition: pointers and texts for C.* `s.as_c_string_span()` gives a text for a C
+function, which ends at a zero byte. It counts as a change of `s`, so `s` must be
+a place that can change, and it ends when `s` changes again. A pointer to a character of C becomes a
+text for C with the same origin, and a text for C gives its pointer back, which
+only reads. No program can write the names of these methods.
 :::
 
 ```pins
@@ -87,7 +115,7 @@ MojoGrimoire.Check.pointeeMethod 12502323812573930411
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 10957345251544842297
+MojoGrimoire.Check.pointerMethod 17413276694248274633
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -99,9 +127,9 @@ MojoGrimoire.Check.danglingName 16081533698999480460
 
 MojoGrimoire.Check.danglingPointer 12058928834611158674
 
-MojoGrimoire.Check.elementsPointer 14275356007527152802
+MojoGrimoire.Check.elementsPointer 1330700582987872042
 
-MojoGrimoire.Check.textPointer 4193378890144921262
+MojoGrimoire.Check.textPointer 12155340427652346168
 
 MojoGrimoire.Check.layoutMethods 5662649640466169279
 
@@ -111,5 +139,27 @@ MojoGrimoire.Check.castResult 18112774990283240805
 
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
-MojoGrimoire.Check.changesTarget 2820031523366080668
+MojoGrimoire.Check.changesTarget 7617802476960643246
+
+MojoGrimoire.Check.bytePointer 6324585373965334464
+
+MojoGrimoire.Check.newMethod 10538487251561863877
+
+MojoGrimoire.Check.stackMethod 12737774219673806655
+
+MojoGrimoire.Check.bracketMark 4380879432126356896
+
+MojoGrimoire.Check.typedMethods 9175084370333224235
+
+MojoGrimoire.Check.helperMethods 13410310451414908939
+
+MojoGrimoire.Check.bytesMethod 18029187045380470899
+
+MojoGrimoire.Check.shownMethod 4309606205869960858
+
+MojoGrimoire.Check.textAtMethod 11480898116035118798
+
+MojoGrimoire.Check.bytesAtMethod 15677018632433185522
+
+MojoGrimoire.Check.readingOnly 16909270429275322951
 ```

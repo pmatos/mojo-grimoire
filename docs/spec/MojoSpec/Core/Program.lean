@@ -29,7 +29,12 @@ and move initializers; Mojo synthesizes those it leaves out.
 name $`x` and a type $`t`.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.raises
+:::readable MojoGrimoire.Core.Markers.written
+*Definition: the markers of parameters.* The parameters after `*` take their
+arguments only by name. So do those after `*xs`, which stands without another `*`.
+:::
+
+:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.error MojoGrimoire.Core.FunDecl.effect
 *Definition: functions.* A function
 $`\mathsf{def}~f(c_1~x_1 : t_1, \dots, c_n~x_n : t_n) \to t : s^*` has a
 name $`f`, parameters, a result type $`t` and a body $`s^*`. A function that
@@ -40,8 +45,9 @@ whose values the reference may point into.
 
 An instance method takes its receiver as its first input, conventionally
 named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
-Its effect $`\epsilon` says whether it is declared $`\mathsf{raises}` or
-$`\mathsf{abi}(\text{"C"})`, and its type as a value has the same effect.
+A function says whether it is declared $`\mathsf{raises}`, with the type of its
+errors when it names one, or $`\mathsf{abi}(\text{"C"})` (`Raising`), and its type
+as a value has the same effect.
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.resultOut
@@ -109,17 +115,20 @@ A struct may declare its own copy initializer,
 neither has the ones Mojo synthesizes.
 :::
 
-:::readable MojoGrimoire.Core.StructDecl.nextName MojoGrimoire.Core.StructDecl.staticAt
-*Definition: methods of one name.* A static method and one with a receiver may
-share a name. The struct keeps which of the declarations are static by the name
-that tells the later ones from the first.
-:::
-
 :::readable MojoGrimoire.Core.copyInitName MojoGrimoire.Core.moveInitName MojoGrimoire.Core.initName MojoGrimoire.Core.replacedInitName MojoGrimoire.Core.StructDecl.copyInit MojoGrimoire.Core.StructDecl.moveInit
 *Definition: a struct's own copy and move initializers.* A struct keeps
 its copy and move initializers among its methods, under names that no
 method of a program can have. A construction never calls them: only a
 copy and a move do. Each is an initializer, as `__init__` is.
+:::
+
+:::readable MojoGrimoire.Core.repeats
+*Whether a name is repeated.* Two or more functions of the program have it.
+:::
+
+:::readable MojoGrimoire.Core.declaresInit
+*Whether a struct declares a copy or a move initializer.* A program in which
+none does copies and moves each value as it is.
 :::
 
 :::readable MojoGrimoire.Core.StructDecl.deinitDecls
@@ -165,6 +174,13 @@ function, or its $`i`-th struct with the order of its members. Some
 errors of a program are reported in the order of the source.
 :::
 
+:::readable MojoGrimoire.Core.Index
+*Definition: tables of names.* The tables of a list of structs and a list of
+functions give for each name what a search of the lists gives: the first
+declaration of that name. They also give which names several functions have,
+what each name stands for as a method, and whether a struct declares a copy or a move initializer.
+:::
+
 :::readable MojoGrimoire.Core.Program MojoGrimoire.Core.writtenName MojoGrimoire.Core.writtenName.go MojoGrimoire.Core.ofOtherFile MojoGrimoire.Core.importedCheck MojoGrimoire.Core.isImportedCheck MojoGrimoire.Core.isImported MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts MojoGrimoire.Core.Program.shownName MojoGrimoire.Core.Program.moduleOf
 *Definition: programs.* A program is a list of structs and a list of
 functions, with the order of its declarations in the source, which is
@@ -178,7 +194,8 @@ signature in brackets of each declaration whose parameters there are more than
 bounded types, and its constants, which run no code of their own. A program
 says which of its structs stand for an `enum` or a `union`, with their cases. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
-are.
+are. A program may also carry tables of its names, which say nothing more, and
+all tables are equal.
 
 An instance of a generic function is named by the function and its type
 arguments, `g[S, Int]`, as a call writes them.
@@ -220,7 +237,7 @@ declares `TrivialRegisterPassable` or `RegisterPassable`.
 :::
 
 :::readable MojoGrimoire.Core.trivialType MojoGrimoire.Core.trivialStructs
-*Trivial destruction.* A number, a Boolean, a function or `None` needs
+*Trivial destruction.* A number, a Boolean, a function, a pointer or `None` needs
 no destruction. An array inherits this property from its element type.
 A struct needs no destruction if it has no destructor and each field
 needs none. A String and a list each own their storage. A moved element has already left
@@ -228,11 +245,15 @@ its slot.
 :::
 
 ```pins
-MojoGrimoire.Core.FunDecl.raises 6662490243834020992
+MojoGrimoire.Core.Index 16821419063443864100
+
+MojoGrimoire.Core.declaresInit 16580581977765240897
+
+MojoGrimoire.Core.repeats 13509520608891842315
 
 MojoGrimoire.Core.Param 15254264730588750988
 
-MojoGrimoire.Core.FunDecl 14878663229391555261
+MojoGrimoire.Core.FunDecl 850146024005725832
 
 MojoGrimoire.Core.FunDecl.resultOut 13934803187809654376
 
@@ -246,7 +267,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 7067505038859072701
+MojoGrimoire.Core.Program 16005116407668041821
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 
@@ -264,7 +285,7 @@ MojoGrimoire.Core.deinitDecl 13754138487372944589
 
 MojoGrimoire.Core.passedInRegisters 8058881798932440226
 
-MojoGrimoire.Core.trivialType 10008899507486201881
+MojoGrimoire.Core.trivialType 4586787222835037754
 
 MojoGrimoire.Core.trivialStructs 7781105027673827858
 
@@ -306,7 +327,10 @@ MojoGrimoire.Core.isImportedCheck 4411764662930284658
 
 MojoGrimoire.Core.isImported 1938566622513857265
 
-MojoGrimoire.Core.StructDecl.nextName 7934375480841420943
+MojoGrimoire.Core.FunDecl.effect 1555164082444417809
 
-MojoGrimoire.Core.StructDecl.staticAt 14153308379886148203
+MojoGrimoire.Core.FunDecl.error 5047227934822532230
+
+MojoGrimoire.Core.Markers.written 16445696680147194531
+
 ```

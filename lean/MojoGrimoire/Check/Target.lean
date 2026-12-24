@@ -44,11 +44,11 @@ def checkIndexExprs (prog : Program) : Place → CheckM Unit
 termination_by p => sizeOf p
 
 /-- Whether the name `x`, with no variable in scope, names a declaration
-that an assignment may not change: a struct or a function of the program,
-or a name of the standard library's prelude that the program does not hide
+that an assignment may not change: a struct or a function of the program, a
+module, or a name of the standard library's prelude that the program does not hide
 with a struct or a function of its own. -/
 def declarationTarget (prog : Program) (x : Name) : Bool :=
-  (findStruct prog x).isSome || (findFun prog x).isSome || builtinName prog x
+  (findStruct prog x).isSome || (findFun prog x).isSome || isModuleName x || builtinName prog x
 
 /-- Whether `e` is the value `x op e'` that the augmented assignment
 `x op= e'` stands for, `op` one of `+`, `-` and `*`. -/
@@ -116,19 +116,29 @@ theorem rejectDeclaration_fails (prog : Program) (x : Name) (e : Expr) (s : Stat
   intro same
   cases same
 
-/-- Rejects the place `p`, assigned to, when it is a subscript of a prelude
-name whose root no variable in scope hides: `notAList` at once for a value
+/-- Rejects the place `p`, assigned to, when it is a subscript of a type
+(`rejectLackedMember`), or of a function of the program or another prelude name whose root no variable in scope hides: `notAList` at once for a value
 whose type has no subscript (`unsubscriptablePreludeNames`), as the
 compiler reports "'T' is not subscriptable" before the indices; otherwise,
-after each index expression's own error, `immutablePlace`. -/
+after each index expression's own error, `immutablePlace`. A subscript of a
+subscript of a function reads the inner one first, which has the error of
+any subscript of a function (`lackedError?`). -/
 def rejectSubscriptTarget (prog : Program) (p : Place) : CheckM Unit := do
   match p with
-  | .index _ _ => do
+  | .index q _ => do
+    let function := match q with
+      | .var x => (findFun prog x).isSome
+      | _ => false
+    unless function do rejectLackedMember prog q typeSubscript
     match indexRoot p with
     | some x => do
-      if (← findVar x).isNone && builtinName prog x then
+      if (← findVar x).isNone && (builtinName prog x || (findFun prog x).isSome) then
         if let some t := unsubscriptablePreludeNames.lookup x then
           throw (CheckError.notAList t)
+        if q matches .index .. then
+          if (findFun prog x).isSome then
+            checkIndexExprs prog q
+            rejectLackedMember prog (.var x) typeSubscript
         checkIndexExprs prog p
         throw (CheckError.immutablePlace p)
     | none => pure ()

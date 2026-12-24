@@ -43,6 +43,13 @@ def discard (p : Program) (h : Held) : Expr → Option Held
   | .withDrops (.place (.var x)) pre early post => if (h.full x).isSome then drops (pre ++ early ++ post) h else none
   | e => expr p h e
 
+/-- The variables after the statement that reads a value which no variable takes (`Stmt.unmade?`): one that is
+dropped at once, or the result of a call, which dies as the call ends. -/
+def unread (p : Program) (h : Held) : Stmt → Option Held
+  | .discard e => discard p h e
+  | .expr e => if stripExpr e matches .place _ then none else expr p h e
+  | _ => none
+
 /-- What must hold where a function ends: a value in each `mut` parameter, `muts` among the parameters, and in every
 part of the struct that an initializer makes, its first parameter. -/
 structure Exit where
@@ -71,9 +78,9 @@ mutual
 A loop keeps the state in which each round starts. -/
 def stmt (p : Program) (muts : Exit) (h : Held) (s : Stmt) : Option After :=
   match s.unmade? with
-  | some (y, e, _) => (discard p h e).bind fun g => match s with
+  | some (y, r, _) => (unread p h r).bind fun g => match s with
     | .decl _ t _ => if declared y t then some (some ((y, slot false t) :: g)) else none
-    | .assign .. => if (h.full y).isSome && !assignsSelf (.var y) (stripExpr e) then some (some (set y false g)) else none
+    | .assign _ e => if (h.full y).isSome && !assignsSelf (.var y) (stripExpr e) then some (some (set y false g)) else none
     | _ => none
   | none => match s with
   | .pass => some (some h)
@@ -122,10 +129,11 @@ def block (p : Program) (muts : Exit) (h : Held) : List Stmt → Option After
     | some h => block p muts h rest
 end
 
-/-- Whether every end in the function `fd` meets a value and no read follows one. -/
+/-- Whether every end in the function `fd` meets a value and no read follows one. A function that
+gathers the arguments of a `*xs` is left out. -/
 def function (p : Program) (fd : FunDecl) : Bool :=
   let muts := ⟨fd.params.map (·.conv == .mutable), none⟩
-  fd.origin.isNone && match (params p fd.params).bind fun h => block p muts h fd.body with
+  fd.origin.isNone && !isGather fd.name && match (params p fd.params).bind fun h => block p muts h fd.body with
   | none => false
   | some none => true
   | some (some h) => ends muts h
@@ -147,7 +155,7 @@ def initializer (p : Program) (sd : StructDecl) (fd : FunDecl) : Bool :=
     | none => true
     | some h =>
       let muts := ⟨false :: ps.map (·.conv == .mutable), some t⟩
-      fd.origin.isNone && t.solid && self.conv == .out && self.name == "self" && (self.ty matches .struct _) && bareReturns fd.body && bareReturns (stripBlock fd.body) &&
+      fd.origin.isNone && !isGather fd.name && t.solid && self.conv == .out && self.name == "self" && (self.ty matches .struct _) && bareReturns fd.body && bareReturns (stripBlock fd.body) &&
         match block p muts (("self", { full := false, parts := some (t.all false), mine := true }) :: h) fd.body with
         | none => false
         | some none => true

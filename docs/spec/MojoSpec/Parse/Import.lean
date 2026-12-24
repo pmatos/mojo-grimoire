@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.moduleName MojoGrimoire.Parse.importedNames MojoGrimoire.Parse.importLine MojoGrimoire.Parse.importable
+:::readable MojoGrimoire.Parse.moduleName MojoGrimoire.Parse.importedNames MojoGrimoire.Parse.importLine MojoGrimoire.Parse.importable MojoGrimoire.Parse.modelled MojoGrimoire.Parse.memoryOwn
 *Definition: imports.*
 
 $$`\begin{array}{lcl}
@@ -22,22 +22,39 @@ $$`\begin{array}{lcl}
 An import stands among the declarations of a file. It may name `Atomic` of the
 module `std.atomic`, `Hasher`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
-`std.collections`, and `DictEntry` of `std.collections.dict`.
+`std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
+`Deque` and `LinkedList` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
+and `Deque` from `deque`. `Variant`,
+`StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
+`variant`, `static_tuple` and `index`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing`,
-`std.bit`, `std.sys`, `std.os` and `std.time` that the section on types of the
+`std.bit`, `std.itertools`, `std.sys`, `std.os` and `std.time` that the section on types of the
 library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
-`pack_bits`, `ArcPointer`, `Allocation`, `Layout`, `alloc` and `dealloc` of
-`std.memory`, the names of `std.ffi` that the section on C
+`pack_bits`, the owners of memory, `Layout`, `alloc`, `dealloc`, the pointers, such as
+`OpaquePointer`, and the functions on memory of `std.memory`, the same and `unsafe_alloc` of
+its inner modules, such as `std.memory.alloc`, `vectorize` of `std.algorithm` and of
+`std.algorithm.functional`, the test suites and `assert_raises` of `std.testing`, the
+functions of `std.benchmark` that hold a value back or measure a function, the names of `std.ffi` that the section on C
 functions lists, and the questions about the build of `std.sys`, which the
 chapter on compile-time code describes. Those stand in inner modules of
 `std.sys` too, `exit` in `std.sys.terminate`, `prefetch` in
-`std.sys.intrinsics`, and `size_of` and `align_of` in `std.sys.info`. For files
+`std.sys.intrinsics`, `size_of` and `align_of` in `std.sys.info`, and the names
+for tests and for values held back in `std.testing.suite` and
+`std.benchmark.compiler`, and those that measure a function in
+`std.benchmark.benchmark` and `std.benchmark.bencher`. For files
 and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
-`std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
-changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
+`std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
+changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
+and `std.tempfile` of the latter section, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
+may name `reflect` of `std.reflection`, and `Reflected`, which is the same. The
+small functions of the library have their modules in a section of the chapter on
+compile-time code. Each of these names, and each name that every file has, may
+also come from any other module of the library that has it, as the tables of the
+next two sections tell: `Int` from `std.simd`, or `sqrt` from
+`std.math.math`. A
 program with any other import is one of several files, whose imports have more
 forms and rules of their own.
 :::
@@ -45,10 +62,23 @@ forms and rules of their own.
 :::readable MojoGrimoire.Parse.importsOf MojoGrimoire.Parse.setCalls
 *Rule: the scope of an import.* An imported name is known in the whole file,
 also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and the
-names of `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`,
+names of `std.math`, `std.testing`, `std.benchmark`, `std.itertools`, `std.algorithm`,
+`std.bit`, `std.memory`, `std.ffi`,
 `std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
-a file that imports them. The other names above are known in every file. A set literal
+a file that imports them, but for `alloc`, which a file may call without. The
+other names above are known in every file, but for `Reflected`. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
+:::
+
+:::readable MojoGrimoire.Parse.withUnknownTypes
+*Rule: a library type without its import.* The name of a generic type that needs an
+import, such as `Deque`, names nothing in a file that has neither the import
+nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there.
+:::
+
+:::readable MojoGrimoire.Parse.structNames
+*Definition: names that a handler takes for a type.* After `except`, a name alone
+is a type when a struct of the program, of the prelude or an imported `Set` has it.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -59,8 +89,11 @@ or a field reads it as that name.
 :::
 
 :::readable MojoGrimoire.Parse.withBuildImports
-*Definition: the imported questions.* A program records the names of `std.sys`
-that it imports.
+*Definition: the imported declarations.* A program records the names that it
+imports of `std.sys`, `Reflected`, and those of small functions of the library,
+of test suites, of measurements and of the functions that hold a value back,
+and has a declaration of each. `debug_assert` and `breakpoint` need no import: it
+is their calls that count. The type `InlineLevel` needs none either.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -75,9 +108,9 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 4046057740352710284
+MojoGrimoire.Parse.importable 18369627813392798160
 
-MojoGrimoire.Parse.importsOf 4390795571547344663
+MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 
@@ -87,7 +120,15 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 1735447019280727184
+MojoGrimoire.Parse.withBuildImports 10497316434992250089
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
+
+MojoGrimoire.Parse.modelled 10288216099755724828
+
+MojoGrimoire.Parse.memoryOwn 1829562043275103188
+
+MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
+
+MojoGrimoire.Parse.structNames 15497095894489452394
 ```

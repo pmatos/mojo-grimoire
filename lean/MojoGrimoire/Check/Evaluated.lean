@@ -52,6 +52,11 @@ def Evaluated.operates (v : Evaluated) (t : Option Ty) (m : Name) : Bool :=
   | some (.struct s) => isEvaluated v.prog (methodCallee s m)
   | _ => true
 
+/-- Whether `f` is a function that holds the checks of compile-time code
+(`MojoGrimoire.Comptime.declareCheck`), whose call says only when they are due. -/
+def holdsChecks (prog : Program) (f : Name) : Bool :=
+  f.startsWith "checks__v" || isImportedCheck prog.mark f
+
 /-- Whether `body` is that of a declaration that stands for one checked elsewhere. -/
 def signatureOnly (body : List Stmt) : Bool :=
   body matches [.whileLoop (.bool true) [.pass]]
@@ -82,7 +87,7 @@ def Evaluated.expr (v : Evaluated) : Expr → Bool
       | .floorDiv | .mod | .pow => intLiteral a && intLiteral b
       | .div => v.typeOf a != some .int || v.typeOf b != some .int
       | _ => true
-  | .call f es => v.exprs es && (f == noneCall || (pickArg? f).isSome || steadyVectorOp f ||
+  | .call f es => v.exprs es && (f == noneCall || (pickArg? f).isSome || steadyVectorOp f || holdsChecks v.prog f ||
       -- A parameter whose value is not known stands as a call.
       (findFun v.prog f).any (signatureOnly ·.body) || (calleeBody v.prog f).any (isEvaluated v.prog))
   | .method p m es => v.place p && v.exprs es && match v.typeOf (.place p) with
@@ -105,7 +110,8 @@ def Evaluated.block (v : Evaluated) : List Stmt → Bool
   | .decl x t e :: rest =>
     evaluatedType v.prog t && e.all v.expr && Evaluated.block { v with vars := (x, t) :: v.vars } rest
   | .assign p e :: rest => v.place p && v.expr e && v.block rest
-  | .expr e :: rest => v.expr e && v.block rest
+  -- A `_ = e` stands for the check of a constant: a written one has a mark too.
+  | .expr e :: rest | .discard e :: rest => v.expr e && v.block rest
   -- What stands for the checks of the parameters in brackets.
   | .ifElse (.call "Bool" [.bool false]) _ [] :: rest => v.block rest
   | .ifElse c a b :: rest => v.expr c && v.block a && v.block b && v.block rest

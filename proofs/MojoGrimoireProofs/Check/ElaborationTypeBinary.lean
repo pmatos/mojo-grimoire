@@ -23,15 +23,4 @@ theorem zip_aligned (f : VarState → VarState → VarState) (a b : List VarStat
       simp only [Aligned,List.zipWith_cons_cons,List.map_cons,List.cons.injEq]
       exact ⟨(keeps v w h.1).symm,ih ws h.2⟩
 
-theorem join_aligned (a b : State) (h : Aligned a.vars b.vars) : Aligned a.vars (joinStates a b).vars := by
-  unfold joinStates
-  by_cases la : a.live = true
-  · by_cases lb : b.live = true
-    · simp only [la,lb,Bool.not_true,Bool.false_eq_true,ite_false]
-      exact zip_aligned _ a.vars b.vars h (fun v w _ => rfl)
-    · simp only [la,lb,Bool.not_true,Bool.false_eq_true,ite_false]
-      simp only [Bool.not_eq_true] at lb
-      simp only [Bool.not_false,ite_true]; exact Aligned.refl _
-  · simp at la; simp [la]; exact h
-
 end MojoGrimoire.Check.TypeCleanup

@@ -52,14 +52,14 @@ def BodyScope.hoistPlace (sc : BodyScope) : Place → LowerM Place
     let q ← sc.hoistPlace p
     let env := (← get).env
     let i' ← sc.hoist i
-    let i' ← if (constInt i).isSome || lateBase sc.prog env p || !(i' matches .place _) then pure i'
+    let i' ← if fixedIndex i || lateBase sc.prog env p (getterOf i) || !(i' matches .place _) then pure i'
       else sc.save i'
     let env := (← get).env
-    if env.lateField sc.prog q && !lateBase sc.prog env q then
+    if env.lateField sc.prog q && !lateBase sc.prog env q (getterOf i) then
       let h ← hiddenName
       sc.emit (.refDecl h (.place (.index q i')))
       pure (.var h)
-    else if getterSubscript sc.prog env (.index q i') && !lateBase sc.prog env q then
+    else if getterSubscript sc.prog env (.index q i') && !lateBase sc.prog env q (getterOf i) then
       match ← sc.save (.place (.index q i')) with
       | .place p => pure p
       | .transfer p => pure (.transferred p)
@@ -188,6 +188,13 @@ def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : Lis
 or a getter of one waits for another (`TyEnv.waits`). -/
 def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.waits sc.prog e then sc.loadFirst e (← sc.hoistAll es) else pure es
+
+/-- The operator `op` on the operands `a` and `b`, evaluated now where a
+conversion waits for them (`beforeConversions`, #2047). -/
+def BodyScope.lowerOperands (sc : BodyScope) (op : BinOp) (a b : Expr) : LowerM Expr := do
+  match ← sc.beforeConversions (.binary op a b) [a, b] with
+  | [a, b] => pure (.binary op a b)
+  | _ => pure (.binary op a b)
 
 /-- The operands `es` of an operation, each evaluated now when the getter of
 one waits for another (`TyEnv.gettersWait`). -/

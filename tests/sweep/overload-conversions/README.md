@@ -65,8 +65,8 @@ and to a register-passable one, `some*` and `none` to an `Optional`.
 ## Status
 
 The model follows the rule; 600 random sets of two to four candidates with one to three
-arguments gave the same choice as the compiler. `behind.json` lists what it leaves out: a list literal
-converted to a view, and a list passed to a `ref` parameter that is a view, which
-it accepts, and the `_` of `Span[Int, _]`, which counts as a bound parameter
-(#1225); parameters of the types `IntLiteral` and `StringLiteral`, and the
+arguments gave the same choice as the compiler. A `ref` parameter that is a view
+competes for a list literal, and the call has no matching function when it wins
+(`viewlit_ref_2`). `behind.json` lists what the model leaves out: a list passed to a `ref`
+parameter that is a view, which it accepts (#1225); parameters of the types `IntLiteral` and `StringLiteral`, and the
 type `NoneType` in a declaration (#1819).

@@ -13,18 +13,8 @@
     "overload-conversions/littext_text_1": 1819,
     "overload-conversions/littext_text_2": 1819,
     "overload-conversions/littext_text_3": 1819,
-    "overload-conversions/none_some_0": 1819,
-    "overload-conversions/none_some_1": 1819,
-    "overload-conversions/none_some_2": 1819,
-    "overload-conversions/none_some_3": 1819,
     "overload-conversions/slice_mut": 1225,
-    "overload-conversions/view_2": 1225,
     "overload-conversions/view_ref": 1225,
-    "overload-conversions/viewlit_ref": 1225,
-    "overload-conversions/viewlit_ref_0": 1225,
-    "overload-conversions/viewlit_ref_1": 1225,
-    "overload-conversions/viewlit_var_0": 1225,
-    "overload-conversions/viewlit_var_1": 1225,
-    "overload-conversions/viewlit_var_2": 1225
+    "overload-conversions/viewlit_ref": 1819
   }
 }

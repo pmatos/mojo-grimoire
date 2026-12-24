@@ -11,7 +11,8 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The parameters and the result of the calls on a table. -/
+/-- The parameters and the result of the calls on a table, of the search for a
+text in another, and of the call that fails when it is instantiated. -/
 def tableCalls : List (Name × List Ty × Ty) :=
   let table := Ty.list .int
   [("$tableNew", [.int], table),
@@ -25,7 +26,8 @@ def tableCalls : List (Name × List Ty × Ty) :=
    ("$tableCleared", [table], table),
    ("$tableAt", [table, .int], .int),
    ("$tableHash", [table, .int], .int),
-   ("$textIn", [.string, .string], .bool)]
+   ("$textIn", [.string, .string], .bool),
+   (typeMissing, [], .noneType)]
 
 /-- The signature of the callee `f` when it is a call on a table: it reads
 its arguments and gives a value. -/

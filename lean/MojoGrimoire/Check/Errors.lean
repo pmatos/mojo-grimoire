@@ -55,7 +55,9 @@ callee `p`: the compiler reports both alike (#81). `notAPlace` is an
 expression that the checker cannot locate where a `ref` binding or an
 expression statement needs a location: a subscript read late as an origin
 argument (#378), or a reference returned through one bound to a temporary
-(#379). `notInLoop` is a `break` or a `continue`, written `keyword`, that
+(#379). `unhandledError` is a `try` none of whose handlers
+takes a type of error that its body raises, and `noCommonError` a handler for the
+rest that errors of two types with nothing in common reach (#1918). `notInLoop` is a `break` or a `continue`, written `keyword`, that
 no loop holds: the compiler reports both alike, and the human ruled on
 2026-12-09 that they are one class (#276). `notMovable` is a transfer out of
 a value of the type `ty`, a type parameter whose bound does not give
@@ -72,6 +74,8 @@ fits, `invalidCase` the declaration of a case that its type cannot have,
 are classes of their own (#1810).
 `conflictingSignature` is a second call of the C function `name` that passes or
 takes values of other kinds than the first one, a class of its own (#1907).
+`badUnpack` is `*e` in a call that does not take any number of arguments in
+its place (#1917).
 `consumingManager` is a `with` on a value of the type `struct`, whose
 `__enter__` consumes it although an `__exit__` waits for it (#1821).
 The next five are errors that only compile-time code has (#1814).
@@ -81,8 +85,10 @@ shows to hold, while one that is known not to hold is `violatedConstraint`, and 
 program, of a constant of the type `ty`, which is not copied implicitly.
 `failedEvaluation` is code that fails when it runs at compile time.
 `transferFromConstant` is a transfer out of `p`, which names a constant or a
-type. `invalidParameter` is a parameter `name` in brackets that has no type, or
-one with no default value after one that has one.
+type. `typeAsValue` is the name of a type as the value of the variable `name`,
+which only a constant can hold, or the type `name` in a t-string (#1597). `invalidParameter` is a parameter
+`name` in brackets that has no type, or one with no default value after one
+that has one.
 `invalidDecorator` is the decorator `name` on a declaration that cannot have
 it, with arguments that it does not take, or beside one that contradicts it,
 and `inlinedRecursion` is the function `callee`, which is always inlined and
@@ -139,6 +145,8 @@ inductive CheckError where
   | notInLoop (keyword : Name)
   | unsupportedBoundMethod (name : Name)
   | raisingCall
+  | unhandledError
+  | noCommonError
   | notMovable (ty : Ty)
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)
@@ -147,11 +155,13 @@ inductive CheckError where
   | caseWithoutType
   | guardFallsThrough
   | conflictingSignature (name : Name)
+  | badUnpack
   | consumingManager (struct : Name)
   | unprovenConstraint (callee : Name)
   | notMaterializable (ty : Ty)
   | failedEvaluation
   | transferFromConstant (p : Place)
+  | typeAsValue (name : Name)
   | invalidParameter (name : Name)
   | invalidDecorator (name : Name)
   | inlinedRecursion (callee : Name)
@@ -167,5 +177,14 @@ structure Rejection where
   decl : Name
   error : CheckError
   deriving BEq
+
+/-- The error that a program with the fault is rejected for. -/
+def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
+  | .pattern what => .invalidPattern what
+  | .member t x => .unknownAttribute t x
+  | .value x => .valueAsType x
+  | .type x => .invalidType (.struct x)
+  | .untyped => .caseWithoutType
+  | .unreferable => .escapingReference "ref"
 
 end MojoGrimoire.Check

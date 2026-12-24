@@ -30,6 +30,8 @@ mutual
 initializes it. -/
 def Stmt.valueDecl : Stmt → Option (Ty × Option Expr)
   | .decl x t e => if x == valueName then some (t, e) else none
+  -- A view, whose type `typeWhere` finds.
+  | .refDecl x e => if x == valueName then some (.unknown, some e) else none
   | .ifElse _ a b => Stmt.blockValueDecl a <|> Stmt.blockValueDecl b
   | .whileLoop _ body => Stmt.blockValueDecl body
   | _ => none
@@ -40,16 +42,15 @@ def Stmt.blockValueDecl : List Stmt → Option (Ty × Option Expr)
   | s :: rest => Stmt.valueDecl s <|> Stmt.blockValueDecl rest
 end
 
-/-- The program `prog` with no body: inference needs only the types of the
-declarations. -/
-def bodiless (prog : Program) : Program :=
-  let bare (fd : FunDecl) : FunDecl := { fd with body := [.pass] }
-  { prog with
-    funs := prog.funs.map bare
-    structs := prog.structs.map fun sd =>
-      { sd with init := sd.init.map bare, methods := sd.methods.map bare
-                replacedInits := sd.replacedInits.map bare, deinit := sd.deinit.map fun _ => [.pass] }
-    order := [] }
+/-- The program `prog` with the default values that the declarations of `source`
+have and `prog` does not record yet. The pass that checks every declaration
+records them at the turn of each, but a call may come before. `0` stands for
+each value, since a type depends only on which parameters have one. A function
+that is one of several of its name is left out: its key may be another there. -/
+def withLaterDefaults (source prog : Program) : Program :=
+  let later := source.defaults.filter fun (key, _) =>
+    (prog.defaults.lookup key).isNone && source.funs.countP (·.name == baseName key) ≤ 1
+  { prog with defaults := prog.defaults ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
 
 /-- The type that the expression `e` has where the function `within` stands,
 after the statements that `wrap` puts before it, with what inference makes
@@ -57,20 +58,26 @@ of it. The type `t` is expected of it, if it is known. Only the function that
 declares `valueName` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
-  let prog := bodiless prog
-  let r := match (← get).ready with
-    | some r => if r.raw == prog then r else ready prog
-    | none => ready prog
-  let (fd, r) := r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
+  let st ← get
+  let prog := if st.checking then withLaterDefaults st.source prog else prog
+  let r := st.ready.elim (ready prog) (·.follow prog)
+  let typed (r : Ready) (e : Expr) :=
+    r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
+  let (fd, r) := typed r e
   modify fun st => { st with ready := some r }
   -- A conditional expression stands before the declaration, which then has no
   -- initializer.
   let some (t, e') := Stmt.blockValueDecl fd.body | return none
+  if t == .unknown && e'.isSome then
+    -- Only an array of them tells the type of a view.
+    let some (.array u _, _) := Stmt.blockValueDecl (typed r (.list .unknown [e])).1.body | return none
+    return if isView u then some (u, e'.getD e) else none
   pure (if t == .unknown then none else some (t, e'.getD e))
 
 /-- The type `t` as a program writes it: a type of tuples or of optional
 values is the application of the generic type again. -/
 def writtenTy (t : Ty) : Ty :=
+  if t == staticText then staticString else
   match t with
   | .struct s =>
     if !isAppliedName s then t else
@@ -107,6 +114,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .bool b, _ => pure (.bool b)
     | .string s, _ => pure (.str s)
     | .none, _ => pure (.call noneCall [])
+    | .struct "StaticString[]" [(_, .string s)], _ => pure (.str s)
     | .fn f, _ => pure (.place (.var f))
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
@@ -134,9 +142,48 @@ def typed (t : Ty) (e : Expr) : Expr :=
 /-- The fuel of a run at compile time. -/
 def evalFuel : Nat := 1000000
 
+/-- The names in what a body reaches: of functions, and of structs. A static
+method stands there as `S.m`. -/
+def reachedNames (rs : List Reached) : List Name :=
+  rs.flatMap fun
+    | .callee f | .value f => if f.contains '.' then [f, (f.splitOn ".").headD f] else [f]
+    | .method _ => []
+
+/-- The name of a struct or a function without the arguments in brackets. -/
+def familyOf (f : Name) : Name := (f.splitOn "[").headD f
+
+/-- What a value of the struct `sd` leads to: its methods and its fields. -/
+def structLeads (sd : StructDecl) : List Name :=
+  let bodies := (sd.init.toList ++ sd.replacedInits ++ sd.methods).flatMap FunDecl.reaches
+  let deinit := (sd.deinit.map (Stmt.listReaches · [])).getD []
+  reachedNames (sd.fields.foldr (fun f tail => Ty.reaches tail f.2) (bodies ++ deinit))
+
+/-- The names that `todo` leads to in the program `prog`, with those of
+`found`. The first argument bounds the number of steps. -/
+def ledTo (prog : Program) : Nat → List Name → Std.HashSet Name → Std.HashSet Name
+  | 0, _, found | _, [], found => found
+  | n + 1, f :: todo, found =>
+    if found.contains f then ledTo prog n todo found
+    else
+      let funs := (prog.funs.filter (·.name == f)).flatMap fun fd => reachedNames (FunDecl.reaches fd)
+      let structs := (prog.structs.filter fun sd => sd.name == f || familyOf sd.name == f).flatMap structLeads
+      ledTo prog n (funs ++ structs ++ todo) (found.insert f)
+
+/-- The program `prog` with only those of its functions and structs that the
+expression `e`, of the type `t`, leads to. Traits stay. -/
+def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
+  let traits := prog.structs.filter fun sd => sd.trait || sd.archetype
+  let found := ledTo prog 1000000 (reachedNames (Expr.reaches e (Ty.reaches [] t)) ++ traits.flatMap structLeads) {}
+  { prog with
+    funs := prog.funs.filter (found.contains ·.name)
+    structs := prog.structs.filter fun sd =>
+      sd.trait || sd.archetype || found.contains sd.name || found.contains (familyOf sd.name) }
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
-nothing left to look up. -/
+nothing left to look up. What `e` does not need is left out, since
+each value would check all of it again. An error is that of the whole
+program. -/
 def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (sc : Scope) (t : Ty) (e : Expr) :
     M (Expr × Ty) := do
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
@@ -148,19 +195,25 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | .str _, .unknown => return (e', u)
   | .int _, .int => return (typed .int e', u)
   | _, _ => pure ()
-  let program := inferRaw { prog with
+  let whole (prog : Program) : Program := inferRaw { prog with
     funs := prog.funs.filter (·.name != "main") ++
       [main [.ret (some e)] (writtenTy u) valueName, main [.discard (.call valueName [])] .noneType "main"]
     order := [] }
-  match checkedElaboration program with
-  | .error r => throw (.rejected ⟨sc.within.name, r.error⟩)
+  let part := whole (neededBy prog t e)
+  let checked := checkedElaboration part
+  let (program, checked) := if checked.isOk then (part, checked) else
+    let all := whole prog
+    (all, checkedElaboration all)
+  match checked with
+  | .error r => throw (.rejected (unmarked (← get) ⟨sc.within.name, r.error⟩))
   | .ok ir =>
+    let ir := ir.indexed
     let some fd := findFun ir valueName | reject sc .failedEvaluation
     let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none, .ofStructs ir.structs ir.decorators⟩
     match (callFun ir evalFuel fd []).run machine with
-    | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), u)
+    | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), if u == staticText then .string else u)
     | (.ok (.ref _), _) => outside "a reference computed at compile time"
-    | (.error (.outside what), _) => outside what
+    | (.error (.outside what), _) => if what.startsWith crashReport then reject sc .failedEvaluation else outside what
     | (.error (.error .outOfFuel), _) => outside "compile-time code that runs too long"
     | (.error _, _) => reject sc .failedEvaluation
 

@@ -56,7 +56,8 @@ def ForLoop.renamed (l : ForLoop) (x y : Name) : ForLoop :=
     inner := { l.inner with
       vars := l.inner.vars.map fun (z, t) => (new z, t)
       fixed := l.inner.fixed.map new
-      counters := l.inner.counters.map new } }
+      counters := l.inner.counters.map new
+      loopViews := l.inner.loopViews.map new } }
 
 /-- The name of the variable that holds an element on its way to the name that
 a loop gives it. Loops inside one another each have their own. -/
@@ -118,6 +119,17 @@ def valuePieces : Expr → Bool
   | .call f _ => (stringOp f matches some (.pieces (.values _) _))
   | _ => false
 
+/-- The loop over the range `source` of the type `t`, whose private cursor gives
+the values in turn. A value of any other type has no such cursor, which the
+loop then shows. -/
+def TyEnv.cursorLoop (env : TyEnv) (x : Name) (source : Expr) (t : Ty) (b : LoopBinding) : ForLoop :=
+  let cursor := "$cursor" ++ toString env.vars.length
+  let element := ((rangeType? t).map (·.elem)).getD .unknown
+  let outer := env.push cursor t
+  let next := b.bind x element (.call rangeNext [.place (.var cursor)])
+  let inner := if b == .plain then outer.counter x element else outer.push x element
+  ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
+
 /-- A list place or a reference result borrows, while an owned result or
 transfer gives up the list. An array is traversed as a list is. Other loops use a private range cursor, whose
 value `for var` and `for ref` bind as a variable that may change. The
@@ -152,19 +164,14 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
   | .listIter u (.view _), _ =>
     env.listLoop x u t (iteratorOrigin true source) b
       (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog source)
+  | .listIter _ (.pointer ..), _ => env.cursorLoop x source t b
   | .listIter u _, _ =>
     let list := match source with
       | .method p m [] => if ["__reversed__", "$reverse"].contains m then some p else none
       | _ => none
     env.listLoop x u t (if borrowedIterator t then iteratorOrigin true source else source) b list
       (list.any (env.freePlace prog))
-  | _, _ =>
-    let cursor := "$cursor" ++ toString env.vars.length
-    let element := ((rangeType? t).map (·.elem)).getD .unknown
-    let outer := env.push cursor t
-    let next := b.bind x element (.call rangeNext [.place (.var cursor)])
-    let inner := if b == .plain then outer.counter x element else outer.push x element
-    ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
+  | _, _ => env.cursorLoop x source t b
 
 /-- Whether the statement `s` binds the place that a loop assigns to (`placeName`), or
 an index of it. -/

@@ -56,6 +56,6 @@ errors, and `q_*` combinations.
 ## Status
 
 The model follows these rules. `behind.json` lists what it leaves out, of which nothing
-is about the decorator: `*args` (`c_star`, #1917), a parameter of the type `StringLiteral` (`c_strlit`), the
+is about the decorator: a parameter of the type `StringLiteral` (`c_strlit`), the
 copy of a parameter whose type is itself a parameter (`g_ty`), and a call in the length of an array's type
 (`x_arr`, #1814).

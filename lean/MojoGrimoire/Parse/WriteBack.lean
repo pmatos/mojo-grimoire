@@ -249,7 +249,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
       env.findsForStatic prog p m es
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
-  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b ||
+  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b || env.waits prog (.binary op a b) ||
       op != .and && op != .or && env.gettersWait prog [a, b]
 
 /-- Whether one of the expressions `es` makes the value of a conditional. -/

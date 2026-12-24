@@ -41,9 +41,7 @@ parameters. For a register-passable type, only `ref` can supply an origin
 when no declaration that Mojo resolves first may fail
 (`resolvesBefore`). The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
-invalidated and no change recorded, and with the test of an
-$`\mathsf{Int}` or a list rejected when it is checked for a constant
-test (`checkFolded`), and from the structs that the program's declarations
+invalidated and no change recorded, and from the structs that the program's declarations
 resolve in their order (`resolvedInOrder`), which every body of the
 program shares. If its end can be reached, the result type must be
 $`\mathsf{None}` and no reference returned, and the state there is
@@ -145,7 +143,8 @@ initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
 implicitly copyable. Otherwise the struct is rejected with
 `uncopyableField`, naming its first such field, as Mojo does at
-the declaration, even when nothing copies the struct. A field's
+the declaration, even when nothing copies the struct. A struct that declares its
+own copy initializer has none synthesized, so its fields may be of any type. A field's
 struct is copyable as it declares, whatever its own fields. In the
 copy initializer after `__init__`, a field that can be copied but
 leads to a rejected cycle when it is copied is the error at its place
@@ -175,7 +174,8 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 17258855188923879982
+MojoGrimoire.Check.checkBody 15434015089040524550
+
 
 MojoGrimoire.Check.resolvesBefore 2796272678983980305
 
@@ -187,7 +187,7 @@ MojoGrimoire.Check.checkMethod 2799704714088807232
 
 MojoGrimoire.Check.checkInit 12304796877950364728
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
@@ -195,7 +195,7 @@ MojoGrimoire.Check.memberCheck 2885649070074096289
 
 MojoGrimoire.Check.checkStruct 2347771383392636901
 
-MojoGrimoire.Check.checkCopying 750290046770344924
+MojoGrimoire.Check.checkCopying 3709958041379140512
 
 MojoGrimoire.Check.located 16796575033288478659
 

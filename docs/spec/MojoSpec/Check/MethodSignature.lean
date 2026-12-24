@@ -117,6 +117,8 @@ bounds check runs when the reference is formed. A copy of the value
 still requires an implicitly copyable element.
 `byte_length`, named with the size of the element type
 (`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
+The hidden methods `$take` and `$put` of the lists that hold the elements of
+a collection have the signatures of `pop` and `insert`.
 A slice is also a method of the list, with the signature above.
 :::
 
@@ -154,12 +156,19 @@ misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
 An index of an `Int` or of a range reports its misfit as an ordinary
 call does.
 A view overloads `__getitem__` too.
-So does a pointer every method but `__add__` and `__sub__`.
+So does a pointer every method but `__add__`, `__sub__`, `unsafe_free` and `ptr`. A call of
+`unsafe_alloc` reports its misfit as an ordinary call does.
 :::
 
 :::readable MojoGrimoire.Check.copySig
 *Definition: the signature of copy.* The method `copy` of a value of type
 $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
+:::
+
+:::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.listEquality?
+*Definition: `==` of lists whose elements compare themselves.* A list of tuples, optional values, characters,
+texts, structs or lists has `==` and `!=` when its elements have. The elements are compared in order, up to
+the first pair that differs. The elements of any other list are numbers, whose lists the operators compare as one value.
 :::
 
 ```pins
@@ -169,7 +178,7 @@ MojoGrimoire.Check.iteratorMethod 9512558453321228018
 
 MojoGrimoire.Check.boundListMethod 3397114633359605273
 
-MojoGrimoire.Check.seqMethod 6904571498324226459
+MojoGrimoire.Check.seqMethod 7999431724798638405
 
 MojoGrimoire.Check.seqMethodSig 17809034691420026364
 
@@ -181,7 +190,7 @@ MojoGrimoire.Check.extendSpanLength 11851466956067629482
 
 MojoGrimoire.Check.listMethodName 676142662835736493
 
-MojoGrimoire.Check.listMethod 11675322889158227197
+MojoGrimoire.Check.listMethod 10401298077053040062
 
 MojoGrimoire.Check.arrayMethod 16626535127687182997
 
@@ -197,11 +206,15 @@ MojoGrimoire.Check.sliceSig 7177242805488834335
 
 MojoGrimoire.Check.sliceMethod 3811670896832872419
 
-MojoGrimoire.Check.overloaded 15538954743701966972
+MojoGrimoire.Check.overloaded 8961964932951835028
 
 MojoGrimoire.Check.searchResult 15417910524641674734
 
 MojoGrimoire.Check.sliceOn 15613469117265028076
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
+
+MojoGrimoire.Check.holdsCompared 8006664917358206604
+
+MojoGrimoire.Check.listEquality? 12654575975683306315
 ```

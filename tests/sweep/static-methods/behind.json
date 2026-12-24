@@ -12,20 +12,10 @@
     "static-methods/b_two_typed": 1819,
     "static-methods/q_r_dict": 1770,
     "static-methods/q_r_tmp_transfer": 1599,
-    "static-methods/q_u_gstruct_t": 2057,
-    "static-methods/q_v_infer": 2057,
-    "static-methods/q_v_star": 1917,
     "static-methods/r_gen_meth": 1917,
     "static-methods/r_gen_static": 1917,
-    "static-methods/r_star": 1917,
-    "static-methods/r_star_meth": 1917,
     "static-methods/r_trait_both": 2057,
     "static-methods/x_dict_read": 1770,
-    "static-methods/x_dict_stmt": 1770,
-    "static-methods/x_gen_ord": 2057,
-    "static-methods/x_gen_type": 2057,
-    "static-methods/x_gg_meth": 1917,
-    "static-methods/x_gst_type": 2057,
-    "static-methods/x_gst_type2": 2057
+    "static-methods/x_dict_stmt": 1770
   }
 }

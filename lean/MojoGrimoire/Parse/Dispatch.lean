@@ -67,6 +67,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Where the errors of a statement go (#1918): `goal` is the type that the
+function around it raises, if it raises, `guarded` holds in the body of a `try`,
+whose handlers take them first, `exits` is the type of the errors that the
+manager of a `with` takes in an `__exit__`, in the scope before the body, and
+`caught` is the variable that holds the error of the innermost handler, with its
+type. An error is `allowed` where the function raises or a `try` stands around
+the statement. -/
+structure ErrorScope where
+  goal : Option Ty := none
+  guarded : Bool := false
+  exits : Option Ty := none
+  allowed : Bool := false
+  caught : Option (Name × Ty) := none
+
 /-- The types of the variables in scope, innermost first, the variables
 that may not change: loop counters, `read` and `ref` parameters, and `ref` bindings that
 may not change what they point to, the `read` parameters among them, and the structs that the declarations
@@ -79,19 +93,18 @@ structure TyEnv where
   localRefs : List Name := []
   counters : List Name := []
   readParams : List Name := []
+  /-- The names that loops give to views, which no assignment changes (#1820). -/
+  loopViews : List Name := []
   /-- The places that references are bound to, and whether each may change
   what it is bound to (#1822). -/
   origins : List (Name × PointerOrigin × PointerKind) := []
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
+  errors : ErrorScope := {}
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
-  /-- Whether the function may raise, and whether a `try` around the
-  statement takes its errors (#1821). -/
-  raises : Bool := false
-  guarded : Bool := false
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -203,6 +216,19 @@ def TyEnv.canPass (prog : Program) (env : TyEnv) (e : Expr) (prm : Param) : Bool
     | .call g _ => lateGetter prog g
     | _ => false
 
+/-- The call of the method `m` of the struct `s` that an operator makes, with
+the operands `args` in the order of the text. In a trait's own body the
+operand is a value of the trait's type, whose methods only a value has, so the
+call is written on its place (#2047). -/
+def operatorCall (prog : Program) (s m : Name) (args : List Expr) (reflected : Bool := false) : Expr :=
+  let on (recv : Expr) : Place := match recv with
+    | .place p => p
+    | e => .deref "$operand" e
+  match (findStruct prog s).any (·.trait), reflected, args with
+  | true, false, recv :: rest => .method (on recv) m rest
+  | true, true, a :: recv :: rest => .method (on recv) m (a :: rest)
+  | _, _, _ => .call (methodCallee s m reflected) args
+
 /-- The call of the `__call__` method `fd` of the struct `s` on the place
 `q`, with the other arguments `args`, and the method's result. -/
 def callOfCallable (s : Name) (fd : FunDecl) (q : Place) (args : List Expr) : Expr × Option Ty :=
@@ -214,10 +240,12 @@ binary operator, when `fd` takes exactly one after `self`. An operator's
 competes with a comparison default under an internal overload name.
 A getter still takes its index from the declared parameter pair. -/
 def otherParam (fd : FunDecl) : Option Param :=
-  let ps := if inferredOperatorArity (baseName fd.name) == some 2 then
+  let m := baseName fd.name
+  let ps := if inferredOperatorArity m == some 2 || m == "__pow__" then
     fd.params.filter (·.conv != .out) else fd.params
   match ps with
   | [_, prm] => some prm
+  | [_, prm, _] => if m == "__pow__" then some prm else none
   | _ => none
 
 /-- The method that the binary operator `op` calls on operands of types
@@ -234,9 +262,10 @@ another number of operands than its operator or a parameter of no type:
 the compiler rejects that as it resolves the method's signature, before
 it matches its parameters, and the call's misfit is that error (#231),
 from the structs that the declarations resolve in their order
-(`resolved`). `pick` selects between a trait default and a differently shaped
-source method before testing each direction. A tie does not prevent
-trying the reflected method. `none` leaves the operator
+(`resolved`). `pick` selects among the method's overloads, a trait's default
+among them, before testing each direction. A tie does not prevent
+trying the reflected method, and when neither direction has one method
+that fits, the forward one is the error (#2047). `none` leaves the operator
 as it is. -/
 def chooseBinary (prog : Program) (resolved : List Name) (op : BinOp) (ta tb : Option Ty)
     (fitsA fitsB canA canB : Param → Bool) (pick : Name → FunDecl → Bool → FunDecl) :
@@ -245,13 +274,10 @@ def chooseBinary (prog : Program) (resolved : List Name) (op : BinOp) (ta tb : O
   let reflected := (declaredMethod prog tb (reflectedMethod op)).map fun (s, fd) => (s, pick s fd true)
   let viable (self other : Param → Bool) (m : Option (Name × FunDecl)) :=
     m.any fun (s, fd) => (MojoGrimoire.Check.methodResolution prog resolved s fd matches .error _) ||
-      !isAmbiguousName fd.name && (MojoGrimoire.Check.funSig fd true).self.all self &&
+      !isAmbiguousName fd.name && !isNoMatchName fd.name && (MojoGrimoire.Check.funSig fd true).self.all self &&
         (otherParam fd).any other
   if viable canA (fun p => fitsB p && canB p) forward then forward.map fun (s, fd) => (s, fd, false)
   else if viable canB (fun p => fitsA p && canA p) reflected then
-    reflected.map fun (s, fd) => (s, fd, true)
-  else if forward.isNone && reflected.any (fun (_, fd) =>
-      isNoMatchName fd.name || isAmbiguousName fd.name) then
     reflected.map fun (s, fd) => (s, fd, true)
   else forward.map fun (s, fd) => (s, fd, false)
 
@@ -278,7 +304,7 @@ String or a list the test borrows a transfer (`borrowedTransfer`, #187). A
 number's literal is its truth value. A function has none (#418). -/
 def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
   match declaredMethod prog t "__bool__" with
-  | some (s, _) => .call (methodCallee s "__bool__") [e]
+  | some (s, _) => operatorCall prog s "__bool__" [e]
   | none =>
     if let some b := literalTruth? e then .bool b
     else if t.any builtinTested || t.any (· matches .fn ..) then
@@ -288,9 +314,9 @@ def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
 /-- A call without a signature may have the type of a declared
 struct or the built-in result of `Error`, `String`, `len` or `print`.
 Keep a declared type even when construction fails. -/
-def unsignedResult (prog : Program) (f : Name) : Option Ty :=
+def unsignedResult (prog : Program) (f : Name) (args : List Expr) : Option Ty :=
   if (calleeStruct prog f).isSome then some (.struct f)
-  else if f == "Error" || f == "$caught" then some (errorTy prog)
+  else if f == "Error" || f == "$caught" then some ((operandTypes args).head?.getD (errorTy prog))
   else if f == "String" then some .string
   else if f == "len" then some .int
   else if f == "print" then some .noneType

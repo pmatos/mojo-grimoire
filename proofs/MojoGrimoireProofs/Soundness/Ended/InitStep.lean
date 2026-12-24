@@ -143,7 +143,7 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
   rw [e, List.tail_cons] at params given last
   rw [e, parts] at fine
   simp only [params, Bool.and_eq_true, beq_iff_eq] at fine
-  obtain ⟨⟨⟨⟨⟨⟨⟨origin, solid⟩, conv⟩, name⟩, ty⟩, bare⟩, bare'⟩, body⟩ := fine
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨origin, other⟩, solid⟩, conv⟩, name⟩, ty⟩, bare⟩, bare'⟩, body⟩ := fine
   have origin : fd.origin.isSome = false := by simpa using origin
   have sc := m.scope
   have low {x : Name} {b : Binding} (k : env.lookup x = Option.some b) (hx : x ≠ "$frame") : b.ref.loc < a.size := sc₀.within k hx
@@ -166,8 +166,11 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
   have body₂ : (initReturns (stripFun fd)).body = stripBlock fd.body := initBody_bare [] bare'
   have origin₁ : (initReturns fd).origin.isSome = false := origin
   have origin₂ : (initReturns (stripFun fd)).origin.isSome = false := origin
+  have other : isGather fd.name = false := by simpa using other
+  have other₁ : isGather (initReturns fd).name = false := other
+  have other₂ : isGather (initReturns (stripFun fd)).name = false := other
   unfold callFun
-  simp only [params₁, params₂, body₁, body₂, origin₁, origin₂, bind, bind_assoc, pure_bind]
+  simp only [other₁, other₂, Bool.false_eq_true, ite_false, params₁, params₂, body₁, body₂, origin₁, origin₂, bind, bind_assoc, pure_bind]
   refine Sim.level (Sim.releasing ?_)
   refine Sim.bind (bindOk given params all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
   subst eq
@@ -224,7 +227,7 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
       exact bodyStep (κ := κ) B k (fun h' e => by cases e) g₁ scope inside frame
     · rename_i h' k
       exact bodyStep (κ := κ) B k (fun h'' e => by cases e; exact body) g₁ scope inside frame
-  refine Sim.bind (Sim.releasing run) fun r r' s₂ S₂ g₂ ⟨le, w, e, e', f, same, fr⟩ => ?_
+  refine Sim.bind (Sim.releasing run.leaving) fun r r' s₂ S₂ g₂ ⟨le, w, e, e', f, same, fr⟩ => ?_
   subst e e'
   obtain ⟨_, first, v, _, cell, cell', is, get, fits⟩ := same.2 p rfl
   cases first

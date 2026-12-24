@@ -19,6 +19,10 @@ cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Parse.counterKey?
+*Definition: the keys of a counter.* They have the type that the first field of its pairs has.
+:::
+
 :::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
 *Rule: making a set.* A set is made of values of the type of its elements,
 which must be copied. `Set[T](xs)` of one list or array holds the elements of
@@ -42,7 +46,8 @@ elements from its arguments.
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. In a list, an array or a
 tuple it is a search among the elements, which must be comparable. In a
-string it looks for a part equal to $`a`. A number holds only itself.
+string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
+parameter of `__contains__`, such as `StaticString`. A number holds only itself.
 Anything else is `missingMethod`.
 :::
 
@@ -50,7 +55,8 @@ Anything else is `missingMethod`.
 *Rule: what a construction expects.* The arguments of $`T(e_1, \ldots, e_n)` are
 expected to have the types of the elements when $`T` is a type of tuples, the
 type of what is held when it is an `Optional`, and the types of the
-initializer's parameters when it is a type of dictionaries.
+initializer's parameters when it is a type of dictionaries. The arguments of an owner of
+memory may have names (`ownerOf?`).
 :::
 
 ```pins
@@ -60,7 +66,7 @@ MojoGrimoire.Parse.TyEnv.fitAll 4845810405432703965
 
 MojoGrimoire.Parse.dictLiteral 1434656406706178311
 
-MojoGrimoire.Parse.appliedCreation 7065815791769976002
+MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
 MojoGrimoire.Parse.bracesValue 15419027125087469573
 
@@ -80,5 +86,7 @@ MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 11038208396328345573
 
-MojoGrimoire.Parse.containsCall 5576906247611436148
+MojoGrimoire.Parse.containsCall 7877548830641427463
+
+MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

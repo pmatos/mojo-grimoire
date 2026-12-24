@@ -1,0 +1,9 @@
+{"template": "raising.template", "cases": [
+{"name": "p_30", "statements": ["var s: String = \"abcd\"\nvar a = s[byte=1:].unsafe_ptr()\nvar b = s[byte=3:].unsafe_ptr()\nprint(Int(b) - Int(a), b == a + 2)"], "outcome": "finished", "stdout": ["2 True"]},
+{"name": "p_32", "statements": ["var s: String = \"abc\"\nvar c = s.codepoints()\nprint(c.unsafe_ptr()[])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'CodepointsIter[origin_of(s[\"bytes\"])]' value has no attribute 'unsafe_ptr'"},
+{"name": "p_33", "statements": ["var s: String = \"\"\nvar p = s[byte=0:].unsafe_ptr()\nprint(p == s.unsafe_ptr())"], "outcome": "finished", "stdout": ["True"]},
+{"name": "p_34", "statements": ["var p = \"ab\".unsafe_ptr()\nvar q = \"ab\".unsafe_ptr()\nprint(p == q)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'StringLiteral[\"ab\"]' value has no attribute 'unsafe_ptr'"},
+{"name": "p_35", "statements": ["var s: String = \"abc\"\nvar v = s[byte=1:]\nvar st = String(unsafe_from_utf8=Span(ptr=v.unsafe_ptr(), length=2))\nprint(st)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "p_36", "statements": ["var s: String = \"abc\"\nvar v = s[byte=1:]\nprint(StringSpan(ptr=v.unsafe_ptr(), length=2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "p_37", "statements": ["var s: String = \"abc\"\nvar v = s[byte=1:]\nprint(StringSpan(unsafe_from_utf8=Span(ptr=v.unsafe_ptr(), length=1)))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Check.LibraryForeign
 import MojoGrimoire.Check.Transfer
 
 /-!
@@ -20,15 +21,15 @@ def calleeBody (prog : Program) (f : Name) : Option Name :=
   else if let some sd := calleeStruct prog f then sd.init.map fun fd => methodCallee sd.name fd.name
   else (calleeMethod f).map fun (s, m, _) => methodCallee s m
 
-/-- Records the call of the body `f` instantiates (`calleeBody`), in the
-instantiation phase. In the type phase, rejects the use of an `@unavailable` function
+/-- Records the call of the body `f` instantiates (`calleeBody`), or those of C
+functions that the library's `f` makes, in the instantiation phase. In the type phase, rejects the use of an `@unavailable` function
 (#1819). -/
 def instCall (prog : Program) (f : Name) : CheckM Unit := do
   if (← get).phase == .type && !prog.decorators.isEmpty then
     if let some b := calleeBody prog f then
       if isUnavailable prog b then throw (.unavailableFunction (baseName b))
   unless (← get).phase == .inst do return
-  if let some b := calleeBody prog f then instRecord (.call b)
+  if let some b := calleeBody prog f then instRecord (.call b) else (libraryCalls f).forM instRecord
 
 /-- The destructor that destroying a value of type `t` calls: the
 `__deinit__` that its struct declares, or else the one that the compiler

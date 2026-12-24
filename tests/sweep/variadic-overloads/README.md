@@ -15,14 +15,17 @@ candidates that can take the call, compare these in order. The first that
 differs decides, the lower one wins, and candidates equal in all of them make
 the call `ambiguousCall`.
 
-1. The number of implicit conversions, where that of a literal counts half
-   ([overload-conversions](../overload-conversions/README.md)).
+1. The number of implicit conversions, where that of a literal counts once and
+   that of any other value twice ([overload-costs](../overload-costs/README.md),
+   [overload-conversions](../overload-conversions/README.md)).
 2. A candidate without a `*` parameter comes before one with it.
 3. Among candidates with one, the one whose `*xs` receives at least one
    argument comes before the one whose `*xs` is left empty.
 4. The sum of the costs of the arguments, by the table.
-5. The number of type and value parameters. A pack `*Ts` counts as two, and
-   a `ref` parameter as one more.
+5. The number of parameters in brackets, with or without a default value. A
+   variadic one, `*Ts` or `*ns`, counts as two, and so does each `ref` parameter.
+   A view with an open origin counts too
+   ([text-overloads](../text-overloads/README.md)).
 
 | Argument | read | `var` | generic | `ref` | `*xs` |
 | --- | --- | --- | --- | --- | --- |
@@ -34,12 +37,55 @@ the call `ambiguousCall`.
 | another constant, such as `True` or `Int(3)` | 0 | 3 | 1 | 1 | 1 |
 
 A generic, variadic or pack parameter that is `var` costs what `var` costs. A
-default that the call uses costs what a constant passed there would, so
-`var p: T = T(5)` is dearer than no parameter at all, while a read one is not.
+default that the call uses costs what a variable passed there would, so
+`var p: T = T(5)` costs 2 and `var n: Int = 5` costs 3, while a read one costs
+nothing (`gen_de_*`). A type parameter whose bound gives `TrivialRegisterPassable`
+costs what a read parameter costs, not a generic one (`gen_r1_*`).
 
 So `f(1)` prefers `f(a: Int)` to `f(*a: Int)`, to a generic one and to one
 that converts, and `f(a)` beside `f(a, b=1)` is ambiguous
 ([defaults](../defaults/README.md)).
+
+### Which candidates can take the call
+
+- A generic candidate can when the brackets, the arguments and its default values
+  give each parameter in brackets a value that meets its bound and its `where`
+  (`gen_ex_*`, `gen_no_fit_*`, `gen_wh_*`). It then counts with the types that
+  these values give its parameters.
+- Nothing but part 5 prefers one generic candidate to another. A stricter bound
+  (`gen_bd_*`), or `List[T]` or `Box[T]` instead of `T` (`gen_ns_*`, `gen_bx_*`,
+  `gen_ar_*`), makes no difference, so such a pair is ambiguous.
+- When none can, the error is `noMatchingInit` for a function and
+  `noMatchingMethod` for a method, whatever does not fit: the brackets, the number
+  of arguments, a keyword or a type. An error inside an argument comes first
+  (`gen_er_*`).
+
+### Initializers
+
+- An initializer with parameters in brackets competes with the others of its struct,
+  and with the one that `@fieldwise_init` gives, by the rule above (`in_o_*`, `co_*`).
+- Whatever makes a call unfit, the error is `noMatchingInit`: a bound, a claim, the number of
+  arguments, a keyword or a parameter that nothing tells (`in_s_*`, `in_err_where`).
+  `S.__init__[Int](3)` gives values in brackets (`in_s_explicit`).
+- One that repeats the types of the fields is `duplicate` beside `@fieldwise_init`,
+  whatever stands in its brackets, and also when its parameters are keyword-only (`in_f*`).
+- The initializer that `Defaultable` gives a struct takes `S()` before a generic one
+  whose parameters all have default values (`in_trait_def`), and ties with one without
+  brackets whose parameters all have them (`in_d3`).
+
+### In a generic body
+
+A body with type parameters is checked once, so a call in it chooses once for all
+types. `f(x)` with `x: T` takes the generic candidate even where `T` is `Int`,
+and a call from outside with an `Int` takes the other one (`gen_b_*`, `gen_mb_*`).
+
+### Redefinition
+
+Two declarations of one name are the same one when their parameters in brackets
+have the same kinds and the same types or bounds, in order, and the other
+parameters have the same types when those in brackets are told apart by their place
+only. Names and default values do not count. Another bound, number, order of use or
+`where` makes an overload (`gen_re_*`, `gen_bd_same_nocall`).
 
 ## How it was tested
 
@@ -55,7 +101,17 @@ an `Int` or `String` argument (300 choices, `int_*`), then used to predict:
   The two misses had a `var` parameter whose default was used, and gave the
   last sentence below the table.
 
-A sample of each is recorded here. `kinds_*` are pairs of kinds of
+Another 970 programs checked the generic part: pairs of declarations with type and
+value parameters, functions and methods, called with places, owned values, literals
+and brackets. They gave the count of a `ref` parameter, the cost of a default value
+and the sections after the table.
+
+For initializers, 1,080 programs were compared with the model: 480 sets of initializers
+that differ in one kind of parameter, which gave the row for a constant `Bool`, and 600
+random structs. All but those that need what the status lists agree.
+
+A sample of each is recorded here, the generic ones as `gen_*`, those for initializers as
+`in_*` and `co_*`. `kinds_*` are pairs of kinds of
 parameters for `Int` arguments, and `ov_*` the hand-written ones.
 
 ## Part 3 may be a compiler bug
@@ -72,6 +128,22 @@ calls it a bug, these probes change with the pin.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done. The model has no variadic parameters, and
-compares costs only for some of the kinds. [behind.json](behind.json) lists
-the probes on which it disagrees.
+Steps 1 to 3 of #1917 are done, and the model follows the rule for functions,
+methods and initializers. [behind.json](behind.json) lists the probes on which it disagrees. They
+need something that it does not have yet:
+
+- packs of several types, `[*Ts: Trait]`, and `[*ns: Int]`;
+- conversions by an `@implicit` initializer with parameters in brackets (`in_i_*`): which
+  argument one converts is known only after the pass that copies it;
+- the initializer that `Defaultable` gives (`in_d*`, `in_trait_def`), and a trait that
+  asks for an initializer (`in_trait*`, `in_t_trait`);
+- `Bool(True)`, which the compiler counts as a constant (`co_v7`, `co_w3`);
+- several methods of one name that an operator or a `with` calls, one of them generic
+  (`x_gen_*` of [with](../with/README.md)); the model says that it does not cover
+  them;
+- two methods of a generic struct that have equal types for one type argument
+  (`gen_mb_3`, `gen_mb_4`, `gen_iq_*`): each struct `Qq[Int]` would need the choice
+  that was made for all types;
+- `Some[Trait]` (`kinds_12`, `kinds_44`),
+  and brackets on a name that has no parameters in brackets
+  (`gen_ex_plain`, `gen_tv_plain`, `gen_me_06_1`), which is another error.

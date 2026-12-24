@@ -18,25 +18,6 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-theorem requireTransferable_readonly (prog : Program) (p : Place) : ReadOnly (requireTransferable prog p) := by
-  unfold requireTransferable
-  keep_steps
-
-theorem transferPlace_steady (prog : Program) {x : Name} {q : Place} (other : (splitPlace q).1 ≠ x) :
-    Steady x (transferPlace prog q) := by
-  unfold transferPlace
-  keep_steps
-  all_goals exact markMoved_steady prog other
-
-theorem checkEnd_readonly (prog : Program) (v : VarState) : ReadOnly (checkEnd prog v) := by
-  unfold checkEnd
-  keep_steps
-
-theorem checkExit_readonly (prog : Program) : ReadOnly (checkExit prog) := by
-  unfold checkExit flowCheck flowCheckAt
-  keep_steps
-
-set_option maxHeartbeats 1000000 in
 theorem checkConstructed_readonly (prog : Program) (p : Place) (e : Expr) :
     ReadOnly (checkConstructed prog p e) := by
   unfold checkConstructed

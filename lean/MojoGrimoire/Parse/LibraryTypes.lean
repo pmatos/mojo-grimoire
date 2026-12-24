@@ -1,9 +1,13 @@
 import MojoGrimoire.Parse.AllocationSource
 import MojoGrimoire.Parse.ArcSource
 import MojoGrimoire.Parse.AtomicSource
+import MojoGrimoire.Parse.DequeTypes
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.OwnerSource
+import MojoGrimoire.Parse.StaticTupleTypes
 import MojoGrimoire.Parse.TextTypes
+import MojoGrimoire.Parse.VariantTypes
 import MojoGrimoire.Parse.VectorTypes
 
 /-!
@@ -32,9 +36,21 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "ArcCell", [t] => sharedCellDecl prog s t
   | some "Layout", [t] => layoutDecl t
   | some "Allocation", [t] => allocationDecl prog t
+  | some "ThinAllocation", [t] => thinDecl prog t
+  | some "OwnedPointer", [t] => singleOwnerDecl prog s t
   | some "Set", [t] => setDecl prog s t
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
+  | some "Variant", ts => variantDecl prog s ts
+  | some "StaticTuple", [t, n] => (typeNumber? n).bind (staticTupleDecl prog s t)
+  | some "IndexList", [n] => (typeNumber? n).bind (indexListDecl s)
+  | some "Counter", [k] => counterDecl prog s k
+  | some "Deque", [t] => dequeDecl prog s t
+  | some "LinkedList", [t] => linkedListDecl prog s t
+  | some "BinaryHeap", [t] => heapDecl s t
+  | some "BitSet", [n] => (typeNumber? n).bind (bitSetDecl s)
+  | some "CounterLiteral", [.array k n] => counterLiteralDecl s k n
+  | some "CountTuple", [k] => countedDecl prog s k
   | some "Hasher", [] => hasherDecl
   | some "Atomic", [t] => atomicDecl s t
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
@@ -51,9 +67,15 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
   | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
-  | some "Allocation", [t] => [appliedName layoutOwner [Print.tyText t]]
+  | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
+  | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
   | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
+  | some "IndexList", [n] => ((typeNumber? n).map (staticTupleName "Int")).toList
+  | some "Counter", [k] => counterParts k
+  | some "LinkedList", [t] => [optionalName (Print.tyText t)]
+  | some "CounterLiteral", [.array k _] => [appliedName "Counter" [Print.tyText k]]
+  | some "CountTuple", [k] => [heldCountName k]
   | some "Atomic", [_] => [hasherName]
   | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
   | _, _ => []

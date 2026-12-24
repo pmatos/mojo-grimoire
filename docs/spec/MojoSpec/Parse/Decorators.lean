@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The syntax of decorators, which stand before a function, a method, a struct, a
 trait, a constant or a field.
 
-:::readable MojoGrimoire.Parse.argNames MojoGrimoire.Parse.argInt MojoGrimoire.Parse.argEnds MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.outsideDecorators MojoGrimoire.Parse.decorators
+:::readable MojoGrimoire.Parse.argNames MojoGrimoire.Parse.argInt MojoGrimoire.Parse.argEnds MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.levelArgs MojoGrimoire.Parse.outsideDecorators MojoGrimoire.Parse.decorators
 *Definition: decorators.*
 
 $$`\begin{array}{lcl}
@@ -29,7 +29,8 @@ $$`\begin{array}{lcl}
 
 Each decorator is on a line of its own, and blank lines and comments may stand
 between two. An expression $`e` that integers and integer constants make up counts as
-its value, and any other by the names in it. A name with a `.` has arguments, and
+its value, and any other by the names in it. In `@inline(e)` its value at
+compile time is a level: `@inline(LEVEL)`, or `@inline(.never if DEBUG else .always)`. A name with a `.` has arguments, and
 stands for its first part. `@explicit_destroy` is outside the subset.
 :::
 
@@ -54,6 +55,7 @@ and a syntax error inside the struct comes before it.
 :::
 
 ```pins
+MojoGrimoire.Parse.levelArgs 864809717345497033
 
 MojoGrimoire.Parse.decoratorArg 5175433635054980280
 
@@ -61,7 +63,8 @@ MojoGrimoire.Parse.decoratorArgs 16026052137392105641
 
 MojoGrimoire.Parse.outsideDecorators 11305828269153957572
 
-MojoGrimoire.Parse.decorators 14083801877131063777
+MojoGrimoire.Parse.decorators 5076698019393558056
+
 
 MojoGrimoire.Parse.takeDecorator 13348595560306549417
 

@@ -21,7 +21,8 @@ equality of texts, the conversion from bytes, every comparison of a view, and th
 that gives a view. -/
 def textFit (f : Name) : Fit :=
   match stringOp f with
-  | some (.text (.decode _)) => .init .string
+  | some (.text (.decode _)) | some (.text .decodeLossy) => .init .string
+  | some (.view (.decode _)) => .init textSpan
   | some (.pieces (.split ..) _) => .overload "split"
   | some (.view op) => (op.overloaded.map Fit.overload).getD .call
   | some op@(.compare c) =>
@@ -177,7 +178,7 @@ def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty)
     CheckM Unit := do
   if t matches .string | .str _ then rejectAfter (discard typing) (← stringIndexError prog i)
   else if isTupleTy t then rejectAfter (discard typing) (← tupleIndexError prog i)
-  else discard (lift (indexedOf t))
+  else discard (lift (elementOf prog t))
 
 /-- The String methods without a valid signature. Resolve the names
 of the receiver and arguments before deciding which positional access

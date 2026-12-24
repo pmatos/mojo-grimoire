@@ -41,9 +41,11 @@ declarations.
 a requirement of the trait `K` when it has the requirement's name and as
 many parameters, `self` included, each of the requirement's type with `K`
 read as `S`, when it returns that type, when it raises only if the
-requirement does, and when both or neither have the conventions of C. The name of a parameter matters only when it is
+requirement does, and errors of the same type, and when both or neither have
+the conventions of C. The name of a parameter matters only when it is
 keyword-only in the method or in the requirement: then both have the same
-name there, keyword-only in both (`keywordsAgree`). Each parameter has the
+name there, keyword-only in both (`keywordsAgree`). A parameter `*xs` of one is a
+parameter `*xs` of the other. Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument can stand in for one that
 changes or owns it, never the reverse. A default value does not make an
@@ -54,8 +56,17 @@ extra parameter optional.
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
-such trait. The trait `Sized` of the prelude requires
-`def __len__(self) -> Int`, and it is named before the traits of the program.
+such trait. These traits of the prelude require a method, and are named
+before the traits of the program:
+
+- `Sized` requires `def __len__(self) -> Int`.
+- `Boolable` requires `def __bool__(self) -> Bool`.
+- `Intable` requires `def __int__(self) -> Int`.
+- `Floatable` requires `def __float__(self) -> Float64`.
+- `Identifiable` requires `def __is__(self, other: Self) -> Bool`.
+
+Under `SizedRaising`, `IntableRaising` and `FloatableRaising` the same method
+may raise.
 A default is not a requirement. A static requirement is met
 only by a static method, and any other only by a method that is not. This comes once every body has
 been through the type phase, and before the flow phase.
@@ -74,9 +85,9 @@ MojoGrimoire.Check.conformedTraits 7503962618449200070
 
 MojoGrimoire.Check.convFits 12371108438776378521
 
-MojoGrimoire.Check.fitsRequirement 11137995717617212920
+MojoGrimoire.Check.fitsRequirement 10987225221619663724
 
-MojoGrimoire.Check.preludeRequirement 11343156219543794581
+MojoGrimoire.Check.preludeRequirement 14480355705907997331
 
 MojoGrimoire.Check.unmetTrait 1446211140289619728
 

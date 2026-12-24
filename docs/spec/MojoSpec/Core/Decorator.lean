@@ -23,15 +23,17 @@ one, or two that disagree, is an error.
 :::readable MojoGrimoire.Core.DecoratorArg MojoGrimoire.Core.Decorator MojoGrimoire.Core.Decorator.knowing
 *Definition: decorators.* A decorator has a name and, when it has parentheses, a
 list of arguments. An argument is a string, an integer, a member of
-`InlineLevel`, or one given by name: a string, a truth value or a declaration. Any
-other expression counts only for the names in it, which must be declared where the
-decorator stands: a struct's own parameters are known to its decorators.
+`InlineLevel`, an expression in `@inline` whose value is one, or an argument given by
+name: a string, a truth value or a declaration. Any other expression counts only for
+the names in it, which must be declared where the decorator stands: a struct's own
+parameters are known to its decorators.
 
 ```grammar MojoGrimoire.Core.DecoratorArg
 a
 text     \mathit{string}
 number   n
 level    .x
+value    e
 keyText  k=\mathit{string}
 keyBool  k=b
 keyName  k=x
@@ -83,8 +85,8 @@ constant and that of the struct around it.
 ```pins
 MojoGrimoire.Core.alignmentOf 12118272770434788908
 
+MojoGrimoire.Core.DecoratorArg 6139164605767857752
 
-MojoGrimoire.Core.DecoratorArg 14355496388579025250
 
 MojoGrimoire.Core.Decorator 2964152912783708244
 

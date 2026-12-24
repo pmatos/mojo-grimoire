@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Parse.Constants
 import MojoGrimoire.Parse.Expr
-import MojoGrimoire.Parse.Parser
 
 /-!
 Reading decorators (#1819).
@@ -76,6 +76,22 @@ def decoratorArgs : Nat → P (List DecoratorArg)
     expectSym ")"
     return [a]
 
+/-- Reads the arguments of `@inline` after its `(`, up to its `)`: each a string, a
+level as `decoratorArg` reads one, or an expression whose value is a level. -/
+def levelArgs (fuel : Nat) : Nat → P (List DecoratorArg)
+  | 0 => fail "too many arguments of a decorator"
+  | n + 1 => do
+    if ← acceptSym ")" then return []
+    let st ← get
+    let ends : P Bool := do pure ((← atSym ")") || (← atSym ","))
+    let short := (do let a ← decoratorArg n; if ← ends then pure a else fail "").run st
+    let a ← match short with
+      | .ok (.number _, _) | .ok (.other _, _) | .error _ => do pure (.value (← memberValue (.struct "InlineLevel") (expr fuel) fuel))
+      | .ok (a, st) => do set st; pure a
+    if ← acceptSym "," then return a :: (← levelArgs fuel n)
+    expectSym ")"
+    return [a]
+
 /-- The decorator that says which values must be destroyed by a call. It is outside
 the model. -/
 def outsideDecorators : List Name := ["explicit_destroy"]
@@ -92,7 +108,8 @@ def decorators : Nat → P (List (Nat × Decorator))
     if ← acceptSym "." then
       let _ ← memberName
       unless ← atSym "(" do fail "invalid expression in decorator"
-    let d : Decorator := { name := x, args := ← (do if ← acceptSym "(" then some <$> decoratorArgs n else pure none) }
+    let args ← if ← acceptSym "(" then some <$> (if x == "inline" then levelArgs n n else decoratorArgs n) else pure none
+    let d : Decorator := { name := x, args }
     if outsideDecorators.contains d.name then fail s!"`@{d.name}`"
     unless (← peek) == some .newline do fail "a decorator must be on a line of its own"
     let _ ← next

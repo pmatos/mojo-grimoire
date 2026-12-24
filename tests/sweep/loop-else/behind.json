@@ -20,7 +20,6 @@
     "loop-else/tp_T": 1819,
     "loop-else/tp_call_value": 1819,
     "loop-else/tp_enum_place": 1822,
-    "loop-else/tp_wrong_len": 1819,
-    "loop-else/ts_own": 2047
+    "loop-else/tp_wrong_len": 1819
   }
 }

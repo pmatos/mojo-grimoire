@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Evaluated
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Traits
+import MojoGrimoire.Core.StaticMethods
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -65,8 +66,7 @@ where
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, with the test of an `Int` or a
-list when `folds` does (`State.folds`), and from the structs that the
+the flow phase up to the stage `stage`, from the structs that the
 declarations resolve in their order (`resolved`, `State.resolved`), which
 a caller that checks many bodies finds once (#880).
 When the body has a
@@ -78,7 +78,7 @@ body at `place` of a function that the compiler evaluates itself (`checkEvaluate
 An `@unavailable` function has no body to check. Otherwise the state
 at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (folds : Bool := false) (owner : Option (Option Name) := none)
+    (owner : Option (Option Name) := none)
     (resolved : List Name := resolvedInOrder prog) (place : Name := fd.name) :
     Except CheckError BodyResult := do
   checkSignature prog fd
@@ -86,7 +86,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   if isUnavailable prog place then return (none, [])
   let start : State :=
     { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
-      stage, folds, resolved, raises := fd.raises }
+      stage, resolved, raises := fd.raises.written }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
@@ -159,7 +159,7 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 
 /-- Checks that every field of the struct `sd` can be copied as `sd`
 declares its values are: at all for `Copyable`, implicitly for
-`ImplicitlyCopyable`. The first field that cannot is the error, since the
+`ImplicitlyCopyable`, unless `sd` has a copy initializer of its own. The first field that cannot is the error, since the
 compiler cannot synthesize the copy initializer from it (#164). A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
@@ -168,7 +168,7 @@ def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
   for (f, t) in sd.fields do
     let copies := copyingOf prog (heldBy f t)
-    let ok := match sd.copying with
+    let ok := sd.copyInit.isSome || match sd.copying with
       | .none => true
       | .explicit => copies != Copying.none
       | .implicit => copies == Copying.implicit

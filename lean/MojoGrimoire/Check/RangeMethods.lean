@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.MethodSignature
+import MojoGrimoire.Check.Quick.Functions
 
 /-!
 The signatures of the methods of a range (#239), which stand beside those

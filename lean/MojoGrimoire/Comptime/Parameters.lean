@@ -10,27 +10,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- Lets the archetype `a` of a type parameter be used as one with the trait
-`k` too, which a claim gives it. -/
-def widen (a k : Name) : M Unit := do
-  let st ← get
-  if st.widened.contains (a, k) then return
-  let i := st.out.structs.findIdx (·.name == a)
-  let some sd := st.out.structs[i]? | return
-  let bounds := sd.conformances ++ [k]
-  let wide := { boundedType st.out "" "" bounds with name := a }
-  let methods := (boundMethods st.out a bounds)
-  set { st with
-    widened := (a, k) :: st.widened
-    out := { st.out with structs := st.out.structs.set i { wide with methods, required := methods.map fun (fd : FunDecl) => fd.name } } }
-
-/-- The scope `sc` where the claims `cs` are known too. -/
-def withFacts (sc : Scope) (cs : List Claim) : M Scope := do
-  let facts := knownClaims (sc.facts ++ cs)
-  for (key, a, k) in (← get).conforms do
-    if facts.contains (.fact key) then widen a k
-  pure { sc with facts }
-
 /-- A statement that stands for the error `e`. -/
 def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) []))
 
@@ -61,7 +40,7 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         let bounds ← boundsOf r sc p
         if p.bounds.isEmpty then addError (.invalidParameter p.name)
         let st ← get
-        let sd := boundedType st.out key p.name bounds
+        let sd := boundedType st.out (key.replace "#" "__of") p.name bounds
         let i := st.out.structs.length
         set { st with out := { st.out with
           markers := st.out.markers ++ boundMarkers st.out sd
@@ -91,34 +70,34 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
         addError e
         pure (.type .unknown)
   let claims ← sig.claims.mapM fun c => do
-    let c ← r.expr (sc.dynamics (args.map (·.name))) c
+    let args ← args.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
+    let c ← r.expr { sc.dynamics (args.map (·.name)) with within := { sc.within with params := args } } c
     addExtra (.ifElse c [.pass] [])
     conditionClaim c
-  pure (← withFacts sc claims).facts
+  pure (← withFacts r sc claims).facts
 
 /-- Declares a function that holds the statements that check what stands in no
 body, if there are any, next in the order of the program. They are of the
 declaration `owner`, which names the function when it is of a file that the
-main one imports (`importedCheck`). -/
-def declareChecks (owner : Name := "") : M Unit := do
+main one imports (`importedCheck`). They have the turn `turn`. -/
+def declareChecks (owner : Name := "") (turn : Turn := .file) : M Unit := do
   let ss ← takeExtra
   if ss.isEmpty then return
-  modify fun st =>
-    let i := st.out.funs.length
-    let mark := st.source.mark
-    let name := if isImported mark owner then importedCheck mark owner i else s!"checks__v{i}"
-    let fd : FunDecl := ⟨name, [], .noneType, ss, none, false⟩
-    { st with out := { st.out with funs := st.out.funs ++ [fd], order := st.out.order ++ [.func i] } }
+  let (_, i) ← declareCheck owner turn ss
+  modify fun st => { st with out := { st.out with order := st.out.order ++ [.func i] } }
 
 /-- Rejects a second function with the name `x` inside one function, the one
 with the head of `fd`, when both are closures, as `closure` says of this one, or
-when their parameters have the same types. -/
+when their parameters have the same types. One that names a parameter in brackets, of `own`,
+counts as it is written. -/
 def onlyOnce (r : Reader) (sc : Scope) (names : List (Name × Meaning)) (fd : FunDecl) (x : Name)
-    (closure : Bool) : M Unit := do
+    (own : List Name) (closure : Bool) : M Unit := do
   let st ← get
   if !st.checking then return
   let around := (st.reading.head?.map (·.place st.out)).getD ""
-  let ts := (← stub r names fd).params.map (·.ty)
+  let ts ← fd.params.mapM fun p => do
+    if own.any (mentions · (Print.tyText p.ty)) then pure p.ty else
+      pure (((← stub r names { fd with params := [p] }).params.map (·.ty)).headD p.ty)
   if st.nestedTypes.any fun (a, f, us, other) => a == around && f == x && (us == ts || (closure && other)) then
     reject sc (.duplicate x)
   modify fun st => { st with nestedTypes := (around, x, ts, closure) :: st.nestedTypes }

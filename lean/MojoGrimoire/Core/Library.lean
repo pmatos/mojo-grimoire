@@ -32,17 +32,29 @@ def allocationOwner : Name := "Allocation"
 /-- The type of a request for such memory. -/
 def layoutOwner : Name := "Layout"
 
+/-- The type of memory that does not know how large it is. -/
+def thinOwner : Name := "ThinAllocation"
+
+/-- The type of the single owner of a value (#1822). -/
+def singleOwner : Name := "OwnedPointer"
+
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
-share, memory and a request for it, and an atomic value, with the number of
-their arguments. -/
+share, memory and a request for it, an atomic value, a fixed number of values,
+and the collections of #2061, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1)]
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
+   ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
+
+/-- Whether the generic type `g` of the library takes `n` types: as many as
+`libraryGenerics` says, and a variant any number (#2059). -/
+def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g == "Variant" && n != 0
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
@@ -51,6 +63,10 @@ def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
+    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
+    s.startsWith "Variant[" || s.startsWith "StaticTuple[" || s.startsWith "IndexList[" ||
+    s.startsWith "Counter[" || s.startsWith "CountTuple[" || s.startsWith "CounterLiteral[" ||
+    s.startsWith "Deque[" || s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[" ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/
@@ -58,26 +74,41 @@ def isSharedOwner : Ty → Bool
   | .struct s => s.startsWith "ArcPointer[" && s.endsWith "]"
   | _ => false
 
+/-- Whether `t` is the type of an owner that shares its value with nothing. -/
+def ownsAlone : Ty → Bool
+  | .struct s => genericOf? s == some singleOwner
+  | _ => false
+
+/-- Whether `s` is the type of the owners of a value, shared or single. -/
+def ownsValue (s : Name) : Bool := genericOf? s == some sharedOwner || genericOf? s == some singleOwner
+
+/-- Whether `s` is the type of an owner of memory: of a value, or of places for
+values. -/
+def ownsMemory (s : Name) : Bool :=
+  ownsValue s || genericOf? s == some allocationOwner || genericOf? s == some thinOwner
+
 /-- Whether `s` is a type of the library with memory of the program's own among
 its arguments, such as `Optional[Allocation[Int]]`, that holds a value of it. -/
 def holdsAllocation (s : Name) : Bool :=
   s.endsWith "]" && !(s.startsWith "$" || s.startsWith "Layout[") &&
-    ((s.splitOn "[Allocation[").length > 1 || (s.splitOn " Allocation[").length > 1)
+    ["[Allocation[", " Allocation[", "[ThinAllocation[", " ThinAllocation["].any fun part => (s.splitOn part).length > 1
 
 /-- Whether a value of the type `t` cannot be destroyed, and must be given away on
 every path (#1822): memory of the program's own, or what the library makes of
 such values. -/
 def givenAway : Ty → Bool
-  | .struct s => s.startsWith "Allocation[" || holdsAllocation s
+  | .struct s => s.startsWith "Allocation[" || s.startsWith "ThinAllocation[" || holdsAllocation s
   | .list t | .array t _ => givenAway t
   | _ => false
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
-no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
+no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle` and `Path` for
 a program that does not import `Path` or that declares a type of the same name
-itself. -/
+itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
+name that the program imports. -/
 def hiddenFileTypes : List Name :=
-  ["BorrowedFileDescriptor", "FileHandle", "Path"].map (appliedName · [])
+  ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
+   "TemporaryDirectory", "ErrNo"].map (appliedName · [])
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
@@ -85,6 +116,40 @@ def hasherName : Name := "Hasher[]"
 /-- The name of the type `Never` of the calls that never return (#1906), which
 has no values. -/
 def neverName : Name := "Never[]"
+
+/-- The hidden variable that starts the body of the loop after a call that
+never returns, which no program can name (`MojoGrimoire.Parse.useForever`). -/
+def foreverName : Name := "$never"
+
+mutual
+/-- Whether the statement `s` only fills hidden variables, as those do that
+stand for a part of the expression of the statement after them. -/
+def hiddenStmt : Stmt → Bool
+  | .decl x _ _ | .refDecl x _ => x.startsWith "$" || isTempName x
+  | .assign (.var x) _ => x.startsWith "$"
+  | .ifElse _ a b => hiddenBlock a && hiddenBlock b
+  | _ => false
+
+/-- Whether each statement of the block `b` does. -/
+def hiddenBlock : List Stmt → Bool
+  | [] => true
+  | s :: rest => hiddenStmt s && hiddenBlock rest
+end
+
+/-- Whether `c` is the test of an `if` of the program, and not what tells the
+kind of another statement, such as `$try`. -/
+def isTest : Expr → Bool
+  | .call f _ => !f.startsWith "$" || f == "$ifcase"
+  | _ => true
+
+/-- Whether the `else` block `b` of the `if` with the test `c` is an `elif`: an
+`if` alone, but for what its test needs. A block that is not one ends in
+another statement (`MojoGrimoire.Parse.elseBlock`). The test of an `elif` is a
+block of its own, whose values die once it is known (#1906). -/
+def isElif (c : Expr) (b : List Stmt) : Bool :=
+  match b.getLast? with
+  | some (.ifElse d _ _) => isTest c && isTest d && hiddenBlock b.dropLast
+  | _ => false
 
 /-- The name of the function `g` of the prelude for arguments of the types
 written `args` (#1824), which no program can write. A text of the library
@@ -106,7 +171,7 @@ those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos"]
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
@@ -119,11 +184,27 @@ def layoutFunctions : List Name := ["size_of", "align_of"]
 
 /-- The types of `std.memory` that own a value. Only a program that imports
 one has it. -/
-def importedOwners : List Name := [sharedOwner, allocationOwner, layoutOwner]
+def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner]
 
 /-- The functions of `std.memory` that give and take back such memory. Only a
 program that imports one has it. -/
 def allocationFunctions : List Name := ["alloc", "dealloc"]
+
+/-- The function of `std.memory.alloc` that gives memory without an owner. -/
+def bareAllocation : Name := "unsafe_alloc"
+
+/-- The functions of `std.memory` that give memory of the function that runs. -/
+def stackFunctions : List Name := ["stack_allocation", "unsafe_stack_allocation"]
+
+/-- The functions of `std.memory` that move or copy values to memory that holds
+none. An argument in brackets says whether the two may overlap. -/
+def fillingFunctions : List Name := ["unsafe_uninit_move_n", "unsafe_uninit_copy_n"]
+
+/-- The functions of `std.memory` that copy, fill, compare and end what is in
+memory (#1822). Only a program that imports one has it. -/
+def blockFunctions : List Name :=
+  ["unsafe_memcpy", "unsafe_memmove", "unsafe_memset", "unsafe_memset_zero", "unsafe_memcmp", "unsafe_destroy_n",
+   "forget_deinit"] ++ fillingFunctions
 
 /-- The functions of `std.bit` that turn the bits of an integer by a count in
 brackets. -/
@@ -135,6 +216,10 @@ def bitFunctions : List Name :=
   ["count_leading_zeros", "count_trailing_zeros", "pop_count", "bit_reverse", "byte_swap", "bit_not",
    "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
     turnFunctions
+
+/-- The functions of `std.itertools`, which make an iterator (#1825). -/
+def iterationFunctions : List Name :=
+  ["count", "take", "drop", "take_while", "drop_while", "cycle", "repeat", "product"]
 
 /-- The functions of `std.sys` that a text of the library declares. -/
 def exitFunctions : List Name := ["exit"]
@@ -163,8 +248,8 @@ def clockFunctions : List Name :=
 
 /-- The functions of the library that a program must import. -/
 def importedFunctions : List Name :=
-  mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ exitFunctions ++ adviceFunctions ++
-    environmentFunctions ++ clockFunctions
+  mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ bareAllocation :: stackFunctions ++ blockFunctions ++ exitFunctions ++ adviceFunctions ++
+    environmentFunctions ++ clockFunctions ++ iterationFunctions
 
 /-- The functions of `std.memory` that are operations on vectors (#1813). Only
 a program that imports one has it. -/
@@ -173,13 +258,14 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  ["swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+   "sort_merge", "otherType"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "arrayFilled"]
+   "listFind", "listEach", "listEachRead", "arrayFilled", "arrayDefault", "arrayBuilt"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/
@@ -215,11 +301,74 @@ def libraryFunction? (f : Name) : Option (Name × String) := do
 the library declares (`MojoGrimoire.Parse.buildSource`). -/
 def buildFunctions : List Name :=
   ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
-   "is_apple_gpu", "has_accelerator"]
+   "is_apple_gpu", "has_accelerator", "simd_width_of", "simd_byte_width", "simd_bit_width", "bit_width_of", "is_64bit",
+   "is_32bit", "_RegisterPackType"]
 
-/-- The functions of `std.sys` that run instructions of the machine, which the
-model does not have. A program that calls one only where it is not reached is
-in the subset. -/
+/-- The names of `std.testing` for test suites (#2053), which a text of the
+library declares (`MojoGrimoire.Parse.helperSources`). -/
+def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSuiteReport"]
+
+/-- The names of `std.benchmark` that hold a value back from the optimizer
+(#2055), which a text of the library declares too. -/
+def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
+
+/-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
+is made of. -/
+def measuringNames : List Name := ["run", "Report", "Unit", "Batch"]
+
+/-- The names of `std.benchmark.bencher` (#2055): `Bench` and its settings. -/
+def benchNames : List Name :=
+  ["Bench", "BenchConfig", "BenchId", "Bencher", "BenchMetric", "BenchmarkInfo", "Format", "Mode", "ThroughputMeasure"]
+
+/-- The names of `std.benchmark` that measure functions, which a text of the
+library declares (`MojoGrimoire.Parse.benchmarkSources`). -/
+def benchmarkNames : List Name := measuringNames ++ benchNames
+
+/-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
+def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
+
+/-- Those whose answer depends on how a type lies in memory. -/
+def layoutQuestions : List Name := ["simd_width_of", "bit_width_of"]
+
+/-- The number of bytes in a vector register of the processor. -/
+def registerBytes : Nat := 16
+
+/-- The module that declares the name `x` of `buildFunctions`, where `std.sys`
+does not export it. -/
+def questionModule (x : Name) : String :=
+  if ["is_64bit", "is_32bit"].contains x then "std.sys.info"
+  else if x == "_RegisterPackType" then "std.sys.intrinsics" else "std.sys"
+
+/-- The functions of `std.sys` that run instructions of the machine. The model
+has some of those that `llvm_intrinsic` names
+(`MojoGrimoire.Parse.intrinsicSource`). A program that calls another one only
+where it is not reached is in the subset. -/
 def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
+
+/-- The names of `std.random` that a text of the library declares
+(`MojoGrimoire.Parse.randomSource`, #2048). -/
+def randomNames : List Name :=
+  ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
+   "shuffle", "Random"]
+
+/-- How the message starts for a program that ends by a crash, which prints a
+report of the machine that no rule gives (#172). -/
+def crashReport : String := "the report of "
+
+/-- The small functions and constants of the library that a text of the library
+declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
+it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
+def smallNames : List (Name × String) :=
+  [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
+   ("InlineLevel", "std.builtin.inline_level"),
+   ("platform_map", "std.sys.info"),
+   ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
+   ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
+   ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
+   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
+   ("Level", "std.logger"), ("Logger", "std.logger"),
+   ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
+    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
+    [("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

@@ -9,8 +9,8 @@ The bodies that do not fit the decorators of their function, as they are written
 
 The rest of the check of the second comes once the types are known
 (`MojoGrimoire.Check.checkEvaluated`). By then a conditional expression is an `if`, an
-augmented assignment is an assignment, and `3` may be a number of any type, so these
-forms are found here, in the body as written.
+augmented assignment is an assignment, `3` may be a number of any type, and a constant
+may stand as `_ = e`, so these forms are found here, in the body as written.
 -/
 
 namespace MojoGrimoire.Parse
@@ -31,7 +31,7 @@ def beyondExpr : Expr → Bool
 tells from one that the compiler can evaluate. -/
 def beyondBody : List Stmt → Bool
   | [] => false
-  | .ifElse .. :: _ | .whileLoop .. :: _ => true
+  | .ifElse .. :: _ | .whileLoop .. :: _ | .discard _ :: _ => true
   | .ret e :: _ => e.any beyondExpr
   | .decl _ _ e :: rest => e.any beyondExpr || beyondBody rest
   | .assign _ e :: rest | .expr e :: rest => beyondExpr e || beyondBody rest

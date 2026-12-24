@@ -42,6 +42,15 @@ A view has `__eq__`, `__ne__` and `__bool__`, and a view of a text
 what the operations on texts allow.
 :::
 
+:::readable MojoGrimoire.Check.lackedMethod
+*Rule: the name of a type as an operand.* A method that a type lacks is
+`missingMethod`. The name of a type $`T` lacks every method, but when $`T`
+itself has the method, the error is that the name is no value of $`T`:
+`Int + 1` is `typeMismatch`, and `A + 1` is `missingMethod` for a struct `A`
+without `__add__`. The equality of a `String` has several overloads, so none
+of them fits, `noMatchingMethod`.
+:::
+
 :::readable MojoGrimoire.Check.boolLiteralMisfit
 *Rule: a $`\mathsf{Bool}` compared with an empty literal.* When the left
 operand of $`<`, $`\le`, $`>`, $`\ge`, $`==` or $`!=` is a
@@ -151,12 +160,14 @@ computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
 
-:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumber MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral
+:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumber MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral MojoGrimoire.Check.plainConstant MojoGrimoire.Check.copiedConstant
 *Literals of numbers.* An integer literal, or an expression made only of
 them, the signs, inversion, arithmetic, bitwise operators and shifts, has the type `IntLiteral`, whose operators
 have several overloads too. So has a floating-point literal. On the left of
 any operator but `and`, `or` and `**`, a literal makes a misfit of the right
-operand `noMatchingMethod`.
+operand `noMatchingMethod`. A constant that is made of more than literals of numbers, such as
+$`\mathsf{True}` or `Int(3)`, is copied for a `var` parameter, unless a float of a type of its own or a
+conversion of a number is part of it.
 :::
 
 :::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
@@ -172,7 +183,7 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 13613835429060303015
+MojoGrimoire.Check.hasMethod 458673647689357287
 
 MojoGrimoire.Check.boolLiteralMisfit 7548574162988841886
 
@@ -188,7 +199,7 @@ MojoGrimoire.Check.binaryTy 17569585329714693508
 
 MojoGrimoire.Check.unaryTy 9045397535801500639
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
@@ -200,13 +211,13 @@ MojoGrimoire.Check.invertible 10386642559422121489
 
 MojoGrimoire.Check.invertTy 10672141769713259517
 
-MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
+MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 
 MojoGrimoire.Check.repeatMisfit 16176987768979477268
 
 MojoGrimoire.Check.malformedRepeat 12918188295986796944
 
-MojoGrimoire.Check.StringOp.ofMethod 16256317387105742597
+MojoGrimoire.Check.StringOp.ofMethod 344701599592417578
 
 MojoGrimoire.Check.textual 13132904508370128358
 
@@ -222,5 +233,11 @@ MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 6773927336195050788
 
+MojoGrimoire.Check.lackedMethod 18329530827999506852
+
 MojoGrimoire.Check.literalNumber 6106971553263573336
+
+MojoGrimoire.Check.plainConstant 5229433954895319441
+
+MojoGrimoire.Check.copiedConstant 14008577566422343298
 ```

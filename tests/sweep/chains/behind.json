@@ -6,7 +6,6 @@
     "chains/f_attr_get": 1819,
     "chains/q_attr_getset": 1819,
     "chains/w_elem": 1819,
-    "chains/w_ref": 1819,
-    "chains/y_generic": 1819
+    "chains/w_ref": 1819
   }
 }

@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -82,6 +83,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
     Except Rejection (List Name) := do
   (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
+  if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
   let started ← resolveArguments prog started fd.result
@@ -157,21 +159,21 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
 
 /-- The structs whose declarations the declarations resolve in their order
 (`resolveSignature`, `resolveRoot`), from `started`, up to the first
-declaration whose resolution fails: what Mojo has resolved, as far as the
+declaration whose resolution fails, and whether none fails: what Mojo has resolved, as far as the
 declarations tell, before a body that uses a struct declared later. A
 declaration after that body may be counted too, which the body does not
 see resolved (#231). -/
-def resolvedFrom (prog : Program) : List Decl → List Name → List Name
-  | [], started => started
+def resolvedFrom (prog : Program) : List Decl → List Name → List Name × Bool
+  | [], started => (started, true)
   | .func i :: ds, started =>
     match prog.funs[i]?.map (resolveSignature prog started) with
     | some (.ok next) => resolvedFrom prog ds next
-    | some (.error _) => started
+    | some (.error _) => (started, false)
     | none => resolvedFrom prog ds started
   | .struct i _ :: ds, started =>
     match prog.structs[i]?.map fun sd => resolveReached prog started (some sd.name) with
     | some (.ok next) => resolvedFrom prog ds next
-    | some (.error _) => started
+    | some (.error _) => (started, false)
     | none => resolvedFrom prog ds started
 
 /-- The structs that the declarations resolve in their order, up to the
@@ -180,7 +182,7 @@ again: Mojo resolved it at its place, and a cycle closes where that
 resolution started, so `struct B: var as_: Array[A, 1]` declared first
 resolves `A` through `B` (#231). -/
 def resolvedInOrder (prog : Program) : List Name :=
-  resolvedFrom prog (typeOrder prog) []
+  (resolvedFrom prog (typeOrder prog) []).1
 
 /-- Lookup resolves the struct unless already resolved (#880), then the
 method's signature, rejecting register-passable origins unless passed by
@@ -228,7 +230,7 @@ def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except
 /-- Whether the callee `f` is the getter or the setter of a subscript. -/
 def subscriptCallee (f : Name) : Bool :=
   match calleeMethod f with
-  | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
+  | some (_, m, _) => (setterFor (baseName m)).isSome || (getterFor (baseName m)).isSome
   | none => false
 
 /-- The operator methods that a call by name looks up before it types the
@@ -288,7 +290,7 @@ def structMisfit (prog : Program) (resolved : List Name) (t : Ty) (m : Name) : O
 each use (#880). -/
 theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
-      let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) [])
+      let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) []).1
         s).mapError (·.error)
       methodSignature prog s fd (Thunk.pure true)
       if let some other := malformedRepeat prog s fd.name then
@@ -301,7 +303,7 @@ theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
     funResolution prog (resolvedInOrder prog) fd = (do
       checkFunctionName fd
       checkOuts fd.name fd.params
-      let _ ← (resolveSignature prog (resolvedFrom prog (typeOrder prog) []) fd).mapError (·.error)
+      let _ ← (resolveSignature prog (resolvedFrom prog (typeOrder prog) []).1 fd).mapError (·.error)
       checkConventions fd.name fd.params
       checkSignature prog fd
       originNames prog fd (Thunk.pure true) (fd.origin.getD [])

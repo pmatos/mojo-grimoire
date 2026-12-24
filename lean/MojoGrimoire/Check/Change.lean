@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Loc
 import MojoGrimoire.Check.LoadOrder
+import MojoGrimoire.Check.PointerUse
 
 /-!
 The changes that the checker records, and the operands it checks again
@@ -34,19 +35,19 @@ def mark : CheckM Nat := do pure (← get).changes.length
 
 /-- The references bound with `ref` that a change of the place of shape `m`
 as a whole invalidates: those into an element of a list that it holds. -/
-def invalidatedBy (m : Shape) : CheckM (List Name) := do
+def invalidatedBy (prog : Program) (m : Shape) : CheckM (List Name) := do
   let mut stale := []
   for v in (← get).vars do
     if let .alias _ ss _ _ := v.access then
       if ss.any (invalidates m) then stale := v.name :: stale
-    if (originShapes v.ty).any (invalidates m) then stale := v.name :: stale
+    if (← neededShapes prog v.ty).any (invalidates m) then stale := v.name :: stale
   pure stale
 
 /-- Records that the place `p` is changed as a whole, and invalidates every
 reference bound with `ref` into an element of a list that `p` holds. -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := do
   for m in ← placeShapes prog p do
-    let ns ← invalidatedBy m
+    let ns ← invalidatedBy prog m
     modify fun s => { s with stale := union s.stale ns, changes := s.changes.push m }
 
 /-- The places among the arguments `args` that a call takes, once every

@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.StaticTupleTypes
 
 /-!
 The initializers of a struct that declares several.
@@ -35,6 +36,13 @@ def renameInits (prog : Program) : Program :=
           withInits sd.methods.length sd.earlierInits.length ms)
       | d => d }
 
+/-- The name of the copy for `n` arguments of the initializer of `sd` that takes
+any number of them and has the number `k` (`packCopy`, #1917), where `base` is
+`__init__` or the struct's name: an overload name after those of the struct's
+own initializers and the synthesized one. -/
+def initCopy (sd : StructDecl) (base : Name) (k n : Nat) : Name :=
+  overloadName base ((sd.earlierInits.length + 1) * (n + 1) + 1 + k)
+
 /-- The initializers that a construction of the struct `sd` chooses among,
 like a free call (#1405), in the order written and then the one that
 `@fieldwise_init` synthesizes: each gives the struct. The last written one
@@ -67,11 +75,32 @@ def implicitInit? (prog : Program) (u t : Ty) : Option (Name × Param × List Ex
   pure (c.name, ← c.fd.params.head?,
     defaultValues prog (overloadName (s ++ ".__init__") i) c.fd.params.tail)
 
+/-- The argument of a call of `f`, inferred, where `f` makes an `Error` of it or
+raises one: a struct, or a list of them, is written as `String` writes it
+(#1918). -/
+def textArg (prog : Program) (f : Name) (r : Expr × Option Ty) : Expr :=
+  let written := (r.2.map elemBase).any fun t => t matches .struct _ && t != errorTy prog && printable prog t
+  if (f == "Error" || f == raiseCallee) && written && builtinName prog "String" then
+    .call "String" [borrowedTransfer r.1]
+  else r.1
+
 /-- The inferred value `r` converted to the type `t` by an initializer of
 that type (`implicitInit?`), if one converts it. The initializer borrows a
-transfer that its parameter does not take. -/
+transfer that its parameter does not take. Anything that can be written converts
+to an `Error` with its text (#1918). A variant that has no type for the
+value fails when it is instantiated (`otherType`), but the name of a type
+converts to none; `None` is no value of `NoneType` there. -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
-  let (name, prm, rest) ← implicitInit? prog (← r.2) t
+  if t == errorTy prog then
+    guard (r.2 != some t && r.2.any (printable prog) && builtinName prog "Error")
+    return (.call "Error" [textArg prog "Error" (borrowedTransfer r.1, r.2)], some t)
+  let u ← r.2
+  guard !(isTypeValueTy u)
+  if let some ts := variantTypes? prog t then
+    let none := r.1 matches .call "$none" []
+    if u != t && !(r.1 matches .list .unknown _) && (none || !ts.contains (textual u)) then return (otherType t, some t)
+  if let some n := indexCount? t then return ← indexListFrom t n u r.1
+  let (name, prm, rest) ← implicitInit? prog u t
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e
   pure (.call name (e :: rest), some t)

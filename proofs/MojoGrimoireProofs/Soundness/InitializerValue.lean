@@ -87,7 +87,7 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
     (typed : FieldPath prog t path u)
     (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
     ∀ {v w}, InitializerValue prog t v → WholeValue prog u w →
-      ∃ v', v.set path w = some v' ∧ InitializerValue prog t v' := by
+      ∃ v', v.put path w = some v' ∧ InitializerValue prog t v' := by
   induction typed with
   | nil =>
     intro v w _ whole
@@ -106,10 +106,35 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
         InitializerFields.modify (fun _ field => ih field whole) fields
           declared (distinct sd found.mem)
       refine ⟨_, ?_, .struct found updatedFields⟩
-      simp only [Value.set, lookup]
-      change (old.set rest w).bind _ = _
+      simp only [Value.put, lookup]
+      change (old.put rest w).bind _ = _
       rw [updatedField]
       rfl
+
+/-- Filling a declared slot of an initializer takes a safe interpreter
+step, preserves the type of the cell under construction, and spares all
+parts outside the reference being written. -/
+theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t u : Ty}
+    {v w : Value} (building : InitializerValue prog t v) (whole : WholeValue prog u w)
+    (slot : m.store[r.loc]? = some v) (path : FieldPath prog t r.path u)
+    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
+    Executes (writeRef r w) m (fun _ store =>
+      partAt store r = some w ∧
+        (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
+          Spares [r] m.store store) := by
+  obtain ⟨v', set, result⟩ := InitializerValue.setField path distinct building whole
+  have lt := (getElem?_eq_some_iff.mp slot).choose
+  intro depth writable
+  rw [writeRun (m := {m with depth, deferred := []}) slot set writable]
+  refine ⟨⟨rfl, rfl, writable⟩, ?_, ⟨v', by simp [lt], result⟩, by simp, fun q _ old away => ?_⟩
+  · simp [partAt, lt, get_set w r.path path.only set]
+  · obtain ⟨c, cell, inner⟩ := Option.bind_eq_some_iff.mp old
+    by_cases same : r.loc = q.loc
+    · have paths := (away r (.head _)).resolve_left (fun ne => ne same)
+      rw [← same, slot] at cell
+      cases cell
+      simp [partAt, ← same, lt, get_set_apart w r.path q.path path.only paths set, inner]
+    · simp [partAt, Array.getElem?_setIfInBounds_ne same, cell, inner]
 
 /-- Making the blank of the type `t` leaves the store as it is and gives
 a blank value of the receiver's shape. -/
@@ -202,6 +227,27 @@ theorem allocateInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m :
   rintro r _ ⟨rfl, rfl⟩
   rw [state]
   exact ⟨rfl, Spares.push m.store v, v, by simp, typed, empty⟩
+
+/-- The allocated blank receiver of a program of plain structs has the declared
+field layout and its own fresh cell. -/
+theorem allocateInitializer_of_check {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
+    (structs : PlainStructs prog) (found : Check.Declares prog sd.name sd) :
+    Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
+      r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
+        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
+          v.empty = !sd.fields.isEmpty) :=
+  allocateInitializer found fun _ member _ _ field => structs.declaredField member field
+
+/-- Filling a declared receiver field in an accepted program writes exactly
+that part and preserves the receiver's type under construction. -/
+theorem InitializerValue.writeField_of_check {prog : Program} {m : Machine} {r : Ref} {t u : Ty}
+    {v w : Value} (ok : checkProgram prog = .ok ()) (building : InitializerValue prog t v)
+    (whole : WholeValue prog u w) (slot : m.store[r.loc]? = some v) (path : FieldPath prog t r.path u) :
+    Executes (writeRef r w) m (fun _ store =>
+      partAt store r = some w ∧
+        (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
+          Spares [r] m.store store) :=
+  building.writeField whole slot path (acceptedFieldsDistinct ok)
 
 /-- After binding the other parameters, an `out self` parameter binds the
 same reference as a non-owned receiver. Binding it needs no initialized

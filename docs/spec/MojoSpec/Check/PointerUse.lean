@@ -20,6 +20,12 @@ parameter can change when the caller's place can. A reference has the places
 that it is bound to.
 :::
 
+:::readable MojoGrimoire.Check.textSteps MojoGrimoire.Check.neededShapes
+*Rule: pointers into a text.* A view of a text has the origin of the text, and so does a pointer
+to one of its bytes. Any change of the text, an assignment included, ends the use of such a
+pointer, as a change of a list ends that of a pointer to an element.
+:::
+
 :::readable MojoGrimoire.Check.pointeesOf MojoGrimoire.Check.pointees
 *Rule: the target as a place.* `p[]` can be read, assigned, borrowed and passed
 on like a reference with the origins of `p`. It can be changed when `p` can
@@ -50,7 +56,7 @@ used.
 ```pins
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
-MojoGrimoire.Check.scopeOrigins 16605914842850291495
+MojoGrimoire.Check.scopeOrigins 9100170662449268243
 
 MojoGrimoire.Check.scopeOrigins.byCaller 1951474122755903685
 
@@ -71,4 +77,8 @@ MojoGrimoire.Check.givenPointer 6485171124038856996
 MojoGrimoire.Check.readPassed 12415448703758048846
 
 MojoGrimoire.Check.readTarget 4558099781249077134
+
+MojoGrimoire.Check.textSteps 14763846538677389068
+
+MojoGrimoire.Check.neededShapes 15936821737229065577
 ```
