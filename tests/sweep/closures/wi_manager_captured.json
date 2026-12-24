@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "enter 4",
+    "body 4",
+    "exit 4",
+    "after",
+    "enter 4",
+    "body 4",
+    "exit 4",
+    "del 4",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

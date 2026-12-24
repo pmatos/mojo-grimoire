@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.FirstError
 import MojoGrimoire.Driver.Files
 import MojoGrimoire.Driver.Surroundings
 import MojoGrimoire.Interp.Run
@@ -104,6 +105,8 @@ def CheckError.className : CheckError → String
   | .invalidParameter .. => "invalidParameter"
   | .invalidDecorator .. => "invalidDecorator"
   | .inlinedRecursion .. => "inlinedRecursion"
+  | .invalidCapture .. => "invalidCapture"
+  | .notCaptured .. => "notCaptured"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String
@@ -260,7 +263,7 @@ def main (args : List String) : IO UInt32 := do
     | .print _ => return (← printBack source)
     | .run _ options => pure options
   if importsFiles source then return ← runFiles file source options
-  match MojoGrimoire.Parse.parseSubset source (file : System.FilePath).fileStem with
+  match MojoGrimoire.Parse.readProgram source (file : System.FilePath).fileStem with
   | .error (.syntax e) => reportSyntax s!"line {e.line}" e.message
   | .error (.outside o) => reportOutside s!"line {o.line}" o.message
   | .error (.rejected r) => reportRejected "" r

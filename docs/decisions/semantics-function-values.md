@@ -201,11 +201,12 @@ These uses remain outside the subset.
   of a place is a variable (#933).
 - An overloaded function, a function with a `ref` parameter and a
   function whose result is a reference, used as a value (#934).
-- A function type that is not `thin`, a closure and a nested function,
-  which are read but do not run yet (#937).
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type other than `T`. The human ruled this a compiler bug on
   2026-12-11. The modelled copy and its decision log are tracked by #969.
+
+Closures, functions inside functions and function types that are not `thin`
+have [a page of their own](semantics-closures.md).
 
 A method used as a value, `S.m`, is an unknown name (#935). A call of a
 value takes keywords by the names of its function type

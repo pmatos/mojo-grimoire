@@ -10,19 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
-*Definition: the order of the errors.* Errors are found in the order of the
-file. Those of a constant, of a parameter and of a claim stand where the
-declaration does.
-:::
-
-:::readable MojoGrimoire.Comptime.unknownParams MojoGrimoire.Comptime.declaredClaims
-*Rule: parameters and claims of a declaration.* A parameter in brackets needs a
-type or a bound, and a name that no other parameter has (`duplicate`). One
-without a default value may not follow one that has one, unless it is given by
-name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
-parameters. Neither may use an argument of the call (`valueAsType`). A
-parameter of the type `SIMDLength` stands as an unknown number. In the body, the claims are known to hold.
+:::readable MojoGrimoire.Comptime.ordered
+*Definition: the order of the errors.* Errors are found in the order of the file.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -43,31 +32,13 @@ it calls, so an error in a body is reported once, where it stands, and never for
 a call.
 :::
 
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
-*Rule: programs with compile-time code.* A program is valid when every
-declaration is valid for all values of its parameters, no computation at compile
-time fails in reached code, and each claim and each `comptime assert` that is
-reached holds. All errors of the first kind come before the others. Such a
-program runs as the program does that expansion gives, which has no
-compile-time code.
-:::
-
 ```pins
-MojoGrimoire.Comptime.addError 14881037303580076214
-
-MojoGrimoire.Comptime.declareChecks 695390271135727560
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
-
-MojoGrimoire.Comptime.unknownParams 15254049583397191219
-
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
-
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
+MojoGrimoire.Comptime.declaredPromises 4331371012323338093
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
@@ -77,11 +48,7 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 1592036520620309261
-
-MojoGrimoire.Comptime.checkDeclared 614082195418167239
-
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.declared 3258804080960793202
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 

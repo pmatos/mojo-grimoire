@@ -76,7 +76,8 @@ says whether one follows. -/
 def memberEnd : P Bool := do
   let more ← lineEnd
   if more then
-    unless (← atKw "var") || (← atKw "pass") || ((← get).caseType.isSome && (← atKw "case")) do fail "expected a field or `pass` after `;`"
+    let case := (← get).caseType.isSome && (← atKw "case")
+    unless case || (← atKw "var") || (← atKw "pass") || (← atSym "...") do fail "expected a field or `pass` after `;`"
   pure more
 
 /-- Skips the docstring of a field or a case: a string literal alone on the
@@ -94,12 +95,11 @@ string literal there is a bare expression. -/
 def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
-  | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.ident "pass") | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "case") =>
     let r ← caseMember n sd ms
     if docs then memberDocstring
     pure r
-  | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
@@ -373,7 +373,8 @@ def parseTokens (toks : List Token) :
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports
-      originNames := originConstants (toks.map (·.tok)) }
+      originNames := originConstants (toks.map (·.tok))
+      ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast" }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

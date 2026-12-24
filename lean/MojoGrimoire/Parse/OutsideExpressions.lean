@@ -121,8 +121,7 @@ def outsideRepr := "`repr` of a type that names a file"
 neither a `for ref` loop binds nor a transfer moves out of yet; a string
 literal is a value of its own. -/
 def TyEnv.valueRooted (env : TyEnv) (prog : Program) : Place → Bool
-  | .deref _ (.str _) => false
-  | .deref _ e => !env.refResult prog e
+  | .deref _ e => !Check.constantOperand e && !env.refResult prog e
   | .field p _ | .index p _ | .transferred p => env.valueRooted prog p
   | .var _ => false
 

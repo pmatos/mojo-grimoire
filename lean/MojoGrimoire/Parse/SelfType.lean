@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Stmt
+import MojoGrimoire.Parse.WrittenIndex
 
 /-!
 `Self` in the fields and methods of a struct.

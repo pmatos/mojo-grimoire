@@ -20,20 +20,36 @@ open MojoGrimoire.Core
 
 /-- The expression `e` with the releases `pre`, `early` and `post` around it,
 evaluated by `eval`, whose places `drop` destroys. A copied place `p` is located by
-`locate p`, which gives what reads it, and runs `pre` in between. -/
+`locate p`, which gives what reads it, and runs `pre` in between. A copy that
+is `unused` dies before `early` and `post`. -/
 def evalReleased (eval : Expr → EvalM Value) (locate : Place → EvalM (EvalM Value))
-    (drop : List Place → EvalM Unit) (e : Expr) (pre early post : List Place) : EvalM Result := do
+    (drop : List Place → EvalM Unit) (unused : Option (Value → EvalM Unit)) (e : Expr) (pre early post : List Place) : EvalM Result := do
   match e with
   | .copy p | .place p =>
     let read ← locate p
     drop pre
     let v ← read
+    let v ← match unused with
+      | some destroy => do destroy v; pure .none
+      | none => pure v
     drop (early ++ post)
     pure (.value v)
   | e =>
     let v ← eval e
     drop (pre ++ early ++ post)
     pure (.value v)
+
+/-- Whether the end of the value `v` does nothing: it holds no other value. -/
+def endsQuietly : Value → Bool
+  | .int _ | .intLit _ | .num _ | .bool _ | .string _ | .fn _ => true
+  | _ => false
+
+/-- Ends each of the elements `es` of a list with `destroy`, in order. They are
+of one type, so when each holds a value (`holes`) and the end of the first does
+nothing, neither does that of any other, and it stands for them all. -/
+def endElements (destroy : Value → EvalM Unit) (es : Storage Value) : EvalM Unit :=
+  if es.holes == 0 && !es.isEmpty && endsQuietly (es.elem 0) then destroy (es.elem 0)
+  else es.forM destroy
 
 /-- The hidden places a call borrows from each explicit argument, in the
 order in which that argument fills them. The callee and receiver are

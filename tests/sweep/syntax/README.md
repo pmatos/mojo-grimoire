@@ -9,9 +9,9 @@ with `syntax_prose_` before it, in `tests/parse/`
 ([Probes](#probes)).
 
 It covers functions, structs, traits, `comptime`, imports, and the
-statements and expressions the other features use. `enum`, `union`,
-`match`, `guard`, `with`, `lambda` and function types are features of their
-own; only their words are reserved here.
+statements and expressions the other features use. Of `enum`,
+`union`, `match`, `guard`, `with`, `lambda` and function types it has only the
+words and the order of errors.
 
 ## The rule: lines and blocks
 
@@ -135,10 +135,17 @@ own; only their words are reserved here.
    right, where `=` may be `+=` and its like, and `P` is a pattern: an
    expression, `var` or `ref` with a name, or a tuple of these. `var a = b =
    3` declares only `a`. Each `P` may have a type, `P: T`. For a place that
-   already exists, `T` must be a type and **has no other effect**: with an
-   `Int` `x`, `x: String = 5` stores 5, and `x: Int8 = 300` stores 300
-   (`i897_other_type`, `an_narrow`). For `_: T = e`, the value must convert
-   to `T`. `x := e` stores into an existing variable, binds loosest, and is
+   already exists, `T` must be a type and **does not change what is
+   stored**: with an `Int` `x`, `x: String = 5` stores 5, and `x: Int8 = 300`
+   stores 300 (`i897_other_type`, `an_narrow`). Only a value whose parts take
+   their type from where it stands, a list literal, a tuple or a conditional,
+   is made as a `T` first, which must then fit the place (`ct_l_int`). With no
+   value, `x: T` needs a `T` that is a type and a place that is mutable.
+   For `_: T = e`, the value must convert to `T`. A link of a chain reads the
+   place it stores from: `a = b = e` is `b = e` and then `a = b`, with the
+   copy or the move at last use that `a = b` makes (`ch_k0`). A link with
+   `+=` gives `None` to the one before it. A `ref` in a chain needs a `ref`
+   after it. `x := e` stores into an existing variable, binds loosest, and is
    not read in a subscript (`st_walrus_sub`).
 
 9. **Loops and branches.** `else` may follow a `while` or `for`, at its
@@ -154,7 +161,13 @@ own; only their words are reserved here.
     nothing (`i1386_grid`, `i1386_trailing`). `x^` is a transfer unless the
     next token could start an operand: a name, a literal, an opening
     bracket, `-`, `+`, `~` or `not`, which make it an exclusive or
-    (`pr_xfer_minus`, `ma_trans_eol_deeper`). So `x^ * 2` and `x^ == 3` are
+    (`pr_xfer_minus`, `ma_trans_eol_deeper`). A constant has
+    no place, so its transfer is an error (`co_*`). Constants are the
+    literals and `None`; a number operator on constants, but not `and` and
+    `or`; `+` on two texts, but no other operator on one; and an integer
+    constant converted to a number type, but no other number. Of a converted
+    number `//`, `%` and `**` are none, nor is `**` of a float literal.
+    So `x^ * 2` and `x^ == 3` are
     errors. `var x` and `ref x` are read wherever an operand may stand, and
     between two operands as an operator that means nothing, so a missing
     `)` before a line with `var` is reported at that line (`va_call_2`).
@@ -180,15 +193,24 @@ own; only their words are reserved here.
 
     1. The whole file, from top to bottom: characters, strings, numbers and
        mixed indentation; everything at file scope that is not a
-       declaration; a declaration without a name, a `comptime` without a
+       declaration; a statement or a declaration on the line of a decorator
+       (`syntax_prose_or_deco_same_line`), and a decorator with a deeper line
+       under it or a line further left (`syntax_prose_or_deco_then_field`,
+       `syntax_prose_or_indent_first_decorator`); a declaration without a name, a `comptime` without a
        `=`; and imports, a missing module included.
     2. The declarations from top to bottom, **syntax and types together**.
        A free function: its signature, then its body, statement by
        statement. A struct or trait: its header, the syntax of all members,
-       then the types of its fields. A `comptime` constant.
+       then the signatures of its initializers (`or_init_before_field`), then
+       its fields. A `comptime` constant. What follows a
+       complete field or constant of a type on its line is an error of the
+       next step (`or_field_junk_two`, `or_const_junk_used`). A trait with a
+       field is an error at its header (`or_trait_field_type`).
     3. Methods and `comptime` members, from top to bottom, those of all
        structs after all free functions.
-    4. What needs a whole function: initialization, lifetimes and the
+    4. Whether each struct has what its traits require
+       (`syntax_prose_or_trait_missing_method`).
+    5. What needs a whole function: initialization, lifetimes and the
        missing return.
 
     So a type error comes before a syntax error of a later statement
@@ -197,10 +219,26 @@ own; only their words are reserved here.
     fields are read at that use (`ko_call_badsig_after`), and their errors
     come then; its body waits for its turn (`ko_call_badbody`).
 
-    In a statement, the syntax comes before the types. A chain of `if`,
+    In a statement, the syntax comes before the types. What follows a complete
+    statement on its line is an error after it: in `nosuch y` the unknown
+    `nosuch` comes first (`or_junk_*`). A chain of `if`,
     `elif` and `else` is read in two passes: first all conditions, stepping
-    over the bodies, then each condition's type and its body in turn
-    (`ic_c1y_b1e`, `ic_b1y_c1e`). `while`, `for` and `try` are read in order.
+    over the bodies, and the `:` of the `else` (`syntax_prose_or_chain_else_colon`),
+    then each condition's type and its body in turn
+    (`ic_c1y_b1e`, `ic_b1y_c1e`). So is a `match`: its
+    subject is checked (`or_match_subject`), the heads of its cases are read, then
+    each case is checked in turn (`or_match_body_then_pattern`).
+    `while`, `for`, `try`, `guard`, `with` and its managers are read in order.
+
+    A type with cases stands in the order as a struct. What follows a complete
+    case is an error of its members (`syntax_prose_or_union_cases_first`).
+
+    A line whose indentation matches no block is an error in its turn: in a
+    body, that of the statement that would stand there
+    (`syntax_prose_or_indent_function_used`); between the members of a type,
+    that of the syntax of its members (`syntax_prose_or_indent_before_body`,
+    `syntax_prose_or_indent_before_field_type`); after a function at file scope,
+    that of its body (`or_indent_signature_first`).
 
 13. **The line.** An error is reported at the token that does not fit.
     When something is missing and the next token starts a line, it is
@@ -216,8 +254,11 @@ own; only their words are reserved here.
     the line before (`ly_struct_nl_var` against `ly_struct_nl_self`). After
     `def` any word counts as the name (`ly_def_nl_var`).
 
-The model differs in point 12: it reports any syntax error before any type
-error.
+The model differs in point 12 where a constant of a type ends in an operator
+(`or_const_bad_value`): it takes the error, which is reported at the next token,
+for one of the next declaration. In a program of several files a declaration
+of another file is read where it is needed
+([modules-order](../modules-order/README.md)), and its syntax errors come then.
 
 ## Errors with no class yet
 
@@ -227,8 +268,7 @@ The model's change needs a ruling for each: an assignment to an undeclared
 name (`i897_undeclared`), a repeated or misplaced marker or default in a
 signature (`df_two_star`, `df_default_order`), a keyword argument given
 twice (`ex_call_kw_dup`), an unknown or misplaced decorator
-(`df_deco_unknown`), `.name` with no type to look in (`pr_dot_lead_noctx`),
-and the wrong number of arguments of `type_of` (`ty_type_of_two`).
+(`df_deco_unknown`) and the wrong number of arguments of `type_of` (`ty_type_of_two`).
 
 ## Tested by prediction
 
@@ -249,11 +289,9 @@ with the misses of each round fixed before the next:
 | 3 | 480 | 8 |
 | 4 | 400 | 2 |
 
-The first round found the dropped text of point 4. After the last fixes,
-two of the 1,420 are left. In both, the error is in a declaration that an
-earlier body uses, which the predictor does not follow (point 12). When
-the compiler's first error was one of types, the predictor's syntax error,
-if any, was looked for among the compiler's later errors.
+Two of the 1,420 are left, with an error in a
+declaration that an earlier body uses. When the compiler's first error was one
+of types, the predicted one was looked for among its later errors.
 
 Points 8 to 10 say what a program does as well as what is read. Only
 hand-written probes test that part.
@@ -271,20 +309,31 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 840 probes here and 476 in
+Steps 1 to 3 of the loop are done, with 1338 probes here and 563 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
   part of point 12, `Parse/FileScope.lean`) are done.
-- Chains of assignments, types on assignments and the other forms of points
-  7 to 11 are next.
-- The order of point 12, where a type error can come before a syntax error,
-  is last.
+- Chains of assignments and types on assignments (`Parse/Assignment.lean`),
+  `type_of` (`Parse/TypeOf.lean`) and the other forms of points 7 to 11 are
+  done, but for a pattern, an element or `_` as the value of a chain
+  (`as_c_tuple`, `as_c_setitem`, `as_an_disc`), a method of a literal number or of an operator's
+  result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
+- The order of point 12, where a type error can come before a syntax error
+  (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done, but for `or_const_bad_value` and `or_for_iter_body` (a
+  loop over an unknown name is outside the subset). The model takes each syntax
+  error for a name that nothing declares, at its place, and reports the first
+  error that this program has. Of 8,000 random programs
+  with two or three errors, compiler and model agree on 7,974. Most of
+  the others have a nested function whose name is on the next line (#937). Of 4,210 programs of the test suite that were broken at
+  random, once or twice, compiler and model agree on 4,051, on the line of a
+  syntax error or on the class of another. The second half of them, 2,099, was
+  compared only when the model was written: 2,006 agreed at once. Of 864 random
+  programs of two or three files, all but 5 agree.
 
-The model disagrees with 273 of the probes here, listed in `behind.json`, and
-reports another line for 26 of those in `tests/parse/`, marked `excused`.
-Many need features that are modelled elsewhere, such as closures (#937) and
-patterns (#1810). The model never copies
+The model disagrees with 214 of the probes here, listed in `behind.json`, and
+reports another line for 14 of those in `tests/parse/`, marked `excused`.
+Many need features that are modelled elsewhere, such as closures (#937). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.
 
 `ternary_getter` (a conditional expression) and `in_list_literal` (`in`)
