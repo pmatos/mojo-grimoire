@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/ternary/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "ternary/cd_float": 1753,
-    "ternary/cv_opt_after": 1753,
     "ternary/pd_rgetter": 1753,
     "ternary/r_3_7": 1753,
     "ternary/tc_type": 1753

@@ -188,8 +188,6 @@ probes on which the model disagrees, by cause:
   `Defaultable` gives (`tr_init`, `tr_dfl_*`, `ex_defaultable`);
 - a default for a second index (`ex_setitem`), and a function with a default
   that is no literal as a value (`fv_keep`);
-- a copy between two conversions, which is a gap of the keyword arguments
-  (`random_14`);
 - single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`,
   `ty_notype`.
 

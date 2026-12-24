@@ -63,7 +63,7 @@ once the element is; a literal `literal os`,
 whose elements `os` are evaluated but which is built only when the
 operand is read; a place that a transfer moves, `moved r named`, `named`
 when `r` is a variable or field moved at its last use; a field that moves into
-a temporary first, `apart r` (`Core.movedApart`); or a place, `last r drops`, whose copy is the last use of `drops`, which die right
+a temporary first, `apart r ty` with its type (`Core.movedApart`); or a place, `last r drops`, whose copy is the last use of `drops`, which die right
 after it (`Core.dyingAfter`). -/
 inductive Operand where
   | loc (r : Ref)
@@ -73,7 +73,7 @@ inductive Operand where
   | literal (os : List Operand) (ty : Option Ty) (drops : List Place)
   | moved (r : Ref) (named : Bool)
   | last (r : Ref) (drops : List Place)
-  | apart (r : Ref)
+  | apart (r : Ref) (ty : Option Ty)
 
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
@@ -175,7 +175,7 @@ field of `MojoGrimoire.Check.copiedField`, is read: a place is copied as a subsc
 called, `1`, in operand order (#1148), and any other as `Operand.rank`
 says. -/
 def Operand.copyRank : Operand → Nat
-  | .loc _ | .last .. | .apart _ => 1
+  | .loc _ | .last .. | .apart .. => 1
   | o => o.rank
 
 /-- When the pending argument `p` is read among its call's: a copy into a

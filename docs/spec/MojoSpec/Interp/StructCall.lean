@@ -29,7 +29,7 @@ and with none left each of them stops the run with
 $`\mathsf{outOfFuel}`.
 :::
 
-:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.movedElement MojoGrimoire.Interp.literalTy MojoGrimoire.Interp.listFrom
+:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.movedElement MojoGrimoire.Interp.literalTy MojoGrimoire.Interp.literalOf MojoGrimoire.Interp.listFrom
 *Rule: copying and moving a value.* A copy of a struct that declares a
 copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
@@ -60,7 +60,7 @@ element out of the list into the loop's variable. A case of a `match` moves each
 part that it takes, but not the whole value, which only gets another name.
 :::
 
-:::readable MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.storeSelf
+:::readable MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
 *Rule: what an assignment does to its value.* $`p = e` finds $`p` once, before
 it evaluates $`e`. It then destroys the old value of $`p`, if there still is
 one, and $`p` holds the value of $`e`. A value that $`e` makes is built in

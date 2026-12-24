@@ -140,7 +140,7 @@ otherwise, but loaded when it is used by value. `q^^` moves into a temporary
 first (`Core.takenReceiver`). -/
 def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (r : Ref) : Pending :=
   match consumedReceiver self.conv p with
-  | some (.transferred _) => .copy (.apart r)
+  | some (.transferred _) => .copy (.apart r (some self.ty))
   | some q => if self.conv == .owned && (fd.origin.getD []).contains self.name then .arg (.place r)
     else .move (match q with | .deref _ (.temp x _) => .var x | q => q)
   | none => if self.conv == .owned || self.conv == .deinit then .copy (.loc r)

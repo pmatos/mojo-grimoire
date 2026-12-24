@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.ListMethods
+import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
 
@@ -114,6 +115,11 @@ def movedElement (prog : Program) (fuel : Nat) (ev : Evaluators) (t : Option Ty)
     EvalM Value :=
   moved prog fuel ev (t.map seqElem) v
 
+/-- The value of a literal of the type `t`, whose elements are the operands `os`:
+each moves into it (`literalValue`). -/
+def literalOf (prog : Program) (fuel : Nat) (ev : Evaluators) (t : Option Ty) (os : List Operand) : EvalM Value :=
+  literalValue (movedElement prog fuel ev t) ev.load os
+
 /-- The type of the value of `e`, when it is a literal: one with no type given
 is an array. -/
 def literalTy (prog : Program) (env : Env) : Expr → Option Ty
@@ -205,9 +211,19 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
   if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e || raisesAtTop prog (placeTy prog env) e) then
     writeRef r (← moved prog fuel ev (placeTy prog env p) (← take r))
 
-/-- Runs `p = p`, or `p = p^`, where `r` is the place `p` of the type `t`:
-nothing is copied or destroyed, and the value moves out of `r` and back. -/
-def storeSelf (prog : Program) (fuel : Nat) (ev : Evaluators) (t : Option Ty) (r : Ref) : EvalM Unit := do
+/-- The result of an operation that may raise, after which the values in `pre`
+die, and those in `ends`, which only an error still needed, if they are there. -/
+def endHeld (ev : Evaluators) (result : EvalM Result) (pre ends : List Place) : EvalM Result := do
+  let r ← result
+  ev.dropAll pre
+  ends.forM fun p => do dropPresent (← ev.placeRef p) ev.destroy
+  pure r
+
+/-- Runs `p = p`, or `p = p^`: nothing is copied or destroyed, and the value
+moves out of the place `p` and back. -/
+def storeSelf (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) : EvalM Unit := do
+  let r ← ev.placeRef p
+  let t := placeTy prog env p
   writeRef r (← moved prog fuel ev t (← moved prog fuel ev t (← take r)))
 
 /-- The struct `v` that a fieldwise construction of `sd` builds: each field's

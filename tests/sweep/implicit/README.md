@@ -138,17 +138,10 @@ such as a misplaced decorator.
 
 ## The model
 
-The model follows this rule, and `behind.json` lists the 22 probes that it
+The model follows this rule, and `behind.json` lists the probes that it
 still misses under #1753:
 
-- A `var` argument that is copied, with a conversion after it, is copied
-  after that conversion instead of before it (`ord_var_copy`,
-  `ord_var_copy2`, `r_4`, `r_7`).
-- A `ref` with a type (`refbind`, `vref`, `vref2`), an argument given by its
-  keyword (`expl_kw`) and a default value that converts (`deflt`) are not
-  read.
-- An `Optional` moves no value with a move initializer into itself
-  (`opt_c2`).
+- A `ref` with a type (`refbind`, `vref`, `vref2`) is not read.
 - A misplaced decorator in a struct is a syntax error in the model, where the
   compiler gives an error of the declaration (`copyimpl`, `meth_impl`, `moveimpl`,
   `no_params`, `two_req`).

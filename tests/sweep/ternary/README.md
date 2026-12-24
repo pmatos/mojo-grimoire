@@ -267,13 +267,10 @@ probes alone.
 ## The model
 
 The model follows this rule. Of the 705 probes here and in
-`ternary-types/`, it misses 6, which `behind.json` lists under #1753:
+`ternary-types/`, it misses those that `behind.json` lists under #1753:
 
 - A variable that the condition uses last dies before the fields that only
   the other branch reads; the model ends those first (`r_3_7`).
 - Not read yet: a type that is a conditional (`tc_type`), a result that
-  refers to a field, `ref[self.a]` (`pd_rgetter`), a `Float64` as a condition
-  (`cd_float`), and a `String` where a bound asks for `ImplicitlyCopyable`
-  (`ps_generic2`).
-- An argument that converts to an `Optional` is read before a later argument
-  instead of after it (`cv_opt_after`).
+  refers to a field, `ref[self.a]` (`pd_rgetter`), and a `Float64` as a
+  condition (`cd_float`).

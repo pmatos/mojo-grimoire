@@ -11,11 +11,6 @@
     "tuples/c_set_literal_target": 1332,
     "tuples/g_concat": 1332,
     "tuples/g_in_absent_type": 1332,
-    "tuples/g_reverse": 1332,
-    "tuples/z_arg": 1332,
-    "tuples/z_args_call": 1332,
-    "tuples/z_list_call": 1332,
-    "tuples/z_nested": 1332,
-    "tuples/z_nested_mid": 1332
+    "tuples/g_reverse": 1332
   }
 }

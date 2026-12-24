@@ -45,8 +45,7 @@ one with room.
 
 ## In the model
 
-The model follows every point, but that a value moves into the `Optional`
-that holds it (`lm_opt`). The list is in `behind.json`.
+The model follows every point.
 
 ## Not recorded
 
