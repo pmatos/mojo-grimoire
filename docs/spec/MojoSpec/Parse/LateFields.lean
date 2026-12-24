@@ -26,6 +26,21 @@ what a later argument assigned to `x`. A place whose getter is called with the
 operation does nothing before it either.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.storedBack MojoGrimoire.Parse.TyEnv.partOfLate MojoGrimoire.Parse.TyEnv.ofValue
+*Definition: a part that is stored back.* When the getter of a subscript read
+late gives a value, and not a reference, a change of a part of `s[i]` is a
+change of a copy: of a field `s[i].f`, a field of that field, or a subscript
+that is itself read late, `s[i][j]`. The setter then stores the copy, so `s`
+has to be something that can change, and not the value that a call gives.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.locatedLast MojoGrimoire.Parse.TyEnv.lateIndex
+*Definition: a value made before its place is found.* An assignment to a part of
+a subscript read late makes its value before the getter is called, whether the
+getter gives a value or a reference. So does one to `s[t[i].n]`, where the
+setter of `s` takes an index that a getter gives.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.gettersWait MojoGrimoire.Parse.TyEnv.indexFirst
 *Rule: getters wait for the operands.* An operation evaluates all of its
 operands before it calls the getter of the first. In `f(s[g()].n, h())` the
@@ -42,6 +57,12 @@ makes its literals, each in its turn. In `f(x, s[i].n)`, where `f` takes `x` by
 `var`, the copy of `x` comes before the getter. A literal `[x, s[i].n, y]` reads
 `x`, calls the getter, reads `y`, and then reads the field. The same holds when
 a pointer keeps what a getter gives.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.mixedTuple
+*Definition: getters among the elements of a tuple.* A tuple literal takes its
+elements as a list does: in `(s[i].n, x, s[j].n)` the first getter is called,
+`x` is read, the second getter is called, and then the two fields are read.
 :::
 
 ```pins
@@ -71,4 +92,16 @@ MojoGrimoire.Parse.TyEnv.operandParams 868251582876555509
 MojoGrimoire.Parse.TyEnv.mixedLiteral 461476630226881862
 
 MojoGrimoire.Parse.TyEnv.mixedElems 7756161746891416586
+
+MojoGrimoire.Parse.TyEnv.storedBack 4753386553031055276
+
+MojoGrimoire.Parse.TyEnv.partOfLate 831773658249280224
+
+MojoGrimoire.Parse.TyEnv.ofValue 9147046678665658204
+
+MojoGrimoire.Parse.TyEnv.locatedLast 7549433570915545726
+
+MojoGrimoire.Parse.TyEnv.lateIndex 805819840966329319
+
+MojoGrimoire.Parse.TyEnv.mixedTuple 2952025978067515382
 ```

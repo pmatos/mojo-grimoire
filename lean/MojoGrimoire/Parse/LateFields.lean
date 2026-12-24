@@ -38,6 +38,42 @@ def TyEnv.lateRead (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i => lateBase prog env q (getterOf i)
   | p => env.lateField prog p
 
+/-- Whether the place `p` lies in the value that a call gives, which nothing
+can change. -/
+def TyEnv.ofValue (prog : Program) (env : TyEnv) : Place → Bool
+  | .var _ => false
+  | .field p _ | .index p _ => env.ofValue prog p
+  | .deref _ e => !env.refResult prog (inferExpr prog env .unknown e).1
+  | .transferred _ => true
+
+/-- Whether a change of a part of the place `p` is a change of a copy, which a
+setter then stores: `p` is a subscript read late whose getter returns no
+reference, or a field of one, at any depth. -/
+def TyEnv.storedBack (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q i => lateBase prog env q (getterOf i) && !(env.placeTy prog q).any (·.isNum) && !getsReference prog env q i &&
+      !env.ofValue prog q
+  | .field p _ => env.storedBack prog p
+  | _ => false
+
+/-- Whether the place `p` is a part of a subscript read late that is changed
+in a copy (`storedBack`): a field, or a subscript that is itself read late. -/
+def TyEnv.partOfLate (prog : Program) (env : TyEnv) : Place → Bool
+  | .field p _ => env.storedBack prog p
+  | .index q i => env.storedBack prog q && lateBase prog env q (getterOf i)
+  | _ => false
+
+/-- Whether a value that is assigned to the place `p` is made before `p` is
+located: `p` is changed in a copy (`partOfLate`), or it is a field of a
+subscript read late whose getter returns a reference. -/
+def TyEnv.locatedLast (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  hasLateSubscripts prog && (env.partOfLate prog p || env.lateField prog p && !env.ofValue prog p)
+
+/-- Whether the place `p` is a subscript that a setter writes, whose index is
+itself read late: after a value that is assigned to `p` is made. -/
+def TyEnv.lateIndex (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q (.place p) => hasLateSubscripts prog && setsSubscript prog env (.index q (.place p)) && env.lateRead prog p
+  | _ => false
+
 /-- Whether the operand `e` is a field of a subscript read late, a subscript
 read late of what another gives, or a literal with one of these among its
 elements, at any depth. -/
@@ -95,6 +131,13 @@ def TyEnv.mixedElems (prog : Program) (env : TyEnv) (es : List Expr) : Bool :=
   hasLateSubscripts prog && es.any (env.latePart prog ·) && es.any fun
     | .place p | .transfer p => !env.lateField prog p
     | _ => false
+
+/-- Whether the tuple literal of the elements `es` reads one of them after it
+calls the getter of a field of a subscript read late: it calls every such
+getter in its turn, and reads the fields once all the others are read. -/
+def TyEnv.mixedTuple (prog : Program) (env : TyEnv) (es : List Expr) : Bool :=
+  hasLateSubscripts prog &&
+    ((es.dropWhile fun e => match e with | .place p => !env.lateField prog p | _ => true).drop 1).any (!constantArg ·)
 
 /-- Whether the operand `e` is a literal that `mixedElems` tells. -/
 def TyEnv.mixedLiteral (prog : Program) (env : TyEnv) : Expr → Bool

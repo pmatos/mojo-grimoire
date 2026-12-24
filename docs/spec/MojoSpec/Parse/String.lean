@@ -50,6 +50,12 @@ each view among its arguments. A subscript must name its unit, so `v[0]` has no
 matching getter.
 :::
 
+:::readable MojoGrimoire.Parse.splitForm MojoGrimoire.Parse.unkeptPieces
+*Rule: the parts of a text.* `split` with no argument cuts at whitespace, and one argument by
+position is the separator. A statement that is only such a call keeps no reference
+to the text.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.stringConversion (pin := MojoGrimoire.Parse.TyEnv.printArg)
 A declaration or local binding can hide a prelude name. When the
 prelude constructor is selected, `String` borrows each writable
@@ -80,7 +86,7 @@ MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
 MojoGrimoire.Parse.textWriterFits 8512877916854697347
 
-MojoGrimoire.Parse.textWriterName 18029001224744978848
+MojoGrimoire.Parse.textWriterName 16983214593945552698
 
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
@@ -98,11 +104,15 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.stringCall 1997994303100815553
+MojoGrimoire.Parse.stringCall 11573717096956884925
 
-MojoGrimoire.Parse.receiverCall 511532578749119613
+MojoGrimoire.Parse.receiverCall 10438098355316921998
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Check.StringOp.signature 1634616406187346239
+
+MojoGrimoire.Parse.splitForm 10232673772560209756
+
+MojoGrimoire.Parse.unkeptPieces 4896707316742348180
 ```

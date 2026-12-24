@@ -152,7 +152,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | some (f, k) => bindTurn prog env f k args
     | none => bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => .list t (bindList prog env es)
+  | .list t es => .list t (templateElements (bindList prog env es))
   | .listInit t es => bindNewList prog env "List" (some t) (bindList prog env es) (.listInit t)
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post

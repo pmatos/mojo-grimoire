@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.textSpan MojoGrimoire.Core.isTextSpan MojoGrimoire.Core.staticName MojoGrimoire.Core.staticText MojoGrimoire.Core.staticField MojoGrimoire.Core.byteSpan
+:::readable MojoGrimoire.Core.textSpan MojoGrimoire.Core.isTextSpan MojoGrimoire.Core.staticName MojoGrimoire.Core.staticText MojoGrimoire.Core.staticField MojoGrimoire.Core.byteSpan MojoGrimoire.Core.codepointName MojoGrimoire.Core.codepointTy
 *Definition: views of a text.* A `StringSpan` is a view of a text, or of a part of
 it: it refers to the text and holds no copy. `StringSlice` is another name for it.
 A `StaticString` is a view of a literal, which never dies, so it is a value that
 refers to no variable. The view of the bytes of a text is a `Span[UInt8, _]`.
+A `Codepoint` is the number that Unicode gives a character.
 :::
 
 ```pins
@@ -30,4 +31,8 @@ MojoGrimoire.Core.staticText 5789413544331565879
 MojoGrimoire.Core.staticField 4680251049652388342
 
 MojoGrimoire.Core.byteSpan 2028856590466753834
+
+MojoGrimoire.Core.codepointName 10761953752077334272
+
+MojoGrimoire.Core.codepointTy 5517970770969953040
 ```

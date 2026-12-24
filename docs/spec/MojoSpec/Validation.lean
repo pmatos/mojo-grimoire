@@ -10,6 +10,9 @@ import MojoSpec.Check.PointerTypes
 import MojoSpec.Check.PointerMethods
 import MojoSpec.Check.TextOps
 import MojoSpec.Check.TextViewOps
+import MojoSpec.Check.TextPieces
+import MojoSpec.Check.CodepointMembers
+import MojoSpec.Check.TextArgCode
 import MojoSpec.Check.SpanMembers
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
@@ -151,6 +154,12 @@ reports.
 {includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TextViewOps "Operations that give a view of a text" MojoSpec.Check.TextViewOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextPieces "Operations that cut a text" MojoSpec.Check.TextPieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CodepointMembers "Members of a codepoint" MojoSpec.Check.CodepointMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextArgCode "The arguments of a writer of text" MojoSpec.Check.TextArgCode (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SpanMembers "Members of a view of a text" MojoSpec.Check.SpanMembers (level := 1)}
 
