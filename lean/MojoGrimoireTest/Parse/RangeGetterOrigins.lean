@@ -59,7 +59,7 @@ private def loopError (source kind : String) : Bool :=
 #guard loopError "Array[Int, 1]" "arityMismatch"
 #guard loopError "Array[x, 1]" "arityMismatch"
 #guard loopError "Array[Int, 1]()" "arityMismatch"
-#guard outside ["var List = range(5)", "var x = 0", "for i in List[x]:", "    pass"] 3
+#guard rejects ["var List = range(5)", "var x = 0", "for i in List[x]:", "    pass"] "missingMethod"
 #guard prints ["var List = range(2)", "for i in List:", "    print(i)"] ["0", "1"]
 
 #guard roundTrip ["var List = range(5)", "var Array = 4", "var i = 1", "List[Int] = 4",

@@ -39,9 +39,11 @@ may call them.
 keeps its decorators.
 :::
 
-:::readable MojoGrimoire.Parse.inheritedCopying
+:::readable MojoGrimoire.Parse.inheritsTrivial MojoGrimoire.Parse.inheritedCopying
 *Rule: copying through a trait.* A struct whose trait inherits
-`ImplicitlyCopyable` or `Copyable` is copied so, as if it declared it.
+`ImplicitlyCopyable` or `Copyable` is copied so, as if it declared it. One whose
+trait inherits `TrivialRegisterPassable` has all rules of that trait: it is copied
+implicitly, each field must be such a type too, and it declares no `__deinit__`.
 :::
 
 :::readable MojoGrimoire.Parse.StructDecl.withTraitMethods MojoGrimoire.Parse.supplyTraitMethods
@@ -69,11 +71,13 @@ MojoGrimoire.Parse.FunDecl.renameStruct 7703946206069030717
 
 MojoGrimoire.Parse.takenMethods 3403037869373391869
 
-MojoGrimoire.Parse.inheritedCopying 12491247853581480453
+MojoGrimoire.Parse.inheritedCopying 9163637675302565884
 
-MojoGrimoire.Parse.StructDecl.withTraitMethods 12254823465665833465
+MojoGrimoire.Parse.StructDecl.withTraitMethods 11183910935246857277
 
 MojoGrimoire.Parse.supplyTraitMethods 9622802711950882054
 
 MojoGrimoire.Parse.takenDecorators 6599089514566585586
+
+MojoGrimoire.Parse.inheritsTrivial 7136917026550487242
 ```

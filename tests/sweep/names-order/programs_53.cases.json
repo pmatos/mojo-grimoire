@@ -1,0 +1,23 @@
+{"template": "whole.template", "cases": [
+{"name": "type_of_unknown_unused", "statements": ["def main():\n    var x = 5\n    comptime T = type_of(zz)\n    print(x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "type_of_unknown_used", "statements": ["def main():\n    var x = 5\n    comptime T = type_of(zz)\n    var y: T = 3\n    print(yy)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "type_of_then_unknown", "statements": ["def main():\n    var x = 5\n    comptime T = type_of(x)\n    print(yy)\n    comptime U = Zz"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'yy'"},
+{"name": "type_of_text", "statements": ["def main():\n    var x = \"a\"\n    comptime T = type_of(x)\n    var y: T = 3\n    print(y)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'T'"},
+{"name": "type_of_called", "statements": ["def main():\n    var x = 5\n    comptime T = type_of(x)\n    print(T(3), T == Int)"], "outcome": "finished", "stdout": ["3 True"]},
+{"name": "type_of_as_value", "statements": ["def main():\n    var x = 5\n    var y = type_of(x)"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
+{"name": "type_of_in_list", "statements": ["def main():\n    var x = 5\n    comptime T = List[type_of(x)]\n    var y: T = [1, 2]\n    print(len(y))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "syntax_after_constant_used_later", "statements": ["comptime N = zz\ndef f() -> Int:\n    x = = 3\ndef main():\n    print(N)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "syntax_before_use", "statements": ["comptime N = zz\ndef main():\n    x = = 3\n    print(N)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "syntax_after_use", "statements": ["comptime N = zz\ndef main():\n    print(N)\n    x = = 3"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "syntax_after_type_value", "statements": ["def main():\n    _ = Int\n    var a = Int\n    x = = 3"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
+{"name": "syntax_after_default", "statements": ["def f(n: Int = zz):\n    pass\ndef main():\n    x = = 3"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "syntax_after_import", "statements": ["from std.math import nope\ndef main():\n    x = = 3"], "outcome": "rejected", "diagnostic": "package 'math' does not contain 'nope'"},
+{"name": "implicit_then_constant", "statements": ["def main():\n    a = 1\n    comptime a = 2\n    print(a)"], "outcome": "rejected", "diagnostic": "implicit declaration of 'a' is not allowed; add 'var' to declare a new name"},
+{"name": "constant_assigned_plain", "statements": ["def main():\n    comptime a = 2\n    a = 1\n    print(a)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "type_assigned_plain", "statements": ["def main():\n    Int = 3\n    print(Int)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "function_assigned_plain", "statements": ["def main():\n    f = 3\n    print(f)\ndef f(): pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "constant_annotated", "statements": ["comptime D = 4\ndef main():\n    D: Int = 3\n    print(D)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "annotation_before_value", "statements": ["def main():\n    x: Zz = yy"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Zz'"},
+{"name": "chained_function_value", "statements": ["def f() -> Int:\n    return 2\ndef main():\n    x = y = f\n    print(x())"], "outcome": "rejected", "diagnostic": "implicit declaration of 'y' is not allowed; add 'var' to declare a new name"},
+{"name": "annotated_type_value", "statements": ["def main():\n    x: Int = Int\n    y: String = main"], "outcome": "rejected", "diagnostic": "implicit declaration of 'x' is not allowed; add 'var' to declare a new name"}
+]}

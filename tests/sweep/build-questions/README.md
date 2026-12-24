@@ -11,7 +11,8 @@ build, called at compile time or at run time alike.
 ## Rule
 
 1. **Import.** All names come from `std.sys` (`df_noimp`, `ta_noimp`,
-   `ta_width_noimp`), but `platform_map` from `std.sys.info`, and
+   `ta_width_noimp`), but `platform_map`, `is_64bit` and `is_32bit` only from
+   `std.sys.info` (`i_64`), and
    `optimization_level`, `debug_level` and `sanitize_address` from
    `std.sys.compile`. The modules `std.sys.info`, `defines`, `intrinsics` and
    `_assembly` have those they declare (`ta_inner_modules`,
@@ -45,7 +46,10 @@ build, called at compile time or at run time alike.
    `is_riscv` and every `is_apple_*` (`ta_os`, `ta_cpu`, `ta_apple`). It also
    has no GPU: `is_gpu()` and its relatives are false (`ta_gpu`).
    `is_triple["x86_64-unknown-linux-gnu"]()` is true (`ta_triple`), and
-   `is_gpu()` is a method of a value here (`ta_gpu_value`).
+   `is_gpu()` is a method of a value here (`ta_gpu_value`). `_arch()` is
+   `"x86-64"` and `_os()` is `"linux"` (`f_arch`, `f_os`, `c_archs`).
+   `is_64bit()` is true, and is no method of `CompilationTarget` (`m_64`,
+   `m_32`, `m_be`).
 7. **By platform.** `platform_map["what", linux=1, macos=2]()` picks the
    value of the target, and `unsupported_target_error[operation="what"]()`
    is an error. Both fail only where they are reached, with
@@ -66,7 +70,20 @@ build, called at compile time or at run time alike.
    feature is `False`, not an error (`cf_unknown_feature`, `cf_arm`), so the
    portable branch runs. A larger feature comes with the smaller ones,
    `avx2` with `avx` (`cf_order`).
-10. `size_of`, `align_of` and `bit_width_of` are those of
+10. **How much fits in a register.** `simd_width_of[X]()` is 16 divided by the
+   bytes of an `X`, rounded down, so 0 for a larger one (`w_types`, `w_wide`,
+   `w_struct2`, `w_struct3`). `X` is a type or a member of `DType` (`w_type`),
+   and a type must be `TrivialRegisterPassable`: for `String`, a value, another
+   name or nothing in the brackets, no declaration fits, `noMatchingInit`
+   (`w_string`, `w_struct`, `w_value`, `w_kw`, `w_noargs`). With two
+   declarations, `.float64` has no type to belong to (`w_short`), and the name
+   alone is ambiguous (`w_assign`). A `CompilationTarget` may follow
+   (`w_target`). `simd_byte_width()` is 16 and `simd_bit_width()` 128
+   (`w_bytes*`). The answer is a constant like any other, the number of lanes of
+   a vector too (`w_const`, `w_array`, `w_default`, `w_param_*`, `w_loop`), and
+   not a known one (`w_known`, `w_where`). `bit_width_of[X]()` is the bits that
+   an `X` takes, 8 for a `Bool` (`b_*`).
+11. `size_of` and `align_of` are those of
    [layout](../layout/README.md) (`ta_size`). The number of processors is
    known at run time only (`ta_cores*`). `debug_assert(c)` computes `c` and,
    as built here, does not look at it (`ta_debug_*`;
@@ -93,8 +110,8 @@ is 7766279631452241919, a likely bug with a draft
 
 ## The processor
 
-The scripts build each program that names `CompilationTarget` or
-`simd_width_of` for a plain x86-64 processor, `mojo build --target-cpu x86-64`
+The scripts build each program that names `CompilationTarget`,
+`simd_width_of`, `simd_byte_width` or `simd_bit_width` for a plain x86-64 processor, `mojo build --target-cpu x86-64`
 ([one build](../../../docs/decisions/semantics-build.md#one-build)), so the
 recorded answers are those of that processor wherever they are recorded. It has
 `mmx`, `sse`, `sse2`, `fxsr`, `cx8`, `cmov` and `x87`; every `has_*()` is
@@ -126,9 +143,10 @@ and `llvm_intrinsic[intrin, ReturnType, *Ts, has_side_effect=True](*args)`:
 
 ## Left out
 
-What an `inlined_assembly` or `llvm_intrinsic` that is reached does, and the
-errors of one that is not valid, are not described. The model stops at one as
-outside the subset.
+What an `llvm_intrinsic` that is reached does is the feature
+[instructions](../instructions/README.md). What an `inlined_assembly` does, and
+the errors of one that is not valid, are not described. The model stops at one
+as outside the subset.
 
 The count of processors depends on the machine that runs the suite, and
 `optimization_level` on the level, so only relations between them are recorded
@@ -142,4 +160,5 @@ A failed instantiation with no reason (point 5) is recorded without a class.
 ## Probes
 
 `df_*`: flags; `ta_*`: the target; `cf_*`: what the processor can do; `as_*`,
-`li_*`: assembly and LLVM intrinsics in a branch that is not chosen.
+`li_*`: assembly and LLVM intrinsics in a branch that is not chosen; `w_*`,
+`b_*`: widths; the other names of `processor_*`: more questions about the target.

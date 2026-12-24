@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "twice_trait_g", "statements": ["trait T:\n    comptime x: Int\n    comptime x: Int\n    def g(self) -> zz: ...\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "twice_trait_h", "statements": ["trait T:\n    comptime x: Int\n    comptime x: Int\ndef main():\n    print(1)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "twice_trait_i", "statements": ["trait U(T):\n    def g(self): ...\nstruct S(U):\n    def g(self): pass\ndef f():\n    zz()\ntrait T:\n    comptime x: Int\n    comptime x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "twice_trait_j", "statements": ["def f():\n    var s = S()\n    zz()\nstruct S(T):\n    def __init__(out self): pass\ntrait T:\n    comptime x: Int\n    comptime x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "twice_trait_k", "statements": ["def f(s: S):\n    zz()\nstruct S(T):\n    var a: Int\ntrait T:\n    comptime x: Int\n    comptime x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"}
+]}
