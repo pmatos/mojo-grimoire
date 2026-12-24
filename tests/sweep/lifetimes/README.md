@@ -77,8 +77,5 @@ wrong.
 ## Status
 
 Every probe is recorded, and the rule explains each result. The model has rule
-1 ([exit](../exit/README.md) has more probes of it) but for three probes: a
-temporary that is alive at the call dies there (`ex_exit_temp_1`), the fields
-of a `self` that `__init__` has not filled yet stay (`ex_init_1`), and in `rx_4`
-values that only the handler of a `try` uses die too late. The other probes in
-`behind.json` need pointers.
+1 ([exit](../exit/README.md) has more probes of it). The
+probes in `behind.json` need pointers.
