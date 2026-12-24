@@ -158,7 +158,7 @@ theorem exprStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : R
     obtain ⟨x, is, k⟩ := place_acc acc
     rw [stripExpr]
     simp only [evalExpr_place]
-    exact Sim.nested 1 1 (simRead (fun m hm => (E m (Nat.le_of_lt hm)).1) is k g sc)
+    exact Sim.nested 1 1 (simRead (fun m hm => (E m (Nat.le_of_lt hm)).1) is k g sc).owning.owningLeft
   | unary => rw [stripExpr]; exact unaryStep E Rs acc g sc st st'
   | @binary op a b =>
     rw [stripExpr]

@@ -105,16 +105,12 @@ defined:
   and the left side of `and` and `or` reads one if the right side does,
   since the compiler takes for dead code what a constant rules out, and the
   model does not always (`u_const_*` in `tests/sweep/destruction/`);
-- `Bool(x)` of a number is left out, since the model rejects it beside a
-  `Bool` literal in `and` and `or` (`o_or_bool_of` in
+- `Bool(x)` of a number is not written yet: the model rejected it beside a
+  `Bool` literal in `and` and `or` until #346 (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
 - a loop gives a string from outside it only texts that no other string
   goes into, so that none doubles at each step; `format` has a literal for
-  its template; a string is tested by comparing it with `""` in a program
-  where a constant test makes code dead, which the model rejects otherwise
-  (#346), and in one with a `finally`, where its check of the elaborated
-  program once did (`r_test_after_finally` in `tests/sweep/finally/`);
-  and no element of a list joins that list (`join_own_element` in
+  its template; and no element of a list joins that list (`join_own_element` in
   `tests/sweep/string-members/`);
 - `o.value()` and `o.take()` stand only where the variable `o` holds a value
   on every path: after an assignment that gives it one, or under a test of

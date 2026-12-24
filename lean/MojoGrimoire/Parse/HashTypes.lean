@@ -53,14 +53,17 @@ def hashable (prog : Program) : Ty → Bool
 
 /-- The statements that take the parts of the `value` of the type `t` into
 the `hasher`: the elements of a list, an array or a tuple in order, 1 and
-the value that an optional value holds or 0, and the combined hashes of the
-elements of a set. -/
+the value that an optional value holds or 0, the number of its type and the
+value of a variant, and the combined hashes of the elements of a set. -/
 def hashParts (prog : Program) (t : Ty) : String :=
   let lines (ls : List String) := String.join (ls.map fun l => "        " ++ l ++ "\n")
   match t with
   | .list _ | .array .. => lines ["for i in range(len(value)):", "    hasher._update(value[i])"]
   | .struct s =>
-    if isOptionalName s then
+    if let some ts := variantTypes? prog t then
+      lines ((List.range ts.length).flatMap fun k => [s!"if len(value._held{k}) != 0:",
+        s!"    hasher._update(UInt8({k}))", s!"    hasher._update(value._held{k}[0])"])
+    else if isOptionalName s then
       lines ["if value:", "    hasher._update(1)", "    hasher._update(value.value())", "else:", "    hasher._update(0)"]
     else if genericOf? s == some "Set" then
       lines ["var combined = UInt64(0)", "for i in range(len(value._entries)):",

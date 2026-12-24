@@ -84,7 +84,8 @@ def tyText : Ty → String
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
-  | .noneType | .unknown => "None"
+  | .noneType => "NoneType"
+  | .unknown => "None"
   | .struct "Hasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
   | .struct "Never[]" => "Never"
@@ -106,8 +107,9 @@ def tyText : Ty → String
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
-      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ ")" else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ tyText r
+      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
+      else g ++ "[" ++ fnParamsText none ps ++ "]" else
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change

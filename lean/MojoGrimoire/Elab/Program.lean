@@ -25,7 +25,7 @@ that die at one operation die in the order it reads them (#799). -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let env := paramEnv [self]
-  let body := (tempBlock prog env 0 (markBlock prog env body)).1
+  let body := namedTemps prog env (markBlock prog env body)
   let dying := [("self", sd.fields.map (·.1))]
   let parts := keptParts dying (assignedParts prog env [self] body)
   let base := slotsOf dying parts [self]

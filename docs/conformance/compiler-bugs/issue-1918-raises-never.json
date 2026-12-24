@@ -31,9 +31,9 @@
     "notes": "the manual calls the two forms equivalent; whether that covers function types is Modular's call"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-23",
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
     "reproduces": true,
-    "result": "the rejection, at the default level and with -O0; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51495674456 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: the rejection, at the default level and with -O0"
   }
 }

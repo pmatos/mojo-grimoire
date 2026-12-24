@@ -63,7 +63,7 @@ getter use live.
 reads its base by reference and its index by value once every operand is
 evaluated, with the drops of any getter (`getterPlan`); those after it are
 split as an operation's last drops are, and the temporaries of its index
-die after the element is read. It reads its base before its index, so
+die after the element is read, unless they stay (`keepBlock`). It reads its base before its index, so
 what the base last uses dies before what the index last uses, both once
 the element is read: `print(w.n[d.v])` destroys $`w`, then $`d`. What its index and the indices of its base
 both read lives until the element is read: its base, itself an element
@@ -157,7 +157,7 @@ MojoGrimoire.Elab.ElemPlan 1311585323429185142
 
 MojoGrimoire.Elab.elemPlan 3096529600535973035
 
-MojoGrimoire.Elab.elemOut 15818231027056961208
+MojoGrimoire.Elab.elemOut 16892715659851470
 
 MojoGrimoire.Elab.GetterPlan 10411029511250513674
 

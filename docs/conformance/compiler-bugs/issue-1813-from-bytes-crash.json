@@ -31,9 +31,9 @@
     "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-23",
-    "reproduces": true,
-    "result": "the pin: crashes at the default level; with -O0 this program works and others crash; no newer nightly was run"
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
+    "reproduces": false,
+    "result": "prints the right output at both levels (run 51495674456 of `nightly-mojo.yml`). That may be chance and not a fix, since the crash depends on where the array lies in memory; the program in the draft that crashes with -O0 did not run there. On the pin: crashes at the default level; with -O0 this program works and others crash"
   }
 }

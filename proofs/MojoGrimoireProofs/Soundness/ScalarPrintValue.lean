@@ -60,7 +60,7 @@ theorem partsPrint {prog : Program} {ctx : EvalContext prog} {vars : List VarSta
 /-- Writing a line of `print` changes no cell of the store. -/
 theorem emitRuns (line : String) (m : Machine) :
     RunsAs (emit line) m (fun _ s => s.store = m.store) := by
-  intro depth
-  exact ⟨rfl, rfl⟩
+  intro depth writable
+  exact ⟨⟨rfl, writable⟩, rfl⟩
 
 end MojoGrimoire.Soundness

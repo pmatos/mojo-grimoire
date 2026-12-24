@@ -4,13 +4,28 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- `DType` as a value of the running program, and of `SIMD` vectors the types
-  whose element type is a parameter or is inferred, the functions of
+- Of `DType` the static methods, such as `mantissa_width`, and of `SIMD` vectors
+  the types that leave a parameter out, such as `SIMD[_, 4]`, the functions of
   `std.math`, and the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - Of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- Of `Variant` the methods `deinit_with` and `is_type_supported`, the
+  constructors with `copy=`, `move=` and `init_with=`, the type without its
+  arguments, and a constant or a default value that is one
+  ([#2059](https://github.com/pmatos/mojo-grimoire/issues/2059)).
+- Of an array the methods `repeat` and `deinit_with`, the constructors with
+  `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
+  static tuple or a list of indices a constant or a default value that is one,
+  an assignment to a part of an element, `t[0].x = 1`, an `element_type`, and
+  the hash. `StaticTuple[T, n]()` for an element that is no number and no `Bool`
+  ([#2060](https://github.com/pmatos/mojo-grimoire/issues/2060)).
+- Of a deque and a linked list the method `deinit_with`. A reference to an element of a linked list or
+  of a heap stays usable after the collection has changed, which is an error in Mojo. `Counter(xs)` of an array.
+  Of `BitSet` the method `test_range`, the constructor from a vector, `truncate_set_bits`, and
+  a size below 0
+  ([#2061](https://github.com/pmatos/mojo-grimoire/issues/2061)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop
@@ -38,9 +53,7 @@ be unrecognized.
   a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Closures, nested functions and function types that are not `thin`
-  ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
-  overloaded operators and the other overloaded methods that the
+- Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`

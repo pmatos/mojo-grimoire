@@ -60,7 +60,7 @@ theorem readScalarSlot {m : Machine} {b : Binding} {t : Ty} {w : Value}
     simp [root] at slot
     have access : (inspectRef b.ref).run m = (.ok w, m) := by
       have state : (get : EvalM Machine) m = (.ok m, m) := rfl
-      simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, root, slot]
+      simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, root, Value.part_get slot]
       rfl
     change inspectRef b.ref m = _ at access
     simp [readRef, bind, ExceptT.bind, StateT.bind, access, ExceptT.bindCont]

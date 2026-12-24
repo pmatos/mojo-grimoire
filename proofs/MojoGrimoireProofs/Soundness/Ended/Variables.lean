@@ -91,8 +91,7 @@ theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre post : List P
       w = v ∧ s' = { s with store := st } := by
     refine (detRead (S := { s with store := st }) at1.path cell at1.flat true).own.and fun w st' eq => ?_
     obtain ⟨rfl, eq⟩ := eq
-    simp only [at1.flat.copied]
-    exact .pure ⟨rfl, eq⟩
+    exact (sureCopied _ _ _ _).own.weaken fun _ _ ⟨e, e'⟩ => ⟨e, e'.trans eq⟩
   · refine one.and fun w st' eq => ?_
     obtain ⟨rfl, eq⟩ := eq
     have eq : st' = st := congrArg St.store eq
@@ -106,8 +105,7 @@ theorem detFlat {x : Name} {b : Binding} (look : env.lookup x = some b) (path : 
   refine Det.succ ?_
   simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer]
   refine Det.nested 1 ((detPlaceResult look).bind ((detRead path cell fl true).det.bind ?_))
-  simp only [fl.copied]
-  exact .pure
+  exact detCopied _ _
 
 /-- The other run reads the variable. -/
 theorem detVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) (st : Bool) :
@@ -127,7 +125,7 @@ abbrev RessQ (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun r 
 
 /-- What an operand gives. -/
 abbrev OpQ (l : Option Late) (h h' : Held) (env : Env) (s S : St) : Post Operand Operand := fun o O s' S' =>
-  Pair S'.store h' env l o O ∧ Moves h h' env s.store S.store s'.store S'.store
+  Pair s'.store S'.store h' env l o O ∧ Moves h h' env s.store S.store s'.store S'.store
 
 /-- What the check accepts of a value that the explicit run reads from a variable with ends around it. -/
 theorem expr_ends {p : Program} {x : Name} {pre early post : List Place}

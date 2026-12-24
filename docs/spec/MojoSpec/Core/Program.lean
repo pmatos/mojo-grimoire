@@ -239,13 +239,13 @@ its slot.
 :::
 
 ```pins
+MojoGrimoire.Core.FunDecl.raises 6662490243834020992
+
 MojoGrimoire.Core.Index 16821419063443864100
 
 MojoGrimoire.Core.declaresInit 16580581977765240897
 
 MojoGrimoire.Core.repeats 13509520608891842315
-
-MojoGrimoire.Core.FunDecl.raises 6662490243834020992
 
 MojoGrimoire.Core.Param 15254264730588750988
 

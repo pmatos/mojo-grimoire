@@ -30,9 +30,9 @@
     "notes": "no ruling on the semantics is needed: no value may be destroyed twice, or read once destroyed"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-23",
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
     "reproduces": true,
-    "result": "on the pin: as above, at every level. Not run on a later nightly yet"
+    "result": "as on the pin, at the default level and with -O0 (run 51495674456 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: as above, at every level"
   }
 }
