@@ -156,7 +156,7 @@ misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
 An index of an `Int` or of a range reports its misfit as an ordinary
 call does.
 A view overloads `__getitem__` too.
-So does a pointer every method but `__add__`, `__sub__` and `unsafe_free`. A call of
+So does a pointer every method but `__add__`, `__sub__`, `unsafe_free` and `ptr`. A call of
 `unsafe_alloc` reports its misfit as an ordinary call does.
 :::
 
@@ -200,7 +200,7 @@ MojoGrimoire.Check.sliceSig 7177242805488834335
 
 MojoGrimoire.Check.sliceMethod 3811670896832872419
 
-MojoGrimoire.Check.overloaded 12712462361663622224
+MojoGrimoire.Check.overloaded 8961964932951835028
 
 MojoGrimoire.Check.searchResult 15417910524641674734
 

@@ -37,7 +37,8 @@ function on blocks of memory gives every parameter, so it leaves none out.
 `print` takes `flush`, which must be a literal here. The values and the keywords
 run in the order of the text. Any other keyword is unexpected for `print`, and
 no form of `String` matches it, but for `unsafe_from_utf8` and `from_utf8`, each
-of which alone gives the bytes of the new text.
+of which alone gives the bytes of the new text, and `unsafe_from_utf8_ptr`, which
+gives a pointer to them, with a zero byte after the last.
 :::
 
 :::readable MojoGrimoire.Parse.bindSplit
@@ -50,7 +51,7 @@ MojoGrimoire.Parse.leading 1168414775373922641
 
 MojoGrimoire.Parse.bindLibrary 18313011417559220635
 
-MojoGrimoire.Parse.bindText 3091731079057393329
+MojoGrimoire.Parse.bindText 18297440863556370493
 
 MojoGrimoire.Parse.fillers 15408190604008401643
 

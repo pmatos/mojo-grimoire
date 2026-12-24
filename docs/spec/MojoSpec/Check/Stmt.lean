@@ -93,14 +93,15 @@ added, since the next iteration starts so; the state after the loop has
 them too. The changes recorded for operands start afresh with each
 statement.
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.requireDroppable MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
 A value that a statement destroys follows the rule of values that may not
-be destroyed (`checkAbandoned`).
+be destroyed (`checkAbandoned`). A call that returns a reference makes no
+such value.
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
   a name and that names no struct the program does not declare, before
@@ -118,6 +119,8 @@ be destroyed (`checkAbandoned`).
   `var p: Pointer[T, origin_of(a, h.x)] = Pointer(to=h.x)` is rejected.
   A pointer that elaboration holds in a variable of its own may have a type
   that no program can write;
+  When $`t` is the type of the name of a type or of a module, the declaration is
+  `typeAsValue` before anything else;
 * The implicit declaration at the start of each `for` iteration
   binds a range counter or an element taken from a consumed list with
   `iteration` access. A value that a case takes out of a `union` or an
@@ -274,7 +277,7 @@ MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
 MojoGrimoire.Check.checkDeclInput 1766584510460842261
 
-MojoGrimoire.Check.checkDecl 17559472169603460197
+MojoGrimoire.Check.checkDecl 13569045349200666409
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
@@ -282,9 +285,11 @@ MojoGrimoire.Check.checkAssign 185417831217421211
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 4727134521386559536
+MojoGrimoire.Check.checkSimple 9471267720928369116
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
 MojoGrimoire.Check.checkConstructed 1205951835317680777
+
+MojoGrimoire.Check.requireDroppable 10929464044259117268
 ```

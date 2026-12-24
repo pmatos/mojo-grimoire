@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Program
-import MojoGrimoire.Check.FirstError
+import MojoGrimoire.Check.Rounds
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.ForeignKinds
@@ -274,7 +274,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     endScope prog before.vars.length
     let afterYes ← get
     if catches then modify fun s => { s with tries := s.tries.drop 1 }
-    if optional && !(afterYes.tries.head?.any (·.raised.isSome)) then
+    if optional && !(afterYes.tries.head?.any fun c => !c.raised.isEmpty || c.phantom) then
       modify fun s => { s with raises := before.raises }
       return yes
     if guard && !catches then
@@ -308,7 +308,8 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     for site in withDropStmt s do
       checkSimple prog fd site
       instStmtTemps prog fd site
-    if s matches .ret _ | .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..) then
+    if s matches .ret _ | .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..)
+        | .expr (.call "$throw" _) | .expr (.withDrops (.call "$throw" _) ..) then
       instReturnDrops prog
       return { fallsThrough := false }
     return {}
@@ -319,7 +320,7 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
+    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises.written }
   pure last.events
 
 /-- Instantiates only the bodies called from `main` or from an exported

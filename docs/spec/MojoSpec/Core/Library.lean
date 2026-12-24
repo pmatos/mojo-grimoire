@@ -107,10 +107,11 @@ these names runs a method of its own, whose first argument is a pointer or an
 `Atomic`. The program cannot write the name of that method.
 :::
 
-:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.machineFunctions
+:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
 *Definition: the names of `std.sys`.* A program that imports one of these names
-gets a declaration of it. The first list asks about the build of the program.
-The second runs instructions of the machine, which are outside this semantics.
+gets a declaration of it. The first list asks about the build of the program, and
+the second is the part of it that depends on how a type lies in memory. The last
+runs instructions of the machine.
 :::
 
 ```pins
@@ -160,9 +161,9 @@ MojoGrimoire.Core.importedFunctions 132100063115517727
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
-MojoGrimoire.Core.layoutFunctions 10669106610835638716
+MojoGrimoire.Core.buildFunctions 3297526655964589837
 
-MojoGrimoire.Core.buildFunctions 5713101325181437345
+MojoGrimoire.Core.layoutFunctions 10669106610835638716
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
@@ -176,13 +177,19 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+MojoGrimoire.Core.hiddenFileTypes 3119052196891339484
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
 MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
+
+MojoGrimoire.Core.layoutQuestions 14915739640497099312
+
+MojoGrimoire.Core.registerBytes 3140545889290838543
+
+MojoGrimoire.Core.questionModule 11372929149219478658
 
 MojoGrimoire.Core.neverName 7922401424129063922
 

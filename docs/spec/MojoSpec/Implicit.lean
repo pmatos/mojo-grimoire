@@ -64,6 +64,7 @@ import MojoSpec.Parse.ListConstructors
 import MojoSpec.Parse.String
 import MojoSpec.Parse.TextFunctions
 import MojoSpec.Parse.TextValues
+import MojoSpec.Parse.ForeignTexts
 import MojoSpec.Parse.TextTypes
 import MojoSpec.Parse.TextLoops
 import MojoSpec.Parse.TemplateParts
@@ -89,7 +90,6 @@ import MojoSpec.Parse.BareTypes
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.InferUnpack
-import MojoSpec.Parse.TypeOf
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.LateFields
 import MojoSpec.Parse.ConversionOrder
@@ -256,6 +256,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.TextValues "A text where a view is expected" MojoSpec.Parse.TextValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.ForeignTexts "Uses of texts for C" MojoSpec.Parse.ForeignTexts (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.TextTypes "The type of a view of a literal" MojoSpec.Parse.TextTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TextLoops "Loops over a text" MojoSpec.Parse.TextLoops (level := 1)}
@@ -300,8 +302,6 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.KeptTargets "What the places of a pattern keep" MojoSpec.Parse.KeptTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.TypeOf "The type of an expression" MojoSpec.Parse.TypeOf (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

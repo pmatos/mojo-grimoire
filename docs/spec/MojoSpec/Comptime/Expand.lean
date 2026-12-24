@@ -25,7 +25,19 @@ time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
-compile-time code.
+compile-time code. A `StaticString` is a `String` there, except as a parameter of a
+function with no default values and no other function of its name. A struct with an `@implicit` initializer that has parameters
+in brackets is outside this semantics.
+:::
+
+:::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
+*Rule: the error of a use whose condition fails.* A method, an operator or a
+subscript that a type lacks only because a condition does not hold is
+`violatedConstraint`, or `unprovenConstraint` where the condition is not known.
+So is printing a struct with parameters that is `Writable` and has a field that
+is not. Where a function or a type asks for the trait, the error is that of any
+type without it. The errors of the conditions in the head of a struct come after
+those of all types, but for a field that cannot be copied.
 :::
 
 :::readable MojoGrimoire.Comptime.lateOrder
@@ -52,11 +64,17 @@ MojoGrimoire.Comptime.withMovable 15140752837116723855
 
 MojoGrimoire.Comptime.closureError 14480683990864750456
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
+MojoGrimoire.Comptime.withStrings 2785512689537897519
 
-MojoGrimoire.Comptime.checkDeclared 335247911012301741
+MojoGrimoire.Comptime.checkDeclared 18155072321647072600
 
-MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
+MojoGrimoire.Comptime.declaredTypeError 17815367768509572522
 
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.expand 944324209146651796
+
+MojoGrimoire.Comptime.declarationTypes 8736445164655088168
+
+MojoGrimoire.Comptime.writtenByFields 16398501932247684334
+
+MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 ```

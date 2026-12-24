@@ -63,6 +63,9 @@ module has which name.
    - `p.swap_pointees(q)` moves the value of `p`, then that of `q`, then the first again.
    - `p.unsafe_deinit_pointee_with(f)` gives the value to `f` with no move.
    - Pointers have `==`, `<` and the others, by address.
+   - A `StaticString` has `unsafe_ptr()`, also a constant or a parameter in brackets that
+     is declared as one. A string literal has not (`unknownAttribute`), nor has
+     `comptime S = "ab"`.
 8. **Sizes.** An `Optional` of a pointer or an owner is as large as what it holds, 8
    bytes, or 16 for an `Allocation`. A struct of the program that starts with a pointer
    makes no such room: its `Optional` is larger by a flag.

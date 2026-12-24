@@ -274,7 +274,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     fin 0 [] (pure res.owned) []
     pure res
   if m == pointerMaker then return ← give (.value (.pointer (.place r)))
-  if m == "unsafe_ptr" || m == "unsafe_ptr_mut" then
+  if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
     match ← readRef r (elements := false) with
     | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
     | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
@@ -289,7 +289,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
       dropPre (fin 0 [] · []) fuel r m args
   | .pointer target => do
     give (← pointerCall (placeTy prog env p) target m args load
-      { destroy := ev.destroy, move := moved prog fuel ev, blank := blankOf prog fuel })
+      { destroy := ev.destroy, move := moved prog fuel ev, blank := fun t => blankOf prog fuel t })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

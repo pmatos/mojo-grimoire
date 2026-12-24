@@ -24,11 +24,11 @@ the binding holds as a temporary of its own: an explicit copy, or a call
 or a method call that returns a value. A register-passable value only as
 a copy or as the result of a generic function. A range, a call that
 returns a reference and an element taken out of a list are left to the
-rules of references. -/
+rules of references, and the name of a type has no temporary. -/
 def TyEnv.valueTemporary (prog : Program) (env : TyEnv) (e : Expr) : Option Ty → Bool
   | none | some .unknown => false
   | some t =>
-    (rangeType? t).isNone && !env.refResult prog e && match e with
+    (rangeType? t).isNone && !isTypeValueTy t && !env.refResult prog e && match e with
     | .copy _ => true
     | .call f _ =>
       !registerValue prog t || (prog.generics.lookup f).isSome || isInstance prog f

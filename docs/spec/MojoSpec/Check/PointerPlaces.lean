@@ -31,7 +31,8 @@ reference gives the places that the arguments named by its origin have. A
 literal or another value that no variable holds is a place of its own, which a
 pointer can only read. A literal of several pointers has elements of one type,
 whose origin has the places of all. The arguments of a call are matched with its
-parameters in order, each with its origin.
+parameters in order, each with its origin. A view of a text shows its bytes, as one of a list
+shows its elements.
 :::
 
 :::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
@@ -67,7 +68,7 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 5578149218713190068
 
-MojoGrimoire.Check.exprAt 295784236060056649
+MojoGrimoire.Check.exprAt 10413607696651451662
 
 MojoGrimoire.Check.exprTyAt 658828880722284010
 

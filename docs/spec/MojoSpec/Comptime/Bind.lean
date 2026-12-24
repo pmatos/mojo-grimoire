@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Suffix MojoGrimoire.Comptime.suffixes MojoGrimoire.Comptime.nameParts MojoGrimoire.Comptime.BracketArg.isOpen
+:::readable MojoGrimoire.Comptime.Suffix MojoGrimoire.Comptime.suffixes MojoGrimoire.Comptime.nameParts MojoGrimoire.Comptime.indexArgs MojoGrimoire.Comptime.BracketArg.isOpen
 *Definition: open arguments.* In `P[3, _]` the `_` leaves its parameter
 open, and `*` leaves open all that follow. A name such as `P[3].T` is read from
 its left: `P`, then its arguments, then its member. A type of the library that
@@ -32,17 +32,19 @@ of its values, name one instance of it. So `P[1 + 2]` and `P[3]` are one type.
 
 ```pins
 
-MojoGrimoire.Comptime.Suffix 1107022202462447702
+MojoGrimoire.Comptime.Suffix 2910184356665964195
 
-MojoGrimoire.Comptime.suffixes 5713529761497055282
+MojoGrimoire.Comptime.suffixes 988256095915814605
 
-MojoGrimoire.Comptime.nameParts 3432347147251375020
+MojoGrimoire.Comptime.nameParts 454637558781904558
 
 MojoGrimoire.Comptime.BracketArg.isOpen 13585262082921022524
 
 MojoGrimoire.Comptime.assignArgs 12022702801801561827
 
-MojoGrimoire.Comptime.meaningText 16018926076975343216
+MojoGrimoire.Comptime.meaningText 5623354914430003925
 
 MojoGrimoire.Comptime.settledTy 216217444116525697
+
+MojoGrimoire.Comptime.indexArgs 9951400967890006161
 ```

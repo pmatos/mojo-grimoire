@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/allocations/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "allocations/ad_opaque": 1822,
     "allocations/al_after_leak": 1822,
     "allocations/al_copykw_M": 1822,
     "allocations/al_infer_brace": 1822,
@@ -17,8 +16,6 @@
     "allocations/an_ret": 1822,
     "allocations/lj_fn": 1822,
     "allocations/lj_struct": 1822,
-    "allocations/lj_struct_bad": 1822,
-    "allocations/ms_bc2": 1822,
-    "allocations/ms_op_ptr": 1822
+    "allocations/lj_struct_bad": 1822
   }
 }

@@ -133,7 +133,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | none =>
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       (a.read, a.ty)
-  | .place (.var f) => nameValue prog env f
+  | .place (.var f) => nameValue prog env f exp
   | .place p =>
     let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>
@@ -180,11 +180,11 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let args' := if cands.length ≥ 2 then argsFor params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
-        else if params.isEmpty then typed.get.map (·.1)
+        else if params.isEmpty then typed.get.map (textArg prog f)
         else inferArgs prog env params args
       (.call f (args' ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
-        else sig.elim (unsignedResult prog f) (some ·.result))
+        else sig.elim (unsignedResult prog f args) (some ·.result))
   | .method p m args =>
     have := sizeOf_args_pos args
     if let some g := boundName? m then boundMethod prog env (inferExpr prog env .unknown (.place p)) g
@@ -212,7 +212,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let getter := env.stringGetter prog p'
     let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
     if !pointer && (textMethod pt m || getter.isSome) then
-      let m := textWriterName prog m args (typed.get.map (·.2))
+      let m := textWriterName prog m args (typed.get.map shownTy)
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
     else
@@ -268,8 +268,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
-/-- Infers inside the arguments `args` of a call, passed to the parameters
-`params` in order, or with no type expected past their end. A place
+/-- Infers inside the arguments `args` of a call to the parameters `params`,
+with no type expected past their end. A place
 passed `mut` or `ref` stays a place: a subscript of a struct there is not
 read through its getter, which the model does not yet write back (#198).
 A literal `[e]` that inference replaced by `e` is a literal again when

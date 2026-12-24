@@ -36,7 +36,8 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.unary ..) => if member then callPlace e else fail message
-  | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
+  | .expr e@(.callValue _ (.place (.index (.var _) _)) _)
+  | .expr e@(.callValue _ (.place (.index (.field _ _) _)) _) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   -- Parentheses around a place keep it a place.
   | .expr (.place p) => pure p
@@ -274,7 +275,8 @@ def takesBrackets (m : Name) : Bool :=
 member of it; or the value that the arguments after it make. `args` and
 `values` are as for `appliedCall`. -/
 def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
-  if ← atVariantType then return .expr (typeValue t)
+  -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
+  if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
   if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
   let given : P (List Expr) := do
     expectSym "("

@@ -119,7 +119,7 @@ MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 
 MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
-MojoGrimoire.Parse.explicitFunction 12247441639002621388
+MojoGrimoire.Parse.explicitFunction 6892519378012545168
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 

@@ -32,7 +32,7 @@ def declaresStruct (prog : Program) (n : Name) : Bool :=
 mutual
 /-- The type `t` with the names of the builtin types that the program
 declares as structs bound to those structs: the number types, `Bool` and `String`, itself and in
-the elements of a list or an array. `List[…]` or `Array[…]` of a struct of
+the elements of a list, an array or a view and the target of a pointer. `List[…]` or `Array[…]` of a struct of
 that name stays the builtin list or array here, since such a program is
 outside the subset before the checker sees it. -/
 def Ty.bindBuiltin (prog : Program) : Ty → Ty
@@ -49,8 +49,9 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .fn ps r effect => .fn (FnParams.bindBuiltin prog ps) (Ty.bindBuiltin prog r) effect
   | .struct "StringSlice[]" =>
     if declaresStruct prog "StringSlice" then .struct "StringSlice" else textSpan
-  | t@(.listIter ..) =>
-    if isTextSpan t && declaresStruct prog "StringSpan" then .struct "StringSpan" else t
+  | t@(.listIter u k) =>
+    if isTextSpan t then if declaresStruct prog "StringSpan" then .struct "StringSpan" else t
+    else .listIter (Ty.bindBuiltin prog u) k
   | t => t
 
 /-- The parameters `ps` of a function type with the types in them bound. -/
@@ -115,7 +116,7 @@ end
 body bound. -/
 def FunDecl.bindBuiltin (prog : Program) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := Ty.bindBuiltin prog p.ty },
-            result := Ty.bindBuiltin prog fd.result,
+            result := Ty.bindBuiltin prog fd.result, raises := fd.raises.map (Ty.bindBuiltin prog),
             body := Stmt.blockBindBuiltin prog fd.body }
 
 /-- The struct `sd` with the types of its fields, initializers, destructor

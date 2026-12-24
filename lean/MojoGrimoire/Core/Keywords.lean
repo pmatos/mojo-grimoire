@@ -16,10 +16,15 @@ namespace MojoGrimoire.Core
 
 /-- Where the markers `/` and `*` stand in a parameter list, by the number
 of parameters written before each: those before `/` take no name, and those
-after `*` take nothing else. -/
+after `*` take nothing else. For the choice among overloads, `brackets` is the
+number of parameters that the declaration has in brackets, one that takes any
+number of values counting as two, and `generic` names the parameters whose type
+is one of those and may be any type (#1917). -/
 structure Markers where
   slash : Option Nat := none
   star : Option Nat := none
+  brackets : Nat := 0
+  generic : List Name := []
   deriving BEq, Repr
 
 /-- Whether the parameter at the index `i` stands after `*`, so that only
@@ -85,11 +90,13 @@ def indices? : Expr → Option (List Expr)
 
 /-- Why the arguments of a call do not fill the parameters of its callee:
 the parameter `x`, which has no default value, is not filled; a positional
-argument has no parameter; or the keyword `x` fills none. -/
+argument has no parameter; the keyword `x` fills none; or `*e` is given to a
+callee that does not take any number of arguments in its place (#1917). -/
 inductive Misbinding where
   | missing (x : Name)
   | extra
   | unexpected (x : Name)
+  | unpack
   deriving BEq, Repr
 
 /-- The callee of a call whose arguments do not bind, by the reason. -/
@@ -97,6 +104,7 @@ def misboundCallee : Misbinding → Name
   | .missing x => "$missing " ++ x
   | .extra => "$extra"
   | .unexpected x => "$unexpected " ++ x
+  | .unpack => "$misused"
 
 /-- The reason that the callee `f` stands for, if it is one of a call whose
 arguments do not bind (`misboundCallee`). -/
@@ -104,6 +112,7 @@ def misbinding? (f : Name) : Option Misbinding :=
   if !f.startsWith "$" then none
   else if f.startsWith "$missing " then some (.missing (f.drop 9).toString)
   else if f == "$extra" then some .extra
+  else if f == "$misused" then some .unpack
   else if f.startsWith "$unexpected " then some (.unexpected (f.drop 12).toString)
   else none
 

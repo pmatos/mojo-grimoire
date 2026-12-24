@@ -32,9 +32,9 @@ and `Deque` from `deque`. `Variant`,
 for them. It may also name the functions of `std.math`, `std.testing`,
 `std.bit`, `std.sys`, `std.os` and `std.time` that the section on types of the
 library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
-`pack_bits`, the owners of memory, `Layout`, `alloc`, `dealloc`, the pointers and the functions
-on memory of `std.memory`, the same and `unsafe_alloc` of its inner modules, such as
-`std.memory.alloc`, the names of `std.ffi` that the section on C
+`pack_bits`, the owners of memory, `Layout`, `alloc`, `dealloc`, the pointers, such as
+`OpaquePointer`, and the functions on memory of `std.memory`, the same and `unsafe_alloc` of
+its inner modules, such as `std.memory.alloc`, the names of `std.ffi` that the section on C
 functions lists, and the questions about the build of `std.sys`, which the
 chapter on compile-time code describes. Those stand in inner modules of
 `std.sys` too, `exit` in `std.sys.terminate`, `prefetch` in
@@ -42,7 +42,8 @@ chapter on compile-time code describes. Those stand in inner modules of
 and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
-changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
+changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
+may name `reflect` of `std.reflection`, and `Reflected`, which is the same. A
 program with any other import is one of several files, whose imports have more
 forms and rules of their own.
 :::
@@ -53,8 +54,13 @@ also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and
 names of `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`,
 `std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
 a file that imports them, but for `alloc`, which a file may call without. The
-other names above are known in every file. A set literal
+other names above are known in every file, but for `Reflected`. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
+:::
+
+:::readable MojoGrimoire.Parse.structNames
+*Definition: names that a handler takes for a type.* After `except`, a name alone
+is a type when a struct of the program, of the prelude or an imported `Set` has it.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -65,8 +71,8 @@ or a field reads it as that name.
 :::
 
 :::readable MojoGrimoire.Parse.withBuildImports
-*Definition: the imported questions.* A program records the names of `std.sys`
-that it imports.
+*Definition: the imported questions.* A program records the names of `std.sys`,
+and `Reflected`, that it imports.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -81,7 +87,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 15172545424695622278
+MojoGrimoire.Parse.importable 1465341206579377032
 
 MojoGrimoire.Parse.importsOf 16672648240080267133
 
@@ -93,7 +99,9 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 1735447019280727184
+MojoGrimoire.Parse.withBuildImports 3982451345451886558
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
+
+MojoGrimoire.Parse.structNames 2250063276337367416
 ```

@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -82,6 +83,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
     Except Rejection (List Name) := do
   (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
+  if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
   let started ← resolveArguments prog started fd.result

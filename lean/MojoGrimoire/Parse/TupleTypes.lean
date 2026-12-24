@@ -33,7 +33,8 @@ def elementTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
   | .struct s => isAppliedName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
   | .list t | .array t _ => t != .noneType && elementTy prog t
-  | .listIter t (.pointer _ .untracked) => t != .noneType && elementTy prog t
+  -- A pointer to what no variable holds says in its text all that it may point to (#2086).
+  | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 
@@ -209,7 +210,7 @@ def declareTuple : Nat → Program → Name → Program
 /-- The names of the types of tuples in the declarations and the bodies of
 the program. -/
 def programTuples (prog : Program) : List Name :=
-  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
+  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.error ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
   -- A static call `T.m(…)` names the type `T`, and `Array[E, n]()` the type `E`.

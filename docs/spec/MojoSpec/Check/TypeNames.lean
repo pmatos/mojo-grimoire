@@ -23,6 +23,11 @@ A construction whose arguments have turns sees the parameters of the
 initializer, or the fields, in the order of its arguments (`calleeStruct`).
 :::
 
+:::readable MojoGrimoire.Check.missingMember
+*A member of an error.* A member that a value lacks is `missingMethod` or
+`unknownAttribute` as the type says. An `Error` has no fields.
+:::
+
 :::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
 *Rule: parameter order.* An unnamed parameter following a named one, or one
 that is not positional-only, makes the annotation invalid. Each function type has its own list,
@@ -137,6 +142,8 @@ MojoGrimoire.Check.abiError 9313158401731806181
 
 MojoGrimoire.Check.errorTy 4380553953132922035
 
+MojoGrimoire.Check.missingMember 3017233949430375100
+
 MojoGrimoire.Check.findStruct 10550254789602374663
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
@@ -173,7 +180,7 @@ MojoGrimoire.Check.indexErrorType 8347667622462280786
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
-MojoGrimoire.Check.nameKind 11330955199438603450
+MojoGrimoire.Check.nameKind 1373587570420750136
 
 MojoGrimoire.Check.isTraitName 9181478578262409264
 

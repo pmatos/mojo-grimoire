@@ -57,6 +57,12 @@ declaration tells which elements it may show. So is a conditional expression
 one of whose values is a view.
 :::
 
+:::readable MojoGrimoire.Parse.foreignTextMembers MojoGrimoire.Parse.outsideForeignText MojoGrimoire.Parse.foreignTaken MojoGrimoire.Parse.TypedScope.foreignTextOutside
+*Definition: texts for C.* A program may keep a text for C, use it where a rule
+says what it gives, and pass it to a function that takes one. Any other use of it is
+outside the subset, such as one of its methods named without a call.
+:::
+
 :::readable MojoGrimoire.Parse.staticOutside
 *A static tuple with holes.* A `StaticTuple` made from nothing, or from
 another number of values than it has elements, is outside the subset: some
@@ -65,8 +71,8 @@ of its elements hold no value.
 
 :::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
 *Pointers outside the subset.* A pointer in a tuple or in an optional value is
-outside the subset, unless its origin is `MutUntrackedOrigin` or
-`ImmUntrackedOrigin`. So is a pointer with an origin of any value, such as
+outside the subset, unless its origin is `MutUntrackedOrigin`,
+`ImmUntrackedOrigin` or `ImmStaticOrigin`. So is a pointer with an origin of any value, such as
 `MutAnyOrigin`, in a function with a variable whose destruction runs code: each
 use of such a pointer keeps every variable in scope alive.
 :::
@@ -122,7 +128,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 16813834931263612268
+MojoGrimoire.Parse.TypedScope.memberOutside 7716571196477580788
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -136,7 +142,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 2308995405511987014
+MojoGrimoire.Parse.primary 12077509734595052924
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -146,9 +152,9 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 3499535985086764323
+MojoGrimoire.Parse.Expr.typedOutside 5712819877136360630
 
-MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
+MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
@@ -156,7 +162,7 @@ MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
 MojoGrimoire.Parse.outsideBuiltinValue 12097942976663507171
 
-MojoGrimoire.Parse.TypedScope.boundValue 13480870822943418461
+MojoGrimoire.Parse.TypedScope.boundValue 14494475404639789433
 
 MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
@@ -166,11 +172,11 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 3703660248172350893
 
-MojoGrimoire.Parse.inferSimpleStmt 17142298210501358856
+MojoGrimoire.Parse.inferSimpleStmt 1689967082600710070
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
-MojoGrimoire.Parse.hidesPointer 17627431126249253488
+MojoGrimoire.Parse.hidesPointer 2584958154764037380
 
 MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
 
@@ -181,6 +187,14 @@ MojoGrimoire.Parse.endShows 5150095364245875905
 MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
 
 MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
+
+MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
+
+MojoGrimoire.Parse.outsideForeignText 1066798363809315425
+
+MojoGrimoire.Parse.foreignTaken 2209396998078946760
+
+MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
 
 MojoGrimoire.Parse.viewListOutside 4985706770234207561
 

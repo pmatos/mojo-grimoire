@@ -29,15 +29,19 @@ function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
 Arguments in brackets after anything else are an error.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.fieldTypes? MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
-functions of the file. What follows it is read from the left. A field of a
+functions of the file. What follows it is read from the left. When several
+functions share a name, brackets after it name one that has parameters in
+brackets: `f[Int]`. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
 A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
+The `length` of an array type is its size, and the members of `reflect[T]` are
+the questions of the next sections.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
@@ -60,17 +64,19 @@ MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.applied 13139205371811452665
+MojoGrimoire.Comptime.applied 16848028999210063359
 
-MojoGrimoire.Comptime.headOf 5557197975825591304
+MojoGrimoire.Comptime.headOf 989079851824029007
 
-MojoGrimoire.Comptime.memberMeaning 2394621294960479239
+MojoGrimoire.Comptime.memberMeaning 6173927096915845640
 
-MojoGrimoire.Comptime.knownStep 11987854828048885495
+MojoGrimoire.Comptime.knownStep 7904928950053793901
 
-MojoGrimoire.Comptime.meaningStep 10993609874226464935
+MojoGrimoire.Comptime.meaningStep 3573495722926813661
 
-MojoGrimoire.Comptime.tyStep 10084023689168365220
+MojoGrimoire.Comptime.tyStep 9206319700026442686
+
+MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
 MojoGrimoire.Comptime.memberKey 13573109357443811778
 ```
