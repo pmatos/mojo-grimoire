@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/sort/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "sort/so_closure": 1824,
-    "sort/so_dict_items": 1824,
     "sort/so_lam_cap": 1824,
     "sort/so_lambda": 1824,
     "sort/so_overfn": 1824,
