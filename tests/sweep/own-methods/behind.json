@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/own-methods/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "own-methods/bo_assert": 2047,
     "own-methods/bo_if": 2047,
     "own-methods/bo_int_result": 2047,
     "own-methods/bo_noconf_ctor": 2047,

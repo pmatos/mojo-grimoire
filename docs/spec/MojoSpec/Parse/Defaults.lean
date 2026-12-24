@@ -50,7 +50,8 @@ inside a default uses the implementation of the trait signature.
 :::readable MojoGrimoire.Parse.TyEnv.operandCall MojoGrimoire.Parse.TyEnv.identity
 *Rule for identity.* `a is b` calls `a.__is__(b)` and `a is not b` calls
 `a.__isnot__(b)`, by the rule of overloads. Neither has a reflected form. On
-an optional value they test for `None`.
+an optional value they test for `None`. The type of a chain of comparisons is that
+of its first one.
 :::
 
 ```pins
@@ -66,5 +67,5 @@ MojoGrimoire.Parse.comparisonNames 14556801257091309351
 
 MojoGrimoire.Parse.TyEnv.operandCall 7287815386955517378
 
-MojoGrimoire.Parse.TyEnv.identity 7657611756127576570
+MojoGrimoire.Parse.TyEnv.identity 4048774143845520993
 ```

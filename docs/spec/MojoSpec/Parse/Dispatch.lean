@@ -94,7 +94,8 @@ excluded constructs. A call of the prelude `String` gives a String
 regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of a number when its outermost index is into one, which a
-subscript of a list is not. It keeps, too, the structs that the
+subscript of a list is not. A pointer made to a value that no variable holds has
+a type of its own, so what it points to has one too. Inference keeps, too, the structs that the
 program's declarations resolve in their order (`resolvedInOrder`), and the
 places that each reference is bound to.
 :::
@@ -210,7 +211,7 @@ MojoGrimoire.Parse.TyEnv.push 17850123176534471243
 
 MojoGrimoire.Parse.TyEnv.freePlace 9241010383776912996
 
-MojoGrimoire.Parse.TyEnv.placeTy 1564816188920539553
+MojoGrimoire.Parse.TyEnv.placeTy 4665482133776112249
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 

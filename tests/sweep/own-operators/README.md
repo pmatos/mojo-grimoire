@@ -146,9 +146,9 @@ rule of overloads. 45 of the programs are `random_*`.
 
 ## In the model
 
-The model agrees with 282 of the 298 probes and with 1,344 random programs
+The model agrees with 283 of the 298 probes and with 1,344 random programs
 that combine overloads, conventions and conversions.
-[behind.json](behind.json) lists the other 16: a type parameter on one of
+[behind.json](behind.json) lists the other 15: a type parameter on one of
 several overloads (`gen_rhs_ov`, `random_3`), `*args` (`variadic_op`), a
 `where` condition on the method (`am_where_refl`), a parameter of the type
 `NoneType` (`am_none`), a static method with an operator's name (`static_op`),

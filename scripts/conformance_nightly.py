@@ -5,7 +5,7 @@ what changed, without moving the pin (docs/decisions/conformance-pin.md#the-week
 
 Usage:
   scripts/conformance_nightly.py run --mojo WRAPPER --pin PIN --shard I/N
-      [--jobs J] --out FILE
+      [--jobs J] [--batch SIZE] [--turn T] --out FILE
       Builds the I-th of N shares of the programs of the suite and of the
       sweep, a probe named `sweep/NAME`, with the compiler
       that WRAPPER runs, at the default level and at -O0, J at a time, 4
@@ -14,6 +14,12 @@ Usage:
       differ, or that gives no result. A program that a ruled compiler bug
       names is also built with PIN, the pinned compiler, at -O0, and its
       two -O0 results are compared in place of its levels.
+      Programs that finished on the pin are first built SIZE at a time, 200
+      unless --batch says, and one whose recorded result shows again at both
+      levels has not changed (scripts/conformance_batch.py). Every other
+      program is built by itself, and so is one in 20 of those, others at
+      each turn T, the number of the week unless --turn says, to count what
+      the batches miss. --batch 0 builds every program by itself.
   scripts/conformance_nightly.py bugs --mojo WRAPPER --pin PIN [--jobs J]
       --out FILE
       Builds the reproducer of each compiler bug with WRAPPER and with PIN,
@@ -39,8 +45,10 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 
+import conformance_batch
 from conformance import SWEEP, load_patterns, name_of, programs, recorded
 from conformance_cases import EXPANDED
 from conformance_compiler import (
@@ -237,11 +245,14 @@ def compilers(opts: dict) -> bool:
     return True
 
 
-def write(opts: dict, shard: str, count: int, changed: list, bugs: list) -> None:
+def write(
+    opts: dict, shard: str, count: int, changed: list, bugs: list, **batches: int
+) -> None:
     data = {
         "version": version_of(opts["--mojo"]),
         "shard": shard,
         "programs": count,
+        **batches,
         "changed": changed,
         "bugs": bugs,
     }
@@ -250,7 +261,10 @@ def write(opts: dict, shard: str, count: int, changed: list, bugs: list) -> None
 
 def run(args: list[str]) -> int:
     opts = options(
-        args, ("--mojo", "--pin", "--shard", "--out"), ("--jobs",), __doc__ or ""
+        args,
+        ("--mojo", "--pin", "--shard", "--out"),
+        ("--jobs", "--batch", "--turn"),
+        __doc__ or "",
     )
     if opts is None:
         return 2
@@ -265,14 +279,30 @@ def run(args: list[str]) -> int:
     patterns = load_patterns()
     ruled = ruled_bugs()
     mine = share(programs() + programs(SWEEP), index, count)
+    size = int(opts.get("--batch", conformance_batch.SIZE))
+    turn = int(opts.get("--turn", date.today().toordinal() // 7))
+    same: set[Path] = set()
+    if size:
+        old = {p: recorded_with_diagnostic(p) for p in mine if label(p) not in ruled}
+        same = conformance_batch.repeated(
+            old, opts["--mojo"], ((), LEVELS["-O0"]), jobs, size
+        )
+    again = conformance_batch.sample(same, turn)
+    print(f"{len(same)} programs did not change in a batch", flush=True)
     with ThreadPoolExecutor(jobs) as pool:
         results = pool.map(
             lambda p: run_program(p, opts["--mojo"], opts["--pin"], patterns, ruled),
-            mine,
+            [p for p in mine if p not in same or p in again],
         )
         found = [e for e in results if e]
-    write(opts, f"{index}/{count}", len(mine), found, [])
-    print(f"{len(mine)} programs, {len(found)} changed")
+    names = {label(p) for p in again}
+    batches = {
+        "batched": len(same),
+        "sampled": len(again),
+        "missed": sum(e["name"] in names for e in found),
+    }
+    write(opts, f"{index}/{count}", len(mine), found, [], **batches)
+    print(f"{len(mine)} programs, {len(found)} changed; {batches}")
     return 0
 
 

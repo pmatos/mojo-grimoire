@@ -52,7 +52,6 @@ compile-time code.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.addError 14881037303580076214
 
 MojoGrimoire.Comptime.declareChecks 695390271135727560
@@ -77,11 +76,11 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 14071850822756090250
+MojoGrimoire.Comptime.declared 7769396270771022022
 
-MojoGrimoire.Comptime.checkDeclared 8052666155140943321
+MojoGrimoire.Comptime.checkDeclared 614082195418167239
 
-MojoGrimoire.Comptime.expand 17516817303307366975
+MojoGrimoire.Comptime.expand 17709519604320881024
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 

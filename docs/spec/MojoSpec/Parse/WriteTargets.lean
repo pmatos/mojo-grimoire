@@ -85,7 +85,7 @@ value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
 two calls.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -144,19 +144,9 @@ MojoGrimoire.Parse.targetCall 13850750754608630769
 
 MojoGrimoire.Parse.bindTarget 9577950271520718226
 
-MojoGrimoire.Parse.saveDestination 14100079108243466380
-
-MojoGrimoire.Parse.genericIndexArg 15788135673309832092
-
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 
 MojoGrimoire.Parse.intIndices 13606429134506947076
-
-MojoGrimoire.Parse.placeRunsCall 4220768538867406399
-
-MojoGrimoire.Parse.exprRunsCall 10413759150024202468
-
-MojoGrimoire.Parse.anyRunsCall 3700036221347523856
 
 MojoGrimoire.Parse.inElement 16128143565911293704
 
@@ -201,4 +191,8 @@ MojoGrimoire.Parse.setsSubscript 17403089798196950656
 MojoGrimoire.Parse.writtenCalls 7268876816577556602
 
 MojoGrimoire.Parse.writesThrough 11849041177925604552
+
+MojoGrimoire.Parse.saveDestination 14100079108243466380
+
+MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 ```
