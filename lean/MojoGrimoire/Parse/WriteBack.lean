@@ -21,18 +21,25 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Whether the getter of the place `p` takes its index into a `var` parameter,
+so that a value made for the index is gone after the first call. -/
+def TyEnv.takesIndex (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  (declaredMethod prog (env.placeTy prog p) "__getitem__").any fun (_, fd) =>
+    fd.params.getLast?.any fun prm => prm.conv == .owned && !registerValue prog prm.ty
+
 mutual
 /-- The place `p` with each hidden variable that holds one of its indices
-read, and not moved out, since the setter reads the index again. -/
-def readAgain : Place → Place
-  | .field p f => .field (readAgain p) f
-  | .index p i => .index (readAgain p) (indexAgain i)
-  | .transferred p => if isCondValue (.transferred p) then p else .transferred (readAgain p)
+read, and not moved out, since the setter reads the index again. One that a
+`var` parameter takes is moved, and so cannot be read again. -/
+def TyEnv.readAgain (prog : Program) (env : TyEnv) : Place → Place
+  | .field p f => .field (env.readAgain prog p) f
+  | .index p i => .index (env.readAgain prog p) (if env.takesIndex prog p then i else env.indexAgain prog i)
+  | .transferred p => if isCondValue (.transferred p) then p else .transferred (env.readAgain prog p)
   | p => p
 
 /-- The index `i` as `readAgain` gives it. -/
-def indexAgain : Expr → Expr
-  | .place p => .place (readAgain p)
+def TyEnv.indexAgain (prog : Program) (env : TyEnv) : Expr → Expr
+  | .place p => .place (env.readAgain prog p)
   | .transfer p => if isCondValue (.transferred p) then .place p else .transfer p
   | e => e
 end
@@ -62,6 +69,16 @@ def BodyScope.valueNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
 or of what its getter gives. -/
 def TyEnv.takenTy (prog : Program) (env : TyEnv) (p : Place) : Ty :=
   ((inferPlace prog env p).ty <|> env.placeTy prog p).getD .unknown
+
+/-- The elements `es` of a literal of which a type is expected, read. A whole
+subscript read late is a value there, made in the turn of its element. A field
+of one is a place, whose getter is called once all the values are made
+(`loadTuple`). -/
+def BodyScope.elementsRead (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
+  let es ← es.mapM fun e => do
+    let e ← sc.hoist e
+    if (← get).env.wholeLate sc.prog e then sc.valueNow .unknown e else pure e
+  sc.loadTuple es
 
 /-- The value `e`, of which the type `t` is expected, evaluated before the
 place that takes it is read, but for a place other than a whole subscript read
@@ -118,13 +135,15 @@ def BodyScope.storePart (sc : BodyScope) : Place → Expr → LowerM Unit
   | p, v => sc.emit (.assign p v)
 
 /-- Assigns the value `e` to the place `p`, a part of a subscript read late. A
-setter of the part itself takes its index and a part `e` of another such
-subscript as operands, whose getters come first. -/
+setter of the part itself takes its index, which it alone reads, and a part `e`
+of another such subscript as operands, whose getters come first. -/
 def BodyScope.assignPart (sc : BodyScope) (p : Place) (e : Expr) : LowerM Unit := do
   let t := (← get).env.takenTy sc.prog p
   let p ← sc.hoistPlace p
-  -- An index is read twice only where a copy of what holds the part is stored back.
-  let p := if (← get).env.partOfLate sc.prog p then readAgain p else p
+  let again := (← get).env.readAgain sc.prog
+  let p : Place := match p with
+    | .index q i => .index (again q) i
+    | p => again p
   let e ← sc.storedValue t e
   let env := (← get).env
   let late := match e with | .place q => env.lateField sc.prog q | _ => false
@@ -137,7 +156,8 @@ def BodyScope.assignPart (sc : BodyScope) (p : Place) (e : Expr) : LowerM Unit :
 /-- Does the augmented assignment `f` of `e` to the place `p`, a part of a
 subscript read late. -/
 def BodyScope.augmentPart (sc : BodyScope) (f : Name) (p : Place) (e : Expr) : LowerM Unit := do
-  let p := readAgain (← sc.hoistPlace p)
+  let p ← sc.hoistPlace p
+  let p := (← get).env.readAgain sc.prog p
   let e ← sc.readFirst none (← sc.hoist e)
   if !(← get).env.partOfLate sc.prog p then return ← sc.emit (.expr (.call f [.place p, e]))
   let h ← hiddenName
@@ -189,7 +209,7 @@ def BodyScope.callChanging (sc : BodyScope) (e : Expr) : LowerM Expr := do
     match e with
     | .place p =>
       if changes env prms[i]? e then
-        let p := readAgain p
+        let p := env.readAgain sc.prog p
         let h ← hiddenName
         sc.emit (.decl h .unknown (some (.place p)))
         stores := (p, h) :: stores
