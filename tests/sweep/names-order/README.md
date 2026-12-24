@@ -115,6 +115,6 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 885 probes here the model agrees with 697. The others are in this
+Of the 885 probes here the model agrees with 703. The others are in this
 folder's `behind.json`: most need constants checked where they are first
 used, default values other than literals, or functions as values.

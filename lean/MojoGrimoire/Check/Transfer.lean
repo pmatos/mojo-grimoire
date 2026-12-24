@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ConstantOperand
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Operators
@@ -85,8 +86,10 @@ def subscriptTransfer (prog : Program) (p : Place) : CheckError → CheckError
 
 /-- Rejects `p^` inside a place whose own value is not moved, when the value
 in `p` is not used by value and no transfer could take it: it has no origin
-of its own, or the function may not change its variable. -/
+of its own, or the function may not change its variable. A constant is in no
+place (`constantPlace`). -/
 def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
+  if constantPlace p then throw (CheckError.transferFromConstant p)
   unless byValueIn prog (← placeTy prog p) do
     if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
     unless (← lookup (splitPlace p).1).access.canEnd do

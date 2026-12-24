@@ -16,16 +16,19 @@ set_option pp.rawOnError true
 
 /-!
 The chapter on programs of several files. It imports and includes the section
-of each module of its area, in reading order, so that a new section changes
-only this chapter (#525).
+of each module of its area, in reading order, so that a new section changes only
+this chapter (#525).
 -/
 
 #doc (Manual) "Programs of several files" =>
 
-A program can be written in several files, which import names from each other.
-This chapter says which files belong to a program, what each name in them
-stands for, and which program in one file means the same. The other chapters
-speak of that one.
+A program can be written in several files. An `import` takes names from another
+file, a package or the standard library, and a file runs nothing by itself.
+
+This chapter says which file an import names, what a file declares, and what each
+name in it stands for. The files are then joined into one program, in which every
+declaration has a name of its own, and the later chapters say what that program
+means.
 
 {includeReadable "." MojoGrimoire.Parse.ImportForms "The forms of an import" MojoSpec.Parse.ImportForms (level := 1)}
 

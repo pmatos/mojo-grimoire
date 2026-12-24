@@ -12,7 +12,10 @@ def program (body : List String) (before : List String := []) (raises := false) 
   "\n".intercalate (before ++ [main] ++ body.map ("    " ++ ·))
 
 def result (body : List String) (before : List String := []) (raises := false) : Option Outcome :=
-  (parseSubset (program body before raises)).toOption.map (run · 10000)
+  match parseSubset (program body before raises) with
+  | .ok prog => some (run prog 10000)
+  | .error (.rejected r) => some (.rejected r)
+  | .error _ => none
 
 def prints (body out : List String) (before : List String := []) (raises := false) : Bool :=
   result body before raises == some (.finished out)

@@ -8,6 +8,7 @@ import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.LayoutArguments
+import MojoGrimoire.Check.ConstantOperand
 import MojoGrimoire.Parse.Comprehension
 
 /-!
@@ -182,7 +183,8 @@ def unaryExpr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    if ← acceptSym "-" then
+    if ← acceptKw "not" then .unary .not <$> notExpr n
+    else if ← acceptSym "-" then
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
       | e => pure (.unary .neg e)
@@ -219,7 +221,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
+      if f == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
         expectSym "("
         expectSym ")"
@@ -247,6 +249,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
+        if p matches .deref _ (.list _ (_ :: _)) then
+          fail "outside the subset: a view of a literal"
         trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start
@@ -259,8 +263,13 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       -- A binary XOR, whose level reads it.
       if (← peek2).any startsOperand then return t
       let _ ← next
+      if Check.constantOperand t.toExpr then return ← trailers n (.expr (.transfer (← callPlace t.toExpr)))
+      match t with
+      | .expr (.transfer _) | .expr (.binary ..) | .expr (.unary ..) => return ← trailers n t
+      | _ => pure ()
       let p ← t.asPlace "a transfer of a value that is not a place"
       if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
+      else if ← atSym "^" then trailers n (.expr (.transfer p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
       let args ← argList n
@@ -299,12 +308,17 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
+    | some (.ident "var") => declaredHere "var" (primary n)
+    | some (.ident "ref") => declaredHere "ref" (primary n)
     | some (.ident "comptime") =>
       let _ ← next
       unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
       let e ← expr n
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
+    | some (.ident "type_of") =>
+      let _ ← name
+      fail "outside the subset: `type_of` as a value"
     | some (.ident x) =>
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
@@ -314,6 +328,7 @@ def primary (fuel : Nat) : P Term :=
         if (← atListField) || (← atSym "(") then return .place (.var "List")
         expectSym "["
         let t := typeArgument (← heldType (annotation n))
+        let _ ← acceptSym ","
         expectSym "]"
         expectSym "("
         match ← argList n with
@@ -446,24 +461,5 @@ def annotation (fuel : Nat) : P Ty :=
     if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
     ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
-
-/-- Read the saved subscript and recover the type denoted by `Self`
-if present. A bare `List` or `Array` in a scalar expression can only
-denote a local. -/
-def writtenIndex : Ty → Option (Expr × Option Name)
-  | .struct s => do
-    guard (!s.startsWith "$")
-    let (s, owner) ← if s.contains '$' then
-        match s.splitOn "$" with
-        | [body, owner] => if Core.Name.isStructName owner then some (body, some owner) else none
-        | _ => none
-      else some (s, none)
-    guard (indexSpelling s)
-    let toks ← (lex s).toOption
-    let (e, rest) ← ((arith (10 * toks.length + 100) [addOps, mulOps]).run
-      { toks, lines := [], bodies := [], locals := ["List", "Array"] }).toOption
-    guard (rest.toks.all (·.tok == .newline) && scalarIndex e)
-    pure (e, owner)
-  | _ => none
 
 end MojoGrimoire.Parse
