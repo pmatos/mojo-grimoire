@@ -1,6 +1,5 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
-import MojoSpec.Check.HeldTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Core.Hash
 import MojoSpec.Core.HashTable
