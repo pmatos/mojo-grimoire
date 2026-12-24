@@ -31,8 +31,8 @@ at any depth, unless its getter returns a reference that may be changed
 through, which the index changes: `bump(g[rg[k]])` runs where the getter
 of `rg` returns a reference to its index `k`, a place that may change,
 whatever `rg` is. An index that an assignment such as `g[h[rg[f(k)]]] += 1`
-evaluates once and keeps, here `f(k)`, is a temporary, and a reference
-into it may not be changed through (`savedIndex`). So `bump(g[gr[k]])` runs where the getter of `g` takes its
+evaluates once and keeps, here `f(k)`, is a temporary: a setter may not take it
+`mut`, and a reference into it may not be changed through (`savedIndex`). So `bump(g[gr[k]])` runs where the getter of `g` takes its
 index by value, its setter takes it `mut`, `gr` may change and its setter
 takes `k` `ref`, even when `k` is a `read` parameter; it is rejected as
 $`\mathsf{immutablePlace}` when `gr` may not change, or when the setter
@@ -43,7 +43,7 @@ and so is a value built for it, a temporary.
 :::
 
 ```pins
-MojoGrimoire.Check.requireLocatedIndex 15694292318326837648
+MojoGrimoire.Check.requireLocatedIndex 15619022622267249962
 
 MojoGrimoire.Check.requireMutableIndex 11460929273380058049
 
@@ -59,7 +59,7 @@ MojoGrimoire.Check.argTurn 3445659444124996397
 
 MojoGrimoire.Check.refElement 584049194122678409
 
-MojoGrimoire.Check.savedIndex 5748725196486544054
+MojoGrimoire.Check.savedIndex 17500158367238102697
 
 MojoGrimoire.Check.storedGetter 7280458199902601687
 

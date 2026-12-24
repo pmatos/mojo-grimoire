@@ -1,0 +1,14 @@
+{"template": "indices.template", "cases": [
+{"name": "wm_e_miss", "statements": ["print(m[1].n)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem__': missing required argument: 'j'"},
+{"name": "wm_e_many", "statements": ["print(m[1, 2, 3].n)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem__': unexpected argument"},
+{"name": "wm_e_kw", "statements": ["print(m[1, c=2].n)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem__': missing required argument: 'j'"},
+{"name": "wm_e_ty", "statements": ["print(m[1, \"a\"].n)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'j' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
+{"name": "wm_e_fld", "statements": ["print(m[1, 2].zz)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'H' value has no attribute 'zz'"},
+{"name": "wm_e_wty", "statements": ["m[1, 2].n = \"a\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"a\"]' value to 'Int'"},
+{"name": "wm_e_kpos", "statements": ["print(k[1, 2].n)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem__': missing required argument: 'by'"},
+{"name": "wm_e_wmiss", "statements": ["m[1].n = 3"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to '__getitem__': missing required argument: 'j'"},
+{"name": "wm_e_wg", "statements": ["g[1, 2].t = mk(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "wm_k_two", "statements": ["two(k[1, by=2].n, k[2, by=1].n)"], "outcome": "finished", "stdout": ["new 4", "go", "kget 1 2", "new 19", "del 19", "kget 2 1", "new 28", "del 28", "two 19 28", "kget 2 1", "new 28", "kset 2 1 29", "del 28", "kget 1 2", "new 41", "kset 1 2 20", "del 41", "end 1 4", "del 4"]},
+{"name": "wm_k_t", "statements": ["k[1, by=2].t = mk(3)"], "outcome": "finished", "stdout": ["new 4", "go", "mk 3", "new 3", "kget 1 2", "new 19", "del 19", "kset 1 2 19", "del 3", "end 1 4", "del 4"]},
+{"name": "wm_k_r", "statements": ["print(k[num(1), by=num(2)].t.get())"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 2", "kget 1 2", "new 19", "get 19", "del 19", "19", "end 1 4", "del 4"]}
+]}

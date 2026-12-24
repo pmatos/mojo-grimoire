@@ -17,7 +17,6 @@
     "simd/k_nan_int": 1813,
     "simd/l_in": 1813,
     "simd/l_iter": 1813,
-    "simd/l_laneref": 1813,
     "simd/l_len": 1813,
     "simd/l_slice": 1813,
     "simd/n_ann_nolen": 1813,

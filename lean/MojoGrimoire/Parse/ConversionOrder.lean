@@ -69,6 +69,12 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   | .method _ _ es => es.length ≥ 2 && late es
   | _ => false
 
+/-- Whether one of several indices `i` of the place `q` is converted only once
+another is evaluated (`waits`). -/
+def TyEnv.indicesWait (prog : Program) (env : TyEnv) (q : Place) : Expr → Bool
+  | .call "$bound" es => env.waits prog (.method q "__getitem__" es)
+  | _ => false
+
 /-- The type that `v` takes first in `q[i] = v`, that of the getter, when the
 setter converts the index after it, or the value once more. -/
 def TyEnv.storedAs (prog : Program) (env : TyEnv) (q : Place) (i v : Expr) : Option Ty :=
@@ -76,12 +82,12 @@ def TyEnv.storedAs (prog : Program) (env : TyEnv) (q : Place) (i v : Expr) : Opt
   let t := env.placeTy prog q
   match declaredMethod prog t "__getitem__", declaredMethod prog t "__setitem__" with
   | some (_, getter), some (_, setter) =>
-    match setter.params.tail, inferArgs prog env setter.params.tail [i, v] with
-    | [_, prm], [i', _] =>
-      if env.convertsArg prog i i' || (implicitInit? prog getter.result prm.ty).isSome then
-        some getter.result
-      else none
-    | _, _ => none
+    let is := indexValues i
+    match setter.params.getLast? with
+    | some prm =>
+      let converts := (is.zip (inferArgs prog env setter.params.tail (is ++ [v]))).any fun (i, i') => env.convertsArg prog i i'
+      if converts || (implicitInit? prog getter.result prm.ty).isSome then some getter.result else none
+    | none => none
   | _, _ => none
 
 end MojoGrimoire.Parse

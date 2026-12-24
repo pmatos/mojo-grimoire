@@ -13,8 +13,9 @@ open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A struct with fields, `H`, whose field `t` prints when it dies; one whose
 subscripts are read late, `Q`; one whose subscripts are a `Q`, `O`; one whose
-subscripts are integers, `C`; one that takes its index for itself, `K`; and
-functions that print. -/
+subscripts are integers, `C`; one that takes its index for itself, `K`; two with
+two indices, of which `M` gives a `Q` and `P` an integer; `B`, whose getter
+returns a reference; and functions that print. -/
 private def lib : List String := [
   "struct T(ImplicitlyCopyable):", "    var n: Int",
   "    def __init__(out self, n: Int):", "        self.n = n",
@@ -38,6 +39,15 @@ private def lib : List String := [
   "struct K(Copyable):", "    var n: Int", "    def __init__(out self):", "        self.n = 0",
   "    def __getitem__(self, var i: T) -> Q:", "        print(\"take\", i.n)", "        return Q(self.n)",
   "    def __setitem__(mut self, var i: T, v: Q):", "        print(\"put\", i.n, v.n)", "        self.n = v.n",
+  "@fieldwise_init", "struct M(Copyable):", "    var n: Int",
+  "    def __getitem__(self, i: Int, j: Int) -> Q:", "        print(\"at\", i, j)", "        return Q(self.n + i + j)",
+  "    def __setitem__(mut self, i: Int, j: Int, v: Q):", "        print(\"put at\", i, j, v.n)", "        self.n = v.n",
+  "@fieldwise_init", "struct P(Copyable):", "    var n: Int",
+  "    def __getitem__(self, i: Int, j: Int) -> Int:", "        print(\"pair\", i, j)", "        return self.n + i + j",
+  "    def __setitem__(mut self, i: Int, j: Int, v: Int):", "        print(\"keep pair\", i, j, v)", "        self.n = v",
+  "@fieldwise_init", "struct B(Copyable):", "    var n: Int",
+  "    def __getitem__(ref self, i: Int, j: Int) -> ref [self] Int:", "        print(\"borrow\", i, j)", "        return self.n",
+  "    def __setitem__(mut self, i: Int, j: Int, v: Int):", "        print(\"put back\", i, j, v)", "        self.n = v",
   "def num(n: Int) -> Int:", "    print(\"num\", n)", "    return n",
   "def inc(mut a: Int, b: Int):", "    print(\"inc\", a, b)", "    a += b",
   "def make() -> Q:", "    return Q(5)"]
@@ -47,7 +57,7 @@ or the class of the error that the program has, if that is `immutablePlace` or
 `uninitializedUse`. -/
 private def outcome (body : List String) : Option (List String) :=
   let main := ["def main():", "    var q = Q(5)", "    var o = O(50)", "    var w = W(20)",
-    "    var c = C(30)", "    var k = K()"]
+    "    var c = C(30)", "    var k = K()", "    var m = M(60)", "    var p = P(70)", "    var b = B(80)"]
   match parseSubset ("\n".intercalate (lib ++ main ++ body.map ("    " ++ ·))) with
   | .ok prog => match run prog 1000000 with
     | .finished ls => some ls
@@ -81,6 +91,32 @@ private def outcome (body : List String) : Option (List String) :=
 -- A value made for an index that the getter takes is not there for the setter.
 #guard outcome ["k[T(1)].n = 2"] == some ["uninitializedUse"]
 #guard outcome ["var x = T(1)", "k[x].n = 2"] == some ["take 1", "del 1", "del 1", "put 1 2", "del 1"]
+
+-- A subscript with two indices follows the same rules.
+#guard outcome ["print(m[num(1), 2].n - num(3))"] == some ["num 1", "num 3", "at 1 2", "60"]
+#guard outcome ["m[num(1), 2].n = num(3)"] == some ["num 1", "num 3", "at 1 2", "put at 1 2 3"]
+#guard outcome ["m[1, 2][3].n += num(4)"] ==
+  some ["num 4", "at 1 2", "get 3", "at 1 2", "get 3", "at 1 2", "set 3 70 67", "put at 1 2 70"]
+#guard outcome ["inc(m[1, num(2)].n, 3)"] == some ["num 2", "at 1 2", "inc 63 3", "at 1 2", "put at 1 2 66"]
+#guard outcome ["var i = 1", "i, m[i, i].n = 3, 4"] == some ["at 3 3", "put at 3 3 4"]
+#guard outcome ["p[num(1), 2] += num(3)"] == some ["num 1", "num 3", "pair 1 2", "keep pair 1 2 76"]
+
+#guard outcome ["p[1, 2] += p[3, 4]"] == some ["pair 3 4", "pair 1 2", "keep pair 1 2 150"]
+#guard outcome ["print(m[1, 2].copy().n)"] == some ["at 1 2", "63"]
+
+-- A reference that the getter returns is changed itself, with no setter.
+#guard outcome ["b[num(1), 2] += num(3)", "print(b.n)"] == some ["num 1", "num 3", "borrow 1 2", "83"]
+#guard outcome ["b[1, 2] = 3"] == some ["put back 1 2 3"]
+
+-- `ref` binds what the getter returns, and nothing is stored back.
+#guard outcome ["ref h = b[1, 2]", "h = 9", "print(b.n)"] == some ["borrow 1 2", "9"]
+#guard outcome ["ref h = m[num(1), 2]", "h.n = 9", "print(h.n)"] == some ["num 1", "at 1 2", "9"]
+
+-- The index is evaluated before a conditional value, and read once for the
+-- getter and once for the setter when a getter gives it.
+#guard outcome ["p[num(1), 2] = 3 if num(0) == 0 else 4"] == some ["num 1", "num 0", "keep pair 1 2 3"]
+#guard outcome ["c[num(1)] = 3 if num(0) == 0 else 4"] == some ["num 1", "num 0", "keep 1 3"]
+#guard outcome ["c[q[1].n] += 1"] == some ["get 1", "count 6", "get 1", "keep 6 37"]
 
 -- A literal of an expected type makes its values before it calls the getters
 -- whose fields it reads.

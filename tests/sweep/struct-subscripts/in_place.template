@@ -1,0 +1,5 @@
+# `w[i] op= v` with one index and two, where the getter gives a value or a
+# reference, for elements of several types (#1599).
+#each
+$body
+#end

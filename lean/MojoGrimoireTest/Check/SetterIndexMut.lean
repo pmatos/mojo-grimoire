@@ -115,6 +115,7 @@ private def immutable (ls : List String) : Bool :=
 -- index a setter changes; nor is one into an index saved by value.
 #guard immutable ["var ri = RI()", "var gr = GRI()", "var vk = 1", "ri[gr[[vk]]] = 5"]
 #guard immutable ["var ri = RI()", "var gr = GRI()", "var vk = 1", "ri[gr[[vk]]] += 1"]
+#guard immutable ["var gi = GI()", "gi[fid(k)] += 1"]
 #guard immutable ["var gi = GI()", "var g2 = GI()", "var vk = 1", "gi[g2[rg[fid(vk)]]] += 1"]
 #guard runOf ["var gi = GI()", "var g2 = GI()", "var vk = 1", "gi[g2[rg[vk]]] += 1", "print(vk)"] ==
   some (.finished ["griget 1", "griget 1", "griget 1", "1", "del 4", "del 3", "end"])

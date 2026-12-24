@@ -1,0 +1,147 @@
+# Setters that take an index `mut`, which no temporary may be passed to
+# (#1599).
+struct D(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __del__(deinit self):
+        print("del", self.n)
+
+
+struct H(Movable):
+    var d: D
+
+    def __init__(out self, n: Int):
+        self.d = D(n)
+
+    def __getitem__(ref self, i: Int) -> ref[self] D:
+        return self.d
+
+    def __setitem__(mut self, i: Int, var v: D):
+        self.d = v^
+
+
+struct GDMS(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, ref d: D) -> Int:
+        print("gdmsget", d.n)
+        return d.n
+
+    def __setitem__(mut self, mut d: D, v: Int):
+        d.n += 100
+        print("gdmsset", d.n, v)
+        self.a = v
+
+
+struct GI(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, i: Int) -> Int:
+        return i
+
+    def __setitem__(mut self, mut i: Int, v: Int):
+        self.a = v
+
+
+struct GRI(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, ref i: Int) -> ref[i] Int:
+        print("griget", i)
+        return i
+
+    def __setitem__(mut self, ref i: Int, v: Int):
+        self.a = v
+
+
+struct W(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def bump(self, mut a: Int):
+        a += 1
+
+
+struct RI(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, ref i: Int) -> Int:
+        return i
+
+    def __setitem__(mut self, mut i: Int, v: Int):
+        self.a = v
+
+
+def fid(a: Int) -> Int:
+    return a
+
+
+def bump(mut a: Int):
+    a += 1
+    print("bump", a)
+
+
+struct G2(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, i: Int, j: Int) -> Int:
+        print("g2get", i, j)
+        return i
+
+    def __setitem__(mut self, mut i: Int, j: Int, v: Int):
+        print("g2set", i, j, v)
+        self.a = v
+
+
+struct G3(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, i: Int, j: Int) -> Int:
+        print("g3get", i, j)
+        return i
+
+    def __setitem__(mut self, i: Int, j: Int, v: Int):
+        print("g3set", i, j, v)
+        self.a = v
+
+
+def f(d: D, h: H, k: Int, rg: GRI):
+    var gi = GI()
+    var g2 = GI()
+    var a = G2()
+    var b = G3()
+    var gr = GRI()
+    var vk = 1
+#each
+    $body
+#end
+
+
+def main():
+    var d = D(3)
+    var h = H(4)
+    f(d, h, 1, GRI())
+    print("end")

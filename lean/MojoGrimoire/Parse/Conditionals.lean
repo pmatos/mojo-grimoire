@@ -47,7 +47,7 @@ mutual
 def Place.splits (prog : Program) (env : TyEnv) : Place → Bool
   | .var _ => false
   | .field p _ | .transferred p => Place.splits prog env p
-  | .index p i => Place.splits prog env p || Expr.splits prog env i || env.indexFirst prog p i
+  | .index p i => Place.splits prog env p || Expr.splits prog env i || env.indexFirst prog p i || env.indicesWait prog p i
   | .deref _ e => Expr.splits prog env e
 
 /-- Whether evaluating the expression `e` makes the value of a conditional,
@@ -83,8 +83,8 @@ def BodyScope.lowerPlace (sc : BodyScope) : Place → LowerM Place
   | .transferred p => do pure (.transferred (← sc.lowerPlace p))
   | .index p i => do
     let q ← sc.lowerPlace p
-    if Expr.splits sc.prog (← get).env i || (← get).env.indexFirst sc.prog q i then
-      let waits := (← get).env.indexFirst sc.prog q i
+    let waits := (← get).env.indexFirst sc.prog q i || (← get).env.indicesWait sc.prog q i
+    if Expr.splits sc.prog (← get).env i || waits then
       let q ← sc.hoistPlace q
       let i ← sc.lower .unknown i
       pure (.index q (← if waits then sc.hoist i else pure i))

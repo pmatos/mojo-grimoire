@@ -42,8 +42,8 @@ is no use of it.
 
 :::readable MojoGrimoire.Parse.indicesOutside
 *Limit: several indices.* A subscript with several indices or a keyword is not
-covered where it is a place: a field of it, a reference to it, or an augmented
-assignment whose indices have effects.
+covered where a member of it is used or a `mut` parameter takes it, if its keywords
+have effects in another order than that of the parameters.
 :::
 
 ```pins

@@ -32,6 +32,12 @@ def storedAs? (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Option (Pl
   | .index q i => (env.storedAs prog q i e).map fun t => (q, i, t)
   | _ => none
 
+/-- Whether `p op= e` calls the getter once, and stores what the operator gives
+with one call of the setter: `p` is a number that a getter reads and a setter
+writes (`lateElement`), with several indices or with one that a getter gives. -/
+def TyEnv.storesNumber (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  (p matches .index _ (.call "$bound" _) || env.lateIndex prog p) && lateElement prog env p
+
 /-- The simple statement `s` once the values of the conditionals in it are
 made, if any is left to do. -/
 def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
@@ -79,6 +85,8 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
       pure []
     | none =>
+      -- The indices that a setter takes are evaluated before the value.
+      let p ← if Expr.splits prog env e && setsSubscript prog env p then sc.hoistPlace (← sc.lowerPlace p) else pure p
       let e ← sc.loadLiteral (← sc.lower exp e)
       let p ← sc.lowerPlace p
       let own := match e with
@@ -100,7 +108,14 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     if env.locatedLast prog p then
       sc.augmentPart f p (← sc.lower .unknown e)
       return []
-    pure [.expr (.call f [.place p, ← sc.lower .unknown e])]
+    match env.storesNumber prog p, augOps.lookup f with
+    | true, some op =>
+      let p := (← get).env.readAgain prog (← sc.hoistPlace p)
+      let e ← sc.readFirst none (← sc.hoist (← sc.lower .unknown e))
+      let h ← hiddenName
+      sc.emit (.decl h .unknown (some (.binary op (.place p) e)))
+      pure [.assign p (← sc.heldValue h)]
+    | _, _ => pure [.expr (.call f [.place p, ← sc.lower .unknown e])]
   | .expr e =>
     let r ← sc.lower .unknown e
     pure (if r matches .call "$none" [] then [] else [.expr r])
@@ -119,7 +134,7 @@ assigns from or to one, which has an order of its own, or stores a value
 before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
-      env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome && env.locatedLast prog p
+      env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome && (env.locatedLast prog p || env.storesNumber prog p)
   | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||

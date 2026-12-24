@@ -231,14 +231,14 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-637 of the 705 probes, and with 1,000 more random programs that the rule
+642 of the 705 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others under #1813:
 
 - `Scalar[DType.t](v)` of a vector, which the model reads as
   `v.cast[DType.t]()` (`cv_*_Scalarb`, `r_bad_890000`). It accepts these
   wrongly.
-- A lane passed to a `ref` parameter, or bound by `ref` (`e_refparam`,
-  `l_laneref`): the result of any getter has the same gap.
+- A lane passed to a `ref` parameter (`e_refparam`): the result of any getter
+  has the same gap.
 - `SIMD` with parameters missing or inferred (`c_infer*`, `n_ann_*`), a type of
   lanes that is a parameter (`n_generic2`, `w_dt*`), `v.dtype` (`p_dtype`,
   `p_tylen`), and a `DType` in the running program (`dt_arg`, `dt_eq_run`).

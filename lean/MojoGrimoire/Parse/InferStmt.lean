@@ -126,10 +126,14 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let written := written.map (env.collectionType prog false)
     if let some (t, e) := misfitRef prog (inferExpr prog env .unknown) written e then
       (.decl x t (some e), env.push x t) else
-    -- A subscript of a struct whose getter returns a reference, and that
-    -- has no setter, binds the getter's reference (#1594).
+    -- A subscript of a struct binds what the getter gives, as a call of it
+    -- does: the reference that it returns, or a temporary (#1594, #1599).
+    -- A hidden name keeps the place, whose getter is called later.
     let e := match e with
-      | .place (.index q i) => if getsReference prog env q i then .method q "__getitem__" [i] else e
+      | .place (.index q i) =>
+        if getsReference prog env q i || getterSubscript prog env (.index q i) && !x.startsWith "$" then
+          .method q "__getitem__" (indexValues i)
+        else e
       | e => e
     let (e', t) := inferTarget prog env .unknown e
     -- A literal binds a String temporary, and its explicit copy a
@@ -171,12 +175,17 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let ⟨q', qt, _⟩ := inferPlace prog env q
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
     | some (_, gd), some (s, fd) =>
-      let args := match inferArgs prog env fd.params.tail [i, e] with
-        | [i', e'] => [indexArg (otherParam gd) i i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
-        | args => args
+      let args := match i, inferArgs prog env fd.params.tail (indexValues i ++ [e]) with
+        | .call "$bound" _, args =>
+          args.dropLast ++ (args.getLast?.map fun e' =>
+            eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')).toList
+        | _, [i', e'] => [indexArg (otherParam gd) i i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
+        | _, args => args
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
-    | _, _ =>
-      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
+    | getter, _ =>
+      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => match i, getter with
+        | .call "$bound" args, some (_, gd) => .call boundIndicesCall (inferArgs prog env gd.params.tail args)
+        | _, _ => placeIndex (intIndex exp (inferExpr prog env exp i))
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>

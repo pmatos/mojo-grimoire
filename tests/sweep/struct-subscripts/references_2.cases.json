@@ -1,0 +1,15 @@
+{"template": "references.template", "cases": [
+{"name": "wr_mset", "statements": ["ref h = m[1, 2]\nh.n = 9\nprint(h.n, m.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "mget 1 2", "new 17", "9 5", "del 17", "end 1 4", "del 4"]},
+{"name": "wr_mchg", "statements": ["ref h = m[1, 2]\nm.n = 50\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "mget 1 2", "new 17", "17", "del 17", "end 1 4", "del 4"]},
+{"name": "wr_ix", "statements": ["ref h = q[num(1)]\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "num 1", "qget 1", "new 4", "4", "del 4", "end 1 4", "del 4"]},
+{"name": "wr_ref", "statements": ["ref h = r[1]\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "new 4", "go", "rget 1", "500", "del 500", "end 1 4", "del 4"]},
+{"name": "wr_refs", "statements": ["ref h = r[1]\nh.n = 9\nprint(h.n, r.h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "new 4", "go", "rget 1", "9 9", "del 500", "end 1 4", "del 4"]},
+{"name": "wr_ann", "statements": ["ref h: H = q[1]\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 1", "new 4", "4", "del 4", "end 1 4", "del 4"]},
+{"name": "wr_fld", "statements": ["ref h = q[1].t\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 1", "new 4", "4", "del 4", "end 1 4", "del 4"]},
+{"name": "wr_fldn", "statements": ["ref h = q[1].n\nh = 3\nprint(h, q.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 1", "new 4", "3 3", "del 4", "end 1 4", "del 4"]},
+{"name": "wr_mf", "statements": ["ref h = m[1, 2].t\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "mget 1 2", "new 17", "17", "del 17", "end 1 4", "del 4"]},
+{"name": "wr_loop", "statements": ["for i in range(2):\n    ref h = q[i]\n    print(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "qget 0", "new 3", "3", "del 3", "qget 1", "new 4", "4", "del 4", "end 1 4", "del 4"]},
+{"name": "wr_md", "statements": ["ref h = d[1, 2][3]\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "dget 1 2", "qget 3", "new 23", "23", "del 23", "end 1 4", "del 4"]},
+{"name": "wr_tr", "statements": ["ref h = q[1]\nvar kk = h^\nprint(kk.n)\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not designate a value with an origin"},
+{"name": "wr_bump", "statements": ["ref h = jj[1]\n_ = h.bump(2)\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 500", "del 500", "new 4", "go", "jget 1", "new 401", "bump 401 2", "403", "del 403", "end 1 4", "del 4"]}
+]}

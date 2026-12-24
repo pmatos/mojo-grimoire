@@ -110,6 +110,15 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
   | _ => false
   termination_by p => (sizeOf p, 2)
 
+/-- The call of the getter that the subscript of the place `q` with the index
+`i` is, and the type of its result, when `q` is a struct that declares one. -/
+def getterCall (prog : Program) (env : TyEnv) (q : Place) (i : Expr) : Option (Expr × Option Ty) :=
+  have := sizeOf_expr_pos i
+  let ⟨q', t, _⟩ := inferBase prog env q
+  (declaredMethod prog t "__getitem__").map fun (s, fd) =>
+    (.call (methodCallee s "__getitem__") (.place q' :: inferIndices prog env fd i), some fd.result)
+  termination_by (1 + sizeOf q + sizeOf i, 0)
+
 /-- Infers inside the expression `e`, expected to have the type `exp`
 (`unknown` when nothing is expected), and gives its type, if it has one.
 An integer literal takes the type of a number expected (`given`). -/
@@ -129,11 +138,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
     if let some r := env.listSlice prog q' qt i fun _ => inferExpr prog env .unknown i then r else
-    match declaredMethod prog qt "__getitem__" with
-    | some (s, fd) =>
-      let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
-      (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i'],
-        some fd.result)
+    match getterCall prog env q i with
+    | some r => r
     | none =>
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       (a.read, a.ty)
@@ -144,8 +150,11 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p
     if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
-    let ⟨p', t, _⟩ := inferPlace prog env p
-    env.copyOf prog p' t
+    match p with
+    | .index q i => match getterCall prog env q i with
+      | some (e, t) => env.copyOf prog (.deref "$refItem" e) t
+      | none => let r := inferPlace prog env (.index q i); env.copyOf prog r.place r.ty
+    | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call f args =>
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
@@ -198,8 +207,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         match declaredMethod prog qt "__getitem__" with
         | some (s0, fd) => (elementMethod prog fd m).map fun s =>
           have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
-          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q', indexArg
-            (otherParam fd) i (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1])
+          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") (.place q' :: inferIndices prog env fd i))
             typed
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
         | none => none
@@ -280,6 +288,16 @@ def inferArgs (prog : Program) (env : TyEnv) : List Param → List Expr → List
   | [], args => (inferList prog env [] args).map (·.1)
   | _ :: _, [] => []
   termination_by _ args => (sizeOf args, 3)
+
+/-- The indices that `i` stands for (`indexValues`), as arguments of the getter
+`fd`. -/
+def inferIndices (prog : Program) (env : TyEnv) (fd : FunDecl) (i : Expr) : List Expr :=
+  match i with
+  | .call f args =>
+    if f == boundIndicesCall then inferArgs prog env fd.params.tail args
+    else [(inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) (.call f args)).1]
+  | i => [indexArg (otherParam fd) i (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1]
+  termination_by (sizeOf i, 2)
 
 /-- `inferArgs`, but each argument that `done` already holds inferred
 (`TyEnv.reusedArgs`) is taken from it, not inferred again. -/

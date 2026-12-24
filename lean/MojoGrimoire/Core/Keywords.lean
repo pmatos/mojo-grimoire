@@ -80,6 +80,16 @@ def indices? : Expr → Option (List Expr)
   | .call f args => if f == indicesCall then some args else none
   | _ => none
 
+/-- The callee that stands for the indices of a subscript once they are bound:
+one for each parameter of the getter, in its order. -/
+def boundIndicesCall : Name := "$bound"
+
+/-- The indices that the getter of a subscript takes, whose place has the index
+`i`: the one index, or each of several (`boundIndicesCall`). -/
+def indexValues : Expr → List Expr
+  | .call f args => if f == boundIndicesCall then args else [.call f args]
+  | i => [i]
+
 /-- Why the arguments of a call do not fill the parameters of its callee:
 the parameter `x`, which has no default value, is not filled; a positional
 argument has no parameter; or the keyword `x` fills none. -/

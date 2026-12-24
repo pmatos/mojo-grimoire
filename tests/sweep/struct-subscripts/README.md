@@ -47,16 +47,31 @@ a setter.
 - `wv_*` and `wt_*`: a getter and a setter that take the index as a `var`
   parameter (`consumed.template`), and the types of index for which that
   matters (`consumed_types.template`).
+- `wm_*` and `wo_*`: subscripts with two indices, or with one by keyword.
+  `wm_*` (`indices.template`) are the forms above on `m[i, j]`; `wo_*`
+  (`indices_order.template`) compare one index with two where a conversion, a
+  conditional or a store has an order. `wm_c_*` and `wm_b_*` copy, transfer,
+  bind and pass `m[i, j]`, and in `wm_m_*` a setter takes its index `mut`.
+- `wr_*`: `ref h = q[i]`, for getters that give a value or a reference
+  (`references.template`), and `wq_*`: getters with two indices that return a
+  reference (`by_reference.template`).
+- `wn_*`: `w[i] op= v` (`in_place.template`). The name gives the type of the
+  element, `v`, `r` or `i` for a getter that gives a value, a reference, or one
+  that may not change, `1` or `0` for a setter or none, and the number of
+  indices.
+- `wy_*`: a whole `s[i]` or `s[i, j]` beside other operands
+  (`whole.template`).
 - `d_*`: members of the elements of a dictionary, with `Int`, `UInt32` and
   `String` keys (`dictionaries.template`).
 - `i198_*`: the examples of #198, folded into the feature.
 
 ## Status
 
-The model agrees with 817 of the 859 probes, and `behind.json` lists the
-other 42. It reads and changes a part of a late subscript as rules 4 and 5
-say. The others wait for more of the language: subscripts with several
-indices as places, static methods called through a value, `-> ref [self.f]`,
-and a part moved out with `^`. A few are rare forms of rule 5: a pattern that
+The model agrees with 1,205 of the 1,242 probes, and `behind.json` lists
+the other 37. It reads and changes a part of a late subscript as rules 4 and 5
+say, with one index or several. The others wait for more of the language:
+static methods called through a value, `-> ref [self.f]`, and a part moved out
+with `^`. A few are rare forms of rule 5: keywords whose effects stand in
+another order than the parameters (`wm_r_kn`, `wm_w_kn`), a pattern that
 assigns to an element of a list in a late subscript, a `for` whose target is
 a part of one, and a tuple literal inside another.

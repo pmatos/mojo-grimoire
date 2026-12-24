@@ -60,7 +60,7 @@ and whose getter does not return a mutable reference, through which the
 element is changed in place, with no setter (#1582). -/
 def lateElement (prog : Program) (env : TyEnv) : Place → Bool
   | p@(.index q i) =>
-    let get := Expr.method q "__getitem__" [i]
+    let get := Expr.method q "__getitem__" (indexValues i)
     lateBase prog env q && (inferExpr prog env .unknown (.place p)).2.any (·.isNum) &&
       !(env.refResult prog get && env.mutableAt prog get)
   | _ => false
@@ -100,7 +100,7 @@ def lateSave (prog : Program) (env : TyEnv) (e : Expr) : LateSave :=
 reference. An assignment of `p[i]` itself calls the setter where there is
 one (`setsSubscript`), but a part of it is reached through the getter. -/
 def getsReference (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  (env.placeTy prog p).isSome && env.refResult prog (.method p "__getitem__" [i])
+  (env.placeTy prog p).isSome && env.refResult prog (.method p "__getitem__" (indexValues i))
 
 /-- Whether the place `p` is a subscript of a struct with a setter, which an
 assignment of `p` calls. -/
@@ -124,7 +124,7 @@ def getterCalls (prog : Program) (env : TyEnv) (key : Name) : Place → Place
   | .field p f => .field (getterCalls prog env key p) f
   | .index p i =>
     let q := getterCalls prog env (key ++ "$") p
-    if getsReference prog env q i then .deref ("$got" ++ key) (.method q "__getitem__" [i])
+    if getsReference prog env q i then .deref ("$got" ++ key) (.method q "__getitem__" (indexValues i))
     else if lateBase prog env q then .index q (getterCallsIn prog env (key ++ "$i") i)
     else .index q i
   | .transferred p => .transferred (getterCalls prog env key p)
@@ -134,7 +134,13 @@ def getterCalls (prog : Program) (env : TyEnv) (key : Name) : Place → Place
 def getterCallsIn (prog : Program) (env : TyEnv) (key : Name) : Expr → Expr
   | .place p => .place (getterCalls prog env key p)
   | .list .unknown [e] => .list .unknown [getterCallsIn prog env key e]
+  | .call f args => if f == boundIndicesCall then .call f (getterCallsInAll prog env key args) else .call f args
   | e => e
+
+/-- Each of the late indices `es` as `getterCallsIn` gives it. -/
+def getterCallsInAll (prog : Program) (env : TyEnv) (key : Name) : List Expr → List Expr
+  | [] => []
+  | e :: es => getterCallsIn prog env key e :: getterCallsInAll prog env (key ++ "$") es
 end
 
 /-- What `refSubscript` and `getterCalls` say of a place `p` that is written:
@@ -160,10 +166,11 @@ def variableIndex : Place → Bool
 
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
 place that the write reads late, that runs no call and whose own indices are
-constants, as an index of a place is read (`placeIndex`). Of any other late
+constants, as an index of a place is read (`placeIndex`). Several indices are
+not saved: the getter that takes them is called once. Of any other late
 place, what is evaluated before the value is saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  (constInt i).isSome || (lateBase prog env p && match placeIndex (intIndex .int (inferExpr prog env .int i)) with
+  (constInt i).isSome || i matches .call "$bound" _ || (lateBase prog env p && match placeIndex (intIndex .int (inferExpr prog env .int i)) with
     | .place q => !placeRunsCall q && !variableIndex q
     | e => !exprRunsCall e)
 
@@ -184,7 +191,8 @@ mutual
 /-- The inferred `e` with each saved index (`saveLate`), which stands for
 the temporary of its call, moved into a `var` parameter of a method: the
 first such call uses the temporary up, so a later use of it is
-uninitialized (#1582). -/
+uninitialized (#1582). A `mut` parameter takes no temporary, which is an error
+(#1599). -/
 def movedKeys (prog : Program) : Expr → Expr
   | .call g args =>
     let prms := match calleeMethod g with
@@ -207,7 +215,7 @@ def movedKeys (prog : Program) : Expr → Expr
 /-- The arguments `args` passed to `prms` (`movedKeys`). -/
 def movedArgs (prog : Program) : List Param → List Expr → List Expr
   | prm :: prms, .place (.var x) :: args =>
-    (if prm.conv == .owned && x.startsWith "$index" then .transfer (.var x) else .place (.var x)) ::
+    (if [.owned, .mutable].contains prm.conv && x.startsWith "$index" then .transfer (.var x) else .place (.var x)) ::
       movedArgs prog prms args
   | prms, a :: args => movedKeys prog a :: movedArgs prog prms.tail args
   | _, [] => []
@@ -247,15 +255,25 @@ def inPlaceStruct (prog : Program) (env : TyEnv) : Place → Option (Name × Opt
 
 /-- The inferred `p op= e` through the getter of the struct `s`, whose
 element has the type `t` (`inPlaceStruct`), from the inferred store
-`p = p op e`, a call of the setter with the receiver `q` and the index `i`:
-the element's in-place operator, a String's, a struct's or else a number's
-(`MojoGrimoire.Check.numInPlace`), takes the getter's call `mut`, which
-gives the reference it returns or the temporary that the setter stores
-back, and the value `e` inferred on its own. -/
+`p = p op e`, a call of the setter with the receiver `q` and the indices `is`:
+the element's in-place operator, a list's, a String's, a struct's or else a
+number's (`MojoGrimoire.Check.numInPlace`), takes the getter's call `mut`,
+which gives the reference it returns or the temporary that the setter stores
+back, and the value `e` inferred on its own. What a reference that may not
+change names is copied into that temporary, which is an error for a type that
+is not implicitly copyable (#1599). -/
 def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op : BinOp)
-    (e : Expr) (st : Stmt) : Stmt := match st with
-  | .expr (.call _ [.place q, i, _]) | .assign (.index q i) _ =>
-    let g := Expr.call (methodCallee s "__getitem__") [.place q, i]
+    (e : Expr) (st : Stmt) : Stmt :=
+  let subscript := match st with
+    | .expr (.call _ (.place q :: args)) => some (q, args.dropLast)
+    | .assign (.index q i) _ => some (q, indexValues i)
+    | _ => none
+  match subscript with
+  | some (q, is) =>
+    let g := Expr.call (methodCallee s "__getitem__") (.place q :: is)
+    if env.refResult prog g && !env.mutableAt prog g && t.any (copyingOf prog · != .implicit) then
+      .decl "$item" .unknown (some g) else
+    if let some r := env.listOperation prog true op (g, t) (inferExpr prog env .unknown e) then .expr r.1 else
     match t with
     | some .string | some (.str _) =>
       if op == .add then .expr (stringCall "+=" g [(inferExpr prog env .string e).1]).1
@@ -271,7 +289,7 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op
       | .num k, some (.num u) => .expr (.call (numInPlace k op (if op == .pow then u else k)) [g, rhs.1])
       | .num k, _ => .expr (.call (numInPlace k op k) [g, rhs.1])
       | _, _ => st
-  | st => st
+  | none => st
 
 /-- The declaration that saves the value of the augmented assignment `s`, and
 `s` with the saved value: when the destination is an element read late

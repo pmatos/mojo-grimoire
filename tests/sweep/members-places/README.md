@@ -115,6 +115,10 @@ subscript with a setter is changed in a copy, which is then stored back.
      (`n_*`).
    - A subscript with a getter only is a call, which runs in step 1
      (`g_g_*`, `n_23`).
+   - A subscript with several indices, or with keywords, is a place by the same
+     rule and that of point 5: `m[i, j].n` is read and changed as `m[i].n` is
+     (`wm_*`). The indices are evaluated in the order of the text (`wm_r_kn`)
+     and converted once all are (`wo_r2`, `wo_v2`).
 5. **Changing a part of a late subscript** goes through a copy of the
    whole. With `P` a late subscript and `f` one of its fields, or a late
    subscript of it (`k_late_nested_*`):
@@ -142,6 +146,15 @@ subscript with a setter is changed in a copy, which is then stored back.
      setter, so a late getter in it runs each time, and a value it reads
      lives until the last setter (`r_late_*`, `wj_*`). The last index of
      `P[j] = v` is for the setter only, and is read once (`wv_b`, `wv_i`).
+     `s[i] op= v` calls the operator on the reference that the getter returns,
+     and no setter, if that reference may change (`wn_ir12`). If it may not
+     change, the element is copied first, which needs a type that is implicitly
+     copyable (`wn_li11`). `ref h = s[i]` names what the getter returns, and
+     nothing is stored back (`wr_set`).
+     A setter that takes its index `mut` takes no value made for the index, not
+     even one that is made once and kept, as in `s[f()] += 1` (`wm_m_m2`).
+     The indices of a store are evaluated before a conditional value, as in
+     `s[f()] = a if c else b` (`wo_c1`, `wo_c2`).
      When the getter takes its index as a `var` parameter, a value made for the
      index is gone after the first call, `uninitializedUse` (`wv_d`, `wt_t`),
      while a place is copied for each call and an `Int` stays (`wt_*`).
@@ -275,8 +288,8 @@ whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
-hidden variables. The model now agrees with 422 of the
-580 probes here, and with 817 of the 859 in struct-subscripts. The others are
+hidden variables. The model now agrees with 431 of the
+580 probes here, and with 1,205 of the 1,242 in struct-subscripts. The others are
 in the `behind.json` of their folder, or in `../behind.json` for the
 examples of four folded issues. Two forms of rule 1 stay outside the
 subset: a transfer `^` out of a member of a value, and a `for ref` loop over

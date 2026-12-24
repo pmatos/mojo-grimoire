@@ -19,6 +19,7 @@ over it; and any member of what `len`, `range`, `iter`, `next` or a
 function value gives, or of a copy of a range
 ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)). A member of
 what a struct's getter gives is read in the same way, and changed through its
-setter. A subscript with several indices or a keyword has no members in the
-specification, `m[i, j].n` included
+setter, with several indices too, as in `m[i, j].n`. A subscript whose keywords
+are evaluated in another order than the parameters, as in `m[j=f(), i=g()].n`,
+has no members in the specification
 ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).

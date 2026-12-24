@@ -9,20 +9,23 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether the place `p` lies in an index that a write saves by value
+before it reads it again, in a variable `$index` or in one that lowering made
+(`condMark`): a temporary, that may not be changed through. -/
+def savedIndex (p : Place) : Bool :=
+  let x := (splitPlace p).1
+  x.startsWith "$index" || x.startsWith condMark
+
 /-- Rejects the index `e` that the setter `s` takes `mut`, unless it is
 located somewhere that may change (`locOf`): a place that may not, or a
 reference into one, is `immutablePlace`; a value built for it is a
-temporary (`temporaryPassedMut`). -/
+temporary (`temporaryPassedMut`), also when it is saved first
+(`savedIndex`, #1599). -/
 def requireLocatedIndex (prog : Program) (s : Name) (e : Expr) : CheckM Unit := do
   match ← locOf prog e with
-  | some (_, true) => pure ()
+  | some (os, true) => if os.any savedIndex then throw (temporaryPassedMut s)
   | some (os, _) => throw (CheckError.immutablePlace (os.headD (.var s)))
   | none => throw (temporaryPassedMut s)
-
-/-- Whether the place `p` lies in an index that a write saves by value
-before it reads it again (`$index`): a temporary, that may not be changed
-through. -/
-def savedIndex (p : Place) : Bool := (splitPlace p).1.startsWith "$index"
 
 mutual
 /-- Rejects the index `e` that the setter `s` takes `mut`, which its

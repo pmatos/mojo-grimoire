@@ -19,12 +19,15 @@ made apart and then converted or stored when its type is another than the
 one expected, and when a setter writes the element assigned to.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits
+:::readable MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits MojoGrimoire.Parse.TyEnv.storesNumber
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
 reference. An assignment to a place that an arm reads makes the value first.
-In `p op= a if c else b`, the calls that find `p` run before the condition. A
+In `p op= a if c else b`, the calls that find `p` run before the condition, and so do
+those of `s[g()] = a if c else b`, where a setter stores the value. When `s[i, j]` is a
+number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
+a getter gives is read again for each of them, as it is in `s[r[k].n] += v`. A
 store whose setter converts makes its value first too (see storing a
 converted value), and so does one to a part of a subscript read late, which is
 then stored back (see changing a part of a subscript).
@@ -47,11 +50,11 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 1740361438922924091
+MojoGrimoire.Parse.BodyScope.lowerStmt 7134566807441965157
 
 MojoGrimoire.Parse.BodyScope.inferSimple 5280111710636973344
 
-MojoGrimoire.Parse.Stmt.splits 14577067811598412094
+MojoGrimoire.Parse.Stmt.splits 12790158858258199745
 
 MojoGrimoire.Parse.BodyScope.lowerHead 8122240639494026752
 
@@ -62,4 +65,6 @@ MojoGrimoire.Parse.BodyScope.lowerPattern 16657101942909724643
 MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
 
 MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
+
+MojoGrimoire.Parse.TyEnv.storesNumber 16025644200709734380
 ```

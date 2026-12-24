@@ -117,9 +117,8 @@ A `ref` bound to an explicit copy of a range or to `iter(r)` names a
 fresh variable, even for a range in an array. A direct binding of
 `r.__iter__()` stays a reference binding. The element given by `next(r)`
 or `r.__next__()` also gets its own mutable storage in a `ref`
-binding. A `ref` bound to a subscript of a struct whose getter returns
-a reference, and that has no setter, binds the reference the getter
-returns. Any other value, such as an explicit copy or the result of a
+binding. A `ref` bound to a subscript of a struct binds what the getter
+returns, a reference or a value of its own, which no setter stores back. Any other value, such as an explicit copy or the result of a
 call, gets its own storage as the section on references bound to values
 says (`valueTemporary`). A reference binding
 hides an outer name even if it has no inferred type. In an annotation
@@ -148,7 +147,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 17411029542932039759
+MojoGrimoire.Parse.inferSimpleStmt 441212989407797035
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 

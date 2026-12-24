@@ -1,0 +1,15 @@
+{"template": "indices_order.template", "cases": [
+{"name": "wo_g1l", "statements": ["a[q[1].n] += 1"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "del 4", "iget 4", "qget 1", "new 4", "del 4", "iset 4 5", "end 1 4", "del 4"]},
+{"name": "wo_g2l", "statements": ["b[q[1].n, 1] += 1"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "del 4", "jget 4 1", "qget 1", "new 4", "del 4", "jset 4 1 6", "end 1 4", "del 4"]},
+{"name": "wo_x1", "statements": ["a[num(1)] = a[num(2)]"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 2", "iget 2", "iset 1 2", "end 1 4", "del 4"]},
+{"name": "wo_x2", "statements": ["b[num(1), 2] = b[num(2), 1]"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 2", "jget 2 1", "jset 1 2 3", "end 1 4", "del 4"]},
+{"name": "wo_i1", "statements": ["a[1] = \"s\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"s\"]' value to 'Int'"},
+{"name": "wo_i2", "statements": ["b[1, 2] = \"s\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"s\"]' value to 'Int'"},
+{"name": "wo_li1", "statements": ["a[a[1]] = a[a[2]]"], "outcome": "finished", "stdout": ["new 4", "go", "iget 2", "iget 2", "iget 1", "iset 1 2", "end 1 4", "del 4"]},
+{"name": "wo_li2", "statements": ["b[b[1, 2], a[1]] = b[b[2, 1], 1]"], "outcome": "finished", "stdout": ["new 4", "go", "jget 2 1", "jget 3 1", "jget 1 2", "iget 1", "jset 3 1 4", "end 1 4", "del 4"]},
+{"name": "wo_lt1", "statements": ["m[1, 2] = q[1] if num(1) == 1 else q[2]"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "qget 1", "new 4", "mset 1 2 4 4", "del 4", "end 1 4", "del 4"]},
+{"name": "wo_lt2", "statements": ["m[num(1), 2].t = mk(1) if num(1) == 1 else x"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 1", "mk 1", "new 1", "mget 1 2", "new 17", "del 17", "mset 1 2 17 1", "del 1", "end 1 4", "del 4"]},
+{"name": "wo_lt3", "statements": ["m[num(1) if num(2) == 2 else 3, num(4)].n = num(5)"], "outcome": "finished", "stdout": ["new 4", "go", "num 2", "num 1", "num 4", "num 5", "mget 1 4", "new 19", "mset 1 4 5 19", "del 19", "end 1 4", "del 4"]},
+{"name": "wo_lt4", "statements": ["m[1, num(4) if num(2) == 2 else 3].n += num(5)"], "outcome": "finished", "stdout": ["new 4", "go", "num 2", "num 4", "num 5", "mget 1 4", "new 19", "del 19", "mget 1 4", "new 19", "mset 1 4 24 19", "del 19", "end 1 4", "del 4"]},
+{"name": "wo_lt5", "statements": ["print(m[1, num(4) if num(2) == 2 else 3].n)"], "outcome": "finished", "stdout": ["new 4", "go", "num 2", "num 4", "mget 1 4", "new 19", "19", "del 19", "end 1 4", "del 4"]}
+]}

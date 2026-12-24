@@ -46,7 +46,7 @@ are read, so here the getter of `r` comes before that of `s`. In
 expected, and the getters are called from left to right.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.readAgain MojoGrimoire.Parse.TyEnv.indexAgain MojoGrimoire.Parse.TyEnv.takesIndex
+:::readable MojoGrimoire.Parse.TyEnv.readAgain MojoGrimoire.Parse.TyEnv.indexAgain MojoGrimoire.Parse.TyEnv.indicesAgain MojoGrimoire.Parse.TyEnv.takesIndex MojoGrimoire.Parse.BodyScope.readIndexFirst
 *Rule: an index is read for each call.* The calls in an index run once. What the
 index then names is read by each call of a getter or a setter that it is for,
 so in `s[r[j].n].f = v` the getter of `r` is called twice. In `s[r[j]] = v` only
@@ -55,7 +55,9 @@ index, as in `s[i][r[j]] = v`. A getter that takes its index into a `var`
 parameter takes a value that was made for it, so `s[T(1)].f = v` is
 `uninitializedUse`: nothing is left for the setter. A variable as the index is
 copied for each call instead, as in `s[x].f = v`, and a value passed in
-registers, such as an integer, stays.
+registers, such as an integer, stays. A setter that takes its index `mut` takes no
+value made for it. Each of several indices follows this rule by
+its own parameter.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.augmentPart
@@ -79,19 +81,19 @@ of the call, before the operands on the right of it are evaluated.
 ```pins
 MojoGrimoire.Parse.TyEnv.takenTy 11945359695724970363
 
-MojoGrimoire.Parse.BodyScope.storePart 365801383310792931
+MojoGrimoire.Parse.BodyScope.storePart 598906162410529613
 
-MojoGrimoire.Parse.BodyScope.assignPart 2555255746820084559
+MojoGrimoire.Parse.BodyScope.assignPart 12928369377772521325
 
 MojoGrimoire.Parse.BodyScope.storedValue 2331539238399616289
 
 MojoGrimoire.Parse.BodyScope.valueNow 10769227737150925599
 
-MojoGrimoire.Parse.TyEnv.readAgain 2199651908519541303
+MojoGrimoire.Parse.TyEnv.readAgain 3013297905520832165
 
-MojoGrimoire.Parse.TyEnv.indexAgain 14230932359195911551
+MojoGrimoire.Parse.TyEnv.indexAgain 1081156624367164844
 
-MojoGrimoire.Parse.TyEnv.takesIndex 16686434241803366112
+MojoGrimoire.Parse.TyEnv.takesIndex 4697203542874447401
 
 MojoGrimoire.Parse.BodyScope.elementsRead 4106721128365804812
 
@@ -110,4 +112,8 @@ MojoGrimoire.Parse.TyEnv.operands 8858180085918408146
 MojoGrimoire.Parse.TyEnv.converts 8843967811047862613
 
 MojoGrimoire.Parse.TyEnv.wholeLate 12563819735424986104
+
+MojoGrimoire.Parse.TyEnv.indicesAgain 203062835609383433
+
+MojoGrimoire.Parse.BodyScope.readIndexFirst 14374100009492029240
 ```

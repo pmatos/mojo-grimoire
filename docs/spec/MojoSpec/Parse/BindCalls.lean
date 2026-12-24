@@ -42,13 +42,13 @@ binds its argument $`x` as any other call does.
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 2504218784981348193
+MojoGrimoire.Parse.bindPlace 11279317614587141461
 
-MojoGrimoire.Parse.bindExpr 18036937904657925104
+MojoGrimoire.Parse.bindExpr 9477883445239216193
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 10584459060873027930
+MojoGrimoire.Parse.bindCalls 15009900602422334884
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 

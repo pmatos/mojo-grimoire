@@ -235,16 +235,15 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 888 of the 936 probes. This folder's own `behind.json`
+The model agrees with 922 of the 956 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
 - members and functions of the standard library that it lacks (`lb_*`), a
   `flush` that is no literal, and arguments of the library with effects out
   of the order of its parameters (`ln_resize_swap`);
-- `s[i, j] op= v` with an index that has an effect (`rc_set_kw_order`,
-  `sb_two_aug_calls`), and a member or an element of `s[i, j]`
-  (`mx_lib_n1`);
+- `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
+  out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
 - a type argument written in a call of a method (`ta_method*`), or in a use of a
@@ -262,8 +261,7 @@ Some differ for a reason that needs no keyword: `lb_array_init`
 differ is ambiguous), `ta_variable` and `ta_function` (a variable or a function
 where a type argument stands).
 `ln_end_none` differs too: `end=None` is `notPrintable` in the model.
-The counts are from before the model read names in backticks: of the `nm_*`
-probes, only `nm_quoted_space` is left.
+Of the `nm_*` probes, only `nm_quoted_space` is left.
 
 ## Left out
 

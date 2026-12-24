@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.LateFields
 import MojoGrimoire.Parse.Unpacking
 
@@ -52,7 +53,18 @@ def keptIndex (prog : Program) (env : TyEnv) (kept : Name) : Expr → List Stmt 
     if env.lateRead prog p then let (ss, p) := keptPart prog env kept p; (ss, .place p)
     else if hasIndex prog env p then ([.refDecl kept (.place p)], .place (.var kept))
     else ([], .place p)
+  | .call f es =>
+    if f == boundIndicesCall then let (ss, es) := keptIndices prog env kept es; (ss, .call f es)
+    else ([.decl kept .unknown (some (.call f es))], .place (.var kept))
   | i => ([.decl kept .unknown (some i)], .place (.var kept))
+
+/-- Each of the indices `es` as `keptIndex` gives it. -/
+def keptIndices (prog : Program) (env : TyEnv) (kept : Name) : List Expr → List Stmt × List Expr
+  | [] => ([], [])
+  | e :: es =>
+    let (ss, e) := keptIndex prog env (kept ++ "$" ++ toString es.length) e
+    let (ts, es) := keptIndices prog env kept es
+    (ss ++ ts, e :: es)
 end
 
 /-- The place `p`, which takes the element `k` of `h`, in terms of what is
@@ -77,7 +89,7 @@ the text. -/
 def keptTargets (prog : Program) (env : TyEnv) (ms : List Stmt) : List Stmt :=
   ms.flatMap fun
     | .assign p e => match unpackPart? e with
-      | some (h, k) => (keptTarget prog env h k p).1
+      | some (h, k) => (keptTarget prog env h k (memberBase prog env (bindPlace prog env p))).1
       | none => []
     | _ => []
 
