@@ -85,7 +85,9 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      `x_move_out`). A key made for the lookup dies right after it, before
      the value is used (`o_get_keyowner`).
    - A key that is not there raises `DictKeyError[K]`, printed as
-     `DictKeyError[String]()` (`h_errname_types`). A statement `d[k]`
+     `DictKeyError[String]()` (`h_errname_types`). `K` has the name that it has
+     inside another type's: a number is `SIMD[DType.float64, 1]`, a tuple
+     `Tuple[<unprintable>, {}]`, and so in `EmptyOptionalError[K]` (`en_*`). A statement `d[k]`
      alone looks nothing up (`oo_stmt_missing`); `_ = d[k]` and a
      variable that nothing reads do (`oo_discard_missing`,
      `oo_unused_missing`).
@@ -268,6 +270,7 @@ converts to, so the error names the type of a value.
 - `x_*`, `ro_*`: references, and dictionaries that cannot change; `er_*`:
   which error comes first; `t_*`: the table and the hash; `r_*`: random
   functions.
+- `en_*`: the name of a type in the errors of a dictionary and an optional value.
 - `hs_*`: `hash` and `__hash__`; `im_*`: imports; `nm_*`: `DictEntry` in a
   file that does not import it.
 

@@ -196,6 +196,7 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
       pure (tableText depth m g args)
+    else if s == sliceTyName then some (namedInModule depth "std.builtin.builtin_slice" "Slice")
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
     else do

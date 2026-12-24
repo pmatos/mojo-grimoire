@@ -80,13 +80,14 @@ def walked (t : Ty) : Bool :=
 /-- The comparison `a op b` of two lists or arrays of one type, when it walks
 them (`walked`): `!=` is no `==`, and an array is before another by the first
 elements that differ. A list has no order. A literal with no type takes that of
-the other operand, whose operator is asked when the literal stands first. -/
+the other operand, whose operator is asked when the literal stands first. An
+operand of another type does not fit. -/
 def TyEnv.sequenceComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : TypedArg) :
     Option (Expr × Option Ty) := do
   let typed (r : TypedArg) := if (untypedList r.1).isSome then none else
     match r.1 with | .list t _ => some t | _ => r.2
   let t ← typed a <|> typed b <|> a.2
-  guard (compares op && walked t && [a, b].all fun r => (typed r).all (· == t))
+  guard (compares op && walked t)
   let reflected := (typed a).isNone && (typed b).isSome
   let op ← if reflected then comparison? (reflectedMethod op) else some op
   let answer (negated : Bool) (g : Name) (u : Ty) (needs : Bool) (more : List Bool) :=

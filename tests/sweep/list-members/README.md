@@ -169,12 +169,9 @@ The programs on which the model is behind are in `behind.json`. By cause:
   copies it (`ct_copy_last`, `ci_inf_copy`, `mc_kwcopy`, `cc_copy_*`).
 - `Array[T, n](copy=xs)`, `(move=xs^)` and `(uninitialized=True)` are not in
   the model (`ak_copy`, `ak_move`, `ac_copy`, `af_uninit`).
-- A `for` over a literal moves the elements once more (`lx_forlit`), and a
-  literal is not compared with a list, indexed or put in a tuple when its
-  elements are structs (`lx_eq`, `lx_idx`, `lx_tuple`).
+- A `for` over a literal moves the elements once more (`lx_forlit`).
 - `List(range(n))` and `fill=None` for optional elements find no type
   (`ci_inf_range`, `ci_inf_none`).
 - The others need a feature of their own: `in`, `write_to`, a dictionary, a
-  function that prints as a value, `==` of lists in a generic function
-  (`oa_gen_eq_C`), or a method called on a value that no variable holds
+  function that prints as a value, or a method called on a value that no variable holds
   (`dw_temp`).
