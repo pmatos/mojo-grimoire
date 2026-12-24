@@ -167,9 +167,13 @@ a text is (#1820), when `t` is the type of one: the model follows what such a
 list shows from the text that it was cut from, so nothing may add a view to
 the list or take one out. -/
 def viewListOutside (t : Option Ty) (m : Name) : Option String :=
-  if t.any (fun t => MojoGrimoire.Check.isView t && t matches .list _) && !["__iter__", "__len__"].contains m && !m.startsWith "$" then
+  if t.any (fun t => MojoGrimoire.Check.isView t && t matches .list _) && !["__iter__", "__reversed__", "__len__", "__eq__", "__ne__"].contains m && !m.startsWith "$" then
     some s!"the member `{m}` of a list of views"
   else none
+
+/-- Whether `p` is a list of views. -/
+def TyEnv.viewList (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  (env.placeTy prog p).any fun t => MojoGrimoire.Check.isView t && t matches .list _
 
 /-- Whether a list literal of the type `t` holds views. -/
 def holdsViews : Ty → Bool
@@ -318,7 +322,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> heldView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
+    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> heldView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>

@@ -3,7 +3,6 @@
   "behind": {
     "text-iterators/a_dcomp": 1820,
     "text-iterators/a_eq": 1820,
-    "text-iterators/a_from_u32": 1820,
     "text-iterators/a_gi": 1820,
     "text-iterators/a_gi2": 1820,
     "text-iterators/a_gi3": 1820,
@@ -80,7 +79,6 @@
     "text-iterators/mb_rr_nth": 1820,
     "text-iterators/mb_rr_peek_back": 1820,
     "text-iterators/q_17": 1820,
-    "text-iterators/q_66": 1820,
     "text-iterators/sm_1": 1820,
     "text-iterators/v_nextback": 1820,
     "text-iterators/v_peek2": 1820,

@@ -283,7 +283,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
     | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
     | _ => pure ()
-  if seqMethodCall prog env p m then do
+  if seqMethodCall prog env p m && !(placeTy prog env p).any holdsCompared then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with

@@ -74,7 +74,7 @@ imports one, because its text says of each such type what it may do.
 :::
 
 ```pins
-MojoGrimoire.Parse.namedOrigin? 15026830487540578729
+MojoGrimoire.Parse.namedOrigin? 18295576585456522020
 
 MojoGrimoire.Parse.originBound? 7183903736984859640
 

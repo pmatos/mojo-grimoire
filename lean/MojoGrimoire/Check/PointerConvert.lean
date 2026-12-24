@@ -95,7 +95,7 @@ def pointerConverts (actual expected : Ty) : Bool :=
   | some (t, k, a), some (u, l, b) => t == u && originConverts k a l b
   | _, _ => false
 
-/-- How many conversions a pointer of type `actual` needs to be passed for a
+/-- What the conversions count that a pointer of type `actual` needs, each twice (#1820), to be passed for a
 parameter of the pointer type `expected`, when it can be. An origin that the
 call gives, or that names another parameter, fits any origin. -/
 def pointerCost (actual expected : Ty) : Option Nat :=
@@ -105,10 +105,10 @@ def pointerCost (actual expected : Ty) : Option Nat :=
       if t != u then none
       else match l with
         | .changing => if k == .changing then some 0 else none
-        | .reading => some (if k == .reading then 0 else 1)
+        | .reading => some (if k == .reading then 0 else 2)
         | _ => some 0
     else if actual == expected then some 0
-    else if t == u && originConverts k a l b then some 1
+    else if t == u && originConverts k a l b then some 2
     else none
   | _, _ => none
 

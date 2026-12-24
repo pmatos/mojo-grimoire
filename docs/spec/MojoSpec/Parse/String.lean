@@ -88,7 +88,7 @@ MojoGrimoire.Parse.stringCall 11573717096956884925
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Check.StringOp.signature 1891772864461860807
+MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 

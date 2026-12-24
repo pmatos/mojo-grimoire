@@ -87,6 +87,11 @@ over another name of it. The walk starts from the parameters and reports the fir
 `type_of` outside the subset in a signature is reported at the first statement.
 :::
 
+:::readable MojoGrimoire.Parse.TypedScope.ownPattern
+*Definition: in a tuple with a view, taken apart.* Such a tuple is walked as the variables of its elements,
+which is how inference reads it.
+:::
+
 ```pins
 MojoGrimoire.Parse.TypedScope.assigned 4550671270242800289
 
@@ -106,9 +111,10 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 14766281469267219054
+MojoGrimoire.Parse.Stmt.typedOutside 5856907419283722033
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 14438549051912869780
+
+MojoGrimoire.Parse.Stmt.blockTypedOutside 15026205346436750836
 
 MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
@@ -159,4 +165,6 @@ MojoGrimoire.Parse.outsideGathered 9024063253426254347
 MojoGrimoire.Parse.TypedScope.gathered 7847890096394566593
 
 MojoGrimoire.Parse.TypedScope.elementsOutside 6663143480518778547
+
+MojoGrimoire.Parse.TypedScope.ownPattern 1442690406918291552
 ```

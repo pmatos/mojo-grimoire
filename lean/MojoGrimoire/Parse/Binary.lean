@@ -52,7 +52,8 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   let (left, right) := balanced op left right
   if let some r := typeComparison prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else
-  if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else
+  if let some r := env.viewComparison prog op left right <|> env.listComparison prog op left right <|>
+      env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
   if let some r := vectorOperator op left right then r else

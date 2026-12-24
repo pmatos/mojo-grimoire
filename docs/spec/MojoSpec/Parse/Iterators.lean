@@ -79,9 +79,16 @@ names of a pattern refer to the parts of the tuple. `for var` gives variables
 that may change.
 :::
 
+:::readable MojoGrimoire.Parse.ForLoop.plain
+*Rule: a loop over views without `var`.* No assignment can change the name of the loop. For a character or
+a byte that the text is cut into, the loop holds the value in a variable that the program cannot name, and gives it
+to the name from there.
+:::
+
 ```pins
 
-MojoGrimoire.Parse.TyEnv.anyLoop 16490396541346103168
+MojoGrimoire.Parse.TyEnv.anyLoop 4889522519408563542
+
 
 MojoGrimoire.Parse.iteratorFunctions 4355069358586481974
 
@@ -135,5 +142,8 @@ MojoGrimoire.Parse.namedElement 15175936285368971068
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 
+MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
+
 MojoGrimoire.Parse.lacksIter 1404098583168371367
+
 ```

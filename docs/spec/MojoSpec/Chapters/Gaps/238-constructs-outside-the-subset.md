@@ -57,7 +57,7 @@ def main():
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A call of a member of `String` that the specification does not define
-  yet, such as `s.reserve_bytes(8)`. A method named
+  yet, such as `s.resize(8)`. A method named
   without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
@@ -65,10 +65,11 @@ def main():
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
-  gives inside a `try`; an import of `TString`; `Codepoint.from_u32`. Of an iterator over a text:
+  gives inside a `try`; an import of `TString`. Of an iterator over a text:
   `s.grapheme_indices()`, `nth`, `count` and `bounds`, and `next()` of one that gives views.
   Of the views of a text: a change or a copy of a list of them, a list literal of them
-  followed by a use of their text, one in a tuple, a set or a dictionary, one as a value of a
+  followed by a use of their text, one in a tuple that is not taken apart at once, in a set or in a
+  dictionary, the result of a generic function that gives one back, one as a value of a
   conditional expression, and one of bytes that are not UTF-8 or that change while it is in use.
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).

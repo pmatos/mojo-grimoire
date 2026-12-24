@@ -120,7 +120,7 @@ The methods of a pointer have the signatures that the section on them gives, and
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
-*Equality of fields and elements.* The number types, `Bool` and `String` conform to `Equatable`.
+*Equality of fields and elements.* The number types, `Bool`, `String` and a view of a text conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
 array conforms if its element type does. The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
@@ -226,7 +226,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 8806868057305850712
+MojoGrimoire.Check.equatable 12649481667866217920
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
@@ -236,7 +236,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 1891772864461860807
+MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Check.keptByTransfer 14634347513381568848
 ```

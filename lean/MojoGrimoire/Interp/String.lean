@@ -143,6 +143,13 @@ def reprValue : Ty → Value → Option String
   | _, _ => none
 decreasing_by all_goals (simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega)
 
+/-- The value `v`, or the text that it holds when it is a `StaticString`, and the
+one that a `Codepoint` is written as. -/
+def heldText : Value → Value
+  | .struct "StaticString[]" [(_, v)] => v
+  | v@(.struct "Codepoint[]" [(_, .num n)]) => (n.toInt?.map fun n => Value.string (Char.ofNat n.toNat).toString).getD v
+  | v => v
+
 /-- `format` of the template `text` with the arguments `args` of the
 types `ts`: each field writes its argument as `print` does, or its
 representation for `{!r}`. A template error is raised (`formatTemplate`).
@@ -157,16 +164,12 @@ def stringFormat (text : String) (ts : List Ty) (args : List Arg) :
       | .field i repr => do
         let some a := args[i]? | stuck "a format field past its arguments"
         let v ← a.read
+        let v := if repr then v else heldText v
         if v.hasStruct then throw (.outside "a struct or a pointer written by format")
         if !repr then return v.show
         let some r := reprValue (ts.getD i .unknown) v | stuck "a representation of another type"
         pure r
     pure (.ok (.string (String.join parts)))
-
-/-- The value `v`, or the text that it holds when it is a `StaticString`. -/
-def heldText : Value → Value
-  | .struct "StaticString[]" [(_, v)] => v
-  | v => v
 
 /-- `join` of the elements `es` with the text `sep` between them, each
 written as `print` writes it. -/
@@ -221,6 +224,11 @@ borrowed. -/
 def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except String Value) := do
   let self :: rest := args | stuck "String operation without a receiver"
   if let .gather op := op then return .ok (← gatherValue op self rest)
+  if let .text .character := op then
+    let .num n ← self.read | stuck "expected the number of a character"
+    let n := (n.toInt?.getD 0).toNat
+    let held := if n.isValidChar then [characterValue n] else []
+    return .ok (.struct (optionalName "Codepoint") [(heldField, .packed held)])
   let .ok text ← self.operand op | return (← self.operand op).map .string
   match op, rest with
   | .copy, [] => pure (.ok (.string text))
@@ -230,6 +238,14 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .truth, [] => pure (.ok (.bool (!text.isEmpty)))
   | .toInt, [] => pure ((integerOfText text).map Value.int)
   | .add, [other] => pure (.ok (.string (text ++ (← other.text))))
+  | .change op, [arg] =>
+    let some r := self.cell | stuck "a change of a text without a location"
+    let text ← match op, heldText (← arg.read) with
+      | .character, .string c => pure (text ++ c)
+      | .character, _ => stuck "expected a character"
+      | .reserve, _ => pure text
+    writeRef r (.string text)
+    pure (.ok .none)
   | .append, [other] =>
     let some r := self.cell | stuck "append without a location"
     writeRef r (.string (text ++ (← other.text)))

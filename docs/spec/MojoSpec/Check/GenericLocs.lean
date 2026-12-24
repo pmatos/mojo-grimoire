@@ -22,7 +22,8 @@ element that `resize` or `_unchecked_grow` takes as a parameter of the list's ge
 type.
 
 :::readable MojoGrimoire.Check.elementMisfit
-*Element constraints.* Searching a list or testing array membership
+*Element constraints.* Searching a list, testing array membership,
+or comparing two lists or arrays of structs with `==` or `!=`
 requires an element type that conforms to `Equatable`. The methods
 `_unchecked_grow` and `__reversed__` need a `Copyable` element. A missing conformance
 gives `violatedConstraint` once the call's arguments have matched.
@@ -45,7 +46,7 @@ The value of a view's `fill` passes its location in the same way.
 :::
 
 ```pins
-MojoGrimoire.Check.elementMisfit 13646328288335144603
+MojoGrimoire.Check.elementMisfit 2961636126930428383
 
 MojoGrimoire.Check.fillLoc 12195881638775610956
 

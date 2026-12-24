@@ -88,6 +88,12 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
       let typed := inferList prog env [] args
       .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
 
+/-- The statement that a change of the place `p` is when it is the name that a
+loop gives to a view (#1820): the name may not change, whatever the value is. -/
+def TyEnv.viewNameChange? (env : TyEnv) : Place → Option Stmt
+  | .var x => if env.loopViews.contains x then some (.decl x (indexErrorType (.immutablePlace (.var x))) none) else none
+  | _ => none
+
 /-- Infer a statement without a nested block, including statements
 created for a write destination. The result type of the function is
 `result`. Return the types in scope after the statement. A stand-alone call of an
@@ -189,6 +195,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>
+    if let some s := env.viewNameChange? p then (s, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := boundLiteral (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e)
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
@@ -197,6 +204,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
+      if let some s := env.viewNameChange? p then (s, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)

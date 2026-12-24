@@ -36,24 +36,36 @@ bytes, not a text. `String(from_utf8_lossy=b)` takes any bytes. Only a view has 
 with such a call is `unknownAttribute`.
 :::
 
+:::readable MojoGrimoire.Check.TextChange MojoGrimoire.Check.TextChange.ofMethod MojoGrimoire.Check.TextChange.param
+*Definition: operations that change a text.* `s.append(c)` adds the character $`c` at the end of the text, and
+`s.reserve_bytes(n)` asks for room for $`n` bytes, which no program can see. Both need a text that may
+change, and end every view of it.
+:::
+
 ```pins
-MojoGrimoire.Check.TextOp 14656509018146624773
+MojoGrimoire.Check.TextOp 16958404376280061030
 
 MojoGrimoire.Check.textFunctionName 15263644382834800349
 
-MojoGrimoire.Check.TextOp.ofMethod 9203240784673479481
+MojoGrimoire.Check.TextOp.ofMethod 2513289045953667155
 
-MojoGrimoire.Check.TextOp.params 10469470838160812209
+MojoGrimoire.Check.TextOp.params 3428213667902231861
 
 MojoGrimoire.Check.TextOp.raises 4518670104799982008
 
-MojoGrimoire.Check.TextOp.onLiteral 11739981065087064134
+MojoGrimoire.Check.TextOp.onLiteral 1959897838513524072
 
 MojoGrimoire.Check.TextOp.ofLiteral 12657811065068241405
 
 MojoGrimoire.Check.lossyKeyword 9081350843924954086
 
-MojoGrimoire.Check.TextOp.operand 12011418191934432377
+MojoGrimoire.Check.TextOp.operand 6470807758725386143
 
 MojoGrimoire.Check.TextOp.onlyView 3589435651446874684
+
+MojoGrimoire.Check.TextChange 2898310536279190244
+
+MojoGrimoire.Check.TextChange.ofMethod 17752786940155130901
+
+MojoGrimoire.Check.TextChange.param 8694815527340952068
 ```

@@ -30,6 +30,8 @@ mutual
 initializes it. -/
 def Stmt.valueDecl : Stmt → Option (Ty × Option Expr)
   | .decl x t e => if x == valueName then some (t, e) else none
+  -- A view, whose type `typeWhere` finds.
+  | .refDecl x e => if x == valueName then some (.unknown, some e) else none
   | .ifElse _ a b => Stmt.blockValueDecl a <|> Stmt.blockValueDecl b
   | .whileLoop _ body => Stmt.blockValueDecl body
   | _ => none
@@ -61,11 +63,17 @@ def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stm
   let r := match (← get).ready with
     | some r => if r.raw == prog then r else ready prog
     | none => ready prog
-  let (fd, r) := r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
+  let typed (r : Ready) (e : Expr) :=
+    r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
+  let (fd, r) := typed r e
   modify fun st => { st with ready := some r }
   -- A conditional expression stands before the declaration, which then has no
   -- initializer.
   let some (t, e') := Stmt.blockValueDecl fd.body | return none
+  if t == .unknown && e'.isSome then
+    -- Only an array of them tells the type of a view.
+    let some (.array u _, _) := Stmt.blockValueDecl (typed r (.list .unknown [e])).1.body | return none
+    return if isView u then some (u, e'.getD e) else none
   pure (if t == .unknown then none else some (t, e'.getD e))
 
 /-- The type `t` as a program writes it: a type of tuples or of optional

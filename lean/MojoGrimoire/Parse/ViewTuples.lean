@@ -16,6 +16,11 @@ open MojoGrimoire.Core MojoGrimoire.Check
 have in the hidden variable `h`. -/
 def sharedPart (h : Name) (k : Nat) : Name := "$part " ++ h ++ "." ++ toString k
 
+/-- The variable that a `var` pattern makes for the element `k` of a tuple
+literal, which it takes apart as the hidden variable `h`, when an element is a
+view. -/
+def ownPart (h : Name) (k : Nat) : Name := "$own " ++ h ++ "." ++ toString k
+
 /-- The loops over the lists below one call of `enumerate` or `zip`, put
 together: the elements are parts of the hidden tuple `h`, the first of them the
 part `k`. The loop ends with the shortest list. -/
@@ -51,13 +56,16 @@ def TyEnv.viewTupleLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Exp
     | .callValue t a [] => some (a, t)
     | _ => none
   guard (lists.any fun (_, t) => t == .list textSpan || t matches .array (.listIter (.struct "$text") _) _)
+  -- The names of a plain pattern stand for the views themselves.
+  let named (loop : ForLoop) : ForLoop := if h != x then loop else
+    { loop with inner := { loop.inner with loopViews := (List.range (lists.length + 1)).map (sharedPart h) ++ loop.inner.loopViews } }
   match ← iteratorCallee? f, args with
-  | "zip", _ => env.sideBySide prog h 0 lists
+  | "zip", _ => (env.sideBySide prog h 0 lists).map named
   | "enumerate", [_, start] =>
     let count := "$count" ++ toString env.vars.length
     let n := sharedPart h 0
     let loop ← (env.push count .int).sideBySide prog h 1 lists
-    pure { loop with
+    pure <| named { loop with
       setup := .decl count .int (some start) :: loop.setup
       next := loop.next ++ [.decl n .int (some (.place (.var count))),
         .assign (.var count) (.binary .add (.place (.var count)) (.int 1))]

@@ -36,7 +36,7 @@ ty       \mathsf{ty}
 form     \mathsf{form}
 litFit   \mathsf{litFit}
 constant \mathsf{constant}
-integer  \mathsf{integer}
+number   \mathsf{number}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
@@ -79,14 +79,12 @@ type counts as one implicit conversion. Renaming parameters, even in
 nested function types, and changing a read parameter to `mut` or `var`
 cost nothing. An integer literal is an $`\mathsf{Int}`, and fits a parameter of
 another number type with one implicit conversion, as a $`\mathsf{Bool}` does a
-boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A literal of
-a number or of a text needs half of a conversion to be of the type that it has
-where none is expected, `Int`, `Float64` or `String`, so `f("a", 1)` is
-ambiguous between `(StaticString, Int)` and `(String, Float64)`. A quoted
-literal needs a whole one to be a `StaticString` or a `StringSpan`, as a
-`String` does to be a `StringSpan` and a `StaticString` to be a `String`. A
-`StaticString` is a `StringSpan` at no cost. A text that becomes a `String` is a
-temporary whose convention costs nothing but
+boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal
+is a `String` for free, and a `StaticString` or a `StringSpan` with one conversion, so
+`f("a", 1)` is ambiguous between `(StaticString, Int)` and `(String, Float64)`. A
+`StaticString` is a `StringSpan` at no cost. The conversion of any value but a literal
+counts twice (`valueConversion`), such as that of a `String` to a `StringSpan` or of a
+`StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing but
 that no `mut` parameter takes (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
@@ -131,15 +129,32 @@ two when it is a temporary used by value but no constant, and otherwise by one.
 When a call binds its arguments (`pickBound`), a default value that it uses
 mismatches as a variable of that type would (`defaultArg`). The last count is then
 the number of parameters in brackets, a variadic one counted twice, and two for
-each `ref` parameter. The number of the other parameters does not count.
-A value of the type $`T`, or `None`, converts to an `Optional[T]` in one
-step, but not for a `mut` parameter.
+each `ref` parameter and each view. The number of the other parameters does not count.
+A value of the type $`T` converts to an `Optional[T]`, but not for a `mut` parameter, and
+`None` does so for free.
+:::
+
+:::readable MojoGrimoire.Check.valueConversion MojoGrimoire.Check.textConversions? MojoGrimoire.Check.ResArg.conversion
+*Definition: what a conversion counts.* The conversion of a literal of a number, a text or a list counts
+once, and that of any other value twice, whether it is a variable, the result of a call or a constant such as
+`True`. So between `f(a: Optional[Int], b: Int)` and `f(a: Int, b: Float64)` the call `f(n, 1)` of a variable
+$`n` runs the second, since only the literal is converted there, while `f(2, 1)` converts one literal for
+either. A literal of a text is a `String` for free, and a `StaticString` or a `StringSpan` at one. A `String`
+becomes a `StringSpan`, and a `StaticString` a `String`, at two. A `StaticString` is a `StringSpan` for free.
+:::
+
+:::readable MojoGrimoire.Check.inRegister MojoGrimoire.Check.ResArg.wrapped MojoGrimoire.Check.holdsRegister
+*Definition: what a conversion makes.* A view and a `StaticString` are passed by register, as a value of type
+$`\mathsf{Int}` is. What the conversion of an argument makes counts as a constant if it is passed by
+register, so it mismatches a `var` parameter by one and a read one not at all. A value that is kept in memory, such as
+an `Optional[String]`, mismatches neither, and an `Optional[Int]`, which holds a value passed by register,
+mismatches both by one.
 :::
 
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 13318894692403135180
+MojoGrimoire.Check.ResArg 13021685655501329733
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
@@ -188,4 +203,16 @@ MojoGrimoire.Check.defaultArg 17333043125230652461
 MojoGrimoire.Check.viewBindings 4754555457478777622
 
 MojoGrimoire.Check.originBindings 12604087276524479920
+
+MojoGrimoire.Check.valueConversion 7316913210544883560
+
+MojoGrimoire.Check.textConversions? 4151665190765768715
+
+MojoGrimoire.Check.ResArg.conversion 8588638293267957103
+
+MojoGrimoire.Check.inRegister 16642400130105516167
+
+MojoGrimoire.Check.ResArg.wrapped 17123579797101063575
+
+MojoGrimoire.Check.holdsRegister 9674254727845975027
 ```

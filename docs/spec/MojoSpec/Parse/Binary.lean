@@ -66,8 +66,8 @@ These choices preserve the order of a copy error and a type error.
 The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 `==` and `!=` between the names of two types come before all this, then those on
-an optional value, by the rule of optional values, and those on a view next, by
-the rule of views. An operator with a vector as an operand is one on vectors. The
+an optional value, by the rule of optional values, then those on a view, by
+the rule of views, and then those on two lists or arrays, by the rule of their elements. An operator with a vector as an operand is one on vectors. The
 operators of a pointer are those that the section on inference for pointers gives.
 :::
 

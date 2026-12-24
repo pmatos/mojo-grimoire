@@ -118,7 +118,7 @@ def chosenArg (prog : Program) (env : TyEnv) (e : Expr) : ResArg :=
     | .struct s => findStruct prog s
     | _ => none).any fun (sd : StructDecl) => !sd.implicitInits.isEmpty &&
       (sd.earlierInits ++ sd.init.toList).any fun (fd : FunDecl) => (fd.params.tail.head?.map Param.ty) == taken
-  { ty, form := if e matches .place _ then .place true else .value, integer := e matches .int _, initializes }
+  { ty, form := if e matches .place _ then .place true else .value, number := e matches .int _, initializes }
 
 /-- What one overload with the parameters `ps` needs to be tried on the
 arguments: for each that is no value of its parameter's type, the struct that

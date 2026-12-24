@@ -83,14 +83,16 @@ def cutText (op : PieceOp) (text : String) (vs : List Value) : EvalM (List Strin
     pure (if back then parts.reverse else parts)
   | _, _ => stuck "unexpected arguments to the parts of a text"
 
+/-- The `Codepoint` of the character with the number `n`. -/
+def characterValue (n : Nat) : Value := .struct codepointName [("$code", .num (.ofInt (.int .uint32) n))]
+
 /-- The list of the parts that the operation `op` cuts `text` into: views, or
 each a `StaticString` when they are parts of what never dies, or the values
 of its codepoints or bytes. -/
 def pieceValues (op : PieceOp) (lasting : Bool) (text : String) (vs : List Value) : EvalM Value := do
   if let .values bytes := op then
-    let number (t : IntKind) (n : Nat) := Value.num (.ofInt (.int t) n)
-    let parts := if bytes then text.toUTF8.toList.map fun b => number .uint8 b.toNat
-      else text.toList.map fun c => .struct codepointName [("$code", number .uint32 c.toNat)]
+    let parts := if bytes then text.toUTF8.toList.map fun b => Value.num (.ofInt (.int .uint8) b.toNat)
+      else text.toList.map fun c => characterValue c.toNat
     return .list (.ofList parts) parts.length
   let parts ← cutText op text vs
   let piece (s : String) : Value := if lasting then .struct staticName [(staticField, .string s)] else .string s

@@ -21,8 +21,15 @@ with the elements of the view. With the literal on the left, the
 comparison is that of the view with the literal.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.listComparison
+*Definition: `==` of two lists.* Lists whose elements compare themselves are compared by the methods `__eq__` and
+`__ne__` of the left one. A list literal takes the type of the other side.
+:::
+
 ```pins
 MojoGrimoire.Parse.TyEnv.viewCompared 7335370607193779833
 
 MojoGrimoire.Parse.TyEnv.viewComparison 2190945409913274652
+
+MojoGrimoire.Parse.TyEnv.listComparison 4201139590234917545
 ```

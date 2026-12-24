@@ -13,6 +13,8 @@ six folders, each with its part of the rule:
   `ord`, `chr`, `ascii`, and numbers read from text;
 - [text-iterators](../text-iterators/README.md): the iterators behind those
   loops as values, and lists of views;
+- [text-views](../text-views/README.md): what a program does with a view, and
+  `StaticString`s as keys;
 - [text-bytes](../text-bytes/README.md): texts made from bytes, and pointers to
   the bytes of a text.
 

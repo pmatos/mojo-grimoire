@@ -209,7 +209,7 @@ def pathCallee (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Na
   if place && !path then textForm f else f
 
 /-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
-`Codepoint(t)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
+`Codepoint(t)`, or `Codepoint.from_u32(n)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
 method of a value; or of a value that a field holds. A method of the
 standard library keeps the keywords, as in `bindCall`. -/
 def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Expr :=
@@ -223,6 +223,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | _ => none
   if p == .var "Codepoint" && m == "ord" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
     .call "Codepoint" values else
+  if p == .var "Codepoint" && m == "from_u32" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
+    .call (stringCallee (textFunctionName m)) values else
   match unbound with
   | some s =>
     let cs := viewCallees prog views s m

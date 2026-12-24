@@ -289,6 +289,15 @@ def namedElement (h : Name) (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : L
       .decl x t (some (.method (.transferred (.var h)) "$takeFirst" []))]
   else ownElement h b x t e
 
+/-- The loop `loop`, whose plain name `x` no assignment changes when it stands
+for a view or for a value that a text was cut into (#1820). -/
+def ForLoop.plain (loop : ForLoop) (h x : Name) : ForLoop :=
+  match loop.next with
+  | [.decl y t (some e@(.method _ "$element" _))] => { loop with next := namedElement h .plain y t e }
+  | _ =>
+    if (loop.inner.lookup x).any isView then { loop with inner := { loop.inner with loopViews := x :: loop.inner.loopViews } }
+    else loop
+
 /-- What a `for` does before each round and to find its next element, as
 `containerLoop` says, also over an iterator that another makes: the loop then
 owns what each round takes. Before one over a place that two arguments share
@@ -300,7 +309,9 @@ def TyEnv.anyLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t :
     let loop := env.valueLoop prog x source t b
     { loop with setup := [.expr (.call (missingIter (Print.tyText t)) [source])] }
   else match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
-  | none => env.valueLoop prog x source t b
+  | none =>
+    let loop := env.valueLoop prog x source t b
+    if b == .plain && x != "_" then loop.plain env.elementName x else loop
   | some s =>
     let inner := s.names.reverse.foldl (init := s.env) fun env (y, u) => env.push y u
     let clash := (env.sharedPlace? prog 64 source).toList.map fun (p, t) =>

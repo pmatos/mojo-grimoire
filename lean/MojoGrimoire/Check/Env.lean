@@ -199,7 +199,7 @@ def equatable (prog : Program) : Ty → Bool
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
-  | _ => false
+  | t => isTextSpan t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a

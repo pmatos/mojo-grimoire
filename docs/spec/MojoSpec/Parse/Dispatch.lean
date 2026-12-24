@@ -207,7 +207,7 @@ MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
 MojoGrimoire.Parse.otherParam 14677978631574399620
 
-MojoGrimoire.Parse.TyEnv 10805201356292539304
+MojoGrimoire.Parse.TyEnv 1194985355529020710
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
 MojoGrimoire.Parse.TyEnv.push 17850123176534471243

@@ -19,7 +19,8 @@ number of its grapheme clusters; the number of its one codepoint; the text
 that shows it in ASCII; the integer or the `Float64` that it spells; whether
 it is made of line ends alone; whether a character starts at a byte of it; and
 the text that a view of bytes spells, which `checked` bytes that spell none
-make an error, or with a mark in the place of what spells none. -/
+make an error, or with a mark in the place of what spells none. The operand of
+`character` is the number of one, which there may be none for. -/
 inductive TextOp where
   | find (last : Bool) (static : Bool)
   | contains
@@ -34,6 +35,7 @@ inductive TextOp where
   | isBoundary
   | decode (checked : Bool)
   | decodeLossy
+  | character
   deriving BEq
 
 /-- The name of the operation that the prelude's function `f` is on its first
@@ -61,11 +63,14 @@ def TextOp.ofMethod : Name → Option TextOp
   | "$unsafe_from_utf8" => some (.decode false)
   | "$from_utf8" => some (.decode true)
   | "$from_utf8_lossy" => some .decodeLossy
+  | "$from_u32" => some .character
   | _ => none
 
-/-- The type of what the operation reads: a text, or the bytes of one. -/
+/-- The type of what the operation reads: a text, the bytes of one, or the
+number of a character. -/
 def TextOp.operand : TextOp → Ty
   | .decode _ | .decodeLossy => byteSpan
+  | .character => .num (.int .uint32)
   | _ => .string
 
 /-- The parameters of the operation after the text that it reads, and its
@@ -79,6 +84,7 @@ def TextOp.params : TextOp → List Param × Ty
   | .ascii | .decode _ | .decodeLossy => ([], .string)
   | .integer => ([⟨.read, "base", .int⟩], .int)
   | .float => ([], .num (.float .float64))
+  | .character => ([], .struct "Optional[Codepoint]")
 
 /-- The operation as a literal has it: its `find` takes no other text. -/
 def TextOp.ofLiteral : TextOp → TextOp
@@ -97,7 +103,26 @@ def TextOp.onlyView : TextOp → Bool
 
 /-- Whether a literal has the operation as a method of its own. -/
 def TextOp.onLiteral : TextOp → Bool
-  | .contains | .isSpace | .isPrintable | .countGraphemes => false
+  | .contains | .isSpace | .isPrintable | .countGraphemes | .character => false
   | op => !op.onlyView
+
+/-- An operation on a `String` that changes it in place beside `+=` and
+`write`: `append` puts one `character` at its end, and `reserve_bytes` asks for
+room, which `reserve`s memory and changes no text. -/
+inductive TextChange where
+  | character
+  | reserve
+  deriving BEq
+
+/-- The operation of the method name `m`. -/
+def TextChange.ofMethod : Name → Option TextChange
+  | "append" => some .character
+  | "reserve_bytes" => some .reserve
+  | _ => none
+
+/-- The parameter of the operation after the text that it changes. -/
+def TextChange.param : TextChange → Param
+  | .character => ⟨.read, "codepoint", codepointTy⟩
+  | .reserve => ⟨.read, "new_capacity_bytes", .int⟩
 
 end MojoGrimoire.Check

@@ -86,6 +86,12 @@ of a value. An element that the loop owns gets its name with no further move
 only when a statement of the body reads the name itself.
 :::
 
+:::readable MojoGrimoire.Parse.ownParts?
+*Rule: a tuple with a view, taken apart.* No tuple holds a view here, so `var a, b = p[0], p[1]` first gives each
+element a variable of its own, in order, and then names them. The other elements may be numbers, `Bool`s, texts or
+characters. A pattern inside the pattern, and a transfer among the elements, are not covered.
+:::
+
 ```pins
 MojoGrimoire.Parse.Stmt.reads 6865109894917455943
 
@@ -117,13 +123,13 @@ MojoGrimoire.Parse.placesOnly 4112385039885040919
 
 MojoGrimoire.Parse.placeOrPlaces 10331989850612181277
 
-MojoGrimoire.Parse.takenPart 3438452572292766281
+MojoGrimoire.Parse.takenPart 5487466442820162040
 
-MojoGrimoire.Parse.holdTuple 18232197378183436417
+MojoGrimoire.Parse.holdTuple 16019575771288426036
 
 MojoGrimoire.Parse.unpackStmt 6454844125655068998
 
-MojoGrimoire.Parse.inferUnpack 8733683537958125731
+MojoGrimoire.Parse.inferUnpack 9248615720279241704
 
 MojoGrimoire.Parse.targetTy 15294810718939416578
 
@@ -142,4 +148,6 @@ MojoGrimoire.Parse.TyEnv.gotten 570680178991439409
 MojoGrimoire.Parse.unpackedTy 15867013448707627636
 
 MojoGrimoire.Parse.misfitsShared 7873279422435335085
+
+MojoGrimoire.Parse.ownParts? 1433537381472760419
 ```
