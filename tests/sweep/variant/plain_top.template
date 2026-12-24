@@ -1,0 +1,6 @@
+from std.utils import Variant
+
+
+#each
+$body
+#end

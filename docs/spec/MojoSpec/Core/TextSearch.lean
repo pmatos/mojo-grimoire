@@ -26,7 +26,7 @@ is not empty and holds nothing else. `t.is_ascii_printable()` holds when every
 character of $`t` is one from the space to `~`, as for the empty text.
 :::
 
-:::readable MojoGrimoire.Core.onlyNewlines
+:::readable MojoGrimoire.Core.onlyNewlines MojoGrimoire.Core.endsLine
 *Definition: ends of lines.* `v.isnewline()` holds when $`v` is not empty and holds only
 the characters that end a line.
 :::
@@ -63,5 +63,7 @@ MojoGrimoire.Core.codepoint? 1463445790575391752
 
 MojoGrimoire.Core.textConstants 5017545281514735721
 
-MojoGrimoire.Core.onlyNewlines 3573318581443509211
+MojoGrimoire.Core.onlyNewlines 7203180650704742611
+
+MojoGrimoire.Core.endsLine 15168114913895291351
 ```

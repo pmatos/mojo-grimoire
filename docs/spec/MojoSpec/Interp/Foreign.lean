@@ -31,6 +31,23 @@ on an open file gives -1 when it fails. What a program does with its standard
 output through C is outside the subset.
 :::
 
+:::readable MojoGrimoire.Interp.onlyFlags MojoGrimoire.Interp.mapMemory MojoGrimoire.Interp.unmapMemory MojoGrimoire.Interp.adviseMemory
+*Rule: memory from the system.*
+
+- `mmap` gives new memory and its address, or -1 for a length or an offset that
+  it does not take. With the flag 0x20 the memory is zero. Without it, it holds the bytes of
+  an open file from the offset on. The length is rounded up to whole pages.
+- `munmap` gives back the pages of a range.
+- `madvise` with the advice 4 clears the pages of a range. The other pieces of
+  advice that it takes change nothing that a program can see. It gives -1 when a
+  part of the range is not reserved, and clears the rest all the same.
+
+How much memory there is depends on the machine, so a request for very much
+memory is outside the subset. So is memory at an address that the program
+chooses, memory that a program may not both read and write, and a
+file that is shorter than the range.
+:::
+
 :::readable MojoGrimoire.Interp.runForeign
 *Definition: the C functions.*
 
@@ -41,6 +58,7 @@ output through C is outside the subset.
 - `srand` and `usleep` do nothing that a program can see.
 - `close` closes an open file, and `lseek` moves its position from the start,
   from where it is, or from the end, and gives the new one.
+- `mmap`, `munmap` and `madvise` reserve memory, give it back and clear it.
 
 Any other C function is outside the subset, and so is a call with fewer
 arguments than the function takes. Further arguments change nothing.
@@ -53,21 +71,29 @@ an address is outside the subset.
 :::
 
 ```pins
-MojoGrimoire.Interp.foreignNumbers 16560233879120234634
-
-MojoGrimoire.Interp.foreignInt 7843030707880239408
-
-MojoGrimoire.Interp.foreignResult 15732470445844965419
-
-MojoGrimoire.Interp.magnitude 14236393748386860018
-
-MojoGrimoire.Interp.shiftLetter 8100414792517775458
+MojoGrimoire.Interp.runForeign 3902487565252647826
 
 MojoGrimoire.Interp.onDescriptor 12260010679264173243
 
-MojoGrimoire.Interp.runForeign 5956658436723696320
+MojoGrimoire.Interp.shiftLetter 8100414792517775458
+
+MojoGrimoire.Interp.magnitude 14236393748386860018
+
+MojoGrimoire.Interp.foreignResult 15732470445844965419
+
+MojoGrimoire.Interp.foreignInt 7843030707880239408
+
+MojoGrimoire.Interp.foreignNumbers 16560233879120234634
+
+MojoGrimoire.Interp.callForeign 1551718391203531160
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 
-MojoGrimoire.Interp.callForeign 1551718391203531160
+MojoGrimoire.Interp.onlyFlags 11983515254056655923
+
+MojoGrimoire.Interp.mapMemory 3199977154597506180
+
+MojoGrimoire.Interp.unmapMemory 6196924140692028590
+
+MojoGrimoire.Interp.adviseMemory 3963878121727251778
 ```

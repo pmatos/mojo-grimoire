@@ -20,19 +20,57 @@ def appliedName (g : Name) (args : List String) : Name := g ++ "[" ++ ", ".inter
 def genericOf? (s : Name) : Option Name :=
   if s.endsWith "]" then some (s.takeWhile (· != '[')).toString else none
 
-/-- The generic types that hold a hash table, the pairs of one, the hash of a
-value and the search for a value in another, with the number of their arguments. -/
-def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1)]
+/-- The type of the shared owners of a value (#1822). -/
+def sharedOwner : Name := "ArcPointer"
+
+/-- The type of what such owners share, which no program can name. -/
+def sharedCell : Name := "ArcCell"
+
+/-- The type of memory that a program manages itself (#1822). -/
+def allocationOwner : Name := "Allocation"
+
+/-- The type of a request for such memory. -/
+def layoutOwner : Name := "Layout"
+
+/-- The generic types that hold a hash table, the pairs of one, the hash of
+a value, the search for a value in another, a shared owner and what such owners
+share, memory and a request for it, and an atomic value, with the number of
+their arguments. -/
+def libraryGenerics : List (Name × Nat) :=
+  [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
-/-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
+/-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
+type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
+numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Contains[" || s.startsWith "SetLiteral[") &&
-    s.endsWith "]"
+    s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
+    s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
+    s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
+
+/-- Whether `t` is a type of shared owners. -/
+def isSharedOwner : Ty → Bool
+  | .struct s => s.startsWith "ArcPointer[" && s.endsWith "]"
+  | _ => false
+
+/-- Whether `s` is a type of the library with memory of the program's own among
+its arguments, such as `Optional[Allocation[Int]]`, that holds a value of it. -/
+def holdsAllocation (s : Name) : Bool :=
+  s.endsWith "]" && !(s.startsWith "$" || s.startsWith "Layout[") &&
+    ((s.splitOn "[Allocation[").length > 1 || (s.splitOn " Allocation[").length > 1)
+
+/-- Whether a value of the type `t` cannot be destroyed, and must be given away on
+every path (#1822): memory of the program's own, or what the library makes of
+such values. -/
+def givenAway : Ty → Bool
+  | .struct s => s.startsWith "Allocation[" || holdsAllocation s
+  | .list t | .array t _ => givenAway t
+  | _ => false
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
@@ -43,6 +81,10 @@ def hiddenFileTypes : List Name :=
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
+
+/-- The name of the type `Never` of the calls that never return (#1906), which
+has no values. -/
+def neverName : Name := "Never[]"
 
 /-- The name of the function `g` of the prelude for arguments of the types
 written `args` (#1824), which no program can write. A text of the library
@@ -71,6 +113,18 @@ program that imports one has it. -/
 def assertFunctions : List Name :=
   ["assert_equal", "assert_not_equal", "assert_true", "assert_false", "assert_almost_equal"]
 
+/-- The functions of `std.sys` that give the size of a type and the multiple
+that its addresses are of. Only a program that imports one has it. -/
+def layoutFunctions : List Name := ["size_of", "align_of"]
+
+/-- The types of `std.memory` that own a value. Only a program that imports
+one has it. -/
+def importedOwners : List Name := [sharedOwner, allocationOwner, layoutOwner]
+
+/-- The functions of `std.memory` that give and take back such memory. Only a
+program that imports one has it. -/
+def allocationFunctions : List Name := ["alloc", "dealloc"]
+
 /-- The functions of `std.bit` that turn the bits of an integer by a count in
 brackets. -/
 def turnFunctions : List Name := ["rotate_bits_left", "rotate_bits_right"]
@@ -82,8 +136,35 @@ def bitFunctions : List Name :=
    "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
     turnFunctions
 
+/-- The functions of `std.sys` that a text of the library declares. -/
+def exitFunctions : List Name := ["exit"]
+
+/-- The functions of `std.sys` that only advise the machine (#1906). -/
+def adviceFunctions : List Name := ["prefetch"]
+
+/-- The operations of an `Atomic`, by their names (#1906). -/
+def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", "max", "min", "compare_exchange"]
+
+/-- The method that the call `Atomic[T].m(…)` runs: for an operation, one that
+takes the pointer or the `Atomic` as an argument, whose name no program can
+write. -/
+def pointedForm (m : Name) : Name := if atomicOperations.contains m then "$" ++ m else m
+
+/-- What the callee of `Atomic[T].m(…)` starts with, before the name of the
+method, until the type is known. The call stands as the argument of `T(…)`. -/
+def staticMark : String := "$static "
+
+/-- The functions of `std.os` on the environment (#1906). -/
+def environmentFunctions : List Name := ["getenv", "setenv", "unsetenv"]
+
+/-- The functions of `std.time` that read the clock or wait (#1906). -/
+def clockFunctions : List Name :=
+  ["perf_counter_ns", "perf_counter", "monotonic", "global_perf_counter_ns", "sleep"]
+
 /-- The functions of the library that a program must import. -/
-def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
+def importedFunctions : List Name :=
+  mathFunctions ++ assertFunctions ++ bitFunctions ++ allocationFunctions ++ exitFunctions ++ adviceFunctions ++
+    environmentFunctions ++ clockFunctions
 
 /-- The functions of `std.memory` that are operations on vectors (#1813). Only
 a program that imports one has it. -/
@@ -92,7 +173,7 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/

@@ -13,14 +13,15 @@ open MojoSpecSite
 An integer scalar is one lane. Its type determines how many bits it
 holds and what value those bits represent.
 
-:::readable MojoGrimoire.Core.IntKind MojoGrimoire.Core.IntKind.width MojoGrimoire.Core.IntKind.signed MojoGrimoire.Core.IntKind.name MojoGrimoire.Core.IntKind.all MojoGrimoire.Core.IntKind.ofName?
+:::readable MojoGrimoire.Core.IntKind MojoGrimoire.Core.IntKind.width MojoGrimoire.Core.IntKind.signed MojoGrimoire.Core.IntKind.name MojoGrimoire.Core.IntKind.isParam MojoGrimoire.Core.numberParamMark MojoGrimoire.Core.IntKind.all MojoGrimoire.Core.IntKind.ofName?
 The signed types `Int8`, `Int16`, `Int32` and `Int64` have widths
 8, 16, 32 and 64 bits, and `Int128` and `Int256` have 128 and 256. The
 corresponding unsigned types are `UInt8`, `UInt16`, `UInt32`, `UInt64`,
 `UInt128` and `UInt256`. The machine-sized types `Int` and
 `UInt` are signed and unsigned respectively. Both have 64 bits on the
 reference target. `Int` and `Int64` are distinct types, as are `UInt`
-and `UInt64`.
+and `UInt64`. One more kind stands for a number type that is a parameter, while
+a declaration is checked for all of them.
 :::
 
 :::readable MojoGrimoire.Core.IntKind.ofDType?
@@ -49,19 +50,19 @@ $`-1`, while `Int16(UInt8(-1))` is $`255`. Converting the largest
 :::
 
 ```pins
-MojoGrimoire.Core.IntKind 12538009696366988942
+MojoGrimoire.Core.IntKind 8421904139608728273
 
-MojoGrimoire.Core.IntKind.width 9203908657130596544
+MojoGrimoire.Core.IntKind.width 3161502578893315509
 
-MojoGrimoire.Core.IntKind.signed 7134836562974369357
+MojoGrimoire.Core.IntKind.signed 17426817736479646240
 
-MojoGrimoire.Core.IntKind.name 16626708407628268515
+MojoGrimoire.Core.IntKind.name 15110424221821919216
 
 MojoGrimoire.Core.IntKind.all 2611176748517667428
 
-MojoGrimoire.Core.IntKind.ofName? 7531744460291581496
+MojoGrimoire.Core.IntKind.ofName? 10221245174874417171
 
-MojoGrimoire.Core.IntKind.ofDType? 8489473890147073034
+MojoGrimoire.Core.IntKind.ofDType? 8962077295182083065
 
 MojoGrimoire.Core.ScalarInt 3202245971167529006
 
@@ -71,4 +72,7 @@ MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
 MojoGrimoire.Core.ScalarInt.cast 18333279859197106093
 
+MojoGrimoire.Core.IntKind.isParam 13006649576733751161
+
+MojoGrimoire.Core.numberParamMark 15563528771267670860
 ```

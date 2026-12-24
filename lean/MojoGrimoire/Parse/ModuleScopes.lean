@@ -55,13 +55,15 @@ structure Block where
 makes; the declarations that something needs, last first; the names of the
 library that the prelude lacks and something uses; the errors, each under
 the name that stands for it; and those of the local imports of the main
-file, which are reported after the bodies of its functions. -/
+file, which are reported after the bodies of its functions; and the line at
+which the logical line ends that is renamed. -/
 structure WalkState where
   mark : String
   needed : List (Nat × Name) := []
   library : List Name := []
   errors : Array LinkError := #[]
   late : List Nat := []
+  lineEnd : Nat := 0
 
 /-- The monad of the renaming of one file. -/
 abbrev Walk := ReaderT ReadModule (StateT WalkState Link)

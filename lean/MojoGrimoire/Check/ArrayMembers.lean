@@ -38,7 +38,7 @@ the model does not have yet, a hasher, a writer, a pointer, an iterator, a
 string, a closure or a parameter of a method; the initializers and the
 destructor called by name; and the private methods and fields. -/
 def arrayOutsideMembers : List Name :=
-  ["__init__", "__deinit__", "deinit_with", "__getitem_param__", "__hash__", "unsafe_ptr",
+  ["__init__", "__deinit__", "deinit_with", "__getitem_param__", "__hash__",
    "write_to", "write_repr_to", "__iter__", "__reversed__", "repeat", "get_type_name",
    "_unchecked_get", "_compare", "_write_self_to", "_to_device_type",
    "_byte_size_favors_field_copy", "_is_convertible_to_device_type",

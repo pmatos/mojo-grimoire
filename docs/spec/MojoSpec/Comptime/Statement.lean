@@ -31,12 +31,14 @@ or an array known at compile time, with the variable of the loop as a constant.
 variables declared in the body die at the end of each round.
 :::
 
-:::readable MojoGrimoire.Comptime.Read MojoGrimoire.Comptime.stmtStep
+:::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
 assign to it. A constant that is discarded, `_ = N`, is not made. A branch of an
-`if` whose condition is known is not reached.
+`if` whose condition is known is not reached. A `def` in a block declares a plain
+function or makes a closure. What the closures in a statement refer to lives to
+the end of the statement. The name of a closure alone does nothing.
 :::
 
 :::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.blockStep
@@ -56,21 +58,23 @@ MojoGrimoire.Comptime.armsOf 12495596135554359949
 
 MojoGrimoire.Comptime.chooseArm 9401049110678183650
 
-MojoGrimoire.Comptime.usesOf 6871161286263643284
+MojoGrimoire.Comptime.usesOf 6252713433652058417
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.Scope.inside 10755530213011513679
+MojoGrimoire.Comptime.Scope.inside 17518682725612139689
 
 MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.Read 8005683075298439364
-
-MojoGrimoire.Comptime.stmtStep 4864419518959677872
+MojoGrimoire.Comptime.stmtStep 16239177166586924392
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
-MojoGrimoire.Comptime.blockStep 15984632979468376244
+MojoGrimoire.Comptime.blockStep 8780697426941010741
+
+MojoGrimoire.Comptime.nestedStep 8849150365578306870
+
+MojoGrimoire.Comptime.keeping 10203168794917920879
 ```

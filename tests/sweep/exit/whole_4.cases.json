@@ -1,0 +1,9 @@
+{"template": "whole.template", "cases": [
+{"name": "two", "statements": ["from std.sys import exit\n\n\ndef main():\n    exit(1, 2)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'exit'"},
+{"name": "typed", "statements": ["from std.sys import exit\n\n\ndef main():\n    var x: Int = exit(1)\n    print(x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Never' value to 'Int'"},
+{"name": "u8", "statements": ["from std.sys import exit\n\n\ndef main():\n    exit(UInt8(3))"], "outcome": "failed", "diagnostic": "exit 3"},
+{"name": "untyped", "statements": ["from std.sys import exit\n\n\ndef main():\n    var x = exit(1)"], "outcome": "failed", "diagnostic": "exit 1"},
+{"name": "value", "statements": ["from std.sys import exit\n\n\ndef f(c: Int) -> Int:\n    if c > 0:\n        return 5\n    exit(2)\n\n\ndef main():\n    print(f(1))\n    print(f(0))"], "outcome": "failed", "stdout": ["5"], "diagnostic": "exit 2"},
+{"name": "whiletrue", "statements": ["from std.sys import exit\n\n\ndef f() -> Int:\n    var i = 0\n    while True:\n        i += 1\n        if i == 3:\n            exit(i)\n\n\ndef main():\n    print(f())"], "outcome": "failed", "diagnostic": "exit 3"},
+{"name": "withret", "statements": ["from std.sys import exit\n\n\ndef f(c: Int) -> String:\n    if c == 1:\n        return \"a\"\n    elif c == 2:\n        exit(2)\n    else:\n        exit(3)\n\n\ndef main():\n    print(f(1))\n    print(f(3))"], "outcome": "failed", "stdout": ["a"], "diagnostic": "exit 3"}
+]}

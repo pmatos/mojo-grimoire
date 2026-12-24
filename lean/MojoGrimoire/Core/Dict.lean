@@ -70,10 +70,12 @@ def constrainedLookup (t : Ty) (m : Name) : Bool :=
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it
-holds: a comparison of tuples (#1332), and the methods of a dictionary or a
-set that copy or compare what is in it (#1770). -/
+holds: a comparison of tuples (#1332), the methods of a dictionary or a
+set that copy or compare what is in it (#1770), and the comparisons of a shared
+owner (#1822). -/
 def constrainedMethod (t : Ty) (m : Name) : Bool :=
-  isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m
+  isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m ||
+    isSharedOwner t && (m == "__eq__" || m == "__ne__")
 
 /-- The hidden list of the pairs of a dictionary or the elements of a set. -/
 def entriesField : Name := "$entries"

@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Interp.Storage
+import MojoGrimoire.Interp.Window
 
 /-!
 The values of the interpreter, and how a part of a value is read and
@@ -13,7 +14,8 @@ one, that holds no value holds `uninit`, or, when it is of a struct type
 with fields, a blank: the struct with each field blank in turn. A blank
 keeps the shape of the struct, so that its fields can be assigned one by
 one. Cleanup of a slot skips its blank. A part of a value is named by a path
-of steps: a field of a struct, or an element of a list or an array.
+of steps: a field of a struct, or an element of a list or an array. The
+last steps may lead through bytes read at another type (`Window`).
 -/
 
 namespace MojoGrimoire.Interp
@@ -27,6 +29,8 @@ inductive Step where
   | elem (index : Nat)
   /-- Retain whether shortening can discard live elements through this alias. -/
   | listLength (trivial : Bool)
+  /-- The value of another type that the bytes in a part make (#1903). -/
+  | bytes (window : Window)
   deriving DecidableEq, Repr
 
 /-- A reference: a location, and the path to a part of its value. -/
@@ -35,9 +39,14 @@ structure Ref where
   path : List Step
   deriving DecidableEq, Repr
 
-/-- What a pointer points to (#1822): the place of a value. -/
+/-- Whether the reference `r` leads through bytes read at another type. -/
+def Ref.throughBytes (r : Ref) : Bool := r.path.any (· matches .bytes _)
+
+/-- What a pointer points to (#1822): the place of a value, or an address,
+when the pointer was made of a number (#1903). -/
 inductive PointerTarget where
   | place (ref : Ref)
+  | address (number : Nat)
   deriving DecidableEq, Repr
 
 /-- The values. `none` is the result of a call that returns nothing, Mojo's
@@ -126,6 +135,12 @@ def Value.fromIterable : Value → Value
   | .list es _ => .list es es.length
   | v => v
 
+/-- The list of the elements `made`, in room for `size`, that a change of the
+list of the elements `es` in room for `cap` gives. They stay in the buffer
+unless the room changes (#1903). -/
+def Value.refilled (es : Storage Value) (cap : Nat) (made : Storage Value) (size : Nat := cap) : Value :=
+  .list { made with buffer := if size == cap then es.buffer else 0 } size
+
 /-- The `Int` that an integer value is: an `Int` itself, or an integer
 literal narrowed to an `Int` (`Value.narrow`).
 -/
@@ -148,23 +163,76 @@ def Value.number? : Value → Option Number
   | .num x => some x
   | v => v.toInt.map (.ofInt (.int .int))
 
+/-- The byte `i` of the UTF-8 of `text`, where a zero byte follows the last
+one. -/
+def textByte (text : String) (i : Nat) : Option Value :=
+  let bytes := text.toUTF8
+  if i < bytes.size then some (.num (.int (.ofInt .uint8 (bytes.get! i).toNat)))
+  else if i == bytes.size then some (.num (.int (.ofInt .uint8 0))) else Option.none
+
+/-- The text with its byte `i` replaced by `b`, unless that is no UTF-8. -/
+def replaceByte (text : String) (i : Nat) (b : Value) : Option String := do
+  let .num (.int n) := b | none
+  let bytes := text.toUTF8
+  guard (i < bytes.size)
+  String.fromUTF8? (bytes.set! i n.toInt.toNat.toUInt8)
+
 /-- The part a path reaches. Descending through an absent value yields
 `uninit`, so following an old reference into a moved list reports the
-absent value even though its element path no longer exists. -/
-def Value.get (v : Value) : List Step → Option Value
+absent value even though its element path no longer exists. What a window
+makes of the bytes of a value is given by `through`. -/
+def Value.follow (through : Value → Window → Option Value) (v : Value) : List Step → Option Value
   | [] => some v
   | .field f :: rest => match v with
-    | .struct _ fs => (fs.lookup f).bind (·.get rest)
+    | .struct _ fs => (fs.lookup f).bind (·.follow through rest)
     | .uninit => some .uninit
     | _ => Option.none
   | .listLength _ :: rest => match v with
-    | .list es _ => (.int es.length : Value).get rest
+    | .list es _ => (.int es.length : Value).follow through rest
     | .uninit => some .uninit
     | _ => Option.none
   | .elem i :: rest => match v with
-    | .list es _ => es[i]?.bind (·.get rest)
+    | .list es _ => es[i]?.bind (·.follow through rest)
+    | .string text => (textByte text i).bind (·.follow through rest)
     | .uninit => some .uninit
     | _ => Option.none
+  | .bytes w :: rest => (through v w).bind (·.follow through rest)
+
+/-- The path of the number that `piece` belongs to. -/
+def WindowPiece.steps (piece : WindowPiece) : List Step :=
+  piece.path.map fun
+    | .inl f => .field f
+    | .inr i => .elem i
+
+/-- The bits of a number or a `Bool`. -/
+def Value.bits? : Value → Option Nat
+  | .bool b => some b.toNat
+  | v => v.number?.map (·.bits)
+
+/-- The number or `Bool` of the type `t` with the bits `n`. A byte that is
+neither 0 nor 1 is no `Bool`. -/
+def Value.ofBits (t : Ty) (n : Nat) : Option Value :=
+  match t with
+  | .num t => some (.ofNumber (.ofBits t n))
+  | .bool => if n < 2 then some (.bool (n == 1)) else Option.none
+  | _ => Option.none
+
+/-- The value that the bytes in the window `w` of the value `v` make. There is
+none when a byte belongs to no number. -/
+def Value.throughWindow (v : Value) (w : Window) : Option Value := do
+  if !w.full then return .uninit
+  let bytes ← w.pieces.foldlM (init := 0) fun sum p => do
+    let bits ← (← v.follow (fun _ _ => Option.none) p.steps).bits?
+    pure (sum + bytesAt bits p.skip p.count <<< (8 * p.at_))
+  let made ← w.parts.foldlM (init := ([] : List Value)) fun done part => match part with
+    | .number k t => do
+      pure ((← Value.ofBits t (bytesAt bytes k (numberLayout (numberType t)).size)) :: done)
+    | .struct s fs => some (.struct s (fs.zip (done.take fs.length).reverse) :: done.drop fs.length)
+    | .array n => some (.packed (done.take n).reverse :: done.drop n)
+  made.head?
+
+/-- The part of `v` that `path` leads to. -/
+def Value.get (v : Value) (path : List Step) : Option Value := v.follow Value.throughWindow path
 
 mutual
 /-- What is left of the value `v` once it is taken out of its location: the
@@ -194,8 +262,9 @@ def Value.emptyFields : List (Name × Value) → Bool
 end
 
 /-- The value `v` with the part that `path` names replaced by `w`, if there
-is such a part. -/
-def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
+is such a part. `through` changes the bytes that a window shows. -/
+def Value.replace (through : Value → Window → List Step → Value → Option Value) (v : Value) (path : List Step)
+    (w : Value) : Option Value :=
   match path with
   | [] => some w
   | [.listLength trivial] => match v with
@@ -217,15 +286,44 @@ def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
   | .field f :: rest => match v with
     | .struct s fs => do
       let old ← fs.lookup f
-      let new ← old.set rest w
+      let new ← old.replace through rest w
       pure (.struct s (fs.map fun (g, u) => if g == f then (g, new) else (g, u)))
     | _ => Option.none
   | .elem i :: rest => match v with
     | .list es cap => do
       let old ← es[i]?
-      let new ← old.set rest w
+      let new ← old.replace through rest w
       pure (.list (es.set i new) cap)
+    | .string text => do
+      guard rest.isEmpty
+      pure (.string (← replaceByte text i w))
     | _ => Option.none
+  | .bytes window :: rest => through v window rest w
+
+/-- The value `v` once the value `new` is written to the bytes that the window
+`w` shows. Those of no number are not kept, and taking a number away changes no
+byte. -/
+def Value.writeWindow (v : Value) (w : Window) (new : Value) : Option Value := do
+  if new.empty then return v
+  let (bytes, _) ← w.parts.foldrM (init := (0, [new])) fun part (sum, left) => match part, left with
+    | .number k _, x :: left => do pure (sum + (← x.bits?) <<< (8 * k), left)
+    | .struct .., .struct _ fs :: left => some (sum, (fs.map (·.2)).reverse ++ left)
+    | .array _, .list es _ :: left => some (sum, es.toList.reverse ++ left)
+    | _, _ => Option.none
+  w.pieces.foldlM (init := v) fun v p => do
+    let part := bytesAt bytes p.at_ p.count
+    let bits ← if p.count == (numberLayout (numberType p.ty)).size then some part else do
+      let old ← (← v.follow (fun _ _ => Option.none) p.steps).bits?
+      pure (withBytes old p.skip p.count part)
+    v.replace (fun _ _ _ _ => Option.none) p.steps (← Value.ofBits p.ty bits)
+
+/-- The value `v` with the part that `path` names replaced by `w`, if there
+is such a part. A part of what a window shows is replaced in the value that
+its bytes make. Taking such a part away changes no byte. -/
+def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
+  v.replace (path := path) (w := w) fun v window rest w => do
+    if rest.isEmpty || w.empty then return ← v.writeWindow window w
+    v.writeWindow window (← (← v.throughWindow window).replace (fun _ _ _ _ => Option.none) rest w)
 
 /-- How `print` writes a value: an integer in decimal, a `Bool` as `True` or
 `False`, a `String` as its text, and a list or an array as its elements between brackets,

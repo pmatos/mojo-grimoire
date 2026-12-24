@@ -39,6 +39,25 @@ def decodedText (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (E
   let [r] := args.get | none
   return (.call f [(given byteSpan (borrowedTransfer r.1, r.2)).1], some .string)
 
+/-- The `Codepoint` that the inferred `args` make (#1820): the one codepoint of
+a text, whose number `ord` reads, or the character of a byte. Arguments of
+other types fit no form. -/
+def codepointConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == "Codepoint" && builtinName prog f)
+  let make (e : Expr) := (Expr.call codepointName [e], some codepointTy)
+  match args.get with
+  | [(.int n, _)] => return make (.unary (.cast (.int .uint32)) (.num (.ofInt (.int .uint8) n)))
+  | [(.str s, _)] =>
+    let [c] := s.toList | none
+    return make (.num (.ofInt (.int .uint32) c.toNat))
+  | [(e, t)] =>
+    if t == some (.num (.int .uint8)) then return make (.unary (.cast (.int .uint32)) (borrowedTransfer e))
+    guard (t != some codepointTy)
+    if !(textTy t || viewsText t) then return (.call (noMatchName f) [borrowedTransfer e], none)
+    return make (.unary (.cast (.int .uint32)) (receiverCall t (textFunctionName "ord") e []).1)
+  | rs => return (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
+
 /-- The conversion of the inferred `args` to a type of views of a text
 (#1820): `StringSpan(t)`, or `StaticString(t)` of a literal. -/
 def textConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :

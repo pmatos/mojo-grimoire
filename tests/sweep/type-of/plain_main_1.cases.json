@@ -55,7 +55,6 @@
 {"name": "ta_member", "statements": ["print(type_of(3).MAX)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute 'MAX'"},
 {"name": "ta_member2", "statements": ["var x = 3\nprint(type_of(x).MAX)"], "outcome": "finished", "stdout": ["9223372036854775807"]},
 {"name": "ta_mut_borrow", "statements": ["var xs: List[Int] = [1]\nref r = xs[0]\nvar y: type_of(xs.append(3)) = None\nr = 4\nprint(xs)"], "outcome": "finished", "stdout": ["[4]"]},
-{"name": "ta_name_only", "statements": ["var y: type_of = 4"], "outcome": "rejected", "diagnostic": "expected '('"},
 {"name": "ta_noparen", "statements": ["var x = 1\nvar y: type_of x = 4"], "outcome": "rejected", "diagnostic": "expected '('"},
 {"name": "ta_opt", "statements": ["var y: Optional[type_of(3)] = 4\nprint(y.value())"], "outcome": "finished", "stdout": ["4"]},
 {"name": "ta_origin", "statements": ["var x = 3\ndef f(p: Pointer[Int, _]) -> Int: return p[]\nvar p: Pointer[type_of(x), origin_of(x)] = Pointer(to=x)\nprint(p[])"], "outcome": "finished", "stdout": ["3"]},

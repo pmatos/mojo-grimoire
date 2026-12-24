@@ -3,6 +3,15 @@
   "behind": {
     "traits/a_default_self_static": 1600,
     "traits/a_self_typed_trait": 1600,
+    "traits/in_kept_append": 1333,
+    "traits/in_kept_clear": 1333,
+    "traits/in_kept_pop_dropped": 1333,
+    "traits/in_kept_temporary": 1333,
+    "traits/in_list_literal_empty": 1333,
+    "traits/in_list_overload": 1333,
+    "traits/in_literal_empty_after": 1333,
+    "traits/in_optional_or_else": 1332,
+    "traits/in_unrelated_wrong": 1333,
     "traits/r_static_through_value": 781,
     "traits/r_static_through_variable": 781,
     "traits/sz_bound_range": 1814

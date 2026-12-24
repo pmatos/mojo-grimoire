@@ -63,16 +63,21 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
   | depth + 1, v => match v with
     | .struct s fs => match dataStruct prog s with
       | some sd => match sd.copyInit with
-        | some fd => do runInit prog fuel ev sd fd (.place (← alloc v))
+        | some fd => do
+          let borrowed ← alloc v
+          let made ← runInit prog fuel ev sd fd (.place borrowed)
+          writeRef borrowed .uninit
+          pure made
         | none => do
           pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← copyValue prog fuel ev depth w)))
-      | none => pure v
+      | none => ownMemory v
     | .list es c => do pure (.list (.ofList (← es.toList.mapM (copyValue prog fuel ev depth))) c)
     | v => pure v
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
 move initializer runs it, which takes `v`; a struct without one moves its
-fields. A list moves as a whole. -/
+fields. A list moves as a whole, but for the hidden one of a field that
+holds a value for its struct (`isHeldField`). -/
 def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
   | 0, v => pure v
   | depth + 1, v => match v with
@@ -80,7 +85,10 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
       | some sd => match sd.moveInit with
         | some fd => runInit prog fuel ev sd fd (.value v)
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moveValue prog fuel ev depth w)))
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
+            | true, .list es c => do
+              pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c)
+            | _, w => moveValue prog fuel ev depth w)))
       | none => pure v
     | v => pure v
 
@@ -89,9 +97,10 @@ initializer: without one, a copy or a move is the value itself. -/
 def ownsInits (prog : Program) (copy : Bool) : Bool :=
   prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
 
-/-- `copyValue` as deep as the fuel, when the program has a copy initializer. -/
+/-- `copyValue` as deep as the fuel, when the program has a copy initializer.
+Without one the copy differs only in its memory. -/
 def copied (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=
-  if ownsInits prog true then copyValue prog fuel ev fuel v else pure v
+  if ownsInits prog true then copyValue prog fuel ev fuel v else ownMemory v
 
 /-- `moveValue` as deep as the fuel, when the program has a move initializer. -/
 def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=
@@ -99,8 +108,10 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
 which it borrows: each element is copied, then moved three times on its way
-into the list. A value that `e` makes dies once the list is done. -/
-def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
+into the list. A value that `e` makes dies once the list is done, after a
+list to `discard`. -/
+def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr)
+    (discard := false) : EvalM Value := do
   let (source, made) ← match e with
     | .place _ => do pure (← ev.listArg e, none)
     | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
@@ -112,16 +123,18 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
       let es ← if ownsInits prog true || ownsInits prog false then
           .ofList <$> es.toList.mapM fun v => do move (← move (← move (← copied prog fuel ev v)))
         else pure es
-      pure (.list es cap)
+      ownMemory (.list es cap)
     | v => pure v
+  if discard then ev.destroy v
   made.forM ev.destroy
-  pure v
+  pure (if discard then .none else v)
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
-an owned traversal removes from its list (`$takeFirst`, #1594), with or
-without the places that die around it. A loop that made the element itself
-only names it (#1825). -/
+an owned traversal removes from its list, or a case of a `match` from the
+value that holds it (`$takeFirst`, #1594, #1810), with or without the places
+that die around it. A loop that made the element itself only names it
+(#1825). -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
   | .method (.transferred _) "$takeFirst" _ => false
@@ -131,9 +144,11 @@ def takesValue : Expr → Bool
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
 (`takesValue`), once the places that die at `e` have died, and as is,
-with no move, when `e` makes it. -/
+with no move, when `e` makes it, or gives the whole of what a case takes
+apart (`takenWhole`). -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
+  if e.asTransfer.movedVar?.any isTakenWhole then pure v else
   if takesValue e then moved prog fuel ev v else pure v
 
 /-- Whether the operation at the top of `e` runs while `p` holds its value:
@@ -181,7 +196,8 @@ def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → Eval
 through the callee `f`, which holds the turns of the arguments (`calleeTurns`).
 With an initializer, its `self` is a new blank value (`blank`), passed
 before the arguments, which `prepare` evaluates and `load` reads; `call`
-runs it. A struct with none is built field by field from the arguments,
+runs it. The value then moves out of `self`, so that memory it owns is in one
+place (#1903). A struct with none is built field by field from the arguments,
 each field then moved into place (`fieldsMoved`). The places `pre` die
 (`dropPre`) once the arguments are read, and `fin` and `raised` finish the
 call as it returns or raises (`callEnds`). A `discard`ed result is not read
@@ -200,7 +216,7 @@ def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (f : Name) (sd
     let as := .place self :: (← load ps)
     dropPre
     let _ ← callTurned call f 1 (initReturns fd) as (fun _ => fin 1 ps (take self)) (raised 1 ps)
-    pure (.value (← if discard then pure .none else readRef self))
+    pure (.value (← if discard then pure .none else take self))
   | none => do
     let v ← fieldwiseValue prog sd operand loadOperand destroy args getter (calleeTurns f).1
     let moves := fieldsMoved prog fuel ev v
@@ -258,6 +274,11 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     fin 0 [] (pure res.owned) []
     pure res
   if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if m == "unsafe_ptr" || m == "unsafe_ptr_mut" then
+    match ← readRef r (elements := false) with
+    | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
+    | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
+    | _ => pure ()
   if seqMethodCall prog env p m then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
@@ -266,7 +287,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
       (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
       dropPre (fin 0 [] · []) fuel r m args
-  | .pointer target => do give (← pointerCall (placeTy prog env p) target m args load)
+  | .pointer target => do
+    give (← pointerCall (placeTy prog env p) target m args load
+      { destroy := ev.destroy, move := moved prog fuel ev, blank := blankOf prog fuel })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

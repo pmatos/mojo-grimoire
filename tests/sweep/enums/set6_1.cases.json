@@ -1,4 +1,4 @@
 {"template": "set6.template", "cases": [
 {"name": "un_eq_decl_bad", "statements": ["union K(Equatable):\n    case a(M)\n\n\ndef main():\n    print(\"x\")"], "outcome": "finished", "stdout": ["x"]},
-{"name": "un_copy_decl_bad", "statements": ["union K(Copyable):\n    case a(M)\n\n\ndef main():\n    print(\"x\")"], "outcome": "rejected", "diagnostic": "case 'a' has non-'Copyable' payload type 'M'"}
+{"name": "un_copy_decl_bad", "statements": ["union K(Copyable):\n    case a(M)\n\n\ndef main():\n    print(\"x\")"], "outcome": "rejected", "class": "uncopyableField", "diagnostic": "case 'a' has non-'Copyable' payload type 'M'"}
 ]}

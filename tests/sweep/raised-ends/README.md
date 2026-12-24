@@ -64,7 +64,8 @@ value stays while either way needs it. The rest follows:
    among them, in its variable's place (`or_*`). That holds for a field of a
    variable too, but the values that the call used last die before all of these.
    The old value of an element, or of what a reference refers to, dies after all
-   of them, at the store.
+   of them, at the store (`pt_*`, `or_old_part`). With no `try` the order is the
+   same.
 
 ## Probes
 
@@ -81,6 +82,8 @@ none.
   may raise as an argument, an operand, a receiver, an index, a condition or a
   returned value, with other parts before and after it, and the old values of
   variables, fields, elements and references.
+- `raised_parts`: assignments to a part of what a call that may raise gives,
+  and two to a whole variable beside them, `pt_*`.
 - `random_raised_*`: functions made at random, with nested `try`s, loops,
   branches and `finally`s, `rn_*`. The programs were chosen for having two
   `try`s or more and at least three runs.
