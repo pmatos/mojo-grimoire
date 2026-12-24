@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: a part of a subscript.* When a struct has both `__getitem__` and
 `__setitem__`, `s[i]` is read late, and so is a field `s[i].f`, a field of
 that field, and a subscript `s[i][j]` or `s[i].f[j]` when what it is taken from
-has both methods too. A literal that has such an element is read late with it.
+has both methods too. An attribute that `__getattr__` and `__setattr__` answer
+is read late in the same way. A literal that has such an element is read late with it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.inert MojoGrimoire.Parse.TyEnv.settled
@@ -66,17 +67,17 @@ elements as a list does: in `(s[i].n, x, s[j].n)` the first getter is called,
 
 ```pins
 
-MojoGrimoire.Parse.hasLateSubscripts 12296016930639446371
+MojoGrimoire.Parse.hasLateSubscripts 13002694702968204090
 
-MojoGrimoire.Parse.TyEnv.lateRead 8049235814628660706
+MojoGrimoire.Parse.TyEnv.lateRead 14896469020084520835
 
-MojoGrimoire.Parse.TyEnv.lateField 5560277712093730605
+MojoGrimoire.Parse.TyEnv.lateField 15796744201110966097
 
-MojoGrimoire.Parse.TyEnv.latePart 2112947908074654343
+MojoGrimoire.Parse.TyEnv.latePart 13472037097780270624
 
 MojoGrimoire.Parse.TyEnv.inert 2158518869120304717
 
-MojoGrimoire.Parse.TyEnv.settled 1522288971195099183
+MojoGrimoire.Parse.TyEnv.settled 2866859352034969446
 
 MojoGrimoire.Parse.TyEnv.gettersWait 13257485607667837035
 
@@ -92,9 +93,9 @@ MojoGrimoire.Parse.TyEnv.mixedLiteral 461476630226881862
 
 MojoGrimoire.Parse.TyEnv.mixedElems 7756161746891416586
 
-MojoGrimoire.Parse.TyEnv.storedBack 4753386553031055276
+MojoGrimoire.Parse.TyEnv.storedBack 4150742368804377623
 
-MojoGrimoire.Parse.TyEnv.partOfLate 831773658249280224
+MojoGrimoire.Parse.TyEnv.partOfLate 17707236337410462804
 
 MojoGrimoire.Parse.TyEnv.ofValue 9147046678665658204
 

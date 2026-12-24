@@ -26,3 +26,15 @@ for the other reason. Giving both classes one name in the driver would
 leave the checker and suite reporting different classes, and the Lean
 tests would pin a distinction the compiler does not make. The project
 rejected both alternatives.
+
+## Names of types as values
+
+"dynamic type values not permitted yet; try creating a 'comptime' instead of a
+'var'" and "cannot use package name 'm' as a runtime value" are one class,
+`typeAsValue` (#1597): both say that no variable can hold what the name stands
+for. The other uses of such a name need no class of their own, since the
+compiler checks them as uses of a value of any other type
+([names](semantics-names.md)). "cannot implicitly convert 'T' type as a value to
+an instance of 'T'", "cannot convert function to non-function type 'T'" and
+"no 'f' candidates have type 'T'" are type mismatches, and "types are not
+subscriptable" is `notAList`.

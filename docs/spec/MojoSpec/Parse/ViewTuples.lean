@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.sharedPart MojoGrimoire.Parse.TyEnv.sideBySide MojoGrimoire.Parse.TyEnv.viewTupleLoop? MojoGrimoire.Parse.TyEnv.loopOver
+:::readable MojoGrimoire.Parse.sharedPart MojoGrimoire.Parse.TyEnv.sideBySide MojoGrimoire.Parse.TyEnv.viewTupleLoop? MojoGrimoire.Parse.TyEnv.libraryLoop
 *Rule: `enumerate` and `zip` over views.* `for i, c in enumerate(s.codepoint_slices())` takes the
 next view in each round and counts the rounds. `for a, b in zip(x, y)` takes the next part of
 each, in the order of the text, and ends with the first that has none left. The names of
@@ -25,5 +25,5 @@ MojoGrimoire.Parse.TyEnv.sideBySide 6370994035272262135
 
 MojoGrimoire.Parse.TyEnv.viewTupleLoop? 9402286600782868556
 
-MojoGrimoire.Parse.TyEnv.loopOver 12442638667624739949
+MojoGrimoire.Parse.TyEnv.libraryLoop 8115290617954383441
 ```

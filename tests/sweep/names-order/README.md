@@ -18,8 +18,11 @@ needed it.
 1. **What a use needs.**
    - *A function*, called, passed or named in any way: the signatures of
      **all** its overloads, with parameter types, defaults and result type,
-     and their repeats. Never its body (`fn_*`).
-   - *A constant*: its type and its value (`ct_*`).
+     and their repeats. Never its body (`fn_*`). One parameter comes after
+     the other, each with its type and then its default value, and the result
+     last (`sig_*`).
+   - *A constant*: its type and its value (`ct_*`), the errors of the value
+     first (`constant_c`).
    - *A trait*: its parents where it is named, and one member at a time
      where a member is used (`tr_*`).
    - *A struct*, in three levels (`st_*`):
@@ -30,7 +33,9 @@ needed it.
        Making a value, copying or moving one, using a member and
        converting to it do that (`st_ctor_*`, `st_copy_*`,
        `st_badattr_*`), and so does a field of a `@fieldwise_init` struct
-       (`st_fwfield_*`);
+       (`st_fwfield_*`). The initializers come before the fields
+       (`sig_init_field`), and a struct in a list that is a field after the
+       last field (`held_*`);
      - (c) using a member adds that member alone, a method with all its
        overloads (`st_method_*`, `st_static_*`, `st_comptime_*`).
 
@@ -80,8 +85,36 @@ needed it.
    type a repeated parameter name comes before what follows it
    (`fn_type_dup_*`), and an unnamed parameter after a named one before the
    signature that holds it (`fn_type_order_*`).
+
+   A call tries every overload that takes its number of arguments, in the
+   order of the text, even after one that fits. An argument of another type
+   needs what the parameter's struct holds, since an initializer could convert
+   it, and an argument that does not fit ends the try (`choice_*`). A value
+   that a container cannot be made of, as in `var v: List[S] = 3`, is an error
+   before what `S` holds, but not when the elements are containers too, as in
+   `List[List[S]]` (`given_*`).
 4. **A cycle** is reported at the declaration that is entered twice, so
-   where it is depends on which one the rounds reach first (`cyc_*`).
+   where it is depends on which one the rounds reach first (`cyc_*`). A trait
+   that inherits from itself is one (`trait_cycle_*`), and so is a constant
+   that is the size of an array in a struct whose method it calls
+   (`constant_held_cycle`).
+
+5. **A name declared twice** is found at one of these moments, wherever the
+   text has the second declaration (`twice_*`):
+   - *in a file*, before all else, for a struct, a trait or a constant, and
+     for any declaration named `std`; a repeated function at the turn of the
+     first one;
+   - *in a struct*, where what it holds is needed, after the types of its
+     fields. A field, a method, a constant and a parameter in brackets are
+     alike in this, so a constant declared twice is an error before its
+     value;
+   - *in a trait*, when a constant is one of the two, at the turn of the
+     trait or of a struct that has it, and not where a signature names it.
+     Two methods of one name wait for round 2;
+   - *in a body*, at the second one. The value of a repeated variable comes
+     before that and the value of a repeated constant does not. A parameter
+     counts as declared in the outermost block of the body only
+     (`twice_body_*`).
 
 `random_*` are ninety programs from a generator of declarations with one to four
 errors, each about a name of its own. The predictor of these points gives
@@ -90,7 +123,20 @@ written after its last change, that are not recorded.
 
 `uses_random_*` are forty programs from a second generator, with no constants
 but with all kinds of uses of functions and structs in their bodies. The model
-gives the compiler's first error in each, and in all but 3 of 1,100 more.
+gives the compiler's first error in each, and in each of 250 more, written
+after its last change.
+
+`constant_random_*` are forty programs with constants in all places, from the
+first generator without default values; the second twenty have constants with
+a declared type and constants as sizes of arrays. The model gives the class of
+the compiler's first error in each, and in each of 600 more, written after
+its last change.
+
+`trait_default_*`, `trait_constant_*` and `constant_*_as_*` are programs whose
+error is in a default value or a constant that a trait gives, or in a constant
+of another type than the declared one. A trait's default value belongs to the
+signature of its method (point 1): a call through a struct that takes the method
+needs it, and otherwise it comes in round 2.
 
 ## Folded issues
 
@@ -115,6 +161,18 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 885 probes here the model agrees with 703. The others are in this
-folder's `behind.json`: most need constants checked where they are first
-used, default values other than literals, or functions as values.
+Of the 1,572 probes here the model agrees with 1,516. The others are in this
+folder's `behind.json`. They are, by cause: the type of a function with a
+default value (`fn_*_default`), a field of a function type in a struct that
+needs more than that type (`*_ftype`), a type of a trait that a constant gives
+(`constant_trait_*`), the choice between overloads (`choice_*`), a repeated name
+in a use of a struct (`twice_*`), a constant with parameters of its own in a
+struct (`family_member_named_as_file`, `recursive_family_member`), another name
+of a struct whose parameters a call must find (`closure_struct_alias`), the name
+of a generic type of the library as a value (`variant_*_printed`,
+`counter_name_discarded`, `static_tuple_as_value`), a name that a generic
+function and another one share as a value (`overload_generic_*`), a type with
+brackets that is raised (`*raise_list`), some uses of `type_of` (`type_of_*`),
+and forms that the model does not read yet. In `operator_ever_more` an operator
+of `S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator
+to be reached with its struct, so there would be no last one.

@@ -1,0 +1,47 @@
+import VersoManual
+import MojoGrimoire.Parse.GetterCalls
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Which getter and which setter a place calls: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.answersName
+*Definition: the attributes that a method answers.* In $`p.x`, a field or a
+method $`x` of the struct of $`p` always comes first. Without one, `__getattr__`
+or `__setattr__` answers, if the struct declares one of them.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.getterCall MojoGrimoire.Parse.TyEnv.getterArgument
+*Rule: the getter of a place.* `q[i]` calls the `__getitem__` of the struct of
+$`q` that fits the index best, by the rule of any call of a method with
+overloads or a type parameter, and `q.x` calls `__getattr__` with the name as a
+string literal. A parameter that is left out takes its default value. A getter
+that takes its own `self` is given the value itself, when no variable holds it.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.setterCall
+*Rule: the setter of a place.* Among several setters, `q[i] = e` calls the one
+that fits the index and the value best.
+:::
+
+:::readable MojoGrimoire.Parse.fixedIndex
+*Definition: a fixed index.* A constant, or the name of an attribute, is known
+before the program runs, so that evaluating it does nothing.
+:::
+
+```pins
+MojoGrimoire.Parse.answersName 9062199277837763880
+
+MojoGrimoire.Parse.TyEnv.getterCall 1997871150391649781
+
+MojoGrimoire.Parse.TyEnv.getterArgument 2650427786862354796
+
+MojoGrimoire.Parse.TyEnv.setterCall 15783267735893533554
+
+MojoGrimoire.Parse.fixedIndex 8879325866665881253
+```

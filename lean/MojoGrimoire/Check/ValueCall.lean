@@ -47,7 +47,9 @@ def checkErrorCall (prog : Program) (f : Name) (args : List Expr) (message : Che
   if f == "$raise" then
     checkRaises true
     if args.isEmpty && !(← get).handling then throw .raisingCall
-  message
+  tryCatch message fun
+    | .notPrintable t => throw (if f == "$raise" then .typeMismatch (.struct "Error") t else .notPrintable t)
+    | err => throw err
   if f == "$raise" then
     leaveRaise prog builtinErrorType
   pure (if f == "$raise" then .noneType else .struct "Error")

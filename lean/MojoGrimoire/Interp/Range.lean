@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ErrorTypes
 import MojoGrimoire.Core.FloatRange
 import MojoGrimoire.Interp.Args
 
@@ -119,21 +120,26 @@ def writePosition (slot : Ref) (t : RangeType) (pos : Int) : EvalM Unit := do
 def writeIdx (slot : Ref) (i : Int) : EvalM Unit :=
   writeRef ⟨slot.loc, slot.path ++ [.field "idx"]⟩ (.int i)
 
+/-- The error of an iterator that has nothing left, of the type that `stopTy` gives. -/
+def noneLeft (prog : Program) : Signal :=
+  if (Check.findStruct prog Check.stopName).isSome then .raised (.struct Check.stopName []) (.struct Check.stopName)
+  else raiseText Check.stopName
+
 /-- Take a single element from the caller's range. Even the last step
 adds the full stride, so a strided cursor can pass the end. Only a
 strided cursor sets an exhaustion flag when the sum wraps. A range of
 floating-point numbers counts its elements in that field instead. -/
-def advanceRange (slot : Ref) : EvalM Value := do
+def advanceRange (prog : Program) (slot : Ref) : EvalM Value := do
   let (t, state) ← readCursor slot
   match state with
   | .integers (.repeating value) => pure (integerValue t.kind value)
   | .integers (.finite r) =>
-    let some (next, setIdx) := r.advance? t.kind (.live t.form) | throw (raiseText "StopIteration")
+    let some (next, setIdx) := r.advance? t.kind (.live t.form) | throw (noneLeft prog)
     writePosition slot t next
     if setIdx then writeIdx slot 1
     pure (integerValue t.kind r.start)
   | .floats r i =>
-    unless ← floatRangeHasNext r i do throw (raiseText "StopIteration")
+    unless ← floatRangeHasNext r i do throw (noneLeft prog)
     writeIdx slot (wrap (i + 1))
     pure (.num (.float (r.element i)))
 
@@ -156,7 +162,7 @@ def rangeIndex (t : RangeType) (fs : List (Name × Value)) (i : Int) : EvalM Val
 /-- A named range constructor, iterator, step, length, getter or destructor. Calling
 the constructor through a value does not overwrite that value. The
 receiver of the getter is read after evaluating its argument. -/
-def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
+def rangeCall (prog : Program) (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
     (load : List Param → List Expr → EvalM (List Arg)) : EvalM Value := do
   let some sig := Check.rangeMethod t m args.length | stuck s!"unknown range method {m}"
   match m, ← load sig.params args with
@@ -164,7 +170,7 @@ def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
     rangeOf t.form [← rangeArg a, ← rangeArg b, ← rangeArg s] (← asInt (← rangeArg idx))
   | "__init__", vs => rangeOf t.form (← vs.mapM rangeArg)
   | "__iter__", [] => readRef r
-  | "__next__", [] => advanceRange r
+  | "__next__", [] => advanceRange prog r
   | "__deinit__", [] => pure .none
   | "__len__", [] =>
     let .struct _ fs ← readRef r | stuck "expected a range"

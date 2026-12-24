@@ -111,5 +111,5 @@ MojoGrimoire.Parse.valueConditional? 10886063446458344723
 
 MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
 
-MojoGrimoire.Parse.storesDirectly 2565414235657849039
+MojoGrimoire.Parse.storesDirectly 273079188907167338
 ```

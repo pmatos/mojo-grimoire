@@ -153,13 +153,13 @@ def step (s : Stmt) (own : Counted (List Place)) (tail : Counted OpenMust) : Cou
 
 mutual
 /-- An assignment writes the slots it defines. A conditional writes the
-slots both branches write, a `try` those of its protected body, and a
+slots both branches write, or its first when it is always taken, a `try` those of its protected body, and a
 `finally` those of either block. A loop might never run. -/
 def stmt (sl : Slots) : Stmt → Counted (List Place)
   | .assign p _ => assignment sl p
   | .ifElse c a b =>
     let yes := block sl a
-    if c == .call "$try" [] then ⟨yes.value.writes, yes.work⟩ else
+    if c == .call "$try" [] || c == .bool true then ⟨yes.value.writes, yes.work⟩ else
     let no := block sl b
     if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       let either := Counted.prepend no.value.writes yes.value.writes

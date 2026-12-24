@@ -2,6 +2,7 @@ import Std.Data.HashMap
 import Std.Data.HashSet
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
+import MojoGrimoire.Core.Getters
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.Pack
 import MojoGrimoire.Core.Raising

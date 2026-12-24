@@ -140,13 +140,11 @@ are left out (`wholeOrigin`).
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
-*Rule: a member that a struct's name lacks.* In $`S.m`, where $`S` names a
-struct and no variable in scope, a member $`m` that $`S` lacks is rejected
-before $`S` is looked up as a variable, so before the value assigned,
-the indices and the arguments: an unknown attribute of $`S`, or
-`notCopyable` for `copy`. A member that $`S` has leaves $`S` to be looked
-up, which is `unknownVariable`. Typing a field $`p.f` applies this rule,
-types $`p`, then the field.
+*Rule: when a lacked member is found.* In $`S.m`, where $`S` names a type, a
+function or a module and no variable in scope, a member $`m` that $`S` lacks is
+rejected before $`S` is looked up as a variable, so before the value assigned,
+the indices and the arguments. Typing a field $`p.f` applies this rule, types
+$`p`, then the field.
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember_run MojoGrimoire.Check.rejectLackedMember_readOnly
@@ -198,11 +196,11 @@ MojoGrimoire.Check.readPlace 1457241651888432666
 
 MojoGrimoire.Check.memberTy 1152226667263336559
 
-MojoGrimoire.Check.rejectLackedMember 7907146443898830272
+MojoGrimoire.Check.rejectLackedMember 4033111727523030277
 
 MojoGrimoire.Check.typeField 8484225438859229530
 
-MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
+MojoGrimoire.Check.rejectLackedMember_run 6941655394339735547
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 

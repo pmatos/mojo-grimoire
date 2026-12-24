@@ -39,14 +39,17 @@ def importable : List (String × List Name) :=
    ("std.memory.arc_pointer", [sharedOwner]),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
-   ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions ++ machineFunctions ++ exitFunctions ++ adviceFunctions),
+   ("std.reflection", ["reflect", "Reflected"]),
+   ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
+     machineFunctions ++ exitFunctions ++ adviceFunctions),
    ("std.sys.arg", ["argv"]),
    ("std.sys.terminate", exitFunctions),
    ("std.sys._assembly", ["inlined_assembly"]),
    ("std.sys.compile", ["is_defined", "get_defined_int"]),
    ("std.sys.defines", ["is_defined", "get_defined_int", "get_defined_bool"]),
-   ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"] ++ layoutFunctions),
-   ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"] ++ adviceFunctions),
+   ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator", "simd_width_of", "simd_byte_width",
+     "simd_bit_width", "bit_width_of", "is_64bit", "is_32bit"] ++ layoutFunctions),
+   ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic", "_RegisterPackType"] ++ adviceFunctions),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
    ("std.testing", assertFunctions),
@@ -138,10 +141,9 @@ def setCalls (toks : List Token) : List Token :=
 
 /-- The names that a handler takes for a type when they stand alone: those of
 the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. `StopIteration` is not, since the
-model raises an `Error` in its place. -/
+among them when it is one of the `imports`. -/
 def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 
@@ -151,12 +153,12 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
-/-- The program `prog` with the names of `std.sys` that the lines of its file,
+/-- The program `prog` with the names of `std.sys` and `std.reflection` that the lines of its file,
 whose tokens are `toks`, import and it does not declare, among those it
 imports. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
-  let used := (buildFunctions ++ machineFunctions).filter fun x =>
+  let used := ("Reflected" :: buildFunctions ++ machineFunctions).filter fun x =>
     imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 

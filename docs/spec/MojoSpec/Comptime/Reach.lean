@@ -18,6 +18,12 @@ methods that the language calls and the structs of its fields. A function that i
 named as a value may be called through that value.
 :::
 
+:::readable MojoGrimoire.Comptime.calledByOperator
+*Definition: methods that no name calls.* An operator with two
+operands, a subscript, an attribute or the call of a value calls these methods, and
+finds the declaration that fits best where several have the name.
+:::
+
 ```pins
 MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
 
@@ -26,4 +32,6 @@ MojoGrimoire.Comptime.namesFunction 10184343448069579539
 MojoGrimoire.Comptime.mayCall 16911154879753654551
 
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
+
+MojoGrimoire.Comptime.calledByOperator 6697200125093216054
 ```

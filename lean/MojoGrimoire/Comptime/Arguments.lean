@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Request
+import MojoGrimoire.Comptime.Grant
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Core.Tuple
@@ -128,13 +128,7 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .var x => match nameParts x with
     | some (g, [.brackets args]) => some (g, args)
     | _ => none
-  | .index (.var g) i => some (g, [(none, i)])
-  | _ => none
-
-/-- The text of a string literal, or of several joined with `+`. -/
-def literalText? : Expr → Option String
-  | .str s => some s
-  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
+  | .index (.var g) i => some (g, indexArgs i)
   | _ => none
 
 /-- Whether an expression of compile-time code is a type or a trait. -/
@@ -193,8 +187,8 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
   let bounds ← boundsOf r sc p
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
-    | .struct a => !st.widened.contains (a, k) ||
-      proved? sc.facts (.fact s!"conforms_to({Print.tyText t}, {k})") == some true
+    | .struct a => (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
+      proved? sc.facts claim == some true
     | _ => true
   if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
     reject sc (.typeMismatch (.struct k) t)
@@ -208,6 +202,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← r.meaning sc .unknown e with
     | .type t =>
+      let t := ordinaryType t
       checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
     | .traits ks => pure (.traits ks)
@@ -232,9 +227,13 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
 /-- The values of the parameters `sig` of the declaration `g`: the arguments
 in brackets `args`, then what `infer` finds for those that are open, then the
 default values. `lost` is the error when that fits no parameter or leaves one
-without a value. The parameters may name the ones before them, and `outer`. -/
+without a value. The parameters may name the ones before them, and `outer`;
+a claim may ask for the types of the parameters `ps` in parentheses. -/
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
-    (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none) : M (List (Name × Meaning)) := do
+    (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none)
+    (ps : List Param := []) : M (List (Name × Meaning)) := do
+  if g == "_RegisterPackType" && args.length != 2 && (← get).source.imported.contains g then
+    outside "a pack of registers that does not hold two"
   let given ← match assignArgs g sig.params args with
     | .ok given => pure given
     | .error e => reject sc e
@@ -271,7 +270,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
     all := all ++ [(p.name, asBound p m)]
   for c in sig.claims do
-    let claim ← r.expr (own all) c
+    let ps ← if asksForType c then ps.mapM fun p => do pure { p with ty := ← r.ty (own all) p.ty } else pure []
+    let sc' := (own all).dynamics (ps.map (·.name))
+    let claim ← r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
     match proved? sc.facts (claimOf st.table (joinChains claim)) with
     | some true => pure ()

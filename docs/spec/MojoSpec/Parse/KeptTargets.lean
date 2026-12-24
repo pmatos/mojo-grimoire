@@ -20,8 +20,8 @@ the index named then.
 
 :::readable MojoGrimoire.Parse.keptPart MojoGrimoire.Parse.keptIndex MojoGrimoire.Parse.foundPlace
 *Rule: the index that a setter takes.* When a struct has a setter, `s[f()]`
-and `s[f()].n` keep the value of the call `f()`, and `s[i]` keeps nothing: the
-index is read when the element is stored. So `i, s[i] = 3, x` stores `x`
+and `s[f()].n` keep the value of the call `f()`, and `s[i]` keeps nothing, as an
+attribute `s.x` that a method writes does: the index is read when the element is stored. So `i, s[i] = 3, x` stores `x`
 at 3. An index that names an element, as in `s[xs[0]]`, keeps a reference to it,
 and one that is itself a part of such a subscript keeps what its own indices
 compute.
@@ -30,15 +30,15 @@ compute.
 ```pins
 MojoGrimoire.Parse.keptTargets 15174102521177516721
 
-MojoGrimoire.Parse.keptTarget 15690921205275318618
+MojoGrimoire.Parse.keptTarget 14729544956444056694
 
 MojoGrimoire.Parse.keptName 14042153879580933560
 
 MojoGrimoire.Parse.hasIndex 9133221831341157629
 
-MojoGrimoire.Parse.keptPart 2557558169914698118
+MojoGrimoire.Parse.keptPart 15792084810491063139
 
-MojoGrimoire.Parse.keptIndex 14985091213504310730
+MojoGrimoire.Parse.keptIndex 17359521046814454170
 
 MojoGrimoire.Parse.foundPlace 15639293478454536573
 ```

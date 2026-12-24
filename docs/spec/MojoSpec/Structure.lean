@@ -8,6 +8,7 @@ import MojoSpec.Core.Origin
 import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
+import MojoSpec.Core.TypeValue
 import MojoSpec.Core.Optional
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
@@ -55,6 +56,8 @@ import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
+import MojoSpec.Core.Getters
+import MojoSpec.Core.LoopNames
 import MojoSpec.Core.Pack
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
@@ -92,6 +95,7 @@ import MojoSpec.Parse.Assignment
 import MojoSpec.Parse.PatternSyntax
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.Import
+import MojoSpec.Parse.OriginMembers
 import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.Decorators
 import MojoSpec.Parse.Params
@@ -99,6 +103,7 @@ import MojoSpec.Parse.Nested
 import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.CaseMember
 import MojoSpec.Parse.Stmt
+import MojoSpec.Parse.StructMembers
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
@@ -110,6 +115,7 @@ import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
+import MojoSpec.Parse.OverloadCalls
 import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
@@ -149,6 +155,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Turns "The order of the arguments of a call" MojoSpec.Core.Turns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TypeValue "The names of types as values" MojoSpec.Core.TypeValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Optional "The types of optional values" MojoSpec.Core.Optional (level := 1)}
 
@@ -241,6 +249,10 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Getters "Methods that read and write a part of a value" MojoSpec.Core.Getters (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.LoopNames "The element of a loop" MojoSpec.Core.LoopNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Pack "Parameters that take any number of arguments" MojoSpec.Core.Pack (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
@@ -320,6 +332,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Import "The syntax of imports" MojoSpec.Parse.Import (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.OriginMembers "Members that are the same for every origin" MojoSpec.Parse.OriginMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Decorators "The syntax of decorators" MojoSpec.Parse.Decorators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Params "The syntax of parameters" MojoSpec.Parse.Params (level := 1)}
@@ -329,6 +343,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.WriteTo "Writer and hasher parameters" MojoSpec.Parse.WriteTo (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CaseMember "The syntax of the cases of a type" MojoSpec.Parse.CaseMember (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StructMembers "The traits and members of a struct" MojoSpec.Parse.StructMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 
@@ -353,6 +369,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals that a later argument changes" MojoSpec.Parse.LateLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OverloadCalls "Calls of overloads" MojoSpec.Parse.OverloadCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SequenceCalls "Calls of sequence methods" MojoSpec.Parse.SequenceCalls (level := 1)}
 

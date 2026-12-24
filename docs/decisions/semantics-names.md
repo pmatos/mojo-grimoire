@@ -43,9 +43,94 @@ A body that has an error is checked again, cut after its first statements, to
 find the statement with the error by halving. So the needs of the statements
 before it come first, then its own, then the error.
 
+## Constants are checked by functions of their own
+
+In the pass of `expand` that checks every declaration
+([compile-time code](semantics-compile-time.md)), the check of a constant is a
+function `checks()` of the program that is checked, and each use of the
+constant calls it. So a constant is one more declaration of which a use needs
+the check, and `Check.FirstError` runs that check inside the statement that
+first calls it. `Check.Checks` tells it which of the functions are checks,
+which parameter, result or field needs which of them, and the turn of one that
+nothing has used (`Check.Turn`).
+
+A default value other than a literal is checked as a constant is, and belongs to
+the signature right after the type of its parameter (`Check.defaultPart`). One that
+a trait gives belongs to the trait's method and to each struct that takes the
+method. If nothing uses it, it has its turn among the members of the trait.
+
+A wrong constant has no value. The call of its check stands where its value
+would, so an error is reported at the first use and hides what the use itself
+would be wrong for.
+
+A constant that needs itself through a field, as in
+`comptime D = S.N` beside a field `Array[Int, D]` of `S`, is found only by the
+order of the rule. So a program that has compile-time code goes through that
+order even when it is accepted, and is rejected when the order meets a cycle.
+
+The alternative was to sort the constants before the check. No fixed order
+gives the first error, since a constant may be needed in the middle of a
+statement or between two parameters.
+
+## Names of types, functions and modules as values
+
+The name of a type `T` is read as a call `AnyStruct[T]()` of a hidden struct with
+no fields, methods or traits, which inference declares when a program first uses
+such a value (`MojoGrimoire.Core.typeValueDecl`). A module's name is read the same
+way under a hidden name. So every later step sees a value of an ordinary struct,
+and the class of the error follows from the rules for any struct that lacks what
+the use needs. Only a few uses look at the name behind the type: an operator that
+`T` itself has (`lackedMethod`), a member or a subscript (`lackedError?`), the
+value of a `var` (`typeAsValue`) and the comparison of two types
+(`typeComparison`).
+
+The alternative was a new kind of expression for these names. Every step of the
+model would then have needed a case for it, all of them the case of a value with
+no methods.
+
+The name of several functions becomes the one whose type fits the function type
+expected, in inference. When none is chosen it keeps a mark
+(`ambiguousName`), and the use decides which of the two classes the error has.
+
+## The names of the library
+
+An import of a name that a package lacks is an error, while an import of one
+that the model lacks is outside the subset. To tell the two apart the model
+lists the names and the modules of every package
+(`MojoGrimoire.Parse.LibraryNames`), about 1,000 words. They come from the
+completions of the language server, and each was checked with the compiler, as
+were the names of all other packages ([names](../../tests/sweep/names/README.md),
+point 5). A move of the reference version needs the list made again.
+
+Rejected: listing the names of the modules inside the packages too, such as
+`std.math.math`. The server gives them with what each module imports, private
+names included, and few programs name such a module. So a name taken from one is
+outside the subset.
+
+## Names declared twice
+
+A constant or a parameter in brackets that repeats a member of its struct is
+found where a repeated field is. So the pass over compile-time code writes the
+repeated name into the struct as two fields, and the check of fields finds it
+at its moment. In a trait, which has no such moment, it is a check with a turn of
+its own (`Turn.twice`).
+
 ## Known differences
 
-- A struct reached through a list in a field of another struct is resolved by
-  the older order (`resolveRoot`), which looks at an `Optional` or a tuple in
-  its initializers after its fields.
+- A constant that is a field declared twice, `comptime C = S.x`, or a use of a
+  struct with parameters in brackets one of which repeats a member, reports the
+  later error first (`twice_ct_use_*`, `twice_use_val_before_p*`).
+
+- Two overloads that differ only in the size of an array, where a constant
+  gives the size, are one declaration too many (`duplicate`).
+- Overloaded static methods are one declaration too many as soon as one is
+  called (`duplicate`, `choice_static_1`).
+- A trait whose method has a constant in its signature is not compared with a
+  struct that lacks the method (`constant_trait_size`).
 - A call that gives no value, stored in an `Optional`, is not among the needs.
+- An overloaded function's name as the right operand, or as an element of a tuple
+  or an argument of `max`, is given the other class of `ambiguousCall` and
+  `typeMismatch` or `noMatchingInit` (`fnover_add`, `value_w8`).
+- A call through a type's name of a method of `Int` or `String` is
+  `unknownAttribute` (`value_v3`, `more_19`).
+- A function given to a generic function is `typeMismatch` (`generic_1`).

@@ -66,8 +66,8 @@ theorem accepts_bind {α β ε} (a : Except ε α) (f : α → Except ε β) (ok
   | ok x => exact ⟨x,rfl⟩
   | error err => obtain ⟨v,h⟩ := ok; cases h
 
-theorem body_signature (p : Program) (fd : FunDecl) (ph : Phase) (stage : Stage) (strict folded : Bool) (owner : Option (Option Name))
-    (ok : ∃ r, checkBody p strict ph stage fd folded owner = .ok r) : checkSignature p fd = .ok () := by
+theorem body_signature (p : Program) (fd : FunDecl) (ph : Phase) (stage : Stage) (strict : Bool) (owner : Option (Option Name))
+    (ok : ∃ r, checkBody p strict ph stage fd owner = .ok r) : checkSignature p fd = .ok () := by
   obtain ⟨_,h⟩ := accepts_bind (checkSignature p fd) _ ok
   exact h
 
