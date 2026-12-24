@@ -72,8 +72,9 @@ def TyEnv.viewTupleLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Exp
       inner := loop.inner.counter n .int }
   | _, _ => none
 
-/-- What a `for` does, as `forLoop` says, also over tuples that hold a view. -/
-def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
+/-- What a `for` over what the library has does, as `forLoop` says, also over
+tuples that hold a view. -/
+def TyEnv.libraryLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
   (env.viewTupleLoop? prog x source).getD (env.forLoop prog x source t b)
 

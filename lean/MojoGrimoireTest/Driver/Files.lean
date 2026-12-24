@@ -80,6 +80,11 @@ private def documented : List String :=
     ("a", f 2 ++ ["def g() -> Int:", "    return f()", "@fieldwise_init", "struct S(Writable):", "    var n: Int"])] ==
   .prints ["1 2 S(n=4)"]
 
+-- The name of a module is a value that `print` cannot write, that no
+-- subscript and no assignment takes (`names-values`, #1597).
+#guard [("print(a)", "notPrintable"), ("print(a[0])", "notAList"), ("a = 1", "immutablePlace")].all
+  fun (line, error) => runFiles [("main", "import a" :: main [line]), ("a", f 1)] == .rejected error
+
 -- A parameter and a variable hide an imported name; a member does not.
 #guard runFiles [("main", ["from a import f", "struct S:", "    var f: Int", "    def __init__(out self):",
       "        self.f = f()", "def g(f: Int) -> Int:", "    return f"] ++
@@ -209,6 +214,32 @@ private def noValue : List String := ["def g() -> Int:", "    var x: Int", "    
 #guard !importsFiles "from std.hash import Hasher\ndef main():\n    pass"
 #guard importsFiles "from std.hash import Hasher as H\ndef main():\n    pass"
 #guard importsFiles "def main():\n    import a"
+
+-- What the packages of the library have (`lib_has_*`, `lib_lacks_*`).
+#guard libraryHas ["std", "math"] "sqrt" == some true
+#guard libraryHas ["std", "math"] "nope" == some false
+#guard libraryHas ["std", "math", "math"] "sqrt" == none
+#guard isLibraryModule ["std", "bit"] && !isLibraryModule ["std", "nope"]
+#guard runFiles [("main", ["from std.bit import pop_count"] ++ main ["print(1)"])] == .prints ["1"]
+#guard runFiles [("main", ["from std.bit import nope"] ++ main ["print(1)"])] == .linkError .invalidImport "main.mojo" 1
+#guard runFiles [("main", ["from std.nope import x"] ++ main ["print(1)"])] == .linkError .invalidImport "main.mojo" 1
+#guard runFiles [("main", ["import std.math"] ++ main ["print(1)", "_ = std.math.nope"])] ==
+  .linkError .invalidImport "main.mojo" 4
+
+/-- The files of a program that imports `first` and then `second`. -/
+private def twoImports (first second : String) (body : List String) : List (String × List String) :=
+  [("main", [first, second] ++ main body), ("a", f 1), ("p/__init__", []), ("p/m", f 2), ("p/n", f 3),
+    ("q", ["import p.m as m"])]
+
+-- A module found inside a package takes the name from an imported function,
+-- and not from another such module; no other two may share it (`taken_*`).
+#guard runFiles (twoImports "from a import f" "from p import m as f" ["print(f.f())"]) == .prints ["2"]
+#guard runFiles (twoImports "from p import m as f" "from p import n as f" ["print(f.f())"]) == .prints ["2"]
+#guard runFiles (twoImports "from q import m as f" "from p import n as f" ["print(f.f())"]) == .prints ["3"]
+#guard runFiles (twoImports "from p import m as f" "from a import f" ["print(1)"]) ==
+  .linkError .invalidImport "main.mojo" 2
+#guard runFiles (twoImports "from a import f" "from q import m as f" ["print(1)"]) ==
+  .linkError .invalidImport "main.mojo" 2
 
 -- A syntax error in another file comes after those of the main file, where the
 -- declaration that has it is needed (`random_syntax_*`).

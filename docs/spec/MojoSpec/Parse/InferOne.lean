@@ -41,7 +41,7 @@ MojoGrimoire.Parse.Ready.withInstances 11291186685270983096
 
 MojoGrimoire.Parse.Ready.rounds 11353394230005175862
 
-MojoGrimoire.Parse.Ready.infer 658766836991309926
+MojoGrimoire.Parse.Ready.infer 11000729661508151773
 
 MojoGrimoire.Parse.needsCopies 3664524498815702105
 ```

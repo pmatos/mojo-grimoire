@@ -55,8 +55,10 @@ those it was made from.
   `reversed(range(1, 10, 3))` gives 7, 4 and 1.
 :::
 
-:::readable MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
-*Definition: the loops in the subset.* An iterator of others as a value,
+:::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
+*Definition: the loops in the subset.* A loop over a value whose type has no
+`__iter__` (`lacksIter`), such as a number, a function or the name of a type, is
+in the subset, and is rejected there as a call of the missing method. An iterator of others as a value,
 held in a variable or given to a function, is outside the subset.
 :::
 
@@ -85,7 +87,8 @@ to the name from there.
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.anyLoop 5393402062096436436
+MojoGrimoire.Parse.TyEnv.anyLoop 4889522519408563542
+
 
 MojoGrimoire.Parse.iteratorFunctions 4355069358586481974
 
@@ -131,13 +134,16 @@ MojoGrimoire.Parse.TyEnv.heldPlaces 9867107933293458659
 
 MojoGrimoire.Parse.TyEnv.sharedPlace? 12353075151941125592
 
-MojoGrimoire.Parse.TyEnv.walkable 3703565491914989629
+MojoGrimoire.Parse.TyEnv.walkable 7793012704886754980
 
-MojoGrimoire.Parse.TyEnv.bindable 5741431920292117820
+MojoGrimoire.Parse.TyEnv.bindable 13038136775785112919
 
 MojoGrimoire.Parse.namedElement 15175936285368971068
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 
 MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
+
+MojoGrimoire.Parse.lacksIter 1404098583168371367
+
 ```

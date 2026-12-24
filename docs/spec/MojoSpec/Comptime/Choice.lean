@@ -58,7 +58,7 @@ MojoGrimoire.Comptime.chooseRival 9514580921917480999
 
 MojoGrimoire.Comptime.chosenRival 12082555614867693606
 
-MojoGrimoire.Comptime.Own 13746514105256447661
+MojoGrimoire.Comptime.Own 16539944587856765676
 
 MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 

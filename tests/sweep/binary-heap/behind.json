@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/binary-heap/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "binary-heap/bh_iter": 2061,
     "binary-heap/ow_bh_ref_peek": 2061
   }
 }

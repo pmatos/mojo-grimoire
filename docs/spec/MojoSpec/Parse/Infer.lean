@@ -40,7 +40,8 @@ loops in scope have distinct cursors.
 A loop over a list or an array instead binds the source once and uses its
 element type. Forward iteration takes ownership when given a new list or
 a transfer. Iteration over a place or a reversed view borrows it. A loop over
-a dictionary is the one of `dictLoop?`. The
+a dictionary is the one of `dictLoop?`, and one over a struct of the program is
+the one of its own iterator. The
 statements that take a tuple apart are inferred as the section on the types
 of unpacking says, each in the scope of the ones before it. Those that take a
 pattern become the statements that the chapter on pattern matching gives, and
@@ -84,8 +85,7 @@ whose name a variable hides (`markHidden`) and the fields of the type `List`
 (`markPreludeFields`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
-own (`unshadow`), and replaces each `type_of(e)` in a signature by the type of
-$`e` (`signatureTypesOf`). In that program it finds the origins in the types of each
+own (`unshadow`). In that program it finds the origins in the types of each
 signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
@@ -107,7 +107,8 @@ are found apart, by `parseSubset`.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 13840157502979250910
 
-MojoGrimoire.Parse.inferBlock 4881731266852336839
+MojoGrimoire.Parse.inferBlock 3946867668084277868
+
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
@@ -121,7 +122,7 @@ MojoGrimoire.Parse.inferProgram 3436192318865490020
 
 MojoGrimoire.Parse.inferRaw 604279422163108156
 
-MojoGrimoire.Parse.lowered 4236734365285323096
+MojoGrimoire.Parse.lowered 16750777477956912390
 
 MojoGrimoire.Parse.loweredFun 3120456867071426152
 

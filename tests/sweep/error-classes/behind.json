@@ -4,7 +4,6 @@
     "error-classes/conforms_itself": 1596,
     "error-classes/conforms_list": 1596,
     "error-classes/i1123": 1596,
-    "error-classes/i1154": 1596,
     "error-classes/i1166": 1596,
     "error-classes/i1173": 1596,
     "error-classes/i1248": 1596,
@@ -14,7 +13,6 @@
     "error-classes/i1553": 1596,
     "error-classes/i1565": 1596,
     "error-classes/i922": 1596,
-    "error-classes/i933": 1596,
     "error-classes/out_generic_unset": 1596,
     "error-classes/pre_AddressSpace_ann": 1596,
     "error-classes/pre_AddressSpace_list": 1596,
@@ -26,8 +24,6 @@
     "error-classes/pre_RawFileDescriptor_ann": 1596,
     "error-classes/pre_RawFileDescriptor_list": 1596,
     "error-classes/pre_SIMDLength_ann": 1596,
-    "error-classes/pre_SIMDLength_list": 1596,
-    "error-classes/pre_StopIteration_ann": 1596,
-    "error-classes/pre_StopIteration_list": 1596
+    "error-classes/pre_SIMDLength_list": 1596
   }
 }

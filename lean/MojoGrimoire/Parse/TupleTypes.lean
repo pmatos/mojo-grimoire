@@ -50,14 +50,15 @@ def undeclaredIn (prog : Program) (t : Ty) : Bool :=
 
 mutual
 /-- The type `t` with each tuple type written in it as the struct that it
-names (`tupleName`), when all its arguments are types, and with `Slice` and
-`StaticString` as the prelude's (`sliceTy`, `staticText`). -/
+names (`tupleName`), when all its arguments are types, and with `Slice`,
+`StaticString` and `Codepoint` as the prelude's (`sliceTy`, `staticText`, `codepointTy`). -/
 def Ty.withTuples (prog : Program) : Ty → Ty
   | .list t => .list (Ty.withTuples prog t)
   | .array t n => .array (Ty.withTuples prog t) n
   | .listIter t k => .listIter (Ty.withTuples prog t) k
   | .struct "Slice" => if builtinName prog "Slice" then sliceTy else .struct "Slice"
   | .struct "StaticString" => if builtinName prog "StaticString" then staticText else .struct "StaticString"
+  | .struct "Codepoint" => if builtinName prog "Codepoint" then codepointTy else .struct "Codepoint"
   | .fn ps r effect =>
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then

@@ -26,14 +26,9 @@ theorem requireInPlace_readonly (f : Name) (args : List Expr) : ReadOnly (requir
   unfold requireInPlace
   keep_steps
 
-theorem rejectFolded_readonly : ReadOnly rejectFolded := by
-  unfold rejectFolded
-  keep_steps
-
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireInPlace_readonly _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (reject_called_state _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (resolve_callee_state _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectFolded_readonly).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (refResult_readonly _ _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passIntElem_readonly _ _ _ _).observed)
 /-- A probe that may type a method's receiver sets back the state it started from. -/

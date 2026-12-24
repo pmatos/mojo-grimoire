@@ -41,11 +41,13 @@ structure CtParam where
   default : Option Expr := none
   deriving BEq
 
-/-- The parameters in brackets of a declaration, and the claims after its
-`where`. -/
+/-- The parameters in brackets of a declaration, the claims after its
+`where`, and, for a struct, the traits that it conforms to only under a
+condition, `K where c`, each with that condition (#1945). -/
 structure CtSig where
   params : List CtParam := []
   claims : List Expr := []
+  conditions : List (Name × Expr) := []
   deriving BEq
 
 /-- A constant, `comptime N[…]: T = e`, declared in the file or as a member

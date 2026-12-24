@@ -72,7 +72,7 @@ MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
 MojoGrimoire.Parse.elementTy 3571037289832797104
 
-MojoGrimoire.Parse.Ty.withTuples 1829662210207065147
+MojoGrimoire.Parse.Ty.withTuples 9197352579871487994
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 

@@ -77,7 +77,8 @@ such as `iter(r)`, `r[0]` or `print(1)` gives `immutablePlace`. A mutable
 integer, Boolean or value of type `None` gives `typeMismatch`. A lane
 of an integer must fit the parameter before it can be written back.
 Thus `next(r[0][0])` gives `typeMismatch` even though the integer
-computed by `r[0]` cannot change. Once the argument matches, `next`
+computed by `r[0]` cannot change. A struct of the program must be such a place
+too. Once the argument matches, `next`
 requires permission to raise, even if the result is discarded.
 :::
 
@@ -125,7 +126,7 @@ MojoGrimoire.Check.checkRaises 13548150950006310715
 
 MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.checkIteration 16259418438977437139
+MojoGrimoire.Check.checkIteration 1360138368851402836
 
 MojoGrimoire.Check.passIntElem 10712395266683458033
 

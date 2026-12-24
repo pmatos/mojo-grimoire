@@ -93,7 +93,7 @@ def Ready.infer (r : Ready) (fd : FunDecl) : FunDecl × Ready :=
   if needsCopies r.raw fd then
     let prog := inferRaw { r.raw with funs := r.raw.funs ++ [fd] }
     ((prog.funs.find? (·.name == fd.name)).getD fd, r) else
-  let (q, r) := Ready.rounds (FunDecl.withTuples r.base (FunDecl.typesOf r.base (loweredFun r.raw fd))) roundLimit r
+  let (q, r) := Ready.rounds (FunDecl.withTuples r.base (loweredFun r.raw fd)) roundLimit r
   (if r.named.structs.any (·.name == neverName) then neverFun r.named q else q, r)
 
 end MojoGrimoire.Parse
