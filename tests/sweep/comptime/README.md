@@ -238,6 +238,9 @@ result of each. All are
 recorded at both of the suite's optimization levels, but for the six above.
 The model agrees on all but those in the folders' `behind.json`, nearly all of
 which use a feature that it lacks
-([decisions](../../../docs/decisions/semantics-compile-time.md)). On 750 fresh
+([decisions](../../../docs/decisions/semantics-compile-time.md)). Generated
+programs (#2046) found one more gap: a constant is a key of a dictionary
+comprehension or an element of a set comprehension (`comp_*`), which the model
+takes for a literal and rejects. On 750 fresh
 random programs it differs from the compiler in nothing about compile-time
 code.

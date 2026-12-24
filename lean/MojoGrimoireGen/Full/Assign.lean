@@ -175,19 +175,20 @@ def crashes (p : Place) (t : Ty) : Bool := match p with
   | _ => false
 
 /-- `p.f = e`, `p.f.g = e` or `xs[k] = e` for a place whose root may
-change, locked first. No part of a `kept` variable that has parts itself is
-replaced, no part on which the compiler may crash, and none is given the
+change, locked first. No part that has parts itself is replaced where the
+variable is `kept`, or in a function that takes values in brackets
+(`par_part_uncalled` in `tests/sweep/comptime-params/`), no part on which the compiler may crash, and none is given the
 value of a call that may raise, as for `readResult`. -/
 def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let fields := c.vars.flatMap fun v =>
     if alterable c v && !gone c v && readable c v && lockable c v then
       ((paths env v).drop 1).filterMap fun (p, t) =>
-        if v.kept && hasParts t || crashes p t then none else some (p, t, v)
+        if (v.kept || c.valued) && hasParts t || crashes p t then none else some (p, t, v)
     else []
   let elements := c.vars.filterMap fun v => match rowTy? v.ty with
     | some u => if alterable c v && !gone c v && readable c v && lockable c v && v.minLen > 0 &&
-        !(v.kept && hasParts u) then
+        !((v.kept || c.valued) && hasParts u) then
         some (Place.index (.var v.name) (.int 0), u, v) else none
     | _ => none
   let some (p, t, v) ← choose? (fields ++ elements) | pure none

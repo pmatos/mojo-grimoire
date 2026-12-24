@@ -69,11 +69,13 @@ structure Var where
   element : Bool := false
   deriving Repr
 
-/-- The context of a statement: the variables in scope, the latest first,
-the loops around it, and what the statement has read and locked so far.
+/-- The context of a statement: the variables and the constants in scope, the
+latest first, the loops around it, and what the statement has read and locked so far.
 `raises` holds where an error has somewhere to go, a handler or the end of
 a function that raises, `caught` in the body of a `try` with a handler, but
-not in a loop there, and `inFinally` in the block of a `finally`.
+not in a loop there, `inFinally` in the block of a `finally`, and `chosen` in
+that of a `comptime if`. `valued` holds in a function that takes values in
+brackets.
 `next?` holds where a `break` or a `continue` may stand: the statements
 that go before a `continue`. `leaving` holds in a block that ends with a
 `break`, and `breaks` are the variables where each `break` of the innermost
@@ -81,10 +83,13 @@ loop leaves it. `sums` holds in a function, which has the checksum's
 accumulator, and in no method. -/
 structure Ctx where
   vars : List Var := []
+  consts : List Const := []
   depth : Nat := 0
   raises : Bool := false
   caught : Bool := false
   inFinally : Bool := false
+  chosen : Bool := false
+  valued : Bool := false
   next? : Option (List Stmt) := none
   leaving : Bool := false
   breaks : List (List Var) := []
@@ -94,6 +99,13 @@ structure Ctx where
 
 /-- The generator's monad inside a function: `G` with the context. -/
 abbrev GC := StateT Ctx G
+
+/-- Lifts a generator into `GC`. -/
+def lift {α : Type} (g : G α) : GC α := liftM g
+
+/-- One of `xs` drawn uniformly, or `none` when it is empty. -/
+def choose? {α : Type} (xs : List α) : GC (Option α) := do
+  if xs.isEmpty then pure none else pure xs[← lift (below xs.length)]?
 
 /-- The variable named `x`. -/
 def Ctx.var? (ctx : Ctx) (x : Name) : Option Var := ctx.vars.find? (·.name == x)

@@ -103,6 +103,8 @@ language does not have. The others have theirs in
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 431 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 436 probes.
 In `again_init_raise_again` one branch raises and the other replaces a field;
 the model destroys the old value too late, with a run-time `if` too (#1592).
+The model has no arguments by keyword in the `range` of a `comptime for`
+(`range_*`).

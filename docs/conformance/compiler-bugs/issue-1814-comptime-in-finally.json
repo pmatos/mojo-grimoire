@@ -1,0 +1,39 @@
+{
+  "issue": 1814,
+  "title": "a list literal or a call of `min` on strings in a `comptime if` or `comptime for` of a `finally` is rejected as the use of an uninitialized value, when the body of the `try` may raise",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main() raises:\n    var n = 0\n    try:\n        if n == 1:\n            raise Error(\"one\")\n        print(\"body\")\n    finally:\n        comptime if True:\n            print(len([1, 2]))\n",
+  "compiler": "rejects the program with \"use of uninitialized value '(expression temporary)'\", at the default level and with -O0",
+  "fixed": "builds the program, which prints `body` and `2`, as it does with `if True:` or without the `if`",
+  "model": "prints `body` and `2`; the probe is not recorded, since the compiler gives no result, and no generated program has compile-time code in a `finally`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A temporary in a `comptime if` or `comptime for` of a `finally` is \"use of uninitialized value '(expression temporary)'\" when the `try` body can raise\n\n### Bug description\n\nA `finally` block holds a `comptime if` or a `comptime for`, whose block builds a temporary such as a list literal. When the body of the `try` can raise, on one path but not on every path, the compiler rejects the temporary as uninitialized.\n\n### Steps to reproduce\n\n```mojo\ndef main() raises:\n    var n = 0\n    try:\n        if n == 1:\n            raise Error(\"one\")\n        print(\"body\")\n    finally:\n        comptime if True:\n            print(len([1, 2]))\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `body` and `2`. It does when `comptime if True:` is `if True:`, or when the `print` stands in the `finally` itself.\n\n### Actual behavior\n\n```\nerror: use of uninitialized value '(expression temporary)'\n            print(len([1, 2]))\n                      ^\nnote: '(expression temporary)' declared here\n```\n\nThe error comes three times, at the default level and with `-O0`.\n\nIt also happens:\n\n- with `comptime for i in range(1):` in place of `comptime if True:`;\n- when the `try` has an `except` too, and `main` is not declared `raises`;\n- with `var xs = [1, 2]`, `var s = {1: 2}`, `print([1, 2][0])` or `print(min(String(\"a\"), String(\"b\")))` as the statement.\n\nIt does not happen:\n\n- with `comptime if False:`;\n- when the body of the `try` cannot raise, or always raises;\n- when the block uses `String(\"a\") + \"b\"`, a tuple or a conditional expression.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "modular/modular#7818"
+    ],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only on 2026-12-24 with three searches of the issues of modular/modular: `modular/modular#7818`, open, has the same error for a reference in a `finally` after a nested `finally` or in a constant ternary, when the body can raise. It may share the cause; it does not name `comptime if`."
+  },
+  "notes": [
+    "2026-12-24: the human asked on 2026-12-22 that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by programs of the random program generator (#2046): three of the first 800 with compile-time code."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the same program with a run-time `if` or `for` is accepted"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "as above, at the default level and with -O0; no newer nightly was run"
+  }
+}

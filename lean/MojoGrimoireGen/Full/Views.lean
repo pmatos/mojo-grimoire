@@ -79,7 +79,7 @@ def viewValue (env : Env) (t : Ty) : GC (Option Expr) := do
     if counted && t == .int then return some (.call "len" [e])
     if counted then
       if !isScalar u then return none
-      let some w ← choose? (rowsOf c u) | return none
+      let some w ← choose? ((rowsOf c u).filter fun w => !c.chosen || isView w.ty) | return none
       for x in w.name :: w.roots do markBusy x
       return some (.binary (← lift (pick [.eq, .ne] .eq)) e (.place (.var w.name)))
     if n == 0 || env.copying t != .implicit then return none
