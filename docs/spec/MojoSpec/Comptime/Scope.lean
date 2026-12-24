@@ -79,7 +79,7 @@ stand before it.
 
 MojoGrimoire.Comptime.Meaning 3318371817541729146
 
-MojoGrimoire.Comptime.Scope 15698792529307971818
+MojoGrimoire.Comptime.Scope 6902494452411747149
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 

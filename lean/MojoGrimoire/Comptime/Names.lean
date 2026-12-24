@@ -64,18 +64,27 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
     pure ((constMeanings keys names (declScope (owner.getD x)) id c.name c.ty e).lookup x)
 
 /-- Finds what `m` is: a constant is computed, once, from its own scope. A
-constant that needs its own value is `recursiveStruct`. -/
+constant that needs its own value is `recursiveStruct`, and so is one with
+parameters that needs itself with other arguments (`forceOf`). -/
 def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   let .later key t e names within wrap := m | pure m
   let st ← get
   if let some m := st.computed.lookup key then return m
   if st.open_.contains key then reject sc (.recursiveStruct key)
   modify fun st => { st with open_ := key :: st.open_ }
-  let sc : Scope := { names, within, wrap, static := true }
+  let sc : Scope := { names, within, wrap, static := true, finding := sc.finding }
   let t ← if t == .unknown then pure t else r.ty sc t
   let m ← r.meaning sc t e
   modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
   pure m
+
+/-- What `m` is, the constant that the declaration `c` gives: `force`, where
+no constant names its own declaration, whatever its arguments. A function that
+it calls may, as its body is read by itself. -/
+def forceOf (r : Reader) (sc : Scope) (c : Name) (m : Meaning) : M Meaning := do
+  unless m matches .later .. do return m
+  if sc.finding.contains c then reject sc (.recursiveStruct c)
+  force r { sc with finding := c :: sc.finding } m
 
 /-- What the constant `k` that a trait promises of the type parameter whose
 archetype is `a` is: an unknown value, or a type of which the bounds are

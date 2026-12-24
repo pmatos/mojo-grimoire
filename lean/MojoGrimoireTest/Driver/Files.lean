@@ -67,7 +67,7 @@ private def documented : List String :=
 #guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
     ("a", ["trait T:", "    comptime A: Int", "    comptime B: Int", "struct P(T):"] ++ documented)] == .prints ["1"]
 #guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
-    ("a", "struct P:" :: documented ++ ["    \"\"\"Again.\"\"\""])] == .other
+    ("a", "struct P:" :: documented ++ ["    \"\"\"Again.\"\"\""])] == .syntaxError "a.mojo" 6
 
 -- `import`, `import … as` and `import *` (`imp`, `imp_as`, `star`).
 #guard runFiles [("main", ["import a", "import p.m", "import p.m as x", "from b import *"] ++

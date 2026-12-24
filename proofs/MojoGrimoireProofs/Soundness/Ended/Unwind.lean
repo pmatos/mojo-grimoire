@@ -8,7 +8,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
   {α β : Type}
 
 theorem run_unwind {release : Env → EvalM Unit} {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit} {st : Stmt}
@@ -81,9 +81,9 @@ def cleanup (prog : Program) (n : Nat) (env : Env) : EvalM Unit := do
 
 theorem ownCleanup (prog : Program) (n : Nat) (fit : Fit env s.store.size)
     (plain : ∀ (l : Nat) v, s.store[l]? = some v → Plain v) :
-    Own t 1 (cleanup prog n env) s fun _ s' => Purged (Owned env) s.store s'.store := by
+    Own t (cleanup prog n env) s fun _ s' => Purged (Owned env) s.store s'.store := by
   have each : ∀ (bs : Env) (s : St), (∀ p ∈ bs, p ∈ env) → Fit env s.store.size → (∀ (l : Nat) v, s.store[l]? = some v → Plain v) →
-      Own t 0 (bs.forM fun b => destroyOwned prog n [b]) s fun _ s' => Purged (Owned env) s.store s'.store := by
+      Own t (bs.forM fun b => destroyOwned prog n [b]) s fun _ s' => Purged (Owned env) s.store s'.store := by
     intro bs
     induction bs with
     | nil => intro s _ _ _; exact .pure .refl
@@ -92,23 +92,21 @@ theorem ownCleanup (prog : Program) (n : Nat) (fit : Fit env s.store.size)
       have sub' : ∀ p ∈ [b], p ∈ env := fun p hp => by
         rw [List.mem_singleton] at hp; subst hp; exact sub _ (.head _)
       refine Own.and ((ownDestroyOwned prog n (fit_sub fit sub' (Nat.le_refl _)) (L := Owned env) (fun l ⟨p, hp, o⟩ =>
-        ⟨p, sub' p hp, o⟩) plain).weaken
-        (Nat.zero_le _) fun _ _ h => h) fun _ st p => ?_
-      refine (ih { s with store := st } (fun p hp => sub p (.tail _ hp)) ?_ (p.plain plain)).weaken (Nat.le_refl _) fun _ _ p' => p.trans p'
+        ⟨p, sub' p hp, o⟩) plain)) fun _ st p => ?_
+      refine (ih { s with store := st } (fun p hp => sub p (.tail _ hp)) ?_ (p.plain plain)).weaken fun _ _ p' => p.trans p'
       exact fit_sub fit (fun _ h => h) (Nat.le_of_eq p.size.symm)
   have sub := unwindOrder_sub env
   unfold cleanup
-  refine ((each _ s (fun p hp => sub.2 p (List.mem_reverse.mp hp)) fit plain).bind (k' := 1) fun _ st p => ?_).weaken
-    (by omega) fun _ _ h => h
+  refine (each _ s (fun p hp => sub.2 p (List.mem_reverse.mp hp)) fit plain).and fun _ st p => ?_
   have last := ownDestroyOwned (t := t) (s := { s with store := st }) prog n
     (fit_sub fit sub.1 (Nat.le_of_eq p.size.symm)) (L := Owned env) (fun l ⟨p, hp, o⟩ => ⟨p, sub.1 p hp, o⟩) (p.plain plain)
-  exact Own.weaken (P := fun _ s' => Purged (Owned env) st s'.store) (fun d => last d) (Nat.le_refl _) fun _ _ p' => p.trans p'
+  exact Own.weaken (P := fun _ s' => Purged (Owned env) st s'.store) last fun _ _ p' => p.trans p'
 
-theorem detCleanup (prog : Program) {n : Nat} (hn : 2 ≤ n) (fit : Fit env S.store.size)
+theorem detCleanup (prog : Program) (fit : Fit env S.store.size)
     (plain : ∀ (l : Nat) v, S.store[l]? = some v → Plain v) :
-    ∃ st, Det T 4 (cleanup prog n env) S () { S with store := st } ∧ Purged (Owned env) S.store st := by
+    ∃ st, Det T (fun n => cleanup prog n env) S () { S with store := st } ∧ Purged (Owned env) S.store st := by
   have each : ∀ (bs : Env) (S : St), (∀ p ∈ bs, p ∈ env) → Fit env S.store.size → (∀ (l : Nat) v, S.store[l]? = some v → Plain v) →
-      ∃ st, Det T 4 (bs.forM fun b => destroyOwned prog n [b]) S () { S with store := st } ∧ Purged (Owned env) S.store st := by
+      ∃ st, Det T (fun n => bs.forM fun b => destroyOwned prog n [b]) S () { S with store := st } ∧ Purged (Owned env) S.store st := by
     intro bs
     induction bs with
     | nil => intro S _ _ _; exact ⟨S.store, .pure, .refl⟩
@@ -116,43 +114,47 @@ theorem detCleanup (prog : Program) {n : Nat} (hn : 2 ≤ n) (fit : Fit env S.st
       intro S sub fit plain
       have sub' : ∀ p ∈ [b], p ∈ env := fun p hp => by
         rw [List.mem_singleton] at hp; subst hp; exact sub _ (.head _)
-      obtain ⟨st, d, p⟩ := detDestroyOwned (T := T) prog hn (fit_sub fit sub' (Nat.le_refl _)) (L := Owned env) (fun l
+      obtain ⟨st, d, p⟩ := detDestroyOwned (T := T) prog (fit_sub fit sub' (Nat.le_refl _)) (L := Owned env) (fun l
           ⟨p, hp, o⟩ => ⟨p, sub' p hp, o⟩) plain
       obtain ⟨st', d', p'⟩ := ih { S with store := st } (fun p hp => sub p (.tail _ hp))
         (fit_sub fit (fun _ h => h) (Nat.le_of_eq p.size.symm)) (p.plain plain)
       exact ⟨st', d.bind d', p.trans p'⟩
   have sub := unwindOrder_sub env
   obtain ⟨st, d, p⟩ := each _ S (fun p hp => sub.2 p (List.mem_reverse.mp hp)) fit plain
-  obtain ⟨st', d', p'⟩ := detDestroyOwned (T := T) (S := { S with store := st }) prog hn
+  obtain ⟨st', d', p'⟩ := detDestroyOwned (T := T) (S := { S with store := st }) prog
     (fit_sub fit sub.1 (Nat.le_of_eq p.size.symm)) (L := Owned env) (fun l ⟨p, hp, o⟩ => ⟨p, sub.1 p hp, o⟩) (p.plain plain)
-  exact ⟨st', d.bind fun D hD => d' D hD, p.trans p'⟩
+  exact ⟨st', d.bind d', p.trans p'⟩
 
+omit [NoCopies q] [NoCopies prog] in
 /-- A step of a block, whose `return` ends the variables of the scope. -/
-theorem Sim.unwind {step step' : EvalM Env} {n N : Nat} {drop drop' : List Place → EvalM Unit} {st st' : Stmt} {rest rest' : List Stmt}
-    {Q : Post Env Env} {R R' : RetPost} (sim : Sim t T c step step' s S Q R) (hN : 2 ≤ N)
+theorem Sim.unwind {step : EvalM Env} {step' : Nat → EvalM Env} {n : Nat} {drop : List Place → EvalM Unit}
+    {drop' : Nat → List Place → EvalM Unit} {st st' : Stmt} {rest rest' : List Stmt}
+    {Q : Post Env Env} {R R' : RetPost} (sim : Sim t T step step' s S Q R)
     (after : ∀ r r' s' S', Good s' S' → R r r' s' S' → Fit env s'.store.size ∧ ∀ a A, Purged (Owned env) s'.store a →
     Purged (Owned env) S'.store A →
       R' r r' { s' with store := a } { S' with store := A }) :
-    Sim t T c (unwindStep env (destroyOwned q n) (destroy q n) drop st rest step)
-      (unwindStep env (destroyOwned prog N) (destroy prog N) drop' st' rest' step') s S Q R' := by
-  intro d D hd
-  have run := sim d D hd
+    Sim t T (unwindStep env (destroyOwned q n) (destroy q n) drop st rest step)
+      (fun N => unwindStep env (destroyOwned prog N) (destroy prog N) (drop' N) st' rest' (step' N)) s S Q R' := by
+  intro d
+  obtain ⟨K, run⟩ := sim d
   generalize e : step.run (s.at t d) = p at run
-  generalize e' : step'.run (S.at T D) = p' at run
   cases run with
-  | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h)]; exact .fuel
-  | stuck => rw [run_unwind_else e' (by intro _ _ h; cases h) (by intro _ _ h; cases h)]; exact .stuck
-  | ok g k =>
-    rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h),
-      run_unwind_else e' (by intro _ _ h; cases h) (by intro _ _ h; cases h)]
-    exact .ok g k
-  | @hard x m M k o y =>
+  | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h)]; exact ⟨0, .fuel⟩
+  | stuck run =>
+    refine ⟨K, .stuck fun N D hN hD => ?_⟩
+    obtain ⟨w, M, e'⟩ := run N D hN hD
+    exact ⟨w, M, run_unwind_else e' (by intro _ _ h; cases h) (by intro _ _ h; cases h)⟩
+  | ok g k run =>
+    rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h)]
+    exact ⟨K, .ok g k fun N D hN hD => run_unwind_else (run N D hN hD) (by intro _ _ h; cases h) (by intro _ _ h; cases h)⟩
+  | @hard x m k run =>
     have no : (∀ r, x ≠ .returned r) ∧ ∀ r, x ≠ .raised r := by cases x <;> first | exact k.elim | simp
-    rw [run_unwind_else e (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ h; cases h; exact no.2 _ rfl),
-      run_unwind_else e' (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ h; cases h; exact no.2 _ rfl)]
-    exact .hard k o y
-  | @returned r r' s' S' d' D' g k =>
-    rw [run_unwind e, run_unwind e']
+    rw [run_unwind_else e (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ h; cases h; exact no.2 _ rfl)]
+    refine ⟨K, .hard k fun N D hN hD => ?_⟩
+    obtain ⟨M, e', rest⟩ := run N D hN hD
+    exact ⟨M, run_unwind_else e' (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ h; cases h; exact no.2 _ rfl), rest⟩
+  | @returned r r' s' S' d' g k run =>
+    rw [run_unwind e]
     obtain ⟨fit, k⟩ := after _ _ _ _ g k
     have both (m : Machine) (prog : Program) (n : Nat) (r : Result) : (do
         (unwindOrder env).2.reverse.forM fun b => destroyOwned prog n [b]
@@ -163,13 +165,15 @@ theorem Sim.unwind {step step' : EvalM Env} {n N : Nat} {drop drop' : List Place
         throw (.returned r) : EvalM Env).run m = (cleanup prog n env >>= fun _ => (throw (.returned r) : EvalM Env)).run m := by
       unfold cleanup
       simp only [bind_assoc]
-    rw [both, both, runReadBind, runReadBind]
-    rcases ownCleanup (t := t) q n fit g.left d with ⟨m, e⟩ | ⟨_, a, e, enough, p⟩
-    · rw [e]; exact .fuel
-    · obtain ⟨A, det, P⟩ := detCleanup (T := T) prog hN (g.size ▸ fit) g.right
-      rw [e, det D (by omega)]
-      refine .returned (s := { s' with store := a }) (S := { S' with store := A }) ⟨g.output, g.system, ?_,
-        p.plain g.left, P.plain g.right⟩ (k a A p P)
-      exact p.size.trans (g.size.trans P.size.symm)
+    rw [both, runReadBind]
+    rcases ownCleanup (t := t) q n fit g.left d with ⟨m, e⟩ | ⟨_, a, e, p⟩
+    · rw [e]; exact ⟨0, .fuel⟩
+    · obtain ⟨A, ⟨K', det⟩, P⟩ := detCleanup (T := T) prog (g.size ▸ fit) g.right
+      rw [e]
+      refine ⟨max K K', .returned (s := { s' with store := a }) (S := { S' with store := A }) ⟨g.output, g.system, ?_,
+        p.plain g.left, P.plain g.right⟩ (k a A p P) fun N D hN hD => ?_⟩
+      · exact p.size.trans (g.size.trans P.size.symm)
+      · obtain ⟨D', e'⟩ := run N D (by omega) (by omega)
+        exact ⟨D, by rw [run_unwind e', both, runReadBind, det N D (by omega) (by omega)]; rfl⟩
 
 end MojoGrimoire.Soundness.Ended
