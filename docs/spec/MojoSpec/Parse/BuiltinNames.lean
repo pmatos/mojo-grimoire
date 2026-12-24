@@ -41,7 +41,7 @@ type of a name `Int`, `Int8` or another number type, `Bool` or `String` is
 the struct when the program declares one of that name, and the builtin type
 otherwise, with `Byte` another name of `UInt8` and `StringSlice` another
 name of `StringSpan`, and so is `Never`, also
-as the element type of a list or an array and as a parameter's type or
+as the element type of a list, an array or a view, as the target of a pointer, and as a parameter's type or
 the result of a function type, which are bound in the same way. `None` and the other types are left as they are.
 :::
 
@@ -67,7 +67,7 @@ destructor's and its methods' types too. A whole program is bound before
 ```pins
 MojoGrimoire.Parse.declaresStruct 13236940521970835563
 
-MojoGrimoire.Parse.Ty.bindBuiltin 14664583090338372429
+MojoGrimoire.Parse.Ty.bindBuiltin 16886137650315366315
 
 MojoGrimoire.Parse.Place.bindBuiltin 14392350113387909633
 
