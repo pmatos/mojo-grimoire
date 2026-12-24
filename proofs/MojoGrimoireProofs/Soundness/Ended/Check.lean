@@ -249,6 +249,12 @@ def joinAfter : After → After → Option After
 /-- The state once the variables declared since `h` are out of scope. -/
 def leave (h : Held) (a : After) : After := a.map fun g => g.drop (g.length - h.length)
 
+/-- The variables after a value that is assigned. Values that it reads where they
+are, such as the old value of its target in `x = f(x)`, end around all of it. -/
+def value (p : Program) (h : Held) : Expr → Option Held
+  | .withDrops (.withDrops a [] [] []) pre early post => expr p h (.withDrops a [] [] []) >>= drops (pre ++ early ++ post)
+  | e => expr p h e
+
 /-- The variables after a value that is dropped at once, where a variable is not
 even read. -/
 def discard (p : Program) (h : Held) : Expr → Option Held
@@ -275,15 +281,17 @@ def stmt (p : Program) (muts : List Bool) (h : Held) (s : Stmt) : Option After :
   match s.unmade? with
   | some (y, e, _) => (discard p h e).bind fun g => match s with
     | .decl _ t _ => if declared y t then some (some ((y, slot false t) :: g)) else none
-    | .assign .. => if (h.full y).isSome then some (some (set y false g)) else none
+    | .assign .. => if (h.full y).isSome && !assignsSelf (.var y) (stripExpr e) then some (some (set y false g)) else none
     | _ => none
   | none => match s with
   | .pass => some (some h)
   | .decl x t none => if declared x t then some (some ((x, slot false t) :: h)) else none
   | .decl x t (some e) => if declared x t then (expr p h e).map fun h => some ((x, slot true t) :: h) else none
-  | .assign (.var x) e => if (h.full x).isSome then (expr p h e).map fun h => some (set x true h) else none
+  | .assign (.var x) e =>
+    if (h.full x).isSome && assignsSelf (.var x) e == assignsSelf (.var x) (stripExpr e) then
+      (value p h e).map fun h => some (set x true h) else none
   | .assign (.index (.var x) i) e =>
-    if h.list x then (expr p h i >>= read x >>= fun h => expr p h e >>= read x).map some else none
+    if h.list x && !ownsInits p false then (expr p h i >>= read x >>= fun h => value p h e >>= read x).map some else none
   | .expr (.place (.var x)) => if (h.full x).isSome then some (some h) else none
   | .expr e => (expr p h e).map some
   | .print args => (written p h args >>= fun (h, ls) => loads ls h).map some

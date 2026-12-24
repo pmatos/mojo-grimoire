@@ -154,7 +154,7 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
   simpa using this
 
 theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) {y : Name} {e : Expr}
-    (known : (h.full y).isSome = true) (k : Ended.discard q h e = some h')
+    (known : (h.full y).isSome = true) (other : assignsSelf (.var y) (stripExpr e) = false) (k : Ended.discard q h e = some h')
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.assign (.var y) (unmadeOf y e))) (fun N => execStmt (stripProgram q)
     (N + 1) false env (.assign (.var y) (stripExpr e))) s S
@@ -163,19 +163,19 @@ theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ 
   have no : (Stmt.assign (.var y) (stripExpr e)).unmade? = none := by simp [Stmt.unmade?, (bare_discard k).unmade]
   obtain ⟨c, known⟩ := Option.isSome_iff_exists.mp known
   obtain ⟨b, look, path, al, mem, -, hx⟩ := sc.lookup known
-  simp only [execStmt, is, no, assign_eq look al]
+  simp only [execStmt, is, no, assign_eq look al (stripExpr e) other]
   refine Sim.level (unmadeSim E true k g sc fun w s' S' n g' fl m => ?_)
   have := Sim.bindLeft (t := t) (T := T) (R := Back κ s.store.size) (s := s') (S := S') (f := Pure.pure)
       (Q := Left κ (some (set y false h')) env s.store.size)
     (y := fun N => do let r ← placeRef (stripProgram q) N env (.var y)
-                      putIn (stripProgram q) N env (stripExpr e) w r
+                      putIn (stripProgram q) N env (.var y) (stripExpr e) w r
                       Pure.pure env) (ownPass (q := q) (env := env) n) fun a st ⟨e₁, e₂⟩ => by
     rw [e₁]
     cases (congrArg St.store e₂ : st = _)
     refine Sim.bindRight (detPlaceRef look) ?_
     have cell' := Array.getElem?_eq_getElem (g'.size ▸ m.scope.lt _ mem)
     obtain ⟨St', d, st₂⟩ := detPutIn (T := T) (prog := stripProgram q) (env := env) path cell'
-        (g'.right _ _ cell') fl (stripExpr e)
+        (g'.right _ _ cell') fl (.var y) (stripExpr e)
     refine Sim.bindRight d (.pure ⟨g'.output, g'.system, g'.size.trans st₂.size.symm, g'.left,
       st₂.plain fl.narrow.plain g'.right⟩ ?_)
     exact stored_left m.scope i (m.frame sc i f) look hx m.size rfl st₂.size (fun e => by cases e) (fun _ _ => rfl) st₂.rest
@@ -210,7 +210,8 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       simp [stripStmt, noTemp dc, unmadeOf, stripExpr]
     · simp only [Option.ite_none_right_eq_some, Option.some.injEq] at k
       obtain ⟨known, rfl⟩ := k
-      refine .inl ⟨.assign (.var y) (stripExpr e), ?_, unmadeAssign E known kd g sc i f⟩
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at known
+      refine .inl ⟨.assign (.var y) (stripExpr e), ?_, unmadeAssign E known.1 known.2 kd g sc i f⟩
       simp [stripStmt, unmadeOf, stripExpr, stripPlace]
     · cases k
   | none =>
@@ -233,13 +234,15 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
     · rename_i x e
       simp only [Option.ite_none_right_eq_some, Option.map_eq_some_iff] at k
       obtain ⟨known, h₁, k, rfl⟩ := k
+      simp only [Bool.and_eq_true, beq_iff_eq] at known
       exact .inl ⟨.assign (.var x) (stripExpr e), by simp [stripStmt, stripPlace],
-        assignStep (E n (Nat.le_refl _)).1 is (by simp [Stmt.unmade?, (strip_bare k).unmade]) k known g sc i f⟩
+        assignStep (fun m hm => (E m hm).1) is (by simp [Stmt.unmade?, (value_bare k).unmade]) known.2 k known.1 g sc i f⟩
     · rename_i x j e
       simp only [Option.ite_none_right_eq_some, Option.map_eq_some_iff] at k
       obtain ⟨list, h₁, k, rfl⟩ := k
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at list
       exact .inl ⟨.assign (.index (.var x) (stripExpr j)) (stripExpr e), by simp [stripStmt, stripPlace],
-        elementStep (fun m hm => (E m hm).1) list k g sc i f⟩
+        elementStep (fun m hm => (E m hm).1) list.2 list.1 k g sc i f⟩
     · rename_i x
       simp only [Option.ite_none_right_eq_some, Option.some.injEq] at k
       obtain ⟨known, rfl⟩ := k

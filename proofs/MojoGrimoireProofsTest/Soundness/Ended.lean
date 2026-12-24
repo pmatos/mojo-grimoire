@@ -58,6 +58,25 @@ private def stuck (p : Program) : Bool := runMain p 200 matches .failed (.stuck 
 -- The same end twice.
 #guard !passes (twice [] [.var "x"] [.var "x"]) && stuck (twice [] [.var "x"] [.var "x"])
 
+/-! # Assignments -/
+
+/-- A variable that is assigned itself, and one that a call changes before its result replaces it. -/
+private def assigned : Program := programOf
+  [.decl "x" .int (some (.int 1)), .assign (.var "x") x, .assign (.var "x") (.call "bump" [x, .int 2]), .print [x]]
+
+/-- `x = bump(x, 2)` with the ends `a` of the arguments and the ends `b` around all of it. -/
+private def replaced (a b : List Place) : Program := programOf
+  [.decl "x" .int (some (.int 1)), .assign (.var "x") (.withDrops (.withDrops (.call "bump" [x, .int 2]) [] [] a) b [] []), .print [x]]
+
+#guard (checkProgram assigned).isOk
+#guard passes (elabProgram assigned)
+#guard
+  let printed := Outcome.finished ["6"]
+  prints (elabProgram assigned) == (printed, printed)
+#guard passes (replaced [] [.var "x"])
+#guard !passes (replaced [] [.var "x", .var "x"]) && stuck (replaced [] [.var "x", .var "x"])
+#guard !passes (replaced [.var "x"] [.var "x"]) && stuck (replaced [.var "x"] [.var "x"])
+
 -- A loop that ends a variable in each of its rounds, and a read of a variable that has no value yet.
 #guard !passes (programOf [.decl "x" .int (some (.int 1)), .whileLoop (.bool true) [.drop (.var "x")]])
 #guard !passes (programOf [.decl "x" .int none, .print [x]])
