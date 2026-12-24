@@ -143,12 +143,12 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
   refine Sim.level (unmadeSim E true k g sc fun w s' S' n g' fl m => ?_)
   have := Sim.bindLeft (t := t) (T := T) (R := Back κ s.store.size) (s := s') (S := S') (f := Pure.pure)
       (Q := Left κ (some ((y, slot false ty) :: h')) env s.store.size)
-    (y := fun N => do let v ← movedFrom (stripProgram q) N (evaluators (stripProgram q) N env) (stripExpr e) w
+    (y := fun N => do let v ← (if isTakenWhole y then Pure.pure else movedFrom (stripProgram q) N (evaluators (stripProgram q) N env) (stripExpr e)) w
                       let r ← alloc v.narrow
                       Pure.pure ((y, ⟨r, true, ty, false, none⟩) :: env)) (ownBlank (q := q) (env := env) dc n) fun a st ⟨e₁, e₂⟩ => by
     subst e₁
     cases (congrArg St.store e₂ : st = _)
-    simp only [fl.movedFrom, pure_bind]
+    simp only [fl.declared, pure_bind]
     refine Sim.bindRight (detAlloc _).det (.pure (g'.push (.inl rfl) fl.narrow.plain) ?_)
     exact declared_left g' m.scope i (m.frame sc i f) hx ty slot_list (fun e => by cases e) m.size
   simpa using this
