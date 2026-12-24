@@ -203,4 +203,15 @@ theorem safeSourceInitializerWrites (program : SourceProgram) {fd : FunDecl} {sd
   safeInitializerWrites setting callee found init signature named
     (fun fragment => opSafeCalls program fragment setting.structs setting.ok (fuel - 1)) writes
 
+/-- Every accepted program of the fragment, run as it is written, ends as a
+sound program may, for every interpreter fuel and stack depth. -/
+theorem runOpWritten (p : SourceProgram) (fragment : OpFunctions p.core)
+    (structs : PlainStructs p.core) (accepted : checkProgram p.core = .ok ()) (fuel depth : Nat) :
+    Allowed (runMain p.core fuel depth) := by
+  obtain ⟨fd, found, mem⟩ := accepted_main structs accepted
+  exact runMain_of_body found (accepted_main_params structs accepted found) (returned := fun _ _ => True)
+    (fun n m _ => (opBodyRuns p fragment structs accepted mem n m []
+      (accepted_main_params structs accepted found ▸ ParamCells.nil _ _)
+      (opSafeCalls p fragment structs accepted n)).weaken fun _ _ _ => True.intro) fuel depth
+
 end MojoGrimoire.Soundness
