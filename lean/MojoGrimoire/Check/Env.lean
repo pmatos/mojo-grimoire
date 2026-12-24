@@ -253,7 +253,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s m)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
@@ -314,7 +314,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)

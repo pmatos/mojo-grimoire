@@ -52,29 +52,14 @@ def makeStruct (x : Name) (fields : List (Name × Expr)) : M Expr := do
   if let some e := (out.cases.find? (·.name == x)).bind (makeCase · fields) then return e
   if sd.fieldwiseInit && sd.init.isNone && !runsDestructor out 100 (.struct x) then return .call x (fields.map (·.2))
   let args := .call madeMark [] :: fields.map (·.2)
-  let has := (sd.replacedInits ++ sd.init.toList).any isMadeInit
+  let has := (writtenInits sd).any isMadeInit
   unless has do
     unless out.structs.any (·.name == madeMark) do
       let mark : StructDecl :=
         { name := madeMark, fields := [], copying := .implicit, fieldwiseInit := true, init := none
           deinit := none, methods := [], conformances := ["ImplicitlyCopyable"] }
       modify fun st => { st with out := { st.out with structs := st.out.structs ++ [mark] } }
-    let made := madeInit x sd.fields
-    let before := sd.earlierInits.length
-    let sd := { sd with implicitInits := sd.implicitInits.map fun k => if k ≥ before then k + 1 else k }
-    -- The numbers of the tasks and of the implicit initializers count the
-    -- ones before: the new one stands after them all.
-    setStruct i <| match sd.init with
-      | none => { sd with init := some made }
-      | some _ =>
-        let (inits, others) := sd.replacedInits.partition (·.name == "__init__")
-        { sd with replacedInits := inits ++ others ++ [made] }
-    if sd.init.isSome then
-      modify fun st =>
-        let key (key : Name) := if key.startsWith (x ++ ".") then countedKey st.out key else key
-        { st with out := { st.out with
-          defaults := st.out.defaults.map fun (k, ds) => (key k, ds)
-          markers := st.out.markers.map fun (k, m) => (key k, m) } }
+    let _ ← addInit x (madeInit x sd.fields)
   pure (.call x args)
 
 /-- The value `e` of `DType` as the running program has it. One that is not

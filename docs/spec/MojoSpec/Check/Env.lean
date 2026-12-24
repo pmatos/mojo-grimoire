@@ -252,7 +252,7 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 5324369628345262979
+MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
@@ -266,7 +266,7 @@ MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 6587725919621507861
 
-MojoGrimoire.Check.methodSig 5622294511398875794
+MojoGrimoire.Check.methodSig 1691843187558503450
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 

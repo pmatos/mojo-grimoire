@@ -81,6 +81,27 @@ private def replaced (a b : List Place) : Program := programOf
 #guard !passes (programOf [.decl "x" .int (some (.int 1)), .whileLoop (.bool true) [.drop (.var "x")]])
 #guard !passes (programOf [.decl "x" .int none, .print [x]])
 
+/-! # Values that no variable takes -/
+
+/-- A program that gives `e` to a variable that nothing reads. -/
+private def unused (e : Expr) : Program := programOf
+  [.decl "x" .int (some (.int 1)), .decl "y" .int (some e), .print [x]]
+
+/-- Whether the elaborated `main` of `p` has a result that dies as its call ends. -/
+private def unreads (p : Program) : Bool := (findFun p "main").any (·.body.any fun st => (st.unmade?).any (·.2.1 matches .expr _))
+
+#guard (checkProgram (unused (.call "bump" [x, .int 2]))).isOk
+#guard unreads (elabProgram (unused (.call "bump" [x, .int 2])))
+#guard passes (elabProgram (unused (.call "bump" [x, .int 2])))
+#guard
+  let printed := Outcome.finished ["3"]
+  prints (elabProgram (unused (.call "bump" [x, .int 2]))) == (printed, printed)
+-- The call ends the variable that it changed, which is printed after; a place is no result of a call.
+#guard
+  let p := unused (unreadOf "y" (ended (.call "bump" [x, .int 2]) [.var "x"]))
+  !passes p && stuck p
+#guard passes (unused (unmadeOf "y" x)) && !passes (unused (unreadOf "y" x))
+
 /-! # Lists -/
 
 private def xs : Expr := .place (.var "xs")
