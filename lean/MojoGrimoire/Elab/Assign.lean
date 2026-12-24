@@ -4,6 +4,7 @@ import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Parts
 import MojoGrimoire.Elab.Return
 import MojoGrimoire.Elab.Temps
+import MojoGrimoire.Elab.TryEarly
 
 /-!
 The elaboration of an assignment, for `MojoGrimoire.Elab.Elaborate`, and
@@ -173,8 +174,18 @@ def indexTemps : Place → List Place
   | .field p _ | .transferred p => indexTemps p
   | .index p i => indexTemps p ++ tempsIn i
 
+/-- The slots that the assignment `p = e` gives a new value and whose old one
+must outlive `e`, which the call then copies and does not take, when the
+statement may raise: all of them when one is still used where the error goes
+(`Slots.raiseDest`), and those of a field, since its variable then dies
+whole. -/
+def oldKept (ctx : Ctx) (p : Place) (e : Expr) : List Place :=
+  let old := if ctx.sl.isSlot p then ctx.sl.defines p else []
+  if stmtRaises ctx.prog (.assign p e) && (!(p matches .var _) || old.any ctx.sl.raiseDest.contains) then old else []
+
 /-- The elaboration of the assignment `p = e`, given the slots live after
-it. The indices of `p` are evaluated first, and a slot whose last use is
+it and those of the target whose old value must outlive `e`, `old`
+(`oldKept`). The indices of `p` are evaluated first, and a slot whose last use is
 one of them dies there (#306), but what an index into an `Int` reads late
 (`lateIndexSlots`) dies after the store, but, when the target has one
 such index, what a getter read late there last uses, which it destroys
@@ -195,7 +206,7 @@ with its new value and the assigned parts it holds (#252), or the variable
 that holds an assigned part or an element (#453). The other parts of such a
 variable stay live while `e` is evaluated, so that it dies whole, even when
 they are a parameter's (#453). -/
-def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
+def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let target := if sl.isSlot p then sl.above p else sl.of p
   let x := (splitPlace p).1
@@ -212,7 +223,7 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer
   -- A temporary of a late index is among what the store reads, and does not stay for that.
   let pending := union pending (diff (diff (indexTemps p).reverse after) (placeDrops q))
-  let e' := elabExpr (ctx.valueOf e) true e live
+  let e' := elabExpr (ctx.valueOf e) true e (union live old)
   let atStore := if splitPlace.indexed p && (buildPlaces ctx e).isSome then topEarly e'.out else []
   let gone := diff e'.dropped atStore ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := buildInPlace ctx q e (if atStore.isEmpty then e'.out else clearEarly e'.out)
@@ -234,5 +245,10 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   | some pre =>
     .assign q (beforeStore through out pre) ::
       dropsAfter ctx kept (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
+
+/-- The elaboration of the assignment `p = e`, given the slots live after it
+(`elabAssignWith`). -/
+def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
+  elabAssignWith ctx (oldKept ctx p e) p e after
 
 end MojoGrimoire.Elab

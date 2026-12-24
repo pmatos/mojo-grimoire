@@ -48,8 +48,9 @@ variables; the statements that may run after the block, as the source has them
 (`next`); whether it is itself computed at compile time (`static`), so
 that it may use no variable and a constant in it needs no copy; for a
 type, whether it may leave out its arguments in brackets (`open_`); the
-claims that are known to hold there (`facts`); and how many of the names
-stand around the block (`around`). -/
+claims that are known to hold there (`facts`); how many of the names
+stand around the block (`around`); and the declarations of the constants whose
+values need this one (`finding`). -/
 structure Scope where
   names : List (Name × Meaning) := []
   within : FunDecl
@@ -59,6 +60,7 @@ structure Scope where
   open_ : Bool := false
   facts : List Claim := []
   around : Nat := 0
+  finding : List Name := []
 
 /-- What the name `x` in a call stands for: the function of the program that a
 name of a function inside another is, and otherwise `x`. -/

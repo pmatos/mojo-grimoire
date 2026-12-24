@@ -53,12 +53,4 @@ MojoGrimoire.Comptime.declared 3258804080960793202
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
-
-MojoGrimoire.Comptime.lateOrder 8986609175839799292
-
-MojoGrimoire.Comptime.closureOf? 1192494013235661394
-
-MojoGrimoire.Comptime.withMovable 15140752837116723855
-
-MojoGrimoire.Comptime.closureError 14480683990864750456
 ```

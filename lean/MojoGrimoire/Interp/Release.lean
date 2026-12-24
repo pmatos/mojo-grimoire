@@ -39,6 +39,18 @@ def evalReleased (eval : Expr → EvalM Value) (locate : Place → EvalM (EvalM 
     drop (pre ++ early ++ post)
     pure (.value v)
 
+/-- Whether the end of the value `v` does nothing: it holds no other value. -/
+def endsQuietly : Value → Bool
+  | .int _ | .intLit _ | .num _ | .bool _ | .string _ | .fn _ => true
+  | _ => false
+
+/-- Ends each of the elements `es` of a list with `destroy`, in order. They are
+of one type, so when each holds a value (`holes`) and the end of the first does
+nothing, neither does that of any other, and it stands for them all. -/
+def endElements (destroy : Value → EvalM Unit) (es : Storage Value) : EvalM Unit :=
+  if es.holes == 0 && !es.isEmpty && endsQuietly (es.elem 0) then destroy (es.elem 0)
+  else es.forM destroy
+
 /-- The hidden places a call borrows from each explicit argument, in the
 order in which that argument fills them. The callee and receiver are
 separate from the arguments. -/

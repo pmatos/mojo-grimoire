@@ -9,8 +9,8 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q : Program}
-  {α β γ δ : Type} {c : Nat} {Q : Post α β} {R : RetPost}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q : Program} [NoCopies q]
+  {α β γ δ : Type} {Q : Post α β} {R : RetPost}
 
 /-- What the evaluator of values does with a result. -/
 abbrev valueOf (prog : Program) (n : Nat) (env : Env) (x : EvalM Result) : EvalM Value := do
@@ -18,53 +18,62 @@ abbrev valueOf (prog : Program) (n : Nat) (env : Env) (x : EvalM Result) : EvalM
   | .ref r => copied prog n (evaluators prog n env) (← readRef r)
   | .value v => Pure.pure v
 
-theorem evalExpr_call (prog : Program) (n : Nat) (env : Env) (f : Name) (args : List Expr) (st : Bool) :
-    evalExpr prog (n + 1) env (.call f args) st = nested 1 (valueOf prog n env (evalResult prog n env (.call f args) false st)) := by
-  simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer, valueOf]
-  congr 2
+theorem evalExpr_call {prog : Program} {a : Expr} (is : Called a) (n : Nat) (env : Env) (st : Bool) :
+    evalExpr prog (n + 1) env a st = nested 1 (valueOf prog n env (evalResult prog n env a false st)) := by
+  simp only [evalExpr, is.explicit, valueOf]
+  cases is <;> rfl
 
+omit [NoCopies q] in
+/-- An expression with ends that the check accepts is evaluated as it is written. -/
+theorem ends_explicit {a : Expr} {pre early post : List Place} (acc : expr q h (.withDrops a pre early post) = some h')
+    (prog : Program) (env : Env) : explicitBuiltinCopy prog env (.withDrops a pre early post) = .withDrops a pre early post := by
+  cases shape acc with
+  | bare b => cases b
+  | twice => rfl
+  | ends b =>
+    cases b with
+    | place is =>
+      obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
+      exact same prog env
+    | call | method => exact calls_explicit (h' := h') (by simpa only [expr, calls] using acc) prog env
+    | _ => rfl
+
+omit [NoCopies q] in
 theorem evalExpr_ends {a : Expr} {pre early post : List Place} (acc : expr q h (.withDrops a pre early post) = some h')
     (prog : Program) (n : Nat) (env : Env) (st : Bool) : evalExpr prog (n + 1) env (.withDrops a pre early post) st =
       nested 1 (valueOf prog n env (evalResult prog n env (.withDrops a pre early post) false st)) := by
-  have same : explicitBuiltinCopy prog env (.withDrops a pre early post) = .withDrops a pre early post := by
-    match a with
-    | .place (.var x) => exact ends_transfer (expr_ends acc).1 ..
-    | .method .. | .place (.field ..) | .place (.index ..) | .place (.transferred ..) | .place (.deref ..) => simp [expr] at acc
-    | .int _ | .bool _ | .binary .. | .unary .. | .num _ | .str _ | .transfer _ | .copy _ | .list .. | .listInit ..
-    | .funRef _ | .callValue .. | .call .. | .temp .. | .withDrops .. => rfl
-  simp only [evalExpr, same, valueOf]
+  simp only [evalExpr, ends_explicit acc, valueOf]
   congr 2
 
 /-- The two operands of an operator and the operator. -/
-theorem simBinary {n N : Nat} (O : OperandOk q n) (hN : 8 * n + 4 ≤ N) {op : BinOp} {a b : Expr} {ga gb : Held} {x y : Option Late}
+theorem simBinary {n : Nat} (O : OperandOk q n) {op : BinOp} {a b : Expr} {ga gb : Held} {x y : Option Late}
     (ka : operand q h a = some (ga, x)) (kb : operand q ga b = some (gb, y)) (con : constantExpr
     (.binary op a b) = constantExpr (.binary op (stripExpr a) (stripExpr b)))
     (ld : loads [x, y] gb = some h') (g : Good s S) (sc : Scope s.store S.store h env) (la lb : Bool) :
-    Sim t T 4 (do
+    Sim t T (do
         let x ← evalOperand q n env a
         let y ← evalOperand q n env b
         let (x, y) ← loadPair (loadGetter q n env) (loadOperand q n env) la x y
         binary op x y fun _ => constantExpr (.binary op a b))
-      (do
+      (fun N => do
         let x ← evalOperand (stripProgram q) N env (stripExpr a)
         let y ← evalOperand (stripProgram q) N env (stripExpr b)
         let (x, y) ← loadPair (loadGetter (stripProgram q) N env) (loadOperand (stripProgram q) N env) lb x y
         binary op x y fun _ => constantExpr (.binary op (stripExpr a) (stripExpr b))) s S (ValQ h h' env s S) := by
-  refine ((O (by omega) ka g sc).more (by omega)).bind fun o O₁ s₁ S₁ g₁ ⟨p, m⟩ => ?_
-  refine ((O (by omega) kb g₁ m.scope).more (by omega)).bind fun o' O' s₂ S₂ g₂ ⟨p', m'⟩ => ?_
+  refine (O ka g sc).bind fun o O₁ s₁ S₁ g₁ ⟨p, m⟩ => ?_
+  refine (O kb g₁ m.scope).bind fun o' O' s₂ S₂ g₂ ⟨p', m'⟩ => ?_
   have p := p.move m'
-  rw [loadPair_two p.ranks.1 p'.ranks.1, loadPair_two p.ranks.2.1 p'.ranks.2.1]
-  simp only [bind_assoc, pure_bind]
+  simp only [loadPair_two p.ranks.1 p'.ranks.1, loadPair_two p.ranks.2.1 p'.ranks.2.1, bind_assoc, pure_bind]
   simp only [loads_cons, Option.bind_eq_some_iff] at ld
   obtain ⟨h₁, k₁, h₂, k₂, k₃⟩ := ld
   cases k₃
-  refine Sim.bindLeft ((ownLoad m'.scope p k₁ n).weaken (Nat.zero_le _) fun _ _ h => h) fun v st ⟨r, f⟩ => ?_
-  refine Sim.bindLeft ((ownLoad (s := { s₂ with store := st }) f.scope p' k₂ n).weaken
-    (Nat.zero_le _) fun _ _ h => h) fun w st' ⟨r', f'⟩ => ?_
-  refine Sim.bindRight (detLoad r (by omega)) (by omega) (Sim.bindRight (detLoad r' (by omega)) (by omega) ?_)
+  refine (simLoad g₂ m'.scope p k₁ n).bind fun v w s₃ S₃ g₃ ⟨e, fl, e', f⟩ => ?_
+  subst e e'
+  refine (simLoad g₃ f.scope p' k₂ n).bind fun v' w s₄ S₄ g₄ ⟨e, fl', e', f'⟩ => ?_
+  subst e e'
   rw [con]
   have f := f.trans f'
-  exact Sim.still (f.good g₂ rfl rfl) (still_binary op r.1 r'.1 _) fun v _ flat => ⟨rfl, flat, (m.trans m').trans f.moves⟩
+  exact Sim.still g₄ (still_binary op fl fl' _) fun v _ flat => ⟨rfl, flat, (m.trans m').trans f.moves⟩
 
 /-! # Literals -/
 
@@ -97,19 +106,19 @@ theorem Gets.nested {x : EvalM α} {P : α → Prop} (k : Nat) (h : Gets x P) : 
 
 theorem Gets.any {x : EvalM α} : Gets x fun _ => True := fun _ _ _ _ => trivial
 
-theorem Sim.gets {x : EvalM α} {y : EvalM β} {P : α → Prop} (sim : Sim t T c x y s S Q R) (h : Gets x P) :
-    Sim t T c x y s S (fun a b s S => Q a b s S ∧ P a) R := by
-  intro d D hd
-  have := sim d D hd
+theorem Sim.gets {x : EvalM α} {y : Nat → EvalM β} {P : α → Prop} (sim : Sim t T x y s S Q R) (h : Gets x P) :
+    Sim t T x y s S (fun a b s S => Q a b s S ∧ P a) R := by
+  intro d
+  obtain ⟨K, this⟩ := sim d
   have got := h (s.at t d)
+  refine ⟨K, ?_⟩
   generalize x.run (s.at t d) = p at this got ⊢
-  generalize y.run (S.at T D) = q at this ⊢
   cases this with
   | fuel => exact .fuel
-  | stuck => exact .stuck
-  | ok g h => exact .ok g ⟨h, got _ _ rfl⟩
-  | returned g h => exact .returned g h
-  | hard h o y => exact .hard h o y
+  | stuck h => exact .stuck h
+  | ok g q h => exact .ok g ⟨q, got _ _ rfl⟩ h
+  | returned g q h => exact .returned g q h
+  | hard k h => exact .hard k h
 
 theorem given_gets {x : EvalM Value} {P : Value → Prop} (still : Still x P) (k : given x = some v) :
     P v ∧ Gets x (· = v) := by
@@ -123,6 +132,7 @@ theorem given_gets {x : EvalM Value} {P : Value → Prop} (still : Still x P) (k
     refine ⟨ok _ rfl, fun m a m' e => ?_⟩
     rw [run] at e; cases e; rfl
 
+omit [NoCopies q] in
 theorem operand_expr {a : Expr} {k : Held × Option Late} (acc : operand q h a = some k) (lit : literal a = some v) :
     ∃ g, expr q h a = some g := by
   match a with
@@ -134,7 +144,7 @@ theorem operand_expr {a : Expr} {k : Held × Option Late} (acc : operand q h a =
   | .place _ | .call .. | .withDrops .. => simp [literal] at lit
 
 /-- The evaluators of results and of operands give the value of a literal. -/
-theorem literal_result {prog : Program} {e : Expr} (lit : literal e = some v) (get : ∀ n st,
+theorem literal_result {prog : Program} [NoCopies prog] {e : Expr} (lit : literal e = some v) (get : ∀ n st,
     Gets (evalExpr prog n env e st) (· = v)) (n : Nat) :
     (∀ d st, Gets (evalResult prog n env e d st) (· = .value v)) ∧ Gets (evalOperand prog n env e) (· = .val v) := by
   have result : ∀ n d st, Gets (evalResult prog n env e d st) (· = .value v) := by
@@ -161,11 +171,13 @@ theorem literal_result {prog : Program} {e : Expr} (lit : literal e = some v) (g
 
 theorem Flat.inverted (f : Flat v) (prog : Program) (call : FunDecl → List Arg → EvalM Result) (destroy : Value → EvalM Unit) :
     invertedResult prog call destroy (.value v) = unary .invert v := by
-  cases v <;> first | exact f.elim | rfl
+  cases v <;> first | rfl | (simp [Flat] at f; done)
 
+omit [NoCopies q] in
 theorem unary_acc {op : UnOp} {a : Expr} (acc : expr q h (.unary op a) = some h') : (∀ t, op ≠ .cast t) ∧ expr q h a = some h' := by
   cases op <;> simp_all [expr]
 
+omit [NoCopies q] in
 /-- The operands and the ends of an operator that the check accepts. -/
 theorem binary_acc {op : BinOp} {a b : Expr} (con : (op == .and || op == .or) = false) (acc : expr q h (.binary op a b) = some h') :
     ∃ ga x gb y, operand q h a = some (ga, x) ∧ operand q ga b = some (gb, y) ∧
@@ -177,17 +189,18 @@ theorem binary_acc {op : BinOp} {a b : Expr} (con : (op == .and || op == .or) = 
   · rename_i same
     exact ⟨ga, x, gb, y, ka, kb, by simpa [stripExpr] using same, acc⟩
 
-theorem literal_gets (prog : Program) (env : Env) : ∀ {e : Expr} {v : Value} {h h' : Held}, literal e = some v → expr q h e = some h' →
+omit [NoCopies q] in
+theorem literal_gets (prog : Program) [NoCopies prog] (env : Env) : ∀ {e : Expr} {v : Value} {h h' : Held}, literal e = some v → expr q h e = some h' →
     Flat v ∧ ∀ n st, Gets (evalExpr prog n env e st) (· = v)
   | .int k, v, h, h', lit, acc => by
     cases lit
-    refine ⟨trivial, fun n st => ?_⟩
+    refine ⟨flat_intLit, fun n st => ?_⟩
     cases n with
     | zero => exact .fail
     | succ n => simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer]; exact Gets.nested 1 (.pure rfl)
   | .bool k, v, h, h', lit, acc => by
     cases lit
-    refine ⟨trivial, fun n st => ?_⟩
+    refine ⟨flat_bool, fun n st => ?_⟩
     cases n with
     | zero => exact .fail
     | succ n => simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer]; exact Gets.nested 1 (.pure rfl)
@@ -252,7 +265,7 @@ theorem literal_gets (prog : Program) (env : Env) : ∀ {e : Expr} {v : Value} {
             binary op x y fun _ => constantExpr (.binary op a b)) (· = v) := by
           refine (literal_result la ga n).2.bind fun _ e => (literal_result lb gb n).2.bind fun _ e' => ?_
           subst e e'
-          rw [loadPair_two rfl rfl]
+          rw [loadPair_two (x := .val _) (y := .val _) rfl rfl]
           simp only [bind_assoc, pure_bind]
           refine (load _).bind fun _ e => (load _).bind fun _ e' => ?_
           subst e e'
