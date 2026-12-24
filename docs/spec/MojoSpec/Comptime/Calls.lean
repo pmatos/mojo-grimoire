@@ -64,5 +64,5 @@ MojoGrimoire.Comptime.clauseStep 10593170892653091623
 
 MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
-MojoGrimoire.Comptime.methodsOf 7106894086152585599
+MojoGrimoire.Comptime.methodsOf 16665890604818181127
 ```
