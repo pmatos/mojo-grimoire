@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.boundMethod?
+:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
 *Rule: `type_of(e)`.* It is the type that `e` has where it stands. `e` does not
 run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name

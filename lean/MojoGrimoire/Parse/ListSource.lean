@@ -103,6 +103,18 @@ def F(fill: Element) -> T:
     return made^._toArray{n}()
 "
 
+/-- `Array[E, n]()` and `Array[E, n](fill_with=f)` (#2060): `n` elements, each
+built in its place in turn by `one`, which may name the parameters `params` and
+the index `i`. -/
+def builtArraySource (n : Nat) (params one : String) : String := s!"
+def F({params}) -> T:
+    var made = List[Element]()
+    made.reserve({n})
+    for i in range({n}):
+        made._build({one})
+    return made^._toArray{n}()
+"
+
 /-- The text of the function `g` on lists, one of `listFunctions`, with `n`
 arguments more than it needs. -/
 def listSource (g : Name) (n : Nat) : Option String :=

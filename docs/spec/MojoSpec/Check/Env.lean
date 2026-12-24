@@ -127,14 +127,6 @@ The methods of a pointer have the signatures that the section on them gives, and
 `Pointer(to=p)` that of a method of `p` which gives the pointer.
 :::
 
-:::readable MojoGrimoire.Core.CaseFault.error
-*Definition: the errors of patterns and cases.* A pattern that is none or fits
-no value of the type is `invalidPattern`, a case or a field that the type lacks
-`unknownAttribute`, a value written for the type of a pattern `valueAsType`, and an
-unknown name there `invalidType`. A case with no type is `caseWithoutType`, and a
-reference to a new value used by value `escapingReference`.
-:::
-
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
 *Equality of fields and elements.* The number types, `Bool` and `String` conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
@@ -204,14 +196,13 @@ $`?` is never copied.
 
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
-type of a number, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
+type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
 trait, of the program or the prelude, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
-whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
-conventions, and no other. The same holds for a function's result, unless it is
-`None`, and for the elements of a list or an array type that a program
+whose result is one, and whose `abi`, if any, names
+conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
 inference.
@@ -273,9 +264,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 490134164949241547
+MojoGrimoire.Check.callSig 6587725919621507861
 
-MojoGrimoire.Check.methodSig 13364380705120332208
+MojoGrimoire.Check.methodSig 5622294511398875794
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -287,7 +278,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 11495101596347875093
+MojoGrimoire.Check.validTy 5574098569240332081
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -312,6 +303,4 @@ MojoGrimoire.Check.validParams 9299469407985828707
 MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
-
-MojoGrimoire.Core.CaseFault.error 16421899882076073151
 ```

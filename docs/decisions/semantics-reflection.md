@@ -33,8 +33,10 @@ that a value that was moved away could not be named.
 
 `type_of(3)` has the one value `3`. A variable of this type becomes a name for
 the literal, as a constant is, and is not stored. An assignment to it is checked
-and dropped. `type_of(f)` for a function `f` works the same way. A parameter, a
-field or a result of such a type is outside the subset.
+and dropped. `type_of(f)` for a function `f` works the same way. A field of such
+a type is stored as one of the ordinary type, and an assignment to it is checked
+in the same way (`MojoGrimoire.Comptime.literalPlace?`). A parameter or a result
+of such a type is outside the subset.
 
 ## Known and unknown answers
 

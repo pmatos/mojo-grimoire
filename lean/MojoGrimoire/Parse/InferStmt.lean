@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.BareTypes
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.StandingLiterals
@@ -99,7 +100,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.decl "_" t (init.map fun e =>
       borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
-    let (t, init) := bareDecl prog (inferExpr prog env .unknown) (resolveOrigins prog env.located (env.collectionType prog false t)) init
+    let written := resolveOrigins prog env.located (env.collectionType prog false t)
+    let (t, init) := bareDecl prog (inferExpr prog env .unknown) written init
     let bare := t == .struct "Optional" && builtinName prog "Optional"
     let t := match t with
       | .struct s => ((pointerNames.lookup s).filter fun _ => builtinName prog s).elim t

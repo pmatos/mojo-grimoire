@@ -19,10 +19,12 @@ A string literal, or several joined with `+`, is also a value of `StaticString`,
 and no computed string is one.
 :::
 
-:::readable MojoGrimoire.Comptime.ordinaryType MojoGrimoire.Comptime.storedType
+:::readable MojoGrimoire.Comptime.ordinaryType MojoGrimoire.Comptime.storedType MojoGrimoire.Comptime.storedField
 *Rule: a literal type in brackets is an ordinary one.* `List[type_of(3)]` is
-`List[Int]`, and `f[type_of(3)]()` runs `f[Int]`. A parameter, a field or a
-result of a literal type is outside this semantics.
+`List[Int]`, and `f[type_of(3)]()` runs `f[Int]`. A field of a literal type
+holds its one value, and assigning it any other is `typeMismatch`. A parameter
+or a result of a literal type is outside this semantics, and so is such a field in
+a struct that is made from the values of its fields.
 :::
 
 :::readable MojoGrimoire.Comptime.unknownType MojoGrimoire.Comptime.asksForType MojoGrimoire.Comptime.constructed

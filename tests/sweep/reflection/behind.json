@@ -3,7 +3,6 @@
   "behind": {
     "reflection/a_fnname": 1946,
     "reflection/a_loc": 1946,
-    "reflection/a_names2": 1946,
     "reflection/a_none": 1946,
     "reflection/ann": 1946,
     "reflection/cl_basic": 1946,
@@ -36,7 +35,6 @@
     "reflection/ff_rfn_link": 1946,
     "reflection/mx_count_param": 1946,
     "reflection/mx_swap": 1946,
-    "reflection/nm_coll": 1946,
     "reflection/nm_enum": 1946,
     "reflection/nm_fnparam": 1946,
     "reflection/nm_fnty2": 1946,

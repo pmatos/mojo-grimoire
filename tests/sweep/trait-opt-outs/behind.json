@@ -36,7 +36,6 @@
     "trait-opt-outs/t_field_notmovable_fw": 2051,
     "trait-opt-outs/t_field_optional_notmovable": 2051,
     "trait-opt-outs/t_field_then_field_unknown": 2051,
-    "trait-opt-outs/t_fun_before_msg": 2051,
     "trait-opt-outs/t_index_intable": 2051,
     "trait-opt-outs/t_iterator_deinit": 2051,
     "trait-opt-outs/t_iterator_movable": 2051,

@@ -26,8 +26,9 @@ program here.
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`. An initializer whose condition does not hold fits nothing, and
-without brackets neither does a struct whose claim does not hold. The arguments
-of an array's type are its elements, unless one is given by name.
+without brackets neither does a struct whose claim does not hold. The type of an
+array is constructed by its own constructors. A pointer's type takes an address,
+given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.argumentCost MojoGrimoire.Comptime.costsLess MojoGrimoire.Comptime.callOpen
@@ -49,10 +50,10 @@ the one whose condition holds is called. Two that hold are `ambiguousCall`, even
 if one condition says more than the other, and none is `noMatchingMethod`.
 :::
 
-:::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
+:::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
-a literal, a constant or a parameter. A type that takes no parameters has no
+a literal, a constant or a parameter. The index of a variant is a type. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
@@ -61,7 +62,7 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 15394449814084910132
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.construct 2833734507214985095
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
@@ -84,4 +85,6 @@ MojoGrimoire.Comptime.placeStep 11986337974997431361
 MojoGrimoire.Comptime.argumentCost 14719018590250399318
 
 MojoGrimoire.Comptime.costsLess 5008383706239044703
+
+MojoGrimoire.Comptime.isVariantType 10844200516059690277
 ```

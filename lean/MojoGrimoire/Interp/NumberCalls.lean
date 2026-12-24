@@ -33,4 +33,11 @@ def numberResult (f : Name) (args : List Value) : Option Value := do
     some (.ofNumber (.float (.round x.format ((← floatPairFunctions.lookup g) x.value y.value))))
   | _, _ => none
 
+/-- The code that the callee `f` ends the run with, of the arguments `args`, if
+it is the call that does (#1906). -/
+def stopCode? (f : Name) (args : List Value) : Option Int := do
+  guard ((← Check.numberCall? f).1 == "stop")
+  let [Number.int code] ← args.mapM Value.number? | none
+  pure code.toInt
+
 end MojoGrimoire.Interp

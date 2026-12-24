@@ -79,6 +79,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
+  | .struct "StaticString[]" =>
+    if MojoGrimoire.Check.textPointers.contains m then some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Codepoint[]" =>
     if call && MojoGrimoire.Check.unmodelledCodepointMembers.contains m then some s!"the member `{m}` of a `Codepoint`"
     else none
@@ -86,6 +88,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
+    if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
+      some s!"the member `{m}` of a variant" else
     if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
@@ -117,8 +121,7 @@ def outsideRepr := "`repr` of a type that names a file"
 neither a `for ref` loop binds nor a transfer moves out of yet; a string
 literal is a value of its own. -/
 def TyEnv.valueRooted (env : TyEnv) (prog : Program) : Place → Bool
-  | .deref _ (.str _) => false
-  | .deref _ e => !env.refResult prog e
+  | .deref _ e => !Check.constantOperand e && !env.refResult prog e
   | .field p _ | .index p _ | .transferred p => env.valueRooted prog p
   | .var _ => false
 
@@ -187,6 +190,12 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   (found <|> turnsOutside true m <|> viewListOutside t m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
+/-- What is outside the subset in the call of `f` with `n` arguments: a static
+tuple made from nothing or from another number of values than it has elements,
+of which some hold nothing (#2060). -/
+def staticOutside (f : Name) (n : Nat) : Option String :=
+  if isStaticTupleName f && n != 1 then some "a `StaticTuple` with elements that hold no value" else none
+
 /-- A pointer in a tuple or in an optional value is outside the subset
 (#1822): the text that names such a type hides what the pointer may point to. -/
 def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
@@ -194,7 +203,8 @@ def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
 /-- Whether the type `t` holds a pointer where `holdsPointer` does not see
 it. -/
 def hidesPointer : Ty → Bool
-  | .struct s => isAppliedName s && (s.splitOn "Pointer[").length > 1
+  -- The owners of a value are structs, whose text ends in the same letters.
+  | .struct s => isAppliedName s && ((s.replace s!"{sharedOwner}[" "[").splitOn "Pointer[").length > 1
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 
@@ -301,7 +311,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    (keywordName? f).map outsideKeyword <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
+    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>

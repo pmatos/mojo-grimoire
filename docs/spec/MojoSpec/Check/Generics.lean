@@ -56,7 +56,8 @@ unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
 inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 `ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
 A list, an array, a tuple or an optional value lacks `Deinitable` when what it
-holds does. A concrete type lacks neither.
+holds does. A concrete type lacks neither, except memory that must be given away
+(`givenAway`), which lacks `Deinitable`.
 :::
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
@@ -95,6 +96,11 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
+:::readable MojoGrimoire.Check.variantTypes?
+*Definition: the types of a variant.* They are read from the declaration of its
+type, which has a hidden list for each.
+:::
+
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
 *Rule: the instance a call runs.* A call of a generic function or method
 with as many arguments as parameters binds each type parameter to the type
@@ -114,7 +120,8 @@ that cannot exist (`arityMismatch`). Otherwise the call stays a call of the
 generic function itself, whose arguments do not convert to their parameters'
 archetypes: `typeMismatch`, as for an `Int` given for a `List[T]`, or
 `arityMismatch` for too few or too many.
-The type of what an optional value holds is read from its declaration.
+The type of what an optional value holds is read from its declaration, and so
+are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
@@ -152,7 +159,7 @@ MojoGrimoire.Check.genericCall 13973383825184755516
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 12460387992044808564
+MojoGrimoire.Check.lacksBound 14884288039851617120
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
@@ -164,7 +171,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 9710131189822662502
+MojoGrimoire.Check.bindTypes 11569634489069244170
 
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
@@ -175,6 +182,8 @@ MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 MojoGrimoire.Check.inferredCallee 5989135812063670704
 
 MojoGrimoire.Check.lacksWithin 2036882384181940522
+
+MojoGrimoire.Check.variantTypes? 6001181936901989265
 
 MojoGrimoire.Check.typeTextTy 14800537991817139521
 

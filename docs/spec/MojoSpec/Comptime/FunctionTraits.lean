@@ -1,0 +1,67 @@
+import VersoManual
+import MojoGrimoire.Comptime.FunctionTraits
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Function types as traits: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitOf MojoGrimoire.Comptime.readTrait
+*Definition: the trait of a function type.* `def(Int) -> Int`, without `thin`, is
+a trait. It promises the call that the type describes, and that its values can be
+moved and destroyed. `F: def() & Copyable` asks for a copy too.
+:::
+
+:::readable MojoGrimoire.Comptime.callParams MojoGrimoire.Comptime.fits MojoGrimoire.Comptime.callTypes MojoGrimoire.Comptime.meets
+*Rule: what has such a trait.* A closure, a plain function, a `thin` function type
+and a struct that declares the trait have it when they take as many arguments, of
+the same types, and give the same type. A function that does not raise fits where
+the trait says `raises`, and none that raises fits where it does not. A parameter
+that is only read fits one that the trait passes by `var` or `mut`. The names of
+parameters matter only where one of the two takes an argument by its name alone.
+:::
+
+:::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
+*Rule: calls through a bound.* Where the type of `f` is a parameter
+`F: def(a: Int, b: Int = 3) -> Int`, a call of `f` follows that text, and not the
+declaration of the function given for it. `f(b=2, a=1)` passes 1 for the first
+parameter of that function, whatever its name, and `f(1)` passes 3 for the
+second, even where the function has another default value or none.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.thinText 6169799324351638182
+
+MojoGrimoire.Comptime.traitType? 11680690473843793066
+
+MojoGrimoire.Comptime.traitOf 6693359355703213977
+
+MojoGrimoire.Comptime.readTrait 1394838552975469055
+
+MojoGrimoire.Comptime.fits 13164954265891576290
+
+MojoGrimoire.Comptime.callTypes 16891459871180580026
+
+MojoGrimoire.Comptime.meets 10550094259572313620
+
+MojoGrimoire.Comptime.traitMarkers 10257097360831373496
+
+MojoGrimoire.Comptime.callParams 13168897727438395522
+
+MojoGrimoire.Comptime.calledAs? 10220695855270751978
+
+MojoGrimoire.Comptime.asBound 9693392496171368496
+
+MojoGrimoire.Comptime.calledPrefix 9377487113368037994
+
+MojoGrimoire.Comptime.calledNames 3531964384330283691
+
+MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
+
+MojoGrimoire.Comptime.ownArgs 18239551223877081781
+```

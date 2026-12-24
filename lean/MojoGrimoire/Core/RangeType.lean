@@ -71,9 +71,16 @@ def rangeNames : List (Name × RangeType) :=
       let r := RangeType.mk k t
       (r.name, r)
 
+/-- The range of the name `s` whose elements have a number type that is a
+parameter. -/
+def paramRange? (s : Name) : Option RangeType := do
+  let [_, key] := s.splitOn "$" | none
+  let some (.param i) := IntKind.ofName? key | none
+  [RangeForm.zero, .sequential, .strided].map (RangeType.mk · (.num (.int (.param i)))) |>.find? (·.name == s)
+
 /-- Recognize only the names introduced for these structs. -/
 def rangeType? : Ty → Option RangeType
-  | .struct s => if s.contains '$' then rangeNames.lookup s else none
+  | .struct s => if s.contains '$' then rangeNames.lookup s <|> paramRange? s else none
   | _ => none
 
 /-- The writable fields of each overload. Only the strided form has an

@@ -17,13 +17,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- A statement that stands for the error `e`. -/
-def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) []))
-
-/-- The claim that the condition `c`, which names nothing of compile-time
-code any more, makes. A chain of comparisons claims each of them. -/
-def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table (joinChains c))
-
 /-- Whether the body being read is of a file that the main one imports. There,
 a constant of a function is checked only when something uses it. -/
 def inOtherFile : M Bool := do
@@ -130,10 +123,15 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
         | some read => pure read
         | none => stmtStep r sc s)
       fun e => do
-        let bound := match s with
-          | .decl x .. | .refDecl x _ => [x]
-          | _ => []
-        pure { out := [← errorStmt e], scope := sc.dynamics bound }
+        let error ← errorStmt e
+        let bound ← match s with
+          | .decl x .. | .refDecl x _ => pure [x]
+          -- The functions after it in this body are checked before the body.
+          | .ifElse (.call "$def" _) .. => do
+            addHeadCopy sc [error]
+            pure []
+          | _ => pure []
+        pure { out := [error], scope := sc.dynamics bound }
     let extra ← takeExtra
     pure (before ++ extra ++ read.out ++ (← declaredBlock r read.scope rest))
 

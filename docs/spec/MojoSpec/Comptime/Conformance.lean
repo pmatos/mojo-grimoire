@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises
+:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises
 *Rule: constants and fields.* A struct has a constant of the right type for each
 one that its traits promise without a value, or it is `traitConformance`. A field
 whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
@@ -38,8 +38,6 @@ These errors come after those of the types in all bodies.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.addError 14881037303580076214
 
 MojoGrimoire.Comptime.conditionHolds 3483252373244794127
 

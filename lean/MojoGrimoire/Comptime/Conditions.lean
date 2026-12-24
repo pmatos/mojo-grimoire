@@ -19,7 +19,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 claim that it makes, and what it is read as. -/
 def told (r : Reader) (sc : Scope) (c : Expr) : M (Option Bool × Claim × Expr) := do
   let sc := { sc with static := true }
-  let e ← r.expr sc c
+  let e ← caught (r.expr sc c) fun why => do pure (.call (← marked why) [])
   if (← get).checking then
     if (markIn? [e]).isSome then return (none, .fact "an error", e)
     let claim := claimOf (← get).table e
@@ -109,7 +109,7 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
       let same := (sd.methods.zipIdx.filter fun (gd, j) => j != k && !dropped.contains j && gd.name == fd.name &&
         gd.params.map (·.ty) == fd.params.map (·.ty) && (j < k || (whereOf source sd j).isNone))
       let name := if same.isEmpty then fd.name else s!"{fd.name}__w{k}"
-      modify fun st => { st with kept := ((x, k), name) :: st.kept }
+      modify fun st => { st with keptMethods := ((x, k), name) :: st.keptMethods }
   let done := withTraits { sd with conformances := sd.conformances ++ lacks } has
   if (← get).checking then return done
   -- What the traits give, in place of what is not there.
