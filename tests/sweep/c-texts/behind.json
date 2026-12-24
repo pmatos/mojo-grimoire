@@ -33,7 +33,6 @@
     "c-texts/from_u8": 2086,
     "c-texts/from_utf8": 2086,
     "c-texts/getitem_byte": 2086,
-    "c-texts/guard": 2086,
     "c-texts/hash": 2086,
     "c-texts/iter": 2086,
     "c-texts/joinw": 2086,
