@@ -167,8 +167,7 @@ input and use arguments, and predicted their output. It was right on
    every error is an `Error`, with the same text.
 2. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
-3. **What the model lacks:** `stat`, `lstat`, `parts`, `joinpath`, `expanduser`,
-   `home` and `write_bytes` of a path, `write_bytes` and `write_all` of a handle,
+3. **What the model lacks:** `stat`, `lstat`, `parts` and `write_bytes` of a path, `write_bytes` and `write_all` of a handle,
    `Path()`, `stdin` of `std.sys`, the modules `os` and `os.path` as names
    (`os_module`, `op_path_module`), and a generic parameter that takes `stdout`
    (`se_generic`). They are outside the subset. A list of more than one name in a

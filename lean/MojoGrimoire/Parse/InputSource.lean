@@ -18,12 +18,11 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The members of `Path` and of `FileHandle` that the model lacks: they need
-the time, the owner or the order of files, bytes as a view, or any number of
-arguments. -/
+the time, the owner or the order of files, or bytes or texts as views. -/
 def unmodelledFileMember (s m : Name) : Bool :=
   match s with
   | "Path" | "Path[]" =>
-    ["stat", "lstat", "expanduser", "home", "parts", "joinpath", "write_bytes"].contains m
+    ["stat", "lstat", "parts", "write_bytes"].contains m
   | "FileHandle" | "FileHandle[]" => ["write_bytes", "write_all", "_get_raw_fd"].contains m
   | _ => false
 
@@ -71,11 +70,15 @@ struct FileHandle(Movable):
 
 /-- A path, which is its text. -/
 def pathSource : String := "
-struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable):
+struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable, Boolable):
     var path: String
 
     def __init__(out self) raises:
         self.path = _workingDirectory()
+
+    @implicit
+    def __init__(out self, path: StringSpan[_]):
+        self.path = String(path)
 
     @implicit
     def __init__(out self, path: String):
@@ -106,12 +109,29 @@ struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable):
         return self.path
 
     def __truediv__(self, suffix: Path) -> Path:
-        if self.path.endswith(\"/\"):
-            return Path(self.path + suffix.path)
-        return Path(self.path + \"/\" + suffix.path)
+        return self.joinpath(suffix.path)
 
-    def __itruediv__(mut self, suffix: Path):
-        self = self / suffix
+    def __itruediv__(mut self, suffix: String):
+        self = self.joinpath(suffix)
+
+    def _joinpath(self) -> Path:
+        return self
+
+    def joinpath(self, suffix: String) -> Path:
+        if self.path.endswith(\"/\"):
+            return Path(self.path + suffix)
+        return Path(self.path + \"/\" + suffix)
+
+    def expanduser(self) raises -> Path:
+        return Path(_pathUser(self.path))
+
+    @staticmethod
+    def home() raises -> Path:
+        return Path(_pathUser(\"~\"))
+
+    @staticmethod
+    def devnull() -> Path:
+        return Path(\"/dev/null\")
 
     def write_to(self, mut writer: Some[Writer]):
         writer.write(self.path)
@@ -255,9 +275,13 @@ def withInput (toks : List Token) (prog : Program) (bodies : List (Declared × L
   let (lib, arguments) := inputLibrary toks prog
   let whence := (importsOf toks).filter fun x => whenceNames.any (·.1 == x)
   let joins := lib.funs.any (·.name == "join")
+  let paths := lib.structs.any (·.methods.any (·.name == "joinpath")) &&
+    !prog.structs.any (·.methods.any (·.name == "joinpath"))
   let outputs := (descriptorSources.map (·.1)).filter fun x => lib.funs.any (·.name == "$" ++ x)
-  let (prog, bodies) := if whence.isEmpty && !joins && outputs.isEmpty then (prog, bodies) else
-    let bind (outputs : List Name) (e : Expr) := bindOutput outputs (bindWhence whence (if joins then bindJoin e else e))
+  let (prog, bodies) := if whence.isEmpty && !joins && !paths && outputs.isEmpty then (prog, bodies) else
+    let bind (outputs : List Name) (e : Expr) :=
+      let e := if joins then bindJoin e else e
+      bindOutput outputs (bindWhence whence (if paths then bindJoinPath e else e))
     let f (fd : FunDecl) :=
       let outputs := outputs.filter fun x => !(fd.params.any (·.name == x) || blockDeclares x fd.body)
       FunDecl.mapIn id (bind outputs) fd

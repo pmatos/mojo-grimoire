@@ -130,6 +130,9 @@ def _globalConstant():
   | "default_level" | "DEFAULT_LEVEL" => s!"
 comptime {x} = Level.notset
 "
+  | "sep" | "dir_separator" => s!"
+comptime {x}: StaticString = \"/\"
+"
   | "get_function_name" => ""
   | x => s!"
 def {x}[number: Bool]() -> Float64:

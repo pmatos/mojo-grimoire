@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.Directories
-import MojoGrimoire.Core.FileText
+import MojoGrimoire.Core.PathText
 import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Interp.String
 
@@ -165,6 +165,13 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   | "$pathJoin", [.string path, .string other], _ => pure (.string (joinPaths path other))
   | "$pathSuffix", [.string path], _ => pure (.string (pathSuffix path))
   | "$pathRepr", [.string path], _ => pure (.string s!"Path({textRepr path})")
+  | "$pathNormal", [.string path], _ => pure (.string (normalPath path))
+  | "$pathRoot", [.string path], _ => pure (.string (pathRoot path))
+  | "$pathRest", [.string path], _ => pure (.string (pathRest path))
+  | "$pathStem", [.string path], _ => pure (.string (pathStem path))
+  | "$pathExtension", [.string path], _ => pure (.string (pathExtension path))
+  | "$pathVariables", [.string path], _ => .string <$> onFile "" (looking (·.expandVariables path))
+  | "$pathUser", [.string path], _ => .string <$> onFile "" (looking (·.expandHome path))
   | "$inputLine", [.string prompt], _ => do
     emit prompt
     .string <$> inputLine

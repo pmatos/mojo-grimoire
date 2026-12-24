@@ -161,6 +161,6 @@ def smallNames : List (Name × String) :=
    ("Level", "std.logger"), ("Logger", "std.logger"),
    ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
-    randomNames.map (·, "std.random")
+    [("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

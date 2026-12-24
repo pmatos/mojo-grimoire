@@ -26,7 +26,8 @@ def inputSig (f : Name) : Option Signature :=
   | "$fileSize" => some (readingSig [.string] .int)
   | "$pathIsFile" | "$pathIsDirectory" => some (readingSig [.string] .bool)
   | "$pathJoin" => some (readingSig [.string, .string] .string)
-  | "$pathName" | "$pathHead" | "$pathSuffix" | "$pathRepr" | "$inputLine" => some (readingSig [.string] .string)
+  | "$pathName" | "$pathHead" | "$pathSuffix" | "$pathRepr" | "$inputLine"
+  | "$pathNormal" | "$pathRoot" | "$pathRest" | "$pathStem" | "$pathExtension" | "$pathVariables" | "$pathUser" => some (readingSig [.string] .string)
   | "$workingDirectory" => some (readingSig [] .string)
   | "$outside" => some (readingSig [.string] .noneType)
   | "$randomSeed" => some (readingSig [.int] .noneType)

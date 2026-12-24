@@ -30,9 +30,12 @@ gets, so the file closes at the end of the block.
 :::
 
 :::readable MojoGrimoire.Parse.pathSource
-*Rule: `Path`.* A path is its text, and a `String` or a literal converts to
-one. Paths compare, order and hash as their texts do. `p / q` puts one `/`
-between the two texts, unless the first ends with one. `exists`, `is_file` and
+*Rule: `Path`.* A path is its text, and a `String`, a view of one or a literal
+converts to one. Paths compare, order and hash as their texts do, and an empty one is
+false. `p / q` and `p.joinpath(q)` put one `/` between the two texts, unless the
+first ends with one. `p /= q` takes a text and no path. `expanduser` puts the
+home directory in the place of a `~`, `Path.home()` is the home directory, and
+`Path.devnull()` is `/dev/null`. `exists`, `is_file` and
 `is_dir` ask what the path leads to, and `listdir` gives the names in it.
 `read_text`, `read_bytes` and `write_text` open the file, do their work and
 close it, and the errors of the first two name the path.
@@ -65,8 +68,8 @@ same in the value of a constant.
 
 :::readable MojoGrimoire.Parse.unmodelledFileMember
 *Definition: members outside the subset.* These are the members of a path that
-ask for the time or the owner of a file or for the home directory, that give its
-parts or take any number of them, and those that write bytes.
+ask for the time or the owner of a file, that give views of its
+parts, and those that write bytes.
 :::
 
 ```pins
@@ -74,7 +77,7 @@ MojoGrimoire.Parse.handleSource 11868658275169528535
 
 MojoGrimoire.Parse.openSource 14608007806829039972
 
-MojoGrimoire.Parse.pathSource 13095027083902110033
+MojoGrimoire.Parse.pathSource 3698011043708228364
 
 MojoGrimoire.Parse.inputSource 4286310652506799905
 
@@ -94,9 +97,9 @@ MojoGrimoire.Parse.withDeclarations 11923281425228961313
 
 MojoGrimoire.Parse.inputLibrary 6081906474535877505
 
-MojoGrimoire.Parse.withInput 11954964821506136854
+MojoGrimoire.Parse.withInput 5580650620327553510
 
-MojoGrimoire.Parse.unmodelledFileMember 4059043979228814126
+MojoGrimoire.Parse.unmodelledFileMember 4830626237010838826
 
 MojoGrimoire.Parse.mapConstants 7701408871155203000
 ```

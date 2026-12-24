@@ -80,6 +80,30 @@ def join(path: String) -> String:
 
 def _joinTwo(path: String, other: String) -> String:
     return _pathJoin(path, other)
+"),
+  ("normpath", "
+def normpath(path: Path) -> String:
+    return _pathNormal(path.path)
+"),
+  ("splitroot", "
+def splitroot(path: Path) -> Tuple[String, String, String]:
+    return (\"\", _pathRoot(path.path), _pathRest(path.path))
+"),
+  ("split_extension", "
+def split_extension(path: Path) raises -> Tuple[String, String]:
+    return (_pathStem(path.path), _pathExtension(path.path))
+"),
+  ("is_absolute", "
+def is_absolute(path: Path) -> Bool:
+    return path.path.startswith(\"/\")
+"),
+  ("expandvars", "
+def expandvars(path: Path) -> String:
+    return _pathVariables(path.path)
+"),
+  ("expanduser", "
+def expanduser(path: Path) raises -> String:
+    return _pathUser(path.path)
 ")]
 
 /-- The type of `stdout` and `stderr`. -/
@@ -115,6 +139,15 @@ def _stderr() -> BorrowedFileDescriptor:
 def bindJoin (e : Expr) : Expr :=
   match e with
   | .call "join" (a :: b :: rest) => (b :: rest).foldl (fun path x => .call "$joinTwo" [path, x]) (.call "join" [a])
+  | e => e
+
+/-- The call `p.joinpath(a, b, …)` as calls that join one text each, or as a
+copy of the path when there is none. -/
+def bindJoinPath (e : Expr) : Expr :=
+  match e with
+  | .method p "joinpath" [] => .method p "$joinpath" []
+  | .method p "joinpath" (a :: b :: rest) =>
+    (b :: rest).foldl (fun path x => .method (.deref "$refOutput" path) "joinpath" [x]) (.method p "joinpath" [a])
   | e => e
 
 mutual

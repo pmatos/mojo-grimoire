@@ -48,7 +48,8 @@ def modelled : List (String × List Name) :=
    ("std.bit", bitFunctions),
    ("std.testing", assertFunctions),
    ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
-   ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
+   ("std.os.path", ["basename", "dirname", "exists", "expanduser", "expandvars", "getsize", "is_absolute", "isdir",
+     "isfile", "join", "normpath", "split", "split_extension", "splitroot"]),
    ("std.pathlib", ["Path"])]
 
 /-- The names that the module `std.memory` declares apart from the

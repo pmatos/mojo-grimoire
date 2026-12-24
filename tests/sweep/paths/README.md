@@ -80,6 +80,20 @@ for `split_extension`) on all 5,461 texts of up to six characters from `/`,
 `.`, `a` and `b`. Point 7 was right on all 19,608 texts of up to five
 characters from `$`, `{`, `}`, `a`, `b`, `1` and `/`.
 
+## What is left
+
+All of this is in the model but for:
+
+1. `parts()`, a list of views of the path, which is outside the subset.
+2. The trait `PathLike` as a name of the program (`pt_fspath`,
+   `pt_fspath_own`): in the model the functions take a `Path`, to which a text
+   converts.
+3. `setenv` and `unsetenv` (`pt_expandvars_env`, `pt_home`, `pt_home_path`),
+   which are part of #1906.
+4. The class of the error for `Path("a") / 3`, for `joinpath(*l)` and for the
+   method `name` used as a field (`pt_div_int`, `pt_joinpath_list`,
+   `pt_name_field`).
+
 ## Not recorded
 
 | What | Result |

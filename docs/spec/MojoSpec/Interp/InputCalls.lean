@@ -57,6 +57,7 @@ UTF-8 is outside the subset.
 :::readable MojoGrimoire.Interp.inputResult MojoGrimoire.Interp.Value.whole?
 *Definition: the value of a call on the surroundings.* The text of a file must
 be valid UTF-8, or the read raises, with the position already moved on. A
+path gives its forms and parts as texts. A
 prompt is printed before the line is read, so it is printed too when there is no
 line. The directory where the program runs has no known path, so
 a call that asks for it is outside the subset, as is what a library function does
@@ -88,7 +89,7 @@ MojoGrimoire.Interp.writeText 8419846020114480410
 
 MojoGrimoire.Interp.inputLine 11711546191636536450
 
-MojoGrimoire.Interp.inputResult 15883178737937871526
+MojoGrimoire.Interp.inputResult 11046328187598052538
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 ```

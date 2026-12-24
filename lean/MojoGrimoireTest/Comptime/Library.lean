@@ -121,6 +121,25 @@ def main():
 #guard prints (withRandom "var r = Random[1](seed=77, offset=3); print(r.step())") ["[77, 0, 2, 1995660793]"]
 #guard fails (withRandom "print(randn_float64())") "a normally distributed random number"
 
+/-- A program that uses the functions on paths in the statement `s`. -/
+private def withPaths (s : String) : String := "from std.os import sep
+from std.os.path import expanduser, expandvars, is_absolute, normpath, split_extension, splitroot
+from std.pathlib import Path
+def main() raises:
+    var p = Path(\"a\")
+    " ++ s ++ "
+"
+
+#guard prints (withPaths "print(normpath(\"//a/./b/../../../c/\"), normpath(\"../a/..\"), normpath(p), normpath(\"\"))") ["//c .. a ."]
+#guard prints (withPaths "print(splitroot(\"///a/b\")[1], splitroot(\"///a/b\")[2], is_absolute(p), sep)") ["/ //a/b False /"]
+#guard prints (withPaths "print(split_extension(\"a.b/c.tar.gz\")[0], split_extension(\"a/..b\")[1])") ["a.b/c.tar "]
+#guard prints (withPaths "print(expandvars(\"$no/${no}/$1$$/${no\"), expanduser(\"a/~\"), expanduser(\"~b\"))") ["$no/${no}/$1$$/${no a/~ ~b"]
+#guard fails (withPaths "print(expandvars(\"${1}\"))") "a `${` with a special character in `expandvars`"
+#guard fails (withPaths "print(expanduser(\"~\"))") "the home directory of a user"
+#guard prints (withPaths "p /= \"b\"; print(p.joinpath(\"c/\", \"d\"), p / Path(\"/e\"), p.joinpath(), Bool(Path(\"\")), Path.devnull())") ["a/b/c/d a/b//e a/b False /dev/null"]
+#guard fails (withPaths "print(p.parts())") "the member `parts` of a file or a path"
+#guard fails (withPaths "print(p.joinpath(p))") "typeMismatch"
+
 -- A struct can have a parameter whose type is declared further down.
 #guard prints "struct S[v: Late]:
     var x: Int

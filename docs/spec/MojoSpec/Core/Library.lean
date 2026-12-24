@@ -126,7 +126,7 @@ MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 1714852280785822625
 
-MojoGrimoire.Core.smallNames 8960139428602174540
+MojoGrimoire.Core.smallNames 5219191890267447341
 
 MojoGrimoire.Core.randomNames 4558647430156373534
 ```

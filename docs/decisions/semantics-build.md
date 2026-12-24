@@ -73,3 +73,7 @@ same way: `smallSource` declares each as a text in the language.
   from a state that is part of what surrounds the run (`SharedRandom`), since no
   text in the language can hold a variable of the whole program. Only the block
   function is Lean; what is made of its words is text.
+- The functions of `std.os.path` that work on the text of a path (#2048,
+  [tests/sweep/paths](../../tests/sweep/paths/README.md)) are Lean functions on
+  texts (`Core/PathText`), behind hidden calls: each is one rule about a text,
+  which a loop in the language would hide.
