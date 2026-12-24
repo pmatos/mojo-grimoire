@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
@@ -98,6 +98,14 @@ die after the statement, as before. While the store writes a proper part, the
 variable and the parts above it stay live, so the part's new value dies
 where its variable does.
 
+When the statement may raise, the old value of $`p` must outlive $`e` if any
+part of it is still read where the error goes (`oldKept`): $`p` then keeps it.
+So `a = f(a)` in a `try` gives a `var` parameter of `f` a copy of $`a`, and
+does not move $`a` there, when the handler, or what follows the `try`, reads
+$`a`; once the call returns, the old value dies before the store. When nothing
+reads $`a` after an error, it moves as at any last use. The old value of a
+field always outlives $`e`, since its variable dies whole.
+
 An assignment through a reference or a pointer, and one from the target of a
 pointer (`readsPointee`), may read and write one value. The value is then
 copied, also when it is a variable that nothing uses again: with
@@ -127,7 +135,11 @@ MojoGrimoire.Elab.keptSlots 1619958591476015919
 
 MojoGrimoire.Elab.dropsAfter 7243756097705669432
 
-MojoGrimoire.Elab.elabAssign 5528641652231770557
+MojoGrimoire.Elab.oldKept 12232253906782848437
+
+MojoGrimoire.Elab.elabAssignWith 18176711292706122449
+
+MojoGrimoire.Elab.elabAssign 10561204056110601240
 
 MojoGrimoire.Elab.lateIndexSlots 13442576175144661399
 
