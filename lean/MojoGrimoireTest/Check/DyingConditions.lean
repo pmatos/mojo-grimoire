@@ -2,14 +2,13 @@ import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Subset
 
 /-!
-The folded-condition pass on explicit bodies (#38). A program with a
-constant test is checked once more with the test of an `Int` or a list
-rejected. In these folding programs a borrowed struct dies at a condition,
-so the explicit condition carries its destruction, and the explicit bodies
-still pass that check.
+Conditions at which a value dies, on explicit bodies (#38). A borrowed struct
+dies at the condition of an `if`, so the explicit condition carries its
+destruction, and the explicit bodies still pass the check of elaborated
+programs. Each program also has a constant test, which rules code out (#346).
 -/
 
-namespace MojoGrimoireTest.Check.FoldedPass
+namespace MojoGrimoireTest.Check.DyingConditions
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Parse
 
@@ -28,12 +27,11 @@ private def anyWrap : List Expr → Bool
   | e :: es => hasWrap e || anyWrap es
 end
 
-/-- The source passes `checkSource` and folds, a condition of `main` in its
-elaboration destroys a value, and the elaboration passes `checkElaborated`,
-whose folded check covers every body. -/
-private def foldedRecheck (src : String) : Bool :=
+/-- The source passes `checkSource`, a condition of `main` in its elaboration
+destroys a value, and the elaboration passes `checkElaborated`. -/
+private def rechecked (src : String) : Bool :=
   (parseSubset src).toOption.any fun p => (SourceProgram.ofCore? p).any fun s =>
-    programFolds p && (checkSource s).toOption.any fun ir =>
+    (checkSource s).toOption.any fun ir =>
       ((ir.core.funs.find? (·.name == "main")).any fun fd => fd.body.any fun
         | .ifElse c _ _ => hasWrap c
         | _ => false) &&
@@ -66,7 +64,25 @@ private def dyingNegation := box ++ "def main():
         print(2)
 "
 
-#guard foldedRecheck dyingOperand
-#guard foldedRecheck dyingNegation
+#guard rechecked dyingOperand
+#guard rechecked dyingNegation
 
-end MojoGrimoireTest.Check.FoldedPass
+/-- The source passes `checkSource`. -/
+private def accepted (src : String) : Bool :=
+  (parseSubset src).toOption.any fun p => (SourceProgram.ofCore? p).any fun s => (checkSource s).toOption.isSome
+
+-- A test of a list or a number stands beside a constant test in any form.
+#guard accepted "def main():
+    var xs: List[Int] = [1]
+    while True:
+        if xs:
+            break
+"
+#guard accepted "def main():
+    var n = 3
+    if False:
+        print(n)
+    print(not n, n or 5, True or n)
+"
+
+end MojoGrimoireTest.Check.DyingConditions

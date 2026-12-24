@@ -1,0 +1,18 @@
+{"template": "main.template", "cases": [
+{"name": "o_cmp_int", "statements": ["var v = 3\nif 1 < 2 and v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_cmp_list", "statements": ["var v: List[Int] = [1]\nif 1 < 2 and v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_cmp2_int", "statements": ["var v = 3\nif 2 < 1 or v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_cmp2_list", "statements": ["var v: List[Int] = [1]\nif 2 < 1 or v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_not_int", "statements": ["var v = 3\nif not True or v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_not_list", "statements": ["var v: List[Int] = [1]\nif not True or v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_andv_int", "statements": ["var v = 3\nif True and v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_andv_list", "statements": ["var v: List[Int] = [1]\nif True and v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_orv_int", "statements": ["var v = 3\nif False or v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_orv_list", "statements": ["var v: List[Int] = [1]\nif False or v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "o_chain_int", "statements": ["var v = 3\nif (1 < 2) == True and not v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["no", "end False"]},
+{"name": "o_chain_list", "statements": ["var v: List[Int] = [1]\nif (1 < 2) == True and not v:\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["no", "end False"]},
+{"name": "o_len_list", "statements": ["var v: List[Int] = [1]\nif True or len(v):\n    print(\"yes\")\nelse:\n    print(\"no\")\nprint(\"end\", not v)"], "outcome": "finished", "stdout": ["yes", "end False"]},
+{"name": "h_queue", "statements": ["var todo: List[Int] = [3]\nwhile True:\n    if not todo:\n        break\n    var n = todo.pop()\n    print(n)\n    if n - 1:\n        todo.append(n - 1)\nprint(\"end\")"], "outcome": "finished", "stdout": ["3", "2", "1", "end"]},
+{"name": "h_finally", "statements": ["var s = String(\"x\")\nfor i in range(2):\n    try:\n        if i:\n            break\n        print(\"body\")\n    finally:\n        if s:\n            print(\"cleanup\")\nwhile True:\n    if s:\n        break"], "outcome": "finished", "stdout": ["body", "cleanup", "cleanup"]},
+{"name": "h_while_str", "statements": ["var line = String(\"ab\")\nwhile line:\n    print(line)\n    line = \"\"\nif 1 == 1:\n    print(\"done\")"], "outcome": "finished", "stdout": ["ab", "done"]}
+]}

@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Compare
-import MojoGrimoire.Check.Folded
+import MojoGrimoire.Check.Methods
 
 /-!
 The test of a struct operand of `and` and `or` (#191). The compiler tests
@@ -175,8 +175,7 @@ the operation is typed, what a literal operand reads late
 when tested. The left operand of `and` and `or` is tested before the
 right one is checked (`leftTest`); the test of a struct operand on the
 right whose `__bool__` returns no `Bool` lacks `__mlir_bool__`
-(`testOperand`). A test of an `Int` or a list is `typeMismatch` in a
-program where a constant test makes code dead (`rejectFolded`, #346). -/
+(`testOperand`). -/
 def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka kb : Nat) :
     CheckM Ty := do
   unless op == .and || op == .or do
@@ -186,8 +185,6 @@ def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka 
     recheckLiterals prog [a, b] [ka, kb]
     return t
   if let some (s, e) := boolTest b then testOperand prog s e false none
-  if a matches .unary .truth _ || b matches .unary .truth _ || ta == tb && builtinTested ta then
-    rejectFolded
   lift (methodBinaryTy prog op ta tb)
 
 end MojoGrimoire.Check

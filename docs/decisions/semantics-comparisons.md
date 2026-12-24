@@ -287,19 +287,13 @@ it is not zero, and a list when it is not empty
   whose last use is the test dies then too.
 - The compiler folds a constant test, such as `True`, `1`, `not 0` or
   `1 < 2`, and code that it makes dead is no use of the values it names,
-  which then die earlier than the model destroys them (#346). The model
-  has run such `Bool` programs since before #187. In a program that holds
-  a constant test that makes code dead (an `if` or a loop with a constant
-  condition, or `and` or `or` whose constant left operand decides beside
-  a right operand that is no constant, in any function or method), the
-  model rejects every test of an `Int` or a list as `typeMismatch`:
-  `not`, a condition, and `and` or `or`. Before #187 such a test was
-  `typeMismatch` too, or `implicitCopy` where it copied a list place. The
-  model does so in a last check, once the program is otherwise accepted
-  (`MojoGrimoire.Check.checkFolded`, which takes the bodies in the order
-  of the type phase), so a program that the compiler rejects for another
-  error gets that error. So `1 or f(a)`, `if 0:` and
-  `if False: print(not n)` stay rejected, and `1 or 2` runs.
+  which then die earlier (#346). The liveness of an `if` follows this
+  (`MojoGrimoire.Elab.armsRun`), so any other test in such a program, of a
+  number, a `String` or a list, means what it means elsewhere, and the model
+  accepts it (`tests/sweep/constant-tests/`). Until 2026-12-24 a last check
+  rejected each such test in a program where a constant test made code dead,
+  because the model once destroyed those values too late. The body of a
+  `while False:` loop still counts as a use.
 - An integer literal expression, one made only of literals, arithmetic,
   inversion and negation, keeps its exact value. A comparison of two of
   them is exact, and `not`, `and`, `or` and a condition test the exact

@@ -199,7 +199,6 @@ structure State where
   stage : Stage := .ends
   copyChecks : Bool := true
   strictOrigins : Bool := false
-  folds : Bool := false
   standing : Bool := false
   slotted : Bool := false
   deferred : Array (List Place) := #[]

@@ -41,9 +41,7 @@ parameters. For a register-passable type, only `ref` can supply an origin
 when no declaration that Mojo resolves first may fail
 (`resolvesBefore`). The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
-invalidated and no change recorded, and with the test of an
-$`\mathsf{Int}` or a list rejected when it is checked for a constant
-test (`checkFolded`), and from the structs that the program's declarations
+invalidated and no change recorded, and from the structs that the program's declarations
 resolve in their order (`resolvedInOrder`), which every body of the
 program shares. If its end can be reached, the result type must be
 $`\mathsf{None}` and no reference returned, and the state there is
@@ -174,7 +172,7 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 1269852333243484404
+MojoGrimoire.Check.checkBody 14795461884958660743
 
 MojoGrimoire.Check.resolvesBefore 10736981894177569044
 

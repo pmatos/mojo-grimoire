@@ -9,9 +9,7 @@ Types of the standard library that are declared by a text in the language
 The text of a generic type names its type parameters, and itself, as a
 program would. A use of the type reads the text again with each such name
 standing for a type. A name that starts with one underscore is hidden: it
-becomes a name that no program can write. No text has a constant test such as
-`while True`, since one that makes code dead changes how the rest of the
-program is checked (`MojoGrimoire.Check.programFolds`).
+becomes a name that no program can write.
 -/
 
 namespace MojoGrimoire.Parse

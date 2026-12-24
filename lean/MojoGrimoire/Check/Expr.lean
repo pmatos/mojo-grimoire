@@ -82,7 +82,6 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true
     let ta ← checkExprAs prog (!op.isArithmetic) a
-    if op == .not && builtinTested ta then rejectFolded
     checkedUnaryTy prog op a ta
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
     checkBinaryTemps prog original fun delayed right =>

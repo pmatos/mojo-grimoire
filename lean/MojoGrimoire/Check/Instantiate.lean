@@ -369,36 +369,17 @@ ADR-2026-11-21-1941). -/
 def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
 
-/-- Rejects a program that the checker accepts, and that holds a constant
-test that makes code dead (`programFolds`, #346), at its first test of an
-`Int` or a list, as `typeMismatch`: its bodies are checked again in the
-type phase with such a test rejected (`State.folds`), from the structs
-that the declarations resolve in their order (`resolved`), found once for
-them all (#880). -/
-def checkFolded (prog : Program) (resolved : List Name := resolvedInOrder prog) :
-    Except Rejection Unit :=
-  for (w, fd) in sourceBodies prog do
-    let _ ← (checkBody prog false .type .ends fd true (resolved := resolved)).mapError (⟨w, ·⟩)
-
-/-- Checks the given terms, and rejects a program that holds a constant
-test that makes code dead at its first test of an `Int` or a list
-(`checkFolded`). -/
-def checkWithBodies (terms : Program) (bodies : Thunk Program) : Except Rejection Unit := do
-  checkTiers terms bodies false
-  if programFolds terms then checkFolded terms
-
-/-- Checks a program: the type, flow and instantiation tiers, then the
-folding pass of a program whose constant test makes code dead. A temporary
+/-- Checks a program: the type, flow and instantiation tiers. A temporary
 origin argument in a place's index is named and destroyed where the
 compiler destroys it (#377). -/
 def checkProgram (prog : Program) : Except Rejection Unit :=
-  checkWithBodies prog (Thunk.mk fun _ => elabProgram prog)
+  checkTiers prog (Thunk.mk fun _ => elabProgram prog) false
 
 /-- Checks source terms and returns the same elaboration used by the
 instantiation pass. Rejection in the type or flow phase needs no elaboration. -/
 def checkedElaboration (prog : Program) : Except Rejection Program :=
   let bodies := Thunk.mk fun _ => elabProgram prog
-  (checkWithBodies prog bodies).map fun _ => bodies.get
+  (checkTiers prog bodies false).map fun _ => bodies.get
 
 /-- The checked pipeline has the existing source verdict and supplies its
 elaboration on success. -/
