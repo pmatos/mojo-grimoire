@@ -49,6 +49,7 @@ and not to those of the function that the value holds.
 :::readable MojoGrimoire.Parse.TyEnv.library?
 *Rule: a call of the standard library.* It binds its arguments to the names that
 the library gives its parameters, and they run in the order of the text.
+The number that `enumerate` starts with keeps its name.
 :::
 
 :::readable MojoGrimoire.Parse.withoutStop
@@ -92,11 +93,11 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.bindCall 3648192973725805734
+MojoGrimoire.Parse.bindCall 6304571109837900219
 
-MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
+MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 6485850196763787130
+MojoGrimoire.Parse.bindMethod 6882482645194588950
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
