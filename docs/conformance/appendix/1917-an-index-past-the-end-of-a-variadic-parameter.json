@@ -1,0 +1,15 @@
+{
+  "program": 237767859706935,
+  "outcome": "failed",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "terminate called after throwing an instance of 'std::bad_alloc'",
+  "unoptimized": {
+    "outcome": "finished",
+    "stdout": [
+      "140735139916104"
+    ],
+    "class": null,
+    "diagnostic": null
+  }
+}
