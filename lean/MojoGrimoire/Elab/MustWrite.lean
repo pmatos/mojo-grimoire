@@ -123,7 +123,7 @@ def mustWriteJoin (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then sl.defines p else []
   | .ifElse c a b =>
     let yes := mustWriteBlockJoin sl a []
-    if c == .call "$try" [] then yes
+    if c == .call "$try" [] || c == .bool true then yes
     else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       unionInto yes (mustWriteBlockJoin sl b [])
     else yes.filter (mustWriteBlockJoin sl b []).contains

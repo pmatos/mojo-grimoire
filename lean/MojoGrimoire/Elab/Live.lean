@@ -203,7 +203,8 @@ def dying (sl : Slots) (s : Stmt) (gone after : List Place) : List Place :=
 
 mutual
 /-- The slots that the statement `s` assigns on every path through it: the
-slots an assignment defines, those both branches of an `if` define, and those
+slots an assignment defines, those both branches of an `if` define, or its
+first one alone when the condition is `True`, and those
 that either block of a `finally`, or the protected body of a `try`, defines:
 an error before the assignment keeps alive what it needs (`edgeBlock`). A
 loop may run no iteration, so it defines none. -/
@@ -211,7 +212,7 @@ def mustWrite (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then sl.defines p else []
   | .ifElse c a b =>
     let yes := mustWriteBlock sl a []
-    if c == .call "$try" [] then yes
+    if c == .call "$try" [] || c == .bool true then yes
     else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       union yes (mustWriteBlock sl b [])
     else yes.filter (mustWriteBlock sl b []).contains

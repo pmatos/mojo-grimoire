@@ -42,7 +42,7 @@ The slots a statement assigns on every later path, and the slots a block
 assigns on every path to its end or to the slots a path reaches when it
 leaves, are `mustWrite` and `mustWriteBlock`; a block assigns the union of
 what each statement assigns on every path. An `if` assigns what both of its
-branches assign, a `try` what its protected body assigns, and a `finally` what
+branches assign, or its first one alone when its condition is `True`, a `try` what its protected body assigns, and a `finally` what
 its body or its cleanup assigns: a statement that raises before the assignment
 keeps what its error needs by itself. A defined part whose value is
 not replaced on every later path, and whose variable is live after the

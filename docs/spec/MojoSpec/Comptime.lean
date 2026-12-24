@@ -16,6 +16,7 @@ import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Decided
+import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.Symbolic
@@ -80,6 +81,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Decided "Conditions known in every instance" MojoSpec.Comptime.Decided (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PartsRead "Fields that a branch reads and sets" MojoSpec.Comptime.PartsRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 

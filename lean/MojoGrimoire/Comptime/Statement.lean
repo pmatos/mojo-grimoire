@@ -1,5 +1,5 @@
 import MojoGrimoire.Comptime.Meaning
-import MojoGrimoire.Comptime.Decided
+import MojoGrimoire.Comptime.PartsRead
 
 /-!
 The statements of a program with their compile-time code replaced by the plain
@@ -21,12 +21,80 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- A use of each variable of the running program in `sc` whose value one of
-the blocks reads. -/
-def usesOf (sc : Scope) (blocks : List (List Stmt)) : List Stmt :=
-  let reads (x : Name) := blocks.any fun ss => (Stmt.blockReadsFirst x ss).1
-  let xs := (sc.names.filter fun (x, m) => m matches .dynamic && reads x).map (·.1)
-  xs.eraseDups.map fun x => .discard (.place (.var x))
+/-- Whether some fields of the variable `x` may have no value in `sc`: it is
+the result of an initializer, was declared without a value, or gave a field
+away. -/
+def Scope.partly (sc : Scope) (x : Name) : Bool :=
+  sc.within.params.any (fun p => p.conv == .out && p.name == x) || Stmt.blockOpens x (sc.wrap [])
+
+/-- The parts `ps` of variables as places, but for the constants of a type,
+which are no part of a value. -/
+def partPlaces (r : Reader) (sc : Scope) (ps : List Part) : M (List Place) :=
+  (ps.eraseDups.map fun (x, p) => p.foldl Place.field (.var x)).filterM fun p => do
+    pure !((← r.known sc p) matches some (.value ..))
+
+/-- The variables of the running program in `sc`. -/
+def Scope.variables (sc : Scope) : List Name :=
+  ((sc.names.filter fun (_, m) => m matches .dynamic).map (·.1)).eraseDups
+
+/-- A use of each variable of the running program in `sc` whose value the block
+reads: of the fields it reads alone, when others may have no value
+(`Scope.partly`). -/
+def usesOf (r : Reader) (sc : Scope) (block : List Stmt) : M (List Stmt) := do
+  let places ← (sc.variables.filter fun x => (Stmt.blockReadsFirst x block).1).flatMapM fun x =>
+    if sc.partly x then partPlaces r sc ((Stmt.blockPartsFirst [] block).1.filter (·.1 == x)) else pure [.var x]
+  pure (places.map fun p => .discard (.place p))
+
+/-- Whether the statements end by raising an error. -/
+def raises (ss : List Stmt) : Bool :=
+  match ss.find? fun s => ends 100 [s] with
+  | some (.expr _) => true
+  | _ => false
+
+/-- A new value of the type that the place `p` has, from a call that never
+ends, in no path that runs. -/
+def someValue (sc : Scope) (p : Place) : M (Option Expr) := do
+  let some (t, _) ← typeWhere (← get).out sc.within sc.wrap .unknown (.place p) | return none
+  let f ← freshName "never"
+  modify fun st => { st with out := { st.out with
+    funs := st.out.funs ++ [{ name := f, params := [], result := t, body := stubBody }] } }
+  pure (some (.call f []))
+
+/-- What stands for the branches `others`, which other values of the parameters
+take, beside the branch `chosen`; `sc.next` follows each. It uses the values
+that such a path still reads and the chosen one does not leave as they were. A
+field that every path replaces gets a new value here too, so that the old one
+is needed on none. The result of an initializer is whole where a path
+returns. -/
+def othersOf (r : Reader) (sc : Scope) (chosen : List Stmt) (others : List (List Stmt)) : M (List Stmt) := do
+  if others.isEmpty then return []
+  let changed := (Stmt.blockPartsFirst [] (chosen ++ sc.next)).2
+  let given := (Stmt.blockPartsFirst [] (sc.wrap [])).2
+  let paths := others.map fun b => (b, b ++ sc.next, Stmt.blockPartsFirst [] (b ++ sc.next))
+  let mut uses : List Part := []
+  let mut news : List Part := []
+  for x in sc.variables do
+    let mine (ps : List Part) := ps.filter (·.1 == x)
+    let result := sc.within.params.any fun p => p.conv == .out && p.name == x
+    let fields := (mine changed).filter (!·.2.isEmpty)
+    let covers (sets : List Part) (p : Part) := (mine sets).any (·.2.isPrefixOf p.2)
+    let kept := fields.filter fun p => paths.any fun (_, _, _, sets) => !covers sets p
+    let replaced := fields.filter (!kept.contains ·)
+    let named := paths.filter fun (b, _) => Stmt.blockNames x b || ends 100 chosen || !(mine changed).isEmpty
+    let reads := named.flatMap fun (_, _, reads, _) => mine reads
+    news := news ++ replaced.filter (!reads.contains ·)
+    if sc.partly x then
+      uses := uses ++ reads
+      if result then
+        for (_, path, _, sets) in paths do
+          if !raises path then
+            uses := uses ++ (if raises chosen then mine given else fields).filter (!covers sets ·)
+    else if !replaced.isEmpty then uses := uses ++ reads
+    else if !kept.isEmpty || named.any fun (_, path, _) => (Stmt.blockReadsFirst x path).1 then
+      uses := uses ++ [(x, [])]
+  let used ← partPlaces r sc uses
+  let made ← (← partPlaces r sc news).filterMapM fun p => do pure ((← someValue sc p).map (.assign p))
+  pure (used.map (fun p => .discard (.place p)) ++ made)
 
 /-- A condition that is false, but not known to be before the program runs. -/
 def neverTaken : Expr := .binary .eq (.num (.ofInt (.int .int) 0)) (.num (.ofInt (.int .int) 1))
@@ -166,7 +234,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let (chosen, others) ← chooseArm r sc (armsOf 10000 n.toNat c a b)
     let body ← r.block (sc.inside fun rest => .ifElse (.bool true) rest []) chosen
     -- Another branch may go on where the chosen one does not.
-    let uses := usesOf sc (if ends 100 body then others.map (· ++ sc.next) else others)
+    let uses ← othersOf r sc chosen others
     if body.isEmpty && uses.isEmpty then return { out := [], scope := sc }
     let s : Stmt := if uses.isEmpty then .ifElse (.bool true) body [] else
       .ifElse neverTaken (uses ++ stubBody) (if body.isEmpty then [.pass] else body)
@@ -193,7 +261,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let rounds ← values.mapM fun m => do
       let ss ← r.block { inner with names := (x, m) :: inner.names } body
       pure (if ss.isEmpty then [Stmt.pass] else ss)
-    let out := roundsLoop k rounds (usesOf sc [body])
+    let out := roundsLoop k rounds (← usesOf r sc body)
     pure { out, scope := out.foldl Scope.after sc }
   | .whileLoop c body => do
     match c, body with
