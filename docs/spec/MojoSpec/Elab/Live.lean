@@ -151,7 +151,8 @@ it: destroying an outer value destroys its parts already.
 $`\mathsf{String}`, a function and a list end where a struct value does.
 Their end prints nothing, but it ends what their memory holds: a pointer
 that is still kept to the place then points to nothing. A list of pointers, or
-what a loop takes from an array of them, keeps what they point to alive instead.
+what a loop takes from an array of them, has no end of its own, since it keeps
+what they point to alive (`Slots.pointed`).
 Struct values
 other than ranges are dropped too, and arrays whose elements are. A
 consuming list iterator drops the remaining elements. A borrowed one owns none.
@@ -275,5 +276,4 @@ MojoGrimoire.Elab.declaredNamesBlock 8413700122978885934
 MojoGrimoire.Elab.declaredAgain 16374975779912114650
 
 MojoGrimoire.Elab.declUses 17758066527508395442
-
 ```

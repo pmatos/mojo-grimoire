@@ -24,7 +24,7 @@ the program fails.
 
 :::readable MojoGrimoire.Interp.viewElems MojoGrimoire.Interp.shownList
 *Definition: the elements that a view shows.* They are as many elements as
-the length of the view, from its first position. Printing a view, and
+the length of the view, from its first position. A view of a text shows its bytes. Printing a view, and
 making a list from one, reads them as they are at that time.
 :::
 
@@ -38,7 +38,7 @@ compares two of them borrows them where they lie.
 ```pins
 MojoGrimoire.Interp.viewElem 15552558948169411212
 
-MojoGrimoire.Interp.viewElems 8015248345976482807
+MojoGrimoire.Interp.viewElems 12190874670280065600
 
 MojoGrimoire.Interp.shownList 7909465291430691188
 

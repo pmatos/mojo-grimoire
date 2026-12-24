@@ -72,8 +72,11 @@ the parameters `os`, when it passes `passed`. -/
 def referred (sig : Signature) (os : List Name) (passed : List PassedOrigin) : Option Located :=
   let t := substOrigins sig.allParams passed sig.result
   match passed.filter (os.contains ·.name) with
-  | [] => none
-  | a :: as => some (as.foldl (fun l a => l.join ⟨t, .of a.places, a.kind⟩) ⟨t, .of a.places, a.kind⟩)
+  | [] => if os.any untrackedResults.contains then
+      some ⟨t, .untracked, if readsUntracked os then .reading else .changing⟩ else none
+  | a :: as =>
+    let l := as.foldl (fun l a => l.join ⟨t, .of a.places, a.kind⟩) ⟨t, .of a.places, a.kind⟩
+    some (if os.contains sharedOrigin then { l with kind := .changing } else l)
 
 mutual
 /-- The place `p`, if its type is known. -/
@@ -103,7 +106,7 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption
     let os ← sig.origin
-    if isPointer l.ty && pointeeMethod m then return ← l.element
+    if isPointer l.ty && pointeeMethod m then return { (← l.element) with ty := sig.result }
     if isIterator sig.result then
       return { (if isView sig.result && !isIterator l.ty then l.element.getD l else l) with ty := sig.result }
     let self ← sig.self

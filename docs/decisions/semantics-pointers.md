@@ -31,9 +31,9 @@ its origin.
 
 ## The value of a pointer
 
-A pointer holds a `PointerTarget`. Its one case so far is `place`, a location of
-the store. A second case for an address joins it with the memory of
-[semantics-memory.md](semantics-memory.md), and `pointee` is the one function
+A pointer holds a `PointerTarget`: a `place`, which is a location of the store,
+or an `address`, a number that the address book of
+[semantics-memory.md](semantics-memory.md) leads to a location. `pointee` is the one function
 that turns a target into a location.
 
 ## A value that a returned pointer points to

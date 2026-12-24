@@ -53,6 +53,11 @@ whose arguments do not fit keeps the bare name, and is rejected
 (`rejectStringMethod`).
 :::
 
+:::readable MojoGrimoire.Check.textPointers
+Two methods of a String give a pointer to its first byte: `unsafe_ptr` and
+`unsafe_ptr_mut`. The section on the methods of a pointer describes them.
+:::
+
 :::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
 String declares further members that this specification does not define yet,
 such as `split` and `splitlines`. A call of one is
@@ -147,9 +152,9 @@ MojoGrimoire.Check.stringInPlace 654483890710416237
 
 MojoGrimoire.Check.inPlaceCall 1784333262541732157
 
-MojoGrimoire.Check.unmodelledStringMembers 2419205881504640013
+MojoGrimoire.Check.unmodelledStringMembers 16392530047490123151
 
-MojoGrimoire.Check.stringHasMember 14621706808317054599
+MojoGrimoire.Check.stringHasMember 8766850790232919229
 
 MojoGrimoire.Check.unmodelledLiteralMembers 10244967834796722643
 
@@ -201,6 +206,7 @@ MojoGrimoire.Check.materialized 6346968065090968292
 
 MojoGrimoire.Check.StringOp.raises 17114573043357768444
 
+MojoGrimoire.Check.textPointers 352193824543576991
 MojoGrimoire.Check.stringSig 7499543613815255578
 
 MojoGrimoire.Check.StringOp.onlyView 8136012477547746715

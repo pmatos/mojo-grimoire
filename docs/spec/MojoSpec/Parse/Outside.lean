@@ -61,6 +61,8 @@ is a name, so a method may be named `lambda`.
 :::
 
 ```pins
+MojoGrimoire.Parse.thinFollows 8121384863584726275
+
 MojoGrimoire.Parse.Outside 11459961351761570382
 
 MojoGrimoire.Parse.outsideListMember 5954994708783797562
@@ -100,8 +102,6 @@ MojoGrimoire.Parse.outsideNested 15902236428740649290
 MojoGrimoire.Parse.isThin 12527225895785108232
 
 MojoGrimoire.Parse.nestedLine 9506652066522039534
-
-MojoGrimoire.Parse.thinFollows 8121384863584726275
 
 MojoGrimoire.Parse.outsideRest 1779817625416678723
 
