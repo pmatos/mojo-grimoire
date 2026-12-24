@@ -99,13 +99,13 @@ theorem Fits.set_field {f : Name} {a : Parts} : ∀ {t : Parts} {v : Value}, Fit
 /-- A write to the part of a value that fields lead to: the value is still a struct, whose parts have changed so. -/
 theorem Fits.put {a : Parts} {w' : Value} {k : Parts → Parts} (fit : Fits (k a) w') : ∀ {fs : List Name} {t : Parts} {v : Value}, Fits t v → t.at fs = some a →
     ∃ v', v.set (fs.map .field) w' = some v' ∧ Fits (Parts.put fs k t) v' ∧ (fs ≠ [] → isStruct v' = true)
-  | [], t, v, _, e => by cases e; exact ⟨w', by simp [Value.set], fit, fun no => absurd rfl no⟩
+  | [], t, v, _, e => by cases e; exact ⟨w', by simp [Value.set_nil], fit, fun no => absurd rfl no⟩
   | f :: fs, t, v, fits, e => by
     obtain ⟨b, get, e⟩ := Option.bind_eq_some_iff.mp e
     obtain ⟨s, gs, w, rfl, look, fb, all⟩ := fits.set_field get
     obtain ⟨u, set, fu, -⟩ := Fits.put fit fb e
     refine ⟨_, ?_, all _ u fu, fun _ => rfl⟩
-    simp only [List.map_cons, Value.set, look, set, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    simp only [List.map_cons, Value.set_field, look, set, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 /-- A struct none of whose parts holds a value is empty. -/
 theorem Fits.none : ∀ {t : Parts} {v : Value}, t.solid = true → (∀ s, t ≠ .done s) → Fits (t.all false) v → v.empty = true

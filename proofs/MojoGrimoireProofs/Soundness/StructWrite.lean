@@ -14,39 +14,26 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- Writing below a part is equivalent to replacing that part by the
 result of the inner write. The outer path can include list elements. -/
-theorem Value.set_append {v part w next : Value} {path rest : List Step}
-    (get : v.get path = some part) (set : part.set rest w = some next) :
-    v.set (path ++ rest) w = v.set path next := by
+theorem Value.put_append {v part w next : Value} {path rest : List Step}
+    (get : v.part path = some part) (set : part.put rest w = some next) :
+    v.put (path ++ rest) w = v.put path next := by
   induction path generalizing v with
   | nil =>
     obtain rfl : v = part := Option.some.inj get
     exact set
   | cons step path ih =>
     cases step with
-    | listLength trivial =>
-      cases path with
-      | nil =>
-        cases rest with
-        | nil => cases set; rfl
-        | cons step rest =>
-          cases v <;> cases get
-          · cases step <;> first | cases set | (cases rest <;> cases set)
-          · cases step <;> try cases set
-            cases rest <;> try cases set
-            obtain ⟨_, _, eq⟩ := Option.bind_eq_some_iff.mp set
-            cases eq
-            rfl
-      | cons step path => cases v <;> first | rfl | (cases step <;> cases get <;> rfl)
+    | listLength _ | bytes _ => rfl
     | _ =>
       cases v <;> try rfl
       all_goals
         obtain ⟨old, found, sub⟩ := Option.bind_eq_some_iff.mp get
-        simp [Value.set, found, ih sub]
+        simp [Value.put, found, ih sub]
 
 variable {prog : Program} {s : Name} {path : Path} {t : Ty} {v w : Value} {m : Machine} {base : Ref}
 
 /-- A machine that has done nothing yet, with the cells `store`. -/
-def freshMachine (store : Array Value) : Machine := ⟨store, #[], 0, .pure [], none, [], none⟩
+def freshMachine (store : Array Value) : Machine := ⟨store, #[], 0, .pure [], none, [], none, {}⟩
 
 /-- The assignment of `e` to `p` runs as written: it is no copy that
 elaboration leaves out, and it takes no value out of a place. -/
@@ -62,7 +49,7 @@ structure FieldWrite (prog : Program) (s : Name) (base : Ref) (path : Path) (w :
   run : ∀ m : Machine, m.store = before → (writeRef ⟨base.loc, base.path ++ path.map Step.field⟩ w).run m =
     (.ok (), {m with store := after})
   written : partAt after ⟨base.loc, base.path ++ path.map Step.field⟩ = some w
-  updated : ∃ v next, partAt before base = some v ∧ v.set (path.map Step.field) w = some next ∧
+  updated : ∃ v next, partAt before base = some v ∧ v.put (path.map Step.field) w = some next ∧
     partAt after base = some next ∧ WholeValue prog (.struct s) next
   root : StructRoot after base
   spares : Spares [⟨base.loc, base.path ++ path.map Step.field⟩] before after

@@ -57,6 +57,9 @@ theorem scalar_lent {prm : Param} (k : scalarParam prm = true) {b : Binding} (ty
   · rename_i e; rw [ty] at e; simp [scalarParam, e] at k
   · rfl
 
+theorem scalar_noArray {prm : Param} (k : scalarParam prm = true) : NoArray prm.ty := by
+  intro e n ty; simp [scalarParam, ty] at k
+
 theorem discard_eq {α : Type} (x : EvalM α) : Functor.discard x = (x >>= fun _ => Pure.pure ()) := rfl
 
 /-- What the parameters `ps` are bound to: `mut` ones to the cells of the variables `ms` of the caller, structs to
@@ -134,7 +137,8 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
         | temp _ le => omega
     cases b with
     | temp path le =>
-      simp only [pure_bind]
+      simp only [ty, noteArray, Bool.false_eq_true, ite_false, pure_bind]
+      rw [← ty]
       exact .pure g ⟨rfl, done⟩
     | place =>
       obtain ⟨v, w, a, a', -, part, fits⟩ := l'
@@ -230,23 +234,15 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
     subst eq
     have new := push_get (a := s'.store) (w := w.narrow)
     have new' := push_get (a := S'.store) (w := w.narrow)
-    refine Sim.apart (b := (prm.name, ⟨⟨s'.store.size, []⟩, prm.conv == .owned, prm.ty, false, prm.conv⟩) :: E)
-      (S' := { S' with store := S'.store.push w.narrow })
-      (P := fun e s'' => e = (prm.name, ⟨⟨s'.store.size, []⟩, prm.conv == .owned, prm.ty, false, prm.conv⟩) :: E ∧
-        s'' = { s' with store := s'.store.push w.narrow })
-      (Sure.own ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
-    · simp only [pure_bind]
-      exact (detAlloc w.narrow).bind .pure
-    · simp only [pure_bind]
-      rw [g.size]
-      exact (detAlloc w.narrow).bind .pure
-    · have eq' : st = s'.store.push w.narrow := congrArg St.store eq'
-      subst eq eq'
-      have size : (s'.store.push w.narrow).size = s'.store.size + 1 := by simp
+    have no := scalar_noArray conv.2
+    simp only [pure_bind]
+    refine Sim.sureLeft (detAllocAs _ no w.narrow) (Sim.bindRight (detAllocAs _ no w.narrow).det ?_)
+    rw [← g.size]
+    refine .pure (g.push (fun _ => f.narrow.plain) fun _ => f.narrow.plain).noted ?_
+    · have size : (s'.store.push w.narrow).size = s'.store.size + 1 := by simp
       have old := b'.size
       have old' : S.store.size ≤ S'.store.size := start.size ▸ g.size ▸ b'.size
-      have good := g.push (fun _ => f.narrow.plain) fun _ => f.narrow.plain
-      refine ⟨good, rfl, ?_⟩
+      refine ⟨rfl, ?_⟩
       constructor
       · refine .var name rfl rfl (fun h => by cases h) ⟨rfl, flat _⟩
           ⟨⟨_, new.2, f.narrow.plain.other⟩, _, by rw [g.size]; exact new'.2, f.narrow.plain.other⟩

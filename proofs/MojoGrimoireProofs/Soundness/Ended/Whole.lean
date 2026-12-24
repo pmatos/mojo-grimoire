@@ -162,10 +162,11 @@ theorem ownEndNews (n k : Nat) : ∀ {rs : List Ref} {s : St}, News q k s.store 
     rw [forM_first]
     have one : Own t (destroyRef r (destroy q n)) s fun _ s' => s'.store = s.store.set! r.loc v.blank := by
       unfold destroyRef
+      rw [whole_direct path]
       refine (detInspect path cell).own.and fun a st eq => ?_
       obtain ⟨rfl, eq⟩ := eq
       cases (congrArg St.store eq : st = _)
-      simp only [Bool.false_and, Bool.false_eq_true, ite_false]
+      simp only [Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]
       refine (detWrite path cell a.blank).own.and fun _ st eq => ?_
       have eq : st = s.store.set! r.loc a.blank := congrArg St.store eq.2
       exact (whole.ownDestroy n).weaken fun _ s' e => by rw [e]; exact eq
@@ -182,8 +183,9 @@ theorem detEndNews (k : Nat) : ∀ {rs : List Ref} {S : St}, News q k S.store rs
     obtain ⟨path, le, v, cell, is, whole⟩ := news.2 r (.head _)
     have one : Det T (fun n => destroyRef r (destroy (stripProgram q) n)) S () { S with store := S.store.set! r.loc v.blank } := by
       unfold destroyRef
+      rw [whole_direct path]
       refine (detInspect path cell).det.bind ?_
-      simp only [Bool.false_and, Bool.false_eq_true, ite_false]
+      simp only [Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]
       exact (detWrite path cell v.blank).det.bind whole.detDestroy
     obtain ⟨st, det, e⟩ := detEndNews k (S := { S with store := S.store.set! r.loc v.blank }) news.rest
     refine ⟨st, by simp only [forM_first]; exact one.bind det, ?_⟩
