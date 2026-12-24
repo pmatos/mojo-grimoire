@@ -316,8 +316,6 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.TypeOf "The type of an expression" MojoSpec.Parse.TypeOf (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.UnreadPlaces "Statements that only name a place" MojoSpec.Parse.UnreadPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WholeValues "Transfers of whole values" MojoSpec.Parse.WholeValues (level := 1)}
