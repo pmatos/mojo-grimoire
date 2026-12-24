@@ -159,8 +159,8 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 208 of the 246 probes and [behind.json](behind.json)
-lists the other 38:
+The model agrees with 209 of the 246 probes and [behind.json](behind.json)
+lists the other 37:
 
 - a slice beside another index, `ContiguousSlice` and `StridedSlice`
   (`gi_slice_*`), several indices of an attribute's value as a place

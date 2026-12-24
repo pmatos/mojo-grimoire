@@ -134,13 +134,11 @@ in a type as a value (`literalTy`). A trait is a type no value converts
 to, and its construction is `noMatchingInit`.
 
 It agrees with every `kind_K_P` probe, with `i1389` and `i638_2`, and
-with 297 of the 326 prelude probes. This folder's own `behind.json`
-lists the 44 it is behind on, all under #1596: 26 prelude probes of the
-13 types it has no values of (`DType`, `StopIteration`, …),
-which it rejects as `invalidType`; `Array` alone, which it cannot read
-apart from a variable named `Array` (`pre_Array_ann`, `pre_Array_list`);
-`List[None]`, which it still reads as `invalidType` (#1554,
-`pre_None_list`); and 15 of the folded examples below.
+with 317 of the 326 prelude probes. This folder's own `behind.json`
+lists the 22 it is behind on, all under #1596: 8 prelude probes of the
+four types it has no values of (`AddressSpace`, `OriginSet`,
+`RawFileDescriptor` and `SIMDLength`); `List[None]` (#1554,
+`pre_None_list`); and 13 others, most of them of the folded examples below.
 
 ### The folded examples
 
