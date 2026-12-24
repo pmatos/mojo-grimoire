@@ -85,6 +85,10 @@ def ctAssertCall : Name := "$ctassert"
 /-- The callee of `comptime (e)`, whose argument is `e`. -/
 def ctValueCall : Name := "$ct"
 
+/-- The callee of `.uint32`, a member of the type that is expected where it
+stands, whose argument is the name of the member. -/
+def expectedMember : Name := "$expected"
+
 /-- The callee that holds a type where a value is expected, such as
 `List[Int]` in `comptime L = List[Int]`: its argument is an empty list
 literal of that type. -/

@@ -2,7 +2,8 @@
 scripts/conformance_nightly.py report. It reads the shares' files as data
 only, since the compiler that wrote them is not trusted: every string from
 a compiler goes into a code block whose fence nothing in it can close, and
-the report is cut to fit in one comment."""
+the report is cut to fit in one comment. The job's log gets every entry, each
+on a line of JSON."""
 
 from __future__ import annotations
 
@@ -231,6 +232,13 @@ def render(shares: list[dict], expected: int, link: str | None) -> str:
     return "\n".join(out + tail).rstrip() + "\n"
 
 
+def log_line(entry: dict) -> str:
+    """An entry as one line of ASCII for the job's log. GitHub runs a line of a
+    log that starts with `::` or holds `##[` as a command, so the line starts
+    with a brace and holds no `#`."""
+    return json.dumps(entry).replace("#", "\\u0023")
+
+
 def report(args: list[str], usage: str = __doc__ or "") -> int:
     opts = options(args, ("--shards", "--out"), ("--link",), usage)
     if opts is None:
@@ -250,5 +258,8 @@ def report(args: list[str], usage: str = __doc__ or "") -> int:
     ):
         print(f"--link must be the URL of a run, not {link!r}", file=sys.stderr)
         return 2
+    for share in shares:
+        for entry in share["changed"] + share["bugs"]:
+            print(log_line(entry))
     Path(opts["--out"]).write_text(render(shares, int(opts["--shards"]), link))
     return 0

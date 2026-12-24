@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.TraitDefaults
+import MojoGrimoire.Comptime.Questions
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -33,6 +34,8 @@ def madeImplicitly (prog : Program) : Ty → Bool
 def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   match m with
   | .value e t =>
+    if t == lengthTy then outside "a number of lanes as a value"
+    if t == dtypeTy then outside "a value of `DType`"
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
   | .type _ | .traits _ => erroneous sc (.valueAsType x)
@@ -102,10 +105,6 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
   pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
 
-/-- Whether the text `s` of a type names the parameter `x`. -/
-def Name.mentions (x s : Name) : Bool :=
-  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
-
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets. -/
 def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
@@ -130,7 +129,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
-    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
+    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     let places := sig.params.countP (·.kind != .inferred)
     let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
     if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
@@ -225,46 +224,11 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .index q i => do
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
-      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
+      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do
       let e ← r.expr sc e
       -- A loop of compile time repeats its body, and each copy has a place of its own.
       if sc.static || (← get).checking then pure (.deref k e) else heldPlaceOf e
-
-/-- The type whose conformance to `k` is that of `t`, if `t` is a type of optional
-values: that of the values. -/
-def heldGiving (k : Name) (t : Ty) : Ty :=
-  let ks := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Equatable", "Writable", "Hashable"]
-  match writtenTy t with
-  | .fn ps r _ => match appliedGeneric? r == some "Optional" && ks.contains k, ps.toList with
-    | true, [(_, _, u)] => u
-    | _, _ => t
-  | _ => t
-
-/-- The type whose conformance to `k` is that of `t`: that of its elements for
-a list, an array or an optional value and a trait that they give it. -/
-def elementGiving (k : Name) : Ty → Ty
-  | .list t => if ["Copyable", "Equatable", "Writable", "Hashable"].contains k then elementGiving k t else .list t
-  | .array t n => if ["Copyable", "Equatable", "Writable", "Hashable"].contains k then elementGiving k t else .array t n
-  | t => heldGiving k t
-
-/-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
-whose bounds do not give the trait it is not known. -/
-def conforms (t : Ty) (ks : List Name) : M Expr := do
-  let parts ← ks.mapM fun k => do
-    let st ← get
-    let (t, a) := match elementGiving k t with
-      | .struct a => (Ty.struct a, a)
-      | t => (t, "")
-    if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
-    if !isArchetype st.out a || meetsBound st.out t k then return .bool (meetsBound st.out t k)
-    let key := s!"conforms_to({a}, {k})"
-    let e ← symbolFor (.other key) .bool
-    modify fun st => { st with conforms := (a, k, .fact key, e) :: st.conforms }
-    pure e
-  match parts with
-  | [] => pure (.bool true)
-  | p :: ps => pure (ps.foldl (.binary .and) p)
 
 end MojoGrimoire.Comptime

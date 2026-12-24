@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.FunDecl
+import MojoGrimoire.Parse.CaseMember
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
 
@@ -84,8 +84,16 @@ says whether one follows. -/
 def memberEnd : P Bool := do
   let more ← lineEnd
   if more then
-    unless (← atKw "var") || (← atKw "pass") do fail "expected a field or `pass` after `;`"
+    unless (← atKw "var") || (← atKw "pass") || ((← get).caseType.isSome && (← atKw "case")) do fail "expected a field or `pass` after `;`"
   pure more
+
+/-- Skips the docstring of a field or a case: a string literal alone on the
+line after it. -/
+def memberDocstring : P Unit := do
+  if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
+    let _ ← next
+    let _ ← next
+    if (← peek2) == some (.sym ";") then let _ ← next
 
 /-- Reads a field or a `pass` of a struct, after the members `ms` of `sd`,
 and, when `docs` holds, the field's docstring: a string literal alone on
@@ -95,6 +103,10 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.ident "case") =>
+    let r ← caseMember n sd ms
+    if docs then memberDocstring
+    pure r
   | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
@@ -102,11 +114,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     expectSym ":"
     let t ← annotation n
     if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
-    if docs then
-      if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
-        let _ ← next
-        let _ ← next
-        if (← peek2) == some (.sym ";") then let _ ← next
+    if docs then memberDocstring
     pure ({ sd with fields := sd.fields ++ [(f, t)] }, ms ++ [.field sd.fields.length])
   | some (.str _) => fail "bare expressions must not appear within structs"
   | _ => fail "expected a field or a method"
@@ -181,6 +189,7 @@ only the docstring is "body must not be empty", unless the file ends after
 it (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
+  modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
   addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let (names, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
@@ -213,6 +222,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.
+  modify fun st => { st with caseTypes := st.caseTypes ++ st.caseType.toList, caseType := none }
   pure ({ sd with replacedInits :=
       (sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ++
       sd.deinitDecls }, ms)
@@ -318,6 +328,11 @@ def declaration (n : Nat) (prog : Program) : P Program := do
     let sd := if implicit then
         { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
     return addStruct prog sd ms (← takeMemberGenerics)
+  | some (.ident "enum") | some (.ident "union") =>
+    let union := (← next) == .ident "union"
+    modify fun st => { st with caseType := some { name := "", union } }
+    let (sd, ms) ← structDecl false n ds
+    return addStruct prog sd ms (← takeMemberGenerics)
   | some (.ident "trait") =>
     let _ ← next
     let (sd, ms) ← traitDecl n ds
@@ -348,7 +363,8 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f }
+        imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f
+        cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
       unless bareLine (← get).toks do fail "expected a struct or a function"
