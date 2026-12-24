@@ -67,8 +67,8 @@ a setter.
 
 ## Status
 
-The model agrees with 1,205 of the 1,242 probes, and `behind.json` lists
-the other 37. It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with 1,206 of the 1,242 probes, and `behind.json` lists
+the other 36. It reads and changes a part of a late subscript as rules 4 and 5
 say, with one index or several. The others wait for more of the language:
 static methods called through a value, `-> ref [self.f]`, and a part moved out
 with `^`. A few are rare forms of rule 5: keywords whose effects stand in

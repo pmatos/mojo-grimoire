@@ -1,0 +1,28 @@
+trait N:
+    comptime E: Copyable & Deinitable
+
+    def get(self) -> Self.E:
+        ...
+
+
+@fieldwise_init
+struct NI(N, Copyable):
+    comptime E = Int
+    var n: Int
+
+    def get(self) -> Int:
+        return self.n
+
+
+@fieldwise_init
+struct NS(N, Copyable):
+    comptime E = String
+    var s: String
+
+    def get(self) -> String:
+        return self.s
+
+
+#each
+$body
+#end

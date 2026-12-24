@@ -79,6 +79,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
+  | .struct "StaticString[]" =>
+    if MojoGrimoire.Check.textPointers.contains m then some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Codepoint[]" =>
     if call && MojoGrimoire.Check.unmodelledCodepointMembers.contains m then some s!"the member `{m}` of a `Codepoint`"
     else none
@@ -194,7 +196,8 @@ def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
 /-- Whether the type `t` holds a pointer where `holdsPointer` does not see
 it. -/
 def hidesPointer : Ty → Bool
-  | .struct s => isAppliedName s && (s.splitOn "Pointer[").length > 1
+  -- The owners of a value are structs, whose text ends in the same letters.
+  | .struct s => isAppliedName s && ((s.replace s!"{sharedOwner}[" "[").splitOn "Pointer[").length > 1
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 

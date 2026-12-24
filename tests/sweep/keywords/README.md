@@ -246,7 +246,7 @@ a syntax error, by cause:
   out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
-- a type argument written in a call of a method (`ta_method*`), or in a use of a
+- a type argument written in a call of a method (`ta_method*`), in a use of a
   function as a value (`ta_value*`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`);

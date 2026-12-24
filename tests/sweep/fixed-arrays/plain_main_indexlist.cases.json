@@ -1,0 +1,10 @@
+{"template": "plain_main_indexlist.template", "cases": [
+{"name": "il_args", "statements": ["var i = IndexList[3](1, 2, 3)\nprint(i, i[0], len(i), repr(i))"], "outcome": "finished", "stdout": ["(1, 2, 3) 1 3 IndexList[3, int64]((1, 2, 3))"]},
+{"name": "il_eltype", "statements": ["var i = IndexList[2, element_type=DType.int32](1, 2)\nprint(i, i[0] + 1)"], "outcome": "finished", "stdout": ["(1, 2) 2"]},
+{"name": "il_empty", "statements": ["var i = IndexList[3]()\nprint(i)"], "outcome": "finished", "stdout": ["(0, 0, 0)"]},
+{"name": "il_fill", "statements": ["var i = IndexList[3](7)\nprint(i)"], "outcome": "finished", "stdout": ["(7, 7, 7)"]},
+{"name": "il_literal", "statements": ["var i: IndexList[3] = [1, 2, 3]\nprint(i)"], "outcome": "finished", "stdout": ["(1, 2, 3)"]},
+{"name": "il_tuple", "statements": ["var i: IndexList[3] = (1, 2, 3)\nprint(i)"], "outcome": "finished", "stdout": ["(1, 2, 3)"]},
+{"name": "ow_il_wrong_lit", "statements": ["var i: IndexList[2] = [1, 2, 3]\nprint(i)"], "outcome": "finished", "stdout": ["(1, 2)"]},
+{"name": "ow_il_wrong_tuple", "statements": ["var i: IndexList[2] = (1, 2, 3)\nprint(i)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: [IndexList] mismatch in the number of elements"}
+]}

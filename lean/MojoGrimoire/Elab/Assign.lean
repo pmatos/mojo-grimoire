@@ -4,6 +4,7 @@ import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Parts
 import MojoGrimoire.Elab.Return
 import MojoGrimoire.Elab.Temps
+import MojoGrimoire.Elab.TryEarly
 
 /-!
 The elaboration of an assignment, for `MojoGrimoire.Elab.Elaborate`, and
@@ -64,26 +65,34 @@ def readsPointee (ctx : Ctx) : Expr → Bool
   | _ => false
 
 /-- The slots of `d` that die before the store, in the order of `owned`,
-when the top operation of `e` reads the old value of `p` where it is
-(#252), directly or, for a slot, through a reference (#453); `none`
-otherwise. An old whole slot or field dies in its place, and an element's
-or a reference's old value dies at the store, after the rest. -/
+when the value of `e` waits until they have died: the top operation of `e`
+reads the old value of `p` where it is (#252), directly or, for a slot,
+through a reference (#453), or it is a call that may raise (`raisesAtTop`).
+It is `none` otherwise. An old whole slot is among them, and dies in its
+place. When the store reads a reference that `e` gives, only those that die
+before the old slot are, since the store then copies. An old field dies in
+the place of its variable, and an element's or a reference's old value dies
+at the store, after the rest. -/
 def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
   let before (x : Place) :=
     if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
+  let raising := raisesAtTop ctx.prog (placeTyOf ctx.prog ctx.env) e
+  let waits := (locSlots ctx.prog ctx.sl ctx.env e).isEmpty
   if ctx.sl.isSlot p then
-    if !(topReads ctx e).any (overlaps p) then none
-    else if d.contains p then some (before p)
+    if raising && waits then some d
+    else if !(topReads ctx e).any (overlaps p) then none
+    else if d.contains p then some (if waits then d else before p)
     else if (topDrops e').contains p then some d
     else none
   else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
-    let h : Place := .var (splitPlace p).1
-    if (topPlaces ctx e).any (overlaps p) then some (before h)
+    let h := (splitPlace p).1
+    if raising && waits then some (d.filter fun q => (splitPlace q).1 != h)
+    else if (topPlaces ctx e).any (overlaps p) then some (before (.var h))
     else if readsPointee ctx e && (refPlaces ctx.prog ctx.sl ctx.env e).any (overlaps p ·.place) then some d
     else none
   else
     let located := if (ctx.sl.aliases.lookup (splitPlace p).1).isSome then locSlots ctx.prog ctx.sl ctx.env e else []
-    if (ctx.sl.of p).any (union (topDirect ctx e) located).contains then some d else none
+    if raising && waits || (ctx.sl.of p).any (union (topDirect ctx e) located).contains then some d else none
 
 /-- The values that the operation at the top of `e` destroys once it is
 done, before the temporaries that it borrows: the parameters among what it
@@ -159,8 +168,18 @@ def lateIndexSlots (ctx : Ctx) (getters : Bool) : Place → List (List Place)
         if getters || !isGetter ctx.prog e then loadPlaces ctx e else []).flatten :: inner
     else inner
 
+/-- The slots that the assignment `p = e` gives a new value and whose old one
+must outlive `e`, which the call then copies and does not take, when the
+statement may raise: all of them when one is still used where the error goes
+(`Slots.raiseDest`), and those of a field, since its variable then dies
+whole. -/
+def oldKept (ctx : Ctx) (p : Place) (e : Expr) : List Place :=
+  let old := if ctx.sl.isSlot p then ctx.sl.defines p else []
+  if stmtRaises ctx.prog (.assign p e) && (!(p matches .var _) || old.any ctx.sl.raiseDest.contains) then old else []
+
 /-- The elaboration of the assignment `p = e`, given the slots live after
-it. The indices of `p` are evaluated first, and a slot whose last use is
+it and those of the target whose old value must outlive `e`, `old`
+(`oldKept`). The indices of `p` are evaluated first, and a slot whose last use is
 one of them dies there (#306), but what an index into an `Int` reads late
 (`lateIndexSlots`) dies after the store, but, when the target has one
 such index, what a getter read late there last uses, which it destroys
@@ -181,7 +200,7 @@ with its new value and the assigned parts it holds (#252), or the variable
 that holds an assigned part or an element (#453). The other parts of such a
 variable stay live while `e` is evaluated, so that it dies whole, even when
 they are a parameter's (#453). -/
-def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
+def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let target := if sl.isSlot p then sl.above p else sl.of p
   let x := (splitPlace p).1
@@ -196,7 +215,7 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let valueUses := if defer then union (diff (uses sl e) (diff loads read)) (storedSlots ctx e)
     else uses sl e
   let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer
-  let e' := elabExpr (ctx.valueOf e) true e live
+  let e' := elabExpr (ctx.valueOf e) true e (union live old)
   let atStore := if splitPlace.indexed p && (buildPlaces ctx e).isSome then topEarly e'.out else []
   let gone := diff e'.dropped atStore ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := buildInPlace ctx q e (if atStore.isEmpty then e'.out else clearEarly e'.out)
@@ -218,5 +237,10 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   | some pre =>
     .assign q (beforeStore through out pre) ::
       dropsAfter ctx kept (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
+
+/-- The elaboration of the assignment `p = e`, given the slots live after it
+(`elabAssignWith`). -/
+def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
+  elabAssignWith ctx (oldKept ctx p e) p e after
 
 end MojoGrimoire.Elab

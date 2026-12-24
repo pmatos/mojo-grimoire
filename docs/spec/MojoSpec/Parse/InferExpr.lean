@@ -21,16 +21,16 @@ Inference follows the program's declarations: the types of the
 parameters, of the variables declared so far, of the fields of each
 struct, and the signature of each call and method call. A variable takes the
 type of its initial value, `None` for a call that returns nothing,
-unless it declares one. A literal takes the type expected where it
-stands: the declared type of its variable, the type of the place it is
+unless it declares one. A literal takes the type expected
+there: the declared type of its variable, the type of the place it is
 assigned to, the function's result when it is returned, the parameter it
 is passed to, or the element type of the literal or list that holds it.
 A literal `[e]` of one `Int` element where an `Int` is expected is an
 `Int`, the value of `e`, as Mojo's `SIMD` initializer from a list literal
 makes it, read as the operand `e` is: a place in it once every operand of
 the operation is evaluated. So inference puts `e` there, unless `e` is made only of
-literals and operators: that literal stays, typed `Int`, since Mojo does
-not compute an index that holds it when it compiles the program. Passed
+literals and operators: that literal stays, typed `Int`, since Mojo
+computes no index that holds it at compile time. Passed
 `mut` or `ref`, the literal is a temporary, so it stays too
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
@@ -307,13 +307,13 @@ MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
 MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
-MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
+MojoGrimoire.Parse.TyEnv.mutableAt 13146614005395981679
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 1805814723892870973
+MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
-MojoGrimoire.Parse.TyEnv.stringConversion 9303416295335783096
+MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
 MojoGrimoire.Parse.TyEnv.binary 18311487742603514727
 
@@ -321,11 +321,11 @@ MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 11985858839109925788
 
-MojoGrimoire.Parse.inferOwn 4185644642726240311
+MojoGrimoire.Parse.inferOwn 10878948937159626583
 
 MojoGrimoire.Parse.inferBase 14921306669373274883
 
-MojoGrimoire.Parse.inferIndices 3885536330660019219
+MojoGrimoire.Parse.inferIndices 9555130334441881586
 
 MojoGrimoire.Parse.getterCall 11578067658946486742
 ```

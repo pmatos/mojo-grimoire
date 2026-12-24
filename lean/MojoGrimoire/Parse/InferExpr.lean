@@ -15,16 +15,16 @@ Inference follows the program's declarations: the types of the parameters, of
 the variables declared so far, of the fields of each struct, and the signature
 of each call and method call; a call of an overloaded name names the declaration
 that fits its arguments best (`TyEnv.overloadCall`, #417). A variable takes the
-type of its initial value, `None` for a call that returns nothing (#131), unless
+type of its initial value, `None` for a call that returns nothing, unless
 it declares one. A literal takes the type expected there: the declared type of
-its variable, the type of the place it is assigned to, the function's result
+its variable, the type of the place assigned to, the function's result
 when it is returned, the parameter it is passed to, or the element type of the
 literal or list that holds it. A literal `[e]` of one `Int` element where an
-`Int` is expected is an `Int`, the value of `e` (#103), read as the operand `e`
+`Int` is expected is an `Int`, the value of `e`, read as the operand `e`
 is: a place in it once every operand of the operation is evaluated. So inference
-puts `e` in its stead, unless `e` is made only of literals and operators: that
-literal stays, typed `Int`, since Mojo does not compute an index that holds it
-at compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
+puts `e` there, unless `e` is made only of literals and operators: that
+literal stays, typed `Int`, since Mojo computes no index that holds it at
+compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
 (`inferArg`), and a function that returns a reference expects no `Int` of what
 it returns, which must be a place. A literal of any other length where an `Int`
 is expected is typed `Int` too, and so is each of its elements; the checker
@@ -43,7 +43,7 @@ element's type, which this rule gives when that element is such a literal; an
 empty literal, or one whose first element is, has none (#341). What inference
 cannot find stays `unknown`, which the checker rejects (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
-`ref`, which borrows `p^` (#103). A call of a value, such
+`ref`, which borrows `p^`. A call of a value, such
 as one of a variable that hides a function, is in `InferFn`. A method call
 whose receiver is no variable in scope but names a struct of the program is the call of the method as a function,
 `S.m`, with the receiver as the first argument (#387); `Self` in a struct's own
@@ -169,6 +169,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
       if let some r := (if hidden then none else env.conversion prog f typed) then r else
+      if let some r := (if hidden then none else sharedConversion prog f typed (inferArgs prog env · args)) then r else
       if !hidden && builtinIteration prog f then
         let (es, ts) := typed.get.unzip
         (.call f es, env.iterationType f ts)
@@ -181,7 +182,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (inferredCallee prog f).isNone then none
-          else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          else env.genericCall prog f typed.get pad with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
@@ -198,7 +199,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
     have := sizeOf_args_pos args
-    if let some g := boundName? m then boundMethod prog (inferExpr prog env .unknown (.place p)) g
+    if let some g := boundName? m then boundMethod prog env (inferExpr prog env .unknown (.place p)) g
       (inferList prog env [] args) (inferArgs prog env · args) else
     let typed := Thunk.mk fun _ => inferList prog env [] args
     let element := match hp : p with
@@ -219,7 +220,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let getter := env.stringGetter prog p'
-    if m != pointerMaker && (textMethod pt m || getter.isSome) then
+    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
+    if !pointer && (textMethod pt m || getter.isSome) then
       let m := textWriterName prog m args (typed.get.map (·.2))
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
@@ -237,7 +239,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)
         | _ => []
       match (genericMethod prog pt m).bind fun g =>
-          genericCall prog g (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          env.genericCall prog g typed.get pad with
       | some (g, ps, r) => (.method p' g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       match env.overloadCall prog (pt.elim [] (valueCandidates prog · m)) m
@@ -292,11 +294,12 @@ def inferArgs (prog : Program) (env : TyEnv) : List Param → List Expr → List
 /-- The indices that `i` stands for (`indexValues`), as arguments of the getter
 `fd`. -/
 def inferIndices (prog : Program) (env : TyEnv) (fd : FunDecl) (i : Expr) : List Expr :=
+  let exp := ((otherParam fd).map (·.ty)).getD .unknown
   match i with
   | .call f args =>
     if f == boundIndicesCall then inferArgs prog env fd.params.tail args
-    else [(inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) (.call f args)).1]
-  | i => [indexArg (otherParam fd) i (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1]
+    else [(inferExpr prog env exp (.call f args)).1]
+  | i => [indexArg (otherParam fd) i (inferExpr prog env exp i).1]
   termination_by (sizeOf i, 2)
 
 /-- `inferArgs`, but each argument that `done` already holds inferred
