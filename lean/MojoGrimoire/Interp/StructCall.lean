@@ -165,11 +165,10 @@ def takesValue : Expr → Bool
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
 (`takesValue`), once the places that die at `e` have died, and as is,
-with no move, when `e` makes it, or gives the whole of what a case takes
-apart (`takenWhole`). -/
+with no move, when `e` makes it. -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e : Expr) (v : Value) :
     EvalM Value :=
-  if e.asTransfer.movedVar?.any isTakenWhole || !takesValue e then pure v else
+  if !takesValue e then pure v else
   let t := match e.asTransfer with
     | .transfer p => placeTy prog env p
     | _ => none
