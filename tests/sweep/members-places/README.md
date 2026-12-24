@@ -275,14 +275,14 @@ whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
-hidden variables. The model now agrees with 422 of the
-580 probes here, and with 817 of the 859 in struct-subscripts. The others are
-in the `behind.json` of their folder, or in `../behind.json` for the
-examples of four folded issues. Two forms of rule 1 stay outside the
-subset: a transfer `^` out of a member of a value, and a `for ref` loop over
-one. The rest wait on `P.__init__` and `P.copy`, initializers whose `out` parameter is not called `self`, `out`
-results, static methods called on a value, slices of values other than
-lists, and a few forms of other features.
+hidden variables. The model now agrees with 494 of the
+580 probes here, and with 820 of the 859 in struct-subscripts. The others are
+in the `behind.json` of their folder. A `for ref` loop over a member of a value
+stays outside the subset. `^` on such a member and `P.__init__` and `P.copy`
+follow the rules of [value-transfers](../value-transfers/README.md) and
+[named-operators](../named-operators/README.md). The rest wait on initializers whose
+`out` parameter is not called `self`, `out` results, static methods called on a value,
+slices of values other than lists, and a few forms of other features.
 
 ## Folded issues
 

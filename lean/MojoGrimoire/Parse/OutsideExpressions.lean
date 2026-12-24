@@ -116,20 +116,24 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
 def outsideRepr := "`repr` of a type that names a file"
 
 /-- Whether the place `p` is a member of a value that a call returns, which
-neither a `for ref` loop binds nor a transfer moves out of yet; a string
-literal is a value of its own. -/
+no `for ref` loop binds yet; a string literal is a value of its own. -/
 def TyEnv.valueRooted (env : TyEnv) (prog : Program) : Place → Bool
   | .deref _ e => !Check.constantOperand e && !env.refResult prog e
   | .field p _ | .index p _ | .transferred p => env.valueRooted prog p
   | .var _ => false
 
+/-- Whether the place `p` is a whole value, no part of one, that no call gives
+(`TyEnv.wholeValue?`), such as a list literal. -/
+def TyEnv.wholeOperand (env : TyEnv) (prog : Program) : Place → Bool
+  | .deref x e => x != movedValue && env.valueRooted prog (.deref x e)
+  | _ => false
+
 /-- A `for ref` loop over a member of a value that a call returns is outside
 the subset. -/
 def outsideValueLoop := "a `for ref` loop over a member of a call that returns a value"
 
-/-- A transfer out of a member of a value that a call returns is outside the
-subset. -/
-def outsideValueTransfer := "a transfer out of a member of a call that returns a value"
+/-- A transfer of a whole value that no call gives is outside the subset. -/
+def outsideValueTransfer := "a transfer of the value of an operator or a literal"
 
 /-- The construct outside the subset that the slice `m` of the place `p`
 is (#1225). A slice of a list, an array or a view is the checker's. The
@@ -270,7 +274,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
     (found <|> Expr.typedOutside sc env i, env.indexResult t)
   | .transferred p =>
     let r := Place.typedOutside sc env p
-    (if env.valueRooted sc.prog p then some outsideValueTransfer else r.1, r.2)
+    (if env.wholeOperand sc.prog p then some outsideValueTransfer else r.1, r.2)
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)
   | .deref x e =>
@@ -286,7 +290,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .transfer (.var x) | .copy (.var x) =>
     if (env.lookup x).any fun t => MojoGrimoire.Check.isView t && t matches .list _ then some outsideViewListCopy else none
   | .transfer p =>
-    if env.valueRooted sc.prog p then some outsideValueTransfer else (Place.typedOutside sc env p).1
+    if env.wholeOperand sc.prog p then some outsideValueTransfer else (Place.typedOutside sc env p).1
   | .place p | .copy p => (Place.typedOutside sc env p).1
   | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>

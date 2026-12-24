@@ -264,7 +264,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .transferred p => do
     requireOwnOrigin prog p
     indicesOf prog typed p
-    let _ ← requireTransferable prog p
+    unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
@@ -290,11 +290,15 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
 (`noOwnOrigin`), as the compiler does once it has typed `p` (#85, #119):
 before it looks at what is initialized or invalidated, at a constant
 index, or at the parameter `p^` is passed to, or a struct's getter
-(`subscriptTransfer`). -/
+(`subscriptTransfer`). The look leaves the state as it was: `checkIndices`
+types `p` again, and with it the temporaries that `p` makes. -/
 def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
+  let s ← get
   tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
   if constantPlace p then throw (CheckError.transferFromConstant p)
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  unless ← fieldOfValue prog p do
+    if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  set s
   termination_by (sizeOf p, 1)
 
 /-- Type the place from its root out, checking each subscript and

@@ -1,0 +1,151 @@
+import MojoGrimoire.Core.Moves
+import MojoGrimoire.Parse.ListConstructors
+
+/-!
+Members of a type called by their names (#1284, #1331, #1459).
+
+`p.__init__(a)` makes a new value, `P(a)`, and leaves `p` as it is: the place
+only says which type is meant, and is not even used. `P.__init__(a)` is the same.
+A method of a built-in type named on the type, `Int.__add__(a, b)`, is that method
+of its first argument, `a.__add__(b)`, and the methods of the operators of a number
+are the operators.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The type that the place `p` names, when it is the name of one and of no
+variable. -/
+def TyEnv.namesType? (prog : Program) (env : TyEnv) : Place → Option Ty
+  | .var x =>
+    if (env.lookup x).isSome then none
+    else if (findStruct prog x).isSome then some (.struct x)
+    else if !builtinName prog x then none
+    else match namedType x with
+      | .struct _ | .noneType => none
+      | t => some t
+  | _ => none
+
+/-- Whether no number or Boolean is made of a value of the type `t`: a list, an
+array or a range. -/
+def makesNoNumber : Ty → Bool
+  | .list _ => true
+  | .array u n => n != 1 || makesNoNumber u
+  | t => (rangeType? t).isSome
+
+/-- The value `T(args)` of the type `t`, whose name no variable hides. The
+arguments may have keywords. A number or a Boolean that `args` do not make is
+left to the call of `__init__`, whose overloads they do not fit. -/
+def TyEnv.construction (prog : Program) (env : TyEnv) (t : Ty) (args : List Expr) : Option Expr :=
+  let call (f : Name) := if (env.lookup f).isSome then none else some (bindCall prog env f args)
+  match t with
+  | .struct s => if (findStruct prog s).isSome then call s else none
+  | .string => call "String"
+  | .int | .bool | .num _ =>
+    let fits := args.all fun a => (inferExpr prog env .unknown (splitKeyword a).2).2.any (!makesNoNumber ·)
+    if fits then call (Print.tyText t) else none
+  | .list _ => if args.isEmpty then some (.list t []) else none
+  | _ => none
+
+/-- The value that the receiver `p` of a call stands for. -/
+def receiverValue : Place → Expr
+  | .deref _ e => e
+  | p => .place p
+
+/-- The operators of numbers that give a number. -/
+def numberOperators : List BinOp :=
+  [.add, .sub, .mul, .floorDiv, .mod, .div, .pow, .bitAnd, .bitOr, .bitXor, .shiftLeft, .shiftRight]
+
+/-- The comparisons of numbers. -/
+def numberComparisons : List BinOp := [.eq, .ne, .lt, .le, .gt, .ge]
+
+/-- The operator that the method `m` of a value of the type `t` is, and whether
+the receiver is its right operand. A Boolean has only a few of them. The short
+names of the comparisons are methods of vectors (`vectorMethod`). -/
+def namedOperator? (t : Ty) (m : Name) : Option (BinOp × Bool) :=
+  let has (op : BinOp) := t != .bool || [.bitAnd, .bitOr, .bitXor, .eq, .ne, .lt, .le, .gt, .ge].contains op
+  ((numberOperators ++ numberComparisons).find? fun op => has op && binaryMethod op == m).map (·, false)
+    <|> (numberOperators.find? fun op => has op && reflectedMethod op == m).map (·, true)
+
+/-- The function of the prelude that the method `m` of a number stands for. -/
+def namedFunction? : Name → Option Name
+  | "__bool__" => some "Bool"
+  | "__int__" => some "Int"
+  | "__float__" => some "Float64"
+  | "__abs__" => some "abs"
+  | "__round__" => some "round"
+  | "__divmod__" => some "divmod"
+  | _ => none
+
+/-- Whether `e` is a number written out, with any signs before it. -/
+def writtenNumber : Expr → Bool
+  | .unary _ e => writtenNumber e
+  | e => (literalNumber? e).isSome
+
+/-- What the call `p.m(args)` of a method of the number or the Boolean `p` is: an
+operator on it, whose other operand is of its type or a literal, or a call of
+a function. A reflected operator evaluates its receiver first, so it is
+only one where that is a variable or a field. -/
+def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
+    Option Expr := do
+  let x := receiverValue p
+  let t ← (inferExpr prog env .unknown x).2
+  guard (t matches .int | .num _ | .bool)
+  if let some f := namedFunction? m then
+    -- A literal has a type of its own, which lacks these methods.
+    guard (!writtenNumber x && (t != .bool || ["Bool", "Int", "Float64"].contains f))
+    guard (builtinName prog f && (env.lookup f).isNone && args.length ≤ 1)
+    return .call f (x :: args)
+  match args with
+  | [] =>
+    let op ← [UnOp.neg, .pos, .invert].find? (unaryMethod · == m)
+    guard (t != .bool || op == .invert)
+    pure (.unary op x)
+  | [a] =>
+    let (op, reflected) ← namedOperator? t m
+    let u := (inferExpr prog env t a).2
+    guard (a matches .int _ | .num _ || u matches some .int | some (.num _) ||
+      op != .pow && (u matches some .bool | some .string | some (.str _)))
+    if reflected then
+      guard p.isPath
+      pure (.binary op a x)
+    else pure (.binary op x a)
+  | _ => none
+
+/-- The augmented assignment to the number `p` that `p.m(a)` is, for the method
+of one, such as `__iadd__`. A power in place takes an `Int` only. -/
+def TyEnv.numberUpdate (prog : Program) (env : TyEnv) (p : Place) (m : Name) (a : Expr) : Option Expr := do
+  let (f, op) ← augOps.find? fun (_, op) => m == "__i" ++ ((binaryMethod op).drop 2).toString
+  guard (op != .pow || (inferExpr prog env .int a).2 == some .int)
+  let _ ← env.numberMethod prog p (binaryMethod op) [a]
+  pure (.call f [.place p, a])
+
+/-- What the call `p.m(args)` of a member by its name is instead: a new value for
+`__init__`, the method of the first argument when `p` names a built-in type, a copy
+for the `copy` of a struct, and an operator for its method on a number. -/
+def TyEnv.namedMember (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
+    Option Expr :=
+  match env.namesType? prog p with
+  | some t =>
+    if m == "__init__" then env.construction prog t args else
+    match args with
+    | r :: rest => do
+      let literal := writtenNumber r
+      let (r', u) := inferExpr prog env (if literal then t else .unknown) r
+      guard (u == some t || t == .string && textTy u)
+      let q := match r with | .place q => q | r => .deref "$ref" (if literal then r' else r)
+      if m == "copy" && rest.isEmpty then
+        guard (copyingOf prog t != .none && (declaredMethod prog (some t) "copy").isNone)
+        if t matches .struct _ | .string then pure (.copy q) else pure r'
+      else
+        guard !(t matches .struct _)
+        pure ((env.numberMethod prog q m rest).getD (bindMethod prog env q m rest))
+    | [] => none
+  | none =>
+    if m == "__init__" then do
+      guard p.isPath
+      env.construction prog (← (inferPlace prog env p).ty) args
+    else env.numberMethod prog p m args
+
+end MojoGrimoire.Parse

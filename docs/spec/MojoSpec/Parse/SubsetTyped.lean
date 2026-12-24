@@ -26,8 +26,8 @@ expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
-(`inOperatorResult`), and so does a transfer out of a member of a value
-that a call returns (`TyEnv.valueRooted`).
+(`inOperatorResult`), and so does a transfer of the value of an operator or a
+literal (`TyEnv.wholeOperand`).
 A declaration can lie outside it for the pointers that its variable holds.
 :::
 

@@ -213,7 +213,8 @@ Mojo locates $`q` in $`q[i]` before evaluating $`i`, so $`i` may not
 invalidate $`q` (`subscript`). It then checks a constant index against
 the receiver's bounds (`checkConstantIndex`). A range has no such bounds.
 Each $`q\,\hat{}` in a
-place needs $`q` whole, as `p^` would, and a value that $`q\,\hat{}`
+place needs $`q` whole, as `p^` would, unless $`q` is a field of what a call
+gives, which is only borrowed (`fieldOfValue`), and a value that $`q\,\hat{}`
 could transfer, by the conditions above.
 Before that, $`p\,\hat{}` and each $`q\,\hat{}` in a place is rejected
 when the value has no origin of its own, as $`\mathsf{transferFromElement}`,
@@ -313,11 +314,11 @@ MojoGrimoire.Check.checkArg 8111816379890057971
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
-MojoGrimoire.Check.indicesOf 12695506644301456731
+MojoGrimoire.Check.indicesOf 16527165548772310982
 
 MojoGrimoire.Check.checkIndex 11433511301009588367
 
-MojoGrimoire.Check.requireOwnOrigin 15198747081537809520
+MojoGrimoire.Check.requireOwnOrigin 9982423273858513368
 
 MojoGrimoire.Check.typePlace 11503107500201156798
 

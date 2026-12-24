@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Subscripts
-import MojoGrimoire.Parse.ListConstructors
+import MojoGrimoire.Parse.NamedMembers
 import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Parse.WholeValues
 
 /-!
 The binding of the arguments of every call in a statement (#1740), inner
@@ -96,13 +97,17 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .index p i =>
     let (p, i) := (bindPlace prog env p, bindExpr prog env i)
     if bindsIndex prog then bindIndices prog env p [i] else .index p i
-  | .transferred p => .transferred (bindPlace prog env p)
+  | .transferred p =>
+    let p := bindPlace prog env p
+    if (env.wholeValue? prog p).isSome then p else .transferred p
   | .deref x e => .deref x (bindExpr prog env e)
 
 /-- The expression `e` with the calls in it bound, inner ones first. -/
 def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .place p => readIndices prog env (bindPlace prog env p)
-  | .transfer p => .transfer (bindPlace prog env p)
+  | .transfer p =>
+    let p := bindPlace prog env p
+    (env.wholeValue? prog p).getD (.transfer p)
   | .copy p => .copy (bindPlace prog env p)
   | .call f args =>
     let args := bindList prog env args
@@ -112,7 +117,10 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | none => match turnCall prog env f with
       | some (f, k) => bindTurn prog env f k args
       | none => bindNewList prog env f none args (bindCall prog env f)
-  | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
+  | .method p m args =>
+    let p := bindPlace prog env p
+    let args := bindList prog env args
+    (env.namedMember prog p m args).getD (bindMethod prog env p m args)
   | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
   | .callValue .unknown c args =>
@@ -137,10 +145,19 @@ def bindList (prog : Program) (env : TyEnv) : List Expr → List Expr
   | e :: es => bindExpr prog env e :: bindList prog env es
 end
 
+/-- The value `e` that a variable is given, with the calls in it bound. A
+transfer of a whole value (`TyEnv.wholeValue?`) moves it into the variable from a
+temporary of its own (`movedValue`). -/
+def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
+  | .transfer p =>
+    let p := bindPlace prog env p
+    ((env.wholeValue? prog p).map fun e => .transfer (.deref movedValue e)).getD (.transfer p)
+  | e => bindExpr prog env e
+
 /-- The statement `st` with the calls in its own expressions bound, but not
 those in the blocks it holds. A call that is bound stays as it is. -/
 def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
-  | .decl x t init => .decl x t (init.map (bindExpr prog env))
+  | .decl x t init => .decl x t (init.map (bindGiven prog env))
   | .refDecl x e => .refDecl x (bindExpr prog env e)
   | .assign p e => match p with
     | .index q i => match indices? i, bindsIndex prog with
@@ -148,14 +165,16 @@ def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
         storeIndices prog env (bindPlace prog env q) (bindList prog env args) (bindExpr prog env e)
       | none, true =>
         storeIndices prog env (bindPlace prog env q) [bindExpr prog env i] (bindExpr prog env e)
-      | none, false => .assign (bindPlace prog env p) (bindExpr prog env e)
-    | p => .assign (bindPlace prog env p) (bindExpr prog env e)
+      | none, false => .assign (bindPlace prog env p) (bindGiven prog env e)
+    | p => .assign (bindPlace prog env p) (bindGiven prog env e)
   | .expr (.call f [.place (.index q (.call i args)), e]) =>
     match augOps.lookup f with
     | some op => if i == indicesCall then
         augmentIndices prog env f op (bindPlace prog env q) (bindList prog env args) (bindExpr prog env e)
       else .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
     | none => .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
+  | .expr e@(.method p m [a]) =>
+    .expr ((env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)).getD (bindExpr prog env e))
   | .expr e => .expr (bindExpr prog env e)
   | .discard e => .discard (bindExpr prog env e)
   | .print args => match bindCall prog env "print" (bindList prog env args) with

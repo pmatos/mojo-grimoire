@@ -254,7 +254,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     | .transfer p => do
       requireOwnOrigin prog p
       checkIndices prog p
-      discard (requireTransferable prog p)
+      unless ← fieldOfValue prog p do discard (requireTransferable prog p)
     | e => do
       checkSetter prog e
       let dead := (← deadCall prog e).isSome

@@ -66,8 +66,8 @@ private def inMain (body : List String) : List String :=
 #guard runLines (inMain ["for i in range(P(3).x): print(i)"]) == some (.finished ["0", "1", "2"])
 #guard outside ["@fieldwise_init", "struct Q(Copyable):", "    var ps: List[Int]",
   "def main():", "    for ref i in Q([1]).ps: pass"] 5 outsideValueLoop
-#guard outside ["@fieldwise_init", "struct Q(Copyable):", "    var ps: List[Int]",
-  "def main():", "    var ys = Q([1]).ps^"] 5 outsideValueTransfer
+#guard runLines ["@fieldwise_init", "struct Q(Copyable):", "    var ps: List[Int]",
+  "def main():", "    var ys = (Q([1]).ps + [2])^", "    print(ys)"] == some (.finished ["[1, 2]"])
 #guard outside ["@fieldwise_init", "struct List(Copyable):", "    var n: Int",
   "def main():", "    for i in List[Int](): pass"] 5 (outsideShadow "List")
 #guard outside (inMain ["var xs = [1]", "print(reversed(range(1)))", "for i in xs: pass"]) 8

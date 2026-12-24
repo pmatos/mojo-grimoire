@@ -3,7 +3,6 @@
   "behind": {
     "hashers/hb_bytes": 2056,
     "hashers/hb_update_field": 2056,
-    "hashers/hb_values": 2056,
     "hashers/hc_bad_field": 2056,
     "hashers/hc_bad_field_direct": 2056,
     "hashers/hc_dict_field": 2056,

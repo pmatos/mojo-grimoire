@@ -46,7 +46,8 @@ inner block shadows it.
 *Definition: a statement without a block.* A statement that takes a tuple
 apart and one that writes stand for several statements, each in the scope of
 those before it. A place alone stands for what runs to name it, as the
-section on statements that only name a place says. Any other stands for itself.
+section on statements that only name a place says. One that gives a variable
+`f(e^*)^` stands for the lines of the section on transfers of whole values. Any other stands for itself.
 :::
 
 ```pins
@@ -62,7 +63,7 @@ MojoGrimoire.Parse.bindTargets 5628596798465479353
 
 MojoGrimoire.Parse.BodyScope.returned 3612152368030214977
 
-MojoGrimoire.Parse.BodyScope.inferLine 15839562007723804992
+MojoGrimoire.Parse.BodyScope.inferLine 4887693509240920396
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
 ```

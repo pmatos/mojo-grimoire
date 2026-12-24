@@ -34,7 +34,7 @@ function with parameters in brackets, and is then outside the subset
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.unary ..) => if member then callPlace e else fail message
+  | .expr e@(.unary ..) | .expr e@(.int _) | .expr e@(.num _) | .expr e@(.bool _) => if member then callPlace e else fail message
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   -- Parentheses around a place keep it a place.

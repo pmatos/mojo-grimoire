@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.Templates
 import MojoGrimoire.Parse.UnreadPlaces
+import MojoGrimoire.Parse.WholeValues
 
 /-!
 Type inference for one statement that holds no block, where it stands in
@@ -123,8 +124,11 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
     let named := match s with
       | .expr (.place p) => namedPlace? sc.prog env p
       | _ => none
-    match named with
-    | some ss => (ss.flatMap fun s => (simple env s).1, env)
-    | none => (env.templateLines sc.prog simple s).getD (simple env s)
+    match named, movedLines? sc.prog env env.vars.length s with
+    | some ss, _ => (ss.flatMap fun s => (simple env s).1, env)
+    | none, some ss => ss.foldl (init := ([], env)) fun (done, env) s =>
+      let (s', env) := simple env s
+      (done ++ s', env)
+    | none, none => (env.templateLines sc.prog simple s).getD (simple env s)
 
 end MojoGrimoire.Parse

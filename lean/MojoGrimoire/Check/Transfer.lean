@@ -71,6 +71,31 @@ bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
 
+/-- Whether the call `e` gives a value, no reference: its signature is known
+and has no origin. -/
+def givesValue (prog : Program) : Expr → CheckM Bool
+  | .call f _ => pure (callSig prog f matches .ok ⟨_, _, _, none, _⟩)
+  | .method p m args => do
+    pure (methodSig prog (← placeTy prog p) m args.length matches .ok ⟨_, _, _, none, _⟩)
+  | .withDrops e _ _ _ | .temp _ e => givesValue prog e
+  | _ => pure false
+
+/-- Whether `p` is a field, at any depth, of a value that a call gives, but no
+element of a tuple. Such a value is held in a temporary that dies whole
+(#1599): `p^` where a value is borrowed only borrows the field, and where one
+is taken it would leave the temporary in part (`requireTransferable`). The
+look leaves the state as it was: the use of `p` types it again. -/
+def fieldOfValue (prog : Program) : Place → CheckM Bool
+  | .field p _ => do
+    let s ← get
+    let t ← placeTy prog p
+    set s
+    if isTupleTy t then return false
+    match p with
+    | .deref _ e => givesValue prog e
+    | p => fieldOfValue prog p
+  | _ => pure false
+
 /-- The error of `p^` once typing `p` fails with `e`. A subscript of a
 struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
@@ -90,6 +115,7 @@ of its own, or the function may not change its variable. A constant is in no
 place (`constantPlace`). -/
 def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
   if constantPlace p then throw (CheckError.transferFromConstant p)
+  if ← fieldOfValue prog p then return
   unless byValueIn prog (← placeTy prog p) do
     if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
     unless (← lookup (splitPlace p).1).access.canEnd do
@@ -104,6 +130,9 @@ A value of a type parameter moves only under a bound that gives
 def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
+  if ← fieldOfValue prog p then
+    flowThrowAt .ends (.partiallyDestroyed (splitPlace p).1)
+    return t
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   let t ← readPlace prog p
   unless (← lookup (splitPlace p).1).access.canEnd do

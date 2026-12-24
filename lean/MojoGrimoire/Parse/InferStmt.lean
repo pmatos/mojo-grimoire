@@ -127,10 +127,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let written := written.map (env.collectionType prog false)
     if let some (t, e) := misfitRef prog (inferExpr prog env .unknown) written e then
       (.decl x t (some e), env.push x t) else
-    -- A subscript of a struct whose getter returns a reference, and that
-    -- has no setter, binds the getter's reference (#1594).
+    -- A subscript of a struct binds what the getter gives: its reference, or
+    -- a temporary that holds its value (#1594).
     let e := match e with
-      | .place (.index q i) => if getsReference prog env q i then .method q "__getitem__" [i] else e
+      | .place (.index q i) => if (declaredMethod prog (env.placeTy prog q) "__getitem__").isSome then .method q "__getitem__" [i] else e
       | e => e
     let (e', t) := inferTarget prog env .unknown e
     -- A literal binds a String temporary, and its explicit copy a

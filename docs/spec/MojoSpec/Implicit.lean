@@ -46,6 +46,7 @@ import MojoSpec.Parse.IteratorCalls
 import MojoSpec.Parse.ListSource
 import MojoSpec.Parse.ListCalls
 import MojoSpec.Parse.ListConstructors
+import MojoSpec.Parse.NamedMembers
 import MojoSpec.Parse.String
 import MojoSpec.Parse.TextFunctions
 import MojoSpec.Parse.TextValues
@@ -78,6 +79,7 @@ import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.TypeOf
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.UnreadPlaces
+import MojoSpec.Parse.WholeValues
 import MojoSpec.Parse.LateFields
 import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.Hoist
@@ -205,6 +207,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.ListConstructors "The constructors of a list by keyword" MojoSpec.Parse.ListConstructors (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.NamedMembers "Members called by their names" MojoSpec.Parse.NamedMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
@@ -263,6 +267,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.TypeOf "The type of an expression" MojoSpec.Parse.TypeOf (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.UnreadPlaces "Statements that only name a place" MojoSpec.Parse.UnreadPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WholeValues "Transfers of whole values" MojoSpec.Parse.WholeValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

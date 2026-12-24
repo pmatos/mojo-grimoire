@@ -30,7 +30,7 @@ theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
       | .transfer p => (do
         requireOwnOrigin prog p
         checkIndices prog p
-        discard (requireTransferable prog p))
+        unless ← fieldOfValue prog p do discard (requireTransferable prog p))
       | e => (do
         checkSetter prog e
         let dead := (← deadCall prog e).isSome
@@ -55,7 +55,7 @@ theorem checkSimple_expr_transfer (prog : Program) (sig : FunDecl) (p : Place) :
     checkSimple prog sig (.expr (.transfer p)) = (do
       requireOwnOrigin prog p
       checkIndices prog p
-      discard (requireTransferable prog p)) := rfl
+      unless ← fieldOfValue prog p do discard (requireTransferable prog p)) := rfl
 
 /-- An expression statement that is neither a place nor `p^` has no setter
 or returned reference to check. It validates just the expression. -/
