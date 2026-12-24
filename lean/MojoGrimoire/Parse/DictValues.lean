@@ -2,7 +2,7 @@ import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 
 /-!
 Dictionary literals, and the operators `in` and `not in` (#1770).
@@ -193,6 +193,7 @@ parameters by `passed`. -/
 def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → List (Expr × Option Ty))
     (passed : List Param → List Expr) : Option (Expr × Option Ty) :=
   if (ownedBy? prog layoutOwner t).isSome then some (layoutValue t (typed (List.replicate n .int))) else
+  if let some r := ownerOf? prog t (.mk fun _ => typed (List.replicate n .unknown)) then some r else
   if let some us := tupleTypes? prog t then some (tupleCreation prog t us (typed us)) else
   if let some u := heldTy? prog t then
     some (optionalCreation t u n fun u => typed (List.replicate n u))

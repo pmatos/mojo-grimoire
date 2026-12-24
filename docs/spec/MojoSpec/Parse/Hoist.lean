@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall MojoGrimoire.Parse.inParamOrder
+:::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall MojoGrimoire.Parse.inParamOrder MojoGrimoire.Parse.BodyScope.lowerOperands
 *Rule: what comes before an operation.* The operands on the left of a
 conditional run their calls, and find the elements that they name, before
 its condition. The places that they name are read later, once the operation
@@ -19,7 +19,8 @@ itself runs. So in `f(g(), x, a if c else b)` the call `g()` comes before
 of a call are evaluated in the same way before one of them converts, when a
 later one does something, or when they stand in another order than the
 parameters: what is left of the call then follows the parameters, with the
-constants last. In all these cases the getter of a struct that has a setter too is called with the
+constants last. The operands of an operator are the arguments of the method that
+it calls. In all these cases the getter of a struct that has a setter too is called with the
 operation, and any other getter in its turn, as a call. An element of a list
 in a field of a subscript, as in `s[i].xs[j]`, is found in its turn, which
 calls the getter. A call that gives a pointer to one of its values keeps that
@@ -84,13 +85,15 @@ MojoGrimoire.Parse.BodyScope.hoist 15811520475303499223
 
 MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 
-MojoGrimoire.Parse.BodyScope.hoistPlace 16938651019793302734
+MojoGrimoire.Parse.BodyScope.hoistPlace 11396264325398189585
 
 MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
 
 MojoGrimoire.Parse.BodyScope.lowerCall 3811474211367220460
+
+MojoGrimoire.Parse.BodyScope.lowerOperands 17272846114302600513
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 

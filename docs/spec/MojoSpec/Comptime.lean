@@ -13,6 +13,7 @@ import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Match
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
 import MojoSpec.Comptime.Reach
@@ -20,10 +21,13 @@ import MojoSpec.Comptime.Choice
 import MojoSpec.Comptime.Construct
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.OpenCalls
+import MojoSpec.Comptime.OpenGetters
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
+import MojoSpec.Comptime.Operators
 import MojoSpec.Comptime.Calls
+import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.TraitParts
@@ -120,7 +124,13 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Apply "A declaration with arguments in brackets" MojoSpec.Comptime.Apply (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Called "Calls of a value with parameters in brackets" MojoSpec.Comptime.Called (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.SystemCall "Calling the system by an instruction" MojoSpec.Comptime.SystemCall (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.MadeStructs "Values of structs from compile time" MojoSpec.Comptime.MadeStructs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.OpenGetters "Subscripts and attributes with parameters in brackets" MojoSpec.Comptime.OpenGetters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
@@ -135,6 +145,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.AddedInits "The initializers of an instance" MojoSpec.Comptime.AddedInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Construct "Constructing a value of a struct" MojoSpec.Comptime.Construct (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Operators "Operators with parameters in brackets" MojoSpec.Comptime.Operators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 

@@ -161,7 +161,7 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 1,572 probes here the model agrees with 1,517. The others are in this
+Of the 1,572 probes here the model agrees with 1,520. The others are in this
 folder's `behind.json`. They are, by cause: the type of a function with a
 default value (`fn_*_default`), a field of a function type in a struct that
 needs more than that type (`*_ftype`), a type of a trait that a constant gives

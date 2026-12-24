@@ -103,13 +103,13 @@ means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
-MojoGrimoire.Parse.abiEffect 9273732734901484451
+MojoGrimoire.Parse.abiEffect 3632464179442985853
 
 MojoGrimoire.Parse.effects 15802651642519748467
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 13183663888594358318
+MojoGrimoire.Parse.ty 8620611961214469625
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 

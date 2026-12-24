@@ -21,11 +21,13 @@ import MojoSpec.Check.IntInPlace
 import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
+import MojoSpec.Check.ForeignTexts
 import MojoSpec.Check.TableCalls
 import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Builtins
 import MojoSpec.Check.Env
+import MojoSpec.Check.LateGetters
 import MojoSpec.Check.ErrorTypes
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
@@ -68,6 +70,7 @@ import MojoSpec.Check.NoCopy
 import MojoSpec.Check.FnTypes
 import MojoSpec.Check.ValueCall
 import MojoSpec.Check.ForeignKinds
+import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Decorators
@@ -183,9 +186,13 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.ForeignTexts "Operations on texts for C" MojoSpec.Check.ForeignTexts (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.TableCalls "Signatures of the table operations" MojoSpec.Check.TableCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LateGetters "Subscripts and attributes read late" MojoSpec.Check.LateGetters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Builtins "Functions of the prelude" MojoSpec.Check.Builtins (level := 1)}
 
@@ -248,6 +255,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.FunValue "Functions as values" MojoSpec.Check.FunValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ForeignKinds "What C functions pass" MojoSpec.Check.ForeignKinds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LibraryForeign "C functions that the library calls" MojoSpec.Check.LibraryForeign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SetterIndex "Indices that a setter changes" MojoSpec.Check.SetterIndex (level := 1)}
 

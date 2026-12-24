@@ -190,6 +190,20 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
 24. **`reflect[P[3, _]]` is a `typeMismatch`**, as for any type parameter, and
     `reflect[P[3, _][4]]` is none (`rf_*`).
 
+### With operators, subscripts and calls of a struct
+
+25. **Methods that the language calls** take open types too: `a + b`, `b + 1` by
+    `__radd__`, `a += b`, `a[b]` and `a(b)` find the parameters from their
+    arguments, and the closest declaration wins as for functions (`op_*`,
+    `call_*`, `it_open`).
+26. **An argument that does not tell a parameter that its type names** is the
+    `typeMismatch`, as `3` is for an `F[k]` (`unfit_*`). A parameter that no
+    argument's type names is an `arityMismatch`, unless an argument is wrong
+    (`missing_*`).
+27. **A setter that does not fit** leaves `f[i] = v` to the getter: without a
+    `__getitem__` that is the error, and with one `v` must have the type that it
+    gives (`setter_*`).
+
 `random_*` are 50 of 750 random programs that bind the parameters of a random
 struct in one to three steps. The rule told the result of all but one, which
 is the bug below.
@@ -211,11 +225,14 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 
 ## What the model does not do
 
-678 of the 711 probes agree with the model. The others, in
+725 of the 759 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
-- parameters of operators, #2047 (`ar_op`), and of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
+- parameters of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
+- the name of an attribute in brackets, `__getattr__[name: StringLiteral]`
+  (`attr_open`), and the class of the error when none of several setters fits
+  (`setter_several_getter`);
 - a struct with a variadic parameter as the type of an argument
   (`ar_star_params*`);
 - a constant with parameters in a block (`pa_local*`), and an open `Tuple`
@@ -237,4 +254,5 @@ parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
 variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
 `ne_*`: functions inside functions, and constants of a block; `co_*`: generic
 types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
-`where`.
+`where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the
+language calls.

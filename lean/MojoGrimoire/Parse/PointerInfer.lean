@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Check.PointerPlaces
@@ -76,6 +77,7 @@ variable hides, and the argument `to` gives the place. -/
 def pointerCreation? (f : Name) (hidden : Bool) (args : List Expr) : Option Expr := do
   guard (!hidden)
   if f == "Span" then return ← viewMade? args
+  if f == foreignTextName then return foreignTextMade args
   let kind ← pointerNames.lookup f
   let made : Expr := match args.map splitKeyword with
     | [(some "to", e)] => pointerMade e

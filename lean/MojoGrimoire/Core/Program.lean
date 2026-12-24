@@ -2,6 +2,7 @@ import Std.Data.HashMap
 import Std.Data.HashSet
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
+import MojoGrimoire.Core.Getters
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.Pack
 import MojoGrimoire.Core.Raising
@@ -378,7 +379,7 @@ def passedInRegisters (sd : StructDecl) : Bool :=
 inherits this property from its elements. A String and a list each own
 their allocation. -/
 def trivialType (trivial : List Name) : Ty → Bool
-  | .num _ | .bool | .fn .. | .noneType => true
+  | .num _ | .bool | .fn .. | .noneType | .listIter _ (.pointer ..) => true
   | .struct s => trivial.contains s
   | .array t _ => trivialType trivial t
   | _ => false

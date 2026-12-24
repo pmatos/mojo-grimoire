@@ -27,7 +27,8 @@ each set of them, since each has a type of its own. The methods that the
 language itself calls, such as `write_to`, stand in every struct that is
 reached. A function that asks about the layout of a type or runs an instruction
 of the machine gets its body for each set of values. A program that reaches an
-instruction that has no meaning here is outside this semantics.
+instruction that has no meaning here is outside this semantics, though one that calls the
+system has a meaning. Also outside is a program that gives a function `type_of(e)` as a type, unless the type of $`e` is known by then.
 :::
 
 :::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
@@ -40,7 +41,7 @@ it. The struct writes itself under the name that says its parameters. So a metho
 called. In a struct with parameters, its own name as the type of a parameter, such
 as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
 has the closure's name.
-An operator, a loop or a `with` calls a method that the program does not name. When
+An operator with one operand, a loop or a `with` calls a method that the program does not name. When
 several have that name and one has parameters in brackets, this specification does
 not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
 An operator of `P[n]` that gives a `P[n + 1]`
@@ -61,11 +62,11 @@ MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
-MojoGrimoire.Comptime.addTask 2490696285524851686
+MojoGrimoire.Comptime.addTask 4793986816783476889
 
 MojoGrimoire.Comptime.bodyNames 12644834369614107284
 
-MojoGrimoire.Comptime.requestFun 14365359061412683930
+MojoGrimoire.Comptime.requestFun 3331214022647892728
 
 MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
@@ -73,7 +74,7 @@ MojoGrimoire.Comptime.installMethod 1661617222567326653
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 11458672269343443586
+MojoGrimoire.Comptime.requestStruct 2956275201601339620
 
 MojoGrimoire.Comptime.requestMethod 15481453046384499233
 

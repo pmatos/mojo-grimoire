@@ -35,6 +35,8 @@ def fitsRegisters (prog : Program) : Nat → Ty → Bool
   | 0, _ => false
   | n + 1, t => match t, tupleTypes? prog t, heldTy? prog t with
     | .noneType, _, _ => true
+    -- A pointer fits, whatever it points to.
+    | .listIter _ (.pointer ..), _, _ => true
     | .fn ps r _, _, _ => (appliedGeneric? r).isNone || ps.toList.all (fitsRegisters prog n ·.2.2)
     | _, some us, _ => us.all (fitsRegisters prog n)
     | _, _, some u => fitsRegisters prog n u
@@ -61,21 +63,31 @@ def foreignResult (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
     reject sc (.typeMismatch trait .unknown)
 
 /-- Reads the call `external_call[NAME, R](args)`, whose arguments in brackets
-are `brackets`. Further ones that are types change nothing, and neither does
-`num_fixed_args`. An error of the arguments `args` comes before one of the
+are `brackets`. Further ones that are types change nothing, and
+`num_fixed_args` tells how many arguments a function such as `printf` names, at
+most all of them. An error of the arguments `args` comes before one of the
 brackets, but for a name that is not there. -/
 def foreignCall (r : Reader) (sc : Scope) (brackets : List BracketArg) (args : List Expr) : M Expr := do
   let named := args.map splitKeyword
   let args ← (named.map (·.2)).mapM (r.expr sc)
   let static := { sc with static := true }
-  let read : M (Name × Ty) := do
+  let read : M (Name × Option Nat × Ty) := do
     if let some x := named.findSome? (·.1) <|> brackets.findSome? fun (x, _) => x.filter (· != "num_fixed_args") then
       reject sc (.unexpectedKeyword x)
     match brackets.filter (·.1.isNone) with
-    | (_, f) :: (_, t) :: _ => pure (← foreignCallee r static f, ← foreignResult r static t)
+    | (_, f) :: (_, t) :: _ =>
+      let fixed ← match brackets.lookup (some "num_fixed_args") with
+        | none => pure none
+        | some e => match ← r.meaning static .int e with
+          | .value e _ =>
+            if (constInt e).any (· > (args.length : Int)) then outside "a `num_fixed_args` greater than the arguments"
+            pure ((constInt e).map Int.toNat)
+          | _ => if (← get).checking then pure none else outside "a `num_fixed_args` that is no number"
+      pure (← foreignCallee r static f, fixed, ← foreignResult r static t)
     | given => reject sc (.arityMismatch externalCall 2 given.length)
-  let call (f : Name) (t : Ty) (args : List Expr) : Expr := .callValue (.fn .nil t .abiC) (.funRef (foreignName f)) args
-  caught (do let (f, t) ← read; pure (call f t args)) fun
+  let call (f : Name) (t : Ty) (args : List Expr) (fixed : Option Nat := none) : Expr :=
+    .callValue (.fn .nil t .abiC) (.funRef (foreignName f fixed)) args
+  caught (do let (f, fixed, t) ← read; pure (call f t args fixed)) fun
     | e@(.unknownVariable _) | e@(.unknownStruct _) => erroneous sc e
     | e => do pure (call "" .int (args ++ [← erroneous sc e]))
 

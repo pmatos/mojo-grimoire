@@ -59,7 +59,9 @@ any other, by position or as `self=x`. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`).
-`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
+`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back, and the other owners of memory
+have such forms too (`keyedOwner`). The arguments of a method that only gives a pointer
+are calls with no effect.
 A call of a variable whose `__call__` takes
 `*xs` is a call of that method.
 :::
@@ -82,7 +84,7 @@ MojoGrimoire.Parse.TyEnv.knownArg 3009530537281282232
 
 MojoGrimoire.Parse.Early 5097854831169754708
 
-MojoGrimoire.Parse.TyEnv.early 10207698667604094375
+MojoGrimoire.Parse.TyEnv.early 12619197329501626284
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
@@ -90,11 +92,11 @@ MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 6120685721802079498
+MojoGrimoire.Parse.bindCall 5039800517108153381
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 18141285135566031430
+MojoGrimoire.Parse.bindMethod 13136463010337350026
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 

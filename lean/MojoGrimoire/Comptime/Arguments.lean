@@ -173,7 +173,8 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
 /-- The values of the parameters `sig` of the declaration `g`: those that it has
 from `start` on, the arguments in brackets `args`, then what `infer` finds for
 those that are open, then the default values. `lost` is the error when that
-fits no parameter or leaves one without a value. The parameters may name the
+fits no parameter or leaves one without a value; without it, an argument does
+not fit when its type there still names that one. The parameters may name the
 ones before them, and `outer`; the claims may name the arguments `ps` too. -/
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none)
@@ -196,7 +197,10 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
         pure (.type t)
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
-      | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
+      | none, none, none =>
+        reject sc (lost.getD (match found.filled.find? (mentions p.name <| Print.tyText ·) with
+          | some t => .typeMismatch t .unknown
+          | none => .arityMismatch g sig.params.length args.length))
     all := all ++ [(p.name, asBound p m)]
   for c in sig.claims do
     let ps ← if asksForType c || ps.any (Expr.names ·.name c) then ps.mapM fun p => do pure { p with ty := ← r.ty (own all) p.ty } else pure []
@@ -293,7 +297,7 @@ def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
 types of the parameters that they fill, tell of the parameters in brackets
 that these types name. -/
 def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found := do
-  let mut f := f
+  let mut f := { f with filled := filled.map (·.1) }
   for (p, e) in filled do
     if f.got.length == f.names.length then break
     if let some u ← typeOf sc e then

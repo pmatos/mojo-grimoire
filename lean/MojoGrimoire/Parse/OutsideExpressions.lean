@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
@@ -56,6 +57,13 @@ structure TypedScope where
   prog : Program
   result : Ty
 
+/-- The members of a text for C, Mojo's `CStringSpan`, that the model lacks
+(#1907): those that a use reads without a call. -/
+def foreignTextMembers : List Name := ["__len__", "__eq__", "__ne__", "as_bytes", "write_to", "write_repr_to", "copy"]
+
+/-- What a program does with a text for C outside the subset (#1907). -/
+def outsideForeignText := "this use of a `CStringSpan`"
+
 /-- A member outside the subset. This includes compile-time members,
 uses of a range that depend on another feature, members
 of a list or array whose types the model lacks, and a struct's static
@@ -79,6 +87,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
+  | .listIter u (.pointer ..) =>
+    if u == foreignText && !call && foreignTextMembers.contains m then some outsideForeignText else none
   | .struct "StaticString[]" =>
     if MojoGrimoire.Check.textPointers.contains m then some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Codepoint[]" =>
@@ -105,6 +115,8 @@ any other call that returns a value is a place in a temporary that holds the
 value (#1599). -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
+  -- A pointer that a C function gives leads to memory of its own (#2086).
+  | .callValue (.fn _ (.listIter _ (.pointer ..)) .abiC) .. | .callValue .unknown .. => none
   | .callValue .. => some outsideBuiltinValue
   | .call f args =>
     if (callSig sc.prog f) matches .error _ && (env.lookup f).isNone && (f == "len" ||
@@ -190,6 +202,20 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   (found <|> turnsOutside true m <|> viewListOutside t m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
+/-- An operand `e` that is a text for C, where the parameter `prm` does not take
+one (#1907). -/
+def TypedScope.foreignTextOutside (sc : TypedScope) (env : TyEnv) (prm : Option Param) (e : Expr) : Option String :=
+  let given := match e with
+    | .place p | .copy p | .transfer p => (env.placeTy sc.prog p).any isForeignText
+    | .method _ m _ => m == "as_c_string_span"
+    | _ => false
+  if given && !prm.any (isForeignText ·.ty) then some outsideForeignText else none
+
+/-- The parameters of the callee `f` with no signature, for its `args`: one that
+stands for an error takes a text for C too, so that the error is shown. -/
+def foreignTaken (f : Name) (args : List Expr) : List Param :=
+  if f == isNotCall || f == "hash" || f.endsWith (noMatchName "") then args.map fun _ => MojoGrimoire.Check.anyPointer foreignText "text"
+  else []
 /-- What is outside the subset in the call of `f` with `n` arguments: a static
 tuple made from nothing or from another number of values than it has elements,
 of which some hold nothing (#2060). -/
@@ -201,10 +227,14 @@ def staticOutside (f : Name) (n : Nat) : Option String :=
 def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
 
 /-- Whether the type `t` holds a pointer where `holdsPointer` does not see
-it. -/
+it. One to memory that no variable is known to hold keeps nothing alive. -/
 def hidesPointer : Ty → Bool
   -- The owners of a value are structs, whose text ends in the same letters.
-  | .struct s => isAppliedName s && ((s.replace s!"{sharedOwner}[" "[").splitOn "Pointer[").length > 1
+  | .struct s =>
+    let count (part : String) := (s.splitOn part).length - 1
+    -- A pointer to memory that no variable holds keeps nothing alive (#2086).
+    let free := count "UntrackedOrigin]" + count "StaticOrigin]"
+    isAppliedName s && count "Pointer[" + count "CStringSpan[" > count s!"{sharedOwner}[" + count s!"{singleOwner}[" + free
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 
@@ -313,12 +343,14 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
     (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
-      member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
+      member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>
     if sc.heldTemplate env true (.place p :: args) then some outsideTemplate else
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1
   | .unary _ a => Expr.typedOutside sc env a
-  | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
+  | .binary _ a b =>
+    Expr.typedOutside sc env a <|> Expr.typedOutside sc env b <|>
+      sc.foreignTextOutside env none a <|> sc.foreignTextOutside env none b
   | .list t es | .listInit t es =>
     Expr.listTypedOutside sc env es <|>
       if holdsViews t then some outsideViewList else if sc.heldTemplate env false es then some outsideTemplate else none
@@ -330,7 +362,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
   match es with
   | [] => none
   | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|> env.lateLiteral sc.prog e es <|>
-      env.pointerArgOutside params.head? <|>
+      env.pointerArgOutside params.head? <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end
 

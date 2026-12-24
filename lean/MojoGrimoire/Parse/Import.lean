@@ -33,10 +33,17 @@ def importable : List (String × List Name) :=
     ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
-   ("std.ffi", externalCall :: foreignTypes.map (·.1)),
+   ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
-   ("std.memory", importedOwners ++ allocationFunctions ++ memoryFunctions),
+   ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
+     opaqueNames.map (·.1)),
+   ("std.memory.alloc", [allocationOwner, thinOwner, layoutOwner, bareAllocation] ++ allocationFunctions),
    ("std.memory.arc_pointer", [sharedOwner]),
+   ("std.memory.memory", blockFunctions),
+   ("std.memory.owned_pointer", [singleOwner]),
+   ("std.memory.pointer", Check.pointerNames.map (·.1)),
+   ("std.memory.stack_allocation", stackFunctions),
+   ("std.memory.unsafe", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
    ("std.reflection", ["reflect", "Reflected"]),
@@ -157,10 +164,9 @@ def setCalls (toks : List Token) : List Token :=
 
 /-- The names that a handler takes for a type when they stand alone: those of
 the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. `StopIteration` is not, since the
-model raises an `Error` in its place. -/
+among them when it is one of the `imports`. -/
 def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 

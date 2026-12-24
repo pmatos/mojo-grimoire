@@ -30,6 +30,11 @@ or an array known at compile time, with the variable of the loop as a constant.
 variables declared in the body die at the end of each round.
 :::
 
+:::readable MojoGrimoire.Comptime.writtenPlace
+*Definition: the target of an assignment.* `q[i] = e` writes with the setter alone, so a getter
+with parameters in brackets is not called for it.
+:::
+
 :::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.isNoValue MojoGrimoire.Comptime.isText MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
@@ -69,7 +74,7 @@ MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.stmtStep 17857046690065390933
+MojoGrimoire.Comptime.stmtStep 16280368382330164793
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
@@ -82,6 +87,8 @@ MojoGrimoire.Comptime.isText 561085264433481777
 MojoGrimoire.Comptime.nestedStep 4866789716257355204
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
+
+MojoGrimoire.Comptime.writtenPlace 15023367879292949973
 
 MojoGrimoire.Comptime.errorFirst 9840702635363010128
 ```

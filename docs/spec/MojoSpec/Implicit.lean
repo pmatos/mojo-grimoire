@@ -13,6 +13,7 @@ import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.AllocationCalls
 import MojoSpec.Parse.AllocationSource
 import MojoSpec.Parse.ArcSource
+import MojoSpec.Parse.OwnerSource
 import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
@@ -50,6 +51,7 @@ import MojoSpec.Parse.Representation
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
 import MojoSpec.Parse.DictLoops
+import MojoSpec.Parse.OwnLoops
 import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.StaticTuples
 import MojoSpec.Parse.Deques
@@ -63,6 +65,7 @@ import MojoSpec.Parse.ListConstructors
 import MojoSpec.Parse.String
 import MojoSpec.Parse.TextFunctions
 import MojoSpec.Parse.TextValues
+import MojoSpec.Parse.ForeignTexts
 import MojoSpec.Parse.TextTypes
 import MojoSpec.Parse.TextLoops
 import MojoSpec.Parse.TemplateParts
@@ -77,6 +80,7 @@ import MojoSpec.Parse.ViewNames
 import MojoSpec.Parse.PointerInfer
 import MojoSpec.Parse.PointerOrigins
 import MojoSpec.Parse.PointerTemps
+import MojoSpec.Parse.GetterCalls
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.BorrowedArgs
@@ -147,6 +151,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OwnerSource "Single owners" MojoSpec.Parse.OwnerSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.AllocationSource "Memory of the program's own" MojoSpec.Parse.AllocationSource (level := 1)}
 
@@ -252,6 +258,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.TextValues "A text where a view is expected" MojoSpec.Parse.TextValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.ForeignTexts "Uses of texts for C" MojoSpec.Parse.ForeignTexts (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.TextTypes "The type of a view of a literal" MojoSpec.Parse.TextTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TextLoops "Loops over a text" MojoSpec.Parse.TextLoops (level := 1)}
@@ -269,6 +277,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ConditionalTypes "The type of a conditional expression" MojoSpec.Parse.ConditionalTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewOperators "Comparing views" MojoSpec.Parse.ViewOperators (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.GetterCalls "Which getter and which setter a place calls" MojoSpec.Parse.GetterCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RunsCall "Operands that run a call" MojoSpec.Parse.RunsCall (level := 1)}
@@ -286,6 +296,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Loops "Traversals" MojoSpec.Parse.Loops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictLoops "Loops over dictionaries, sets and deques" MojoSpec.Parse.DictLoops (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OwnLoops "Loops over iterators of the program" MojoSpec.Parse.OwnLoops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LoopElse "The else block of a loop" MojoSpec.Parse.LoopElse (level := 1)}
 

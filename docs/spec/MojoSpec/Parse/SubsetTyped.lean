@@ -64,8 +64,10 @@ for after a `*`.
 :::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
-each `for` with what it may bind, each condition, and then the element, or the key and the value. In the
-rest of the statement it is a value of its type.
+each `for` with what it may bind, each condition, and then the element, or
+the key and the value. In the rest of the statement it is a value of its type. A loop over a struct of the program
+is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
+`map` and `filter` of such a struct are too when it conforms to `Iterable`.
 :::
 
 :::readable MojoGrimoire.Parse.packLoops MojoGrimoire.Parse.packLoop MojoGrimoire.Parse.FunDecl.packsAsLists MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -120,7 +122,7 @@ MojoGrimoire.Parse.inferExpr 575792163600843821
 
 MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 15609951319774716627
+MojoGrimoire.Parse.TypedScope.iterableOutside 3310556652519620808
 
 MojoGrimoire.Parse.TypedScope.clausesOutside 11205159779852428793
 

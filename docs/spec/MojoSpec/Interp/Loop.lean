@@ -36,7 +36,7 @@ Taking a missing element raises `indexOutOfBounds`. A `for` loop always
 tests for the element first.
 :::
 
-:::readable MojoGrimoire.Interp.iterate MojoGrimoire.Interp.loopTest
+:::readable MojoGrimoire.Interp.iterate MojoGrimoire.Interp.loopTest MojoGrimoire.Interp.loopTest_eq
 *Definition: a loop's steps.* A loop's test is evaluated; when it gives
 $`\mathsf{True}`, the body runs once, in a scope of its own, and then the
 test runs again, until it gives $`\mathsf{False}`. A $`\mathsf{break}`
@@ -126,7 +126,7 @@ MojoGrimoire.Interp.runHandler 12274264589405373511
 
 MojoGrimoire.Interp.iterate 10065702915195399555
 
-MojoGrimoire.Interp.loopTest 4299607820331683898
+MojoGrimoire.Interp.loopTest 8710241517441070391
 
 MojoGrimoire.Interp.rangeStep 2281086885268958234
 
@@ -167,4 +167,6 @@ MojoGrimoire.Interp.completion 1116431021177563688
 MojoGrimoire.Interp.runCleanup 3027225114796857302
 
 MojoGrimoire.Interp.runCases 15874745916410871483
+
+MojoGrimoire.Interp.loopTest_eq 7121328529393542751
 ```

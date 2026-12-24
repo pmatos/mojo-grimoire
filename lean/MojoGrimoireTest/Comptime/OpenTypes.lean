@@ -726,4 +726,43 @@ def main():
 "
   "typeMismatch"
 
+#guard prints "struct V[a: Int, b: Int = 2](Copyable, Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def __add__[c: Int](self, o: V[Self.a, c]) -> V[Self.a, Self.b + c]:
+        return V[Self.a, Self.b + c](self.n + o.n)
+    def __call__(self, xs: List, o: V) -> Int:
+        return len(xs) * 100 + o.a * 10 + self.n
+def f(x: V, y: V[x.a, _]) -> Int:
+    var z = x + y
+    return z.b * 100 + z.n
+def main():
+    print(f(V[3, 4](1), V[3, 5](2)), V[1](2)([1, 2, 3], V[4](5)))
+"
+  ["903 342"]
+
+#guard rejected "struct F[a: Int](Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def __getitem__(self, o: F) -> Int:
+        return o.a
+def main():
+    print(F[1](2)[3])
+"
+  "typeMismatch"
+
+#guard rejected "struct F(Movable):
+    var n: Int
+    def __init__(out self, n: Int):
+        self.n = n
+    def __setitem__(mut self, o: List, v: Int):
+        self.n = len(o)
+def main():
+    var w = F(3)
+    w[2] = 20
+"
+  "missingMethod"
+
 end MojoGrimoireTest.Comptime.OpenTypes

@@ -6,6 +6,7 @@ import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
@@ -78,20 +79,6 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
     ((findStruct prog s).bind (findMethod · m)).map fun fd =>
       turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
-
-/-- Whether a call of `f` is a subscript `p[i]` that Mojo reads late: a
-call of the `__getitem__` of a struct that also declares `__setitem__`,
-whose subscript is a place of its own, read, as a place operand is, once
-every operand of its operation is evaluated, when the getter is called.
-With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191), and as a call whose arguments have
-turns is (`turnedCallee`). A name that does not end in `.__getitem__` is told
-apart without splitting it. -/
-def lateGetter (prog : Program) (f : Name) : Bool :=
-  f.endsWith ".__getitem__" && (calleeTurns f).1.isEmpty && match calleeMethod f with
-  | some (s, "__getitem__", false) =>
-    (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
-  | _ => false
 
 /-- An operator lowered to a function call is still a method call when
 no overload fits. Distinguish that case from the static call `S.m(...)`,
@@ -294,13 +281,14 @@ mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
 a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`isTraitName`,
 which no value converts to, and which is no type argument and no field's
-type, #1333), a list or an array of such values but traits,
-or a function type with unnamed parameters before distinct named ones,
-whose parameter types and whose result are such types (#418), and whose `abi`, if any, names conventions (#1907). -/
+type, #1333), what a text for C points to (#1907), a list or an array of such
+values but traits, or a function type of such types with unnamed parameters
+before distinct named ones (#418), and a known `abi` (#1907). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ | .noneType => true
-  | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ => true
+  | .struct s =>
+    Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

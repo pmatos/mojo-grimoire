@@ -41,7 +41,8 @@ available. A `for` loop saves the range as its cursor. Its test and
 its next element both use that copy. The call `iter(r)` reads
 the current range into an independent value. The call `next(r)`
 takes an element from the place supplied by its argument, raising
-`StopIteration` if no element remains.
+`StopIteration` if no element remains. The functions that turn a text into bytes in
+memory or back (`foreignTextResult`) read their arguments together too.
 :::
 
 :::readable MojoGrimoire.Interp.numInPlaceResult
@@ -70,7 +71,7 @@ type, which the tests that choose a handler read.
 :::
 
 ```pins
-MojoGrimoire.Interp.advanceRange 9073612417330776427
+MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.errorMessage 5666844526453403521
 
@@ -84,7 +85,7 @@ MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 2548396109258192912
+MojoGrimoire.Interp.builtinResult 12232402768114089539
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 

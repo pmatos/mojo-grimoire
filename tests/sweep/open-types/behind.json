@@ -5,7 +5,6 @@
     "open-types/al_dots_first": 2052,
     "open-types/al_dots_twice": 2052,
     "open-types/ar_list_elem": 2052,
-    "open-types/ar_op": 2052,
     "open-types/ar_open_mut_list": 2052,
     "open-types/ar_ref_result": 2052,
     "open-types/ar_self_typed_open": 2052,
@@ -16,6 +15,7 @@
     "open-types/ar_trait_impl_bare": 2052,
     "open-types/ar_trait_impl_named": 2052,
     "open-types/ar_tuple_bare": 2052,
+    "open-types/attr_open": 2047,
     "open-types/co_co_infer": 2061,
     "open-types/co_de_member": 2061,
     "open-types/co_de_set_literal": 2061,
@@ -32,6 +32,7 @@
     "open-types/pa_default_val_bare": 2052,
     "open-types/pa_local": 2052,
     "open-types/pa_local_param": 2052,
+    "open-types/setter_several_getter": 2047,
     "open-types/va_tuple_dots": 2052,
     "open-types/va_tuple_star": 2052
   }

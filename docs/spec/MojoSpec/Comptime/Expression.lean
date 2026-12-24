@@ -52,6 +52,14 @@ condition does not hold fits nothing. Two that fit equally well are `ambiguousCa
 if one condition says more than the other.
 :::
 
+:::readable MojoGrimoire.Comptime.partCall
+*Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
+`__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
+by name does. The index and the value give the parameters. The same holds for an
+attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the assignment is a
+`missingMethod` of the getter. An operator that stores, such as `q[i] += e`, is outside the subset here.
+:::
+
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
@@ -70,17 +78,19 @@ MojoGrimoire.Comptime.use 6570613228362473124
 
 MojoGrimoire.Comptime.construct 2833734507214985095
 
-MojoGrimoire.Comptime.callOpen 11368640297917501832
+MojoGrimoire.Comptime.callOpen 13325344653810002494
 
-MojoGrimoire.Comptime.methodOpen 14176377790447025180
+MojoGrimoire.Comptime.methodOpen 3769195728751585477
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 3253058082735357478
+MojoGrimoire.Comptime.placeStep 7486239726316830037
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
+
+MojoGrimoire.Comptime.partCall 12862360939194252060
 
 MojoGrimoire.Comptime.packPart? 6904161315019586224
 

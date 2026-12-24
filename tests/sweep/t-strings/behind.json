@@ -13,7 +13,6 @@
     "t-strings/ts_list_same": 1820,
     "t-strings/tx_annot2": 1820,
     "t-strings/tx_generic": 1820,
-    "t-strings/tx_iter": 1820,
     "t-strings/tx_list_diff": 1820,
     "t-strings/tx_method_bound": 1820,
     "t-strings/tx_nested_quote": 1820,

@@ -155,7 +155,8 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   let compare (m : Name) : FunDecl :=
     ⟨m, [⟨.read, "self", .struct a⟩, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
   let ops := (if names.contains "Equatable" || names.contains "Comparable" then ["__eq__", "__ne__"] else []) ++
-    (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else [])
+    (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else []) ++
+    (if names.contains "Identifiable" then ["__isnot__"] else [])
   fromTraits ++ (ops.map compare ++ names.filterMap (preludeRequirement a)).filter fun fd =>
     !fromTraits.any (·.name == fd.name)
 
@@ -285,7 +286,7 @@ def Expr.callNames : Expr → List Name
   | .unary _ x | .temp _ x => Expr.callNames x
   | .binary _ x y => Expr.callNames x ++ Expr.callNames y
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
-  | .callValue _ c args => Expr.callNames c ++ Expr.listCallNames args
+  | .callValue t c args => Ty.structNames t ++ Expr.callNames c ++ Expr.listCallNames args
   | .withDrops x .. => Expr.callNames x
   | .funRef f => [namedValue f]
   | _ => []
@@ -314,12 +315,15 @@ def Stmt.blockCallNames : List Stmt → List Name
   | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
 end
 
-/-- The names of the functions that the bodies of the program call, and of
+/-- The names of the functions that the bodies of the program call, of the
+instances of generic methods that they call as functions (`methodCallee`), and of
 the types of vectors that one of these is an operation on. -/
 def programCallNames (prog : Program) : List Name :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  (bodies.flatMap Stmt.blockCallNames).flatMap fun f => calleeName f :: vectorStructs (calleeName f)
+  (bodies.flatMap Stmt.blockCallNames).flatMap fun f =>
+    let instance? := ((calleeMethod f).map (·.2.1)).filter (·.endsWith "]")
+    calleeName f :: instance?.toList ++ vectorStructs (calleeName f)
 
 /-- The program `prog` with the functions `funs` declared after its other
 declarations, and each of `methods` after the other members of the struct that

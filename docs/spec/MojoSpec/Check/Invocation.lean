@@ -59,7 +59,7 @@ for `None`. A variable named `None` is an ordinary argument instead. `String` gi
 Writing a value instantiates its writer (`checkWriters`), so an error in
 the instantiation of a struct's `write_to` rejects a program that prints
 the struct, and a list whose elements cannot be copied is
-`violatedConstraint`. `print` calls two C functions (`recordPrint`).
+`violatedConstraint`. `print` calls six C functions (`recordPrint`).
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -117,7 +117,7 @@ MojoGrimoire.Check.printable 16385775086804750166
 
 MojoGrimoire.Check.finishPrint 6443430222214691104
 
-MojoGrimoire.Check.checkSubscriptType 10106208575976545710
+MojoGrimoire.Check.checkSubscriptType 3379370073859829010
 
 MojoGrimoire.Check.sliceMisfit 892760068177364060
 

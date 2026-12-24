@@ -14,8 +14,8 @@ open MojoSpecSite
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
-variant. A shared owner
-is `ArcPointer[T]`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
+variant. An owner
+is `ArcPointer[T]` or `OwnedPointer[T]`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
 `IndexList[3, int64]`. Inside another type, their number is written with its
 type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
@@ -83,8 +83,7 @@ what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.structText 11160709093259507934
+MojoGrimoire.Parse.structText 15147876453177801231
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -100,7 +99,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 10503465541184759689
+MojoGrimoire.Parse.reprSource 16888145853760212115
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -115,9 +114,14 @@ MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 MojoGrimoire.Parse.packHead 13443318832944995561
 
 MojoGrimoire.Parse.reprCasesSource 2464382716465288174
+
 MojoGrimoire.Parse.hashBuilderText 16462957466411959587
+
 MojoGrimoire.Parse.tableText 11849677309812516536
+
 MojoGrimoire.Parse.reprTableSource 16632246050062268892
+
 MojoGrimoire.Parse.reprVariantSource 8962372369459232483
+
 MojoGrimoire.Parse.reprCounterSource 5901452408632408615
 ```

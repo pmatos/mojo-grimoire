@@ -12,9 +12,10 @@ open MojoSpecSite
 
 A `for` loop over a range, a list or an array, in terms of simpler steps.
 
-:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.ForLoop.located MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.valuePieces MojoGrimoire.Parse.TyEnv.containerLoop
+:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.ForLoop.located MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.valuePieces MojoGrimoire.Parse.TyEnv.cursorLoop MojoGrimoire.Parse.TyEnv.containerLoop
 *Traversal.* The source is evaluated in the enclosing scope.
-A range supplies its own cursor. A list or an array in a place, or a
+A range supplies its own cursor. A pointer or a number has none, so a loop over
+it is `missingMethod`. A list or an array in a place, or a
 reference to one, supplies a borrowed iterator. A transfer, a fresh list or
 a fresh array supplies an owned traversal.
 Each borrowed traversal starts with its own cursor over the length.
@@ -63,9 +64,11 @@ MojoGrimoire.Parse.ForLoop 4846245756239085431
 
 MojoGrimoire.Parse.TyEnv.listLoop 4039051160500404562
 
-MojoGrimoire.Parse.TyEnv.containerLoop 12074736469935262230
+MojoGrimoire.Parse.TyEnv.containerLoop 3215014503273733134
 
 MojoGrimoire.Parse.ForLoop.located 18032764039092826848
+
+MojoGrimoire.Parse.TyEnv.cursorLoop 17291338314297586150
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
 ```

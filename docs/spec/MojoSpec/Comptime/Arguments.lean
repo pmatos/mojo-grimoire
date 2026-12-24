@@ -67,7 +67,8 @@ be `SIMDLength` or `DType`.
 *Rule: the parameters of a call.* What brackets have given before, as in
 `comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
-value. A parameter that has none of them is `arityMismatch`. A parameter before `//`
+value. A parameter that has none of them is `arityMismatch`, or `typeMismatch` when
+the type of an argument names it: `3` is no `F[k]`. A parameter before `//`
 may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
 `dt` for `def f[dt: DType, //, v: Scalar[dt]]()`. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
@@ -81,7 +82,7 @@ MojoGrimoire.Comptime.libraryName 12153364278985541004
 
 MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
 
-MojoGrimoire.Comptime.inferFrom 2767926014875197573
+MojoGrimoire.Comptime.inferFrom 12693875774800899054
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
@@ -97,7 +98,7 @@ MojoGrimoire.Comptime.checkBounds 8186311420032819205
 
 MojoGrimoire.Comptime.argumentFor 13543548026390769616
 
-MojoGrimoire.Comptime.bindParams 7417956778976211998
+MojoGrimoire.Comptime.bindParams 7608086899680764034
 
 MojoGrimoire.Comptime.inferDefaults 9311882428155651342
 

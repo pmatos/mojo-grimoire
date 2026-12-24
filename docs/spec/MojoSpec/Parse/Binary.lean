@@ -33,7 +33,9 @@ from left to right, including when its receiver is the second operand.
 Some methods, such as `__truediv__`, resolve their signature before their
 operands are typed. When that resolution fails beside an operand with no
 type, the operation is that operand alone, whose own error comes first.
-Comparisons borrow transfers when the method borrows them.
+Comparisons borrow transfers when the method borrows them. The receiver of the
+method keeps its own type, and only the other operand converts, as an
+argument does. A third parameter of `__pow__` takes its default.
 
 If no declared method applies, addition, repetition with `*` and
 comparisons on a String or a quoted literal use that receiver and borrow
@@ -69,6 +71,12 @@ the rule of views. An operator with a vector as an operand is one on vectors. Th
 operators of a pointer are those that the section on inference for pointers gives.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.wrongReference
+*Rule: operands of a `mut` parameter.* A `mut` parameter takes the place itself. A
+variable of another type does not fit it, even if its value would convert, and a
+method on the other side may be chosen.
+:::
+
 :::readable MojoGrimoire.Parse.textBinary
 *Rule: operators on views of a text.* When an operand of `+`, `*` or a comparison is a view
 of a text or a `StaticString`, the operator is the one of texts and the other operand may be any
@@ -83,9 +91,9 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 12132275940288314151
+MojoGrimoire.Parse.TyEnv.binary 7127468729356929374
 
-MojoGrimoire.Parse.chooseBinary 8542944342238075348
+MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
 MojoGrimoire.Check.testedSame 17294357736398182864
 
@@ -99,8 +107,10 @@ MojoGrimoire.Parse.TyEnv.compared 9335837640776738797
 
 MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
-MojoGrimoire.Parse.unaryCall 13371086808228862854
+MojoGrimoire.Parse.unaryCall 11852180798359755696
 
 MojoGrimoire.Parse.textBinary 5786332389054308693
+MojoGrimoire.Parse.TyEnv.wrongReference 15417317077456971782
+
 MojoGrimoire.Parse.typeComparison 9482497943304293822
 ```

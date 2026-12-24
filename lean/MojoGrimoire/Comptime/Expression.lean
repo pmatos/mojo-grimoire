@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
+import MojoGrimoire.Comptime.OpenGetters
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -169,14 +170,11 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     let places := sig.params.countP (·.kind != .inferred)
     let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
-    if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
+    if fits && e matches .arityMismatch .. | .typeMismatch _ .unknown | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
       if let .ok taken := filled i fd then
         for (t, a) in taken do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
           modify fun st => { st with fresh := st.fresh + 1 }
-        let given := brackets.length
-        if e matches .arityMismatch .. && given < sig.params.length && taken.any (open_ ·.1) then
-          return ← erroneous sc (.typeMismatch (.struct g) .unknown)
     erroneous sc e
 
 /-- The method `m` of the struct `x` of the program that a call with `args` and
@@ -223,12 +221,12 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     | .ok c =>
       let some (i, _) := of c | reject sc (.unknownAttribute s m)
       return ← if c.sig == {} then pure m else do requestMethod r x i (← bind c)
-  if !sig.params.isEmpty then return ← requestMethod r x i (← bound i fd sig)
   caught (do requestMethod r x i (← bound i fd sig)) fun e => do
     -- An argument that does not fit comes before a `where` that does not hold.
-    if let .ok given := filled i fd then
+    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
+    if let .ok given := if receiver.isSome then filledBy p (key i) (own fd) args else filled i fd then
       for (t, a) in given do
-        addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
+        if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
         modify fun st => { st with fresh := st.fresh + 1 }
     marked e
 
@@ -258,6 +256,22 @@ def isVariantType (t : Ty) : Bool :=
   match writtenTy t with
   | .fn _ g _ => appliedGeneric? g == some "Variant"
   | _ => false
+
+/-- The call of the method with parameters in brackets that reads the part `p`
+of a value, or that writes `value` to it, and is written `call`. A setter that
+does not fit leaves the element to the getter, which must be there. -/
+def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Option Expr := none) : M Expr := do
+  let m := p.method value.isSome
+  let args ← (p.args ++ value.toList).mapM (r.expr sc)
+  let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
+  if !p.named && value.isSome && (m'.startsWith "$error" || isNoMatchName m') then
+    let sd ← instanceDecl? p.struct (((← get).structs.lookup p.struct).elim p.struct (·.1))
+    if !sd.any (·.methods.any (·.name == p.method false)) then
+      return ← erroneous sc (.missingMethod (.struct p.struct) (p.method false))
+  if m'.startsWith "$error" then return .call m' []
+  callMethod r (some p.struct) m
+  keep sc p.owner
+  pure (.call (methodCallee p.struct m') (.place p.owner :: args))
 
 /-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
 the value of one of them, which no code can change. -/
@@ -289,7 +303,9 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some (.type t) => pure (.var (Print.tyText t))
   | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
-  | none => match p with
+  | none => do
+    if let some part ← openPart? r sc p then return ← heldPlaceOf (← partCall r sc part (Print.exprText 0 (.place p)))
+    match p with
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
     | .index q i => do

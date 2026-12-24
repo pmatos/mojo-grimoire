@@ -1,9 +1,11 @@
+import MojoGrimoire.Comptime.Called
 import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.Reflection
 import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.Foreign
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
+import MojoGrimoire.Comptime.Operators
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -166,15 +168,9 @@ def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Na
     pure (.method (.var x) m' args)
   firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
 
-/-- Whether some method of the program named `m`, or an initializer, has
-parameters in brackets. -/
-def isOpenMethod (m : Name) : M Bool := do
-  let p := (← get).source
-  let ends (key : Name) := ((key.splitOn "#").headD "").endsWith ("." ++ m)
-  pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
-
 /-- Reads a call of the method `m` of `p` with `brackets` after its name. A
-member of a type that is a type itself creates a value: `Self.T()`. -/
+member of a type that is a type itself creates a value: `Self.T()`. A constant
+of the type `StaticString` keeps it where a literal lacks the method. -/
 def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg)
     (args : List Expr) : M Expr := do
   let call := Print.exprText 0 (.method p m args)
@@ -207,7 +203,13 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
       .method (.var (Print.tyText t)) m args)
   | _ =>
-    let q ← r.place sc p
+    let checking := (← get).checking
+    -- The pass that computes nothing has refused a constant that is a literal.
+    let q ← match ← r.place sc p with
+      | .deref k (.str s) =>
+        let kept := m == "unsafe_ptr" && !checking && !(p matches .deref ..)
+        pure (.deref k (if kept then .call "StaticString" [.str s] else .str s))
+      | q => pure q
     if (← get).checking && ["join", "interleave", "split", "deinterleave"].contains m then
       if ((← typeOf sc (.place q)).bind Ty.lanes?).any (·.isOpen) then
         outside "a vector of twice or half an unknown number of lanes"
@@ -255,6 +257,8 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
 
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
+  if let some (p, brackets, args) ← calledValue? r sc e then
+    return ← methodCall r sc p "__call__" brackets args
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
@@ -265,6 +269,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let .place q := e then if m.isVariable then keep sc q
       pure e
     | none =>
+      if let some part ← openPart? r sc p then return ← partCall r sc part (Print.exprText 0 e)
       if let some k := dtypeName? e then
         if (← sourceStruct? "DType").isNone then return ← runningDType r (← dtypeMember sc k)
       let q ← r.place sc p
@@ -294,7 +299,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       pure (.copy q)
     | none => pure (.copy q)
   | .call "$lambda" es => lambdaStep r sc es
-  | .call f args => callStep r sc f args
+  | .call f args =>
+    if let [.place p, x] := args then if let some e ← inPlaceStep r sc f (Print.exprText 0 e) p x then return e
+    callStep r sc f args
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
   | .binary op a b =>
@@ -304,7 +311,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let some e ← sameDType? r sc a b (op == .eq) then return e
     -- The comparison and the shift of a number of lanes are those of an `Int`.
     let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a
-    pure (.binary op a (← asInt r sc b))
+    let b ← asInt r sc b
+    return (← operatorStep r sc op (Print.exprText 0 e) a b).getD (.binary op a b)
   | .list t es => do
     if let some (g, args) := openApplied? t then
       return ← callFamily r sc g 100 (.family g [] []) args (← es.mapM (r.expr sc))

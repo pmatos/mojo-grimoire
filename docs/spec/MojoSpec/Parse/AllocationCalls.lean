@@ -10,10 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.takenBack MojoGrimoire.Parse.allocationCreation? MojoGrimoire.Parse.allocationConversion
-*Rule: taking memory back.* `Allocation(unsafe_owned_ptr=p, layout=l)` is the memory
+:::readable MojoGrimoire.Parse.keyedMark MojoGrimoire.Parse.ownerCreation? MojoGrimoire.Parse.keyedOwner MojoGrimoire.Parse.ownerConversion MojoGrimoire.Parse.ownerOf?
+*Rule: owners made by keyword.* `Allocation(unsafe_owned_ptr=p, layout=l)` is the memory
 that `unsafe_leak` left to the pointer $`p`, which must have been made with
-the request $`l`. With other arguments the error is `noMatchingInit`.
+the request $`l`. `ThinAllocation(unsafe_owned_ptr=p)` needs no request.
+`OwnedPointer` has the three forms of the section on single owners. With other
+arguments the error is `noMatchingInit`. The type of the values comes from the arguments, or
+stands in brackets before them, and then the two must agree.
 :::
 
 :::readable MojoGrimoire.Parse.ownedBy? MojoGrimoire.Parse.layoutValue
@@ -28,12 +31,6 @@ brackets, as in `alloc[Int](l)`.
 :::
 
 ```pins
-MojoGrimoire.Parse.takenBack 5094021487678473563
-
-MojoGrimoire.Parse.allocationCreation? 15611291429701124569
-
-MojoGrimoire.Parse.allocationConversion 7900211122448557906
-
 MojoGrimoire.Parse.ownedBy? 3066499451424120834
 
 MojoGrimoire.Parse.layoutValue 12173476210780124101
@@ -41,4 +38,14 @@ MojoGrimoire.Parse.layoutValue 12173476210780124101
 MojoGrimoire.Parse.memoryCall 3542279314183730319
 
 MojoGrimoire.Parse.memoryDecl 1093612165201609243
+
+MojoGrimoire.Parse.keyedMark 4304846220555316189
+
+MojoGrimoire.Parse.ownerCreation? 17403534613971769386
+
+MojoGrimoire.Parse.keyedOwner 5141846935475757934
+
+MojoGrimoire.Parse.ownerConversion 11364364139957575133
+
+MojoGrimoire.Parse.ownerOf? 16880475306269189710
 ```

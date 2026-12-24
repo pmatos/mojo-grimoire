@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.StructMembers
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
+import MojoGrimoire.Parse.OriginMembers
 
 /-!
 The parsing of functions, structs and programs, whose bodies are the
@@ -278,8 +279,9 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := ("Atomic" :: importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners).filter fun f =>
-          st.imports.contains f && !declared f
+        imported := (("Atomic" :: importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
+            foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
+          opaqueImports st.imports declared
         cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
@@ -297,7 +299,7 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let toks := setCalls toks
+  let toks := setCalls (withoutOrigins toks)
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withUnknownTypes imports (withConstants imports (afterModuleDocstring toks)), lines := [], bodies := [], imports

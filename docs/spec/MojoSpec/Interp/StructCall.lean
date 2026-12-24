@@ -105,7 +105,8 @@ returns, and when it raises. The two steps of `sort` move one element of a
 list or an array where it is, by its move initializer, and exchange two
 elements, whose moves are steps of their own. An element that a loop made
 itself gets its name with no move. `unsafe_ptr()` gives a pointer to the
-first element of a list, an array or a view, or to the first byte of a String.
+first element of a list, an array or a view, or to the first byte of a String,
+which `as_c_string_span()` gives as a text for a C function.
 
 A method takes its receiver from the first input, skipping a leading
 result. It gets that input by reference, or a copy for a `var self` and,
@@ -153,13 +154,13 @@ MojoGrimoire.Interp.movedFrom 3375919770168247085
 
 MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
-MojoGrimoire.Interp.methodCallWith 7928861572224844792
+MojoGrimoire.Interp.methodCallWith 5593530145016065991
 
 MojoGrimoire.Interp.heldAtTop 10647843968818232493
 
 MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
-MojoGrimoire.Interp.storeMoved 842547079569826183
+MojoGrimoire.Interp.storeMoved 360229673276892241
 
 MojoGrimoire.Interp.storeSelf 11444926723967677388
 

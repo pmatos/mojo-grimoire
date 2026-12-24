@@ -50,15 +50,6 @@ sees its inputs in the order of the arguments. An `out` result
 stays in its declared position and takes no operand.
 :::
 
-:::readable MojoGrimoire.Check.lateGetter
-*Definition: subscripts read late.* A call of $`S.\mathtt{\_\_getitem\_\_}`
-that inference makes of a subscript $`p[i]` is read late when $`S` also
-declares `__setitem__`: the subscript is then a place of its own, which
-Mojo reads, as it reads a place operand, once every operand of its
-operation is evaluated, when it calls the getter. With no setter the
-subscript is a value, and the getter is called in order.
-:::
-
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
@@ -162,10 +153,11 @@ $`?` is never copied.
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
 type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
-trait, of the program or the prelude, a
+trait, of the program or the prelude, the target of a text for a C function, a
+pointer to a value of no known type, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
-have distinct names, whose parameters have such types
+have distinct names, whose parameters have such types,
 whose result is one, and whose `abi`, if any, names
 conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
@@ -216,15 +208,13 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.lateGetter 9655625791494604006
-
 MojoGrimoire.Check.callSig 9181452774549476312
 
 MojoGrimoire.Check.methodSig 1691843187558503450
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 5574098569240332081
+MojoGrimoire.Check.validTy 14012955056899622132
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 

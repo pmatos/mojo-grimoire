@@ -2,8 +2,6 @@
   "note": "Probes of tests/sweep/names-order/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "names-order/args_function_value": 1917,
-    "names-order/choice_then_6": 1597,
-    "names-order/choice_then_7": 1597,
     "names-order/constant_trait_size": 1597,
     "names-order/constant_trait_type": 1597,
     "names-order/counter_name_discarded": 1597,
