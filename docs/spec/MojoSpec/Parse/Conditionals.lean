@@ -18,8 +18,8 @@ What it does is written here with the statement `if`.
 conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places. What evaluates its operands
 before it, because a conversion or a getter waits for them, is treated alike,
-and so is a call that gives a pointer to a value that no variable holds. A chain
-of comparisons makes its value in the same way.
+and so is a call that gives a pointer to a value that no variable holds, or that
+changes a part of a subscript. A chain of comparisons makes its value in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink MojoGrimoire.Parse.BodyScope.findReceiver MojoGrimoire.Parse.BodyScope.findChosen MojoGrimoire.Parse.BodyScope.findArm
@@ -60,11 +60,11 @@ transfer beside a place is a place.
 ```pins
 MojoGrimoire.Parse.Place.splits 11138560268885112235
 
-MojoGrimoire.Parse.Expr.splits 15194805789599496549
+MojoGrimoire.Parse.Expr.splits 17139968317085397655
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 15222970653824554126
+MojoGrimoire.Parse.BodyScope.lower 8091764251618925437
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
@@ -72,7 +72,7 @@ MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
 MojoGrimoire.Parse.BodyScope.lowerPlace 13564367771405892171
 
-MojoGrimoire.Parse.BodyScope.comprehend 11754996082821161010
+MojoGrimoire.Parse.BodyScope.comprehend 2880000118361152325
 
 MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
 

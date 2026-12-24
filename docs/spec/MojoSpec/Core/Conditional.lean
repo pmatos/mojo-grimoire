@@ -26,7 +26,7 @@ expression is the call `$assign(x, e)`. The binding `ref x: T = e` is
 `ref x = $typed(…, e)`, whose first argument holds the type $`T`.
 :::
 
-:::readable MojoGrimoire.Core.staticCall
+:::readable MojoGrimoire.Core.staticCall MojoGrimoire.Core.staticFound
 *Definition: a static method called through a value.* `p.f(e)`, with $`f` static,
 is the call `$static(p, S.f(e))` until what finds $`p` stands before the
 statement. The place holds no operand of the call.
@@ -44,6 +44,12 @@ it and no assignment can change it.
 reference to the place `a` of the type `T` when `c` holds, and to the place
 `b` otherwise. The place cannot change through the reference that
 `$view[T](c, a, b)` gives.
+:::
+
+:::readable MojoGrimoire.Core.fixedName MojoGrimoire.Core.fixedParam MojoGrimoire.Core.fixedArg?
+*Definition: a reference that may not change its place.* `$fixed[T](p)` is a
+reference to the place `p` of the type `T` through which it may not change,
+even where `p` itself may.
 :::
 
 ```pins
@@ -64,5 +70,13 @@ MojoGrimoire.Core.assignCall 8490720091559001700
 
 MojoGrimoire.Core.typedRefCall 12692061019375051547
 
+MojoGrimoire.Core.fixedName 6292423961786412256
+
+MojoGrimoire.Core.fixedParam 11028255852856109423
+
+MojoGrimoire.Core.fixedArg? 2199096708677829483
+
 MojoGrimoire.Core.staticCall 5649530510441178217
+
+MojoGrimoire.Core.staticFound 10081275525095294392
 ```

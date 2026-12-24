@@ -87,7 +87,8 @@ place, so that the order of its declarations is the same.
 :::readable MojoGrimoire.Parse.callCandidates
 *Definition: what a call chooses among.* A call of a function's name chooses
 among the declarations of that name, and a call of a struct's name among its
-initializers when it has several.
+initializers when it has several. An `enum` or a `union` always makes this
+choice, since a program does not see the initializer that its cases use.
 :::
 
 :::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
@@ -168,7 +169,7 @@ MojoGrimoire.Parse.renameDecls 15105904314370526722
 
 MojoGrimoire.Parse.renameOverloads 2273372508780619059
 
-MojoGrimoire.Parse.callCandidates 15306046701635044320
+MojoGrimoire.Parse.callCandidates 3282194245808817376
 
 MojoGrimoire.Parse.untypedList 2971266419241208922
 

@@ -26,6 +26,12 @@ arguments are the place `p`, which the method does not use but which must be
 found first, and the call `S.f(…)`. -/
 def staticCall : Name := "$static"
 
+/-- The call that a `staticCall` runs once its value is found, and any other
+expression as it is (#1819). -/
+def staticFound : Expr → Expr
+  | .call "$static" [_, e] => e
+  | e => e
+
 /-- The callee that stands for the type written in `ref x: T = e` (#1819): the
 value of the `ref` is a call of it with an empty list of `T`s and `e`. -/
 def typedRefCall : Name := "$typed"
@@ -50,6 +56,19 @@ type written `t`, and returns a reference to the one that the condition
 chooses. Through the result the place may not change when `fixed`
 holds. -/
 def pickName (fixed : Bool) (t : String) : Name := pickMark fixed ++ t ++ "]"
+
+/-- The name of the function that takes a place of the type written `t`, and
+returns a reference to it through which it may not change (#1810). -/
+def fixedName (t : String) : Name := "$fixed[" ++ t ++ "]"
+
+/-- The parameter of the function of `fixedName`. A reference to its argument
+may not change it, whatever the argument is. -/
+def fixedParam : Name := "$fixed"
+
+/-- The text of the type of the place that the function named `f` takes, if it
+is one of `fixedName`. -/
+def fixedArg? (f : Name) : Option String :=
+  if f.startsWith "$fixed[" then some ((f.drop 7).dropEnd 1).toString else none
 
 /-- The text of the type whose places the function named `f` chooses from,
 and whether they are fixed, if it is one (`pickName`). -/

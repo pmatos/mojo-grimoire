@@ -118,10 +118,12 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
         | error e => simp [hr] at h
         | ok rs => simp_all
   unfold checkOrigin at ok ⊢
-  cases horig : fd.origin with
+  dsimp only at ok ⊢
+  generalize (if List.isEmpty _ = true then fd.origin else _) = names at ok ⊢
+  cases names with
   | none => rfl
   | some os =>
-    simp only [horig] at ok ⊢
+    dsimp only at ok ⊢
     change (do let prms ← os.mapM (step t); _) = _ at ok
     change (do let prms ← os.mapM (step u); _) = _
     cases hm : os.mapM (step t) with

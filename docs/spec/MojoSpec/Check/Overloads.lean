@@ -144,11 +144,11 @@ MojoGrimoire.Check.ResArg 13563003286193197847
 
 MojoGrimoire.Check.Candidate 10374754656856043411
 
-MojoGrimoire.Check.Score 11072479930167405949
+MojoGrimoire.Check.Score 10108393349648837915
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 1484564232751279371
+MojoGrimoire.Check.argConversions 355692982647603827
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
@@ -156,11 +156,11 @@ MojoGrimoire.Check.argMismatches 5636941116235323753
 
 MojoGrimoire.Check.boundCount 9235614058488611390
 
-MojoGrimoire.Check.scoreArgs 16252764819555951612
+MojoGrimoire.Check.scoreArgs 14212083333877142069
 
-MojoGrimoire.Check.candidateScore 5027746546596461118
+MojoGrimoire.Check.candidateScore 12784005245912887127
 
-MojoGrimoire.Check.Score.better 4756087920802009917
+MojoGrimoire.Check.Score.better 7533305133562496486
 
 MojoGrimoire.Check.pickOverload 14734856778276408007
 
@@ -170,15 +170,19 @@ MojoGrimoire.Check.funCandidates 7047399105977546629
 
 MojoGrimoire.Check.methodCandidates 537157510124173189
 
-MojoGrimoire.Check.ResArg.madeTemporary 6936206726042163235
+MojoGrimoire.Check.ResArg.madeTemporary 2069127277793542930
 
-MojoGrimoire.Check.convertedMismatches 14744431721911485804
+MojoGrimoire.Check.convertedMismatches 10176434621341742812
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
-MojoGrimoire.Check.pickBound 10641239525782404716
+MojoGrimoire.Check.pickBound 10100074932762545913
 
 MojoGrimoire.Check.ownMismatch 5905166206812730765
 
 MojoGrimoire.Check.ResArg.outsideMemory 10411068817881421268
+
+MojoGrimoire.Check.ResArg.settles 1608468748052764335
+
+MojoGrimoire.Check.conversionMismatches 14163941134386996247
 ```

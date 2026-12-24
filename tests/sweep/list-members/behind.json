@@ -7,8 +7,6 @@
     "list-members/af_uninit": 1891,
     "list-members/ak_copy": 1891,
     "list-members/ak_move": 1891,
-    "list-members/ax_optional": 1891,
-    "list-members/ax_store_copy": 1891,
     "list-members/cc_copy_assign": 1891,
     "list-members/cc_copy_lit": 1891,
     "list-members/cc_move_lit": 1891,

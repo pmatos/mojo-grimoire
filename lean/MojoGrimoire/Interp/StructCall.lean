@@ -72,7 +72,8 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
 move initializer runs it, which takes `v`; a struct without one moves its
-fields. A list moves as a whole. -/
+fields. A list moves as a whole, but for the hidden one of a field that
+holds a value for its struct (`isHeldField`). -/
 def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
   | 0, v => pure v
   | depth + 1, v => match v with
@@ -80,7 +81,10 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
       | some sd => match sd.moveInit with
         | some fd => runInit prog fuel ev sd fd (.value v)
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moveValue prog fuel ev depth w)))
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
+            | true, .list es c => do
+              pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c)
+            | _, w => moveValue prog fuel ev depth w)))
       | none => pure v
     | v => pure v
 
@@ -119,9 +123,10 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
-an owned traversal removes from its list (`$takeFirst`, #1594), with or
-without the places that die around it. A loop that made the element itself
-only names it (#1825). -/
+an owned traversal removes from its list, or a case of a `match` from the
+value that holds it (`$takeFirst`, #1594, #1810), with or without the places
+that die around it. A loop that made the element itself only names it
+(#1825). -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
   | .method (.transferred _) "$takeFirst" _ => false
@@ -131,10 +136,46 @@ def takesValue : Expr → Bool
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
 (`takesValue`), once the places that die at `e` have died, and as is,
-with no move, when `e` makes it. -/
+with no move, when `e` makes it, or gives the whole of what a case takes
+apart (`takenWhole`). -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
+  if e.asTransfer.movedVar?.any isTakenWhole then pure v else
   if takesValue e then moved prog fuel ev v else pure v
+
+/-- Whether the operation at the top of `e` runs while `p` holds its value:
+values die between it and the store (`beforeStore` of the elaboration), `p`
+dies once it is done, or its receiver or an argument of it is a transfer
+of `p` or of a part of it, which hands the value over where it is. -/
+def heldAtTop (p : Place) : Expr → Bool
+  | .withDrops (.withDrops _ [] [] []) _ [] [] => true
+  | .withDrops e _ early post => (early ++ post).contains p || heldAtTop p e
+  | .method (.transferred q) _ es => overlaps p q || given es
+  | .call _ es | .callValue _ _ es | .method _ _ es => given es
+  | _ => false
+where
+  given (es : List Expr) : Bool := es.any fun
+    | .transfer q => overlaps p q
+    | _ => false
+
+/-- Stores the value `v` that the assignment `p = e` makes into its target
+`r`, and then destroys the value that `r` held, if any. The value is built in
+its target, with no move, unless `e` takes it out of a place (`takesValue`),
+or is a call that may raise (`raisesAtTop`), or the target held its old value
+until `e` was done, as in `a = f(a)` and `a = f(a^)` (`heldAtTop`): it then
+moves there last. -/
+def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
+    (v : Value) (r : Ref) : EvalM Unit := do
+  let old ← inspectRef r
+  writeRef r v.narrow
+  unless old.empty do ev.destroy old
+  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e || raisesAtTop prog (placeTy prog env) e) then
+    writeRef r (← moved prog fuel ev (← take r))
+
+/-- Runs `p = p`, or `p = p^`, where `r` is the place `p`: nothing is copied
+or destroyed, and the value moves out of `r` and back. -/
+def storeSelf (prog : Program) (fuel : Nat) (ev : Evaluators) (r : Ref) : EvalM Unit := do
+  writeRef r (← moved prog fuel ev (← moved prog fuel ev (← take r)))
 
 /-- The struct `v` that a fieldwise construction builds: each field's
 value moved into it, as the synthesized initializer moves its

@@ -34,11 +34,20 @@ def wholeTextOf (e : Expr) : Expr × Option Ty :=
   let e := if let .transfer p := e then .place p else e
   (.call (stringCallee wholeText) [e], some textSpan)
 
+/-- The parts of a literal, which `e` gives in a list, as a list of views. -/
+def viewedPieces (e : Expr) : Option (Expr × Option Ty) := do
+  let .call f args := e | none
+  let (g, views) := viewedArgs f
+  let some (.pieces _ true) := stringOp f | none
+  return (.call (viewedCallee (g.dropEnd lastingMark.length).toString views) args, some (.list textSpan))
+
 /-- The inferred text `r` where another type of texts is expected (#1820): a
 `String` or a literal becomes a view, a literal a `StaticString`, and a
-`StaticString` a `String` or a view of its text. -/
+`StaticString` a `String` or a view of its text. A list of the parts of a
+literal becomes a list of views. -/
 def givenText (exp : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
-  if isTextSpan exp then
+  if (exp matches .list _) && isView exp && r.2 == some (.list staticText) then viewedPieces r.1
+  else if isTextSpan exp then
     if textTy r.2 then some (wholeTextOf r.1)
     else if r.2 == some staticText then some (wholeTextOf (.call "String" [(textOf r).1])) else none
   else if exp == staticText then

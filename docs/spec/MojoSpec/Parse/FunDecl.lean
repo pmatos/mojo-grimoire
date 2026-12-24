@@ -92,4 +92,6 @@ MojoGrimoire.Parse.keywordInit 10003084560155904936
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
 
 MojoGrimoire.Parse.takeOrigins 8123338890909628738
+
+MojoGrimoire.Parse.markStatic 16182648551522817378
 ```

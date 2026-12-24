@@ -197,7 +197,7 @@ MojoGrimoire.Check.requireInit 4401835159486752308
 
 MojoGrimoire.Check.readPlace 1457241651888432666
 
-MojoGrimoire.Check.memberTy 522160612709021606
+MojoGrimoire.Check.memberTy 12392277368635125005
 
 MojoGrimoire.Check.rejectLackedMember 7907146443898830272
 
@@ -240,7 +240,7 @@ MojoGrimoire.Check.invalidates 13277035451238714991
 
 MojoGrimoire.Check.throughPart 9971586746758471018
 
-MojoGrimoire.Check.placeShapes 5416031631883292534
+MojoGrimoire.Check.placeShapes 6338167760496725505
 
 MojoGrimoire.Check.intIndexed 4667376468820158541
 

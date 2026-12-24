@@ -31,10 +31,10 @@ and say how it is copied: `ImplicitlyCopyable` implicitly, as
 `TrivialRegisterPassable`, which implies it; `Copyable` explicitly; and
 otherwise not at all. A struct's body may stand on the line of its `:`. A
 string literal alone on the first line of a struct's body is the struct's
-docstring, and one alone on the line after a field is the field's; every
+docstring, and one alone on the line after a field or a case belongs to it; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -45,12 +45,13 @@ $$`\begin{array}{lcl}
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{...}
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{...} \mid \mathsf{case}~c~((\mathit{type}^*))^?~(\mathsf{newline}~\mathit{string})^?
 \end{array}`
 
 The type of a field can itself be a function type. Its parameter
 names are in scope in later parameter types and in its result,
-including in subscripts. Neither a struct nor a field may be named
+including in subscripts. An `enum` or a `union` is written as a struct is,
+with its keyword, and only it has cases. Neither a struct nor a field may be named
 `_`, `None` or
 `__is_run_in_comptime_interpreter` (`nonDiscardName`). A struct's
 conformances are recorded in the order written. They say how
@@ -87,9 +88,9 @@ at file scope is reported before it (`fileScopeError`). A docstring alone on the
 of the `:` is also the whole body unless the next line is deeper. The members
 that are none, or have no name, are syntax errors before all others of the
 declaration (`checkMembers`). A string
-literal alone on the line after a field, when no
-`;` ends the field, is the field's docstring, and a `;` that starts the
-line after it continues the field's line (`simpleMember`). Every other
+literal alone on the line after a field or a case, when no
+`;` ends that member, is its docstring, and a `;` that starts the
+line after it continues the member's line (`memberDocstring`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
 "bare expressions must not appear within structs".
 A field whose type names the places that a pointer may point to is outside the
@@ -100,7 +101,7 @@ subset.
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
-sequence of structs, traits, functions and constants,
+sequence of structs, types with cases, traits, functions and constants,
 in any order, with imports among them (`importLine`), after the docstring of
 the file if it has one. A line of `pass`, `break`, `continue` or `...` alone
 between them is skipped. The program's
@@ -139,11 +140,11 @@ MojoGrimoire.Parse.conformances 18291440700138064277
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
-MojoGrimoire.Parse.memberEnd 7473701068562182479
+MojoGrimoire.Parse.memberEnd 10052322056530488715
 
 MojoGrimoire.Parse.members 17165565966144915024
 
-MojoGrimoire.Parse.structDecl 14709403339239492978
+MojoGrimoire.Parse.structDecl 17316545006055544725
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
@@ -155,7 +156,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 2448451536329226331
+MojoGrimoire.Parse.decls 10878342358195553705
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
@@ -163,7 +164,7 @@ MojoGrimoire.Parse.parseTokens 10181699119013574575
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 7335820000887635039
+MojoGrimoire.Parse.simpleMember 3356684396609279860
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
@@ -175,5 +176,7 @@ MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
-MojoGrimoire.Parse.declaration 13619222205550511740
+MojoGrimoire.Parse.declaration 14088671183354755420
+
+MojoGrimoire.Parse.memberDocstring 5489863560108077644
 ```

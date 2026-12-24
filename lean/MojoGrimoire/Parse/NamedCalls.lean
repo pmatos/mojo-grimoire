@@ -1,0 +1,50 @@
+import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.InferFn
+import MojoGrimoire.Parse.DefaultValues
+
+/-!
+Two forms of a method call whose receiver decides alone what is called: the
+copy `p.copy()` of a place, and `S.m(…)`, a method called by the name of its
+struct (`MojoGrimoire.Parse.InferExpr`).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The copy `p.copy()` of the place `p`, whose type is `t`, and its type: a
+call of a field named `copy`, or of a method that the struct declares, before
+the copy that every such value has. -/
+def TyEnv.copyOf (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty) : Expr × Option Ty :=
+  if let some e := env.stringGetter prog p then stringCall "copy" e [] else
+  if textTy t then receiverCall t "copy" (stringReceiver p) [] else
+  match t.bind fun t => (fieldOf prog t "copy").toOption with
+  | some ft =>
+    (callableCall? prog (fun _ => []) (.place (.field p "copy")) (some ft)).getD
+      (.method p "copy" [], none)
+  | none =>
+    match t.bind fun t => declaredMethod prog (some t) "copy" with
+    | some (_, fd) => (.method p "copy" [], some fd.result)
+    | none => (.copy p, t)
+
+/-- The call `S.m(…)` of the method `m` of the struct `sd`, named `s`, as a
+function whose first argument is the receiver, and its type. `typed` are the
+arguments inferred with no type expected. `infer` infers them for the
+parameters that they are passed to, and `reuse` does so for an overload, which
+`typed` has chosen. -/
+def TyEnv.namedMethodCall (env : TyEnv) (prog : Program) (sd : StructDecl) (s m : Name)
+    (typed : Thunk (List (Expr × Option Ty))) (count : Nat) (reuse infer : List Param → List Expr) :
+    Expr × Option Ty :=
+  match env.overloadCall prog (methodCandidates prog (.struct s) m) m typed false reuse
+      (.call <| methodCallee s ·) with
+  | some r => r
+  | none =>
+  match findMethod sd m with
+  | some fd =>
+    let sig := funSig fd false
+    (.call (methodCallee s m) (infer sig.params ++ defaultArgs prog (methodCallee s m) count),
+      some sig.result)
+  | none => (.call (methodCallee s m) (infer []), none)
+
+end MojoGrimoire.Parse
