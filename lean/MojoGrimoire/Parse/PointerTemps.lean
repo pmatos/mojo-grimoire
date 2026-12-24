@@ -59,7 +59,8 @@ def TyEnv.pointedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List
       let value := match e with
         | .place p => env.madePlace prog p
         | _ => !env.refResult prog a
-      if names.contains prm.name && prm.conv != .owned && value then some prm else none
+      if names.contains prm.name && prm.conv != .owned && prm.conv != .mutable && value then some prm
+      else none
     let self := (sig.self.any fun s => names.contains s.name && s.conv != .owned) &&
       p.any (env.madePlace prog)
     if self || made.any Option.isSome then (self, made) else (false, [])

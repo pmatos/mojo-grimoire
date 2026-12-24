@@ -121,6 +121,9 @@ or a reference may point into, and is a part of its type:
    - An origin parameter that no parameter of the function has is
      `arityMismatch` in a call (`op_unused`). A name that is not declared yet is
      `unknownVariable` (`op_later`, `op_undef`).
+   - A value that no variable holds is read through the result (`op_ref_value`),
+     and one with `MutOrigin` is `immutablePlace` (`op_mut_value`). Each function has origin
+     parameters of its own (`op_same_name*`).
 
 ## Not recorded
 

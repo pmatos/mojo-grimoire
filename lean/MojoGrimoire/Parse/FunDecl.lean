@@ -127,6 +127,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
   let body ← withLocals names (block true fuel)
+  modify fun s => { s with sharedParams := [] }
   writerMisused writers body
   let fd : FunDecl := ⟨f, ps, result, body, origin.map (withShared m.refs), effect⟩
   let d : Declared := ⟨owner, line, fd, fd.raises, m⟩

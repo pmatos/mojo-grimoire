@@ -100,7 +100,7 @@ MojoGrimoire.Parse.sharedParams 10814870316490536135
 
 MojoGrimoire.Parse.withShared 9742951312511623976
 
-MojoGrimoire.Parse.funDecl 17787360608969295431
+MojoGrimoire.Parse.funDecl 16089100902745257212
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 

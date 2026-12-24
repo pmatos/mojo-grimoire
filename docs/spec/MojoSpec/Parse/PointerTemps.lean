@@ -43,7 +43,7 @@ MojoGrimoire.Parse.TyEnv.madeLate 6746848440314611402
 
 MojoGrimoire.Parse.TyEnv.madePlace 17601480462341892522
 
-MojoGrimoire.Parse.TyEnv.pointedValues 3518290037969039835
+MojoGrimoire.Parse.TyEnv.pointedValues 4617749699878678741
 
 MojoGrimoire.Parse.TyEnv.pointsToValue 171037313182343061
 
