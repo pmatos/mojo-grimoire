@@ -135,8 +135,9 @@ A field or a method after the call of an element is outside the subset.
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
-constant, takes a parameter in brackets other than a type bounded by traits, or
-imports a name of `helperNames`, whose text has such parameters.
+constant, takes a parameter in brackets other than a type bounded by traits,
+has a default value that must be computed (`computedDefault`), or imports a
+name of `helperNames`, whose text has such parameters.
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
@@ -151,7 +152,7 @@ with its parameters in scope, and the first construct is reported at the
 line recorded for its statement. A syntax error comes first. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
-overload, then an excluded default value (`defaultOutside`), then a
+overload, then a
 construct in a body. Within a body, a `for` over
 an unsupported iterable is excluded at its header, before
 its iterable or body even when they share the line. For other ties
@@ -195,16 +196,15 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12422654080193206142
 
-
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 446341697461962921
+MojoGrimoire.Parse.subsetProgram 12559710965196536740
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 12018658382626660029
+MojoGrimoire.Parse.comptimeLine 53099012195550775
 
-MojoGrimoire.Parse.programOutside 12097263665173741516
+MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
 ```

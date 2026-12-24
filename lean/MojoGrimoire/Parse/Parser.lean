@@ -180,8 +180,8 @@ def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
   let st ← get
-  pure (appliedGenerics.contains s || (importedGenerics.contains s && st.imports.contains s) ||
-    (st.library && (libraryArity s).isSome))
+  pure (if importedGenerics.contains s then st.imports.contains s
+    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
@@ -251,6 +251,21 @@ def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
   unless ← acceptKw "origin" do fail "an origin that is no place's"
   return some [x]
 
+/-- Reads the `[` that starts the parameters of a type, if it writes them. A
+type alone, or with `[_]` or `[...]`, has them from the value of its variable
+(`MojoGrimoire.Parse.bareDecl`, #1819). -/
+def writtenParams : P Bool := do
+  let next5 : List Tok := ((← get).toks.take 5).map (·.tok)
+  match next5 with
+  | .sym "[" :: .ident "_" :: .sym "]" :: _ => skip 3
+  | .sym "[" :: .sym "..." :: .sym "]" :: _ => skip 3
+  | .sym "[" :: _ => let _ ← next; pure true
+  | _ => pure false
+where
+  skip (n : Nat) : P Bool := do
+    modify fun st => { st with toks := st.toks.drop n }
+    pure false
+
 /-- Reads the default value of a parameter of the type `t` in a function
 type, one that a type can hold (`defaultText?`). -/
 def fnDefault (t : Ty) : P Expr := do
@@ -313,13 +328,13 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
     match ← name with
     | "List" => do
-      expectSym "["
+      unless ← writtenParams do return .struct "List"
       let t ← argument "List" (heldType (ty value argument fuel))
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
       let st ← get
-      expectSym "["
+      unless ← writtenParams do return .struct "Array"
       let t ← argument "Array" (heldType (ty value argument fuel))
       expectSym ","
       if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then

@@ -163,9 +163,9 @@ def isTest (prog : Program) (fd : FunDecl) : Bool :=
     (prog.funs.filter (·.name == fd.name)).length == 1 &&
     (prog.generics.lookup fd.name).isNone && (prog.signatures.lookup fd.name).isNone
 
-/-- The methods for `discover_tests` of the functions `which` of the program
-`prog`, the `k`th that it calls (`discoverName`), which register those of the functions `which` whose names start with `test_`,
-or raise the error for the first that is no test. -/
+/-- The methods for the `k`th `discover_tests` that the program `prog` calls
+(`discoverName`), on the functions `which`. They register those whose names
+start with `test_`, or raise the error for the first that is no test. -/
 def discoverSource (prog : Program) (which : Discovered) (k : Nat) : String :=
   let own := prog.funs.filter fun fd => !ofOtherFile prog.mark fd.name && fd.name != "main"
   let found := match which with

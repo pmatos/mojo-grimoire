@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/hold-back/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "hold-back/k_asmodule": 2055,
-    "hold-back/k_boxlit2": 2055,
     "hold-back/k_comptime": 2055,
     "hold-back/k_none": 2055
   }
