@@ -84,6 +84,9 @@ def plainCallee (p : Program) (f : Name) : Bool :=
 /-- An expression has a size, for the recursion of `logic`. -/
 theorem pos (e : Expr) : 0 < sizeOf e := by cases e <;> simp +arith
 
+/-- Whether `a` is a place with ends around it, which the elaborator never makes the first operand of `and` or `or`. -/
+def bareEnds (a : Expr) : Bool := !(a matches .place _) && (stripExpr a) matches .place _
+
 mutual
 
 /-- The variables after the value of an expression, which reads and ends some. -/
@@ -129,8 +132,10 @@ def operand (p : Program) (h : Held) : Expr → Option (Held × Option Late)
 termination_by e => (sizeOf e, 1)
 
 /-- The variables after `and` or `or`, whose ends `post` run at once when the first
-operand decides. The second operand, which may not run, declares no temporary. -/
-def logic (p : Program) (h : Held) (op : BinOp) (a b : Expr) (pre post : List Place) : Option Held := do
+operand decides. The first operand is no place with ends around it (`bareEnds`), and the second
+one, which may not run, declares no temporary. -/
+def logic (p : Program) (h : Held) (op : BinOp) (a b : Expr) (pre post : List Place) : Option Held :=
+  if bareEnds a then none else do
   let (h, l) ← operand p h a
   let h ← loads [l] h
   let decided ← drops (post ++ pre) h
@@ -267,7 +272,8 @@ def function (p : Program) (fd : FunDecl) : Bool :=
   | some (some h) => ends muts h
 
 /-- Whether every end in the functions of `p` meets a value and no read follows an end,
-and `main` takes no arguments. -/
-def program (p : Program) : Bool := p.funs.all (function p) && (findFun p "main").all (·.params.isEmpty)
+`main` takes no arguments and no struct has a copy initializer. -/
+def program (p : Program) : Bool :=
+  p.funs.all (function p) && (findFun p "main").all (·.params.isEmpty) && !ownsInits p true
 
 end MojoGrimoire.Soundness.Ended

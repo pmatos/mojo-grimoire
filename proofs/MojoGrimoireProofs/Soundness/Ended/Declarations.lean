@@ -8,7 +8,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {h h' h'' : Held} {env : Env} {q prog : Program}
+variable {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
 theorem find_map {α : Type} {f : α → α} {p : α → Bool} (same : ∀ a, p (f a) = p a) (xs : List α) :
     (xs.map f).find? p = (xs.find? p).map f := by
@@ -16,6 +16,7 @@ theorem find_map {α : Type} {f : α → α} {p : α → Bool} (same : ∀ a, p 
   | nil => rfl
   | cons x xs ih => rw [List.map_cons, List.find?_cons, List.find?_cons, same, ih]; cases p x <;> rfl
 
+omit [NoCopies q] in
 theorem strip_findStruct (s : Name) (no : findStruct q s = none) : findStruct (stripProgram q) s = none := by
   unfold findStruct at no ⊢
   have find (n : Name) : (stripProgram q).structs.find? (·.name == n) = (q.structs.find? (·.name == n)).map stripStruct :=
@@ -52,6 +53,7 @@ theorem strip_findStruct (s : Name) (no : findStruct q s = none) : findStruct (s
           · cases no
           · rename_i c; rw [ite_eq_right c]
 
+omit [NoCopies q] in
 theorem strip_calleeStruct {f : Name} (no : calleeStruct q f = none) : calleeStruct (stripProgram q) f = none := by
   unfold calleeStruct at no ⊢
   split at no
@@ -60,6 +62,7 @@ theorem strip_calleeStruct {f : Name} (no : calleeStruct q f = none) : calleeStr
     simp only [Option.map_eq_none_iff] at no ⊢
     exact strip_findStruct _ no
 
+omit [NoCopies q] in
 theorem strip_findFun (f : Name) : findFun (stripProgram q) f = (findFun q f).map stripFun := by
   unfold findFun
   have find (n : Name) : (stripProgram q).funs.find? (·.name == n) = (q.funs.find? (·.name == n)).map stripFun :=
@@ -79,6 +82,7 @@ theorem strip_findFun (f : Name) : findFun (stripProgram q) f = (findFun q f).ma
         unfold turnedDecl
         split <;> rfl
 
+omit [NoCopies q] in
 theorem findFun_mem {f : Name} (turns : (calleeTurns f).1 = []) {fd : FunDecl} (k : findFun q f = some fd) : fd ∈ q.funs := by
   unfold findFun at k
   cases e : q.funs.find? (·.name == f) with
@@ -93,6 +97,7 @@ theorem findFun_mem {f : Name} (turns : (calleeTurns f).1 = []) {fd : FunDecl} (
           (turnedDecl []) = some fd from k)
       exact List.mem_of_find?_eq_some m
 
+omit [NoCopies q] in
 theorem strip_plain {f : Name} (k : plainCallee q f = true) : plainCallee (stripProgram q) f = true := by
   simp only [plainCallee, Bool.and_eq_true] at k ⊢
   refine ⟨⟨⟨⟨?_, k.1.1.1.2⟩, k.1.1.2⟩, k.1.2⟩, k.2⟩

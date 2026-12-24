@@ -8,8 +8,9 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
+omit [NoCopies q] in
 theorem operand_plain {e : Expr} {l : Option Late} (acc : operand q h e = some (h', l)) :
     ((∀ t, e ≠ .str t) ∧ ∀ f, e ≠ .funRef f) ∧ (∀ t, stripExpr e ≠ .str t) ∧ ∀ f, stripExpr e ≠ .funRef f := by
   rcases operand_cases acc with ⟨x, rfl, -⟩ | ⟨x, d, ds, p, ps, rfl, -⟩ | ⟨x, pre, early, post, rfl, -⟩ | ⟨-, -, a, is, -, strip, way⟩
@@ -40,15 +41,17 @@ theorem partOf_operand {operand : Expr → EvalM Operand} {e : Expr} (no : ∀ t
   · exact absurd rfl (no _)
   · rfl
 
-theorem partsStep {n N : Nat} (O : OperandOk q n) (hN : 8 * n ≤ N) (args : List Expr) : ∀ {h h' : Held} {ls : List (Option Late)}
+omit [NoCopies q] in
+theorem partsStep {n : Nat} (O : OperandOk q n) (args : List Expr) : ∀ {h h' : Held} {ls : List (Option Late)}
     (_ : written q h args = some (h', ls)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env),
-    Sim t T 0 (args.mapM (partOf (evalOperand q n env))) ((stripExprs args).mapM (partOf (evalOperand (stripProgram q) N env))) s S
+    Sim t T (args.mapM (partOf (evalOperand q n env))) (fun N => (stripExprs args).mapM (partOf (evalOperand (stripProgram q) N env))) s S
       fun os Os s' S' => Opers S'.store h' env ls os Os ∧ Moves h h' env s.store S.store s'.store S'.store := by
   induction args with
   | nil =>
     intro h h' ls k s S g sc
     rw [written] at k; cases k
-    rw [stripExprs, List.mapM_nil, List.mapM_nil]
+    rw [stripExprs]
+    simp only [List.mapM_nil]
     exact .pure g ⟨.nil, .refl sc⟩
   | cons a args ih =>
     intro h h' ls k s S g sc
@@ -56,9 +59,9 @@ theorem partsStep {n N : Nat} (O : OperandOk q n) (hN : 8 * n ≤ N) (args : Lis
     simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at k
     obtain ⟨⟨h₁, l⟩, k₁, ⟨h₂, ls'⟩, k₂, e⟩ := k
     cases e
-    rw [stripExprs, List.mapM_cons, List.mapM_cons, partOf_operand (operand_plain k₁).1.1, partOf_operand (operand_plain k₁).2.1]
-    simp only [bind_assoc, pure_bind]
-    refine (O hN k₁ g sc).bind fun o o' s' S' g ⟨p, m⟩ => ?_
+    rw [stripExprs]
+    simp only [List.mapM_cons, partOf_operand (operand_plain k₁).1.1, partOf_operand (operand_plain k₁).2.1, bind_assoc, pure_bind]
+    refine (O k₁ g sc).bind fun o o' s' S' g ⟨p, m⟩ => ?_
     refine (ih k₂ g m.scope).bind fun os Os s' S' g ⟨ps, m'⟩ => ?_
     exact .pure g ⟨.cons (p.move m') ps, m.trans m'⟩
 
@@ -74,23 +77,23 @@ def shownPart (load : Operand → EvalM Value) : String ⊕ Operand → EvalM (S
 /-- What an operand shows. -/
 def Shows (v : String ⊕ (Value × Option Bool)) (w : Value) : Prop := Flat w ∧ ∃ m, v = .inr (w.narrow, m)
 
-theorem detPart {O : Operand} {w : Value} (r : Readable S.store O w) {n : Nat} (hn : 2 ≤ n) :
-    ∃ V, Det T 1 (shownPart (loadOperand prog n env) (.inr O)) S V S ∧ Shows V w := by
-  have load := detLoad (T := T) (env := env) (prog := prog) r hn
+theorem detPart {O : Operand} {w : Value} (r : Readable S.store O w) :
+    ∃ V, Det T (fun n => shownPart (loadOperand prog n env) (.inr O)) S V S ∧ Shows V w := by
+  have load := detLoad (T := T) (env := env) (prog := prog) r
   obtain ⟨f, rfl | ⟨r, rfl, path, cell⟩⟩ := r
   · refine ⟨.inr (w.narrow, some false), load.bind ?_, f, _, rfl⟩
-    rw [f.shown]
-    cases w <;> first | exact f.elim | exact .pure
-  · refine ⟨.inr (w.narrow, none), ((detRead path cell f true).more (Nat.zero_le 1)).bind ?_, f, _, rfl⟩
+    simp only [f.shown]
+    cases w <;> first | (simp [Flat] at f; done) | exact .pure
+  · refine ⟨.inr (w.narrow, none), (detRead path cell f true).det.bind ?_, f, _, rfl⟩
     rw [f.shown]; simp only [pure_bind]; exact .pure
 
 theorem ownPart {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store S.store h env)
     (p : Pair S.store g env l o O) (k : afterLoad l h = some h') (n : Nat) :
-    Own t 0 (shownPart (loadOperand prog n env) (.inr o)) s fun v s' =>
+    Own t (shownPart (loadOperand prog n env) (.inr o)) s fun v s' =>
       ∃ w, Readable S.store O w ∧ Shows v w ∧ Fewer h h' env S.store s.store s'.store := by
   have load := ownLoad (t := t) (prog := prog) sc p k n
-  have after (o : Operand) (e : ∀ r, o ≠ .loc r) (load : Own t 1 (loadOperand prog n env o) s fun w s' =>
-      Readable S.store O w ∧ Fewer h h' env S.store s.store s'.store) : Own t 0 (shownPart (loadOperand prog n env) (.inr o)) s fun v s' =>
+  have after (o : Operand) (e : ∀ r, o ≠ .loc r) (load : Own t (loadOperand prog n env o) s fun w s' =>
+      Readable S.store O w ∧ Fewer h h' env S.store s.store s'.store) : Own t (shownPart (loadOperand prog n env) (.inr o)) s fun v s' =>
       ∃ w, Readable S.store O w ∧ Shows v w ∧ Fewer h h' env S.store s.store s'.store := by
     have : shownPart (loadOperand prog n env) (.inr o) = (do
         let made ← loadOperand prog n env o
@@ -98,7 +101,7 @@ theorem ownPart {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store
         Pure.pure (.inr (v, if made matches .view .. then none else some (o matches .literal ..)))) := by
       cases o <;> first | rfl | exact absurd rfl (e _)
     rw [this]
-    refine ((load.weaken (Nat.zero_le _) fun _ _ h => h).and fun w st ⟨r, f⟩ => ?_)
+    refine (load).and fun w st ⟨r, f⟩ => ?_
     rw [r.1.shown]; simp only [pure_bind]
     exact .pure ⟨w, r, ⟨r.1, _, rfl⟩, f⟩
   cases l with
@@ -117,7 +120,7 @@ theorem ownPart {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store
       rw [e] at k'
       simp only [Ended.drops, List.foldlM_nil, Option.pure_def, Option.some.injEq] at k'
       subst k'
-      refine ((detRead path a f true).own.and fun w' st eq => ?_)
+      refine (detRead path a f true).own.and fun w' st eq => ?_
       obtain ⟨rfl, eq⟩ := eq
       have eq : st = s.store := congrArg St.store eq
       subst eq
@@ -127,7 +130,7 @@ theorem ownPart {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store
 /-- The values that the operands show. -/
 theorem ownShown {ls : List (Option Late)} {os Os : List (String ⊕ Operand)} {g : Held} (ps : Opers S.store g env ls os Os) (n : Nat) :
     ∀ {h h' : Held} {s : St} (_ : Scope s.store S.store h env) (_ : loads ls h = some h'),
-    Own t 0 (os.mapM (shownPart (loadOperand prog n env))) s fun vs s' =>
+    Own t (os.mapM (shownPart (loadOperand prog n env))) s fun vs s' =>
       ∃ ws, Each Shows vs ws ∧ Each (fun O w => ∃ o, O = Sum.inr o ∧ Readable S.store o w) Os ws ∧
         Fewer h h' env S.store s.store s'.store := by
   induction ps with
@@ -146,15 +149,16 @@ theorem ownShown {ls : List (Option Late)} {os Os : List (String ⊕ Operand)} {
     exact .pure ⟨w :: ws, .cons sh e, .cons ⟨O, rfl, r⟩ e', f.trans f'⟩
 
 theorem detShown {Os : List (String ⊕ Operand)} {ws : List Value} (e : Each (fun O w => ∃ o, O = Sum.inr o ∧ Readable S.store o w) Os ws)
-    {n : Nat} (hn : 2 ≤ n) : ∃ Vs, Det T 1 (Os.mapM (shownPart (loadOperand prog n env))) S Vs S ∧ Each Shows Vs ws := by
+    : ∃ Vs, Det T (fun n => Os.mapM (shownPart (loadOperand prog n env))) S Vs S ∧ Each Shows Vs ws := by
   induction e with
-  | nil => exact ⟨[], by rw [List.mapM_nil]; exact .pure, .nil⟩
+  | nil => exact ⟨[], by simp only [List.mapM_nil]; exact .pure, .nil⟩
   | cons r _ ih =>
     obtain ⟨O, rfl, r⟩ := r
-    obtain ⟨V, d, sh⟩ := detPart (T := T) (env := env) (prog := prog) r hn
+    obtain ⟨V, d, sh⟩ := detPart (T := T) (env := env) (prog := prog) r
     obtain ⟨Vs, d', e⟩ := ih
-    exact ⟨V :: Vs, by rw [List.mapM_cons]; exact d.bind (d'.bind .pure), .cons sh e⟩
+    exact ⟨V :: Vs, by simp only [List.mapM_cons]; exact d.bind (d'.bind .pure), .cons sh e⟩
 
+omit [NoCopies q] in
 theorem written_layout {args : List Expr} {ls : List (Option Late)} (k : written q h args = some (h', ls)) :
     splitLayout args = (none, args) ∧ splitLayout (stripExprs args) = (none, stripExprs args) := by
   cases args with
@@ -175,6 +179,7 @@ theorem written_layout {args : List Expr} {ls : List (Option Late)} (k : written
 /-- No mark of a layout or of an output comes first in `args`. -/
 def Unmarked (args : List Expr) : Prop := ∀ f rest, args ≠ .funRef f :: rest
 
+omit [NoCopies q] in
 theorem written_unmarked {args : List Expr} {ls : List (Option Late)} (k : written q h args = some (h', ls)) :
     Unmarked args ∧ Unmarked (stripExprs args) := by
   cases args with
@@ -245,10 +250,10 @@ theorem loadFirst_two {α β : Type} {rank : α → Nat} {load : α → EvalM β
   unfold loadFirst
   simp only [all, ite_true]
 
-theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : List Value} (e : Each Shows vs ws) (call : GetterCall) :
-    ∃ made, writtenEnd call none vs =
-      Pure.pure (fun sep stop => TextLayout.text {} sep stop (ws.map fun w => w.narrow.show), made) ∧ ∀ v ∈ made, Flat v := by
-  have parts : (vs.mapM fun | .inl t => Pure.pure t | .inr (v, _) => writeValue call v : EvalM (List String)) =
+theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : List Value} (e : Each Shows vs ws) :
+    ∃ made, (∀ call, writtenEnd call none vs =
+      Pure.pure (fun sep stop => TextLayout.text {} sep stop (ws.map fun w => w.narrow.show), made)) ∧ ∀ v ∈ made, Flat v := by
+  have parts (call : GetterCall) : (vs.mapM fun | .inl t => Pure.pure t | .inr (v, _) => writeValue call v : EvalM (List String)) =
       Pure.pure (ws.map fun w => w.narrow.show) := by
     induction e with
     | nil => rfl
@@ -257,8 +262,8 @@ theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : Li
       rw [List.mapM_cons, ih]
       simp only [f.narrow.written, pure_bind, List.map_cons]
   unfold writtenEnd
-  rw [parts]
-  refine ⟨_, rfl, fun v hv => ?_⟩
+  simp only [parts, pure_bind]
+  refine ⟨_, fun _ => rfl, fun v hv => ?_⟩
   have flat : ∀ m v, Sum.inr (v, m) ∈ vs → Flat v := by
     clear parts hv
     induction e with
@@ -278,20 +283,21 @@ theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : Li
     · cases e
 
 /-- What `print` writes and what it leaves to end. -/
-theorem writtenStep {n N : Nat} (O : OperandOk q n) (hN : 8 * n + 2 ≤ N) {args : List Expr} {ls : List (Option Late)}
+theorem writtenStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List (Option Late)}
     (k : written q h args = some (h', ls)) (k' : loads ls h' = some h'') (g : Good s S) (sc : Scope s.store S.store h env)
-    (call call' : GetterCall) : Sim t T 1 (writtenParts (evalOperand q n env) (loadOperand q n env) args call)
-      (writtenParts (evalOperand (stripProgram q) N env) (loadOperand (stripProgram q) N env) (stripExprs args) call') s S
+    (call : GetterCall) (call' : Nat → GetterCall) : Sim t T (writtenParts (evalOperand q n env) (loadOperand q n env) args call)
+      (fun N => writtenParts (evalOperand (stripProgram q) N env) (loadOperand (stripProgram q) N env) (stripExprs args) (call' N)) s S
       fun r r' s' S' => r.1 = r'.1 ∧ (∀ v ∈ r.2, Flat v) ∧ (∀ v ∈ r'.2, Flat v) ∧ Moves h h'' env s.store S.store s'.store S'.store := by
-  rw [writtenParts_eq (written_layout k).1, writtenParts_eq (written_layout k).2]
-  refine ((partsStep O (by omega) args k g sc).more (by omega)).bind fun os Os s' S' g ⟨ps, m⟩ => ?_
-  rw [loadFirst_two ps.ranks.1, loadFirst_two ps.ranks.2]
+  simp only [writtenParts_eq (written_layout k).1, writtenParts_eq (written_layout k).2]
+  refine (partsStep O args k g sc).bind fun os Os s' S' g ⟨ps, m⟩ => ?_
+  simp only [loadFirst_two ps.ranks.1, loadFirst_two ps.ranks.2]
   refine Sim.bindLeft (ownShown ps n m.scope k') fun vs st ⟨ws, e, e', f⟩ => ?_
-  obtain ⟨Vs, d, E⟩ := detShown (T := T) (env := env) (prog := stripProgram q) (n := N) e' (by omega)
-  refine Sim.bindRight d (by omega) ?_
-  obtain ⟨made, w, flat⟩ := writtenEnd_flat e call
-  obtain ⟨made', w', flat'⟩ := writtenEnd_flat E call'
-  rw [w, w']
+  obtain ⟨Vs, d, E⟩ := detShown (T := T) (env := env) (prog := stripProgram q) e'
+  refine Sim.bindRight d ?_
+  obtain ⟨made, w, flat⟩ := writtenEnd_flat e
+  obtain ⟨made', w', flat'⟩ := writtenEnd_flat E
+  rw [w call]
+  simp only [w']
   exact .pure (f.good g rfl rfl) ⟨rfl, flat, flat', m.trans f.moves⟩
 
 theorem destroyWritten_flat {vs : List Value} (flat : ∀ v ∈ vs, Flat v) (call : GetterCall) : destroyWritten call vs = Pure.pure () := by
@@ -309,8 +315,8 @@ theorem destroyWritten_flat {vs : List Value} (flat : ∀ v ∈ vs, Flat v) (cal
 
 theorem Sim.emit {text : String} (g : Good s S) {Q : Post Unit Unit} {R : RetPost}
     (next : Q () () { s with output := s.output.push text } { S with output := S.output.push text }) :
-    Sim t T c (Interp.emit text) (Interp.emit text) s S Q R := fun _ _ _ =>
+    Sim t T (Interp.emit text) (fun _ => Interp.emit text) s S Q R := fun _ => ⟨0,
   .ok (s := { s with output := s.output.push text }) (S := { S with output := S.output.push text })
-    ⟨by simp only [g.output], g.system, g.size, g.left, g.right⟩ next
+    ⟨by simp only [g.output], g.system, g.size, g.left, g.right⟩ next fun _ _ _ _ => rfl⟩
 
 end MojoGrimoire.Soundness.Ended

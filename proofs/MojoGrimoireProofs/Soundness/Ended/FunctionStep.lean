@@ -8,53 +8,80 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat} {κ : Ctx}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog] {κ : Ctx}
 
 /-- A body, whose `return` ends it. -/
-theorem Sim.caught {x y : EvalM Result} {Q R : RetPost} (sim : Sim t T c x y s S Q R) :
-    Sim t T c (do let d := (← get).depth
-                  tryCatch x fun | .returned r => do modify ({ · with depth := d }); Pure.pure r | e => throw e)
-      (do let d := (← get).depth
-          tryCatch y fun | .returned r => do modify ({ · with depth := d }); Pure.pure r | e => throw e) s S
+theorem Sim.caught {x : EvalM Result} {y : Nat → EvalM Result} {Q R : RetPost} (sim : Sim t T x y s S Q R) :
+    Sim t T (do let d := (← get).depth
+                tryCatch x fun | .returned r => do modify ({ · with depth := d }); Pure.pure r | e => throw e)
+      (fun N => do let d := (← get).depth
+                   tryCatch (y N) fun | .returned r => do modify ({ · with depth := d }); Pure.pure r | e => throw e) s S
       fun r r' s' S' => Q r r' s' S' ∨ R r r' s' S' := by
-  intro d D hd
-  have run := sim d D hd
-  rw [runReadBind, runReadBind]
-  change SimEnd t T d D _ _ ((tryCatch x _ : EvalM Result).run (s.at t d)) ((tryCatch y _ : EvalM Result).run (S.at T D))
-  rw [runTryCatch, runTryCatch]
-  generalize x.run (s.at t d) = p at run ⊢
-  generalize y.run (S.at T D) = p' at run ⊢
-  cases run with
+  have run (x : EvalM Result) (s : St) (t : Thunk (List Name)) (d : Nat) : (do
+      let d := (← get).depth
+      tryCatch x fun | .returned r => do modify ({ · with depth := d }); Pure.pure r | e => throw e : EvalM Result).run (s.at t d) =
+      match x.run (s.at t d) with
+      | (.error (.returned r), m) => (.ok r, { m with depth := d })
+      | p => p := by
+    rw [runReadBind]
+    change (tryCatch x _ : EvalM Result).run (s.at t d) = _
+    rw [runTryCatch]
+    generalize x.run (s.at t d) = p
+    obtain ⟨r, m⟩ := p
+    cases r with
+    | ok a => rfl
+    | error e => cases e <;> rfl
+  intro d
+  obtain ⟨K, h⟩ := sim d
+  refine ⟨K, ?_⟩
+  rw [run]
+  generalize x.run (s.at t d) = p at h ⊢
+  cases h with
   | fuel => exact .fuel
-  | stuck => exact .stuck
-  | ok g k => exact .ok g (.inl k)
-  | returned g k => exact .ok g (.inr k)
-  | @hard e _ _ k o y => cases e <;> first | exact k.elim | exact .hard k o y
+  | stuck h =>
+    refine .stuck fun N D hN hD => ?_
+    obtain ⟨w, M, e⟩ := h N D hN hD
+    exact ⟨w, M, by rw [run, e]⟩
+  | ok g k h => exact .ok g (.inl k) fun N D hN hD => by rw [run, h N D hN hD]
+  | returned g k h =>
+    refine .ok g (.inr k) fun N D hN hD => ?_
+    obtain ⟨D', e⟩ := h N D hN hD
+    rw [run, e]
+    rfl
+  | @hard e m k h =>
+    cases e with
+    | returned r => exact k.elim
+    | _ =>
+      refine .hard k fun N D hN hD => ?_
+      obtain ⟨M, e, rest⟩ := h N D hN hD
+      exact ⟨M, by rw [run, e], rest⟩
 
-theorem bodyStep {n N : Nat} (B : ∀ m < n, BlockOk q m) (hN : 8 * n ≤ N) {body : List Stmt} {a : After}
+omit [NoCopies q] in
+theorem bodyStep {n : Nat} (B : ∀ m < n, BlockOk q m) {body : List Stmt} {a : After}
     (k : block q κ.muts h body = some a) (fine : ∀ h', a = some h' → ends κ.muts h' = true) (g : Good s S)
     (sc : Scope s.store S.store h κ.bound) (i : In κ (frameMark :: κ.bound)) (f : Frame κ s.store S.store) :
-    Sim t T 0 (runBody q n false κ.bound body) (runBody (stripProgram q) N false κ.bound (stripBlock body)) s S (Back κ s.store.size) := by
+    Sim t T (runBody q n false κ.bound body) (fun N => runBody (stripProgram q) N false κ.bound (stripBlock body)) s S (Back κ s.store.size) := by
   cases n with
   | zero => exact Sim.fuel
   | succ n =>
-    obtain ⟨N, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+    refine Sim.succ ?_
     unfold runBody
     refine (Sim.caught (Q := Back κ s.store.size) (R := Back κ s.store.size) (Sim.level ?_)).weaken fun _ _ _ _ _ b => b.elim id id
-    refine Sim.bind ((B n (by omega) (N := N) (by omega) k g (.mark _ rfl sc) i f).more (by omega)) fun e E s' S' g
+    refine Sim.bind (B n (by omega) k g (.mark _ rfl sc) i f) fun e E s' S' g
       ⟨h', eq, e', _, sc', i', f', le⟩ => ?_
     subst e'
     have same := Ctx.ends i' sc' (fine h' eq)
     refine Sim.bindLeft (ownDestroyOwned q n sc'.fit (fun _ h => h) g.left) fun _ st p => ?_
-    obtain ⟨St', d, P⟩ := detDestroyOwned (T := T) (stripProgram q) (n := N) (by omega) (g.size ▸ sc'.fit) (L :=
+    obtain ⟨St', d, P⟩ := detDestroyOwned (T := T) (stripProgram q) (g.size ▸ sc'.fit) (L :=
         Owned E) (fun _ h => h) g.right
-    refine Sim.bindRight d (by omega) ?_
+    refine Sim.bindRight d ?_
     refine .pure ⟨g.output, g.system, p.size.trans (g.size.trans P.size.symm), p.plain g.left, P.plain g.right⟩ ?_
-    exact Purged.back i'.owned ⟨le, .none, rfl, rfl, trivial, same, f'⟩ p P
+    exact Purged.back i'.owned ⟨le, .none, rfl, rfl, flat_none, same, f'⟩ p P
 
+omit [NoCopies q] in
 theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
-  intro N hN env h fd ms as s S t T fin fin' raised raised' Q fine given all nodup g sc last
-  obtain ⟨N, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+  intro env h fd ms as s S t T fin fin' raised raised' Q fine given all nodup g sc last
+  refine Sim.succ ?_
   simp only [function, Bool.and_eq_true, List.all_eq_true] at fine
   obtain ⟨⟨origin, params⟩, body⟩ := fine
   have origin : fd.origin.isSome = false := by simpa using origin
@@ -65,7 +92,7 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
   have noOut : fd.params.find? (·.conv == .out) = none := List.find?_eq_none.mpr fun prm hp => by simpa using (names prm hp).2
   unfold callFun
   refine Sim.level (Sim.releasing ?_)
-  refine Sim.bind ((bindOk given names all nodup g sc).more (by omega)) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
+  refine Sim.bind (bindOk given names all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
   subst eq
   have small : ∀ l ∈ mutCells (fd.params.map (·.conv == .mutable)) E, l < s.store.size := fun l hl => by
     obtain ⟨x, hx, b', look, -, rfl⟩ := b.muts l hl
@@ -85,17 +112,17 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
       | tail _ hp => exact b.owned l ⟨p, hp, o, e⟩
   have frame : Frame κ s₁.store S₁.store :=
     ⟨b.size, g.size ▸ g₁.size ▸ b.size, fun l lt _ => b.left l lt, fun l lt _ => b.right l lt⟩
-  have run : Sim t T 0 (runBody q n false E fd.body) (runBody (stripProgram q) N false E (stripFun fd).body) s₁ S₁
+  have run : Sim t T (runBody q n false E fd.body) (fun N => runBody (stripProgram q) N false E (stripFun fd).body) s₁ S₁
       (Back κ s₁.store.size) := by
     split at body
     · cases body
     · rename_i k
-      exact bodyStep (κ := κ) B (by omega) k (fun h' e => by cases e) g₁ b.scope inside frame
+      exact bodyStep (κ := κ) B k (fun h' e => by cases e) g₁ b.scope inside frame
     · rename_i h' k
-      exact bodyStep (κ := κ) B (by omega) k (fun h'' e => by cases e; exact body) g₁ b.scope inside frame
+      exact bodyStep (κ := κ) B k (fun h'' e => by cases e; exact body) g₁ b.scope inside frame
   have origin' : (stripFun fd).origin.isSome = false := origin
   rw [origin, origin']
-  refine Sim.bind (Sim.releasing (run.more (by omega))) fun r r' s₂ S₂ g₂ ⟨le, w, e, e', f, same, fr⟩ => ?_
+  refine Sim.bind (Sim.releasing (run)) fun r r' s₂ S₂ g₂ ⟨le, w, e, e', f, same, fr⟩ => ?_
   subst e e'
   rw [outResult_none noOut, outResult_none (fd := stripFun fd) noOut]
   simp only [pure_bind]
@@ -113,6 +140,6 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
     · obtain ⟨v, f, a, a'⟩ := sc.same l hl
       have lt := sc.lt l (held_sub sc l hl)
       exact ⟨v, f, (fr.left l lt mem).trans a, (fr.right l (g.size ▸ lt) mem).trans a'⟩
-  exact ((last w s₂ S₂ f g₂ m).more (by omega)).bind fun _ _ s₃ S₃ g₃ k => .pure g₃ k
+  exact (last w s₂ S₂ f g₂ m).up.bind fun _ _ s₃ S₃ g₃ k => .pure g₃ k
 
 end MojoGrimoire.Soundness.Ended

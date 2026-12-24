@@ -8,12 +8,13 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
-/-- A level of both runs, of which the other needs less. -/
-theorem Sim.level {α β : Type} {Q : Post α β} {R : RetPost} {x : EvalM α} {y : EvalM β} (h : Sim t T 7 x y s S Q R) :
-    Sim t T 0 (Interp.nested 1 x) (Interp.nested 1 y) s S Q R := .leftNested 1 (.more (.rightNested 1 h) (by omega))
+/-- A level of both runs. -/
+theorem Sim.level {α β : Type} {Q : Post α β} {R : RetPost} {x : EvalM α} {y : Nat → EvalM β} (h : Sim t T x y s S Q R) :
+    Sim t T (Interp.nested 1 x) (fun N => Interp.nested 1 (y N)) s S Q R := h.nested 1 1
 
+omit [NoCopies prog] in
 theorem evalArgs_cons (n : Nat) (prm : Param) (ps : List Param) (a : Expr) (args : List Expr) (acc : List Pending) (f : Name) :
     evalArgs prog (n + 1) env (prm :: ps) (a :: args) acc f = (do
       let arg ← nested 1 (prepareCallArg prog env f args (placeRef prog n env) (evalExpr prog n env · true) (evalOperand prog n env)
@@ -23,15 +24,15 @@ theorem evalArgs_cons (n : Nat) (prm : Param) (ps : List Param) (a : Expr) (args
   rfl
 
 /-- The arguments of a call: what waits to be read is what the check says. -/
-theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) : ∀ {n N : Nat} (_ : ∀ m ≤ n, ResultOk q m ∧ OperandOk q m)
-    (_ : 8 * n ≤ N) {ps : List Param} (_ : ps.all scalarParam = true) {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
+theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) : ∀ {n : Nat} (_ : ∀ m ≤ n, ResultOk q m ∧ OperandOk q m)
+    {ps : List Param} (_ : ps.all scalarParam = true) {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
     (_ : arguments q h ps args = some (h', ls, ms)) {s S : St} (_ : Good s S) (_ : Scope s.store S.store h env) (acc acc' : List Pending),
-    Sim t T 0 (evalArgs q n env ps args acc f) (evalArgs (stripProgram q) N env ps (stripExprs args) acc' f) s S
+    Sim t T (evalArgs q n env ps args acc f) (fun N => evalArgs (stripProgram q) N env ps (stripExprs args) acc' f) s S
       fun r R s' S' => ∃ qs Qs, r = acc.reverse ++ qs ∧ R = acc'.reverse ++ Qs ∧ Args S'.store h' env ps ls ms qs Qs ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   induction args with
   | nil =>
-    intro n N _ hN ps _ h h' ls ms k s S g sc acc acc'
+    intro n _ ps _ h h' ls ms k s S g sc acc acc'
     rw [arguments] at k
     cases ps with
     | cons => cases k
@@ -40,18 +41,18 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
       cases n with
       | zero => exact Sim.fuel
       | succ n =>
-        obtain ⟨N, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+        refine Sim.succ ?_
         simp only [evalArgs]
-        exact Sim.nested 1 1 (by omega) (.pure g ⟨[], [], by simp, by simp, .nil, .refl sc⟩)
+        exact Sim.nested 1 1 (.pure g ⟨[], [], by simp, by simp, .nil, .refl sc⟩)
   | cons a args ih =>
-    intro n N oks hN ps scalar h h' ls ms k s S g sc acc acc'
+    intro n oks ps scalar h h' ls ms k s S g sc acc acc'
     cases ps with
     | nil => rw [arguments] at k; cases k
     | cons prm ps =>
       cases n with
       | zero => exact Sim.fuel
       | succ n =>
-        obtain ⟨N, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+        refine Sim.succ ?_
         simp only [List.all_cons, Bool.and_eq_true] at scalar
         rw [arguments.eq_def] at k
         simp only at k
@@ -65,16 +66,17 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
             obtain ⟨b, look, path, -, -, -, frame⟩ := sc.lookup look
             cases e
             have noRef : prm.conv ≠ .ref := by rw [conv]; decide
-            rw [stripExprs, stripExpr, stripPlace, evalArgs_cons, evalArgs_cons]
+            rw [stripExprs, stripExpr, stripPlace]
+            simp only [evalArgs_cons]
             refine Sim.bind (Q := fun p P s' S' => p = .arg (.place b.ref) ∧ P = .arg (.place b.ref) ∧ s' = s ∧ S' = S) (Sim.level ?_) ?_
-            · rw [prepare_frame plain noRef, prepare_frame plain noRef, prepare_mut conv, prepare_mut conv]
+            · simp only [prepare_frame plain noRef, prepare_mut conv]
               refine Sim.framed _ _ ?_
-              exact Sim.apart (k' := 1) ((ownPlaceRef look n).and fun r st e => .pure (P := fun (p :
+              exact Sim.apart ((ownPlaceRef look n).and fun r st e => .pure (P := fun (p :
                 Pending) s' => p = .arg (.place b.ref) ∧ s' = s)
-                (by exact ⟨by rw [e.1], e.2⟩)) ((detPlaceRef look (by omega)).bind .pure) (by omega) fun p st ⟨e, e'⟩ => by
+                (by exact ⟨by rw [e.1], e.2⟩)) ((detPlaceRef look).bind .pure) fun p st ⟨e, e'⟩ => by
                   rw [e']; exact ⟨g, e, rfl, rfl, rfl⟩
             · rintro p P s' S' g ⟨rfl, rfl, rfl, rfl⟩
-              refine (ih (fun m hm => oks m (by omega)) (by omega) scalar.2 k g sc _ _).weaken fun r R s' S' g ⟨qs, Qs, e, e', as, m⟩ => ?_
+              refine (ih (fun m hm => oks m (by omega)) scalar.2 k g sc _ _).weaken fun r R s' S' g ⟨qs, Qs, e, e', as, m⟩ => ?_
               exact ⟨_ :: qs, _ :: Qs, by simp [e], by simp [e'], .place conv look path frame as, m⟩
           · split at k
             · exact absurd ⟨_, rfl⟩ is
@@ -83,11 +85,11 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
           simp only [conv', Bool.false_eq_true, ite_false, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
           obtain ⟨⟨h₁, l⟩, k₁, ⟨h₂, ls', ms'⟩, k₂, e⟩ := k
           cases e
-          rw [stripExprs, evalArgs_cons, evalArgs_cons]
-          refine Sim.bind (Sim.level (Sim.more (argStep (oks n (by omega)).2 (oks n (by omega)).1 (fun k e => (oks k (by omega)).1)
-            (by omega) scalar.1 conv plain k₁ g sc (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl))
-            (by omega))) fun p P s' S' g ⟨o, O, w, w', pair, m⟩ => ?_
-          refine (ih (fun m hm => oks m (by omega)) (by omega) scalar.2 k₂ g m.scope _ _).weaken fun r R s' S' g ⟨qs,
+          rw [stripExprs]
+          simp only [evalArgs_cons]
+          refine Sim.bind (Sim.level (argStep (oks n (by omega)).2 (oks n (by omega)).1 (fun k e => (oks k (by omega)).1)
+            scalar.1 conv plain k₁ g sc (fun _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl))) fun p P s' S' g ⟨o, O, w, w', pair, m⟩ => ?_
+          refine (ih (fun m hm => oks m (by omega)) scalar.2 k₂ g m.scope _ _).weaken fun r R s' S' g ⟨qs,
             Qs, e, e', as, m'⟩ => ?_
           exact ⟨_ :: qs, _ :: Qs, by simp [e], by simp [e'], .value conv w w' (pair.move m') as, m.trans m'⟩
 

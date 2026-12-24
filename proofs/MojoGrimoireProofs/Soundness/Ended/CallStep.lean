@@ -8,20 +8,22 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
 /-- What the call of a function does in both runs with the fuel `n` of the explicit one: what `fin` and
 `fin'` do after its body, from states that differ from the first ones only in the `mut` arguments. -/
-def FunOk (q : Program) (n : Nat) : Prop := ∀ {N : Nat}, 8 * n ≤ N → ∀ {env : Env} {h : Held} {fd : FunDecl} {ms : List Name}
-  {as : List Arg} {s S : St} {t T : Thunk (List Name)} {fin fin' : Result → List Arg → EvalM Unit} {raised raised' : List Arg → EvalM Unit}
+def FunOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h : Held} {fd : FunDecl} {ms : List Name}
+  {as : List Arg} {s S : St} {t T : Thunk (List Name)} {fin : Result → List Arg → EvalM Unit} {fin' : Nat → Result → List Arg → EvalM Unit}
+  {raised : List Arg → EvalM Unit} {raised' : Nat → List Arg → EvalM Unit}
   {Q : Post Result Result}, function q fd = true → Given env fd.params ms as → (∀ x ∈ ms, h.lookup x = some true) → ms.Nodup →
   Good s S → Scope s.store S.store h env →
   (∀ w s' S', Flat w → Good s' S' → Moves h h env s.store S.store s'.store S'.store →
-    Sim t T 4 (fin (.value w) as) (fin' (.value w) as) s' S' fun _ _ s'' S'' => Q (.value w.narrow) (.value w.narrow) s'' S'') →
-  Sim t T 0 (callFun q n fd as fin raised) (callFun (stripProgram q) N (stripFun fd) as fin' raised') s S Q
+    Sim t T (fin (.value w) as) (fun N => fin' N (.value w) as) s' S' fun _ _ s'' S'' => Q (.value w.narrow) (.value w.narrow) s'' S'') →
+  Sim t T (callFun q n fd as fin raised) (fun N => callFun (stripProgram q) N (stripFun fd) as (fin' N) (raised' N)) s S Q
 
 theorem drops_append (a b : List Place) (h : Held) : drops (a ++ b) h = (drops a h).bind (drops b) := List.foldlM_append
 
+omit [NoCopies q] in
 theorem backs_none {ps : List Param} : ∀ {args : List Expr} {h h' : Held} {ls : List (Bool × Option Late)} {ms : List Name}
     (_ : arguments q h ps args = some (h', ls, ms)) (prog : Program) (env : Env),
     backsIn prog env ps args = false ∧ backsIn prog env ps (stripExprs args) = false := by
@@ -55,8 +57,8 @@ theorem backs_none {ps : List Param} : ∀ {args : List Expr} {h h' : Held} {ls 
 
 theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, ResultOk q m ∧ OperandOk q m) (F :
     FunOk q n) : CallOk q (n + 1) := by
-  intro N hN env h h' f args pre early post s S t T d acc g sc
-  obtain ⟨N, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+  intro env h h' f args pre early post s S t T d acc g sc
+  refine Sim.succ ?_
   have plain := call_method acc
   have temps := call_temps acc
   rw [call] at acc
@@ -77,24 +79,25 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, R
       rw [drops_append] at k₄
       obtain ⟨h₄, k₄, k₅⟩ := Option.bind_eq_some_iff.mp k₄
       obtain ⟨hid, no, e⟩ := evalCall_print (env := env) plain (written_unmarked k₁).1 pre early post (.inl temps) k d n
-      obtain ⟨hid', no', e'⟩ := evalCall_print (env := env) (args := stripExprs args) (strip_plain plain) (written_unmarked k₁).2 [] [] [] (.inr rfl)
+      obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_print (env := env) (args := stripExprs args) (strip_plain plain) (written_unmarked k₁).2 [] [] [] (.inr rfl)
         (by rw [strip_findFun, k]; rfl) d N
-      rw [e, e']
+      rw [e]
+      simp only [fun N => (right N).2]
       refine Sim.level ?_
-      refine ((writtenStep (oks n (Nat.le_refl _)).2 (by omega) k₁ k₂ g sc _ _).more (by omega)).bind fun r r' s' S' g ⟨e, f, f', m⟩ => ?_
-      rw [e, destroyWritten_flat f, destroyWritten_flat f']
+      refine (writtenStep (oks n (Nat.le_refl _)).2 k₁ k₂ g sc _ _).bind fun r r' s' S' g ⟨e, f, f', m⟩ => ?_
+      rw [e]
+      simp only [destroyWritten_flat f, destroyWritten_flat f']
       refine Sim.bind (Q := fun _ _ s'' S'' => s''.store = s'.store ∧ S''.store = S'.store) (Sim.emit g ⟨rfl,
         rfl⟩) fun _ _ s'' S'' g ⟨e, e'⟩ => ?_
       rw [← e, ← e'] at m
       simp only [pure_bind]
       refine Sim.bindLeft (ownDropAll m.scope k₃ n) fun _ st f₁ => ?_
-      refine Sim.bindRight (detDropNone (by omega)) (by omega) ?_
-      refine Sim.bind ((finishSim (by omega) (f₁.good g rfl rfl) f₁.scope k₄ (w := .none) trivial d no no' (by simp)
-        (by simp) (by simp)).more
-        (by omega)) fun _ _ s'' S'' g m' => ?_
+      refine Sim.bindRight detDropNone ?_
+      refine Sim.bind ((finishSim (f₁.good g rfl rfl) f₁.scope k₄ (w := .none) flat_none d no (fun N => (right N).1) (by simp)
+        (by simp) (by simp))) fun _ _ s'' S'' g m' => ?_
       refine Sim.bindLeft (ownDropAll m'.scope k₅ n) fun _ st f₂ => ?_
-      refine Sim.bindRight (detDropNone (by omega)) (by omega) ?_
-      exact .pure (f₂.good g rfl rfl) ⟨.none, rfl, rfl, trivial, (m.trans (f₁.moves.trans m')).trans f₂.moves⟩
+      refine Sim.bindRight detDropNone ?_
+      exact .pure (f₂.good g rfl rfl) ⟨.none, rfl, rfl, flat_none, (m.trans (f₁.moves.trans m')).trans f₂.moves⟩
   | some fd =>
     rw [k] at acc
     simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at acc
@@ -111,7 +114,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, R
         have := plain; simp only [plainCallee, Bool.and_eq_true] at this; simpa using this.1.1.2) k
       have fine : function q fd = true := by
         simp only [Ended.program, Bool.and_eq_true, List.all_eq_true] at good
-        exact good.1 fd mem
+        exact good.1.1 fd mem
       have parts := fine
       simp only [function, Bool.and_eq_true, List.all_eq_true] at parts
       obtain ⟨⟨origin, params⟩, -⟩ := parts
@@ -120,31 +123,32 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, R
         rcases (scalarParam_parts (params prm hp).1).1 with c | c | c <;> rw [c] <;> decide
       have origin : fd.origin = none := by simpa using origin
       obtain ⟨hid, raised, no, e⟩ := evalCall_fun (env := env) plain pre early post (.inl temps) k origin ins (backs_none k₁ q env).1 d n
-      obtain ⟨hid', raised', no', e'⟩ := evalCall_fun (env := env) (prog := stripProgram q) (fd := stripFun fd) (args := stripExprs args)
+      obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_fun (env := env) (prog := stripProgram q) (fd := stripFun fd) (args := stripExprs args)
         (strip_plain plain) [] [] [] (.inr rfl) (by rw [strip_findFun, k]; rfl) origin ins (backs_none k₁ (stripProgram q) env).2 d N
-      rw [e, e']
+      obtain ⟨raised', right⟩ := Classical.skolem.mp right
+      rw [e]
+      simp only [fun N => (right N).2]
       refine Sim.level ?_
       have scalar : fd.params.all scalarParam = true := List.all_eq_true.mpr fun prm hp => (params prm hp).1
-      refine ((argsStep (plain_method plain) args oks (by omega) scalar k₁ g sc [] []).more
-        (by omega)).bind fun qs Qs s' S' g ⟨qs', Qs', e, e', as, m⟩ => ?_
+      refine ((argsStep (plain_method plain) args oks scalar k₁ g sc [] [])).bind fun qs Qs s' S' g ⟨qs', Qs', e, e', as, m⟩ => ?_
       simp only [List.reverse_nil, List.nil_append] at e e'
       subst e e'
       refine Sim.bindLeft (ownArgs m.scope as k₂ k₃ n) fun vs st ⟨y, f₁⟩ => ?_
       obtain ⟨given, y'⟩ := as.given y
-      refine Sim.bindRight (detArgs as y' (by omega)) (by omega) ?_
+      refine Sim.bindRight (detArgs as y') ?_
       refine Sim.bindLeft (ownDropAll f₁.scope k₄ n) fun _ st f₂ => ?_
-      refine Sim.bindRight (detDropNone (by omega)) (by omega) ?_
+      refine Sim.bindRight detDropNone ?_
       have m' := m.trans (f₁.trans f₂).moves
-      refine Sim.bind (Q := RessQ h h₅ env s S) ((F (N := N) (by omega) fine given all nodup ((f₁.trans f₂).good g rfl rfl) f₂.scope
-        fun w s'' S'' f g m'' => ?_).more (by omega)) fun r r' s'' S'' g ⟨w, e, e', f, m''⟩ => ?_
-      · refine (finishSim (by omega) g m''.scope k₅ f d no no' as.settled.1 as.settled.2 given.back).weaken fun _ _ s₁ S₁ _ m₁ => ?_
+      refine Sim.bind (Q := RessQ h h₅ env s S) ((F fine given all nodup ((f₁.trans f₂).good g rfl rfl) f₂.scope
+        fun w s'' S'' f g m'' => ?_)) fun r r' s'' S'' g ⟨w, e, e', f, m''⟩ => ?_
+      · refine (finishSim g m''.scope k₅ f d no (fun N => (right N).1) as.settled.1 as.settled.2 given.back).weaken fun _ _ s₁ S₁ _ m₁ => ?_
         exact ⟨w.narrow, rfl, rfl, f.narrow, (m'.trans m'').trans m₁⟩
       · subst e e'
         refine Sim.bindLeft (ownDropAll m''.scope k₆ n) fun _ st f₃ => ?_
-        refine Sim.bindRight (detDropNone (by omega)) (by omega) ?_
+        refine Sim.bindRight detDropNone ?_
         refine .pure (f₃.good g rfl rfl) ?_
         cases d with
         | false => exact ⟨w, rfl, rfl, f, m''.trans f₃.moves⟩
-        | true => exact ⟨.none, rfl, rfl, trivial, m''.trans f₃.moves⟩
+        | true => exact ⟨.none, rfl, rfl, flat_none, m''.trans f₃.moves⟩
 
 end MojoGrimoire.Soundness.Ended

@@ -9,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
-variable {t T : Thunk (List Name)} {s S : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program}
+variable {t T : Thunk (List Name)} {s S : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program} [NoCopies prog]
 
 /-- The explicit store after ends alone: some cells hold nothing any more. -/
 structure Fewer (h h' : Held) (env : Env) (S s s' : Array Value) : Prop where
@@ -44,33 +44,37 @@ theorem Fewer.good {s' : St} (a : Fewer h h' env S.store s.store s'.store) (g : 
     · rw [e] at hv; cases hv; exact .inl rfl
   right := g.right
 
+omit [NoCopies prog] in
 theorem ownPlaceRef {b : Binding} {x : Name} (k : env.lookup x = some b) (n : Nat) :
-    Own t 0 (placeRef prog n env (.var x)) s fun r s' => r = b.ref ∧ s' = s := by
+    Own t (placeRef prog n env (.var x)) s fun r s' => r = b.ref ∧ s' = s := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
     simp only [placeRef, placePart, lookupVar, k]
-    exact (Own.nested 1 (P := fun r s' => r = b.ref ∧ s' = s) (.pure ⟨rfl, rfl⟩)).weaken (by omega) fun _ _ h => h
+    exact Own.nested 1 (.pure ⟨rfl, rfl⟩)
 
-theorem detPlaceRef {b : Binding} {x : Name} (k : env.lookup x = some b) {n : Nat} (hn : 1 ≤ n) :
-    Det T 1 (placeRef prog n env (.var x)) S b.ref S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+omit [NoCopies prog] in
+theorem detPlaceRef {b : Binding} {x : Name} (k : env.lookup x = some b) :
+    Det T (fun n => placeRef prog n env (.var x)) S b.ref S := by
+  refine Det.succ ?_
   simp only [placeRef, placePart, lookupVar, k]
-  exact Det.nested 1 (Det.pure (k := 0))
+  exact Det.nested 1 (Det.pure )
 
+omit [NoCopies prog] in
 theorem ownPlaceResult {b : Binding} {x : Name} (k : env.lookup x = some b) (n : Nat) :
-    Own t 0 (placeResult prog n env (.var x)) s fun r s' => r = .ref b.ref ∧ s' = s := by
+    Own t (placeResult prog n env (.var x)) s fun r s' => r = .ref b.ref ∧ s' = s := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
     simp only [placeResult, placePart, lookupVar, k]
-    exact (Own.nested 1 (P := fun r s' => r = .ref b.ref ∧ s' = s) (.pure ⟨rfl, rfl⟩)).weaken (by omega) fun _ _ h => h
+    exact Own.nested 1 (.pure ⟨rfl, rfl⟩)
 
-theorem detPlaceResult {b : Binding} {x : Name} (k : env.lookup x = some b) {n : Nat} (hn : 1 ≤ n) :
-    Det T 1 (placeResult prog n env (.var x)) S (.ref b.ref) S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+omit [NoCopies prog] in
+theorem detPlaceResult {b : Binding} {x : Name} (k : env.lookup x = some b) :
+    Det T (fun n => placeResult prog n env (.var x)) S (.ref b.ref) S := by
+  refine Det.succ ?_
   simp only [placeResult, placePart, lookupVar, k]
-  exact Det.nested 1 (Det.pure (k := 0))
+  exact Det.nested 1 (Det.pure )
 
 theorem read_some {x : Name} (k : Ended.read x h = some h') : h' = h ∧ h.lookup x = some true := by
   unfold Ended.read at k; split at k
@@ -102,8 +106,9 @@ theorem fewer_clear {x : Name} {b : Binding} {st : Array Value} (sc : Scope s.st
       · rw [gone, old]
     · exact c.rest l e
 
+omit [NoCopies prog] in
 theorem ownDrop (sc : Scope s.store S.store h env) {p : Place} (k : Ended.drop h p = some h') (n : Nat) :
-    Own t 0 (do destroyRef (← placeRef prog n env p) (destroy prog n)) s fun _ s' =>
+    Own t (do destroyRef (← placeRef prog n env p) (destroy prog n)) s fun _ s' =>
       Fewer h h' env S.store s.store s'.store := by
   cases p with
   | var x =>
@@ -111,19 +116,20 @@ theorem ownDrop (sc : Scope s.store S.store h env) {p : Place} (k : Ended.drop h
     obtain ⟨g, k, rfl⟩ := k
     obtain ⟨rfl, k⟩ := read_some k
     obtain ⟨b, look, path, -, mem, hc, hx⟩ := sc.lookup k
-    refine ((ownPlaceRef look n).bind (k' := 0) fun r st eq => ?_).weaken (Nat.zero_le _) fun _ _ h => h
+    refine (ownPlaceRef look n).and fun r st eq => ?_
     obtain ⟨rfl, eq⟩ := eq
     have eq : st = s.store := congrArg St.store eq
     subst eq
     obtain ⟨v, f, a, -⟩ := sc.same _ (hc rfl)
-    exact (ownDestroyRef path a prog n false (.inl f)).weaken (Nat.le_refl _) fun _ s' c =>
+    exact (ownDestroyRef path a prog n false (.inl f)).weaken fun _ s' c =>
       fewer_clear sc look hx c (sc.lt _ mem) (.inl (hc rfl))
   | _ => cases k
 
+omit [NoCopies prog] in
 /-- The ends of the check, in turn. -/
 theorem ownDrops (n : Nat) : ∀ {ps : List Place} {s : St} {h : Held}, Scope s.store S.store h env →
     Ended.drops ps h = some h' →
-    Own t 0 (ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)) s fun _ s' =>
+    Own t (ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)) s fun _ s' =>
       Fewer h h' env S.store s.store s'.store
   | [], s, h, sc, k => by
     simp only [Ended.drops, List.foldlM_nil, Option.pure_def, Option.some.injEq] at k
@@ -132,20 +138,22 @@ theorem ownDrops (n : Nat) : ∀ {ps : List Place} {s : St} {h : Held}, Scope s.
   | p :: ps, s, h, sc, k => by
     simp only [Ended.drops, List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
     obtain ⟨g, k, k'⟩ := k
-    change Own t 0 ((do destroyRef (← placeRef prog n env p) (destroy prog n)) >>= fun _ => ps.forM _) s _
-    refine ((ownDrop sc k n).bind (k' := 0) fun _ st f => ?_).weaken (Nat.zero_le _) fun _ _ h => h
-    exact (ownDrops n (s := { s with store := st }) f.scope k').weaken (Nat.le_refl _) fun _ s' f' => f.trans f'
+    change Own t ((do destroyRef (← placeRef prog n env p) (destroy prog n)) >>= fun _ => ps.forM _) s _
+    refine (ownDrop sc k n).and fun _ st f => ?_
+    exact (ownDrops n (s := { s with store := st }) f.scope k').weaken fun _ s' f' => f.trans f'
 
+omit [NoCopies prog] in
 theorem ownDropAll (sc : Scope s.store S.store h env) {ps : List Place} (k : Ended.drops ps h = some h') (n : Nat) :
-    Own t 1 (dropAll prog n env ps) s fun _ s' => Fewer h h' env S.store s.store s'.store := by
+    Own t (dropAll prog n env ps) s fun _ s' => Fewer h h' env S.store s.store s'.store := by
   cases n with
   | zero => exact Own.fuel
-  | succ n => simp only [dropAll]; exact (Own.nested 1 (ownDrops n sc k)).weaken (by omega) fun _ _ h => h
+  | succ n => simp only [dropAll]; exact (Own.nested 1 (ownDrops n sc k))
 
-theorem detDropNone {n : Nat} (hn : 1 ≤ n) : Det T 1 (dropAll prog n env []) S () S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+omit [NoCopies prog] in
+theorem detDropNone : Det T (fun n => dropAll prog n env []) S () S := by
+  refine Det.succ ?_
   simp only [dropAll]
-  exact Det.nested 1 (Det.pure (k := 0))
+  exact Det.nested 1 (Det.pure )
 
 /-! # Operands -/
 
@@ -162,21 +170,21 @@ def Pair (S : Array Value) (h : Held) (env : Env) (l : Option Late) (o O : Opera
   | some l => ∃ b, env.lookup l.name = some b ∧ b.ref.path = [] ∧ O = .loc b.ref ∧
     (o = .last b.ref l.ends ∨ o = .loc b.ref ∧ l.ends = [])
 
-theorem detLoad {O : Operand} {w : Value} (r : Readable S.store O w) {n : Nat} (hn : 2 ≤ n) :
-    Det T 1 (loadOperand prog n env O) S w S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+theorem detLoad {O : Operand} {w : Value} (r : Readable S.store O w) :
+    Det T (fun n => loadOperand prog n env O) S w S := by
+  refine Det.succ ?_
   obtain ⟨f, rfl | ⟨r, rfl, path, cell⟩⟩ := r
-  · simp only [loadOperand]; exact Det.nested 1 (Det.pure (k := 0))
+  · simp only [loadOperand]; exact Det.nested 1 (Det.pure )
   · simp only [loadOperand]
-    refine Det.nested 1 (k := 0) ((detRead path cell f true).bind ?_)
-    rw [f.copied]; exact Det.pure
+    refine Det.nested 1 ((detRead path cell f true).det.bind ?_)
+    simp only [f.copied]; exact Det.pure
 
 /-- What reading a late operand does. -/
 def afterLoad (l : Option Late) (h : Held) : Option Held := match l with | none => some h | some l => l.load h
 
 theorem ownLoad {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store S.store h env)
     (p : Pair S.store g env l o O) (k : afterLoad l h = some h') (n : Nat) :
-    Own t 1 (loadOperand prog n env o) s fun w s' =>
+    Own t (loadOperand prog n env o) s fun w s' =>
       Readable S.store O w ∧ Fewer h h' env S.store s.store s'.store := by
   cases n with
   | zero => exact Own.fuel
@@ -186,8 +194,8 @@ theorem ownLoad {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store
     obtain ⟨w, f, rfl, r⟩ := p
     cases k
     simp only [loadOperand]
-    refine (Own.nested 1 (k := 0) (.pure (P := fun w s' => Readable S.store O w ∧ Fewer h h env S.store s.store s'.store)
-      ⟨⟨f, ?_⟩, .refl sc⟩)).weaken (by omega) fun _ _ h => h
+    refine (Own.nested 1 (.pure (P := fun w s' => Readable S.store O w ∧ Fewer h h env S.store s.store s'.store)
+      ⟨⟨f, ?_⟩, .refl sc⟩))
     rcases r with r | ⟨r, a, b, c, -⟩
     · exact .inl r
     · exact .inr ⟨r, a, b, c⟩
@@ -199,31 +207,30 @@ theorem ownLoad {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store
     obtain ⟨b', look', -, -, -, hc, -⟩ := sc.lookup k
     rw [look] at look'; cases look'
     obtain ⟨v, f, a, a'⟩ := sc.same _ (hc rfl)
-    have loc (n : Nat) : Own t 1 (loadOperand prog n env (.loc b.ref)) s fun w s' => w = v ∧ s' = s := by
+    have loc (n : Nat) : Own t (loadOperand prog n env (.loc b.ref)) s fun w s' => w = v ∧ s' = s := by
       cases n with
       | zero => exact Own.fuel
       | succ n =>
         simp only [loadOperand]
-        refine (Own.nested 1 (k := 0) (P := fun w s' => w = v ∧ s' = s) ?_).weaken (by omega) fun _ _ h => h
-        refine ((detRead path a f true).own.bind (k' := 0) fun w st eq => ?_).weaken (Nat.zero_le _) fun _ _ h => h
+        refine Own.nested 1 (P := fun w s' => w = v ∧ s' = s) ?_
+        refine (detRead path a f true).own.and fun w st eq => ?_
         obtain ⟨rfl, eq⟩ := eq
-        rw [f.copied]
+        simp only [f.copied]
         exact .pure ⟨rfl, eq⟩
     have readable : Readable S.store (.loc b.ref) v := ⟨f, .inr ⟨_, rfl, path, a'⟩⟩
     rcases o' with rfl | ⟨rfl, e⟩
     · simp only [loadOperand]
-      refine (Own.nested 1 (k := 0) (P := fun w s' => Readable S.store (.loc b.ref) w ∧ Fewer _ h' env S.store s.store s'.store) ?_).weaken
-        (by omega) fun _ _ h => h
+      refine Own.nested 1 (P := fun w s' => Readable S.store (.loc b.ref) w ∧ Fewer _ h' env S.store s.store s'.store) ?_
       rw [seqLeft_eq_bind]
-      refine ((loc n).bind (k' := 0) fun w st eq => ?_).weaken (Nat.zero_le _) fun _ _ h => h
+      refine (loc n).and fun w st eq => ?_
       obtain ⟨rfl, eq⟩ := eq
       have eq : st = s.store := congrArg St.store eq
       subst eq
-      refine ((ownDropAll sc k' n).bind (k' := 0) fun _ st f => ?_).weaken (Nat.zero_le _) fun _ _ h => h
+      refine (ownDropAll sc k' n).and fun _ st f => ?_
       exact .pure ⟨readable, f⟩
     · rw [e] at k'
       simp only [Ended.drops, List.foldlM_nil, Option.pure_def, Option.some.injEq] at k'
       subst k'
-      exact (loc (n + 1)).weaken (Nat.le_refl _) fun w s' ⟨e, e'⟩ => by subst e; subst e'; exact ⟨readable, .refl sc⟩
+      exact (loc (n + 1)).weaken fun w s' ⟨e, e'⟩ => by subst e; subst e'; exact ⟨readable, .refl sc⟩
 
 end MojoGrimoire.Soundness.Ended

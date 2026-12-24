@@ -8,33 +8,46 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program}
-  {α β γ δ : Type} {c : Nat} {Q : Post α β} {R : RetPost}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program} [NoCopies prog]
+  {α β γ δ : Type} {Q : Post α β} {R : RetPost}
 
-theorem Own.and {k : Nat} {x : EvalM α} {f : α → EvalM γ} {P : α → St → Prop} {P' : γ → St → Prop}
-    (h : Own t k x s P)
-    (next : ∀ a st, P a { s with store := st } → Own t 0 (f a) { s with store := st } P') : Own t k (x >>= f) s P' :=
-  (h.bind next).weaken (by omega) fun _ _ h => h
+/-- What an error releases has no effect on another ending. -/
+theorem run_framed (i : Bool) {x : EvalM α} {a : EvalM Unit} {m M : Machine} {r : Except Signal α} (h : x.run m = (r, M))
+    (no : ∀ w, r ≠ .error (.raised w)) : ((if i then id else Interp.releasing a) x).run m = (r, M) := by
+  cases i
+  · cases r with
+    | ok a => exact releasing_ok h
+    | error e => exact releasing_error h fun w e => no w (by rw [e])
+  · exact h
 
-theorem Sim.releasing {x : EvalM α} {y : EvalM β} {a b : EvalM Unit} (h : Sim t T c x y s S Q R) :
-    Sim t T c (releasing a x) (releasing b y) s S Q R := by
-  intro d D hd
-  have := h d D hd
-  unfold Interp.releasing
-  rw [runReadBind, runReadBind]
-  change SimEnd t T d D Q R ((tryCatch x _ : EvalM α).run (s.at t d)) ((tryCatch y _ : EvalM β).run (S.at T D))
-  rw [runTryCatch, runTryCatch]
-  generalize x.run (s.at t d) = p at this ⊢
-  generalize y.run (S.at T D) = q at this ⊢
-  cases this with
-  | fuel => exact .fuel
-  | stuck =>
-    split
-    · exact .stuck
-    · exact .stuck
-  | ok g h => exact .ok g h
-  | returned g h => exact .returned g h
-  | @hard e m M h o y => cases e <;> first | exact h.elim | exact .hard h o y
+/-- What an error releases of what each run made so far. -/
+theorem Sim.framed {x : EvalM α} {y : Nat → EvalM β} (i j : Bool) {a : EvalM Unit} {b : Nat → EvalM Unit} (h : Sim t T x y s S Q R) :
+    Sim t T ((if i then id else Interp.releasing a) x) (fun N => (if j then id else Interp.releasing (b N)) (y N)) s S Q R := by
+  intro d
+  obtain ⟨K, h⟩ := h d
+  refine ⟨K, ?_⟩
+  generalize e : x.run (s.at t d) = p at h
+  cases h with
+  | fuel => rw [run_framed i e (by simp)]; exact .fuel
+  | stuck h =>
+    refine .stuck fun N D hN hD => ?_
+    obtain ⟨w, M, e⟩ := h N D hN hD
+    exact ⟨w, M, run_framed j e (by simp)⟩
+  | ok g q h => rw [run_framed i e (by simp)]; exact .ok g q fun N D hN hD => run_framed j (h N D hN hD) (by simp)
+  | returned g q h =>
+    rw [run_framed i e (by simp)]
+    refine .returned g q fun N D hN hD => ?_
+    obtain ⟨D', e⟩ := h N D hN hD
+    exact ⟨D', run_framed j e (by simp)⟩
+  | @hard e' m k h =>
+    have no {γ : Type} : ∀ w, (.error e' : Except Signal γ) ≠ .error (.raised w) := fun w e => by cases e; exact k.elim
+    rw [run_framed i e no]
+    refine .hard k fun N D hN hD => ?_
+    obtain ⟨M, e, rest⟩ := h N D hN hD
+    exact ⟨M, run_framed j e no, rest⟩
+
+theorem Sim.releasing {x : EvalM α} {y : Nat → EvalM β} {a : EvalM Unit} {b : Nat → EvalM Unit} (h : Sim t T x y s S Q R) :
+    Sim t T (releasing a x) (fun N => releasing (b N) (y N)) s S Q R := h.framed false false
 
 /-- The place of the variable `x` in both runs, and the value there. -/
 structure At1 (S : Array Value) (env : Env) (x : Name) (b : Binding) (v : Value) : Prop where
@@ -82,7 +95,7 @@ theorem drops_true {x : Name} : ∀ {ps : List Place} {h g : Held}, drops ps h =
 theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre post : List Place}
     (k : (drops pre h >>= Ended.read x >>= drops post) = some h') {b : Binding} (at1 : At1 S.store env x b v) (n m : Nat)
     (ev : Evaluators) :
-    Own t 0 (do
+    Own t (do
       let r ← placeResult prog n env (.var x)
       dropAll prog m env pre
       let v ← (do copied prog m ev (← r.read) : EvalM Value)
@@ -95,33 +108,33 @@ theorem ownEnds (sc : Scope s.store S.store h env) {x : Name} {pre post : List P
   obtain ⟨rfl, eq⟩ := eq
   have eq : st = s.store := congrArg St.store eq
   subst eq
-  refine ((ownDropAll sc k m).weaken (Nat.zero_le _) fun _ _ h => h).and fun _ st f => ?_
+  refine ((ownDropAll sc k m)).and fun _ st f => ?_
   obtain ⟨b', v', at', cell⟩ := f.scope.at1 held'
   have := at'.look.symm.trans at1.look
   cases this
   have := at'.cell.symm.trans at1.cell
   cases this
-  have one : Own t 0 (do copied prog m ev (← readRef b.ref) : EvalM Value) { s with store := st } fun w s' =>
+  have one : Own t (do copied prog m ev (← readRef b.ref) : EvalM Value) { s with store := st } fun w s' =>
       w = v ∧ s' = { s with store := st } := by
     refine (detRead (S := { s with store := st }) at1.path cell at1.flat true).own.and fun w st' eq => ?_
     obtain ⟨rfl, eq⟩ := eq
-    rw [at1.flat.copied]
+    simp only [at1.flat.copied]
     exact .pure ⟨rfl, eq⟩
   · refine one.and fun w st' eq => ?_
     obtain ⟨rfl, eq⟩ := eq
     have eq : st' = st := congrArg St.store eq
     subst eq
-    refine ((ownDropAll (s := { s with store := st' }) f.scope k'' m).weaken (Nat.zero_le _) fun _ _ h => h).and fun _ st'' f' => ?_
+    refine ((ownDropAll (s := { s with store := st' }) f.scope k'' m)).and fun _ st'' f' => ?_
     exact .pure ⟨rfl, f.trans f'⟩
 
 /-- The other run reads the variable. -/
-theorem detVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) {n : Nat} (hn : 2 ≤ n) (st : Bool) :
-    Det T 2 (evalExpr prog n env (.place (.var x)) st) S v S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+theorem detVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) (st : Bool) :
+    Det T (fun n => evalExpr prog n env (.place (.var x)) st) S v S := by
+  refine Det.succ ?_
   simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer]
-  refine Det.nested 1 (k := 1) ((detPlaceResult (n := n) at1.look (by omega)).bind
-    ((Det.more (detRead at1.path at1.cell at1.flat true) (Nat.zero_le 1)).bind ?_))
-  rw [at1.flat.copied]
+  refine Det.nested 1 ((detPlaceResult at1.look).bind
+    ((detRead at1.path at1.cell at1.flat true).det.bind ?_))
+  simp only [at1.flat.copied]
   exact .pure
 
 /-- What an expression of two runs gives: the same value, with no parts. -/
@@ -179,7 +192,7 @@ theorem ends_read {p : Program} {x : Name} {pre early post : List Place}
 theorem ownVarBody {p : Program} (sc : Scope s.store S.store h env) {x : Name} {pre early post : List Place}
     (k : expr p h (.withDrops (.place (.var x)) pre early post) = some h') {b : Binding} (at1 : At1 S.store env x b v)
     (n : Nat) (d st : Bool) : ∃ X, evalResult prog (n + 1) env (.withDrops (.place (.var x)) pre early post) d st = nested 1 X ∧
-      Own t 0 X s fun w s' => w = .value v ∧ Fewer h h' env S.store s.store s'.store := by
+      Own t X s fun w s' => w = .value v ∧ Fewer h h' env S.store s.store s'.store := by
   obtain ⟨m, k⟩ := expr_ends k
   refine ⟨_, by simp only [evalResult, ends_transfer m]; rfl, ?_⟩
   have := ownEnds (prog := prog) (t := t) sc k at1 n n (evaluators prog n env)
@@ -187,13 +200,13 @@ theorem ownVarBody {p : Program} (sc : Scope s.store S.store h env) {x : Name} {
 
 theorem ownVarEnds {p : Program} (sc : Scope s.store S.store h env) {x : Name} {pre early post : List Place}
     (k : expr p h (.withDrops (.place (.var x)) pre early post) = some h') {b : Binding} (at1 : At1 S.store env x b v)
-    (n : Nat) (d st : Bool) : Own t 0 (evalResult prog n env (.withDrops (.place (.var x)) pre early post) d st) s
+    (n : Nat) (d st : Bool) : Own t (evalResult prog n env (.withDrops (.place (.var x)) pre early post) d st) s
       fun w s' => w = .value v ∧ Fewer h h' env S.store s.store s'.store := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
   obtain ⟨X, e, own⟩ := ownVarBody (prog := prog) (t := t) sc k at1 n d st
   rw [e]
-  exact (Own.nested 1 own).weaken (Nat.zero_le _) fun _ _ h => h
+  exact Own.nested 1 own
 
 end MojoGrimoire.Soundness.Ended

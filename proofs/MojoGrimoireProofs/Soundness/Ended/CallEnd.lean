@@ -9,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
 /-- No argument of the call fills a hidden variable. -/
 def NoTemps (hid : CallTemps) : Prop := (∀ l ∈ hid.filled, l = []) ∧ ∀ l ∈ hid.shown, l = []
@@ -122,28 +122,34 @@ theorem Given.back {ps : List Param} {ms : List Name} {as : List Arg} (a : Given
   | place _ _ _ _ _ ih => exact List.forall_mem_cons.mpr ⟨by simp, ih⟩
   | value _ _ _ ih => exact List.forall_mem_cons.mpr ⟨by simp, ih⟩
 
+omit [NoCopies prog] in
+omit [NoCopies q] in
 /-- The end of a call in both runs. -/
-theorem finishSim {n N : Nat} (hN : 2 ≤ N) {early : List Place} (g : Good s S) (sc : Scope s.store S.store h env)
-    (k : drops early h = some h') {w : Value} (f : Flat w) (d : Bool) {hid hid' : CallTemps} (no : NoTemps hid) (no' : NoTemps hid')
+theorem finishSim {n : Nat} {early : List Place} (g : Good s S) (sc : Scope s.store S.store h env)
+    (k : drops early h = some h') {w : Value} (f : Flat w) (d : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid)
+    (no' : ∀ N, NoTemps (hid' N))
     {ps ps' : List Pending} (settled : ∀ p ∈ ps, Settled p) (settled' : ∀ p ∈ ps', Settled p) {as : List Arg}
     (back : ∀ a ∈ as, ∀ r b m, a ≠ .tempWith r b m) :
-    Sim t T 4 (Interp.finishCall (destroy q n) (dropAll q n env) early [] d hid [] 0 ps (Pure.pure w) as)
-      (Interp.finishCall (destroy prog N) (dropAll prog N env) [] [] d hid' [] 0 ps' (Pure.pure w) as) s S
+    Sim t T (Interp.finishCall (destroy q n) (dropAll q n env) early [] d hid [] 0 ps (Pure.pure w) as)
+      (fun N => Interp.finishCall (destroy prog N) (dropAll prog N env) [] [] d (hid' N) [] 0 ps' (Pure.pure w) as) s S
       fun _ _ s' S' => Moves h h' env s.store S.store s'.store S'.store := by
-  rw [finishCall_plain no settled _ back, finishCall_plain no' settled' _ back]
+  rw [finishCall_plain no settled _ back]
+  have right (N : Nat) := finishCall_plain (destroy := destroy prog N) (drop := dropAll prog N env) (early := []) (late := [])
+    (discard := d) (no' N) settled' (Pure.pure w) back
+  simp only [right]
   refine Sim.bindLeft (ownDropAll sc k n) fun _ st fewer => ?_
-  refine Sim.bindRight (detDropNone (by omega)) (by omega) ?_
+  refine Sim.bindRight detDropNone ?_
   have good := fewer.good g rfl rfl
-  have last : Sim t T 4 (dropAll q n env []) (dropAll prog N env []) { s with store := st } S
+  have last : Sim t T (dropAll q n env []) (fun N => dropAll prog N env []) { s with store := st } S
       fun _ _ s' S' => Moves h h' env s.store S.store s'.store S'.store :=
-    Sim.apart (ownDropAll fewer.scope rfl n) (detDropNone (by omega)) (by omega) fun _ _ f =>
+    Sim.apart (ownDropAll fewer.scope rfl n) detDropNone fun _ _ f =>
       ⟨f.good good rfl rfl, (fewer.trans f).moves⟩
   cases d with
   | false => simpa using last
   | true =>
     simp only [ite_true, pure_bind]
     refine Sim.bindLeft (f.ownDestroy q n) fun _ st' e => ?_
-    refine Sim.bindRight (f.detDestroy prog (by omega)) (by omega) ?_
+    refine Sim.bindRight (f.detDestroy prog) ?_
     have e : st' = st := congrArg St.store e
     subst e
     exact last

@@ -9,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
   {α β : Type}
 
 /-- The cells of the `mut` parameters, which `muts` tells, of a function whose parameters are `bound`. -/
@@ -54,10 +54,10 @@ def Back (κ : Ctx) (k : Nat) : RetPost := fun r r' s S => k ≤ s.store.size �
 def Left (κ : Ctx) (a : After) (env : Env) (k : Nat) : Post Env Env := fun e E s S => ∃ h, a = some h ∧ E = e ∧ (∃ ext, e = ext ++ env) ∧
   Scope s.store S.store h e ∧ In κ e ∧ Frame κ s.store S.store ∧ k ≤ s.store.size
 
-def BlockOk (q : Program) (n : Nat) : Prop := ∀ {N : Nat}, 8 * n ≤ N → ∀ {κ : Ctx} {env : Env} {h : Held} {b :
+def BlockOk (q : Program) (n : Nat) : Prop := ∀ {κ : Ctx} {env : Env} {h : Held} {b :
     List Stmt} {a : After} {s S : St}
   {t T : Thunk (List Name)}, block q κ.muts h b = some a → Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store →
-  Sim t T 0 (execBlock q n false env b) (execBlock (stripProgram q) N false env (stripBlock b)) s S
+  Sim t T (execBlock q n false env b) (fun N => execBlock (stripProgram q) N false env (stripBlock b)) s S
     (Left κ a env s.store.size) (Back κ s.store.size)
 
 theorem Frame.next (f : Frame κ s.store S.store) (i : In κ env) (size : s.store.size ≤ s'.store.size) (size' : S.store.size ≤ S'.store.size)

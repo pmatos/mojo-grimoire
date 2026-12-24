@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.Ended.Frame
+import MojoGrimoireProofs.Soundness.Ended.Temporaries
 
 /-!
 How a call binds its parameters.
@@ -8,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
 
 theorem mem_cells {p : Name × Binding} : ∀ {env : Env}, p ∈ env → p.1 ≠ "$frame" → p.2.ref.loc ∈ cells env := by
   intro env hp hx
@@ -66,9 +67,10 @@ structure Bound (h : Held) (env : Env) (ps : List Param) (ms : List Name) (s S :
 theorem push_get {a : Array Value} {w : Value} : (∀ l, l < a.size → (a.push w)[l]? = a[l]?) ∧ (a.push w)[a.size]? = some w :=
   ⟨fun l lt => by rw [Array.getElem?_push]; simp [Nat.ne_of_lt lt], by simp⟩
 
-theorem bindOk {n N : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (given : Given env ps ms as) :
+omit [NoCopies q] [NoCopies prog] in
+theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (given : Given env ps ms as) :
     (∀ prm ∈ ps, prm.name ≠ "$frame" ∧ prm.conv ≠ .out) → (∀ x ∈ ms, h.lookup x = some true) → ms.Nodup → Good s S →
-    Scope s.store S.store h env → Sim t T 0 (bindParams q n ps as) (bindParams prog N ps as) s S
+    Scope s.store S.store h env → Sim t T (bindParams q n ps as) (fun N => bindParams prog N ps as) s S
       fun e E s' S' => E = e ∧ Bound h env ps ms s S e s' S' := by
   induction given with
   | nil =>
@@ -92,9 +94,9 @@ theorem bindOk {n N : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (g
     have lt : b.ref.loc < s.store.size := sc.lt _ mem
     have cell : s'.store[b.ref.loc]? = some v := (b'.left _ lt).trans a
     have cell' : S'.store[b.ref.loc]? = some v := (b'.right _ (g₀.size ▸ lt)).trans a'
-    refine Sim.apart (k' := 0) (b := (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E) (S' := S')
+    refine Sim.apart (b := (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E) (S' := S')
       (P := fun e s'' => e = (prm.name, ⟨b.ref, false, prm.ty, false, prm.conv⟩) :: E ∧ s'' = s')
-      (Det.own (st := s'.store) ?_) ?_ (by omega) fun e st ⟨eq, eq'⟩ => ?_
+      (Sure.own (st := s'.store) ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
     · simp only [own, discard_eq, bind_assoc, pure_bind]
       exact (detRead path cell f false).bind .pure
     · simp only [own, discard_eq, bind_assoc, pure_bind]
@@ -143,11 +145,11 @@ theorem bindOk {n N : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (g
     subst eq
     have new := push_get (a := s'.store) (w := w.narrow)
     have new' := push_get (a := S'.store) (w := w.narrow)
-    refine Sim.apart (k' := 0) (b := (prm.name, ⟨⟨s'.store.size, []⟩, prm.conv == .owned, prm.ty, false, prm.conv⟩) :: E)
+    refine Sim.apart (b := (prm.name, ⟨⟨s'.store.size, []⟩, prm.conv == .owned, prm.ty, false, prm.conv⟩) :: E)
       (S' := { S' with store := S'.store.push w.narrow })
       (P := fun e s'' => e = (prm.name, ⟨⟨s'.store.size, []⟩, prm.conv == .owned, prm.ty, false, prm.conv⟩) :: E ∧
         s'' = { s' with store := s'.store.push w.narrow })
-      (Det.own ?_) ?_ (by omega) fun e st ⟨eq, eq'⟩ => ?_
+      (Sure.own ?_) (Sure.det ?_) fun e st ⟨eq, eq'⟩ => ?_
     · simp only [pure_bind]
       exact (detAlloc w.narrow).bind .pure
     · simp only [pure_bind]
@@ -158,16 +160,7 @@ theorem bindOk {n N : Nat} {ps : List Param} {ms : List Name} {as : List Arg} (g
       have size : (s'.store.push w.narrow).size = s'.store.size + 1 := by simp
       have old := b'.size
       have old' : S.store.size ≤ S'.store.size := g₀.size ▸ g.size ▸ b'.size
-      have good : Good { s' with store := s'.store.push w.narrow } { S' with store := S'.store.push w.narrow } := by
-        refine ⟨g.output, g.system, by simp [g.size], fun l v hv => ?_, fun l v hv => ?_⟩
-        · rw [Array.getElem?_push] at hv
-          split at hv
-          · cases hv; exact f.narrow.plain
-          · exact g.left l v hv
-        · rw [Array.getElem?_push] at hv
-          split at hv
-          · cases hv; exact f.narrow.plain
-          · exact g.right l v hv
+      have good := g.push f.narrow.plain f.narrow.plain
       refine ⟨good, rfl, ?_⟩
       constructor
       · refine .var name rfl rfl (by simp) (fun _ => ⟨_, f.narrow, new.2, by rw [g.size]; exact new'.2⟩)

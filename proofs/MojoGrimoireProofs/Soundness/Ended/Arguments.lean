@@ -9,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program} [NoCopies prog]
 
 /-- What the check reads of the owned arguments, and of the others. -/
 def ownLate (ls : List (Bool × Option Late)) : List (Option Late) := ls.map fun (own, l) => if own then l else none
@@ -207,19 +207,20 @@ theorem Args.notLast {S : Array Value} {ps : List Param} {ls : List (Bool × Opt
       | some l => obtain ⟨_, _, _, e, _⟩ := p; cases e
 
 /-- Reading arguments of the first two ranks, by whichever of the two functions reads them. -/
-theorem Tri.loadPending {A : Nat → Prop} {F : Prop} {σ : Type} {St' : σ → Pending → σ → Prop} {J : σ → St → Prop}
-    {G : Pending → Arg → Prop} {load : Pending → EvalM Arg} {destroy : Value → EvalM Unit} {call : GetterCall} {qs : List Pending}
-    (each : ∀ x i j s, St' i x j → J i s → Tri A F t (load x) s fun y s' => G x y ∧ J j s')
+theorem Tri.loadPending {own : Bool} {σ : Type} {St' : σ → Pending → σ → Prop} {J : σ → St → Prop}
+    {G : Pending → Arg → Prop} {load : Nat → Pending → EvalM Arg} {destroy : Nat → Value → EvalM Unit}
+    {call : Nat → GetterCall} {qs : List Pending}
+    (each : ∀ x i j s, St' i x j → J i s → Tri own t (fun N => load N x) s fun y s' => G x y ∧ J j s')
     (ranks : ∀ q ∈ qs, q.rank = 1 ∧ (∃ o, q = .copy o) ∨ q.rank = 2)
     {i j k : σ} (first : Walk St' (Pending.rank · == 1) qs i j) (second : Walk St' (Pending.rank · == 2) qs j k)
-    (start : J i s) : Tri A F t (loadPending load destroy qs [] call) s fun ys s' => Each G qs ys ∧ J k s' := by
+    (start : J i s) : Tri own t (fun N => loadPending (load N) (destroy N) qs [] (call N)) s fun ys s' => Each G qs ys ∧ J k s' := by
   unfold Interp.loadPending
   simp only []
   split
   · refine Tri.loadOrRelease each (fun q hq => (ranks q hq).imp (·.1) id) ?_ first second start
     intro q hq r
     rcases ranks q hq with ⟨-, o, rfl⟩ | r'
-    · rfl
+    · exact fun _ => rfl
     · omega
   · rename_i none
     have two : ∀ q ∈ qs, (q.rank == 2) = true := by
@@ -238,31 +239,31 @@ theorem Tri.loadPending {A : Nat → Prop} {F : Prop} {σ : Type} {St' : σ → 
         omega
     subst skip
     unfold loadFirst
-    rw [ite_eq_left_iff.mpr fun h => (h (List.all_eq_true.mpr two)).elim]
+    simp only [List.all_eq_true.mpr two, ite_true]
     exact Tri.mapM each qs i k s two second start
 
 /-- The explicit run reads its arguments. -/
 theorem ownArgs {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name} {qs Qs : List Pending}
     (sc : Scope s.store S.store h env) (a : Args S.store h env ps ls ms qs Qs) (k : loads (ownLate ls) h = some h')
     (k' : loads (otherLate ls) h' = some h'') (n : Nat) :
-    Own t 0 (loadArgs prog n env qs) s fun as s' => Each (Yields S.store) qs as ∧ Fewer h h'' env S.store s.store s'.store := by
+    Own t (loadArgs prog n env qs) s fun as s' => Each (Yields S.store) qs as ∧ Fewer h h'' env S.store s.store s'.store := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
   unfold loadArgs
-  refine Tri.own (Tri.nested 1 (.inl trivial) ?_)
-  refine (Tri.loadPending (A := fun _ => True) (J := At S.store env h s) (fun _ _ _ _ st j => ownArg n st j) a.ranks.1
+  refine Tri.toOwn (Tri.nested 1 ?_)
+  refine (Tri.loadPending (J := At S.store env h s) (fun _ _ _ _ st j => ownArg n st j) a.ranks.1
     (a.walkOwn k) (a.walkOther k') ⟨.refl sc, s.store, rfl⟩).weaken ?_
   rintro as s' ⟨e, f, st, rfl⟩
   exact ⟨⟨e, f⟩, st, rfl⟩
 
 /-- The other run reads the same arguments. -/
 theorem detArgs {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name} {qs Qs : List Pending} {as : List Arg}
-    (a : Args S.store h env ps ls ms qs Qs) (e : Each (Yields S.store) Qs as) {n : Nat} (hn : 4 ≤ n) :
-    Det T 3 (loadArgs prog n env Qs) S as S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    (a : Args S.store h env ps ls ms qs Qs) (e : Each (Yields S.store) Qs as) :
+    Det T (fun n => loadArgs prog n env Qs) S as S := by
+  refine Det.succ ?_
   unfold loadArgs
-  refine Det.nested 1 (k := 2) (Tri.det ?_)
+  refine Det.nested 1 (Tri.det ?_)
   have walk (r : Nat) : Walk (fun (_ : Unit) Q (_ : Unit) => (∃ a, Yields S.store Q a) ∧ ∀ own r ds, ¬ Waits own Q (.last r ds))
       (Pending.rank · == r) Qs () () := by
     have last := fun Q hQ => a.notLast Q hQ
@@ -277,7 +278,7 @@ theorem detArgs {ps : List Param} {ls : List (Bool × Option Late)} {ms : List N
   refine (Tri.loadPending (J := fun _ s' => s' = S) (G := Yields S.store) ?_ a.ranks.2
     (walk 1) (walk 2) rfl).weaken ?_
   · rintro Q _ _ _ ⟨⟨a, y⟩, last⟩ rfl
-    exact (detArg y last (by omega)).tri.weaken fun b s' ⟨e, e'⟩ => ⟨by rw [e]; exact y, e'⟩
+    exact (detArg y last).tri.weaken fun b s' ⟨e, e'⟩ => ⟨by rw [e]; exact y, e'⟩
   · intro as' s' ⟨e', eq⟩
     exact ⟨Each.unique (G := Yields S.store) (fun _ _ _ _ x y => x.unique y) e' e, eq⟩
 

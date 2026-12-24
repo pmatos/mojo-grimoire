@@ -8,8 +8,8 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q : Program}
-  {α β γ δ : Type} {c : Nat} {Q : Post α β} {R : RetPost}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q : Program} [NoCopies q]
+  {α β γ δ : Type} {Q : Post α β} {R : RetPost}
 
 /-- The cell of a variable with no value is that of no variable with one. -/
 theorem Scope.free {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.lookup x = some false) {b : Binding}
@@ -42,26 +42,27 @@ theorem Scope.free {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.
         · cases m
       · exact ih k look m
 
-theorem evalOperand_var {prog : Program} {x : Name} (n : Nat) (env : Env) : evalOperand prog (n + 1) env (.place (.var x)) =
+theorem evalOperand_var {prog : Program} [NoCopies prog] {x : Name} (n : Nat) (env : Env) : evalOperand prog (n + 1) env (.place (.var x)) =
     nested 1 (do Pure.pure (.ofResult (← placeResult prog n env (.var x)))) := by
   simp only [evalOperand, lateElem, Expr.asTransfer]
 
-theorem detOperand {prog : Program} {x : Name} {b : Binding} (look : env.lookup x = some b) {n : Nat} (hn : 2 ≤ n) :
-    Det T 2 (evalOperand prog n env (.place (.var x))) S (.loc b.ref) S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [evalOperand_var]
-  exact Det.nested 1 (k := 1) ((detPlaceResult look (by omega)).bind .pure)
+theorem detOperand {prog : Program} [NoCopies prog] {x : Name} {b : Binding} (look : env.lookup x = some b) :
+    Det T (fun n => evalOperand prog n env (.place (.var x))) S (.loc b.ref) S := by
+  refine Det.succ ?_
+  simp only [evalOperand_var]
+  exact Det.nested 1 ((detPlaceResult look).bind .pure)
 
-theorem ownOperand {prog : Program} {x : Name} {b : Binding} (look : env.lookup x = some b) (n : Nat) :
-    Own t 0 (evalOperand prog n env (.place (.var x))) s fun o s' => o = .loc b.ref ∧ s' = s := by
+theorem ownOperand {prog : Program} [NoCopies prog] {x : Name} {b : Binding} (look : env.lookup x = some b) (n : Nat) :
+    Own t (evalOperand prog n env (.place (.var x))) s fun o s' => o = .loc b.ref ∧ s' = s := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
     rw [evalOperand_var]
-    refine (Own.nested 1 (k := 0) ((ownPlaceResult look n).and fun r st eq => ?_)).weaken (Nat.zero_le _) fun _ _ h => h
+    refine Own.nested 1 ((ownPlaceResult look n).and fun r st eq => ?_)
     obtain ⟨rfl, eq⟩ := eq
     exact .pure ⟨rfl, eq⟩
 
+omit [NoCopies q] in
 /-- The callee of a call that the check accepts is no method. -/
 theorem call_method {f : Name} {args : List Expr} {pre post : List Place} (acc : call q h f args pre post = some h') :
     plainCallee q f = true := by
@@ -73,6 +74,7 @@ theorem call_method {f : Name} {args : List Expr} {pre post : List Place} (acc :
     · exact absurd (by rw [e]; rfl) no
     · rfl
 
+omit [NoCopies q] in
 theorem call_temps {f : Name} {args : List Expr} {pre post : List Place} (acc : call q h f args pre post = some h') :
     tempsList args = [] := by
   rw [call] at acc
@@ -82,6 +84,7 @@ theorem call_temps {f : Name} {args : List Expr} {pre post : List Place} (acc : 
     simp only [Bool.or_eq_true, not_or] at no
     simpa using no.2
 
+omit [NoCopies q] in
 theorem plain_method {f : Name} (k : plainCallee q f = true) : calleeMethod f = none := by
   simp only [plainCallee, Bool.and_eq_true] at k
   simpa using k.1.1.1.2
@@ -94,7 +97,7 @@ inductive Computed (prog : Program) : Expr → Prop
   | binary {op : BinOp} {a b : Expr} : Computed prog (.binary op a b)
   | call {f : Name} {args : List Expr} : lateGetter prog f = false → Computed prog (.call f args)
 
-theorem evalOperand_computed {prog : Program} {e : Expr} (is : Computed prog e) (n : Nat) (env : Env) :
+theorem evalOperand_computed {prog : Program} [NoCopies prog] {e : Expr} (is : Computed prog e) (n : Nat) (env : Env) :
     evalOperand prog (n + 1) env e = nested 1 (do Pure.pure (.ofResult (← evalResult prog n env e))) ∧
     ∀ pre early post, evalOperand prog (n + 1) env (.withDrops e pre early post) =
       nested 1 (do Pure.pure (.ofResult (← evalResult prog n env (.withDrops e pre early post)))) := by
@@ -106,12 +109,14 @@ theorem evalOperand_computed {prog : Program} {e : Expr} (is : Computed prog e) 
     refine ⟨?_, fun pre early post => ?_⟩ <;>
       simp only [evalOperand, lateElem, Expr.asTransfer, Expr.takenReceiver?, Interp.lateCall]
 
+omit [NoCopies q] in
 theorem computed_strip {e : Expr} (is : Computed q e) (plain : ∀ f args, e = .call f args → calleeMethod f = none) :
     Computed (stripProgram q) (stripExpr e) := by
   cases is with
   | call late => rw [stripExpr]; exact .call (lateGetter_of_none _ (plain _ _ rfl))
   | _ => rw [stripExpr]; constructor
 
+omit [NoCopies q] in
 /-- What an operand is that the check gives nothing late for. -/
 theorem operand_cases {e : Expr} {l : Option Late} (acc : operand q h e = some (h', l)) :
     (∃ x, e = .place (.var x) ∧ h' = h ∧ l = some ⟨x, []⟩ ∧ ∃ c, h.lookup x = some c) ∨
@@ -179,56 +184,66 @@ theorem operand_cases {e : Expr} {l : Option Late} (acc : operand q h e = some (
   | .withDrops (.callValue ..) .. | .withDrops (.temp ..) .. | .withDrops (.place (.field ..)) .. | .withDrops (.place (.index ..)) ..
   | .withDrops (.place (.transferred ..)) .. | .withDrops (.place (.deref ..)) .. => simp [operand, expr] at acc
 
+/-- An operand that is evaluated as a result: both runs have its value. -/
+theorem valueOperand {n : Nat} (Rs : ResultOk q n) {e a : Expr} (acc : expr q h e = some h')
+    (is : Computed q a) (plain : ∀ f args, a = .call f args → calleeMethod f = none) (strip : stripExpr e = stripExpr a)
+    (way : e = a ∨ ∃ pre early post, e = .withDrops a pre early post) (g : Good s S) (sc : Scope s.store S.store h env) :
+    Sim t T (evalOperand q (n + 1) env e) (fun N => evalOperand (stripProgram q) (N + 1) env (stripExpr e)) s S fun o O s' S' =>
+      ∃ w, Flat w ∧ o = .val w ∧ O = .val w ∧ Moves h h' env s.store S.store s'.store S'.store := by
+  have left : evalOperand q (n + 1) env e = nested 1 (do Pure.pure (.ofResult (← evalResult q n env e))) := by
+    rcases way with rfl | ⟨pre, early, post, rfl⟩
+    · exact (evalOperand_computed is n env).1
+    · exact (evalOperand_computed is n env).2 pre early post
+  have right N := (evalOperand_computed (computed_strip is plain) N env).1
+  rw [← strip] at right
+  rw [left]
+  simp only [right]
+  refine Sim.nested 1 1 ((Rs _ _ _ acc g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_)
+  subst e e'
+  exact .pure g ⟨w, f, rfl, rfl, m⟩
+
 /-- The operands, from the results. -/
 theorem operandStep {n : Nat} (Rs : ResultOk q n) : OperandOk q (n + 1) := by
-  intro N hN env h h' e l s S t T acc g sc
-  obtain ⟨N, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+  intro env h h' e l s S t T acc g sc
+  refine Sim.succ ?_
   rcases operand_cases acc with ⟨x, rfl, rfl, rfl, c, k⟩ | ⟨x, d, ds, p, ps, rfl, rfl, rfl, c, k⟩ | ⟨x, pre, early,
     post, rfl, acc', rfl, k⟩ |
     ⟨rfl, acc', a, is, plain, strip, way⟩
   · obtain ⟨b, look, path, -⟩ := sc.lookup k
     rw [stripExpr, stripPlace]
-    have own : Own t 1 (evalOperand q (n + 1) env (.place (.var x))) s fun o s' => o = .loc b.ref ∧ s' = s := by
+    have own : Own t (evalOperand q (n + 1) env (.place (.var x))) s fun o s' => o = .loc b.ref ∧ s' = s := by
       rw [evalOperand_var]
-      refine (Own.nested 1 (k := 0) ((ownPlaceResult look n).and fun r st eq => ?_)).weaken (by omega) fun _ _ h => h
+      refine Own.nested 1 ((ownPlaceResult look n).and fun r st eq => ?_)
       obtain ⟨rfl, eq⟩ := eq
       exact .pure ⟨rfl, eq⟩
-    refine Sim.apart own (detOperand look (by omega)) (by omega) fun o st ⟨e, e'⟩ => ?_
+    refine Sim.apart own (detOperand look).up fun o st ⟨e, e'⟩ => ?_
     rw [e']
     exact ⟨g, ⟨b, look, path, rfl, .inr ⟨e, rfl⟩⟩, .refl sc⟩
   · obtain ⟨b, look, path, -⟩ := sc.lookup k
     rw [stripExpr, stripExpr, stripExpr, stripPlace]
-    have own : Own t 1 (evalOperand q (n + 1) env (.withDrops (.withDrops (.place (.var x)) [] [] (d :: ds)) [] [] (p :: ps))) s
+    have own : Own t (evalOperand q (n + 1) env (.withDrops (.withDrops (.place (.var x)) [] [] (d :: ds)) [] [] (p :: ps))) s
         fun o s' => o = .last b.ref (d :: ds) ∧ s' = s := by
       simp only [evalOperand, lateElem, Expr.asTransfer, Expr.takenReceiver?, Interp.lateCall]
-      refine (Own.nested 1 (k := 0) ((ownOperand look n).and fun r st eq => ?_)).weaken (by omega) fun _ _ h => h
+      refine Own.nested 1 ((ownOperand look n).and fun r st eq => ?_)
       obtain ⟨rfl, eq⟩ := eq
       exact .pure ⟨rfl, eq⟩
-    refine Sim.apart own (detOperand look (by omega)) (by omega) fun o st ⟨e, e'⟩ => ?_
+    refine Sim.apart own (detOperand look).up fun o st ⟨e, e'⟩ => ?_
     rw [e']
     exact ⟨g, ⟨b, look, path, rfl, .inl e⟩, .refl sc⟩
   · obtain ⟨b, v, at1, -⟩ := sc.at1 (ends_read acc')
     rw [stripExpr, stripExpr, stripPlace]
-    have own : Own t 1 (evalOperand q (n + 1) env (.withDrops (.place (.var x)) pre early post)) s
+    have own : Own t (evalOperand q (n + 1) env (.withDrops (.place (.var x)) pre early post)) s
         fun o s' => o = .val v ∧ Fewer h h' env S.store s.store s'.store := by
       have same : (Expr.withDrops (.place (.var x)) pre early post).asTransfer = .withDrops (.place (.var x)) pre early post :=
         ends_transfer (expr_ends acc').1 q env
       simp only [evalOperand, lateElem, same, Interp.lateCall]
-      refine (Own.nested 1 (k := 0) ((ownVarEnds sc acc' at1 n false false).and fun r st eq => ?_)).weaken (by omega) fun _ _ h => h
+      refine Own.nested 1 ((ownVarEnds sc acc' at1 n false false).and fun r st eq => ?_)
       obtain ⟨rfl, f⟩ := eq
       exact .pure ⟨rfl, f⟩
-    refine Sim.apart own (detOperand at1.look (by omega)) (by omega) fun o st ⟨e, f⟩ => ?_
+    refine Sim.apart own (detOperand at1.look).up fun o st ⟨e, f⟩ => ?_
     exact ⟨f.good g rfl rfl, ⟨v, at1.flat, e, .inr ⟨b.ref, rfl, at1.path, at1.cell, f.scope.free k at1.look,
       (List.getElem?_eq_some_iff.mp (by simpa using at1.cell)).1⟩⟩, f.moves⟩
-  · have left : evalOperand q (n + 1) env e = nested 1 (do Pure.pure (.ofResult (← evalResult q n env e))) := by
-      rcases way with rfl | ⟨pre, early, post, rfl⟩
-      · exact (evalOperand_computed is n env).1
-      · exact (evalOperand_computed is n env).2 pre early post
-    have right := (evalOperand_computed (computed_strip is plain) N env).1
-    rw [← strip] at right
-    rw [left, right]
-    refine Sim.nested 1 1 (by omega) ((Rs (by omega) _ _ _ acc' g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_)
-    subst e e'
-    exact .pure g ⟨⟨w, f, rfl, .inl rfl⟩, m⟩
+  · exact (valueOperand Rs acc' is plain strip way g sc).weaken fun o O s' S' _ ⟨w, f, e, e', m⟩ =>
+      ⟨⟨w, f, e, .inl e'⟩, m⟩
 
 end MojoGrimoire.Soundness.Ended

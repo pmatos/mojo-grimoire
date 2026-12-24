@@ -8,7 +8,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
   {α β : Type}
 
 /-- A store after some of the cells `L` were emptied. -/
@@ -60,18 +60,18 @@ theorem Scope.fit {s S : Array Value} (sc : Scope s S h env) : Fit env s.size :=
 theorem ownPurge (prog : Program) (n : Nat) {L : Nat → Prop} : ∀ {env : Env} {s : St} (_ : Fit env s.store.size) (_ :
     ∀ l, Owned env l → L l)
     (_ : ∀ (l : Nat) v, s.store[l]? = some v → Plain v),
-    Own t 0 (env.forM fun (_, b) => do if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)) s
+    Own t (env.forM fun (_, b) => do if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)) s
       fun _ s' => Purged L s.store s'.store
   | [], s, _, _, _ => .pure .refl
   | (x, b) :: env, s, fit, sub, plain => by
-    change Own t 0 ((if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true) else Pure.pure ()) >>= fun _ => env.forM _) s _
-    have one : Own t 0 (if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true) else Pure.pure ()) s
+    change Own t ((if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true) else Pure.pure ()) >>= fun _ => env.forM _) s _
+    have one : Own t (if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true) else Pure.pure ()) s
         fun _ s' => Purged L s.store s'.store := by
       split
       · rename_i own
         obtain ⟨path, lt⟩ := fit _ (.head _) own
         have cell : s.store[b.ref.loc]? = some s.store[b.ref.loc] := Array.getElem?_eq_getElem lt
-        refine (ownDestroyRef path cell prog n true (.inr ⟨plain _ _ cell, rfl⟩)).weaken (Nat.le_refl _) fun _ s' c => ?_
+        refine (ownDestroyRef path cell prog n true (.inr ⟨plain _ _ cell, rfl⟩)).weaken fun _ s' c => ?_
         refine ⟨c.size, fun l => ?_, fun l hl => c.rest l fun e => hl (sub l ⟨_, .head _, own, e.symm⟩)⟩
         by_cases e : l = b.ref.loc
         · subst e; exact .inr (c.gone _ cell)
@@ -79,33 +79,33 @@ theorem ownPurge (prog : Program) (n : Nat) {L : Nat → Prop} : ∀ {env : Env}
       · exact .pure .refl
     refine one.and fun _ st p => ?_
     refine (ownPurge prog n (s := { s with store := st }) (fun p' hp own => ?_) (fun l ⟨p', hp, o⟩ => sub l ⟨p', .tail _ hp, o⟩)
-      (p.plain plain)).weaken (Nat.le_refl _) fun _ s' p' => p.trans p'
+      (p.plain plain)).weaken fun _ s' p' => p.trans p'
     rw [show st.size = s.store.size from p.size]
     exact fit p' (.tail _ hp) own
 
-theorem detPurge (prog : Program) {n : Nat} (hn : 1 ≤ n) {L : Nat → Prop} : ∀ {env : Env} {S : St} (_ :
+theorem detPurge (prog : Program) {L : Nat → Prop} : ∀ {env : Env} {S : St} (_ :
     Fit env S.store.size) (_ : ∀ l, Owned env l → L l)
     (_ : ∀ (l : Nat) v, S.store[l]? = some v → Plain v),
-    ∃ st, Det T 3 (env.forM fun (_, b) => do if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)) S
+    ∃ st, Det T (fun n => env.forM fun (_, b) => do if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)) S
       () { S with store := st } ∧
       Purged L S.store st
   | [], S, _, _, _ => ⟨S.store, .pure, .refl⟩
   | (x, b) :: env, S, fit, sub, plain => by
-    have one : ∃ st, Det T 3 (if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true) else Pure.pure
+    have one : ∃ st, Det T (fun n => if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true) else Pure.pure
         ()) S () { S with store := st } ∧
         Purged L S.store st := by
       split
       · rename_i own
         obtain ⟨path, lt⟩ := fit _ (.head _) own
         have cell : S.store[b.ref.loc]? = some S.store[b.ref.loc] := Array.getElem?_eq_getElem lt
-        obtain ⟨st, det, c⟩ := detDestroyRef (T := T) path cell prog hn true (.inr ⟨plain _ _ cell, rfl⟩)
+        obtain ⟨st, det, c⟩ := detDestroyRef (T := T) path cell prog true (.inr ⟨plain _ _ cell, rfl⟩)
         refine ⟨st, det, c.size, fun l => ?_, fun l hl => c.rest l fun e => hl (sub l ⟨_, .head _, own, e.symm⟩)⟩
         by_cases e : l = b.ref.loc
         · subst e; exact .inr (c.gone _ cell)
         · exact .inl (c.rest l e)
       · exact ⟨S.store, .pure, .refl⟩
     obtain ⟨st, d, p⟩ := one
-    obtain ⟨st', d', p'⟩ := detPurge (S := { S with store := st }) prog hn (env := env) (L := L) (fun p' hp own => by
+    obtain ⟨st', d', p'⟩ := detPurge (S := { S with store := st }) prog (env := env) (L := L) (fun p' hp own => by
       rw [show st.size = S.store.size from p.size]
       exact fit p' (.tail _ hp) own) (fun l ⟨p', hp, o⟩ => sub l ⟨p', .tail _ hp, o⟩) (p.plain plain)
     exact ⟨st', d.bind d', p.trans p'⟩
@@ -115,20 +115,19 @@ theorem fit_sub {env env' : Env} {k k' : Nat} (f : Fit env k) (sub : ∀ p ∈ e
 
 theorem ownDestroyOwned (prog : Program) (n : Nat) {L : Nat → Prop} (fit : Fit env s.store.size) (sub : ∀ l, Owned env l → L l)
     (plain : ∀ (l : Nat) v, s.store[l]? = some v → Plain v) :
-    Own t 1 (destroyOwned prog n env) s fun _ s' => Purged L s.store s'.store := by
+    Own t (destroyOwned prog n env) s fun _ s' => Purged L s.store s'.store := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
     simp only [destroyOwned]
     exact (Own.nested 1 (ownPurge prog n (fit_sub fit (fun p hp => List.mem_reverse.mp hp) (Nat.le_refl _))
-      (fun l ⟨p, hp, o⟩ => sub l ⟨p, List.mem_reverse.mp hp, o⟩) plain)).weaken (by omega) fun _ _ h => h
+      (fun l ⟨p, hp, o⟩ => sub l ⟨p, List.mem_reverse.mp hp, o⟩) plain))
 
-theorem detDestroyOwned (prog : Program) {n : Nat} (hn : 2 ≤ n) {L : Nat → Prop} (fit : Fit env S.store.size) (sub : ∀ l, Owned env l → L l)
+theorem detDestroyOwned (prog : Program) {L : Nat → Prop} (fit : Fit env S.store.size) (sub : ∀ l, Owned env l → L l)
     (plain : ∀ (l : Nat) v, S.store[l]? = some v → Plain v) :
-    ∃ st, Det T 4 (destroyOwned prog n env) S () { S with store := st } ∧ Purged L S.store st := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  obtain ⟨st, d, p⟩ := detPurge (T := T) prog (n := n) (by omega) (fit_sub fit (fun p hp => List.mem_reverse.mp hp) (Nat.le_refl _))
+    ∃ st, Det T (fun n => destroyOwned prog n env) S () { S with store := st } ∧ Purged L S.store st := by
+  obtain ⟨st, d, p⟩ := detPurge (T := T) prog (fit_sub fit (fun p hp => List.mem_reverse.mp hp) (Nat.le_refl _))
       (fun l ⟨p, hp, o⟩ => sub l ⟨p, List.mem_reverse.mp hp, o⟩) plain
-  exact ⟨st, by simp only [destroyOwned]; exact Det.nested 1 d, p⟩
+  exact ⟨st, Det.succ (by simp only [destroyOwned]; exact Det.nested 1 d), p⟩
 
 end MojoGrimoire.Soundness.Ended

@@ -8,29 +8,13 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat} {κ : Ctx}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog] {κ : Ctx}
 
 /-! # Declarations and assignments -/
 
 theorem Moves.ended (m : Moves h h' env s.store S.store s'.store S'.store) (sc : Scope s.store S.store h env) (i : In κ env)
     (f : Frame κ s.store S.store) : Left κ (some h') env s.store.size env env s' S' :=
   ⟨h', rfl, rfl, ⟨[], rfl⟩, m.scope, i, m.frame sc i f, m.size⟩
-
-theorem Good.push (g : Good s S) {v V : Value} (p : Plain v) (P : Plain V) :
-    Good { s with store := s.store.push v } { S with store := S.store.push V } where
-  output := g.output
-  system := g.system
-  size := by simp [g.size]
-  left l w hw := by
-    rw [Array.getElem?_push] at hw
-    split at hw
-    · cases hw; exact p
-    · exact g.left l w hw
-  right l w hw := by
-    rw [Array.getElem?_push] at hw
-    split at hw
-    · cases hw; exact P
-    · exact g.right l w hw
 
 /-- The variables once a declaration adds one. -/
 theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) {x : Name}
@@ -90,16 +74,10 @@ def putIn (prog : Program) (n : Nat) (env : Env) (e : Expr) (v : Value) (r : Ref
   storeInto (destroy prog n) v r
   if takesValue e then writeRef r (← moved prog n (evaluators prog n env) (← take r))
 
-theorem detTake {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (f : Flat v) :
-    Det T 0 (take r) S v { S with store := S.store.set! r.loc .uninit } := by
-  unfold take
-  refine (detRead path cell f true).bind ((detWrite path cell _).bind ?_)
-  rw [f.blank]
-  exact .pure
-
+omit [NoCopies prog] in
 theorem ownPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : s.store[r.loc]? = some w) (pw : Plain w) (f :
     Flat v) (n : Nat) (e : Expr) :
-    Own t 0 (putIn prog n env e v r) s fun _ s' => ∃ v', v' = v.narrow ∧ Stored s.store s'.store r.loc v' := by
+    Own t (putIn prog n env e v r) s fun _ s' => ∃ v', v' = v.narrow ∧ Stored s.store s'.store r.loc v' := by
   unfold putIn storeInto
   simp only [bind_assoc]
   refine (detInspect path cell).own.and fun a st eq => ?_
@@ -109,7 +87,7 @@ theorem ownPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : s.store[r.lo
   obtain ⟨-, eq⟩ := eq
   cases (congrArg St.store eq : st = _)
   have one : Stored s.store (s.store.set! r.loc v.narrow) r.loc v.narrow := stored_set cell
-  have last : Own t 0 (if takesValue e = true then do writeRef r (← moved prog n (evaluators prog n env)
+  have last : Own t (if takesValue e = true then do writeRef r (← moved prog n (evaluators prog n env)
       (← take r)) else Pure.pure () : EvalM Unit)
       { s with store := s.store.set! r.loc v.narrow } fun _ s' => ∃ v', v' = v.narrow ∧ Stored s.store s'.store r.loc v' := by
     split
@@ -120,8 +98,7 @@ theorem ownPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : s.store[r.lo
       simp only [pure_bind]
       have two : Stored (s.store.set! r.loc v.narrow) ((s.store.set! r.loc v.narrow).set! r.loc .uninit) r.loc .uninit := stored_set one.new
       refine ((detWrite (S := { s with store :=
-        (s.store.set! r.loc v.narrow).set! r.loc .uninit }) path two.new v.narrow).own).weaken
-        (Nat.le_refl _) fun _ s' eq => ?_
+        (s.store.set! r.loc v.narrow).set! r.loc .uninit }) path two.new v.narrow).own).weaken fun _ s' eq => ?_
       obtain ⟨-, eq⟩ := eq
       exact ⟨_, rfl, by rw [congrArg St.store eq]; exact (one.again two).again (stored_set two.new)⟩
     · exact .pure ⟨_, rfl, one⟩
@@ -132,37 +109,37 @@ theorem ownPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : s.store[r.lo
       rcases pw with rfl | h
       · exact absurd rfl emp
       · exact h
-    refine ((fw.ownDestroy prog n).weaken (Nat.zero_le _) fun _ _ h => h).and fun _ st eq => ?_
+    refine ((fw.ownDestroy prog n)).and fun _ st eq => ?_
     cases (congrArg St.store eq : st = _)
     exact last
 
-theorem detPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : S.store[r.loc]? = some w) (pw : Plain w) (f :
-    Flat v) {n : Nat} (hn : 1 ≤ n) (e : Expr) :
-    ∃ st, Det T 3 (putIn prog n env e v r) S () { S with store := st } ∧ Stored S.store st r.loc v.narrow := by
+omit [NoCopies prog] in
+theorem detPutIn {r : Ref} (path : r.path = []) {w : Value} (cell : S.store[r.loc]? = some w) (pw : Plain w)
+    (f : Flat v) (e : Expr) :
+    ∃ st, Det T (fun n => putIn prog n env e v r) S () { S with store := st } ∧ Stored S.store st r.loc v.narrow := by
   unfold putIn storeInto
   simp only [bind_assoc]
   have one : Stored S.store (S.store.set! r.loc v.narrow) r.loc v.narrow := stored_set cell
-  have last : ∃ st, Det T 3 (if takesValue e = true then do writeRef r (← moved prog n (evaluators prog n env)
-      (← take r)) else Pure.pure () : EvalM Unit)
+  have last : ∃ st, Det T (fun n => if takesValue e = true then do writeRef r (← moved prog n (evaluators prog n env)
+      (← take r)) else Pure.pure () : Nat → EvalM Unit)
       { S with store := S.store.set! r.loc v.narrow } () { S with store := st } ∧ Stored S.store st r.loc v.narrow := by
     split
     · have two : Stored (S.store.set! r.loc v.narrow) ((S.store.set! r.loc v.narrow).set! r.loc .uninit) r.loc .uninit := stored_set one.new
-      refine ⟨_, ((detTake (S := { S with store := S.store.set! r.loc v.narrow }) path one.new f.narrow).more (by omega)).bind ?_,
+      refine ⟨_, (detTake (S := { S with store := S.store.set! r.loc v.narrow }) path one.new f.narrow).det.bind ?_,
         (one.again two).again (stored_set (v := v.narrow) two.new)⟩
-      rw [f.narrow.moved]
-      simp only [pure_bind]
-      exact (detWrite (S := { S with store := (S.store.set! r.loc v.narrow).set! r.loc .uninit }) path two.new v.narrow).more (by omega)
+      simp only [f.narrow.moved, pure_bind]
+      exact (detWrite (S := { S with store := (S.store.set! r.loc v.narrow).set! r.loc .uninit }) path two.new v.narrow).det
     · exact ⟨_, .pure, one⟩
   obtain ⟨st, d, p⟩ := last
-  refine ⟨st, ((detInspect path cell).more (by omega)).bind (((detWrite path cell v.narrow).more (by omega)).bind ?_), p⟩
+  refine ⟨st, (detInspect path cell).det.bind ((detWrite path cell v.narrow).det.bind ?_), p⟩
   split
-  · rw [pure_bind]; exact d
+  · simp only [pure_bind]; exact d
   · rename_i emp
     have fw : Flat w := by
       rcases pw with rfl | h
       · exact absurd rfl emp
       · exact h
-    exact (fw.detDestroy prog hn).bind d
+    exact (fw.detDestroy prog).bind d
 
 theorem Scope.cell {s S : Array Value} (sc : Scope s S h env) {b : Binding} (mem : b.ref.loc ∈ cells env) : ∃ w, s[b.ref.loc]? = some w :=
   ⟨_, Array.getElem?_eq_getElem (sc.lt _ mem)⟩

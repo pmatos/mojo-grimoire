@@ -9,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program} [NoCopies prog]
 
 /-- How a computation in the variables `env` leaves both stores: cells that no variable with a value names keep
 what they hold. -/
@@ -86,31 +86,24 @@ def Step (S : Array Value) (env : Env) (h : Held) (p : Pending) (h' : Held) : Pr
   ((∃ r, p = .arg (.place r)) ∧ h' = h) ∨
     ∃ own o O l g, Waits own p o ∧ Pair S g env l o O ∧ afterLoad l h = some h'
 
-theorem Tri.nested {α : Type} {A : Nat → Prop} {F : Prop} {x : EvalM α} {P : α → St → Prop} (k : Nat)
-    (free : F ∨ ∀ d, A d → k ≤ d) (h : Tri (fun d => A (d + k)) F t x s P) : Tri A F t (nested k x) s P := by
-  intro d hd
-  rw [runReadNested]
-  split
-  · rename_i less
-    have less : d < k := less
-    rcases free with f | f
-    · exact .inl ⟨f, _, rfl⟩
-    · have := f d hd; omega
-  · rename_i enough
-    have enough : ¬ d < k := enough
-    have back : d - k + k = d := by omega
-    rw [runReadBind]
-    change (_ ∧ ∃ m, (match x.run (s.at t (d - k)) with
-      | (.ok a, s) => (releaseRead k a).run s
-      | (.error e, s) => (.error e, s)) = _) ∨ ∃ a s', (match x.run (s.at t (d - k)) with
-      | (.ok a, s) => (releaseRead k a).run s
-      | (.error e, s) => (.error e, s)) = _ ∧ _
-    rcases h (d - k) (show A (d - k + k) by rwa [back]) with ⟨f, m, e⟩ | ⟨a, s', e, h⟩
-    · exact .inl ⟨f, m, by rw [e]⟩
-    · rw [e]
-      refine .inr ⟨a, s', ?_, h⟩
-      change (Except.ok a, s'.at t (d - k + k)) = _
-      rw [back]
+theorem Tri.nested {α : Type} {own : Bool} {x : Nat → EvalM α} {P : α → St → Prop} (k : Nat) (h : Tri own t x s P) :
+    Tri own t (fun N => nested k (x N)) s P := by
+  cases own with
+  | true =>
+    intro N d
+    by_cases enough : k ≤ d
+    · rw [run_nested enough]
+      rcases h N (d - k) with ⟨m, e⟩ | ⟨a, s', e, h⟩
+      · exact .inl ⟨m, by rw [e]⟩
+      · rw [e]
+        refine .inr ⟨a, s', ?_, h⟩
+        change (Except.ok a, s'.at t (d - k + k)) = _
+        rw [Nat.sub_add_cancel enough]
+    · rw [runReadNested, ite_eq_left (by change d < k; omega)]
+      exact .inl ⟨_, rfl⟩
+  | false =>
+    obtain ⟨a, s', e, h⟩ := h
+    exact ⟨a, s', e.nested k, h⟩
 
 /-- The state of the explicit run while it reads the arguments. -/
 def At (S : Array Value) (env : Env) (h₀ : Held) (s₀ : St) (h : Held) (s : St) : Prop :=
@@ -118,18 +111,18 @@ def At (S : Array Value) (env : Env) (h₀ : Held) (s₀ : St) (h : Held) (s : S
 
 theorem ownArg {h₀ : Held} {s₀ : St} {p : Pending} (n : Nat) (st : Step S.store env h p h')
     (a : At S.store env h₀ s₀ h s) :
-    Tri (fun _ => True) True t (loadArg prog n env p) s fun a s' => Yields S.store p a ∧ At S.store env h₀ s₀ h' s' := by
+    Tri true t (fun _ => loadArg prog n env p) s fun a s' => Yields S.store p a ∧ At S.store env h₀ s₀ h' s' := by
   obtain ⟨f, st₀, rfl⟩ := a
   cases n with
-  | zero => exact fun _ _ => .inl ⟨trivial, _, rfl⟩
+  | zero => exact fun _ _ => .inl ⟨_, rfl⟩
   | succ n =>
     unfold loadArg
-    refine Tri.nested 1 (.inl trivial) ?_
+    refine Tri.nested 1 ?_
     rcases st with ⟨⟨r, rfl⟩, rfl⟩ | ⟨own, o, O, l, g, w, p', k⟩
     · exact .pure ⟨.inl ⟨r, rfl, rfl⟩, f, _, rfl⟩
-    · have run (own : Bool) (q : Pending) (w : Waits own q o) : Tri (fun _ => True) True t (do pure (.value (← loadOperand prog n env o)))
+    · have run (own : Bool) (q : Pending) (w : Waits own q o) : Tri true t (fun _ => do pure (.value (← loadOperand prog n env o)))
           { s₀ with store := st₀ } fun a s' => Yields S.store q a ∧ At S.store env h₀ s₀ h' s' := by
-        refine (((ownLoad (s := { s₀ with store := st₀ }) f.scope p' k n).weaken (Nat.zero_le _) fun _ _ h => h).tri).bind ?_
+        refine (((ownLoad (s := { s₀ with store := st₀ }) f.scope p' k n)).tri).bind ?_
         rintro w' _ ⟨⟨⟨flat, r⟩, f'⟩, st, rfl⟩
         refine .pure ⟨.inr ⟨own, o, w', w, rfl, flat, ?_⟩, f.trans f', _, rfl⟩
         cases l with
@@ -169,14 +162,14 @@ theorem ownArg {h₀ : Held} {s₀ : St} {p : Pending} (n : Nat) (st : Step S.st
           exact .pure ⟨.inr ⟨false, _, w, .inr ⟨w, rfl, rfl⟩, rfl, flat, .inl rfl⟩, f, _, rfl⟩
 
 theorem detArg {p : Pending} {a : Arg} (y : Yields S.store p a) (notLast : ∀ own r ds, ¬ Waits own p (.last r ds))
-    {n : Nat} (hn : 3 ≤ n) : Det T 2 (loadArg prog n env p) S a S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    : Det T (fun n => loadArg prog n env p) S a S := by
+  refine Det.succ ?_
   unfold loadArg
-  refine Det.nested 1 (k := 1) ?_
+  refine Det.nested 1 ?_
   rcases y with ⟨r, rfl, rfl⟩ | ⟨own, o, w, wait, rfl, flat, r⟩
   · exact Det.pure
-  · have run : Det T 1 (do pure (Arg.value (← loadOperand prog n env o))) S (Arg.value w) S := by
-      refine (detLoad (O := o) (w := w) ⟨flat, ?_⟩ (by omega)).bind Det.pure
+  · have run : Det T (fun n => do pure (Arg.value (← loadOperand prog n env o))) S (Arg.value w) S := by
+      refine (detLoad (O := o) (w := w) ⟨flat, ?_⟩).bind Det.pure
       rcases r with r | ⟨r, rfl | ⟨ds, rfl⟩, h⟩
       · exact .inl r
       · exact .inr ⟨r, rfl, h⟩
