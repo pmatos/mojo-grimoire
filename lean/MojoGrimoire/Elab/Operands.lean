@@ -37,9 +37,10 @@ structure Ctx where
   standing : Bool := false
   /-- The names that the function declares more than once. -/
   again : List Name := []
-  /-- The value is a bit copy that the store makes last, through a reference
-  that may point to the target: what the call last uses dies with the
-  statement's other values, though it returns a reference. -/
+  /-- The statement makes no copy through the reference that its call returns
+  before anything dies: a binding makes none, and the store of a bit copy that
+  the reference may point to makes it last. What the call last uses dies with
+  the statement's other values, though it returns a reference. -/
   copiedLast : Bool := false
 
 /-- The slots that a function owns, in the order they die when several die at
@@ -70,6 +71,10 @@ def Ctx.valueOf (ctx : Ctx) (e : Expr) : Ctx :=
 the store copies last when `last` holds (`copiedLast`). -/
 def Ctx.stored (ctx : Ctx) (last : Bool) (e : Expr) : Ctx :=
   { ctx.valueOf e with copiedLast := last }
+
+/-- The context in which what a `ref` names is elaborated: the binding copies
+nothing (`copiedLast`). -/
+def Ctx.bound (ctx : Ctx) : Ctx := { ctx with copiedLast := true }
 
 @[simp] theorem Ctx.valueOf_sl (ctx : Ctx) (e : Expr) : (ctx.valueOf e).sl = ctx.sl := rfl
 

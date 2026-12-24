@@ -25,7 +25,7 @@ for any fixed schedule of releases after copies, and for the releases due
 before each getter of a literal.
 :::
 
-:::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.copiedReferent_exits MojoGrimoire.Elab.diesFirst_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.buildPlaces_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storedSlots_exits MojoGrimoire.Elab.mayRefer_exits MojoGrimoire.Elab.copiesLast_exits MojoGrimoire.Elab.stored_exits MojoGrimoire.Elab.replacesField_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.lateIndexSlots_exits MojoGrimoire.Elab.elabAssignWith_exits
+:::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.copiedReferent_exits MojoGrimoire.Elab.diesFirst_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.buildPlaces_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storedSlots_exits MojoGrimoire.Elab.mayRefer_exits MojoGrimoire.Elab.copiesLast_exits MojoGrimoire.Elab.stored_exits MojoGrimoire.Elab.bound_exits MojoGrimoire.Elab.replacesField_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.lateIndexSlots_exits MojoGrimoire.Elab.elabAssignWith_exits
 *Theorem.* For given old values that must outlive its value, an assignment
 borrows the same places and keeps the same slots until the store, those of an
 index read late included. A value built in place still replaces the same

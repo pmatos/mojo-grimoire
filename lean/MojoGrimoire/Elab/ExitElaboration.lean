@@ -136,6 +136,8 @@ theorem copiesLast_exits (p : Place) (e : Expr) :
 theorem stored_exits (last : Bool) (e : Expr) :
     (ctx.withExits x).stored last e = (ctx.stored last e).withExits x := rfl
 
+theorem bound_exits : (ctx.withExits x).bound = ctx.bound.withExits x := rfl
+
 theorem replacesField_exits (p : Place) (e : Expr) :
     replacesField (ctx.withExits x) p e = replacesField ctx p e := by
   simp only [replacesField, mayRefer_exits, withExits_sl]

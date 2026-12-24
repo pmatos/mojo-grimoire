@@ -88,7 +88,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
       (if x == "_" || isPointer t then [] else (init.map (keptSlots ctx)).getD [])
   | .refDecl x e =>
-    let e' := elabExpr ctx true e after
+    let e' := elabExpr ctx.bound true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)
   | .assign p e => here (elabAssign ctx p e after)
   | .expr e =>
@@ -167,6 +167,7 @@ theorem flatWrites (ctx : Ctx) (s : Stmt) (t : LiveTree) (after w : List Place)
   | assign p e => simp only [elabStmtTree, elabStmtLive, MustCtx.assign ctx w p e after h]
   | _ =>
     simp only [elabStmtTree, elabStmtLive, h, MustCtx.valueOf w ctx, MustCtx.expr w (ctx.valueOf _),
+      MustCtx.bound w ctx, MustCtx.expr w ctx.bound,
       MustCtx.expr w ctx, MustCtx.consumed ctx w,
       MustCtx.list ctx w, MustCtx.ret ctx w, MustCtx.printArgs ctx w, MustCtx.moved ctx w] <;> rfl
 

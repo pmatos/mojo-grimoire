@@ -216,7 +216,7 @@ theorem simple_out_exits (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (s : 
     (hs : match s with | .ifElse .. | .whileLoop .. => False | _ => True) (A : List Place) :
     (elabStmtLive (ctx.withExits x) s A).2 = (elabStmtLive ctx s A).2 := by
   cases s <;> try exact hs.elim
-  all_goals simp only [elabStmtLive, elabReturn_same ctx he, valueOf_exits, elabExpr_exits, elabAssign_same ctx he,
+  all_goals simp only [elabStmtLive, elabReturn_same ctx he, valueOf_exits, bound_exits, elabExpr_exits, elabAssign_same ctx he,
     elabPrintArgs_exits, consumedIn_exits, consumedList_exits, partlyMoved_exits, keptSlots_exits,
     withExits_sl, dying_exits] <;> try rfl
 
@@ -232,7 +232,7 @@ theorem simple_out_congr (ctx : Ctx) (s : Stmt)
     cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr _ _ _ h]) <;>
       rw [dying_congr _ _ _ h, retained_congr _ _ h]
   case assign p e => exact elabAssign_congr ctx p e h
-  case refDecl _ e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case refDecl _ e => rw [elabExpr_congr ctx.bound true e h, dying_congr _ _ _ h, retained_congr _ _ h]
   case expr e => rw [elabExpr_congr ctx _ e h, dying_congr _ _ _ h, retained_congr _ _ h]
   case discard e => rw [elabExpr_congr ctx _ e h, dying_congr _ _ _ h, retained_congr _ _ h]
   case print args => rw [elabPrintArgs_congr ctx args h, dying_congr _ _ _ h, retained_congr _ _ h]
