@@ -1,0 +1,9 @@
+union UI:
+    case one(Int)
+    case two(Int, Int)
+    case nil()
+
+
+#each
+$body
+#end

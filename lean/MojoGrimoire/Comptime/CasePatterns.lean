@@ -17,6 +17,8 @@ def casesNamed? (r : Reader) (sc : Scope) (s : Name) : M (Option Name) := do
   if s == "Self" then
     let some (.type (.struct x)) ← r.known sc (.var s) | return none
     return ((← get).out.cases.find? (·.name == x)).bind fun t => if t.origin == "" then none else some t.origin
+  -- An `Optional` alone is one of any type.
+  if s == "Optional" && (← r.known sc (.var s)).isNone then return some s
   let p := (← get).source
   let g := (nameParts s).elim s (·.1)
   pure (if p.cases.any (·.name == g) && (signature? p g).isSome then some g else none)
