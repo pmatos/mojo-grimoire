@@ -18,9 +18,9 @@ other order, $`\mathit{xs} < \mathit{ys}` holds.
 :::
 
 ```pins
-MojoGrimoire.Interp.heldComparison? 0
+MojoGrimoire.Interp.heldComparison? 789474497771046337
 
-MojoGrimoire.Interp.addressed 0
+MojoGrimoire.Interp.addressed 8788934723143544627
 
-MojoGrimoire.Interp.heldComparison 0
+MojoGrimoire.Interp.heldComparison 6672964614033972886
 ```

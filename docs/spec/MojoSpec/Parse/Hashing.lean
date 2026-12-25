@@ -38,9 +38,9 @@ program that runs a function which hashes one of its values.
 ```pins
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
-MojoGrimoire.Parse.hashConversion 770866708586139666
+MojoGrimoire.Parse.hashConversion 14981836958710651199
 
-MojoGrimoire.Parse.hashUpdate 15562133111384226825
+MojoGrimoire.Parse.hashUpdate 18217549971811599979
 
 MojoGrimoire.Parse.placeValue 15498059477092665006
 

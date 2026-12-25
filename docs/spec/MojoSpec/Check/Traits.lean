@@ -95,7 +95,7 @@ MojoGrimoire.Check.checkTrivialDestructor 9742492289978301405
 
 MojoGrimoire.Check.registerPassableStruct 5754870570023639569
 
-MojoGrimoire.Check.checkRegisterField 14977761520686076527
+MojoGrimoire.Check.checkRegisterField 11863749966596911888
 
 MojoGrimoire.Check.registerOrigin 4268211359207429657
 
