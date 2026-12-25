@@ -237,15 +237,15 @@ the files holds before a digit (#1817), and `modules` gives the names of the
 files as modules, by their numbers. A struct that stands for one with values
 for its parameters writes itself under the name that `shown` gives, which is
 empty when the model has no text for a parameter (#1814). A declaration whose parameters in
-brackets are more than such type parameters has them in `signatures`, under
-its name or `S.m` for a method (`signatureKey`), with the claims of its
-`where`; `constants` holds the constants of the file and of its structs and
+brackets are more than such type parameters has them in `signatures`
+(`signatureKey`), with the claims of its `where`; `constants` holds the constants of the file and of its structs and
 traits (#1814). `decorators` holds the decorators of a function or a method,
 under the name that `defaults` uses, and of a struct or a trait under its
 name, but for `@fieldwise_init`, `@staticmethod` and `@implicit`, which the
 struct records (#1819). `imported` are the names of the library that the files
 import and that no program has otherwise (#1824). `cases` says which of the
-structs stand for an `enum` or a `union`, and names their cases (#1810). -/
+structs stand for an `enum` or a `union`, and names their cases (#1810). `copied`
+holds the places that a function copies and never moves. -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -262,6 +262,7 @@ structure Program where
   decorators : List (Name × List Decorator) := []
   imported : List Name := []
   cases : List CaseType := []
+  copied : List (Name × Place) := []
   deriving BEq
 
 /-- The name `n` of a declaration as its file writes it, without the number

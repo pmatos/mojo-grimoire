@@ -191,7 +191,8 @@ name, or `S.m` for a method, and the functions of the standard library that
 it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
 bounded types, and its constants, which run no code of their own. A program
-says which of its structs stand for an `enum` or a `union`, with their cases. It runs by
+says which of its structs stand for an `enum` or a `union`, with their cases, and
+which variables each function made from generic code copies and never moves. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
 are. A program may also carry tables of its names, which say nothing more, and
 all tables are equal.
@@ -262,7 +263,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 16005116407668041821
+MojoGrimoire.Core.Program 4231199243494716360
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 

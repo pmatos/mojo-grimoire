@@ -112,6 +112,16 @@ types of the program. -/
 def addLate (sd : StructDecl) (e : CheckError) : M Unit :=
   modify fun st => { st with late := st.late ++ [⟨sd.name, e⟩] }
 
+/-- Declares the errors of the methods that two traits give the struct `sd`, where
+the struct stands among the bodies of the methods. -/
+def declareDoubles (sd : StructDecl) : M Unit := do
+  let errors ← doubleDefaults sd
+  if errors.isEmpty then return
+  let before ← takeExtra
+  errors.forM fun (_, e) => addError e
+  declareChecks sd.name (.member sd.name 0)
+  before.forM addExtra
+
 /-- Checks the struct `sd` against the traits of its head, those with a
 condition where it holds: a copy that the language writes needs every field to be
 copyable, and each method that a trait has must be met by one method of the

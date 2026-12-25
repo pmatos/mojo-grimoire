@@ -6,6 +6,7 @@ import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.PackTargets
 import MojoGrimoire.Comptime.RefusedCalls
 import MojoGrimoire.Comptime.Globals
+import MojoGrimoire.Comptime.KnownMembers
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.CasePatterns
@@ -80,7 +81,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   if f.startsWith "$" then
     -- A function of the library under a name that no program can write (#1821).
     requestPlain r f
-    return .call f (← args')
+    return knownChain f (← args')
   match sc.names.lookup f with
   | some .dynamic =>
     if sc.static then return ← erroneous sc (dynamicError f)
@@ -157,6 +158,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none => writtenArgs r sc args
     | targets => spreadPacks r sc targets args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
+  let brackets ← withTraitBrackets r sc p m brackets
   let generic ← isOpenMethod m
   let args ← if generic then args.mapM onlyPlain else pure args
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
@@ -183,10 +185,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     match (← memberOf t m), t with
     | some k, _ => match ← force r sc k with
       | k@(.family ..) => callFamily r sc call 100 k brackets args
-      -- What a trait asks for is no function that a call can name.
-      | k@(.value _ (.fn ..)) => if isArchetype (← get).out (Print.tyText t) then erroneous sc (.noMatchingMethod m) else
-        callOf r sc m call k args
-      | k => callOf r sc m call k args
+      | k => callMember r sc t m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
       finish x (.var (namedReceiver x)) (← withTraitValues r p m (pure (some t)) args) true
@@ -234,6 +233,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
 def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M Expr := do
   if m == "__getitem__" && args.isEmpty then
     if let some c@(.family ..) ← r.known sc p then return ← use r sc (placeRoot p) (← applied r sc c [])
+  refuseHeld r sc p m args
   if args.isEmpty then
     if let some e ← askedDType? r sc p m then return e
   let g := ((bracketed? (.var m)).map (·.1)).getD m
@@ -283,6 +283,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     | some (.value (.place (.var _)) .unknown) => erroneous sc (.transferFromElement p)
     | some _ => erroneous sc (.transferFromConstant p)
   | .copy p => do
+    refuseHeld r sc p "copy" []
     let q ← r.place sc p
     let st ← get
     if st.closures.isEmpty && !st.out.structs.any (isFunctionTrait ·.name) then return .copy q

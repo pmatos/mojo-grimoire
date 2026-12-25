@@ -60,7 +60,8 @@ getter's result. A *transfer* is a place followed by `^`.
    element or a reference to it, the value moves instead of being copied,
    unless its copy is a bit copy of a type that is not register-passable
    (a struct with no copy initializer of its own whose fields are all
-   trivial, such as `Int`). So `rp_va_x`, `ls_va_x` (a `String` field),
+   trivial, such as `Int`) or its type is a parameter of generic code
+   (point 8 of [generic-structs](../generic-structs/README.md)). So `rp_va_x`, `ls_va_x` (a `String` field),
    `ret_rp_loc` and `cc_va_x` (its own copy initializer) move, while
    `ic_va_x`, `ret_ic_loc` and `cv_va_x` (its own move initializer only)
    copy. The source of a copy dies right after the copy when that was its

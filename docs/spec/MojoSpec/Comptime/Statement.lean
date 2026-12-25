@@ -13,7 +13,9 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.truth MojoGrimoire.Comptime.Arm MojoGrimoire.Comptime.armsOf MojoGrimoire.Comptime.chooseArm
 *Rule: `comptime if`.* The branch whose condition holds is the one that runs,
 and the others leave no code. Errors that only values tell are not errors of a
-branch that is not chosen.
+branch that is not chosen. A condition that is no `Bool` holds when `Bool(c)` is
+`True`, so a text, a list or an optional value may stand there, and so may a value of
+a struct with `__bool__`.
 :::
 
 :::readable MojoGrimoire.Comptime.neverTaken
@@ -28,7 +30,7 @@ is used after each round.
 with parameters in brackets is not called for it.
 :::
 
-:::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.isNoValue MojoGrimoire.Comptime.isText MojoGrimoire.Comptime.stmtStep
+:::readable MojoGrimoire.Comptime.nestedStep MojoGrimoire.Comptime.keeping MojoGrimoire.Comptime.errorFirst MojoGrimoire.Comptime.isText MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
@@ -53,7 +55,7 @@ constant that follows is.
 :::
 
 ```pins
-MojoGrimoire.Comptime.truth 11726049586092721566
+MojoGrimoire.Comptime.truth 5523532096489120258
 
 MojoGrimoire.Comptime.Arm 6307352101634534089
 
@@ -68,8 +70,6 @@ MojoGrimoire.Comptime.stmtStep 5958423600712541703
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
 MojoGrimoire.Comptime.blockStep 7816823883248810675
-
-MojoGrimoire.Comptime.isNoValue 14322290242048472299
 
 MojoGrimoire.Comptime.isText 561085264433481777
 

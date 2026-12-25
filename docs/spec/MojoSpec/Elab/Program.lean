@@ -16,11 +16,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.elabMoved
+:::readable MojoGrimoire.Elab.seenIn MojoGrimoire.Elab.elabMoved
 *Definition: a function made explicit.* A function, a method or an
 initializer is made explicit as *Points of destruction* says, then each
 copy whose source dies as it is made becomes a move, as *Moves at a last
-use* says.
+use* says, but for the places that generic code copies (`Program.copied`).
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit
@@ -47,9 +47,11 @@ copies into owning destinations made moves (`elabMoved`). The initializers that 
 ```pins
 MojoGrimoire.Elab.elabDeinit 3875760379403150140
 
-MojoGrimoire.Elab.elabMoved 11294597368307572717
+MojoGrimoire.Elab.elabMoved 17340484853069251949
 
-MojoGrimoire.Elab.elabStruct 14891902626820930096
+MojoGrimoire.Elab.elabStruct 10667988532255845691
 
 MojoGrimoire.Elab.elabProgram 5442538275086697485
+
+MojoGrimoire.Elab.seenIn 8850175854237453849
 ```

@@ -52,13 +52,22 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      A vector, a `StaticTuple` and a `Variant` may be constants, parameters and parts of
      other constants (`vc_*`). A text that is known at compile time is a
      `StaticString`, and stays one as a field, an argument or a result (`ss_*`).
-   - `comptime a, b = 1, 2` declares two (`const_multi*`).
+   - `comptime a, b = 1, 2` declares two (`const_multi*`). `comptime (a, (b, _)) = e`
+     takes a tuple apart, at the top level and in a block, but not in a struct, and
+     has no type after the pattern. `comptime _ = e` declares nothing, though `e` is
+     checked, and `_` cannot be read. A value that is no tuple, or one of
+     another length, is `typeMismatch`, and a tuple that holds a type is
+     `noMatchingInit`. A use of one part computes the whole tuple (`up_*`, `uq_*`).
    - Only a trait may leave out the value (`const_no_value`).
 2. **With parameters**, `comptime Twice[n: Int] = n * 2` declares one
    constant for each `n` (`decl_param_alias*`), and `P[3, _]` leaves a
    parameter open (`decl_partial*`). It may not name itself, whatever the
    arguments are, though a function that it calls may (`pa_rec*` in
-   [open-types](../open-types/README.md)).
+   [open-types](../open-types/README.md)). One in a block is the same, and sees
+   the constants and parameters around it; it may not name a variable, and an error
+   in it is found though nothing uses it (`lp_*`). Without its brackets it is no
+   value, so `print(Twice)` is `notPrintable` (`decl_param_alias_bare`,
+   `cw_noparam`).
 3. **In a struct or a trait**, a constant is read as `Self.k`, `S.k` or
    `s.k`; the bare name is rejected (`decl_bare`, `decl_by_name`,
    `decl_self_val`). The order of declaration does not matter, and a cycle
@@ -94,7 +103,10 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    of run-time code: `Int` wraps, division by zero gives 0
    (`eval_overflow`, `eval_div0`, `const_div_zero_*`, `lit_int_*`), loops,
    recursion, lists, strings and dictionaries work (`eval_fn_*`,
-   `eval_list_*`, `eval_string_*`, `eval_dict`). Two differences: what it
+   `eval_list_*`, `eval_string_*`, `eval_dict`). A left shift by a count
+   that is negative, or not less than the width of the type, gives 0, and
+   a right shift by one cannot be computed; a literal shifted either way by a
+   negative count is 0 (`sh_*`). Two differences: what it
    prints is not output of the program (`eval_print*`, `eval_loud*`), and
    where the run-time code would stop the program, such as at an index out of
    range or at `value()` of an empty `Optional`, the program is rejected
@@ -126,7 +138,8 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    - The use is implicit only for a type that copies implicitly. For any
      other, every use of the whole value, an index, `len`, `for`, `==`, `in`
      or a method call included, is rejected: `cannot materialize`
-     (`const_list*`, `use_method_*`, `use_list_*`, `use_ret_noncopy`).
+     (`const_list*`, `use_method_*`, `use_list_*`, `use_ret_noncopy`), also in a
+     comprehension, for an array, and in a function that nothing calls (`lc_*`).
      `materialize[N]()` makes the value for any type (`const_list_mat`,
      `use_nonmov_mat`), and so does nothing else: an expression that is
      itself computed at compile time, `comptime (len(N))`, needs no value of
@@ -214,6 +227,9 @@ Their probes have no recorded result:
 - `use_`: a constant used at run time. `made_`: when it is made and dies.
   There `A` and `B` stand for constants, `t` for the result of a call, `v`
   for a variable and `x` for an element of a list, in the order of the text.
+  `lc_`: loops over a constant list.
+- `up_`, `uq_`: patterns of constants. `lp_`: constants with parameters in a block.
+  `sh_`: shifts by any count. `il_`: `comptime` statements within a line.
 - `reach_`: which code is reached, and the first error.
 - `run_c_`, `run_sys_`: C functions and other surroundings of a run at compile
   time. `run_fn_`: calls of function values there. `run_d_`: default values
@@ -221,17 +237,19 @@ Their probes have no recorded result:
 
 ## Errors with no class
 
-Two kinds of message have no class, since each is about a form that the
+Four kinds of message have no class, since each is about a form that the
 language does not have. The others have theirs in
 [the classes](../../../docs/decisions/conformance-classes-comptime.md).
 
 | Message | Probes |
 |---|---|
 | only traits may contain a comptime member without an initializer | `const_no_value` |
-| expected '…' after '…' | `const_expr_noparen` |
+| expected '…' after '…' | `const_expr_noparen`, `constants_*` |
+| '…' constants inside structs must be declared separately | `constants_up_struct*` |
+| cannot destructure into list patterns yet | `constants_up_bracket` |
 
-They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`,
-with the line of the error.
+They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`
+and, the `constants_*`, in `tests/parse/constants.cases.json`, with the line of the error.
 
 Four programs with a claim on a constant are left out, as their message has no
 class: a claim in brackets with a second value that is no string, a claim that
@@ -243,9 +261,9 @@ The rule explains the result of each probe of the four folders. All are
 recorded at both of the suite's optimization levels, but for the six above.
 The model agrees on all but those in the folders' `behind.json`, nearly all of
 which use a feature that it lacks
-([decisions](../../../docs/decisions/semantics-compile-time.md)). Generated
-programs (#2046) found one more gap: a constant is a key of a dictionary
-comprehension or an element of a set comprehension (`comp_*`), which the model
-takes for a literal and rejects. On 750 fresh
+([decisions](../../../docs/decisions/semantics-compile-time.md)). A constant
+declared with a type has that type as a key or an element of a comprehension in
+braces, where a literal is rejected (`comp_*`, found by generated programs,
+#2046). On 750 fresh
 random programs it differs from the compiler in nothing about compile-time
 code.

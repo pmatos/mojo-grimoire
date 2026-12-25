@@ -51,8 +51,10 @@ def importLineError (ts : List Token) : Option SyntaxError :=
   | .ok (_, st) => partEnd st.toks
 
 /-- The error of the constant whose `comptime` stands on the line `line`
-before `ts`: its name must stand on that line, and more must follow it. -/
-def constantError (line : Nat) (ts : List Token) : Option SyntaxError :=
+before `ts`: its name must stand on that line, and more must follow it. The file may
+have a pattern there, `(a, b)` or `_`, but no struct. -/
+def constantError (line : Nat) (ts : List Token) (file : Bool := false) : Option SyntaxError :=
+  if file && [some (.sym "("), some (.ident "_")].contains (ts.head?.map (·.tok)) then none else
   match nameError line ts, (ts.drop 1).head? with
   | some e, _ => some e
   | none, some t => if [.sym "[", .sym ":", .sym "=", .sym ","].contains t.tok then none
@@ -115,7 +117,7 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
   | .ident "async" => if after == some (.ident "def") then nameError t.line (ts.drop 1) else error
   | .ident "comptime" =>
     if [some (.ident "if"), some (.ident "for"), some (.ident "while"),
-        some (.ident "assert"), some (.ident "match"), some (.ident "guard")].contains after then error else constantError t.line ts
+        some (.ident "assert"), some (.ident "match"), some (.ident "guard")].contains after then error else constantError t.line ts true
   | .ident "pass" | .ident "break" | .ident "continue" | .sym "..." => partEnd ts
   | _ => if decorated then error else some (statementError t ts)
 

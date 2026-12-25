@@ -26,7 +26,7 @@ calls, and the struct has none of its own there, it is `traitConformance`. It is
 no matter whether one trait inherits the other, or whether the bodies are
 alike. Two that give different types are two methods. A default of the program clashes in
 the same way with one of the library: `write_to` and `write_repr_to` of `Writable`,
-`__hash__` of `Hashable`, and the comparisons that `Equatable` and `Comparable` give. One default that comes by two ways is one. The default values and
+`__hash__` of `Hashable`, and the comparisons that `Equatable` and `Comparable` give, and `copy` of `Copyable`. One default that comes by two ways is one. The default values and
 decorators of a default come with it. An initializer with a body in a trait is
 a default too. What dies in the body of a default is looked at in its trait
 alone, where `Self` has only what the trait gives.

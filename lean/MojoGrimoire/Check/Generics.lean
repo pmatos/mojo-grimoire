@@ -34,9 +34,11 @@ def genericDecl (prog : Program) (g : Name) : Option FunDecl :=
   | _ => prog.funs.find? (·.name == g)
 
 /-- The parameters of the generic function `g` that a call's arguments
-fill: all of a function's, and a method's after its receiver. -/
+fill: all of a function's, and a method's after its receiver, but for an `out`
+parameter, which is the result. -/
 def genericParams (g : Name) (fd : FunDecl) : List Param :=
-  if g.contains '.' then fd.params.drop 1 else fd.params
+  let ps := if fd.resultOut.isSome then fd.params.filter (·.conv != .out) else fd.params
+  if g.contains '.' then ps.drop 1 else ps
 
 /-- The pieces of `cs` between the commas outside any brackets, each
 without the space after the comma; `depth` counts the brackets open, and
@@ -352,10 +354,11 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
   let fd ← genericDecl prog g
   let ps := genericParams g fd
   let arch := archetypesOf prog g
+  let result := (fd.resultOut.map (·.ty)).getD fd.result
   guard (ps.length == ts.length)
   guard ((ps.zip ts).all fun (p, t) => t.isSome || !arch.any (Ty.struct · == p.ty))
   let given := (arch.zip written).filter (·.2 != "_")
-  if given.any fun (_, a) => (typeArgTy prog a).toOption.isNone then return (f, ps, fd.result)
+  if given.any fun (_, a) => (typeArgTy prog a).toOption.isNone then return (f, ps, result)
   let given := given.filterMap fun (a, w) => (typeArgTy prog w).toOption.map (a, ·)
   let binds := (ps.zip ts).foldl (fun acc (p, t) =>
     t.elim acc (bindTypes prog arch (Print.tyText p.ty).length acc p.ty)) given
@@ -363,7 +366,7 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
   | none =>
     guard (ps.all fun p => (bindTypes prog arch (Print.tyText p.ty).length [] p.ty p.ty).all fun (a, _) =>
       (binds.lookup a).isSome)
-    pure (instanceName g ["?"], ps, fd.result)
+    pure (instanceName g ["?"], ps, result)
   | some us =>
     -- No instance changes the elements of a view.
     let us := us.map fun
@@ -373,6 +376,6 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
     guard ((tps.zip (arch.zip us)).all fun ((_, bs), (a, u)) => (given.lookup a).isSome || !bs.any (valueLacks u))
     let σ := arch.zip us
     pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
-      Ty.substStructs σ fd.result)
+      Ty.substStructs σ result)
 
 end MojoGrimoire.Check

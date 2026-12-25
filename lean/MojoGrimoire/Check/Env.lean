@@ -198,19 +198,20 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
-/-- Whether the traits `ks`, or those that the traits of the program among them
-inherit, up to so many levels, compare their values with `==`. -/
-def namesEquatable (prog : Program) : Nat → List Name → Bool
+/-- Whether one of the traits `ks`, or one of the program that they inherit, is one
+of `wanted`, looked for `n` levels deep. -/
+def namesOneOf (prog : Program) (wanted : List Name) : Nat → List Name → Bool
   | 0, _ => false
-  | n + 1, ks => ["Equatable", "Comparable", "KeyElement"].any ks.contains ||
-    ks.any fun k => (findStruct prog k).any fun sd => sd.trait && namesEquatable prog n sd.conformances
+  | n + 1, ks => ks.any fun k => wanted.contains k ||
+      (findStruct prog k).any fun sd => sd.trait && namesOneOf prog wanted n sd.conformances
 
-/-- Whether the type `t` implements Equatable. Comparable and KeyElement
-inherit Equatable. A method named `__eq__` alone does not declare either trait. -/
+/-- Whether the type `t` implements Equatable. A method named `__eq__` alone
+does not declare the trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
-  | .struct s => (findStruct prog s).any fun sd => namesEquatable prog (prog.structs.length + 1) sd.conformances
+  | .struct s => (findStruct prog s).any fun sd =>
+    namesOneOf prog ["Equatable", "Comparable", "KeyElement"] (prog.structs.length + 1) sd.conformances
   | .listIter _ (.pointer ..) => true
   | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
   | t => isTextSpan t

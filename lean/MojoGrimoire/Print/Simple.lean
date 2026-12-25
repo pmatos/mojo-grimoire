@@ -25,7 +25,11 @@ def line (d : Nat) (s : String) : List String := [indent d ++ s]
 def simpleText : Stmt → String
   | .pass => "pass"
   | .decl x t init =>
-    if let some c := constName? x then constText c {} t init else
+    if let some c := constName? x then
+      match init.bind localFamily? with
+      | some (h, e) => constText c { params := h.brackets, claims := h.claims } h.result (some e)
+      | none => constText c {} t init
+    else
     let annot := if t == .unknown then "" else ": " ++ tyText t
     "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
   | .refDecl x (.call "$typed" [.list t _, e]) => "ref " ++ x ++ ": " ++ tyText t ++ " = " ++ exprText 0 e

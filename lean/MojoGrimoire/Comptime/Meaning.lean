@@ -218,7 +218,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | some m, .brackets args => some <$> applied r sc m args
         | some m, .member k => do
           match ← memberMeaning r sc m k with
-          | some m => pure (some m)
+          | some m => some <$> asPromised r sc h k m
           | none =>
             -- A call that needs a member of the type it was given finds that a
             -- trait asks for one that is not there.
@@ -256,7 +256,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let found ← memberMeaning r sc m k
       if found.isNone && m matches .family .. then
         if !(← get).source.structs.any fun sd => sd.methods.any (·.name == k) then reject sc (.unknownAttribute (placeRoot q) k)
-      pure found
+      match q with
+      | .var x => found.mapM (asPromised r sc x k)
+      | _ => pure found
   | .index (.var g) i => match ← if (nameParts g).isSome then r.known sc (.var g) else headOf r sc g true with
     | some m => match ← force r sc m with
       | m@(.family ..) | m@(.fieldTypes _) | m@(.types ..) => some <$> applied r sc m (indexArgs i)
@@ -312,10 +314,6 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if let some ma ← typeOrTraits? r sc a then
       let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)
       return ← if c == .bool true || c == .call "Bool" [.bool true] then pure ma else r.meaning sc t b
-  | .binary op a b =>
-    if op == .bitAnd then
-      if let some (.traits ks) ← typeOrTraits? r sc a then
-        if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
       if t == .unknown && u == .unknown then rejectSeveral library sc v

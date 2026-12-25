@@ -126,6 +126,7 @@ import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
 import MojoSpec.Parse.CallNames
 import MojoSpec.Parse.Generics
+import MojoSpec.Parse.GenericCopies
 import MojoSpec.Parse.Raised
 import MojoSpec.Parse.Handlers
 
@@ -392,6 +393,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.CallNames "The names that a body calls" MojoSpec.Parse.CallNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.GenericCopies "What an instance copies" MojoSpec.Parse.GenericCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Raised "What a statement can raise" MojoSpec.Parse.Raised (level := 1)}
 

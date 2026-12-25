@@ -18,10 +18,11 @@ of the traits that it inherits, but for those that the head names itself. A type
 that has a trait has what it inherits too.
 :::
 
-:::readable MojoGrimoire.Comptime.denied MojoGrimoire.Comptime.withTraits MojoGrimoire.Comptime.givenBy MojoGrimoire.Comptime.conditioned MojoGrimoire.Comptime.instanceDecl?
+:::readable MojoGrimoire.Comptime.denied MojoGrimoire.Comptime.withTraits MojoGrimoire.Comptime.givenBy MojoGrimoire.Comptime.givenDefaults MojoGrimoire.Comptime.conditioned MojoGrimoire.Comptime.instanceDecl?
 *Rule: a struct has what its conditions give it.* For each set of values of its
 parameters, `B[…]` is the struct written out for them. It has the traits whose
-condition is true, and the methods whose `where` is not false:
+condition is true, with the default methods of these beside its own methods with
+other parameters, and the methods whose `where` is not false:
 ```
 @fieldwise_init
 struct Box[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):
@@ -62,7 +63,7 @@ MojoGrimoire.Comptime.denied 7578387002256996994
 
 MojoGrimoire.Comptime.withTraits 4618913693220398973
 
-MojoGrimoire.Comptime.givenBy 7865501759944721282
+MojoGrimoire.Comptime.givenBy 6300952499370926549
 
 MojoGrimoire.Comptime.conditioned 18204722216389088100
 
@@ -71,4 +72,6 @@ MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
 MojoGrimoire.Comptime.askedAbout 12382134661709625052
 
 MojoGrimoire.Comptime.noteAsked 8522992377243449883
+
+MojoGrimoire.Comptime.givenDefaults 6472566801132442929
 ```
