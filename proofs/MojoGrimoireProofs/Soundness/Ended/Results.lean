@@ -215,12 +215,16 @@ theorem resultBody {k : Nat} (E : ∀ m ≤ k, ExprOk q m) (L : LogicOk q k) {e 
       refine ⟨_, by simp only [evalResult, explicitBuiltinCopy, Expr.asTransfer]; rfl, ?_⟩
       exact (E' st st' acc g sc).asValue
   | twice is =>
-    obtain ⟨g', acc, ds⟩ := place_twice is acc
+    obtain ⟨g', full, acc, ds⟩ := place_twice is acc
     obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
     have outer : ∀ {p : Place} {a b c pre early post : List Place}, explicitBuiltinCopy q env (.withDrops (.withDrops (.place p) a b c) pre early post) =
       .withDrops (.withDrops (.place p) a b c) pre early post := rfl
-    refine ⟨_, by simp only [evalResult, outer, same]; rfl, ?_⟩
-    exact plain (by rw [acc]; exact ds)
+    refine ⟨_, ?_, plain (by rw [acc]; exact ds)⟩
+    rcases full with e | e | e | rfl | e
+    all_goals try obtain ⟨_, _, rfl⟩ := List.exists_cons_of_ne_nil e
+    all_goals
+      simp only [evalResult, outer, same]
+      rfl
   | @ends a pre early post b =>
     cases b with
     | call | method => simp [stripExpr, isCall] at nc
@@ -286,8 +290,8 @@ theorem resultStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (L : LogicOk q n) (C 
     · rw [direct is]
       exact (C (early := []) d D k g sc).nested 1 1
     · have left : evalResult q (n + 1) env (.withDrops a pre early post) d st = nested 1 (evalCall q n env a pre early post d) := by
-        simp only [evalResult, calls_explicit k, is.explicit]
-        cases is <;> rfl
+        have same := is.explicit q env
+        cases is <;> (simp only [evalResult, calls_explicit k, same]; try rfl)
       rw [left]
       exact (C d D k g sc).nested 1 1
 

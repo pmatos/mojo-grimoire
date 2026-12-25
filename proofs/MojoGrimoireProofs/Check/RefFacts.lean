@@ -93,6 +93,14 @@ theorem refPlace_shapes {prog : Program} {sig : FunDecl} {s out : State} {x : Na
     exact absurd never (typedFirst_throw _ _ _ _ _)
   | false =>
     simp only [fresh, Bool.false_eq_true, ite_false] at ok
+    replace ok : (do
+        let (t, os, m) ← refTarget prog sig.name (.place p)
+        bindReference prog x (.place p) t os (m && !patternPart (.place p)) : CheckM Unit).run s = .ok ((), out) := by
+      split at ok
+      · obtain ⟨r, mid, target, ok⟩ := bind_success ok
+        rw [bind_value (catch_throws (fun e => by split <;> exact ⟨_, rfl⟩) target)]
+        exact ok
+      · exact ok
     obtain ⟨⟨t, os, m⟩, mid, target, ok⟩ := bind_success ok
     obtain ⟨indices, read, rfl, rfl⟩ := refTarget_place rooted target
     unfold bindReference at ok

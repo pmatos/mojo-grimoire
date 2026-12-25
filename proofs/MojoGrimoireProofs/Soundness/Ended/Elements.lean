@@ -9,9 +9,10 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
-/-- A program none of whose structs has a copy initializer. -/
+/-- A program none of whose structs has a copy or a move initializer. -/
 class NoCopies (prog : Program) : Prop where
   none : ownsInits prog true = false
+  stay : ownsInits prog false = false
 
 theorem Flat.list {es : Storage Value} {c : Nat} : Flat (.list es c) ↔ es.Counted ∧ ∀ v ∈ es.toList, Flat v := by
   rw [Flat]; simp

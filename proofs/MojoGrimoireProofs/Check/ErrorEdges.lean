@@ -103,39 +103,13 @@ theorem wholeAtEdge_readonly (s : State) : ReadOnly (wholeAtEdge s) := by
     · exact Preserves.pure _
   · exact Preserves.pure _
 
-/-- The checks of an error that leaves the function: each variable that ends
-there must be one that may be destroyed, and the parameters must be whole. -/
-def endsAtEdge (prog : Program) (s : State) : CheckM Unit := do
-  for v in s.vars.take (s.vars.length - 0) do
-    checkAbandoned prog v
-    if v.access == .constructing && !v.uninit.isEmpty && holdsMemory prog v then
-      flowThrowAt .ends (CheckError.missingExplicitDestruction v.name)
-  wholeAtEdge s
-
-theorem endsAtEdge_readonly (prog : Program) (s : State) : ReadOnly (endsAtEdge prog s) := by
-  have thrown (err : CheckError) : ReadOnly (flowThrowAt .ends err) := by
-    unfold flowThrowAt flowCheckAt
-    apply Preserves.get.bind
-    intro s
-    split <;> first | exact Preserves.pure _ | exact Preserves.throw _
-  have abandoned (v : VarState) : ReadOnly (checkAbandoned prog v) := by
-    unfold checkAbandoned requireDeinitable
-    split
-    · split <;> first | exact Preserves.pure _ | exact throw_readonly _ _
-    · split <;> first | exact Preserves.pure _ | exact thrown _
-  refine (Preserves.loop _ _ _ fun v _ _ => ?_).bind fun _ => wholeAtEdge_readonly s
-  refine (abandoned v).bind fun _ => ?_
-  split
-  · exact (thrown _).bind fun _ => Preserves.pure _
-  · exact Preserves.pure _
-
 /-- With no clause of a `try` around it, leaving a statement by the edge of
 its errors takes off the mark, and does nothing else. -/
-theorem leaveEdge_ok {prog : Program} {s out : State} {u : Unit} (tries : s.tries = [])
-    (ok : (leaveEdge prog).run s = .ok (u, out)) : out = {s with raising := false} := by
+theorem leaveEdge_ok {s out : State} {u : Unit} (tries : s.tries = [])
+    (ok : leaveEdge.run s = .ok (u, out)) : out = {s with raising := false} := by
   cases marked : s.raising with
   | false =>
-    have run : (leaveEdge prog).run s = .ok ((), s) := by
+    have run : leaveEdge.run s = .ok ((), s) := by
       show (if s.raising = true then _ else pure () : CheckM Unit).run s = _
       rw [marked]
       rfl
@@ -143,8 +117,8 @@ theorem leaveEdge_ok {prog : Program} {s out : State} {u : Unit} (tries : s.trie
     cases ok
     rw [← marked]
   | true =>
-    have run : (leaveEdge prog).run s =
-        (if s.live then endsAtEdge prog s else pure () : CheckM Unit).run {s with raising := false} := by
+    have run : leaveEdge.run s =
+        (if s.live then wholeAtEdge s else pure () : CheckM Unit).run {s with raising := false} := by
       show (if s.raising = true then _ else pure () : CheckM Unit).run s = _
       rw [marked]
       show (if s.live = true then _ else pure () : CheckM Unit).run {s with raising := false} = _
@@ -152,7 +126,7 @@ theorem leaveEdge_ok {prog : Program} {s out : State} {u : Unit} (tries : s.trie
       rfl
     rw [run] at ok
     split at ok
-    · exact endsAtEdge_readonly prog s _ _ _ ok
+    · exact wholeAtEdge_readonly s _ _ _ ok
     · cases ok; rfl
 
 end MojoGrimoire.Check
