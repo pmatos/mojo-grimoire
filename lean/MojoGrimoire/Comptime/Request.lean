@@ -1,7 +1,7 @@
 import MojoGrimoire.Comptime.DefaultValues
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
-import MojoGrimoire.Comptime.Reach
+import MojoGrimoire.Comptime.RepeatedNames
 import MojoGrimoire.Comptime.SystemCall
 
 /-!
@@ -40,13 +40,6 @@ def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : F
     M FunDecl := do
   withHidden key written (← stub r names fd)
 
-/-- The names in scope at the top of the body of `fd`: its arguments, then
-`names`. The receiver of a closure has no name there, since `self` is that of
-the method around it. -/
-def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
-  let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
-  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, .dynamic)) ++ names
-
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. The type `type_of(e)` of an expression that has no type yet is no
 parameter that a body can be read with. -/
@@ -55,7 +48,8 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   if params.any fun p => if let .type (.struct s) := p.2 then s.startsWith "type_of(" else false then
     outside "`type_of` in a type with arguments"
   let some fd := st.source.funs[i]? | outside "a function that is not there"
-  let params := closedParams "" params
+  -- No argument of a function that takes only numbers and texts tells an origin.
+  let params := if fd.params.all (·.ty matches .num _ | .bool | .string) then params else closedParams "" params
   let key ← instanceKey s!"{fd.name}#{i}" params
   if let some x := st.instances.lookup key then return x
   let x ← instanceIdent fd.name params
@@ -187,6 +181,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
   let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← r.ty sc t))
+  let fields := fields ++ (← repeatedFields sd (params.map (·.1)))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }

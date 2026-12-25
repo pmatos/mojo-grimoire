@@ -41,7 +41,15 @@ second, even where the function has another default value or none.
 Where the text gives a value and the function a reference, the call gives a copy.
 :::
 
+:::readable MojoGrimoire.Comptime.bodyNames
+*Definition: the names in a body.* The body of a function sees its arguments, and behind them
+the names in scope where it is declared. In the call of a closure, `self` is the receiver of the
+method around it.
+:::
+
 ```pins
+MojoGrimoire.Comptime.bodyNames 6479891159022934070
+
 MojoGrimoire.Comptime.thinText 6169799324351638182
 
 MojoGrimoire.Comptime.traitType? 5569911682239614550

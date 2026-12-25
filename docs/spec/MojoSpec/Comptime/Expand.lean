@@ -18,12 +18,6 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
-:::readable MojoGrimoire.Comptime.hidesDefault
-*Definition: a default beside another result.* A struct may have a method for the
-same calls as a default of its trait, but with another result. This
-specification does not cover calls of such a method.
-:::
-
 :::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
@@ -60,6 +54,12 @@ body uses it after that, and else `uninitializedAtExit`. This specification does
 not say what it means for a body to change a variable that it captures by `var`.
 :::
 
+:::readable MojoGrimoire.Comptime.signatureFirst
+*Rule: the signature of a function used as no function.* Where the name of a function stands for
+a type, or is assigned to, the types and the default values of its parameters are
+read before that use is rejected, so their errors come first.
+:::
+
 ```pins
 MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
@@ -71,11 +71,11 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 15946777417065043100
+MojoGrimoire.Comptime.checkDeclared 1605121629471311530
 
 MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
 
-MojoGrimoire.Comptime.expand 4501647088794920456
+MojoGrimoire.Comptime.expand 13609430355278788905
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -85,7 +85,7 @@ MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
 MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 
-MojoGrimoire.Comptime.hidesDefault 6051419641741936593
-
 MojoGrimoire.Comptime.checkedState 1858728908931381595
+
+MojoGrimoire.Comptime.signatureFirst 10400605434268109316
 ```

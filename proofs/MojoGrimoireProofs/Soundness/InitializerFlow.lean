@@ -86,7 +86,7 @@ theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {le
     rw [ha] at yesRun
     have joined : afterBranches a b k = {b with changes := k} := by
       unfold afterBranches
-      rw [joinStates_deadLeft ha]
+      rw [joinStates_deadLeft ha (errorEdges_quiet yesFrame.quiet).2.2.2]
     rw [joined, Bool.false_or]
     exact ⟨rfl, r, noFrame.reset k, noLinked, noPaths, fun h => (yesRun h).dead, noRun⟩
   | true =>
@@ -97,7 +97,7 @@ theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {le
       have joined : afterBranches a b k = {a with
           events := b.events, breaks := b.breaks, continues := b.continues, failures := b.failures, tries := b.tries} := by
         unfold afterBranches
-        rw [joinStates_deadRight (b := {b with changes := k}) ha hb]
+        rw [joinStates_deadRight (b := {b with changes := k}) ha hb (errorEdges_quiet yesFrame.quiet).2.2.2]
       rw [joined, Bool.true_or]
       exact ⟨ha, l, yesFrame.record rfl rfl rfl (by simp [errorEdges, noFrame.alone, yesFrame.alone]), yesLinked,
         yesPaths, yesRun, fun h => (noRun h).dead⟩

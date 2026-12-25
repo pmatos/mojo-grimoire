@@ -2,7 +2,7 @@ import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.HeldTypes
-import MojoGrimoire.Parse.Layout
+import MojoGrimoire.Parse.PlainLines
 import MojoGrimoire.Parse.Numbers
 
 /-!

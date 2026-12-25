@@ -130,25 +130,27 @@ private def minS : String := "-9223372036854775808"
 #guard rejects ["var xs = List[Int]()", "xs.__init__(range(True))"] (.noMatchingMethod "__init__")
 #guard rejects ["var xs = List[Int]()", "xs.__init__(range(True, List[Int]()))"]
   (.noMatchingInit (.list .int))
-#guard rejects ["var b = True", "var xs = List[Int](range(1, b))"] (.noMatchingInit (.list .int))
+#guard rejects ["var b = True", "var xs = List[Int](range(1, b))"] (.noMatchingInit (RangeType.mk .sequential .int).ty)
 #guard rejects ["var ys: List[Int] = [1]", "var xs = List[Int](range(ys))"]
-  (.noMatchingInit (.list .int))
-#guard rejects ["var xs = List[Int](range(P(1)))"] (.noMatchingInit (.list .int))
-#guard rejects ["var xs = List[Int](range())"] (.noMatchingInit (.list .int))
-#guard rejects ["var xs = List[Int](range(1, 2, 3, 4))"] (.noMatchingInit (.list .int))
+  (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejects ["var xs = List[Int](range(P(1)))"] (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejects ["var xs = List[Int](range())"] (.noMatchingInit (RangeType.mk .strided .int).ty)
+#guard rejects ["var xs = List[Int](range(1, 2, 3, 4))"] (.noMatchingInit (RangeType.mk .strided .int).ty)
 #guard rejects ["var xs = List[Int](range([1, 2]))"] (.noMatchingInit (.list .int))
 
 -- A string literal (#238) and a nested range, a typed value (#239), fit
 -- no overload of the outer range; a misfit inside an argument comes first.
-#guard rejects ["var xs = List[Int](range(\"a\"))"] (.noMatchingInit (.list .int))
-#guard rejects ["var xs = List[Int](range(range(3)))"] (.noMatchingInit (.list .int))
+#guard rejects ["var xs = List[Int](range(\"a\"))"] (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejects ["var xs = List[Int](range(range(3)))"] (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects ["var xs = List[Int](range(f(\"a\")))"] (.typeMismatch .int (.str "a"))
 #guard rejects ["var xs = List[Int](range(f(\"a\"), \"b\"))"] (.typeMismatch .int (.str "a"))
 #guard prints ["var xs = List[Int](range(len(range(3))))", "print(xs)"] ["[0, 1, 2]"]
 #guard rejects ["var xs = List[Int](range(len(range(3)), range(2)))"]
-  (.noMatchingInit (.list .int))
-#guard outside ["var xs = List[Int](range(reversed(range(3))))"] 1 outsideIterator
-#guard outside ["var xs = List[Int](range(reversed(range(3)), range(2)))"] 1 outsideIterator
+  (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejects ["var xs = List[Int](range(reversed(range(3))))"]
+  (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejects ["var xs = List[Int](range(reversed(range(3)), range(2)))"]
+  (.noMatchingInit (RangeType.mk .sequential .int).ty)
 
 -- A variable or a parameter named `range` hides the standard library's:
 -- an `Int` has no `__call__` (#176).
@@ -162,7 +164,7 @@ private def minS : String := "-9223372036854775808"
 -- A length is available on stored and direct ranges (#239).
 #guard prints ["var r = range(3)", "print(r.curr, r.end)"] ["0 3"]
 #guard prints ["print(1)", "print(len(range(3)))"] ["1", "3"]
-#guard outside ["print(1)", "print(reversed(range(3)))"] 2 outsideIterator
+#guard outside ["print(1)", "print(String(1).resize(2))"] 2 (outsideStringMember "resize")
 #guard rejects ["var xs = List[Int](range(3), 4)"] (.noMatchingInit (.list .int))
 
 -- A function of the program named `range` is called instead.

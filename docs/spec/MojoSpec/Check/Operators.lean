@@ -182,6 +182,13 @@ one is `missingMethod`, a method that takes another number of operands is
 A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
+:::readable MojoGrimoire.Check.structOperand
+*Rule: a struct on the right of a number.* No number has an operator that takes a
+struct, so `1 - s` is a `typeMismatch`, before anything in the left operand is copied.
+The operator `**` has several methods for a number, so it is `noMatchingMethod`
+there.
+:::
+
 ```pins
 MojoGrimoire.Check.hasMethod 458673647689357287
 
@@ -233,11 +240,13 @@ MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 6773927336195050788
 
-MojoGrimoire.Check.lackedMethod 18329530827999506852
+MojoGrimoire.Check.lackedMethod 17263448923881833223
 
 MojoGrimoire.Check.literalNumber 6106971553263573336
 
 MojoGrimoire.Check.plainConstant 4735012543910441042
 
 MojoGrimoire.Check.copiedConstant 14008577566422343298
+
+MojoGrimoire.Check.structOperand 8450605481845871654
 ```

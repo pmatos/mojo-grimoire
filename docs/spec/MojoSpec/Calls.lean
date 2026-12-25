@@ -14,6 +14,9 @@ import MojoSpec.Parse.PackSyntax
 import MojoSpec.Parse.Packs
 import MojoSpec.Parse.StoredFirst
 import MojoSpec.Parse.Subscripts
+import MojoSpec.Parse.MathTraits
+import MojoSpec.Parse.ManyUpdates
+import MojoSpec.Parse.IndexerSource
 import MojoSpec.Parse.VariadicValues
 import MojoSpec.Parse.BindCalls
 
@@ -65,5 +68,11 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.StoredFirst "The value of an assignment to a subscript" MojoSpec.Parse.StoredFirst (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MathTraits "The traits of rounding and division" MojoSpec.Parse.MathTraits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ManyUpdates "Augmented assignments with several getters or setters" MojoSpec.Parse.ManyUpdates (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IndexerSource "Values that stand for an index" MojoSpec.Parse.IndexerSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}

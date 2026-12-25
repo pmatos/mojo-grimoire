@@ -197,7 +197,7 @@ MojoGrimoire.Parse.writesThrough 11849041177925604552
 
 MojoGrimoire.Parse.saveDestination 14100079108243466380
 
-MojoGrimoire.Parse.genericIndexArg 15788135673309832092
+MojoGrimoire.Parse.genericIndexArg 5120624866204708582
 
 MojoGrimoire.Parse.getterCallsInAll 10112638970504079672
 

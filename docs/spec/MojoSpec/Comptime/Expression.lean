@@ -10,11 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.explicitGenerics MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
+:::readable MojoGrimoire.Comptime.use
 *Rule: using a constant in the running program.* A use of a constant makes a
 fresh value of it where it stands. Only a value of a type that is copied
-implicitly is made so. For any other type, such as a list, a dictionary, a set, or a
-variant that holds one of them, the use is
+implicitly is made so. For any other type the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
@@ -48,12 +47,12 @@ condition does not hold fits nothing. Two that fit equally well are `ambiguousCa
 if one condition says more than the other.
 :::
 
-:::readable MojoGrimoire.Comptime.partCall
+:::readable MojoGrimoire.Comptime.partCall MojoGrimoire.Comptime.readPart?
 *Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
 `__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
 by name does. The index and the value give the parameters. The same holds for an
 attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the assignment is a
-`missingMethod` of the getter. An operator that stores, such as `q[i] += e`, is outside the subset here.
+`missingMethod` of the getter.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
@@ -69,19 +68,17 @@ without operations.
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeImplicitly 2075143055072438550
-
-MojoGrimoire.Comptime.use 11380519914983409812
+MojoGrimoire.Comptime.use 2111454711867669857
 
 MojoGrimoire.Comptime.callOpen 12901916455756562839
 
-MojoGrimoire.Comptime.methodOpen 11097169922631093408
+MojoGrimoire.Comptime.methodOpen 4361027722328110755
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 17984325231764831868
+MojoGrimoire.Comptime.placeStep 3436182765202808416
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
@@ -97,5 +94,5 @@ MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
 
-MojoGrimoire.Comptime.explicitGenerics 13935482869527634492
+MojoGrimoire.Comptime.readPart? 7400793207287065401
 ```

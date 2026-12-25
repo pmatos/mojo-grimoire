@@ -9,9 +9,10 @@ missing return, are looked for in every body of the main file, and
 otherwise only in what those bodies can reach. A call reaches a function,
 one of its overloads, or an initializer, unless a constant test rules out
 the branch or the operand that holds it. A call after a `return` still
-counts, and so does one in a loop that never starts. A value or a parameter
-of a struct reaches its destructor and the methods that its traits require,
-copying included, but no other initializer. A function that is only
+counts, and so does one in a loop that never starts. A function reaches what
+the default values of its parameters call, also when a call gives those
+parameters. A value or a parameter of a struct reaches its destructor and the
+methods that its traits require, copying included, but no other initializer. A function that is only
 imported, or that only an unreached one or an unused constant of another file
 calls, is not looked at.
 -/
@@ -160,7 +161,8 @@ def reachedFrom (prog : Program) (more : Name → List Reached) :
 another file that the main file does not reach replaced by one with no
 error; and whether the body at a place is kept. A program of one file is
 unchanged. `unchosen` holds what the branches that a `comptime if` does not
-choose hold, by the places of their bodies: what they reach counts. -/
+choose hold, and the default values of parameters, by the places of the bodies
+they belong to: what they reach counts. -/
 def flowPart (prog : Program) (unchosen : List (Name × List Stmt) := []) : Program × (Name → Bool) :=
   if prog.mark.isEmpty then (prog, fun _ => true)
   else

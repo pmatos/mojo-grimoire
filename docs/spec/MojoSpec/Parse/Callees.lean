@@ -57,17 +57,17 @@ MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
-MojoGrimoire.Parse.Callee 7445134333403788140
+MojoGrimoire.Parse.Callee 14866177652478104370
 
 MojoGrimoire.Parse.formalParams 16003541989995627599
 
-MojoGrimoire.Parse.marked 16672704268649250000
+MojoGrimoire.Parse.marked 10540657967802464536
 
 MojoGrimoire.Parse.funCallees 8333052055716088443
 
-MojoGrimoire.Parse.methodCallees 12893045392879961489
+MojoGrimoire.Parse.methodCallees 15881413470738618402
 
-MojoGrimoire.Parse.viewCallees 11700231691068077770
+MojoGrimoire.Parse.viewCallees 2894662116411039270
 
 MojoGrimoire.Parse.initCallees 16540439676453424418
 

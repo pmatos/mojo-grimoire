@@ -41,12 +41,18 @@ theorem exitReads (prog : Program) (s : Check.State) :
   · exact CheckReads.pure _ trivial
 
 /-- The value of a `return` is checked as any other expression of the
-fragment: a variable is copied. -/
-theorem checkReturnValue_scalar {prog : Program} (e : Expr) : checkReturnValue prog e = checkExpr prog e := by
+fragment. A variable is copied, which changes nothing: it holds no pointer. -/
+theorem returnValueReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop}
+    (whole : Check.RefFacts.VarOrigins s.vars) (check : CheckReads (checkExpr prog e) s Q) :
+    CheckReads (checkReturnValue prog e) s Q := by
   by_cases var : ∃ x, e = .place (.var x)
   · obtain ⟨x, rfl⟩ := var
-    simp only [checkReturnValue, checkExpr, checkExprAs, indicesOf_var, pure_bind, usePlace, Bool.false_eq_true, ite_false]
-  · exact Check.checkReturnValue_other prog fun x eq => var ⟨x, eq⟩
+    have plain : PlainPlace prog s (.var x) := plainFields (x := x) (steps := []) rfl fun v found =>
+      ⟨v.ty, rfl, whole.plain v (List.mem_of_find?_eq_some found)⟩
+    have read := copiedKnown (next := pure) (.inr plain) ((bind_pure (checkExpr prog (.place (.var x)))).symm ▸ check)
+    simpa only [checkReturnValue, Check.checkIndices_var, pure_bind, bind_pure] using read
+  · rw [Check.checkReturnValue_other prog fun x eq => var ⟨x, eq⟩]
+    exact check
 
 /-- Checking the value of `return e` for a scalar `e` derives it at the
 result type and only records changes. -/
@@ -55,8 +61,8 @@ theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Pro
     (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
     CheckReads (checkInitValue prog target e (checkReturnValue prog e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
-  rw [checkReturnValue_scalar]
-  exact checkedScalarInitValue target mode fragment locals.noTemps locals.access h avoid
+  exact checkedInitValueOf target h (returnValueReads (s := booked s _) locals.access.varOrigins
+    (checkedScalarExpr (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access h avoid false))
 
 /-- A checked `return` in a body with no origin and scalar parameters gives
 back a value of the body's result type, and nothing after it is reachable. -/

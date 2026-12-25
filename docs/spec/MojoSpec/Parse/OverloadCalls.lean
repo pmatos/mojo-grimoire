@@ -69,7 +69,7 @@ MojoGrimoire.Parse.TyEnv.knownLeavesAll 4079804601524022496
 
 MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 
-MojoGrimoire.Parse.TyEnv.resArg 3915202250721532744
+MojoGrimoire.Parse.TyEnv.resArg 4895703944727959993
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 

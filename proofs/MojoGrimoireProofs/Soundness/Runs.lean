@@ -87,7 +87,7 @@ theorem RunsAs.nested {α : Type} {x : EvalM α} {m : Machine} {post : α → Ma
 theorem ReadOnly.runs {α : Type} {x : EvalM α} {m : Machine} {a : α} (read : ReadOnly x m a) :
     RunsAs x m (fun b s => b = a ∧ s = m) := by
   intro depth writable
-  rcases read depth with ok | err
+  rcases read depth (by rw [writable.2]) with ok | err
   · rw [ok]
     exact ⟨⟨rfl, rfl, writable⟩, rfl, rfl⟩
   · generalize x.solo {m with depth, deferred := []} = res at err ⊢
@@ -103,7 +103,7 @@ theorem ReadOnly.also {α : Type} {x : EvalM α} {m : Machine} {a : α} {post : 
     RunsAs x m (fun b s => b = a ∧ s = m ∧ post b s.store) := by
   intro depth writable
   have run := exec depth writable
-  rcases read depth with ok | err
+  rcases read depth (by rw [writable.2]) with ok | err
   · rw [ok] at run ⊢
     exact ⟨⟨rfl, rfl, writable⟩, rfl, rfl, run.2⟩
   · generalize x.solo {m with depth, deferred := []} = res at err ⊢

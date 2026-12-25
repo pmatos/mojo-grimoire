@@ -67,7 +67,7 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
     let filler : Filler → Option Expr
       | .given i => values[i]?
       | .value e => some e
-    some (if blockFunctions.contains f then f else givenCallee given f, order.filterMap filler, turns)
+    some (if blockFunctions.contains f then f else if names == [some uninitLength] then unsetResize else givenCallee given f, order.filterMap filler, turns)
   | [ps], [] => match bindArgs ps names with
     | .error why => some (misboundCallee why, values, [])
     | .ok _ => none

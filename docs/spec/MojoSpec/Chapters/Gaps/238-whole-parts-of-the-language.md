@@ -13,8 +13,8 @@ be unrecognized.
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
-- A program's own hashers, structs that conform to `Hasher`, and the hash
-  of a dictionary
+- A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
+  and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - Of `Variant` the methods `deinit_with` and `is_type_supported`, the
   constructors with `copy=`, `move=` and `init_with=`, the type without its
@@ -55,8 +55,7 @@ be unrecognized.
   a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Type arguments in a call of a method, a member of `s[i, j]`, and `s[i, j] op= v`
-  with a call among the indices
+- Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): a function
@@ -90,8 +89,7 @@ be unrecognized.
   `Bencher`, and `Bencher.iter` in a function that cannot raise
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that returns a reference or raises another error than
-  `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
-  `zip` and `List(r)` over such a struct, and a loop over a value whose type
+  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
+  `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).

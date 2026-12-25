@@ -1,17 +1,9 @@
 {
-  "program": 220379428587800,
+  "program": 267212337344448,
   "outcome": "finished",
   "stdout": [
-    "0x7fff324624e0"
+    "1"
   ],
   "class": null,
-  "diagnostic": null,
-  "unoptimized": {
-    "outcome": "finished",
-    "stdout": [
-      "0x7ffd76954120"
-    ],
-    "class": null,
-    "diagnostic": null
-  }
+  "diagnostic": null
 }

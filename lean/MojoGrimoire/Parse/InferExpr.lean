@@ -32,8 +32,7 @@ index, and by either operand of an operator other than `and` and `or` whose
 other operand is an `Int` (#160), but for a literal on the left of a comparison
 or arithmetic operation that holds a place whose value is not implicitly
 copyable and an element that does not fit `Int`: it keeps its own type, so its
-copies come first (#338, #763). A literal compared with an array or a list takes
-that operand's type when it fits (`Compared`). Where none is expected, it is an
+copies come first (#338, #763). Where none is expected, it is an
 `Array[t, n]` of its `n` elements, with the type `t` of the first: inference
 gives it to what holds the literal, and leaves the literal's own type `unknown`,
 unlike a literal that initializes an expected type (#46). Passed to
@@ -118,6 +117,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .str s => (.str s, some (.str s))
   | .place (.index q i) =>
     let ⟨q', qt, _⟩ := inferBase prog env q
+    if let some r := unsettledSubscript? prog env q qt i fun _ => inferExpr prog env .unknown i then r else
     if textTy qt || viewsText qt then
       textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
@@ -141,7 +141,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call f args =>
-    if f == typeCall then (.call f args, none) else
+    if f == typeCall then writtenTypeValue prog f args else
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
@@ -242,7 +242,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       match sig, callableCall? prog (inferArgs prog env · args) (.place (.field p' m)) ft with
       | none, some r => r
       | _, _ => listSubscript prog env typed pt p' m (env.methodResult pt sig args.length) args
-        (Thunk.mk fun _ => borrowedSource (pt.bind (listInitElem · m))
+        (Thunk.mk fun _ => env.listSource prog (pt.bind (listInitElem · m))
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
@@ -252,12 +252,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>
       functionList? prog t exp es (inferList prog env · es) then r else
-    literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
+    literalResult t exp (fun u => mergedValues prog u (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map fun r => listed prog (iterPieces true r)
-    (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
-      some (.list u))
+    env.listMade prog u (inferList prog env [] args)
   | .withDrops e pre early post =>
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
@@ -289,7 +287,7 @@ def indexGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : 
     Option (Expr × Option Ty × FunDecl) :=
   match i with
   | .call f args =>
-    if isBoundIndices f then env.boundGetter prog q t i (inferArgs prog env · args)
+    if isBoundIndices f then env.boundGetter prog q t i (inferArgs prog env · args) (inferList prog env [] args)
     else env.getterCall prog q t (.call f args) fun t => inferExpr prog env t (.call f args)
   | i => env.getterCall prog q t i fun t => inferExpr prog env t i
   termination_by (sizeOf i, 2)

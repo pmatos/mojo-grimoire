@@ -36,14 +36,21 @@ value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
 names the parameter, such as `X()`, tells nothing of it.
 :::
 
+:::readable MojoGrimoire.Comptime.severalNamed?
+*Definition: an argument that names several functions.* It is the name of more than one
+function of the program, of which none was chosen for an open type.
+:::
+
 ```pins
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
 
-MojoGrimoire.Comptime.inferFrom 15813925715373332709
+MojoGrimoire.Comptime.inferFrom 6491278407333562256
 
 MojoGrimoire.Comptime.inferDefaults 8297682441976373095
+
+MojoGrimoire.Comptime.severalNamed? 12344983346642222447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
 ```

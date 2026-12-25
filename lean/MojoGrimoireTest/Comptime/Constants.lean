@@ -138,11 +138,12 @@ private def declares (ls : List String) : String := "\n".intercalate (ls ++ ["de
 #guard rejected (declares ["comptime N = 1", "trait Q(P):", "    pass", "trait P(Q):", "    pass"])
   "recursiveStruct" "Q"
 -- In a struct and in a trait too, where what they hold is needed, and before
--- the value (`twice_after_fn_cc`, `twice_trait_e`, `twice_before_fn_cc`).
+-- the value (`twice_after_fn_cc`, `twice_trait_e`, `twice_before_fn_cc`). What a
+-- trait declares twice is found in the struct that has the trait.
 #guard rejected (declares ["struct S:", "    comptime x = yy", "    var x: Int", "def f():", "    zz()"])
   "duplicate" "S"
 #guard rejected (declares ["struct S(T):", "    pass", "def f():", "    zz()", "trait T:", "    comptime x: Int",
-    "    comptime x: Int"]) "duplicate" "T"
+    "    comptime x: Int"]) "duplicate" "S"
 #guard rejected (declares ["def f():", "    zz()", "struct S:", "    comptime x = 1", "    comptime x = 2"])
   "unknownVariable" "f"
 -- A constant cannot repeat a parameter in the outermost block, and a repeated

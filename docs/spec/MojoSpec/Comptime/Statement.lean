@@ -62,7 +62,7 @@ MojoGrimoire.Comptime.chooseArm 5823231087280549358
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.stmtStep 17697199910968276559
+MojoGrimoire.Comptime.stmtStep 5958423600712541703
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
@@ -76,7 +76,7 @@ MojoGrimoire.Comptime.nestedStep 4866789716257355204
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
 
-MojoGrimoire.Comptime.writtenPlace 15023367879292949973
+MojoGrimoire.Comptime.writtenPlace 3991510772951599117
 
 MojoGrimoire.Comptime.errorFirst 9840702635363010128
 

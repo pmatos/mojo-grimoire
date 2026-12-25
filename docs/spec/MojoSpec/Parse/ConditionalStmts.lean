@@ -50,11 +50,11 @@ statement. One in the condition of a `while` is evaluated before each round.
 ```pins
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 4380493080800049600
+MojoGrimoire.Parse.BodyScope.lowerStmt 1970409708803475004
 
 MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 
-MojoGrimoire.Parse.Stmt.splits 8636998435298275387
+MojoGrimoire.Parse.Stmt.splits 685230718160819898
 
 MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 

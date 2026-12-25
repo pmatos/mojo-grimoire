@@ -1,0 +1,23 @@
+{"template": "bounds.template", "cases": [
+{"name": "dg_setitem", "statements": ["d[k.copy()] = 1"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__setitem__': lacking evidence to prove correctness"},
+{"name": "dg_pop", "statements": ["_ = d.pop(k)"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'pop': lacking evidence to prove correctness"},
+{"name": "dg_popd", "statements": ["_ = d.pop(k, 3)"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'pop': lacking evidence to prove correctness"},
+{"name": "dg_popitem", "statements": ["var e = d.popitem()"], "outcome": "rejected", "class": "missingExplicitDestruction", "diagnostic": "'e' abandoned without being explicitly destroyed: Use `deinit_with()` to explicitly destroy a `SwissTableEntry` with non-`Deinitable` keys or values"},
+{"name": "dg_get", "statements": ["print(d.get(k, 0))"], "outcome": "finished", "stdout": ["2", "{1: 2, 3: 4}"]},
+{"name": "dg_find", "statements": ["print(d.find(k))"], "outcome": "finished", "stdout": ["2", "{1: 2, 3: 4}"]},
+{"name": "dg_update", "statements": ["d.update(d2)"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'update': lacking evidence to prove correctness"},
+{"name": "dg_setdefault", "statements": ["_ = d.setdefault(k.copy(), 3)"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'setdefault': lacking evidence to prove correctness"},
+{"name": "dg_insert", "statements": ["_ = d.insert(k.copy(), 3)"], "outcome": "rejected", "class": "missingExplicitDestruction", "diagnostic": "'(expression temporary)' abandoned without being explicitly destroyed: type 'Optional' does not conditionally conform to 'Deinitable' for these parameters"},
+{"name": "dg_contains", "statements": ["print(k in d)"], "outcome": "finished", "stdout": ["True", "{1: 2, 3: 4}"]},
+{"name": "dg_getitem", "statements": ["print(d[k])"], "outcome": "finished", "stdout": ["2", "{1: 2, 3: 4}"]},
+{"name": "dg_or", "statements": ["var z = d | d2\nz^.deinit_with(z)"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__or__': lacking evidence to prove correctness"},
+{"name": "dg_ior", "statements": ["d |= d2"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__ior__': lacking evidence to prove correctness"},
+{"name": "dg_keys", "statements": ["for x in d.keys(): print(1)"], "outcome": "finished", "stdout": ["1", "1", "{1: 2, 3: 4}"]},
+{"name": "dg_items", "statements": ["for x in d.items(): print(x.value)"], "outcome": "finished", "stdout": ["2", "4", "{1: 2, 3: 4}"]},
+{"name": "dg_eq", "statements": ["print(d == d2)"], "outcome": "finished", "stdout": ["False", "{1: 2, 3: 4}"]},
+{"name": "dg_hash", "statements": ["print(hash(d))"], "outcome": "finished", "stdout": ["16596493929905470697", "{1: 2, 3: 4}"]},
+{"name": "dg_len", "statements": ["print(len(d))"], "outcome": "finished", "stdout": ["2", "{1: 2, 3: 4}"]},
+{"name": "dg_clear", "statements": ["d.clear()"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'clear': lacking evidence to prove correctness"},
+{"name": "dg_copy", "statements": ["var z = d.copy()\nz^.deinit_with(z)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'deinit_with': value passed to 'deinit_func' cannot be converted from 'Dict[X, Int]' to 'T', argument type 'Dict[X, Int]' does not conform to trait 'def(var X, var Int) -> None'"},
+{"name": "dg_reserve", "statements": ["d.reserve(4)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Dict[X, Int]' value has no attribute 'reserve'"}
+]}

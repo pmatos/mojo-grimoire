@@ -13,6 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.Block.bind MojoGrimoire.Parse.useOf MojoGrimoire.Parse.ParamList MojoGrimoire.Parse.renameParams MojoGrimoire.Parse.renameParams.splitCommas MojoGrimoire.Parse.renameParams.weave MojoGrimoire.Parse.renameHeader
 *Rule: parameters.* The parameters of a function are bound in its body, and
 each one also in the types and the default values of those after it.
+One in the brackets of a function may have the name of something in the
+prelude, which it hides, but not that of a word of an expression such as `None`.
 :::
 
 :::readable MojoGrimoire.Parse.Block.asBody MojoGrimoire.Parse.Block.hasOwn MojoGrimoire.Parse.Block.repeatsParameter
@@ -75,7 +77,7 @@ MojoGrimoire.Parse.Block.bind 16909874465453040283
 
 MojoGrimoire.Parse.useOf 8384975868555096928
 
-MojoGrimoire.Parse.renameParams 2174387428694938217
+MojoGrimoire.Parse.renameParams 3630766273307357209
 
 MojoGrimoire.Parse.renameParams.splitCommas 8555348704193421330
 

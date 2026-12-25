@@ -44,7 +44,7 @@ type:
   field, or a type that cannot be indexed, comes before the index's
   error, and each index is checked once (`checkIndices`); a place
   through a struct's getter is not typed there, and keeps the index's
-  error (`throughGetter`).
+  error (`throughGetter`). A place as an index misfits before it is copied.
   A subscript of a struct that declares a setter but no getter gives
   `missingMethod` of its getter, or the error of its setter's signature,
   once its receiver is typed, before its index (`rejectMissingGetter`);
@@ -134,7 +134,8 @@ type:
   call's fit;
 * $`\mathsf{List}[u](e)` with one argument, and
   $`p.\mathsf{\_\_init\_\_}(e)` on a list $`p` of $`u`, make a new list
-  as the section on the argument of a new list says (`checkListSource`).
+  as the section on the argument of a new list says (`checkListSource`), the errors of
+  $`e` itself first.
   In the first, a $`u` in which a variable hides a name is `valueAsType`
   (`rejectHidden`), with any number of arguments. In the second, the
   indices and the type of $`p` come first. With any other number of
@@ -295,7 +296,7 @@ MojoGrimoire.Check.printArg 11770421566979853182
 
 MojoGrimoire.Check.printArgs 14149327328592731096
 
-MojoGrimoire.Check.checkExprAs 12487752774085555241
+MojoGrimoire.Check.checkExprAs 17565430831897222458
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 
@@ -317,7 +318,7 @@ MojoGrimoire.Check.checkIndices 5897444827527414124
 
 MojoGrimoire.Check.indicesOf 18240012058862633515
 
-MojoGrimoire.Check.checkIndex 11433511301009588367
+MojoGrimoire.Check.checkIndex 10344672067086548971
 
 MojoGrimoire.Check.typePlace 12194300373221284431
 

@@ -158,6 +158,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | targets => spreadPacks r sc targets args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let generic ← isOpenMethod m
+  let args ← if generic then args.mapM onlyPlain else pure args
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
     -- Two traits of a type parameter ask for this method.
     if let some (_, _, e) := (← get).missing.find? fun (y, n, e) => y == x && n == m && e == .ambiguousCall m then
@@ -212,7 +213,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
-    if let some m ← viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
+    if let some m ← if generic then pure none else viaTraitName r p m (typeOf sc (.place q)) then keep sc q; return .method q m args
     if !generic && isVariantMethod m && !brackets.isEmpty then
       let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
         | some (.type t) => Print.tyText t
@@ -261,7 +262,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let .place q := e then if m.isVariable then keep sc q
       pure e
     | none =>
-      if let some part ← openPart? r sc p then return ← partCall r sc part (Print.exprText 0 e)
+      if let some e ← readPart? r sc p then return e
       if let some k := dtypeName? e then
         if (← sourceStruct? "DType").isNone && !isDTypeMethod k then return ← runningDType r (← dtypeMember sc k)
       let q ← r.place sc p
@@ -295,7 +296,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .call "$lambda" es => lambdaStep r sc es
   | .call f args =>
     if let [.place p, x] := args then if let some e ← inPlaceStep r sc f (Print.exprText 0 e) p x then return e
-    callStep r sc f args
+    callStep r sc f (← ownIndices r sc f args)
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
   | .binary op a b =>

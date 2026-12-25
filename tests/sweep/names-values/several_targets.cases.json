@@ -1,0 +1,18 @@
+{"template": "whole.template", "cases": [
+{"name": "target_a1", "statements": ["def f(): pass\ndef main():\n    var x = 0\n    f, x = 1, 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "target_a2", "statements": ["def main():\n    var x = 0\n    x, List = 1, 2"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet"},
+{"name": "target_a3", "statements": ["def main():\n    var x = 0\n    x, List = zz, 2"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "target_a4", "statements": ["def main():\n    var x = 0\n    x, Int = zz, 2"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "target_a5", "statements": ["def main():\n    var t = (1, 2)\n    List, Int = t"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "target_a6", "statements": ["def main():\n    var t = (1, 2)\n    List, List = t"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet"},
+{"name": "target_a7", "statements": ["struct S[T: AnyType]: pass\ndef main():\n    S, S = 1, 2"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet"},
+{"name": "target_a8", "statements": ["struct S: pass\ndef main():\n    S, S = 1, 2"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "target_a9", "statements": ["trait S: pass\ndef main():\n    S, S = 1, 2"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "target_b1", "statements": ["def f(a: Int): pass\ndef f(): pass\ndef main():\n    var x = 0\n    f, x = 1, 2"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "target_b3", "statements": ["def main():\n    var x = 0\n    x, (List, x) = 1, (2, 3)"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet"},
+{"name": "target_b4", "statements": ["def main():\n    var x = 0\n    x, List = 1, 2, 3"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet"},
+{"name": "target_b5", "statements": ["def main():\n    var x = 0\n    x, List = 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot unpack value of type 'Int' into 2 values"},
+{"name": "target_b6", "statements": ["def main():\n    var x = 0\n    x, abs = 1, 2"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "cannot use parametric function as a runtime closure"},
+{"name": "target_b7", "statements": ["def main():\n    var x = 0\n    x, None = 1, 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "target_b8", "statements": ["def main():\n    var x = 0\n    x, Copyable = 1, 2"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

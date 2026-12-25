@@ -165,7 +165,7 @@ MojoGrimoire.Parse.FnParams.markHidden 5993336193864856924
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
-MojoGrimoire.Check.checkValueCall 2288195167675518481
+MojoGrimoire.Check.checkValueCall 5208520488178307264
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -173,7 +173,7 @@ MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
-MojoGrimoire.Parse.collectionApplication 2960108313166383729
+MojoGrimoire.Parse.collectionApplication 5420443197802540458
 
 MojoGrimoire.Parse.CollectionLookup 6427589514313053632
 
@@ -181,7 +181,7 @@ MojoGrimoire.Parse.FunDecl.lookupCollections 5657535250831990444
 
 MojoGrimoire.Parse.TyEnv.collectionParam 12988524074036071701
 
-MojoGrimoire.Check.indexErrorType 8347667622462280786
+MojoGrimoire.Check.indexErrorType 12798641663839369108
 
 MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 

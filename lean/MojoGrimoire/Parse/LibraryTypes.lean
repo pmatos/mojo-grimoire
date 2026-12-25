@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.AtomicSource
 import MojoGrimoire.Parse.DequeTypes
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.IteratorTypes
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
 import MojoGrimoire.Parse.TextTypes
@@ -61,6 +62,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "CounterLiteral", [.array k n] => counterLiteralDecl s k n
   | some "CountTuple", [k] => countedDecl prog s k
   | some "Hasher", [] => hasherDecl
+  | some "SomeHasher", [] => some anyHasher
   | some "Writer", [] => some anyWriter
   | some "Atomic", [t] => atomicDecl s t
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
@@ -69,14 +71,18 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "TString", _ => templateDecl s
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
-  | _, _ => none
+  | _, ts => if isIteratorTy (.struct s) then iteratorDecl prog s ts else none
+
+/-- Whether the types `ts` do not fit the type named `s`, which has no declaration then. -/
+def unfitDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Bool :=
+  (isStaticTupleName s || isIteratorTy (.struct s)) && (libraryDecl prog s ts held).isNone
 
 /-- The types that the declaration of the type named `s` names, `ts` being
 its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
-  | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
+  | some "ArcPointer", [t] => [anyHasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
   | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "StringDict", [v] => dictParts .string v
@@ -88,7 +94,7 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "CounterLiteral", [.array k _] => [appliedName "Counter" [Print.tyText k]]
   | some "CountTuple", [k] => [heldCountName k]
   | some "Atomic", [_] => [hasherName]
-  | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
+  | some "Hasher", [t] => hasherName :: anyHasherName :: (hashPart t).map typeName
   | _, _ => []
 
 end MojoGrimoire.Parse

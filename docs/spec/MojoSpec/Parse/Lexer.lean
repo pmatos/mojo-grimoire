@@ -65,9 +65,9 @@ patterns.
 :::
 
 :::readable MojoGrimoire.Parse.reservedNames MojoGrimoire.Parse.quotedName
-*Definition: names in backticks.* Any characters between two backticks on a
-line are a name: a keyword, `True`, `_`, a word that
-starts with a digit, or `a b`. There must be at least one. Around a word that is not reserved the backticks change
+*Definition: names in backticks.* Any text on one line between backticks is a name,
+whatever it is: a keyword, `True`, `_`, a word that starts with a digit, or `a b`, with
+a space or a sign in it. Around a word that is not reserved the backticks change
 nothing, so `mut` in backticks is still the convention where one may stand.
 :::
 

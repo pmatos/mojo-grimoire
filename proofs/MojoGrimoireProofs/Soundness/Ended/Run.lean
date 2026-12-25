@@ -120,7 +120,7 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
       (ended parts (runThreads (stripProgram q) N (callFun (stripProgram q) N (stripFun fd) []) (S.at T D)))
     have alone {q : Program} {n : Nat} {x : EvalM Result} {s : St} {t : Thunk (List Name)} {d : Nat} {p : Except Signal Result × Machine}
         (e : x.solo (s.at t d) = p) (ends : p.1 ≠ .error (.error (.exited 0))) : runThreads q n x (s.at t d) = p := by
-      rw [runThreads_solo rfl rfl (by rw [e]; exact ends), e]
+      rw [runThreads_solo rfl rfl rfl (by rw [e]; exact ends), e]
     generalize e₀ : (callFun q n fd []).solo (s.at t d) = p at sim
     cases sim with
     | fuel => rw [alone e₀ nofun]; exact .budget

@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.OverloadCalls
+import MojoGrimoire.Parse.PointerInfer
 
 /-!
 Dictionary literals, and the operators `in` and `not in` (#1770).
@@ -148,7 +149,8 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
   else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
   else
-    let es := mergedElems (elements (List.replicate n .unknown))
+    let es := (mergedElems (elements (List.replicate n .unknown))).map unsettledElement
+    if es.any (namesSeveral ·.1) then (.list .unknown (es.map Prod.fst), none) else
     let own := (elements []).map fun r => materialized r.1 r.2
     let mixedTuples := (own.head?.join.any isTupleTy) && own.any (some · != own.head?)
     if mixedNumbers es || mixedTuples then (.list .unknown (es.map Prod.fst), none) else
@@ -198,13 +200,19 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
 
 /-- What the callee `f` of a literal in braces, of `in` or of the type `Set`
 stands for, with `n` arguments that `elements` gives, where the type `exp`
-is expected, if it is one. An argument that a request for memory names keeps
-its name (`layoutValue`). -/
+is expected, if it is one. An argument that a request for memory or a pointer names
+keeps its name (`layoutValue`, `typedArguments`). -/
 def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
+  -- The argument of `hash` has the type that it has by itself.
+  let exp := if exp == .struct "Hashable" then .unknown else exp
   if (keywordName? f).isSome then (elements [exp]).head?.map fun (e, t) => (.call f [e], t)
   else if f == layoutCall then
-    if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int))) else none
+    if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int)))
+    -- A pointer is made in braces as by the name of its type.
+    else if namesPlaces exp then
+      some (env.settle prog (.list exp (typedArguments exp ((elements (List.replicate n .int)).map (·.1))), some exp))
+    else none
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == dictOfCall then
     let t := ((elements []).head?.bind (·.2)).getD exp

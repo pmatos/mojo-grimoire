@@ -63,9 +63,9 @@ theorem ListLocalTypes.scopeAfter {L : List Name} {env : TyEnv} (types : ListLoc
   | decl x t init => exact types.bind (declares x t init rfl)
   | refDecl x e =>
     simp only [Elab.scopeAfter]
-    split
-    · exact types.bind fun inL => absurd inL (refs x e rfl)
-    · exact types
+    cases (refSlots prog slots env e).2 with
+    | some t => exact types.bind fun inL => absurd inL (refs x e rfl)
+    | none => exact types
   | _ => exact types
 
 end MojoGrimoire.Soundness

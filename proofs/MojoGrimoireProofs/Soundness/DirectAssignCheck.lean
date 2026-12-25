@@ -26,22 +26,17 @@ theorem rejectSetterOnly_fields (prog : Program) {x : Name} : ∀ {p : Place} {s
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
   | .deref .., _, _ => rfl
 
-/-- A field named like a method that is bound to its list is refused only
-on a list, and the test reads the state. -/
-theorem boundMethodPrefix {prog : Program} {s s' : Check.State} {q : Place} {f : Name} (rest : CheckM Unit)
-    (ok : (if boundListMethod f = true then do
-        if (← operandTy prog (.place q)) matches some (.list _) then
-          throw (.immutablePlace (.field q f))
-          rest
-        else rest
-      else rest : CheckM Unit).run s = .ok ((), s')) : rest.run s = .ok ((), s') := by
+/-- A member that no assignment can change is refused, and the test reads
+the state. -/
+theorem fixedMemberPrefix {prog : Program} {s s' : Check.State} {q : Place} {f : Name} (rest : CheckM Unit)
+    (ok : (do
+      if (← operandTy prog (.place q)).any (fixedMember prog · f) then throw (.immutablePlace (.field q f))
+      rest : CheckM Unit).run s = .ok ((), s')) : rest.run s = .ok ((), s') := by
+  obtain ⟨t, mid, read, ok⟩ := bind_ok ok
+  cases CallInput.operandTy_place_readonly prog q s mid t read
   split at ok
-  · obtain ⟨t, mid, read, ok⟩ := bind_ok ok
-    cases CallInput.operandTy_place_readonly prog q s mid t read
-    split at ok
-    · obtain ⟨_, _, never, _⟩ := bind_ok ok
-      cases never
-    · exact ok
+  · obtain ⟨_, _, never, _⟩ := bind_ok ok
+    cases never
   · exact ok
 
 /-- The steps of an assignment to a variable or to its fields: the target
@@ -69,6 +64,7 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
   have target (k : Booking) : CheckReads (Check.placeTy prog p) (booked s k) (· = u) :=
     placeTyFields (s := booked s k) found path typed
   have marked : mark.run s = .ok (s.changes.length, s) := rfl
+  have plain : holdsPointer u = false := pathTy_plain typed (origins.plain v (List.mem_of_find?_eq_some found))
   have record (c : ChangeLog) : (changePlace prog p).run {s with changes := c} =
       .ok ((), {s with changes := c.push (x, (splitPlace p).2.map ShapeStep.field)}) :=
     changePlace_known (s := {s with changes := c}) (by rw [root]; exact found) notAlias
@@ -94,7 +90,7 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     simp only [valueMode, Check.rejectSubscriptTarget_var prog y, rejectSetterOnly, valueSubscript, range, bare,
       indices, pure_bind, noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte] at ok
     replace ok := ScalarAssign.declarationPrefix y e _ ok
-    rw [bindOk _ marked, bindOk _ (lookup_found found : (Check.lookup y).run s = .ok (v, s))] at ok
+    rw [bindOk _ marked, bindOk _ marked, bindOk _ (lookup_found found : (Check.lookup y).run s = .ok (v, s))] at ok
     simp only [noView, Bool.false_eq_true, ↓reduceIte] at ok
     split at ok
     next iter => exact absurd (congrArg Prod.snd iter) (notAlias _ _ _ _)
@@ -104,8 +100,8 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     have reject : rejectSubscriptTarget prog (.field q f) = pure () := rfl
     simp only [valueMode, reject, rejectSetterOnly_fields prog path, valueSubscript, range, bare, indices, getter,
       pure_bind, noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte] at ok
-    rw [bindOk _ marked] at ok
-    replace ok := boundMethodPrefix _ ok
+    rw [bindOk _ marked, bindOk _ marked] at ok
+    replace ok := fixedMemberPrefix _ ok
     obtain ⟨_, _, here, ok⟩ := bind_ok ok
     obtain ⟨-, same⟩ := placeTy_fields found _ steps u path typed here
     rw [same] at ok
@@ -122,7 +118,7 @@ theorem assignedDirect {prog : Program} {s s' : Check.State} {p : Place} {x : Na
     generalize conv.changes = b at convEq
     subst conv
     obtain ⟨⟨⟩, mid, rightOk, ok⟩ := bind_ok ok
-    obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed (target _) checked) b () mid rightOk
+    obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed plain (target _) checked) b () mid rightOk
     generalize mid.changes = c at midEq
     subst mid
     rw [bindOk _ (again c)] at ok

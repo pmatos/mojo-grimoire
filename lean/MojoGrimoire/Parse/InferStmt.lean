@@ -118,7 +118,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
           fun k => .listIter .unknown (.pointer k .open)
       | t => t
     let init' := init.map fun raw =>
-      let r := boundLiteral t raw (inferExpr prog env t raw)
+      let r := boundLiteral t raw (env.iteratorValue prog (inferExpr prog env t raw))
       (raw, if bare then bareOptional (env.heldElement prog r) else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
@@ -165,7 +165,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | .method p "__next__" [] =>
         if ((env.placeTy prog p).bind rangeType?).isSome then t else none
       | .method p m _ =>
-        if searchResult (env.placeTy prog p) m
+        if m == "$next" then t else if searchResult (env.placeTy prog p) m
         then some Ty.int else none
       | .copy _ => t.filter fun u => (rangeType? u).isSome
       | _ => none
@@ -189,6 +189,14 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
       env.setterCall prog q' qt i (Thunk.mk fun _ => inferList prog env [] given) (inferArgs prog env · given)
+    -- The value must be one that the getter gives, before a setter takes it (#2047).
+    let unread : Option Stmt := do
+      let .call f _ ← several | none
+      let u ← if isNoMatchName f then
+        (inferExpr prog env .unknown (.place (.index q i))).2 else none
+      let (e', t) := inferExpr prog env u e
+      if t.isNone || t == some u then none else some (.decl "_" u (some e'))
+    if let some st := unread then (st, env) else
     if let some call := several then (.expr call, env) else
     match declaredMethod prog qt (getterOf i), declaredMethod prog qt (setterOf i) with
     | some (_, gd), some (s, fd) =>
@@ -211,7 +219,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     if let some s := env.viewNameChange? p then (s, env) else
     if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
-    let (a, rhs) := boundLiteral (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e)
+    let (a, rhs) := boundLiteral (t.getD .unknown) e (env.iteratorValue prog (inferExpr prog env (t.getD .unknown) e))
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
       else standing prog (t.getD .unknown) e a
     (.assign p' value, env)
@@ -222,6 +230,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else
+      let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
         vectorOperator op a b
@@ -242,7 +251,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | _ =>
         let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
-        (.assign p' (.binary op (.place p') rhs.1), env)
+        -- `**=` has one method, unlike `**`, so an exponent that is no number misfits it.
+        if op == .pow && t.any (·.isNum) && rhs.2.any (fun u => u != .unknown && !u.isNum) then
+          (.expr (.call chainMisfit []), env)
+        else (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
     let (e', _) := inferExpr prog env .unknown e

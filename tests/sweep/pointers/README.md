@@ -64,9 +64,17 @@ four differences of rule 2.
      into the target (`va_is`, `va_eq_none`, `va_elem_field`).
    - `p.unsafe_offset(i)[]`, `p[unsafe_offset=i]`, `p[i]` and `(p + i)[]` are
      the element `i` places further; `i` may be any integer type
-     (`ad_offset_idx`, `ad_plain_idx`, `ad_plus`). `q - p` is the distance.
+     (`ad_offset_idx`, `ad_plain_idx`, `ad_plus`), and a `UInt64` above the
+     largest `Int` counts back (`off_u64_big`). A float or a vector is
+     `violatedConstraint`, once the function is built (`off_o_f`, `off_o_vec`). A
+     `Bool` or a `String` fits no `unsafe_offset`, `noMatchingMethod`, and a `Bool`
+     no `+`, `typeMismatch` (`off_o_bool`, `off_p_bool`). The offset has no keyword
+     (`off_kw`). `q - p` is the distance.
      There is no `p - 1`, which is `typeMismatch` (`mo_minus`), and no `+=`
      (`ad_iadd`).
+   - Where a pointer is expected, braces with names call its type with these
+     arguments: `{to = x}`, `{unsafe_from_address = n}` (`br_*`). The same
+     holds for any type, as in `{b = 2, a = 1}` for a struct.
    - A pointer to a pointer, and pointers in a list, a tuple, an `Optional`
      or a struct, follow the same rule, with the origins in the type of the
      container (`lt_21` to `lt_27`, `si_struct_keep`, `lj_struct`).
@@ -163,6 +171,9 @@ four differences of rule 2.
       with a receiver (`ov_static`, `ov_static_mixed`).
 11. **A pointer from a pointer with no tracked origin** (`ut_*`). `Pointer(to=p[])` has the origin of `p`, also for
     a field or an element of `p[]`, and through `ref r = p[]`.
+12. **The text of a pointer** (`tx_*`) is its address, as `hex` writes it, in `print`, `String`, a t-string, `format`,
+    a list and an optional value. `repr(p)` is
+    `Pointer[mut=True, SIMD[DType.int, 1], address_space=AddressSpace.generic](0x10)` for a pointer to an `Int`.
 
 ## Not recorded
 
@@ -229,11 +240,12 @@ move.
   the same writes through a function that gives its argument back.
 - `im_`: the pointer that a call returns, used at once, when the call may change
   what it points into.
+- `off_`: offsets of every type; `br_`: pointers made in braces.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
   in `_set` have a setter too.
 - `dv_`: pointers and references to the values of dictionaries and other
   collections; `mv_1` to `mv_16`: one use each after the target moved.
-- `ut_`: pointers with no tracked origin.
+- `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status
 

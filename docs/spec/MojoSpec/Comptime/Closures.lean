@@ -90,7 +90,7 @@ MojoGrimoire.Comptime.addHead 17408732111478807941
 
 MojoGrimoire.Comptime.lambdaBody 2541295190414095150
 
-MojoGrimoire.Comptime.declarePlain 1766901976041810027
+MojoGrimoire.Comptime.declarePlain 13066947931315509708
 
 MojoGrimoire.Comptime.Taken 1967776556474569356
 
@@ -100,7 +100,7 @@ MojoGrimoire.Comptime.takenBy 7734564553379544954
 
 MojoGrimoire.Comptime.closureInit 1997320442335964163
 
-MojoGrimoire.Comptime.declareClosure 15290851420432007594
+MojoGrimoire.Comptime.declareClosure 1480969895018964664
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 

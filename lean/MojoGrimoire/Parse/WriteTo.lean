@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.Parser
-import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.AnyTrait
 
 /-!
 The `Writer` and `Hasher` parameters of a function (#1333, #1770, #2056).
@@ -15,8 +15,8 @@ A parameter of type `Some[K & L]` with other traits is of a type parameter
 without a name, which only the argument gives (`someName`, #1814).
 
 In a file that imports `Hasher`, a parameter with that trait in either form
-is likewise one of the library's own hashers (`hasherTy`), which has no
-member that a program can name.
+is likewise one of any hasher (`hasherTy`), the library's or one that the
+program declares.
 -/
 
 namespace MojoGrimoire.Parse
@@ -28,8 +28,8 @@ or that is declared `Some[Writer]`: any writer. -/
 def writerTy : Ty := .struct writerName
 
 /-- The type of a parameter whose type parameter has the only bound `Hasher`,
-or that is declared `Some[Hasher]`: the hashers of the standard library. -/
-def hasherTy : Ty := .struct hasherName
+or that is declared `Some[Hasher]`: any hasher. -/
+def hasherTy : Ty := .struct anyHasherName
 
 /-- The name of the type of a parameter declared `Some[K & L]` with the traits
 `ks`, until the program is one without such code. -/

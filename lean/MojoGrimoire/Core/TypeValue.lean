@@ -36,6 +36,40 @@ def typeValueOf? : Ty → Option Ty
 /-- Whether `t` is the type of the value that the name of a type is. -/
 def isTypeValueTy (t : Ty) : Bool := (typeValueOf? t).isSome
 
+/-- The text of the generic type `g` with none of its parameters given, which
+the name `g` alone stands for as a value. -/
+def openTypeName (g : Name) : Name := g ++ "[_]"
+
+/-- The generic type whose name alone, without its parameters, is a value of the
+type `t`, if there is one. Such a value fits less than that of a whole type. -/
+def openTypeValue? (t : Ty) : Option Name :=
+  match typeValueOf? t with
+  | some (.struct s) => if s.endsWith "[_]" then some (s.dropEnd 3).toString else none
+  | _ => none
+
+/-- The text of the type written with its parameters, `List[Int]`, whose name is
+a value of the type `t`, if there is one. -/
+def wholeTypeValue? (t : Ty) : Option Name :=
+  match typeValueOf? t with
+  | some (.struct s) => if s.endsWith "]" && !s.endsWith "[_]" then some s else none
+  | _ => none
+
+/-- The operators that the generic types of the library have, by the type's name,
+and whether a `for` goes through them, for the uses of the name of such a type
+as a value. -/
+def genericMethods : List (Name × List Name) :=
+  let arithmetic := ["__add__", "__sub__", "__mul__", "__truediv__", "__floordiv__", "__mod__", "__pow__", "__neg__", "__bool__"]
+  [("List", ["__bool__", "__add__", "__mul__", "__iter__"]), ("Optional", ["__bool__", "__iter__"]),
+   ("Array", ["__iter__"]), ("Dict", ["__bool__", "__or__", "__iter__"]), ("SIMD", arithmetic),
+   ("Counter", ["__bool__", "__add__", "__sub__", "__neg__", "__iter__"])]
+
+/-- Those of them that the type `x` of the library has, all of whose parameters
+are given: `List[Int]`. -/
+def libraryMethods (x : Name) : List Name :=
+  match x.splitOn "[" with
+  | g :: _ :: _ => if x.endsWith "[_]" then [] else (genericMethods.lookup g).getD []
+  | _ => []
+
 /-- The callee of the call that a `for` makes of its iterable `e`, where the
 type `t` of `e` has no `__iter__`: it names the type, as written `s`. -/
 def missingIter (s : String) : Name := s ++ ".$iter"

@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.unsettled MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne MojoGrimoire.Check.takesOrigin MojoGrimoire.Check.isTypeParameter MojoGrimoire.Check.checkConstantFunction
+:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.unsettled MojoGrimoire.Check.rejectOpen MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne MojoGrimoire.Check.takesOrigin MojoGrimoire.Check.isTypeParameter MojoGrimoire.Check.checkConstantFunction
 *Definition: a function as a value.* The name of a function of the
 program, written where a value is expected and hidden by no variable, is
 a value of the function's type. Naming it instantiates the function, as a
@@ -33,7 +33,12 @@ one of them: `var g: def(Bool) thin -> Int = h` takes the `h` whose type
 converts to that type. Where a type is expected and none is chosen, the name is
 a `typeMismatch`, and where no type is expected, `ambiguousCall`. As an
 argument it waits for the type of its parameter, so it has no error of its own
-before the call is matched.
+before the call is matched. The type of a parameter that is a type parameter
+chooses none: `ambiguousCall`.
+
+A generic function is a value once its type arguments are written, `f[Int]`. With
+wrong ones it is the error that a call `f[…](…)` is. Its name alone is
+`arityMismatch` where a variable, a list or a parameter would hold it.
 
 A function with a `ref` parameter has a hidden parameter in brackets, the origin of the
 argument, and a value of the running program would leave it open. So such a function is
@@ -44,15 +49,17 @@ convert to the type that is written.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 9117414268093386278
+MojoGrimoire.Check.funRefTy 12729334233129186484
 
-MojoGrimoire.Check.valueAt 12593096723383181510
+MojoGrimoire.Check.valueAt 12226457172365464632
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 
 MojoGrimoire.Check.valueAt_of_ne 258206986263261534
 
 MojoGrimoire.Check.unsettled 10064035382013948912
+
+MojoGrimoire.Check.rejectOpen 1232374661812686083
 
 MojoGrimoire.Check.takesOrigin 12435025460927106592
 

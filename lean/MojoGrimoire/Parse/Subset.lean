@@ -10,6 +10,10 @@ import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
+import MojoGrimoire.Parse.HasherSource
+import MojoGrimoire.Parse.IndexerSource
+import MojoGrimoire.Parse.MathTraits
+import MojoGrimoire.Parse.SliceKinds
 import MojoGrimoire.Comptime.Expand
 import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
@@ -295,7 +299,7 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
     typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|>
-    if Comptime.usesComptime prog || passesOrigins prog toks then some 1 else none
+    if Comptime.usesComptime prog || passesOrigins prog toks || writesTypeExpression prog toks then some 1 else none
 
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
 of the library that read what surrounds it (`withInput`), and its functions
@@ -304,7 +308,7 @@ def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × 
     Program × List (Declared × List Nat) × List Name :=
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let (whole, bodies) := withInput toks raw bodies
-  let whole := withDType toks whole
+  let whole := withSliceKinds toks (withMathTraits toks (withIndexer toks (withHasher toks (withDType toks whole))))
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
 /-- The construct outside the subset of the program `p`, which stands for one
