@@ -1,0 +1,12 @@
+{"template": "values.template", "cases": [
+{"name": "g_revrevz", "statements": ["for x in reversed(reversed(range(3))): print(x)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: a reversed range cannot be reversed"},
+{"name": "g_revrevm", "statements": ["var r = reversed(range(2, 11, 3))\nprint(next(r.__reversed__()))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'next': value passed to mutable argument 'iterator' must be mutable"},
+{"name": "g_revzip", "statements": ["var ys: List[Int] = [7, 8, 9]\nfor t in zip(reversed(range(3)), ys): print(t[0], t[1])"], "outcome": "finished", "stdout": ["2 7", "1 8", "0 9"]},
+{"name": "g_revziptwo", "statements": ["var xs: List[Int] = [1, 2]\nvar ys: List[Int] = [7, 8, 9]\nfor t in zip(reversed(range(3)), xs, enumerate(ys)): print(t[0], t[1], t[2][0], t[2][1])"], "outcome": "finished", "stdout": ["2 1 0 7", "1 2 1 8"]},
+{"name": "g_enurev", "statements": ["var r = reversed(range(5))\nfor i, x in enumerate(r): print(i, x)\nprint(len(r))"], "outcome": "finished", "stdout": ["0 4", "1 3", "2 2", "3 1", "4 0", "5"]},
+{"name": "g_ruenum", "statements": ["for i, x in enumerate(reversed(range(UInt8(3)))): print(i, x)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: cannot reverse an unsigned range"},
+{"name": "g_frange_zip", "statements": ["for a, b in zip(reversed(range(0.0, 1.0, 0.3)), range(3)): print(a, b)"], "outcome": "finished", "stdout": ["0.8999999999999999 0", "0.6 1", "0.3 2"]},
+{"name": "g_revzipmade", "statements": ["for i, x in zip(reversed(range(3)), mk(1, 2)): print(i, x.n)"], "outcome": "finished", "stdout": ["move 1 move 2 ", "--", "copy 1 move 101 move 101 move 101 move 101 2 101", "del 101", "copy 2 move 102 move 102 move 102 move 102 1 102", "del 102", "del 1", "del 2"]},
+{"name": "g_revzipmadeb", "statements": ["var it = zip(reversed(range(3)), mk(1, 2))\nvar p = next(it)\nprint(p[0], p[1].n)"], "outcome": "finished", "stdout": ["move 1 move 2 ", "--", "copy 1 move 101 move 101 move 101 move 101 move 101 del 1", "del 2", "2 101", "del 101"]},
+{"name": "g_revzipmoved", "statements": ["var xs = mk(1, 1)\nvar it = zip(xs^, reversed(range(3)))\nvar p = next(it)\nprint(p[0].n, p[1])"], "outcome": "finished", "stdout": ["move 1 ", "--", "copy 1 move 101 move 101 move 101 move 101 move 101 del 1", "101 2", "del 101"]}
+]}

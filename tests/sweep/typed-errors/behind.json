@@ -8,8 +8,6 @@
     "typed-errors/fb_q_tr1": 1918,
     "typed-errors/fl_noexc_else": 1918,
     "typed-errors/li_dict_h2": 1918,
-    "typed-errors/li_iter": 1918,
-    "typed-errors/li_iter_h": 1918,
     "typed-errors/na_par_open": 1918,
     "typed-errors/ty_call": 1918,
     "typed-errors/ty_some": 1918

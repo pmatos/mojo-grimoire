@@ -80,7 +80,8 @@ a transfer, or a copy of it.
 *Rule: a call that no declaration takes.* It is `noMatchingInit`, except for
 a function with one declaration, whose error names the argument
 that does not fit, or is a `violatedConstraint` for numbers of the wrong
-kind. A function that the program declares hides the prelude's
+kind. A call that makes an iterator is taken as the loop over it takes it, and is a value anywhere else (`TyEnv.iteratorValue`).
+A function that the program declares hides the prelude's
 function of its name.
 :::
 
@@ -109,7 +110,7 @@ MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
 MojoGrimoire.Parse.TyEnv.fittingCall 4884457159455955516
 
-MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
+MojoGrimoire.Parse.TyEnv.functionCall 8522548010353880977
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
