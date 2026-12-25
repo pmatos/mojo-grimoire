@@ -46,6 +46,17 @@ def withHead : Expr := .call "$with" []
 entered. -/
 def withinHead (m : Place) : Expr := .call "$within" [.place m]
 
+/-- What stands after the manager in the head of its scope (`withinHead`) once
+the pass of compile-time code has found the `__exit__` for errors: the call of
+it, or nothing for a manager that has none. -/
+def onErrorCall : Name := "$onError"
+
+/-- The `__exit__` for errors that the operands `told`, which follow the manager in
+the head of its scope, say, if they say one or that there is none
+(`onErrorCall`). -/
+def toldExit? (told : List Expr) : Option (Option Expr) :=
+  told.findSome? fun | .call f es => if f == onErrorCall then some es.head? else none | _ => none
+
 /-- The head of the body of a `with` whose target is, or is in, the place
 `v`, if any. -/
 def bodyHead (v : Option Place) : Expr := .call "$body" (v.toList.map .place)

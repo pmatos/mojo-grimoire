@@ -1,0 +1,4 @@
+{"template": "held9.template", "cases": [
+{"name": "ht_matchname", "statements": ["def f[T: AnyType]():\n    comptime match T:\n        case X: print(\"a\")\n\n\ndef main(): f[Int]()"], "outcome": "finished", "stdout": ["a"]},
+{"name": "ho_listpay", "statements": ["union LU(Copyable):\n    case l(List[Int])\n    case o(X)\n\n\ndef f[u: LU]():\n    comptime match u:\n        case .l(xs): print(\"l\", comptime (len(xs)), comptime (xs[0]))\n        case .o(x): print(\"o\", comptime (x.n))\n\n\ndef main():\n    f[LU.l([4, 5])]()\n    f[LU.o(X(4))]()"], "outcome": "finished", "stdout": ["l 2 4", "o 4"]}
+]}

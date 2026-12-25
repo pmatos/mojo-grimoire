@@ -211,6 +211,30 @@ def main():
         print(len(s))
 ") "uninitializedUse"
 
+-- What it makes itself has a value up to the next point where two ways meet, so in
+-- a branch, and not after one.
+private def unreached (body : String) : String := structs ++ "def main():
+    try:
+        fa(1)
+    except A:
+        print(\"a\")
+    except B:
+        var s = [1, 2]
+" ++ body
+#guard prints (unreached "        if len(s) > 1:
+            print(len(s))
+") ["a"]
+#guard rejected (unreached "        if len(s) > 1:
+            return
+        print(len(s))
+") "uninitializedUse"
+#guard rejected (unreached "        try:
+            print(1)
+        finally:
+            print(len(s))
+        print(len(s))
+") "uninitializedUse"
+
 -- When the body raises nothing at all, a use of the error is accepted.
 #guard prints (structs ++ "def main():
     try:
