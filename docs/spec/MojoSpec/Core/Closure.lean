@@ -25,7 +25,14 @@ free function's head, and may have a capture list before its result. Without
 one, or with the empty one `{}`, it declares a function that captures nothing.
 With any other one it makes a value. A `lambda` has the same parts but for the
 name, the parameters in brackets and the claim, and may leave out the types.
-The origin of a result `ref[s.n] Int` names parameters or parts of them, as in a free function.
+The origin of a result `ref[s.n] Int` names parameters or parts of them, as in a free
+function, or variables of the function around it. The decorators on the lines before a `def` are parts of
+its head too.
+:::
+
+:::readable MojoGrimoire.Core.closureStart MojoGrimoire.Core.isClosure
+*Definition: the types of closures.* Each `def` that makes a value has a type of its own, a
+struct whose name no other `def` gives.
 :::
 
 :::readable MojoGrimoire.Core.nestedCall MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
@@ -44,7 +51,7 @@ what the marks hold.
 ```pins
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 2161640651276609771
+MojoGrimoire.Core.NestedHead 6348804339588041945
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 
@@ -62,7 +69,7 @@ MojoGrimoire.Core.bracketExpr 5271417022638628358
 
 MojoGrimoire.Core.NestedHead.toExprs 11184893976828961733
 
-MojoGrimoire.Core.nestedStmt 5625307629905021984
+MojoGrimoire.Core.nestedStmt 15770733216164552540
 
 MojoGrimoire.Core.lambdaExpr 18307993223201361221
 
@@ -74,9 +81,13 @@ MojoGrimoire.Core.exprBracket? 13618656666838191655
 
 MojoGrimoire.Core.exprCapture? 13271738698684859939
 
-MojoGrimoire.Core.NestedHead.ofExprs? 13448906337547899304
+MojoGrimoire.Core.NestedHead.ofExprs? 12958026173272040026
 
 MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 
 MojoGrimoire.Core.Expr.lambda? 11655918608500524382
+
+MojoGrimoire.Core.closureStart 10295585272751171686
+
+MojoGrimoire.Core.isClosure 11954715750105909912
 ```

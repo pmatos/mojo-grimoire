@@ -69,7 +69,7 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse (.call "$of" [p]) body _ => line d (caseText p body) ++ blockLines (d + 1) body
   | .ifElse (.call "$guard" [c]) _ b => line d ("guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
   | .ifElse c@(.call "$def" es) a _ => match NestedHead.ofExprs? es with
-    | some h => line d (nestedText h ++ ":") ++ blockLines (d + 1) a
+    | some h => h.decorators.flatMap (line d <| decoratorText ·) ++ line d (nestedText h ++ ":") ++ blockLines (d + 1) a
     | none => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a
   | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>

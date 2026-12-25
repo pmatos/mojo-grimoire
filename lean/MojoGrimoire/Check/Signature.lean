@@ -6,6 +6,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.Decorators
 import MojoGrimoire.Check.ErrorTypes
+import MojoGrimoire.Core.Closure
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -184,7 +185,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   refsPresent prog (s ++ "." ++ fd.name) fd
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames
-  decoratorErrors prog .method (s ++ "." ++ fd.name)
+  decoratorErrors prog (if isClosure s then .function else .method) (s ++ "." ++ fd.name)
   checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
   unknownDecorators prog .method (s ++ "." ++ fd.name)

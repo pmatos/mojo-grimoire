@@ -3,6 +3,7 @@
   "patterns": [
     {"pattern": "^reference to an unknown value: .*$", "class": "unknownVariable"},
     {"pattern": "^(duplicate capture of '.*'|default capture convention was already specified); remove the duplicate( entry)?$", "class": "duplicate"},
+    {"pattern": "^register passible value '.*' can not be captured by 'ref'\\. Do you mean 'imm'\\?$", "class": "immutablePlace"},
     {"pattern": "^(Cannot capture .* by mut because it could be immutable|register passible value '.*' can not be captured by 'mut'\\. Do you mean 'imm'\\?)$", "class": "immutablePlace"},
     {"pattern": "^Cannot capture.* by move because the value is read only$", "class": "transferFromBorrowed"},
     {"pattern": "^cannot consume indirect references to values$", "class": "transferFromElement"},

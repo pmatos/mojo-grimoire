@@ -102,11 +102,14 @@ around `sc`: a plain function with no capture list, and else the statements
 that make a closure. -/
 def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M Read := do
   let h ← openedHead sc h
-  match h.captures with
-  | none | some [] =>
+  knownOrigins sc h
+  match h.captures.getD [] with
+  | [] =>
+    -- A variable of the function around it is out of reach for its result too.
+    if !(outerNames sc h).isEmpty then return ← makeClosure r sc h [] body
     let g ← declarePlain r sc h (.inl body)
     pure { out := [], scope := { sc with names := (h.name, .nested g) :: sc.names } }
-  | some list => makeClosure r sc h list body
+  | list => makeClosure r sc h list body
 
 /-- Reads a statement with `read`, with a use after it of each variable that
 the closures in it refer to, unless a call passes it: any use of a closure

@@ -1,10 +1,7 @@
 {
   "note": "Probes of tests/sweep/closures-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "closures-types/fk_brackets": 937,
-    "closures-types/fk_decorated": 937,
-    "closures-types/sc_except_default": 937,
-    "closures-types/sc_nested_mut_in_var": 937,
-    "closures-types/ty_t23": 937
+    "closures-types/fk_brackets": 1917,
+    "closures-types/sc_nested_mut_in_var": 177
   }
 }

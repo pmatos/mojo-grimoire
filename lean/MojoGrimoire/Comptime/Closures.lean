@@ -1,5 +1,5 @@
-import MojoGrimoire.Comptime.CaptureList
 import MojoGrimoire.Comptime.Parameters
+import MojoGrimoire.Comptime.ResultOrigins
 
 /-!
 Functions inside functions as declarations of the program (#937).
@@ -15,14 +15,6 @@ each that a closure among its captures refers to
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The name that stands for the type of `x` in the declaration of a
-closure. -/
-def typeName (x : Name) : Name := "type__of__" ++ x
-
-/-- The name of the parameter for the variable `x`: the receiver of the method
-around a closure is not that of the closure. -/
-def paramFor (x : Name) : Name := if x == "self" then "self__c" else x
 
 /-- A number that no other declaration inside a function has. -/
 def nextNumber : M Nat := modifyGet fun st => (st.fresh, { st with fresh := st.fresh + 1 })
@@ -84,6 +76,7 @@ def addHead (h : NestedHead) (sig defaults : Name) (markers : Markers) : M Unit 
   modify fun st => { st with source := { st.source with
     signatures := if h.brackets.isEmpty && h.claims.isEmpty then st.source.signatures else
       (sig, { params := h.brackets, claims := h.claims }) :: st.source.signatures
+    decorators := if h.decorators.isEmpty then st.source.decorators else st.source.decorators ++ [(defaults, h.decorators)]
     defaults := if h.defaults.isEmpty then st.source.defaults else st.source.defaults ++ [(defaults, h.defaults)]
     markers := if markers == {} then st.source.markers else st.source.markers ++ [(defaults, markers)] } }
 
@@ -141,51 +134,6 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
     modify fun st => { st with nestedFuns := x :: st.nestedFuns }
     pure (g, .func j)
 
-/-- A variable that a closure refers to, itself or through a closure that it
-captures: the parameter that takes it, and its place in the function around
-the closure, also where a `ref` name in it stands for another (`target`). -/
-structure Taken where
-  param : Name
-  conv : Conv
-  ty : Ty
-  place : Place
-  target : Place
-
-/-- Adds the variable `t` to those that a closure takes, once for each place,
-and gives the name of its parameter. -/
-def addTaken (ts : List Taken) (t : Taken) : List Taken × Name :=
-  match ts.find? (·.target == t.target) with
-  | some old =>
-    (ts.map fun u => if u.param == old.param && t.conv == .mutable then { u with conv := .mutable } else u, old.param)
-  | none => (ts ++ [t], t.param)
-
-/-- What a closure with the captures `cs` takes at each call, and for each
-closure among them, where what this one refers to stands in the body. When
-`apart` holds, what the closures among them change is taken once more beside
-what `cs` names, which `imm` lets the body only read. -/
-def takenBy (sc : Scope) (cs : List Captured) (apart : Bool := false) : M (List Taken × List (Name × List Place)) := do
-  let target := referredPlace (sc.wrap []) 100
-  let mut ts : List Taken := []
-  for c in cs do
-    if c.way.refers then
-      let conv : Conv := if c.way == .mut then .mutable else .ref
-      ts := (addTaken ts { param := paramFor c.name, conv, ty := c.ty, place := c.place, target := target c.place }).1
-  let mut inner : List (Name × List Place) := []
-  let st ← get
-  for d in (← cs.flatMapM (closuresOf ·.ty)).eraseDups do
-    let some places := st.refs.lookup d | outside "a closure whose variables are not known where another captures it"
-    let mut ps : List Place := []
-    for ((x, conv, ty), place) in ((st.closures.lookup d).getD []).zip places do
-      let t : Taken := { param := s!"{baseOf x}__of{ts.length}", conv, ty, place, target := target place }
-      let (ts', y) := if apart && conv == .mutable then (ts ++ [t], t.param) else addTaken ts t
-      ts := ts'
-      ps := ps ++ [.var y]
-    inner := inner ++ [(d, ps)]
-  pure (ts, inner)
-where
-  /-- The name of the variable that the parameter `x` takes. -/
-  baseOf (x : Name) : Name := (x.splitOn "__").headD x
-
 /-- The initializer of the closure `c` with the captures `cs`. What it copies is
 its own when `owned` holds, and dies here, the last one first. -/
 def closureInit (c : Name) (cs : List Captured) (owned : Bool) : FunDecl :=
@@ -193,28 +141,29 @@ def closureInit (c : Name) (cs : List Captured) (owned : Bool) : FunDecl :=
   let copies := own.filter (·.way == .copy)
   let field (v : Captured) : Stmt :=
     let x := Place.var (paramFor v.name)
-    .assign (.field (.var "self") v.name) (if v.way == .copy then .place x else .transfer x)
+    .assign (.field (.var "self") v.name) <|
+      if v.way.refers then .call heldReference [] else if v.way == .copy then .place x else .transfer x
   { name := "__init__", result := .noneType
     params := ⟨.out, "self", .struct c⟩ :: own.map fun v =>
       ⟨if v.way == .copy && !owned then .read else .owned, paramFor v.name, .struct (typeName (paramFor v.name))⟩
-    body := if own.isEmpty then [.pass] else
-      own.map field ++ (if owned then copies.reverse.map fun v => .discard (.place (.var (paramFor v.name))) else []) }
+    body := if cs.isEmpty then [.pass] else
+      cs.map field ++ (if owned then copies.reverse.map fun v => .discard (.place (.var (paramFor v.name))) else []) }
 
 /-- Declares the closure with the head `h` and the captures `cs` inside the
 function around `sc`, as a struct, and gives its name. Its initializer owns
 what it copies when `owned` holds. From here on, the
-state tells where the variables stand that it refers to. -/
+state tells where the variables stand that it refers to. The origin of its
+result names `away` too, which it does not refer to. -/
 def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt ⊕ Expr) (cs : List Captured)
-    (owned : Bool) : M Name := do
+    (owned : Bool) (away : List Captured := []) : M Name := do
   let named := body matches .inl _
-  let c := s!"closure__c{← nextNumber}"
+  let c := closureStart ++ toString (← nextNumber)
   let key := c ++ ".__call__"
   if let some x := cs.find? fun v => h.params.any (·.name == v.name) then reject sc (.duplicate x.name)
-  let prog := (← get).out
-  if let some x := (h.origin.getD []).find? fun x => cs.any fun v =>
-      v.name == x.root && v.way == .mut && isTrivial prog v.ty then
-    outside s!"a closure whose result is a reference to `{x.root}`, of a type that is used by value"
+  if cs.any (·.way.refers) then declareHeldReference r
   let (taken, inner) ← takenBy sc cs
+  let taken := taken ++ takenAway sc away
+  let origin := resultOrigin sc h cs away
   let target := referredPlace (sc.wrap []) 100
   let own (taken : List Taken) := cs.map fun v => (v.name, Meaning.held <|
     if v.way.refers then .var (((taken.find? (·.target == target v.place)).map (·.param)).getD v.name)
@@ -224,14 +173,14 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   let names := innerNames sc (own taken ++ (if named then [(h.name, .uncaptured)] else []) ++ types)
   let hidden := taken.map fun t => (⟨t.conv, t.param, .struct (typeName t.param)⟩ : Param)
   let call : FunDecl :=
-    ⟨"__call__", ⟨.read, "self", .struct c⟩ :: h.params ++ hidden, h.result, [], h.origin, h.raises⟩
+    ⟨"__call__", ⟨.read, "self", .struct c⟩ :: h.params ++ hidden, h.result, [], origin, h.raises⟩
   let kept := cs.filter (!·.way.refers)
   let out := (← get).out
   let trivial := cs.all (isTrivial out ·.ty)
   let copying : Copying := if kept.all (madeImplicitly out ·.ty) then .implicit
     else if kept.all (conformsTo out ·.ty "Copyable") then .explicit else .none
   let sd (call : FunDecl) : StructDecl :=
-    { name := c, fields := kept.map fun v => (v.name, .struct (typeName (paramFor v.name)))
+    { name := c, fields := cs.map fun v => (v.name, .struct (if v.way.refers then heldReference else typeName (paramFor v.name)))
       copying
       fieldwiseInit := false, init := some (closureInit c cs owned), deinit := none, methods := [call]
       registerPassable := trivial
@@ -251,7 +200,8 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
       pure ((typeName "result", .type t) :: names, { call with result := .struct (typeName "result"), body })
   let shift (n : Option Nat) := n.map (· + 1)
   let star := shift h.markers.star <|> if hidden.isEmpty then none else some (1 + h.params.length)
-  addHead h (signatureKey (some c) "__call__" 0) key { slash := shift h.markers.slash, star }
+  let refs := if origin.isNone then [] else originMarkers taken
+  addHead h (signatureKey (some c) "__call__" 0) key { slash := shift h.markers.slash, star, refs }
   modify fun st => { st with
     envs := (c, { names, refs := inner }) :: st.envs, made := c :: st.made
     source := Program.indexed { st.source with structs := st.source.structs.map fun s => if s.name == c then sd call else s } }
@@ -276,11 +226,13 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
       modify fun st => { st with
         headCopies := name :: st.headCopies
         out := { st.out with
+          markers := if refs.isEmpty then st.out.markers else (name, { refs }) :: st.out.markers
           funs := st.out.funs ++ [{ asFree body with name }], order := st.out.order ++ [.func st.out.funs.length] } }
       turnInMethod name
       -- A variable that this body may only read, and a closure in it changes.
       if cs.any fun v => v.way == .imm && taken.any fun t => t.target == target v.place && t.conv == .mutable then
         let (apart, refs) ← takenBy sc cs true
+        let apart := apart ++ takenAway sc away
         let params' := (asFree body).params.take (1 + h.params.length) ++ apart.map fun t => ⟨t.conv, t.param, t.ty⟩
         let j := (← get).out.funs.length - 1
         modify fun st => { st with out := { st.out with
@@ -345,7 +297,7 @@ def makeClosure (r : Reader) (sc : Scope) (h : NestedHead) (list : List Capture)
     names := counters.map (fun x => (x, .held (.var s!"{x}__m{n}"))) ++ sc.names }
   let later := blockUses [] (sc.next.filter (· != .expr (.place (.var h.name))))
   let used := (← get).checking || later.contains h.name || cs.all (·.way.refers)
-  let c ← declareClosure r sc h (.inl body) cs used
+  let c ← declareClosure r sc h (.inl body) cs used (← unreached sc h list cs)
   let args := (cs.filter (!·.way.refers)).map fun v =>
     if v.way == .copy then Expr.place v.place else .transfer v.place
   let uses ← usesFor sc c

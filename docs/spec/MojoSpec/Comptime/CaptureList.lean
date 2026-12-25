@@ -21,6 +21,14 @@ closure is used by value, as an `Int` is, and `f^` does not end it.
 it, or holds a value of its own, which is a copy or is moved out of the variable.
 :::
 
+:::readable MojoGrimoire.Comptime.isPassedByValue
+*Definition: parameters that are no place.* A `read` parameter of a type that is used
+by value, such as `n: Int`, holds a copy and has no place in memory that a closure
+could refer to. What a closure captures of it by `imm` is such a value too. The type
+is the one that the function declares: a parameter of the type `T`, which stands for
+`Int` in some call, is a place.
+:::
+
 :::readable MojoGrimoire.Comptime.isReferred MojoGrimoire.Comptime.holdHere MojoGrimoire.Comptime.capture
 *Rule: the words of a capture list.*
 
@@ -28,6 +36,8 @@ it, or holds a value of its own, which is a copy or is moved out of the variable
 - `mut x` refers to `x`, which the body can change. It is an error when `x`
   cannot be changed where the closure is made (`immutablePlace`).
 - `ref x` is `mut x` when `x` can be changed there, and else `imm x`.
+- Neither `mut x` nor `ref x` can name a parameter that is no place
+  (`immutablePlace`).
 - `var x` holds a copy, and is `implicitCopy` when the type cannot be copied
   implicitly, even at the last use of `x`.
 - `var x^` holds the value of `x`, which has none after it. It is an error when
@@ -50,7 +60,6 @@ entry for one variable.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.isTrivial 18104494724615992596
 
 MojoGrimoire.Comptime.Way 15992694640892064206
@@ -63,7 +72,9 @@ MojoGrimoire.Comptime.isReferred 5640094084296407871
 
 MojoGrimoire.Comptime.holdHere 12037524882428117892
 
-MojoGrimoire.Comptime.capture 4277377919358102176
+MojoGrimoire.Comptime.capture 4329612933313181003
 
 MojoGrimoire.Comptime.capturedBy 16058255036528185637
+
+MojoGrimoire.Comptime.isPassedByValue 5368985702904060235
 ```

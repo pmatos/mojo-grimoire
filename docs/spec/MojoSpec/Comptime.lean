@@ -74,6 +74,8 @@ import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.Captures
 import MojoSpec.Comptime.CaptureList
 import MojoSpec.Comptime.Closures
+import MojoSpec.Comptime.Taken
+import MojoSpec.Comptime.ResultOrigins
 import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
@@ -265,6 +267,10 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Captures "The variables that a body uses" MojoSpec.Comptime.Captures (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.CaptureList "Capture lists" MojoSpec.Comptime.CaptureList (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Taken "What a closure refers to" MojoSpec.Comptime.Taken (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ResultOrigins "References as results of closures" MojoSpec.Comptime.ResultOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Closures "Functions inside functions" MojoSpec.Comptime.Closures (level := 1)}
 

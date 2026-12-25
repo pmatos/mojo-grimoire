@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Comptime
+import MojoGrimoire.Core.Decorator
 import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.Keywords
 
@@ -33,8 +34,8 @@ structure Capture where
 
 /-- The head of a function inside a function: its name, its parameters in
 brackets and its claims, its parameters with their default values and
-markers, whether it is declared `raises`, its capture list if it has one, and
-its result. A `lambda` may leave out the type of its result and of a
+markers, whether it is declared `raises`, its capture list if it has one, its
+result, and its decorators. A `lambda` may leave out the type of its result and of a
 parameter, which are `unknown` then. -/
 structure NestedHead where
   name : Name
@@ -47,7 +48,14 @@ structure NestedHead where
   captures : Option (List Capture) := none
   origin : Option (List OriginPart) := none
   result : Ty := .noneType
+  decorators : List Decorator := []
   deriving BEq
+
+/-- How the name of the struct of a closure starts. -/
+def closureStart : String := "closure__c"
+
+/-- Whether the struct `s` stands for a closure. -/
+def isClosure (s : Name) : Bool := s.startsWith closureStart
 
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
@@ -75,7 +83,7 @@ def bracketExpr (p : CtParam) : Expr :=
   .call "$bracket" ([.int (kindOrder.idxOf p.kind), .str p.name, .call "$bounds" (p.bounds.map .str), typeValue p.ty]
     ++ p.default.toList)
 
-/-- The head `h` as the arguments of a marked call. -/
+/-- The head `h`, but for its decorators, as the arguments of a marked call. -/
 def NestedHead.toExprs (h : NestedHead) : List Expr :=
   let count (n : Option Nat) : Expr := .int ((n.map fun (k : Nat) => (k : Int)).getD (-1))
   [.str h.name, .call "$brackets" (h.brackets.map bracketExpr), .call "$claims" h.claims,
@@ -106,10 +114,10 @@ def exprCapture? : Expr → Option Capture
   | .call m es => some { mode := m, target := es.head? }
   | _ => none
 
-/-- The head that `NestedHead.toExprs` writes as `es`. -/
+/-- The head that `NestedHead.toExprs` writes as `es`, with the decorators after it. -/
 def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
-  let [.str name, .call _ brackets, .call _ claims, .call _ params, .int slash, .int star, .bool raises,
-    .call _ captures, .bool closed, .call _ origin, .bool byRef, .call _ [.list result []]] := es | none
+  let .str name :: .call _ brackets :: .call _ claims :: .call _ params :: .int slash :: .int star :: .bool raises ::
+    .call _ captures :: .bool closed :: .call _ origin :: .bool byRef :: .call _ [.list result []] :: ds := es | none
   let count (n : Int) : Option Nat := if n < 0 then none else some n.toNat
   let params ← params.mapM exprParam?
   let captures ← captures.mapM exprCapture?
@@ -120,11 +128,13 @@ def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
          defaults := params.filterMap fun (p, d) => d.map (p.name, ·)
          markers := { slash := count slash, star := count star }
          captures := if closed then some captures else none
-         origin := if byRef then some origin else none }
+         origin := if byRef then some origin else none
+         decorators := ← ds.mapM Decorator.ofExpr? }
 
 /-- The statement that stands for the `def` in a block with the head `h` and
 the body `body`. -/
-def nestedStmt (h : NestedHead) (body : List Stmt) : Stmt := .ifElse (.call nestedCall h.toExprs) body []
+def nestedStmt (h : NestedHead) (body : List Stmt) : Stmt :=
+  .ifElse (.call nestedCall (h.toExprs ++ h.decorators.map (·.toExpr))) body []
 
 /-- The head and the body of the `def` in a block that the statement `s` is, if
 it is one. -/

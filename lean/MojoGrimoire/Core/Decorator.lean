@@ -41,6 +41,42 @@ def Decorator.knowing (d : Decorator) (xs : List Name) : Decorator :=
       | .other ys => .other (ys.filter (!xs.contains ·))
       | a => a) }
 
+/-- An argument of a decorator as an expression. -/
+def DecoratorArg.toExpr : DecoratorArg → Expr
+  | .text s => .call "$text" [.str s]
+  | .number n => .call "$number" [.int n]
+  | .level x => .call "$level" [.str x]
+  | .value e => .call "$value" [e]
+  | .keyText k s => .call "$keyText" [.str k, .str s]
+  | .keyBool k b => .call "$keyBool" [.str k, .bool b]
+  | .keyName k x => .call "$keyName" [.str k, .str x]
+  | .other xs => .call "$other" (xs.map .str)
+  | .keyOther k => .call "$keyOther" [.str k]
+
+/-- The argument that `DecoratorArg.toExpr` writes. -/
+def DecoratorArg.ofExpr? : Expr → Option DecoratorArg
+  | .call "$text" [.str s] => some (.text s)
+  | .call "$number" [.int n] => some (.number n)
+  | .call "$level" [.str x] => some (.level x)
+  | .call "$value" [e] => some (.value e)
+  | .call "$keyText" [.str k, .str s] => some (.keyText k s)
+  | .call "$keyBool" [.str k, .bool b] => some (.keyBool k b)
+  | .call "$keyName" [.str k, .str x] => some (.keyName k x)
+  | .call "$other" xs => .other <$> xs.mapM fun | .str x => some x | _ => none
+  | .call "$keyOther" [.str k] => some (.keyOther k)
+  | _ => none
+
+/-- The decorator `d` as an expression, a marked call, for one of a function in a block (#937). -/
+def Decorator.toExpr (d : Decorator) : Expr :=
+  .call "$decorator" (.str d.name :: .bool d.args.isSome :: (d.args.getD []).map (·.toExpr))
+
+/-- The decorator that `Decorator.toExpr` writes. -/
+def Decorator.ofExpr? : Expr → Option Decorator
+  | .call "$decorator" (.str name :: .bool given :: args) => do
+    let args ← args.mapM DecoratorArg.ofExpr?
+    pure { name, args := if given then some args else none }
+  | _ => none
+
 /-- How much a function is inlined into its callers: as the compiler sees
 fit; always; always, and without a trace for a debugger; always, by evaluating it
 itself, `"builtin"`; or never. -/

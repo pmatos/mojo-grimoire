@@ -43,6 +43,14 @@ lifetimes.
      `break` cannot leave it (`de_q38`, `de_q39`). It is checked even if it
      is never called (`sc_unused_bad_body`, `de_q43`, `de_q44`), and after
      a `return` (`sc_dead_def`).
+   - A nested function takes the decorators of a function at the top level, with
+     or without a capture list, and by the same rules
+     ([small-forms](../small-forms/README.md)): `@always_inline`,
+     `@no_inline`, `@inline(.always)`, `@deprecated("text")`, `@export` and
+     `@doc_hidden` change nothing here, while `@staticmethod`, `@implicit` and
+     two levels of inlining are errors (`dn_*`). The errors of
+     the decorators that the language knows come with the signature, and an unknown one
+     where the body is checked. Nothing else in a function can have a decorator.
    - A nested function may have its own parameters in brackets, with
      captures (`ge_nested_*`). A nested `struct` is not allowed
      (`de_struct_inside`).
@@ -145,6 +153,7 @@ initializer's missing argument (`mk_nomove`).
 | an expression in the list | capture lists expect references to variables | `cl_expression` |
 | `mut` of what cannot change | Cannot capture p by mut because it could be immutable | `eo_mutro_alone` |
 | `mut` of an `Int` read parameter | register passible value 'a' can not be captured by 'mut'. Do you mean 'imm' | `ca_mut_read_param` |
+| `ref` of an `Int` read parameter | register passible value 'x' can not be captured by 'ref'. Do you mean 'imm' | `bv_*` |
 | `var x^` of what cannot change | Cannot capturex by move because the value is read only | `sc_loop_elem_move` |
 | `var x^` through a reference | cannot consume indirect references to values | `sc_ref_elem_move` |
 | `imm x^` or `mut x^` | '^' requires 'var' convention; write 'var x^' to move a capture | `cl_imm_caret` |
@@ -166,9 +175,11 @@ A syntax error has no class, so these are not recorded here.
 | `def h() {imm}:` at the top level, or on a method | expected ':' in function definition |
 | `def f() {^x}:` | expected a capture convention (like 'mut' or 'var') |
 | a `struct` in a function | struct inside a function not supported here |
+| a decorator before a variable or a statement | 'var' statement in function body does not support decorators; remove the decorator |
+| `def f() {mut x} -> ref Int:` | 'ref' result requires an origin specifier |
 | `def ap(f: some def()):` | expected ')' in argument list |
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 562 probes here, the
-model agrees with 557. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 688 probes here, the
+model agrees with 686. The others are in this folder's `behind.json`.

@@ -24,7 +24,7 @@ where the function stands, whatever its other entries are.
 
 :::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
 *Definition: a `def` in a block.*
-$$`\mathit{nested} ::= \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathsf{raises}^?~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
+$$`\mathit{nested} ::= \mathit{decorator}^*~\mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathsf{raises}^?~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
 Its parameters are in scope in its result and its body, `*xs` as `xs`, and its name
 in the statements after it.
 :::

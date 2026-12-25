@@ -220,7 +220,7 @@ On decorators it is behind on purpose:
 
 - `.x` for a level outside a decorator and the value of a constant, as in
   `f[.always]()`, which is a form of its own (`inl_param`, `inl_nested`);
-- `@explicit_destroy` and nested functions, which are outside it;
+- `@explicit_destroy`, which is outside it;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,
   or on the line of its `def`, which it reports as a syntax error;
 - `False and f(n)`, whose call it counts in rule 5 (`dc_r_and_const`);
