@@ -171,7 +171,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 4341194865199069132
+MojoGrimoire.Check.bindTypes 4955631513750987581
 
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
