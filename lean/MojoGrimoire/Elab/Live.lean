@@ -128,9 +128,11 @@ def usesOpt (sl : Slots) : Option Expr → List Place
   | none => []
 
 /-- The slots that the declaration of a variable of type `t` uses: those of its
-value, and what the pointers in it may point to (`Slots.pointed`). -/
+value, and what the pointers in it may point to (`Slots.pointed`). The copy of a pointer to any
+origin is no use of what that may point to. -/
 def declUses (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
-  union (usesOpt sl init) (sl.pointed t)
+  let copies := pointsAnywhere t && (init matches some (.place (.var _)) | some (.copy (.var _)))
+  union (if copies then [] else usesOpt sl init) (sl.pointed t)
 
 /-- The slots that `return` with the optional value `value` uses: those of
 the value, but in a function that returns a reference, where `return x`

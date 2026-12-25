@@ -141,6 +141,21 @@ def reachesHeld (prog : Program) (t : Name) : Bool :=
       k != .changing || l != .reading
   | _ => false
 
+/-- Whether the type `t` gives a parameter `[o: MutOrigin]` of its struct an origin that may only be
+read, or that only some callers let the function change. The origin that one of the parameters `openFor`
+leaves open, `v: V[_]`, is one that may be changed. -/
+def narrowsHeld (prog : Program) (openFor : List Name) : Ty → Bool
+  | .struct t => match ownType prog (heldStruct t) with
+    | .struct s => ((heldParts s).2.zip (heldParts t).2).any fun ((k, _), (l, _)) =>
+        k == .changing && match l with
+          | .reading => true
+          | .same [x] => ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
+          | .same _ => true
+          | _ => false
+    | _ => false
+  | .list t | .listIter t _ | .array t _ => narrowsHeld prog openFor t
+  | _ => false
+
 /-- The type `t` that the struct `s` declares for a field or a method, in a value
 of the type `actual`: each origin parameter of the struct is what that type
 says. -/
