@@ -299,7 +299,7 @@ def listFunctions : List Name :=
   ["listFilled", "listReserved", "listSum", "listAdd", "listProduct", "listRepeat",
    "listFind", "listEach", "listEachRead", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
    "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
-   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead"]
+   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead", "dictOf", "dictOfOwn"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

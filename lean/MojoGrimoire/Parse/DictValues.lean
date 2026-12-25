@@ -34,32 +34,53 @@ def counterKey? (prog : Program) (t : Ty) : Option Ty := do
 
 /-- Whether the values that `elements` gives fit the types `ts` in order: each
 has that type, or becomes a value of it as an argument does. A tuple must have
-it by itself: its elements do not convert. -/
+it by itself: its elements do not convert. An array has as many elements as the
+type says, and no literal of a list has a text for a number, or a number for a text. -/
 def TyEnv.fitAll (prog : Program) (env : TyEnv) (ts : List Ty) (elements : List Ty → List (Expr × Option Ty)) : Bool :=
-  let own := if ts.any isTupleTy then elements [] else []
-  (ts.zip own).all (fun (t, r) => !isTupleTy t || materialized r.1 r.2 == some t) &&
+  let sized (t : Ty) := t matches .array ..
+  let own := if ts.any fun t => isTupleTy t || t matches .list _ | .array .. then elements [] else []
+  let mixed (t u : Ty) := t.isNum && u == .string || t == .string && u.isNum
+  (ts.zip own).all (fun (t, r) => match t, materialized r.1 r.2 with
+    | .array t n, some (.array u m) => n == m && !mixed t u
+    | .list t, some (.array u _) => !mixed t u
+    | t, u => !isTupleTy t || u == some t) &&
   (ts.zip (elements ts)).all fun (t, e, u) =>
-    u == some t || (argConversions (env.resArg prog e u) ⟨.owned, "x", t⟩).isSome
+    u == some t || !sized t && (argConversions (env.resArg prog e u) ⟨.owned, "x", t⟩).isSome
+
+/-- The parameters of the initializer of the struct `t` that the program
+declares: none for one without an initializer, whose creation is the error
+that the call gives. -/
+def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
+  let .struct s := t | none
+  guard (!isAppliedName s)
+  let sd ← findStruct prog s
+  if sd.init.isNone && !sd.fieldwiseInit then return []
+  pure (← (callSig prog s).toOption).params
 
 /-- The dictionary literal with the `n` keys and `n` values that `elements`
 gives, inferred where the types it takes are expected of them, where the
-type `exp` is expected of the literal; a type parameter expects none. One that does not fit them leaves the
-literal with no type. -/
+type `exp` is expected of the literal; a type parameter expects none, for the
+literal, its keys or its values. One that does not fit them leaves the
+literal with no type, and a struct with no initializer is one without its argument. -/
 def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
-  let types : Option (Ty × Ty) := (dictTypes? prog exp).orElse fun _ => do
-    guard (exp == .unknown || isArchetype prog (typeName exp))
-    let es := elements []
-    let own (r : Expr × Option Ty) := (materialized r.1 r.2).filter (· != Ty.unknown)
-    pure (← es[0]?.bind own, ← es[n]?.bind own)
+  let open_ (t : Ty) := isArchetype prog (typeName t)
+  let own (k : Nat) : Option Ty := (elements [])[k]?.bind fun r => (materialized r.1 r.2).filter (· != Ty.unknown)
+  let known := (dictTypes? prog exp).map fun (k, v) =>
+    ((if open_ k then own 0 else none).getD k, (if open_ v then own n else none).getD v)
+  let types : Option (Ty × Ty) := known.orElse fun _ => do
+    guard (exp == .unknown || open_ exp)
+    pure (← own 0, ← own n)
   let expected := fun (k, v) => List.replicate n k ++ List.replicate n v
   match types.filter fun ts => keyTy prog ts.1 && copyingOf prog ts.1 != .none && copyingOf prog ts.2 != .none && env.fitAll prog (expected ts) elements with
   | some (k, v) =>
     let t := Ty.struct (appliedName "Dict" [Print.tyText k, Print.tyText v])
-    let es := (elements (expected (k, v))).map fun r => eagerValue prog r.1
+    let es := (elements (expected (k, v))).map (·.1)
     (.call (methodCallee (typeName t) literalMethod) [.list (.list k) (es.take n), .list (.list v) (es.drop n)],
       some t)
-  | none => (.call dictCall ((elements []).map Prod.fst), none)
+  | none =>
+    if (findStruct prog (typeName exp)).any fun sd => sd.init.isNone && !sd.fieldwiseInit && !isAppliedName sd.name then (.call (typeName exp) [], some exp) else
+    (.call dictCall ((elements []).map Prod.fst), none)
 
 /-- The type of the elements of the sets of the type `t`, if the program
 declares it. -/
@@ -77,21 +98,30 @@ def setValue (prog : Program) (t : Ty) (u : Ty) (es : List (Expr × Option Ty)) 
   (.call (methodCallee (appliedName "SetLiteral" [Print.tyText (.array u es.length)]) "$of")
     (es.map (borrowedTransfer ·.1)), some t)
 
+/-- Whether `e` is a literal of a list or an array. -/
+def listLiteral (e : Expr) : Bool := e matches .list .. | .withDrops (.list ..) ..
+
 /-- The set that the type `t`, of elements of the type `u`, makes of the `n`
-arguments that `elements` gives: of one list, a set of its elements, and
-otherwise of the arguments themselves. -/
+arguments that `elements` gives: of one list or literal of an array, a set of its
+elements, and otherwise of the arguments themselves. -/
 def setCreation (prog : Program) (t u : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
-  let ofList := n == 1 && ((elements []).head?.bind (·.2)).any fun
-    | .list v | .array v _ => v == u || v == .int
+  let ofList := n == 1 && (elements []).head?.any fun
+    | (_, some (.list v)) => v == u || v == .int
+    | (e, some (.array v _)) => listLiteral e && (v == u || v == .int)
     | _ => false
   if ofList then (.call (methodCallee (typeName t) "$from") ((elements [.list u]).map (borrowedTransfer ·.1)), some t)
   else setValue prog t u (elements (List.replicate n u))
 
 /-- What the type `t`, if it is one of sets, makes of the `n` arguments that
-`elements` gives (`setCreation`). -/
+`elements` gives (`setCreation`). An array that is no literal is no element of
+another type. -/
 def setOfType? (prog : Program) (t : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) :
     Option (Expr × Option Ty) :=
-  (setType? prog t).map (setCreation prog t · n elements)
+  (setType? prog t).map fun u =>
+    let es := elements []
+    if es.any fun (e, v) => v.any (· matches .array ..) && !(u matches .array ..) && !listLiteral e then
+      (.call (noMatchName (methodCallee (typeName t) "__init__")) (es.map (borrowedTransfer ·.1)), some t)
+    else setCreation prog t u n elements
 
 /-- The type of the sets whose elements are `n` of those that `elements`
 gives, which take one type together. -/
@@ -107,24 +137,51 @@ def mixedNumbers (es : List (Expr × Option Ty)) : Bool :=
   let ts := es.filterMap fun r => r.2.filter Ty.isNum
   ts.any (some · != ts.head?)
 
-/-- The parameters of the initializer of the struct `t` that the program
-declares: none for one without an initializer, whose creation is the error
-that the call gives. -/
-def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
-  let .struct s := t | none
-  guard (!isAppliedName s)
-  let sd ← findStruct prog s
-  if sd.init.isNone && !sd.fieldwiseInit then return []
-  pure (← (callSig prog s).toOption).params
+/-- The braces `{a = e₁, …}` with the `names` where the type `exp` is expected: a
+call of the one initializer of a struct, whose parameters take the arguments of
+their names, and those with none in order. For a dictionary or a deque they
+are what sets its size. -/
+def namedBraces (prog : Program) (exp : Ty) (names : List (Option Name)) (elements : List Ty → List (Expr × Option Ty)) :
+    Expr × Option Ty :=
+  let unfit (ts : List Ty) := (elements ts).map (splitKeyword ·.1 |>.2)
+  if exp == .unknown then (.list .unknown [], none) else
+  let sizes := (genericOf? (typeName exp)).elim [] sizeKeywords
+  let sized : Option Expr := do
+    guard (!sizes.isEmpty && names.Nodup && names.all fun x => sizes.any (some ·.1 == x))
+    let type (x : Option Name) := if sizes.any fun (y, e) => some y == x && e matches .bool _ then Ty.bool else .int
+    let es := unfit (names.map type)
+    guard (((elements []).zip names).all fun (r, x) => (materialized (splitKeyword r.1).2 r.2) == some (type x))
+    pure (.call (methodCallee (typeName exp) "$sized") (sizes.map fun (y, e) => ((names.idxOf? (some y)).bind (es[·]?)).getD e))
+  if let some e := sized then (e, some exp) else
+  let taken : Option (List Expr) := do
+    let ps ← initParams? prog exp
+    guard (ps.length == names.length)
+    let plain := names.countP (·.isNone)
+    guard ((names.take plain).all (·.isNone))
+    let at_ (x : Name) (k : Nat) := if k < plain then some k else names.idxOf? (some x)
+    let order ← ps.zipIdx.mapM fun (p, k) => at_ p.name k
+    guard order.Nodup
+    let ts := (List.range names.length).map fun k => ((order.idxOf? k).bind (ps[·]?)).elim .unknown (·.ty)
+    let es := unfit ts
+    order.mapM (es[·]?)
+  match taken with
+  | some es => (.call (typeName exp) es, some exp)
+  | none => (.call setCall (unfit []), none)
 
 /-- The set literal of the `n` elements that `elements` gives, where the
 type `exp` is expected: a value of that type, made as a call of it is, or a
 set whose elements take one type together. Those that cannot, among them
 tuples of different types, are an error as in a list, and empty braces of no
-expected type have none, as an empty list has. -/
+expected type have none, as an empty list has. Braces with names give the
+arguments of an initializer (`namedBraces`), and those of an optional value its own. -/
 def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
-  if let some u := setType? prog exp then
+  let names := (elements []).map (splitKeyword ·.1 |>.1)
+  if names.any (·.isSome) then namedBraces prog exp names elements else
+  if let some u := heldTy? prog exp then
+    let r := optionalCreation exp u n fun u => elements (List.replicate n u)
+    if n == 0 || n == 1 && (elements [u]).all fun r => materialized r.1 r.2 == some u then r else (.call setCall ((elements []).map Prod.fst), none)
+  else if let some u := setType? prog exp then
     let es := elements (List.replicate n u)
     if env.fitAll prog (List.replicate n u) elements then setValue prog exp u es
     else (.call setCall (es.map Prod.fst), none)
@@ -145,10 +202,11 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
 /-- `a in b` on the operands that `elements` gives: the method
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
-elements must be comparable, which the comparison of `b` with itself
-tests. -/
+elements must be comparable. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
+  -- Nothing gives an empty literal a type.
+  if b matches (.list .unknown [], _) then return (.call (CaseFault.type "_").callee [], none)
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
     let expected := ((fd.params[1]?).map (·.ty)).getD .unknown
     let a := if isTupleTy expected then a else (elements [expected]).headD a
@@ -156,7 +214,8 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
     (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
-    if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
+    if !equatable prog t then
+      some (.call (unmetCallee false "__contains__") [borrowedTransfer b.1, borrowedTransfer a.1], some .bool) else do
       let [a, b] := elements [t, row] | none
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
@@ -197,12 +256,13 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   else if f == notInCall then (containsCall prog elements).map fun (e, t) => (.unary .not e, t)
   else if f == setTypeCall then
     let es := elements []
-    match n, es.head?.bind (·.2) with
+    match n, es.head?.bind fun r => r.2.filter fun t => !(t matches .array ..) || listLiteral r.1 with
     | 1, some (.list u) => some (setCreation prog (.struct (appliedName "Set" [Print.tyText u])) u n elements)
     | 1, some (.array u _) =>
       let u := (materialized (.int 0) (some u)).getD u
       some (setCreation prog (.struct (appliedName "Set" [Print.tyText u])) u n elements)
-    | _, _ => (setOf? prog n elements).map fun (t, u) => setCreation prog t u n elements
+    | _, _ => (setOf? prog n elements).map (fun (t, u) => setCreation prog t u n elements) <|>
+      some (.call (noMatchName "Set") (es.map (borrowedTransfer ·.1)), none)
   else none
 
 /-- The value that `T(e₁, …, eₙ)` makes when `t` is a type of tuples, of

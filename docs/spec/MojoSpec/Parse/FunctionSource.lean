@@ -114,6 +114,9 @@ types of the arguments choose the text. The functions on memory have these:
 - `p.swap_pointees(q)` moves the value of $`p` out, moves that of $`q` there, and then moves
   the first to $`q`;
 - `forget_deinit(v^)` ends a variable and runs no destructor.
+
+`Dict.fromkeys(xs, v)` copies each element of a place $`xs`, and moves each out of another value.
+It stores the key with a copy of $`v`.
 :::
 
 ```pins
@@ -150,9 +153,9 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 5588105396634637812
+MojoGrimoire.Parse.functionSource 15525564604821649325
 
-MojoGrimoire.Parse.functionNames 12918740780902136247
+MojoGrimoire.Parse.functionNames 10099565974351053085
 
 MojoGrimoire.Parse.functionDecl 17070713328172306295
 

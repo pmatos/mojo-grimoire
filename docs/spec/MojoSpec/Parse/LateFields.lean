@@ -38,7 +38,7 @@ has to be something that can change, and not the value that a call gives.
 *Definition: a value made before its place is found.* An assignment to a part of
 a subscript read late makes its value before the getter is called, whether the
 getter gives a value or a reference. So does one to `s[t[i].n]`, where the
-setter of `s` takes an index that a getter gives.
+setter of `s` takes an index that a getter gives, unless the getter of `s` takes it as a `ref`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.gettersWait MojoGrimoire.Parse.TyEnv.indexFirst
@@ -99,7 +99,7 @@ MojoGrimoire.Parse.TyEnv.ofValue 9147046678665658204
 
 MojoGrimoire.Parse.TyEnv.locatedLast 8640047691487234543
 
-MojoGrimoire.Parse.TyEnv.lateIndex 11059329057243589439
+MojoGrimoire.Parse.TyEnv.lateIndex 10846380443947335904
 
 MojoGrimoire.Parse.TyEnv.mixedTuple 14937317922971119960
 ```

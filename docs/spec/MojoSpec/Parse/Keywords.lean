@@ -94,11 +94,11 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 8413639262114859384
 
-MojoGrimoire.Parse.bindCall 16103844692190532920
+MojoGrimoire.Parse.bindCall 8621769238945865428
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 14613335152320550952
+MojoGrimoire.Parse.bindMethod 438085693206026369
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 

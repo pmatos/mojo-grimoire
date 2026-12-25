@@ -24,6 +24,13 @@ Where no type is expected the program is rejected with `caseWithoutType`, and
 where the type has no such case or other member with `unknownAttribute`.
 :::
 
+:::readable MojoGrimoire.Parse.inBraces MojoGrimoire.Parse.besideValue MojoGrimoire.Parse.beforeCase
+*Rule: braces beside a dictionary or a set.* A right operand `{…}` takes the type of the left
+one, when that is a dictionary or a set. One that does not fit keeps a type of its own,
+which the operator does not take. A left operand `{…}` takes the type of the right one in a
+comparison only.
+:::
+
 :::readable MojoGrimoire.Parse.memberOfDType
 *Rule: a member of `DType` where one is expected.* `.int8` is `DType.int8` as the
 value of a variable, an argument, a result or an operand of `==` that has the
@@ -43,7 +50,7 @@ MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
 MojoGrimoire.Parse.expectedCase 14371670884331774073
 
-MojoGrimoire.Parse.besideCase 9269502561253074534
+MojoGrimoire.Parse.besideCase 15920413612448571336
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
 
@@ -52,4 +59,10 @@ MojoGrimoire.Parse.memberQuestion 13822863893756011388
 MojoGrimoire.Parse.declaredValue? 5180596525482967236
 
 MojoGrimoire.Parse.isUntypedMember 13017940404103501085
+
+MojoGrimoire.Parse.inBraces 1928425037945774073
+
+MojoGrimoire.Parse.besideValue 13288247394322936158
+
+MojoGrimoire.Parse.beforeCase 1583030484149586018
 ```

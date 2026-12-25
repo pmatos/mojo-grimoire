@@ -90,6 +90,11 @@ blank of its type. The typed discard $`\_ : t = e` runs as $`\_ = e`, with
 a literal built as in a declaration, and $`\_ : t` runs nothing.
 :::
 
+:::readable MojoGrimoire.Interp.Result.taken
+*Definition: a result that is taken.* A `var` parameter and a variable take the value that a
+call returns, and a copy of what a returned reference names.
+:::
+
 :::readable MojoGrimoire.Interp.Result.owned
 *Definition: the result a caller owns.* A call that returns a value gives
 it to its caller; one that returns a reference gives nothing the caller
@@ -222,4 +227,6 @@ MojoGrimoire.Interp.destroyWith 8347060745356049753
 MojoGrimoire.Interp.CallTemps 3600644257054640845
 
 MojoGrimoire.Interp.gathered 17963607956730554162
+
+MojoGrimoire.Interp.Result.taken 4466060486530280310
 ```

@@ -145,7 +145,7 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
     let other := some "a slice of a value that is not a `List`"
     match receiver with
     | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType => none
-    | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some (.struct n) => if isDictTy (.struct n) then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 

@@ -16,9 +16,11 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The expression that `infer` gives for each type expected, where the type
-`exp` is: a type of optional values wraps it (`wrapped`). -/
-def inferWrapped (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
-  match heldTy? prog exp with
+`exp` is: a type of optional values wraps it (`wrapped`). A literal in `braces`
+calls the initializer of the type instead, with what is in them (#1770). -/
+def inferWrapped (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) (braces := false) :
+    Expr × Option Ty :=
+  match if braces then none else heldTy? prog exp with
   | some u => (wrapped exp u (infer .unknown)).getD (infer exp)
   | none => infer exp
 

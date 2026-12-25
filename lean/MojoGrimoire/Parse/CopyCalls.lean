@@ -51,7 +51,13 @@ def ofBareType (f : Name) (t : Ty) : Bool :=
   | "Optional" => isOptionalTy t
   | "Tuple" => isTupleTy t
   | "Span" => !(t matches .list _) && isView t
+  | "Dict" => isDictTy t
   | _ => false
+
+/-- The call of the type `f` of dictionaries, without its arguments in brackets, on the
+`values`, of which none is an initializer: no value gives the types. -/
+def bareTable (f : Name) (values : List Expr) : Option Expr :=
+  if f == "Dict" then some (.call (noMatchName f) values) else none
 
 /-- The type of the library that `f` names as a callee, with its arguments. -/
 def writtenType? (prog : Program) (f : Name) : Option Ty :=
@@ -69,7 +75,7 @@ def TyEnv.libraryCopy (prog : Program) (env : TyEnv) (written : Option Ty) (f x 
   let r := inferExpr prog env .unknown e
   let written := written <|> writtenType? prog f
   let bare := (materialized r.1 r.2).any (ofBareType f)
-  guard (written.isSome || ["List", "Array", "Optional", "Tuple", "Span"].contains f)
+  guard (written.isSome || ["List", "Array", "Optional", "Tuple", "Span", "Dict"].contains f)
   let made := if written.isNone && !bare then none else env.copyOrMove prog written x e
   pure (made.getD (.call (noMatchName f) [borrowedTransfer e]))
 

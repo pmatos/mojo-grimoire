@@ -26,10 +26,11 @@ is one of the type `T` when it converts to it, as in `Int(copy=3)`. No other
 argument has a matching constructor.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.libraryCopy MojoGrimoire.Parse.writtenType? MojoGrimoire.Parse.ofBareType
+:::readable MojoGrimoire.Parse.TyEnv.libraryCopy MojoGrimoire.Parse.writtenType? MojoGrimoire.Parse.ofBareType MojoGrimoire.Parse.bareTable
 *Rule: the types of the standard library.* They have these constructors too:
 `Int(copy=n)`, `List[Int](copy=xs)`. The arguments of `List`, `Array`, `Optional`,
-`Tuple` and `Span` may be left out, and the value gives them: `List(copy=xs)`. A
+`Tuple`, `Dict` and `Span` may be left out, and the value gives them: `List(copy=xs)`.
+`Dict(…)` with any other arguments, or with none, is `noMatchingInit`. A
 name that the program declares is not the library's.
 :::
 
@@ -44,11 +45,13 @@ MojoGrimoire.Parse.TyEnv.copyOrMove 1427534535505076618
 
 MojoGrimoire.Parse.literalOf 1126082835851476513
 
-MojoGrimoire.Parse.TyEnv.libraryCopy 570239164931891390
+MojoGrimoire.Parse.TyEnv.libraryCopy 15848903889297263186
 
 MojoGrimoire.Parse.writtenType? 10782392706475893913
 
-MojoGrimoire.Parse.ofBareType 17629240878167589993
+MojoGrimoire.Parse.ofBareType 8819696726588542391
 
 MojoGrimoire.Parse.unmoved 15509610509155120455
+
+MojoGrimoire.Parse.bareTable 8269324066515748439
 ```

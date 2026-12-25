@@ -25,6 +25,18 @@ that takes its own `self` is given the value itself, when no variable holds it.
 In `q[i, j]` each index is an argument for the parameter that it is bound to.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.storedIndex
+*Rule: the index of an assignment.* `q[i] = e` types $`e` against what the getter gives, so
+$`i` becomes a value of the type of the getter's parameter first. Where that
+is a `ref` parameter, the setter takes the value that this makes, or a copy of it, and an
+index that a getter gives is found before $`e` is evaluated.
+:::
+
+:::readable MojoGrimoire.Parse.setterValue
+*Rule: a tuple that a setter stores.* The elements of a tuple in parentheses become those of
+the setter's parameter: `d[k] = (5, 6)` may store a `Tuple[Float64, Int]`.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.setterCall
 *Rule: the setter of a place.* Among several setters, `q[i] = e` calls the one
 that fits the index and the value best.
@@ -38,7 +50,7 @@ before the program runs, so that evaluating it does nothing.
 ```pins
 MojoGrimoire.Parse.answersName 13053587600325936039
 
-MojoGrimoire.Parse.TyEnv.getterCall 11904622381906358854
+MojoGrimoire.Parse.TyEnv.getterCall 8481559744227455689
 
 MojoGrimoire.Parse.TyEnv.getterSelf 11028570763838146369
 
@@ -49,4 +61,8 @@ MojoGrimoire.Parse.TyEnv.getterArgument 2650427786862354796
 MojoGrimoire.Parse.TyEnv.setterCall 15783267735893533554
 
 MojoGrimoire.Parse.fixedIndex 8879325866665881253
+
+MojoGrimoire.Parse.TyEnv.storedIndex 4390008531657815525
+
+MojoGrimoire.Parse.setterValue 10750037315035677007
 ```

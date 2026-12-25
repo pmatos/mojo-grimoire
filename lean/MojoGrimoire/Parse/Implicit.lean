@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Initializers
+import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.OptionalValues
 
 /-!
@@ -15,7 +16,7 @@ nor a `Bool`: one conversion never follows another. A construction that is
 written, as `S(1)`, converts its argument in the same way.
 
 A `ref` parameter takes a converted value only when the value it is made from
-is passed in registers and is no place. A `mut` parameter takes none.
+is passed in registers and is no place (`TyEnv.inMemory`). A `mut` parameter takes none.
 -/
 
 namespace MojoGrimoire.Parse
@@ -25,26 +26,29 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The expression that `infer` gives for each type expected, where the type
 `exp` is: a type of optional values wraps it (`inferWrapped`), an
 initializer may convert it (`converted?`), and a boolean scalar becomes a
-`Bool` (#1813). -/
-def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
-  let r := inferWrapped prog exp infer
+`Bool` (#1813). A literal in `braces` is not wrapped. -/
+def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) (braces := false) :
+    Expr × Option Ty :=
+  let r := inferWrapped prog exp infer braces
   if exp == .bool && r.2 == some (.num .bool) then (.unary .truth (borrowedTransfer r.1), some .bool)
   else (converted? prog exp r).getD r
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
 passed in registers, or from a literal. -/
-def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
+def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
   if exp == .unknown then
     let r := infer exp
+    if (prm.conv == .mutable || prm.conv == .ref) && env.inMemory prog r then r else
     (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r
   else if (prm.conv == .mutable || prm.conv == .ref) && exp matches .struct _ then
     let r := infer .unknown
-    if r.1 matches .place _ || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
+    if env.inMemory prog r || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
     else if let some u := heldTy? prog exp then (wrapped exp u r).getD r
-    else (converted? prog exp r).getD r
+    -- A literal of a text becomes a view of it.
+    else (converted? prog exp r).getD (if r.2 matches some (.str _) then infer exp else r)
   else infer exp
 
 /-- The inferred operand `r` passed to the parameter `prm` of a method that an

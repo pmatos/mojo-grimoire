@@ -36,6 +36,8 @@ import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.Gathered
 import MojoSpec.Parse.OwnLoops
 import MojoSpec.Parse.DictValues
+import MojoSpec.Parse.DictKeys
+import MojoSpec.Parse.KeepIf
 import MojoSpec.Parse.IteratorSteps
 import MojoSpec.Parse.StaticTuples
 import MojoSpec.Parse.Deques
@@ -64,6 +66,7 @@ import MojoSpec.Parse.MethodValues
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.Implicit
+import MojoSpec.Parse.MemoryResults
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.ConditionalTypes
 import MojoSpec.Parse.ViewOperators
@@ -194,6 +197,10 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary and set literals" MojoSpec.Parse.DictValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.DictKeys "Dictionaries from keys" MojoSpec.Parse.DictKeys (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.KeepIf "Keeping some pairs of a dictionary" MojoSpec.Parse.KeepIf (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.IteratorSteps "The steps of an iterator" MojoSpec.Parse.IteratorSteps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VariantValues "Reading and asking variants" MojoSpec.Parse.VariantValues (level := 1)}
@@ -248,6 +255,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DefaultInits "The initializer that `Defaultable` gives" MojoSpec.Parse.DefaultInits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MemoryResults "Results that a call gives in memory" MojoSpec.Parse.MemoryResults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}
 

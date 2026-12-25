@@ -9,9 +9,9 @@ be unrecognized.
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
-- Of `Dict` the
-  methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
-  `take_items()` anywhere but in the header of a loop
+- Of `Dict` the methods `keys()`, `values()`, `items()` and
+  `take_items()` anywhere but in the header of a loop, `fromkeys` from such an
+  iterator, and `keep_if` with a function that has arguments in brackets
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - A program's own hashers, structs that conform to `Hasher`, and the hash
   of a dictionary

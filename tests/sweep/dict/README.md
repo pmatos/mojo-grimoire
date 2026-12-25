@@ -5,6 +5,7 @@ A feature of the rule loop (#1770)
 This folder covers `Dict`: its literal, its subscript, its methods, its
 loops, and when it copies and destroys its keys and values. It holds the
 rule on braces and on the hash table for sets too.
+[BRACES.md](BRACES.md) has the rules on `ref` keys, `fromkeys`, `keep_if` and braces.
 [set](../set/README.md) has what sets add, and
 [in-operator](../in-operator/README.md) the operators `in` and `not in`.
 The feature combines with settled rules: the order of operands

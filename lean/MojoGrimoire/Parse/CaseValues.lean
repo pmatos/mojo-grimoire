@@ -67,11 +67,29 @@ def isUntypedMember : Expr → Bool
   | .call f _ => f == caseOfExpected true || f == caseOfExpected false
   | _ => false
 
+/-- Whether `e` is a literal in braces: a set, a dictionary, or the arguments of
+an initializer. -/
+def inBraces (e : Expr) : Bool := e matches .call "$setOf" _ | .call "$dict" _
+
 /-- The type that one side `e` of an operator is expected to have, beside
-another of the type `t`: `t` for a case of no written type. -/
-def besideCase (t : Option Ty) : Expr → Ty
-  | .call f _ => if f == caseOfExpected true || f == caseOfExpected false then t.getD .unknown else .unknown
-  | _ => .unknown
+another of the type `t`: `t` for a case of no written type, and for a literal in
+braces beside a dictionary or a set (#1770). -/
+def besideCase (t : Option Ty) (e : Expr) : Ty :=
+  let braces := inBraces e && t.any fun t => isDictTy t || isSetTy t
+  if isUntypedMember e || braces then t.getD .unknown else .unknown
+
+/-- The right side `e` of an operator, which `infer` gives where a type is
+expected, beside a left one of the type `t`. A literal in braces that does not
+fit `t` has its own type, which the operator does not take. -/
+def besideValue (t : Option Ty) (e : Expr) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
+  let r := infer (besideCase t e)
+  if inBraces e && r.2.isNone then infer .unknown else r
+
+/-- The type that the left side `a` of the operator `op` is expected to have, before
+another of the type `t` (`besideCase`). In braces it has one only in a
+comparison, which the right side may answer. -/
+def beforeCase (op : BinOp) (t : Option Ty) (a : Expr) : Ty :=
+  if [.eq, .ne, .lt, .le, .gt, .ge].contains op || isUntypedMember a then besideCase t a else .unknown
 
 /-- What the declaration of `a` that stands where a value does means, `var a` or
 `ref a` with the callee `f`: no type is known for the name. -/

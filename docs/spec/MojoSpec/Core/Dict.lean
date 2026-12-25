@@ -42,7 +42,7 @@ another, which stands for `not (a in b)`.
 :::readable MojoGrimoire.Core.sizeKeywords MojoGrimoire.Core.makerNames MojoGrimoire.Core.keywordMaker?
 *Definition: arguments that only a keyword gives.* A deque takes `capacity`, `min_capacity`,
 `maxlen` and `shrink`, and before them the list `elements`. A heap takes
-`capacity`, and `BitSet[n]` another such set, `resized_from`. Those that are left out
+`capacity`, as a dictionary does, and `BitSet[n]` another such set, `resized_from`. Those that are left out
 have the values 64, 64, no limit, `True` and 0.
 :::
 
@@ -102,11 +102,11 @@ MojoGrimoire.Core.linkedListCall 10184252962306837332
 
 MojoGrimoire.Core.heldDequeCall 7437847561174009453
 
-MojoGrimoire.Core.sizeKeywords 3064856882929918489
+MojoGrimoire.Core.sizeKeywords 12655736781590467118
 
 MojoGrimoire.Core.makerNames 2582523570554484240
 
-MojoGrimoire.Core.keywordMaker? 9234933305124341674
+MojoGrimoire.Core.keywordMaker? 17032256038326423036
 
 MojoGrimoire.Core.copyingDeques 11168248475860437673
 

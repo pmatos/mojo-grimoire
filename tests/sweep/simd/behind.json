@@ -7,7 +7,6 @@
     "simd/cv_bool_Scalarb": 1813,
     "simd/cv_float32_Scalarb": 1813,
     "simd/cv_int32_Scalarb": 1813,
-    "simd/e_refparam": 1813,
     "simd/f_builtin": 1813,
     "simd/f_math": 1813,
     "simd/f_reduce": 1813,

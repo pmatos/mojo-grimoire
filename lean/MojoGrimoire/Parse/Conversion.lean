@@ -160,8 +160,8 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u <|> u.map fun t =>
-        (.call (noMatchName (if t matches .struct _ then methodCallee "Bool" "__init__" else f)) [e], none)
+      else structConversion prog "Boolable" "__bool__" e u <|> some
+        (.call (noMatchName (if u matches some (.struct _) then methodCallee "Bool" "__init__" else f)) [e], none)
     | _ => none
 
 /-- The number of elements that the type `x` has, written `Array[T, n]`, as

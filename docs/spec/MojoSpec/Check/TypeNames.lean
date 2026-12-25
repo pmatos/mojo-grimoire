@@ -95,7 +95,7 @@ is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and on
 that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.slotError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
 arguments. Each function type introduces its own
@@ -107,7 +107,9 @@ type.
 An argument of `Tuple` that is `None`, a literal or a trait is
 `typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
 type is expected, and `noMatchingInit` as a type argument.
-`Optional` takes exactly one type, and any other number is `arityMismatch`.
+`Optional` takes exactly one type, and any other number is `arityMismatch`. So is one
+argument too many for another type of the library (`typeSlots?`), and one too few once each of the others is a
+type or a number as its parameter asks, which is `typeArgumentMismatch` otherwise.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
 arguments is `arityMismatch`.
@@ -205,7 +207,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 7701789674814619194
 
-MojoGrimoire.Check.annotationErrorIn 242264641527643898
+MojoGrimoire.Check.annotationErrorIn 1684794426956479949
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
@@ -214,4 +216,6 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
 MojoGrimoire.Check.needlessBrackets 382439050198808140
+
+MojoGrimoire.Check.slotError 14567903357958426548
 ```

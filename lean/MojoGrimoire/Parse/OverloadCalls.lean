@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.Overloads
 
 /-!
@@ -103,7 +104,8 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
   ⟨t, form, litFit, constantArg e, numLiteral e, t.any (conformsTo prog · "Writer"),
-    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false⟩
+    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false,
+    env.inMemory prog (e, t)⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a

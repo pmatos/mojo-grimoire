@@ -46,8 +46,8 @@ static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
 
 :::readable MojoGrimoire.Parse.collectionNames MojoGrimoire.Parse.memberTypes MojoGrimoire.Parse.collectionValue
 *Rule: arguments of a collection.* A deque or a linked list is made of its elements, or a deque
-by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
-A heap and a `BitSet[n]` take no positional argument. Any other argument is
+and a dictionary by keywords alone (`makerNames`). `elements=` takes a value that is a list, but no list literal.
+A dictionary, a heap and a `BitSet[n]` take no positional argument. Any other argument is
 `noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
@@ -99,7 +99,7 @@ the dot.
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
 types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
-other types, and no initializer fits `StaticTuple(x)`. With brackets, as in
+other types, and no initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. In `v[List[Int]]` the
 type is the index of a variant.
 :::
@@ -158,15 +158,15 @@ MojoGrimoire.Parse.variantValues 1941355561996219395
 
 MojoGrimoire.Parse.staticValues 6523938117059805805
 
-MojoGrimoire.Parse.collectionNames 16238285633441767516
+MojoGrimoire.Parse.collectionNames 11598741782179140922
 
 MojoGrimoire.Parse.memberTypes 8959211450393929506
 
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
-MojoGrimoire.Parse.openCollection? 6961974900311022662
+MojoGrimoire.Parse.openCollection? 5689726506057233863
 
-MojoGrimoire.Parse.appliedTerm 10786081048943669563
+MojoGrimoire.Parse.appliedTerm 16902247142766971692
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 

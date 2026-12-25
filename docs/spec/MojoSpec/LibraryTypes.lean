@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Check.TypeArity
 import MojoSpec.Check.HeldTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Core.Hash
@@ -41,6 +42,8 @@ Many types of the standard library are structs like those of a program: a
 dictionary, a set, a deque, a shared owner. This chapter gives their
 declarations and methods, written in Mojo, and says which of them a program that
 names such a type has. The rules of the other chapters then hold for them too.
+
+{includeReadable "." MojoGrimoire.Check.TypeArity "Arguments in brackets of the types of the library" MojoSpec.Check.TypeArity (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Library "Types written in Mojo" MojoSpec.Parse.Library (level := 1)}
 

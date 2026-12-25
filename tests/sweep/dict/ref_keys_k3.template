@@ -1,0 +1,36 @@
+struct U(ImplicitlyCopyable):
+    var n: Int
+    @implicit
+    def __init__(out self, n: Int):
+        print("new", n); self.n = n
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n); self.n = copy.n + 100
+    def __deinit__(deinit self): print("del", self.n)
+struct C(Copyable):
+    var n: Int
+    @implicit
+    def __init__(out self, n: Int): self.n = n
+struct R[T: Movable & Deinitable]:
+    var n: Int
+    def __init__(out self): self.n = 0
+    def __getitem__(self, ref k: Self.T) -> Int: return 1
+    def __setitem__(mut self, var k: Self.T, v: Int): print("set"); self.n += v
+struct RR[T: Movable & Deinitable]:
+    var n: Int
+    def __init__(out self): self.n = 0
+    def __getitem__(self, k: Self.T) -> Int: return 1
+    def __setitem__(mut self, var k: Self.T, v: Int): print("set"); self.n += v
+struct W[T: Movable & Deinitable]:
+    var n: Int
+    def __init__(out self): self.n = 0
+    def __setitem__(mut self, var k: Self.T, v: Int): print("set"); self.n += v
+struct X[T: Movable & Deinitable]:
+    var n: Int
+    def __init__(out self): self.n = 0
+    def __getitem__(self, ref k: Self.T) -> Int: return 1
+    def __setitem__(mut self, ref k: Self.T, v: Int): print("set"); self.n += v
+
+
+#each
+$body
+#end

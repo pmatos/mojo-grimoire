@@ -62,7 +62,8 @@ def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) 
   let m := getterOf i
   let (s, fd) ← declaredMethod prog t m
   let arg := fun (prm : Option Param) =>
-    indexArg prm i (env.getterArgument prog i infer ((prm.map (·.ty)).getD .unknown)).1
+    let own := env.getterArgument prog i infer
+    indexArg prm i (prm.elim (own .unknown) (env.inferPassed prog · i own)).1
   let build := fun n (as : List Expr) => Expr.call (methodCallee s n) (env.getterSelf prog q fd :: as)
   let typed := Thunk.mk fun _ => env.getterArgument prog i infer .unknown
   match (genericMethod prog t m).bind fun g => genericCall prog g [typed.get.2] with
@@ -72,6 +73,37 @@ def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) 
       (Thunk.mk fun _ => [(.place q, t), typed.get]) true (fun ps => [arg ps.head?]) build with
   | some (e, r) => return (e, r, { fd with result := r.getD .unknown })
   | none => return (build m (arg (otherParam fd) :: defaultArgs prog (methodCallee s m) 2), some fd.result, fd)
+
+/-- The index `i` of a store as the argument of the setter's parameter `set`, which
+`stored` is with nothing else known. An index is bound to the parameter `get` of
+the getter first: where that is a `ref` parameter, the index converts to its type
+as an argument of the getter does, and a `var` parameter of the setter then
+copies what the conversion made (#1770). A getter in the index is called before the
+value that is stored. A literal of a list, a set or a
+dictionary is copied in the same way. -/
+def TyEnv.storedIndex (prog : Program) (env : TyEnv) (get set : Option Param) (i stored : Expr)
+    (infer : Ty → Expr × Option Ty) : Expr :=
+  match get.filter (·.conv == .ref) with
+  | none => indexArg get (indexValue i) stored
+  | some p =>
+    let own := env.getterArgument prog i infer
+    let literal := match i with
+      | .list t _ => t == .unknown
+      | .call f _ => f == setCall || f == dictCall
+      | _ => false
+    let known := (own .unknown).2.filter (· != .unknown)
+    if !literal && known.all (· == p.ty) then indexArg get (indexValue i) (eagerValue prog stored) else
+    let r := env.inferPassed prog p i own
+    let copied := r.2 == some p.ty && set.any (·.conv == .owned) && copyingOf prog p.ty != .implicit
+    if copied then .place (.deref "$refView" r.1) else r.1
+
+/-- The value `e` that a setter stores through its last parameter `set`, which
+`stored` is where it is an argument: the elements of a tuple in brackets convert
+to its type, as they do not in a call (#1770). -/
+def setterValue (set : Option Param) (e stored : Expr) (infer : Ty → Expr × Option Ty) : Expr :=
+  match set, e with
+  | some p, .call f _ => if f == tupleCall && isTupleTy p.ty then (infer p.ty).1 else stored
+  | _, _ => stored
 
 /-- The call of the setter that writes `e` to the place of the struct `t`'s
 value `q` at the index `i`, among several (`TyEnv.getterCall`), given the

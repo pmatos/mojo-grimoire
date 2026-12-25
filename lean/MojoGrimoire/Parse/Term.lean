@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Core.StaticTuple
@@ -58,7 +59,7 @@ def staticValues (args : List Expr) : P (List Expr) := do
   pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
 
 /-- The generic types that `collectionValue` makes. -/
-def collectionNames : List Name := ["Deque", "LinkedList", "BinaryHeap", "BitSet"]
+def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet"]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
 def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter"] ++ collectionNames
@@ -278,7 +279,7 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
   if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x then
     let es ← read values
     return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
-  unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || collectionNames.contains x do return none
+  unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || x != "Dict" && collectionNames.contains x do return none
   unless ← appliesHere x do return none
   if x == "Variant" then fail "a variant without its types"
   if x == "StaticTuple" || x == "IndexList" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
@@ -301,9 +302,14 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
   let given : P (List Expr) := do
     expectSym "("
     args
+  let lacks := match t with
+    | .fn ps _ _ => Check.lacksArguments x ps.types.length
+    | _ => false
+  if lacks && (← atSym "(") then return .expr (.call (noMatchName x) ((← given).map (splitKeyword · |>.2)))
   if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
   if x == "Variant" then return .expr (.list t (← variantValues (← given)))
-  if collectionNames.contains x then return .expr (← collectionValue x t (← given))
+  let copies := [some (.ident "copy"), some (.ident "move")].contains (← peek2) && (← peek3) == some (.sym "=")
+  if collectionNames.contains x && !copies then return .expr (← collectionValue x t (← given))
   .expr <$> appliedCall t values args
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is

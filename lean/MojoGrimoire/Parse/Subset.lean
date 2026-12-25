@@ -13,6 +13,7 @@ import MojoGrimoire.Parse.DTypeSource
 import MojoGrimoire.Comptime.Expand
 import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
+import MojoGrimoire.Parse.KeepIf
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -332,7 +333,7 @@ there too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
   let (raw, bodies, library) := withLibrary toks raw bodies
-  let raw ← (withCases raw).mapError ReadError.rejected
+  let raw ← (withCases (withKeepIf raw)).mapError ReadError.rejected
   if let some line := comptimeLine raw declared toks then
     match Comptime.expand (comptimeOutside line library) (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog

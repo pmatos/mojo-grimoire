@@ -415,10 +415,9 @@ def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
   | 0 => fail "braces too long"
   | n + 1 => do
     if ← acceptSym "}" then return bracesCall ks vs
-    if ks.isEmpty && (← peek2) == some (.sym "=") then
-      let args ← argList n [] "}"
-      if (layoutLength? args).isSome then return .call layoutCall args
-      fail "outside the subset: braces with names other than those of a `Layout`"
+    if vs.isEmpty && (← peek2) == some (.sym "=") then
+      let args := ks ++ (← argList n [] "}")
+      return .call (if (layoutLength? args).isSome then layoutCall else setCall) args
     let ks := ks ++ [← expr n]
     let vs ← if ks.length == vs.length + 1 && (ks.length == 1 || !vs.isEmpty) && (← acceptSym ":")
       then pure (vs ++ [← expr n]) else pure vs

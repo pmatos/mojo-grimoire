@@ -196,7 +196,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         | .call "$bound" _, args =>
           args.dropLast ++ (args.getLast?.map fun e' =>
             eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')).toList
-        | _, [i', e'] => [indexArg (otherParam gd) (indexValue i) i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
+        | _, [i', e'] =>
+          let e' := setterValue fd.params.getLast? e e' (inferExpr prog env · e)
+          [env.storedIndex prog (otherParam gd) fd.params[1]? i i' (inferExpr prog env · i), eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | _, args => args
       (.expr (.call (methodCallee s fd.name) (.place q' :: args)), env)
     | getter, _ =>

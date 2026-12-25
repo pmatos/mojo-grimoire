@@ -15,6 +15,17 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- What the call of the method `m` with the arguments `args` passes when nothing
+declares `m`: the values alone. `fromkeys` of a dictionary has the parameters
+`keys` and `value`, and takes nothing when the arguments do not bind to them. -/
+def unboundValues (m : Name) (args : List Expr) : List Expr :=
+  let (names, values) := (args.map splitKeyword).unzip
+  if m != "fromkeys" || names.all (·.isNone) then values else
+  match names, values with
+  | [some "value", some "keys"], [v, k] => [k, v]
+  | [x, some "value"], _ => if x.all (· == "keys") then values else []
+  | _, _ => []
+
 /-- What a call passes for a parameter: the argument at a place in the text, or
 the number that the library gives a parameter that is left out. -/
 inductive Filler where
