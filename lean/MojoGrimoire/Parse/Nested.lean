@@ -87,10 +87,17 @@ def withOwnParams {α : Type} (p : P α) : P α := do
     ellipsis := st.ellipsis }
   pure r
 
+/-- Reads `raises` with the type of the errors (#1918), when they are written. -/
+def nestedRaising (type : P Ty) : P Raising := do
+  unless ← acceptKw "raises" do return .none
+  match ← peek with
+  | some (.ident x) => if x == "where" then return .plain else .error <$> type
+  | _ => return .plain
+
 /-- Reads `raises`, a capture list, and `->` with the type of the result,
 after the parameters of the head `h`. -/
 def nestedRest (value : Nat → P Expr) (type : Nat → P Ty) (h : NestedHead) (n : Nat) : P NestedHead := do
-  let raises ← acceptKw "raises"
+  let raises ← nestedRaising (type n)
   let captures ← if ← acceptSym "{" then some <$> captures (value n) n else pure none
   let h := { h with raises, captures }
   unless ← acceptSym "->" do return h

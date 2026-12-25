@@ -10,11 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.inferFrom
+:::readable MojoGrimoire.Comptime.holdsFunction MojoGrimoire.Comptime.inferFrom
 *Rule: arguments tell parameters.* The arguments of a call are taken in order, each
 with the type of the parameter that it fills, and each tells what its type tells.
 For `*a: *Ts`, each argument gives `*Ts` one more type. An argument that is an error
 comes before `None` that lacks a trait.
+
+A function given by its name has a type of its own, which has the traits that describe
+its calls. So two different functions are `typeMismatch` for two parameters of one
+type `G: def(Int) -> Int`, and so is a variable that holds a function: its type is a
+function type, which many functions share.
 :::
 
 :::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
@@ -36,7 +41,9 @@ MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
 
-MojoGrimoire.Comptime.inferFrom 980029652771671895
+MojoGrimoire.Comptime.inferFrom 15813925715373332709
 
 MojoGrimoire.Comptime.inferDefaults 8297682441976373095
+
+MojoGrimoire.Comptime.holdsFunction 15721065333476300007
 ```

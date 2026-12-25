@@ -151,11 +151,23 @@ rejections. A sample is recorded as `random_*`.
 ### Elsewhere
 
 14. **Function types.** `def() raises EA -> Int` takes a function that
-    raises exactly `EA`, or nothing (`ft_*`). There is no conversion of the
-    error. In the same way a struct's method implements a trait's if it has
-    the same error type or does not raise (`tr_*`). A parameter
-    `[Q: AnyType]` with `def() raises Q` finds the type, and `Never` for a
-    function that does not raise (`pa_*`). Two functions that differ only in
+    raises exactly `EA`, or has no `raises` (`ft_*`, `fy_to_*`). There is no
+    conversion of the error, and `raises Never` is a type like any other: such a
+    function fits only `raises Never` (`fy_to_*_fn`). In the same way a
+    struct's method implements a trait's if it has the same error type or no
+    `raises` (`tr_*`). Generic code that calls a method with
+    `raises Self.Er` may let the error out only where it `raises X.Er`
+    (`fy_tr_generic_*`).
+
+    A parameter `[Q: AnyType]` with `def() raises Q` finds the type, and
+    `Never` for a function that does not raise (`pa_*`, `fy_gen_*`). With two
+    such arguments the first decides (`fy_gen_two*`). The same holds where the
+    function type is the bound of another parameter, `[Q: AnyType, G: def(Int)
+    raises Q -> Int](g: G)`, or stands in `Some[…]`, and for its other types
+    too (`fy_gent_*`, `fb_*`). The generic code sees the errors that the bound
+    names, also for a function that raises none (`fb_g_*`, `fb_q_*`). A parameter declared `g: def(Int) raises EA ->
+    Int`, with neither `thin` nor `Some`, can be given no function
+    (`fy_to_c_*`, `fy_genc_*`). Two functions that differ only in
     `raises` are one signature (`ov_err*`).
 
 15. **Methods** of all kinds raise typed errors: `__init__`, `__getitem__`,
@@ -211,7 +223,8 @@ lives and moves, `mg_` and `mo_` the common type, `th_` typed handlers, `ud_`
 and `dh_` dead handlers and code, `mv_` moves, `lx_` conversions on the way out,
 `rt_` types after `raises`, `or_` order of the errors of a `try`, `nt_` one `try` in another, `in_` the first
 value of a variable, `nv_` `Never`, `pa_` generic, `ft_` function types,
-`tr_` traits, `me_` methods, `na_` names in `except`, `fl_` flow, bare
+`fy_` and
+`fb_` more function types, `tr_` traits, `me_` methods, `na_` names in `except`, `fl_` flow, bare
 `raise` and `finally`, `bm_` `e` given away before a bare `raise`, `wi_`
 `with`, `li_` the library, `ct_` compile time, `en_` enums, `ch_` order of
 the errors, `un_` errors not used, `random_` and `random2_` generated programs.
@@ -231,8 +244,10 @@ Left, by cause:
 - a handler that names a generic struct of the program without its parameters,
   which the model rejects as no type (`ex_gen_struct` of
   [names](../names/README.md));
-- `-> Never` (`nv_*`, #1906), function types with an error type and type
-  parameters for it (`ft_*`, `pa_*`), an error type that a trait leaves open
-  (`tr_assoc*`), nested functions (`nf_*`), enums (`en_*`);
+- a handler in generic code around a call that raises by the bound, when the
+  closure or the method given for it raises nothing (`fb_q_cl`, `fb_q_tr1`);
+- an enum's case raised where the type is not known (`en_dot_noctx`), a
+  handler's type in parentheses with parameters left out (`na_par_open`), and two
+  more ways to call or bound what raises (`ty_call`, `ty_some`);
 - a `raise` in a `comptime if` that is not taken (`ct_raise_in_if`), and code
   after a loop that never ends in a dead handler (`dh_c8`).

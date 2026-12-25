@@ -72,9 +72,8 @@ be unrecognized.
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - The library's own types of errors but `StopIteration`, such as
-  `DictKeyError`, each of which is an `Error` here, a type of error in a
-  function type, as in `def() raises E`, and a function that never returns,
-  `-> Never` ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
+  `DictKeyError`, each of which is an `Error` here
+  ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).

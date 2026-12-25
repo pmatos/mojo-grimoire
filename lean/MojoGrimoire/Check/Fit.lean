@@ -66,7 +66,8 @@ def extendShape (widen : Bool) : Ty → Ty → Bool
   | .list a, .list b => extendShape widen a b
   | .array a n, .array b m => n == m && extendShape widen a b
   | .fn ps a x, .fn qs b y =>
-    (x == y || (widen && x == .plain && y == .mayRaise)) && extendParams widen ps qs && extendShape widen a b
+    (x == y && extendParams widen ps qs || widen && x == .plain && y == .mayRaise && extendParams widen ps qs.unraised) &&
+      extendShape widen a b
   | a, b => a == b
 
 /-- Compare function parameters in the source and target of `extend`

@@ -154,7 +154,7 @@ MojoGrimoire.Check.instanceError.firstError 11509213981556567621
 
 MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
-MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
+MojoGrimoire.Check.FnParams.substStructs 4024731155064711247
 
 MojoGrimoire.Check.genericCall 1265353672578911748
 
@@ -172,7 +172,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 11569634489069244170
+MojoGrimoire.Check.bindTypes 4341194865199069132
 
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 

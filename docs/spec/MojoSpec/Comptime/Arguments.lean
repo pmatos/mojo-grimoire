@@ -41,14 +41,17 @@ a pointer or of a struct with an origin parameter, written in brackets, names it
 `f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
+:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.throughBounds MojoGrimoire.Comptime.bindParams
 *Rule: the parameters of a call.* What brackets have given before, as in
 `comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
 value. A parameter that has none of them is `arityMismatch`, or `typeMismatch` when
 the type of an argument names it: `3` is no `F[k]`. A parameter before `//`
 may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
-`dt` for `def f[dt: DType, //, v: Scalar[dt]]()`. A default value may
+`dt` for `def f[dt: DType, //, v: Scalar[dt]]()`. It may also come from the function
+type that bounds a later one: with `[Q: AnyType, G: def(Int) raises Q -> Int](g: G)`
+the function given for `g` tells `Q`, the type of its errors, which is `Never` for
+one that does not raise. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
 values, or be proved from the claims that are known where the call stands. It may ask for
 the type of an argument, `conforms_to(type_of(x), K)`. A
@@ -77,7 +80,7 @@ MojoGrimoire.Comptime.checkBounds 7788592401014135501
 
 MojoGrimoire.Comptime.argumentFor 17565723141421037212
 
-MojoGrimoire.Comptime.bindParams 17582861430633426311
+MojoGrimoire.Comptime.bindParams 7839637172553497689
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -90,4 +93,6 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 MojoGrimoire.Comptime.givenValues 2655983684306048800
 
 MojoGrimoire.Comptime.noBrackets 11661325734112750656
+
+MojoGrimoire.Comptime.throughBounds 17705545915664260851
 ```

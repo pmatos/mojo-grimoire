@@ -68,4 +68,10 @@ def settleConversions (r : Reader) (beside : List FunDecl) (read : M Unit) (fuel
     read
     settleConversions r beside read n asked
 
+/-- Declares the initializers for the conversions of the expression `e`, which
+is computed at compile time where the type `t` is expected. -/
+def settleConversionsOf (r : Reader) (t : Ty) (e : Expr) (read : M Unit) : M Unit :=
+  let asked : FunDecl := { declScope askedVariable with body := [.decl askedVariable t (some e)] }
+  settleConversions r [asked] read roundLimit
+
 end MojoGrimoire.Comptime

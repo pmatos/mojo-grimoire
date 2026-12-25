@@ -143,10 +143,12 @@ too, whose name starts with `#`, which no variable's name can. It is
 argument, which must be a type (`MojoGrimoire.Check.nameError`).
 :::
 
-:::readable MojoGrimoire.Core.Ty.reprTerm MojoGrimoire.Core.FnParams.reprTerm MojoGrimoire.Core.FnParams.toList MojoGrimoire.Core.FnParams.ofList MojoGrimoire.Core.FnParams.types MojoGrimoire.Core.FnParams.types_nil MojoGrimoire.Core.FnParams.types_cons MojoGrimoire.Core.Ty.ind MojoGrimoire.Core.FnParams.ind
+:::readable MojoGrimoire.Core.Ty.reprTerm MojoGrimoire.Core.FnParams.reprTerm MojoGrimoire.Core.raisesName MojoGrimoire.Core.FnParams.toList MojoGrimoire.Core.FnParams.ofList MojoGrimoire.Core.FnParams.types MojoGrimoire.Core.FnParams.types_nil MojoGrimoire.Core.FnParams.types_cons MojoGrimoire.Core.Ty.ind MojoGrimoire.Core.FnParams.ind
 *Definition: the parameters of a function type.* The parameters of a
 function type form a list, in order, of their names, conventions and
-types, and their types form the list of the types alone. A type is
+types, and their types form the list of the types alone. In
+`def(Int) raises E -> Int` the type `E` of the errors stands after the
+parameters, as an entry with a name that no program can write. A type is
 written as the term that builds it. A property holds of every type when it
 holds of each kind of type, given that it holds of the types inside it,
 also of the parameters and the result of a function type.
@@ -345,11 +347,11 @@ MojoGrimoire.Core.Ty.reprTerm 14597848096336620258
 
 MojoGrimoire.Core.FnParams.reprTerm 16595888365388929767
 
-MojoGrimoire.Core.FnParams.toList 2326073631249692408
+MojoGrimoire.Core.FnParams.toList 10884502506728447520
 
 MojoGrimoire.Core.FnParams.ofList 10549953213536724867
 
-MojoGrimoire.Core.FnParams.types 1614918838863765866
+MojoGrimoire.Core.FnParams.types 15728262738486499939
 
 MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
@@ -386,4 +388,6 @@ MojoGrimoire.Core.isFunctionTrait_hidden 17294979018476109602
 MojoGrimoire.Core.Name.hidden 17894118361816213594
 
 MojoGrimoire.Core.Name.shown 17334040007328276788
+
+MojoGrimoire.Core.raisesName 10546611502914271099
 ```

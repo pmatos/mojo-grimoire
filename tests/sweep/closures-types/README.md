@@ -78,7 +78,9 @@ lifetimes.
      a variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`).
      A closure, a plain function and a struct that declares it conform, and
      a struct that only has the right `__call__` does not (`ge_struct_*`,
-     `pa_p6`, `pa_p8`).
+     `pa_p6`, `pa_p8`). Neither does a variable that holds a function, nor two
+     different functions for one parameter (`fb_s_*`, `fb_r_two*` of
+     [typed-errors](../typed-errors/README.md)).
    - A function conforms when it has as many parameters, those with a
      default included, the same result type with no conversion, and the same
      parameter types; names matter only for a parameter that one of the

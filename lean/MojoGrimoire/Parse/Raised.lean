@@ -56,7 +56,7 @@ def exprErrors (prog : Program) (env : TyEnv) : Expr → List Ty
   | .method p m args =>
     placeErrors prog env p ++ listErrors prog env args ++ methodErrors prog (env.placeTy prog p) m
   | .callValue t c args => exprErrors prog env c ++ listErrors prog env args ++
-      (if t matches .fn _ _ true then [errorTy prog] else [])
+      (if t.callRaises then [match t with | .fn ps .. => ps.raised.getD (errorTy prog) | _ => errorTy prog] else [])
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => exprErrors prog env a
   | .binary _ a b => exprErrors prog env a ++ exprErrors prog env b
   | .list _ es | .listInit _ es => listErrors prog env es
