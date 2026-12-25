@@ -232,11 +232,11 @@ commands until it succeeds. Start agents in another worktree with
 - Never bypass checks: no `--no-verify`, no `SKIP=`, no overridden
   `core.hooksPath`. If hooks cannot install or run, report why and do not
   commit until the environment is fixed.
-- Before pushing, run the smoke test, `pre-commit run --all-files
-  --hook-stage pre-push`, which runs the fast hooks on every file. CI runs
-  the slow ones: `lean-build` and `conformance` on PRs, those and `spec` in
-  the queue, `proofs` nightly. Run one locally when needed with
-  `pre-commit run ID --all-files --hook-stage manual`
+- Before pushing, run the `verify` skill
+  ([`.claude/skills/verify/SKILL.md`](.claude/skills/verify/SKILL.md)). It
+  says which checks a change needs. All need the smoke test, `pre-commit run
+  --all-files --hook-stage pre-push`. CI runs the slow hooks: `lean-build`
+  and `conformance` on PRs, those and `spec` in the queue, `proofs` nightly
   ([local hooks](docs/decisions/process-ci.md#hooks-locally)).
 - Every check lives in `.pre-commit-config.yaml`. Add new checks there, not in
   a workflow, and give each new hook a step in one job of
