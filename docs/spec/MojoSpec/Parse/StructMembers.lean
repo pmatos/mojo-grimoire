@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.entryMessageText MojoGrimoire.Parse.traitEntry MojoGrimoire.Parse.conformances
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.entryMessageText MojoGrimoire.Parse.traitEntry MojoGrimoire.Parse.writtenEntry MojoGrimoire.Parse.conformances
 *Definition: the list of traits.*
 
 $$`\begin{array}{lcl}
@@ -33,7 +33,7 @@ parentheses after the name declare no conformances. Each entry in the comma list
 may join names with `&`, and the list may end with a comma. For example,
 `S((Movable & Copyable),)` declares the same traits in the same order as
 `S(Movable, Copyable)`. An entry that no list may hold, such as one with `not`
-twice, is kept, and is an error once the traits are checked.
+twice, a type with arguments or a value, is kept, and is an error once the traits are checked.
 :::
 
 :::readable MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers
@@ -46,7 +46,7 @@ The destructor has `self` alone as its parameter.
 ```pins
 MojoGrimoire.Parse.traitComposition 8742463182203813731
 
-MojoGrimoire.Parse.conformances 12605284315956793685
+MojoGrimoire.Parse.conformances 3239047274485919007
 
 MojoGrimoire.Parse.entryMessageText 5834612594361004107
 
@@ -61,4 +61,6 @@ MojoGrimoire.Parse.memberDocstring 5489863560108077644
 MojoGrimoire.Parse.simpleMember 1712152165665616025
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
+
+MojoGrimoire.Parse.writtenEntry 17986492243746533769
 ```

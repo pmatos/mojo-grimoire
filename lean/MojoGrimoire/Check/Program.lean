@@ -61,7 +61,7 @@ where
   must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
     match fd.originNames.find? fun o => !untrackedResults.contains o && !fd.params.any (·.name == o) with
-    | some o => throw (originNameError prog fd.name o)
+    | some o => throw (originNameError prog fd o)
     | none => pure ()
 
 /-- Checks the body of the function `fd`: its parameters and result must
@@ -108,10 +108,10 @@ def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (f
   if isInstance prog fd.name then return (none, [])
   checkFunctionName fd
   checkConventions fd.name fd.params
-  unless (refOrigins prog fd.name).isEmpty && !inPlaceOperator fd.name do
+  unless (refOrigins prog fd.name).isEmpty && !specialFunction fd.name do
     checkSignature prog fd
     refsPresent prog fd.name fd
-    checkInPlaceFunction fd
+    checkSpecialFunction fd
   checkBody prog strict phase stage fd (owner := some none) (resolved := resolved)
 
 /-- Checks a method of the struct `s`: its signature (`methodHead`),

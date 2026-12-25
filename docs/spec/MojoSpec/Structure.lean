@@ -48,6 +48,7 @@ import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
 import MojoSpec.Core.ProgramFacts
 import MojoSpec.Core.OptOut
+import MojoSpec.Core.WrittenValue
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.Getters
 import MojoSpec.Core.LoopNames
@@ -74,6 +75,7 @@ import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.PointerSyntax
+import MojoSpec.Parse.OriginValues
 import MojoSpec.Parse.Orderings
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.NamedCalls
@@ -232,6 +234,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.OptOut "Traits that a struct opts out of" MojoSpec.Core.OptOut (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.WrittenValue "Values where a name must stand" MojoSpec.Core.WrittenValue (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Getters "Methods that read and write a part of a value" MojoSpec.Core.Getters (level := 1)}
@@ -289,6 +293,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OriginValues "Expressions in an origin" MojoSpec.Parse.OriginValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Orderings "The syntax of orderings" MojoSpec.Parse.Orderings (level := 1)}
 

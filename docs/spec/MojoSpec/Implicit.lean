@@ -108,6 +108,7 @@ import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.InferOne
 import MojoSpec.Parse.WriteTargets
+import MojoSpec.Parse.PowerInPlace
 import MojoSpec.Parse.NeverReturns
 import MojoSpec.Parse.StandingLiterals
 
@@ -263,6 +264,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.RunsCall "Operands that run a call" MojoSpec.Parse.RunsCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PowerInPlace "The exponent as it is typed" MojoSpec.Parse.PowerInPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StandingLiterals "Literals that give a value" MojoSpec.Parse.StandingLiterals (level := 1)}
 

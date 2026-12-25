@@ -323,7 +323,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       own (refsPresent prog fd.name fd)
       own (originNames prog fd (Thunk.pure true) fd.originNames)
       own (registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames)
-      own (checkInPlaceFunction fd)
+      own (checkSpecialFunction fd)
     modify fun st => { st with funs := (i, true) :: st.funs }
 
 /-- Resolves the signature of a free function that something uses. -/

@@ -286,7 +286,8 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
 list, array or range is an argument of `__getitem__`. Elaboration names and
 destroys a temporary origin argument there (#377). A list or range
-index's misfit comes first (`listIndexOrder`). An index is read at once, so a
+index's misfit comes first (`listIndexOrder`), and so does the misfit of a
+number's index that would be copied (#1596). An index is read at once, so a
 literal loads the getters of its elements here. -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do
   if let .list t _ := i then rejectHiddenIndex prog t
@@ -299,7 +300,7 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
         if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
     else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
     return
-  expect .int (← checkExprAs prog false i)
+  placeCopyLast i (checkExprAs prog · i)
   termination_by (sizeOf i, 4)
 
 /-- Type the place from its root out, checking each subscript and

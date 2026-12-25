@@ -116,7 +116,7 @@ def refPresent (prog : Program) (key : Name) (fd : FunDecl) (x : Name) : Except 
   for o in (refs.lookup x).getD [] do
     if isOpenRoot o.root then continue
     let some prm := (fd.params.takeWhile (·.name != x)).find? (·.name == o.root)
-      | throw (originNameError prog fd.name o.root)
+      | throw (originNameError prog fd o.root)
     if prm.conv != .ref && (refs.lookup prm.name).isNone && byValueIn prog prm.ty then
       throw (.escapingReference fd.name)
 
@@ -149,8 +149,8 @@ def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Na
   let tracked := fd.origin.map fun _ => fd.originNames.filter (!untrackedResults.contains ·)
   let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
   let prms ← os.mapM fun o => do
-    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd.name o)
-    if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd o)
+    if prm.conv == .read && byValueIn prog prm.ty && byValue.get then partsPresent prog fd *> throw (.escapingReference fd.name)
     pure prm
   registerOrigins prog key fd byValue os
   unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref ||
@@ -165,8 +165,9 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
   | [] => pure ()
   | o :: os => do
     if untrackedResults.contains o then return ← originNames prog fd byValue os
-    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd.name o)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
+      partsPresent prog fd
       throw (.escapingReference fd.name)
     originNames prog fd byValue os
 
@@ -255,7 +256,7 @@ def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
   refsPresent prog fd.name fd
   originNames prog fd (Thunk.pure true) fd.originNames
   registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
-  checkInPlaceFunction fd
+  checkSpecialFunction fd
 
 /-- What Mojo reports as it resolves the callee of a call of `f` where a
 body calls it: every overload of a free function (`namedFuns`,
@@ -353,6 +354,6 @@ theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
       refsPresent prog fd.name fd
       originNames prog fd (Thunk.pure true) fd.originNames
       registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
-      checkInPlaceFunction fd) := rfl
+      checkSpecialFunction fd) := rfl
 
 end MojoGrimoire.Check

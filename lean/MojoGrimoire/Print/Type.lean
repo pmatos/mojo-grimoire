@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
 
@@ -41,9 +42,9 @@ def stringText (s : String) : String :=
   body.push '"'
 
 /-- The place that an origin names, as Mojo writes it: any index stands for all
-those of a list or an array. -/
+those of a list or an array. A value there has a text of its own (`spelledText`). -/
 def originPartText (p : OriginPart) : String :=
-  p.root ++ String.join (p.steps.map fun
+  spelledText p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
     | .pointee => "[]"

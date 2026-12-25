@@ -115,11 +115,11 @@ def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (ar
   | _ => none
 
 /-- The augmented assignment to the number `p` that `p.m(a)` is, for the method
-of one, such as `__iadd__`. A power in place takes an `Int` only. -/
+of one, such as `__iadd__`. A power in place takes an `Int` only, which the
+assignment checks. -/
 def TyEnv.numberUpdate (prog : Program) (env : TyEnv) (p : Place) (m : Name) (a : Expr) : Option Expr := do
   let (f, op) ← augOps.find? fun (_, op) => m == "__i" ++ ((binaryMethod op).drop 2).toString
-  guard (op != .pow || (inferExpr prog env .int a).2 == some .int)
-  let _ ← env.numberMethod prog p (binaryMethod op) [a]
+  let _ ← env.numberMethod prog p (binaryMethod op) [if op == .pow then .int 1 else a]
   pure (.call f [.place p, a])
 
 /-- The arguments `args` of the call `p.m(args)` of a method of a number, or of

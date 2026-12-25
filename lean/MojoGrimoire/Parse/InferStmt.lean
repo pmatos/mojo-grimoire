@@ -217,7 +217,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       if let some s := env.viewNameChange? p then (s, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
+        let (a, b) := if op == .pow then ((.place p', t), powerInPlace prog env e)
+          else balanced op (.place p', t) (inferExpr prog env .unknown e)
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
@@ -234,6 +235,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | some (.struct s) =>
         (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
+        if op == .pow && t.any (·.isNum) then
+          (.assign p' (.binary op (.place p') (powerInPlace prog env e).1), env) else
         let u := if startsExpected e then besideTy prog op false e fun _ => t else
           if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)

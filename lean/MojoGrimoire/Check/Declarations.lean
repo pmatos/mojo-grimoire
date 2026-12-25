@@ -92,6 +92,24 @@ def listsItself (prog : Program) (s : Name) : Nat → Name → Bool
   | n + 1, c => c == s || (findStruct prog c).any fun sd =>
     !sd.trait && sd.conformances.any fun c => listsItself prog s n (entryTrait c)
 
+/-- The error of the entry `c` of the list of traits of the struct `s`, when it is a
+value or a type with arguments (`spelledName`, #1596): a name of nothing in it
+is unknown, a value is no type, a trait takes no arguments and neither does a
+type without parameters, and a generic type is no trait, with its arguments or
+without them, when it is not concrete. -/
+def listedError? (prog : Program) (s c : Name) : Option CheckError :=
+  let unknown (xs : List Name) := (xs.find? (nameKind prog · == .unknown)).map CheckError.unknownVariable
+  if let some (xs, text) := spelled? valueMark c then
+    some ((unknown xs).getD (.valueAsType text)) else
+  match spelled? listedTypeMark c with
+  | some ([x], "") => some (.invalidType (.struct x))
+  | some ([], text) => some (.valueAsType text)
+  | some (x :: xs, text) => match nameKind prog x with
+    | .trait => some (.notAList (.struct x))
+    | .function => some (.arityMismatch x 0 1)
+    | _ => if x == s then some (.recursiveStruct s) else (unknown (x :: xs)).getD (.traitConformance s text)
+  | _ => none
+
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
 (`nameKind`). A generic type whose parameters are not given is `invalidType`,
@@ -113,6 +131,7 @@ def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit 
     throw (.traitConformance sd.name (entryTrait c))
   for e in sd.conformances do
     let c := entryTrait e
+    (listedError? prog sd.name c).forM throw
     match nameKind prog c with
     | .trait => pure ()
     | .type | .generic =>

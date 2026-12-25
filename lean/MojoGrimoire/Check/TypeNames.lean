@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.RangeType
@@ -193,17 +194,21 @@ def isTraitTy (prog : Program) : Ty → Bool
   | .struct s => isTraitName prog s
   | _ => false
 
-/-- The error of the name `o` in the origin of the function `f`, which has
+/-- The error of the name `o` in the origin of the function `fd`, which has
 no parameter `o` (#1596): a name of nothing, a field or a method among them,
 is unknown, an overloaded function has no one value, and a type, a trait, a
 constant or a compile-time parameter (both marked by `constMark`), a
-`Bool`, or a function declared once has a value, but none with a place in memory. -/
-def originNameError (prog : Program) (f o : Name) : CheckError :=
-  if o.startsWith constMark || o == "True" || o == "False" then .escapingReference f else
+`Bool`, `None`, or a function declared once has a value, but none with a place in memory.
+Neither has a value written there, unless it uses a name of nothing (`spelledName`). -/
+def originNameError (prog : Program) (fd : FunDecl) (o : Name) : CheckError :=
+  if o.startsWith constMark || ["True", "False", "None"].contains o then .escapingReference fd.name else
+  if let some (xs, _) := spelled? valueMark o then
+    let unknown := xs.find? fun x => nameKind prog x == .unknown && !fd.params.any (·.name == x)
+    unknown.elim (.escapingReference fd.name) .unknownVariable else
   match nameKind prog o with
   | .unknown => .unknownVariable o
   | .overloaded => .ambiguousCall o
-  | _ => .escapingReference f
+  | _ => .escapingReference fd.name
 
 /-- The error of a compile-time value given as a type argument whose
 parameter's type is `AnyType`, as each argument of `List` and the element

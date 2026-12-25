@@ -28,11 +28,18 @@ def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
     throw (.notAMethod fd.name)
   else pure ()
 
-/-- Rejects a free function with the name of an in-place operator that takes
-another number of operands than the operator, or has a result, as a method
-of the name is (`operatorMisfit`, #1596). -/
-def checkInPlaceFunction (fd : FunDecl) : Except CheckError Unit :=
-  if inPlaceOperator fd.name then (operatorMisfit fd).forM throw else pure ()
+/-- Whether a free function named `m` is checked by `checkSpecialFunction`. -/
+def specialFunction (m : Name) : Bool :=
+  m == "__new__" || (operatorArity m).isSome && !methodOnlyOperator m
+
+/-- Rejects a free function with the name of an operator that is not only a
+method's, an in-place one or `__await__`, when it takes another number of
+operands than the operator, or has a result that it may not have, as a method
+of the name is (`operatorMisfit`), and one named `__new__`, which no
+declaration may be (#1596). -/
+def checkSpecialFunction (fd : FunDecl) : Except CheckError Unit := do
+  if fd.name == "__new__" then throw (.invalidSelf fd.name)
+  if specialFunction fd.name then (operatorMisfit fd).forM throw
 
 /-- Rejects a parameter list in which more than one parameter has the
 convention `out`: a function has one result. -/

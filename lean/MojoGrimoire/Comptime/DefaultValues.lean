@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Comptime.Levels
@@ -67,12 +68,14 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
 
 /-- The origin `os` of a declaration with the parameters `params`, where
 `names` surround it: a constant or a parameter in brackets that it names is
-marked as one (`constMark`), since the checked program declares neither. -/
+marked as one (`constMark`), since the checked program declares neither, and one in
+a value there is known (`knownInOrigin`). -/
 def markedOrigin (st : State) (names : List (Name × Meaning)) (params : List Param) (os : List OriginPart) :
     List OriginPart :=
+  let value (x : Name) : Bool := (names.lookup x).isSome || st.source.constants.any fun c => c.owner.isNone && c.name == x
   os.map fun o =>
-    let value := (names.lookup o.root).isSome || st.source.constants.any fun c => c.owner.isNone && c.name == o.root
-    if value && !params.any (·.name == o.root) then { o with root := constMark ++ o.root } else o
+    if value o.root && !params.any (·.name == o.root) then { o with root := constMark ++ o.root }
+    else { o with root := knownInOrigin value o.root }
 
 /-- The signature of the function `fd` in the scope of the names `names`, with
 a stub for its body. A type may ask for the type of a parameter before it

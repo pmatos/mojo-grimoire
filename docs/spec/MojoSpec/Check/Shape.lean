@@ -32,11 +32,13 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
-:::readable MojoGrimoire.Check.checkInPlaceFunction (pin := MojoGrimoire.Check.operatorMisfit)
-*Rule: a free function named as an operator in place.* A free function may have the
-name of an operator that changes its left operand, such as `__iadd__`. It is held to
-the rule of the method: two parameters, or `arityMismatch`, and no result, or
-`invalidReturn`. This comes after its signature and origins, and before its body.
+:::readable MojoGrimoire.Check.specialFunction MojoGrimoire.Check.checkSpecialFunction (pin := MojoGrimoire.Check.operatorMisfit)
+*Rule: a free function with a special name.* A free function may have the
+name of an operator that changes its left operand, such as `__iadd__`, or the name
+`__await__`. It is held to the rule of the method: two parameters, one for
+`__await__`, or `arityMismatch`, and no result of an operator in place, or
+`invalidReturn`. No function may have the name `__new__`, which is `invalidSelf` as it is for
+a method. This comes after its signature and origins, and before its body.
 :::
 
 :::readable MojoGrimoire.Check.checkParamOrder
@@ -118,7 +120,9 @@ MojoGrimoire.Check.checkOuts 336975423373605488
 
 MojoGrimoire.Check.validParam 7565834137390431964
 
-MojoGrimoire.Check.checkInPlaceFunction 6060109648550974698
+MojoGrimoire.Check.specialFunction 11072715475691652894
+
+MojoGrimoire.Check.checkSpecialFunction 14826207898878227808
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 ```

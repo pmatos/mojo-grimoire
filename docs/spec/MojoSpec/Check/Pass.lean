@@ -92,7 +92,7 @@ passed there has already been destroyed. A statement that leaves the
 result unread may still make the call.
 :::
 
-:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
+:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.placeCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
 *Rule: a misfit before a copy.* Where a value of a type is expected, as
 an argument, an initial value, a returned value or an index, a call that
 returns a reference to a value that is not implicitly copyable reports a
@@ -103,7 +103,9 @@ signature says that it may return a reference (`returnsRef`, false for
 any expression that is no call): otherwise the check by reference finds
 the same error, and a nested index would be checked again at each level. An index's other errors, its other copies
 included, come before its misfit, and so do an argument's that
-is no place or literal. Any
+is no place or literal. The index of a number is the exception: a variable of another type, `k[xs]`,
+or a list literal of such variables, `k[[xs]]`,
+is `typeMismatch` though it could not be copied (`placeCopyLast`). Any
 other value whose check reports an implicit copy, a place or a literal's
 element, is checked again without the checks of copies (`copyLast`), so that its misfit comes first, and the copy only when it fits
 (`misfitFirst`), as an initial value is checked.
@@ -245,4 +247,6 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
 MojoGrimoire.Check.pointerMismatch 3460942851739720950
+
+MojoGrimoire.Check.placeCopyLast 13029895304681511805
 ```

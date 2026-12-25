@@ -96,8 +96,9 @@ argument in brackets, and `ambiguousCall` when it is overloaded.
 *Rule: the error of a name in an origin.* A name in `ref [o] T` that is no parameter of the function
 is `unknownVariable` when nothing has it; a field or a method of the struct around
 it is no such name without `self.`. An overloaded function is `ambiguousCall`. A type,
-a trait, a constant, a parameter in brackets, `True` and a function declared once are
-known, but have no place in memory: `escapingReference`.
+a trait, a constant, a parameter in brackets, `True`, `None` and a function declared once are
+known, but have no place in memory: `escapingReference`. So is any expression that is no
+place, but for a name in it that nothing has.
 :::
 
 :::readable MojoGrimoire.Check.abiError
@@ -229,5 +230,5 @@ MojoGrimoire.Check.archetypeName 15880518158240584641
 
 MojoGrimoire.Check.typeMemberError? 7793639385834008057
 
-MojoGrimoire.Check.originNameError 11020669657691614541
+MojoGrimoire.Check.originNameError 5317295571732764940
 ```

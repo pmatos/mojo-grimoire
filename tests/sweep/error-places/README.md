@@ -14,6 +14,11 @@ the places that rule leaves out.
    `self.` (`or_undecl*`, `or_method_field`), an overloaded function `ambiguousCall` (`pr_over`), and a
    constant, a type, a trait, a parameter in brackets and any other function
    `escapingReference` (`or_*`, `oo_*`).
+   Parentheses change nothing, and any index of a place names all its elements. Any other
+   expression is a value without a place in memory, `escapingReference`, but a name in it
+   that nothing declares, and a member that its type lacks, comes first (`origin_value_*`,
+   `origin_param_*`, `origin_method_*`). The compiler crashes on `ref[xs^]`
+   ([record](../../../docs/conformance/compiler-bugs/issue-1596-origin-transfer-crash.json)).
 2. **The origin of a parameter** knows only the parameters before it (`pr_later`). Its
    error comes after that of the parameter's type (`pr_type_same`), and before those of the
    next parameter (`pr_type_after`).
@@ -21,9 +26,13 @@ the places that rule leaves out.
 ### Operands
 
 3. **`a op b` where `b` fits no overload** is `typeMismatch` before a copy of `b` that
-   could not be made (`op_int_list_*`). An index that a number takes is the same (`ks*`).
-4. **`x ** y`** of a number `x` and a `y` that is none is `noMatchingMethod` (`pw_*`), and `x **= y` a
-   `typeMismatch` (`pw_aug`).
+   could not be made (`op_int_list_*`). An index that a number takes is the same, read or
+   written (`ks*`, `number_index_*`).
+4. **`x ** y`** of a number `x` and a `y` that is none is `noMatchingMethod` (`pw_*`). `x **= y`
+   takes only an `Int`, also when `x` is a `Float64` or a vector: a `y` of any other type, a
+   `UInt8` and a `Float64` among them, is a `typeMismatch`, and a float literal
+   `violatedConstraint`, which comes when the function is built, so after every error of
+   types (`pw_aug`, `in_place_*`). The method `x.__ipow__(y)` is the same.
 
 ### The struct around
 
@@ -44,9 +53,13 @@ the places that rule leaves out.
    declares comes first (`b_unk_*`, `b_sum_unknown_right`, `e1`, `e2`).
 10. **A member of a generic type without its arguments**, `Dict.x`: `K` and `V` are
     `arityMismatch`, and any other name `unknownAttribute` (`d*`).
-11. **The list of traits of a struct** that names the struct itself, or a trait that leads back
-    to itself, is `recursiveStruct`, a type there `traitConformance`, and a generic type without its arguments
-    `invalidType` (`b_conf_*`).
+11. **The list of traits of a struct or a trait** that names the struct itself, or a trait
+    that leads back to itself, is `recursiveStruct`, a type there, with its arguments if it
+    takes any, `traitConformance`, and a generic type without them `invalidType`
+    (`b_conf_*`). A trait with arguments is `notAList`, and a value `valueAsType`, after a name
+    that nothing declares, except in a tuple. The first wrong entry of the list counts. An entry `A & B` of which
+    one is no trait is the error of the operator `&`: `missingMethod` when `A` is a trait
+    (`listed_*`, `bound_*`).
 
 ### Results named `out`
 
@@ -60,5 +73,6 @@ the places that rule leaves out.
 The model follows these points (`Check/TypeNames.lean`, `Check/Signature.lean`,
 `Check/Shape.lean`, `Check/Exit.lean`, `Comptime/TypeExpressions.lean`). `behind.json` lists
 what it leaves out: methods of the library's types assigned to or read without a call
-(`n1_*append*`, `n1_str_method_assign`), members of `List` in a type place (`t_list*_zz`), and single
-programs of points 1, 3, 4, 7 and 11.
+(`n1_*append*`, `n1_str_method_assign`), members of `List` in a type place (`t_list*_zz`), the
+operators of traits and types in a list of traits, members that a type lacks in the
+expression of an origin, and single programs of points 1, 7 and 11.

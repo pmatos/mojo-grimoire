@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.PointerSyntax
+import MojoGrimoire.Parse.OriginValues
 import MojoGrimoire.Parse.WriteTo
 import MojoGrimoire.Check.TypeNames
 
@@ -35,8 +35,8 @@ def conv : P (Option Conv) := do
 /-- Reads the convention of a parameter (`conv`), `read` when none is written,
 and for `ref [o]` the places of the origin `o` (#1822). A `ref` whose origin may
 be changed, `[o: MutOrigin]`, is passed as `mut` is. The origin `_` says
-nothing. -/
-def refConv (fuel : Nat) : P (Conv × List OriginPart) := do
+nothing. `value` reads an expression. -/
+def refConv (value : P Expr) (fuel : Nat) : P (Conv × List OriginPart) := do
   unless (← atKw "ref") && (← peek2) == some (.sym "[") do return ((← conv).getD .read, [])
   let _ ← next
   let _ ← next
@@ -44,7 +44,7 @@ def refConv (fuel : Nat) : P (Conv × List OriginPart) := do
     let _ ← next
     let _ ← next
     return (.ref, [])
-  let os ← refPlaces [] fuel
+  let os ← writtenOrigin value [] fuel
   if os.any (untrackedResults.contains ·.root) then fail "a parameter with an origin of the library"
   pure (if os.all (·.canChange? == some true) then .mutable else .ref, os)
 
@@ -107,7 +107,7 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
     marker
     if (← atSym "/") || (← atSym "*") then marker
     if ← acceptSym ")" then return []
-    let (c, os) ← refConv n
+    let (c, os) ← refConv (value n) n
     let x ← paramName c
     unless os.isEmpty do
       modify fun s => { s with paramMarkers := { s.paramMarkers with refs := s.paramMarkers.refs ++ [(x, os)] } }

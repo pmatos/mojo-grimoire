@@ -179,11 +179,11 @@ MojoGrimoire.Check.BodyResult 5965758780483627330
 
 MojoGrimoire.Check.checkBody 4276854133113738332
 
-MojoGrimoire.Check.resolvesBefore 8341623405959115607
+MojoGrimoire.Check.resolvesBefore 8924153416841891596
 
 MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
-MojoGrimoire.Check.checkFun 12226935380924697243
+MojoGrimoire.Check.checkFun 13331785361441896060
 
 MojoGrimoire.Check.checkMethod 7366496028149667070
 

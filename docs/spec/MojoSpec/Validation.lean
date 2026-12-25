@@ -12,6 +12,7 @@ import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
 import MojoSpec.Check.IntInPlace
+import MojoSpec.Check.Exponent
 import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
@@ -165,6 +166,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.BitCopies "Copies that copy bits" MojoSpec.Check.BitCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.IntInPlace "The in-place operators of Int" MojoSpec.Check.IntInPlace (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Exponent "The exponent of an in-place power" MojoSpec.Check.Exponent (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
 

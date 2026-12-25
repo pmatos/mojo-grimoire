@@ -164,7 +164,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
           expectSym "["
-          pure (some (← refPlaces (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
+          pure (some (← writtenOrigin (expr fuel) (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
         else pure none
       -- A result starting with `lambda:` requires an expression after
       -- the colon. Report the first token of that expression (#1012).

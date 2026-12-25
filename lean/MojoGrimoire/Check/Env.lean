@@ -10,6 +10,7 @@ import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
+import MojoGrimoire.Check.Exponent
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Check.TableCalls
@@ -103,7 +104,7 @@ that the program lacks is its `instanceError`, and any other undeclared
 function `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
 `checkExprAs` handles them separately. The in-place operators of numbers
-have their own signature (`numInPlaceSig`), and so has the value of an
+have their own signature (`numInPlaceSig`, `exponentSig`), and so has the value of an
 element that is `None` (`noneCall`). An operand of `is` that
 is not `None` fits no parameter of the operator (`isCall`), and a type with
 no such operator lacks its method. A chain whose comparisons give no common
@@ -120,7 +121,7 @@ method's name (#417, #761). Numbers of a kind that a function of `std.math`
 does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
-  if let some sig := numInPlaceSig f then pure sig else
+  if let some sig := numInPlaceSig f <|> exponentSig f then pure sig else
   if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else

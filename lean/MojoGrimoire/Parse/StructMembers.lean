@@ -53,6 +53,28 @@ def traitEntry (n : Nat) (ns : List Name) (cs : List (Name × Expr)) : P (List N
       | [] => (ns, cs)
   pure (names ++ ns, cs)
 
+/-- An entry of a struct's list of traits that is no combination of names (#1596): a
+type with arguments, or a value, kept as `MojoGrimoire.Core.spelledName` says. A
+type is read first: brackets, but no call. A tuple is an error whatever it
+holds, so it keeps no names. -/
+def writtenEntry (n : Nat) : P Name := do
+  let opted ← acceptKw "not"
+  let start := (← get).toks
+  let read (st : PState) : List Tok := (start.take (start.length - st.toks.length)).map (·.tok)
+  let entry (mark : String) (st : PState) (names : List Name) : Name :=
+    (if opted then "not " else "") ++ spelledName mark names (writtenText (read st))
+  let ended (st : PState) : Bool := st.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym ")"
+  if let .ok (_, st) := (annotation n).run (← get) then
+    let ts := read st
+    let calls := (ts.zip (ts.drop 1)).any fun (a, b) => b == .sym "(" && endsValue a
+    if ended st && ts.contains (.sym "[") && !calls then
+      set st
+      return entry listedTypeMark st (writtenWords ts)
+  let e ← expr n
+  unless ended (← get) do fail "expected `)`"
+  let st ← get
+  return entry valueMark st (if e matches .call "$tuple" _ then [] else writtenWords (read st))
+
 /-- The conformances of a struct after its opening parenthesis, and those that
 it has only under a condition, each with it. The outer
 list may be empty or have a trailing comma. A comma separates compositions,
@@ -61,7 +83,11 @@ def conformances : Nat → List Name → List (Name × Expr) → P (List Name ×
   | 0, _, _ => fail "too many conformances"
   | n + 1, ns, cs => do
     if ← acceptSym ")" then return (ns.reverse, cs)
-    let (ns, cs) ← traitEntry n ns cs
+    let (ns, cs) ← match (traitEntry n ns cs).run (← get) with
+      | .ok (entry, st) =>
+        if st.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym ")" then do set st; pure entry
+        else try pure ((← writtenEntry n) :: ns, cs) catch _ => do set st; pure entry
+      | .error err => try pure ((← writtenEntry n) :: ns, cs) catch _ => throw err
     if ← acceptSym "," then conformances n ns cs else
       expectSym ")"
       pure (ns.reverse, cs)

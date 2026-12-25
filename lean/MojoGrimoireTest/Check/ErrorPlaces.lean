@@ -112,4 +112,40 @@ private def inside (ls : List String) : List String :=
 #guard declares ["def pick(out r: List[Int]):", "    pass"] "uninitializedAtExit"
 #guard declares ["def pick(out r: Int) raises:", "    pass"] "uninitializedAtExit"
 
+-- An expression in an origin: a value, a place in parentheses, or a name of nothing.
+#guard ["3", "-1", "1.5", "\"a\"", "None", "xs[0] + 1", "Int(3)", "List[Int]", "origin_of(3)", "xs, 3"].all fun o =>
+  declares (refers o) "escapingReference"
+#guard ["b(3)", "len(b)", "b, 3", "origin_of(b())"].all fun o => declares (refers o) "unknownVariable"
+#guard errorClass (["def el(xs: List[Int], i: Int) -> ref[(xs)[i + 1]] Int:", "    return xs[0]", "def main():", "    pass"]) == none
+#guard declares (takes "3") "escapingReference"
+
+-- The exponent of an in-place power is an `Int`.
+#guard accepts ["var x = 2.5", "x **= 2", "print(x)"]
+#guard rejects ["var x = 2.5", "x **= 1.5"] "violatedConstraint"
+#guard rejects ["var x = 2.5", "x **= x"] "typeMismatch"
+#guard rejects ["var x = 2", "x **= UInt8(2)"] "typeMismatch"
+#guard rejects ["var x = 2", "x **= \"a\""] "typeMismatch"
+#guard rejects ["var x = 2", "x.__ipow__(UInt8(2))"] "typeMismatch"
+#guard rejects ["var x = [2.5]", "x[0] **= x[0]"] "typeMismatch"
+
+-- The index of a number is no other type, and is not copied first.
+#guard rejects ["var k = 7", "var xs: List[Int] = [0]", "k[xs] = 1"] "typeMismatch"
+
+-- No function is named `__new__`, and `__await__` takes one operand.
+#guard declares ["def __new__(a: Int):", "    pass"] "invalidSelf"
+#guard declares ["def __new__(a: b):", "    pass"] "unknownVariable"
+#guard declares ["def __await__(a: Int, b: Int):", "    pass"] "arityMismatch"
+
+/-- The struct `S` with the list of traits `ts`, after a generic struct and a function. -/
+private def lists (ts : String) : List String :=
+  ["struct G[T: Copyable]:", "    pass", "def g():", "    pass", s!"struct S({ts}):", "    var x: Int"]
+
+-- A list of traits with a type, a value or a trait with arguments.
+#guard ["List[Int]", "G[Int]", "Int", "Optional[Int]", "Copyable, List[Int]", "not List[Int]"].all fun t =>
+  declares (lists t) "traitConformance"
+#guard ["1", "\"a\"", "g()", "Copyable, 1", "(1, 2)"].all fun t => declares (lists t) "valueAsType"
+#guard ["b[Int]", "List[b]", "b, 1", "b()"].all fun t => declares (lists t) "unknownVariable"
+#guard declares (lists "G") "invalidType"
+#guard declares (lists "Copyable[Int]") "notAList"
+
 end MojoGrimoireTest.Check.ErrorPlaces
