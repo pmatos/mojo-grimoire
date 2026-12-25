@@ -28,8 +28,7 @@ def main():
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
   field or a method of its name
   ([#933](https://github.com/pmatos/mojo-grimoire/issues/933)), and, as a
-  value, an overloaded function, a function with a `ref` parameter or one
-  that returns a reference
+  value, an overloaded function or a method that returns a reference
   ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type that its compiler makes for them

@@ -151,13 +151,11 @@ MojoGrimoire.Check.resolveContents 14162497242980738882
 
 MojoGrimoire.Check.resolveFun 8393790513645922785
 
-
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
 MojoGrimoire.Check.resolveName 2273293460154157130
 
 MojoGrimoire.Check.resolveMethod 8589012571667381308
-
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 

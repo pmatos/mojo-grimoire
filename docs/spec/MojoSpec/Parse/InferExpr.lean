@@ -294,7 +294,7 @@ MojoGrimoire.Parse.literalResult 9702297615985400349
 
 MojoGrimoire.Parse.inferArgs 9662830012869568668
 
-MojoGrimoire.Parse.inferArg 12767388107834407565
+MojoGrimoire.Parse.inferArg 5488809334648323202
 
 MojoGrimoire.Parse.inferLenArgs 6584396952503481550
 
@@ -322,9 +322,9 @@ MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 13530896678362479231
+MojoGrimoire.Parse.inferOwn 7851723327191742074
 
 MojoGrimoire.Parse.inferBase 2539385982984178505
 
-MojoGrimoire.Parse.indexGetter 6867489982801006572
+MojoGrimoire.Parse.indexGetter 16615765077652111581
 ```

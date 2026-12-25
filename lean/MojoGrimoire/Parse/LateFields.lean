@@ -106,7 +106,7 @@ is a constant, or a place that the call reads. -/
 def TyEnv.inert (prog : Program) (env : TyEnv) (late : Bool := false) : Expr → Bool
   | .place p | .transfer p => env.settled prog late p
   | .str _ | .funRef _ => true
-  | .call f es => if f == boundIndicesCall then es.attach.all fun ⟨e, _⟩ => env.inert prog late e else constantArg (.call f es)
+  | .call f es => if isBoundIndices f then es.attach.all fun ⟨e, _⟩ => env.inert prog late e else constantArg (.call f es)
   | e => constantArg e
 
 /-- Whether one of the operands `es` is a field of a subscript read late

@@ -11,7 +11,8 @@ open MojoGrimoire.Core
 
 /-- Whether a value of the type `t` has no attributes, not even
 `.copy()`: `None`, a function value (#418), and the member `value` of a literal of a text (#238). -/
-def noAttributes (t : Ty) : Bool := t == .noneType || t matches .fn .. || t == .struct (typeValueName literalValueName)
+def noAttributes (t : Ty) : Bool :=
+  t == .noneType || t matches .fn .. || calledTy t || t == .struct (typeValueName literalValueName)
 
 /-- Rejects `T.copy()` where `T` names a type that has `copy`, with no
 variable in scope of that name: the name gives the call no value to copy, so

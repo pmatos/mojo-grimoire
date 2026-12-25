@@ -73,7 +73,7 @@ MojoGrimoire.Comptime.blockStep 13917439556973839397
 
 MojoGrimoire.Comptime.isText 561085264433481777
 
-MojoGrimoire.Comptime.nestedStep 9909066637365842967
+MojoGrimoire.Comptime.nestedStep 11401226373506995309
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
 

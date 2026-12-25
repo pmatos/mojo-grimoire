@@ -156,7 +156,7 @@ explicitly, with `.copy()`, and only when its elements can be copied;
 $`?` is never copied.
 :::
 
-:::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
+:::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams MojoGrimoire.Check.validResult
 *Definition: declarable types.* A parameter or a field may have the
 type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
 trait, of the program or the prelude, the target of a text for a C function, a
@@ -167,7 +167,9 @@ have distinct names, whose parameters have such types,
 whose result and type of errors, if it names one, are such types, and whose `abi`, if any, names
 conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
-a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
+a function whose result is a trait cannot return. The type of functions with a `ref` parameter
+is the type of no parameter, field or result, since a value of it would lack the origin of the argument. It may be
+the type of the elements of a list or an array, which then has none, and of an unknown value of compile time. Range types and the types of quoted literals are available by
 inference.
 :::
 
@@ -220,9 +222,9 @@ MojoGrimoire.Check.methodSig 9226897480949886782
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 14012955056899622132
+MojoGrimoire.Check.validTy 1576311244521475600
 
-MojoGrimoire.Check.declarableTy 4606169402504399341
+MojoGrimoire.Check.declarableTy 7892592470409425031
 
 MojoGrimoire.Check.elemBase 7051451224113537601
 
@@ -247,4 +249,6 @@ MojoGrimoire.Check.StringOp.signature 5735482396127963972
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 
 MojoGrimoire.Check.namesOneOf 9690019290044825619
+
+MojoGrimoire.Check.validResult 2786782645058848685
 ```

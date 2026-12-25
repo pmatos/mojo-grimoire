@@ -92,6 +92,9 @@ duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
   if init.isNone && leavesOrigin t then throw (CheckError.invalidType t)
+  -- A constant and an argument in brackets are checked as variables of such a name.
+  if let some e := init then
+    if x.startsWith "check__" && takesReference t then return ← checkConstantFunction prog t e (checkExpr prog e)
   if (← get).vars.any (·.name == x) then
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
@@ -103,7 +106,7 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     let named (err : CheckError) : CheckM Unit := unless err matches .unsupportedBoundMethod _ do throw err
     typedFirst (tryCatch own named) (throw (CheckError.duplicate x))
   -- What elaboration holds a pointer in may have a type that no program can write.
-  unless declarableTy prog t || x.startsWith "%" && isPointer t do
+  unless declarableTy prog t (x.startsWith "check__") || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
   if let some e := init then

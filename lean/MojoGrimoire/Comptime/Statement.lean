@@ -101,11 +101,16 @@ that make a closure. The error of an unknown decorator comes after it
 (`placedHead`). -/
 def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M Read := do
   let (h, fault) ← placedHead sc (← openedHead sc h)
-  match h.captures with
-  | none | some [] =>
+  knownOrigins sc h
+  match h.captures.getD [] with
+  | [] =>
+    -- A variable of the function around it is out of reach for its result too.
+    if !(outerNames sc h).isEmpty then return ← closed h fault []
     let g ← declarePlain r sc h (.inl body)
     pure { out := fault, scope := { sc with names := (h.name, .nested g) :: sc.names } }
-  | some list => do
+  | list => closed h fault list
+where
+  closed (h : NestedHead) (fault : List Stmt) (list : List Capture) : M Read := do
     let done ← makeClosure r sc h list body
     pure { done with out := done.out ++ fault }
 
@@ -173,10 +178,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let read := simple (.decl x t init)
     let isText := t == .unknown && (← init_.elim (pure false) (isText r sc))
     let texts := if isText then x :: sc.texts else sc.texts.filter (· != x)
-    -- The name of a function of the same block is taken, which the variable of the block says.
-    let taken := ((sc.names.take (sc.names.length - sc.around)).lookup x) matches some (.nested _)
     pure { read with
-      out := if taken then .decl x .int none :: read.out else read.out
+      out := if sc.nestedHere x then .decl x .int none :: read.out else read.out
       scope := ← withSeen r { read.scope.dynamics [x] with texts } x written init_ init }
   | .refDecl x e =>
     if let .place p := e then

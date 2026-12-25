@@ -108,9 +108,6 @@ any other call that returns a value is a place in a temporary that holds the
 value (#1599). -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
-  -- A pointer that a C function gives leads to memory of its own (#2086).
-  | .callValue (.fn _ (.listIter _ (.pointer ..)) .abiC) .. | .callValue .unknown .. => none
-  | .callValue .. => some outsideBuiltinValue
   | .call f args =>
     if (callSig sc.prog f) matches .error _ && (env.lookup f).isNone && (f == "len" ||
         (MojoGrimoire.Check.builtinIteration sc.prog f &&

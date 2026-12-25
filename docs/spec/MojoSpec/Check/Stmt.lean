@@ -123,7 +123,8 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   A pointer in a temporary that no program names may have a type that no
   program can write;
   When $`t` is the type of the name of a type or of a module, the declaration is
-  `typeAsValue` before anything else;
+  `typeAsValue` before anything else.
+  A constant of a type of functions with a `ref` parameter follows its own rule (`checkConstantFunction`);
 * The implicit declaration at the start of each `for` iteration
   binds a range counter or an element taken from a consumed list with
   `iteration` access. A value that a case takes out of a `union` or an

@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: register-passable origins.* After all origin names resolve,
 naming a register-passable `mut` or `var` parameter is
 `escapingReference`. This includes a `read` parameter of a struct
-declaring `RegisterPassable` (`registerOrigin`). The rule applies at a
+declaring `RegisterPassable`, and one whose type is a type parameter
+(`registerOrigin`). The rule applies at a
 use and at a declaration whose predecessors resolve cleanly. A parameter
 with an origin of its own, `ref [o] a: T`, has a place whatever its type.
 :::
