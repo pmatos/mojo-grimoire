@@ -41,6 +41,7 @@ def heldStep : OriginStep → String
   | .field f => "f" ++ escapeHeld f
   | .element => "e"
   | .index => "i"
+  | .indexBy path => "b" ++ ":".intercalate (path.map escapeHeld)
   | .pointee => "p"
   | .origin => "o"
   | .mut can => if can then "m" else "r"
@@ -54,7 +55,10 @@ def heldStep? (x : String) : Option OriginStep :=
   | "o" => some .origin
   | "m" => some (.mut true)
   | "r" => some (.mut false)
-  | x => if x.startsWith "f" then some (.field (unescapeHeld (x.drop 1).toString)) else none
+  | x =>
+    let rest := (x.drop 1).toString
+    if x.startsWith "f" then some (.field (unescapeHeld rest))
+    else if x.startsWith "b" then some (.indexBy ((rest.splitOn ":").map unescapeHeld)) else none
 
 /-- The text of a place of an origin in a type's name. -/
 def heldPart (p : OriginPart) : String := "/".intercalate (escapeHeld p.root :: p.steps.map heldStep)
@@ -112,6 +116,12 @@ def heldParts (s : Name) : Name × List HeldOrigin :=
 
 /-- The struct that a type's name names. -/
 def heldStruct (s : Name) : Name := if s.endsWith "}" then (heldParts s).1 else s
+
+/-- The struct that a call of a method names with the type's name `s`: with its origins, `V[origin_of(a)].m(x)`,
+unless they all are left to the arguments, as in `V[_].m(x)` and `V.m(x)`. -/
+def namedReceiver (s : Name) : Name :=
+  match heldParts s with
+  | (b, os) => if os.all (·.2 == .open) then b else s
 
 /-- Whether `t` is the type of a value of the struct `s`, whatever its
 origins. -/

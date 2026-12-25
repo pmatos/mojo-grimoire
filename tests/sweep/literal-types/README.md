@@ -172,6 +172,11 @@ not recorded: the default build runs it and `-O0` rejects the arm
 a variable makes dead, and is case 5 of
 [its draft](../../../docs/conformance/compiler-bugs/d0014.json).
 
+With a condition known at compile time, `Int(True) if False else 5` prints `True`:
+the literal takes the type of the argument that the branch not taken converts. With a
+condition that the program computes it is 5. It is reported as
+`issue-1598-constant-conditional`, and no probe holds one.
+
 ## Folded issues
 
 - #138, Convert later literal elements to the first element's type in
