@@ -1,10 +1,10 @@
 {
   "note": "Probes of tests/sweep/match-patterns/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "match-patterns/da_orwhole": 1810,
-    "match-patterns/db_refsetor": 1810,
+    "match-patterns/da_orwhole": 1595,
+    "match-patterns/db_refsetor": 1822,
     "match-patterns/p_typed": 1600,
     "match-patterns/p_var_typed": 1600,
-    "match-patterns/sb_11": 1810
+    "match-patterns/sb_11": 1595
   }
 }

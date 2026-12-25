@@ -92,6 +92,9 @@ before inference. So that pass asks: it numbers the members of a statement, read
 its head, lets inference tell the types, and then reads the statement again with
 `T.c` in their place (`MojoGrimoire.Comptime.ExpectedMembers`). Inference could
 have looked constants up itself, but it would have repeated how they are computed.
+Braces with names, `{x=1, y=2}`, use the same question: they become a call of `T`,
+which a call by name then binds as any other (`MojoGrimoire.Parse.NamedBraces`).
+Nested ones are asked again after those around them.
 
 A `match` whose subject turns out to be a type is a chain of `comptime if`
 (`MojoGrimoire.Comptime.typeChain`), since a type is no value of a running
@@ -106,10 +109,8 @@ Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
 
 ## What waits
 
-- `.c` for a constant in a default value and as an argument of a method.
-- A struct pattern left of an assignment or in a `for`.
-- A literal compared by a program's own `__eq__` with a parameter of a
-  literal's type (#1814).
+The `behind.json` of each folder names the issue that a program waits for. Most
+only get another class, as two errors are reported in another order (#1595).
 
 ## A wrong target becomes the statements that fail
 

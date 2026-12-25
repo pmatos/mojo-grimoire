@@ -227,7 +227,9 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
 folders, about 1,900 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but those in the folders' `behind.json`:
+and agrees with all but those in the folders' `behind.json`. Each of these waits for
+another feature, whose issue the list names. The largest group gets another class because two errors
+are reported in another order (#1595). The others:
 
 - Forms that other features bring: an `enum` as the key of a dictionary
   (`en_dict_key`), the type `NoneType` written out (`x_none*`, `y_bnone`), and a set where an
@@ -238,8 +240,10 @@ and agrees with all but those in the folders' `behind.json`:
 - A literal that is compared by a program's own `__eq__` with a parameter of a
   literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
 - Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`), and the
-  class of a value as a case for a type (`ta_9`).
-- A member with no type before it as an argument of `print` (`sb_11`).
+  class of a value as a case for a type (`ta_9`, #1595).
+- The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
+  returned as a reference (`rs_ret_ref`, #1822).
+- A member with no type before it as an argument of `print` (`sb_11`, #1595).
   [member-types](../member-types/README.md) has more of them.
 - `Q(4)` where two initializers fit alike and one has `@implicit`: the other one is
   called (`ra_6`, #1917).
@@ -247,7 +251,7 @@ and agrees with all but those in the folders' `behind.json`:
   case starts, as in the body of an `if` (`rs_reassign_field_other`, #1593). The
   model keeps it up to the assignment, in the body of a `while` too.
 - A later `case` less deep than the first but deeper than its `match`
-  (`ln_shallower_case`).
+  (`ln_shallower_case`, #1600).
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the
