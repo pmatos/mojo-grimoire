@@ -50,9 +50,9 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.AnyTrait "Parameters of any writer or hasher" MojoSpec.Core.AnyTrait (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.VectorHash "The hash of a vector" MojoSpec.Core.VectorHash (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.AnyTrait "Parameters of any writer or hasher" MojoSpec.Core.AnyTrait (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 

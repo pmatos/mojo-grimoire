@@ -21,7 +21,8 @@ and 0 for both zeros. So `Float64(1.5).__hash__(h)` gives a `UInt64`.
 *Rule: a value taken into a hasher of the program.* A number or a `Bool` runs the
 `_update_with_simd` of the hasher once, and a text or a view of bytes its `update`, also
 when it is empty. A number that the program itself passes to
-`_update_with_simd` keeps its type and its value. `finish` only reads the hasher, and what
+`_update_with_simd` keeps its type and its value. A vector of several lanes given to
+such a hasher is outside the subset. `finish` only reads the hasher, and what
 it gives is the hash.
 :::
 
@@ -32,7 +33,7 @@ MojoGrimoire.Interp.hashCallOf 12753445169976844802
 
 MojoGrimoire.Interp.hashedNumber 4117091270306291509
 
-MojoGrimoire.Interp.giveHasher 16467757045701320221
+MojoGrimoire.Interp.giveHasher 6019698771225490943
 
 MojoGrimoire.Interp.givenHash 11219475938129904547
 ```

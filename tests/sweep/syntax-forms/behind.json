@@ -21,7 +21,6 @@
     "syntax-forms/rn_store": 1600,
     "syntax-forms/s_gty": 1600,
     "syntax-forms/s_sqrt0": 1600,
-    "syntax-forms/s_str_call": 1600,
-    "syntax-forms/sl_dict": 1600
+    "syntax-forms/s_str_call": 1600
   }
 }

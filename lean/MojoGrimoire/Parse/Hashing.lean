@@ -39,7 +39,6 @@ def ownHash? (prog : Program) (t : Ty) : Option Name := do
 /-- The call that takes the value `r` into the hasher `h`. -/
 def hashUpdate (prog : Program) (h : Expr) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   let t ← materialized r.1 r.2
-  if t.lanes?.isSome then return (.call vectorOutside [h, borrowedTransfer r.1], some .noneType)
   if let some f := hashCall t then return (.call f [h, r.1], some .noneType)
   if let some f := ownHash? prog t then return (.call f [borrowedTransfer r.1, h], some .noneType)
   -- A struct has its own `__hash__`; the archetype of a type parameter, which

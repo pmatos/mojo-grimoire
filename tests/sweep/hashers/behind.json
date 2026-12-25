@@ -20,7 +20,6 @@
     "hashers/o3_dict_method": 2056,
     "hashers/o3_dict_nocopy": 2056,
     "hashers/oh2_field_hash_nokey": 2056,
-    "hashers/oh_calls_hash": 1813,
     "hashers/oh_vector": 1813,
     "hashers/oh_vector_direct": 1813
   }
