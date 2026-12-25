@@ -190,12 +190,25 @@ def joinMay (v w : VarState) : VarState :=
   { v with moved := union v.moved w.moved, held := joinUninit v.held w.held,
            touched := union v.touched w.touched, pieces := union v.pieces w.pieces }
 
+/-- The variable `v` in a handler that no error reaches while others are raised:
+it holds nothing there, unless it is a `read` parameter passed by value. -/
+def phantomState (v : VarState) : VarState :=
+  if v.access == .readOnly && v.ty.byValue then v
+  else { v with uninit := [[]], moved := [], held := [], touched := [], pieces := [] }
+
+/-- The state `s` in a handler that no error reaches while others are raised, or
+that only an error of such a handler reaches: nothing has a value (`phantomState`). -/
+def phantomOf (s : State) : State :=
+  { s with vars := s.vars.map phantomState, live := true, phantom := true }
+
 /-- The state after two branches that started from the same state: a part
 is uninitialized, a field moved out, or a reference invalidated, when either
 branch leaves it so. A branch that cannot reach its end does not count, nor does
-a handler that no error reaches (`State.phantom`). -/
+a handler that no error reaches (`State.phantom`). In such a handler nothing has a
+value where two ways meet, even if one of them does not come so far. -/
 def joinStates (a b : State) : State :=
-  if !a.live || a.phantom && b.live then b
+  if a.phantom && b.phantom then { phantomOf a with live := a.live || b.live }
+  else if !a.live || a.phantom && b.live then b
   else if !b.live || b.phantom && a.live then a
   else { a with
          vars := List.zipWith (fun v w =>

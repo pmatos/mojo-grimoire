@@ -11,7 +11,9 @@ page of its table, and `rows`, which gives the rows, by their first column,
 that its programs stand for. The name of a program is the area, the key of
 its row, or `prose` for a claim outside the table, and a tag. Its recorded
 result is the `line` and the `diagnostic` of the compiler's first error, or
-`accepted`. `excused` names why the model may differ: an entry of the
+`accepted`. A program of several files has its `files` instead of
+`statements`, in a cases file without a `template`, and its result names the
+`file` of the error too. `excused` names why the model may differ: an entry of the
 decision log, or the issue of a known gap, such as `#1028`.
 
 Usage:
@@ -35,19 +37,24 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from conformance import MODEL
-from conformance_cases import SUFFIX, assemble
+from conformance_cases import ENTRY, SUFFIX, assemble
 from conformance_compiler import TIMEOUT, wrapper_problem
 from conformance_lists import DECISION_LOG, ROOT, is_entry
 
 PROGRAMS = ROOT / "tests" / "parse"
 PAGES = ROOT / "docs" / "decisions"
-RESULT = ("accepted", "line", "diagnostic")
-LOCATED = re.compile(r"^.*\.mojo:(\d+):\d+: error: (.*)$", re.MULTILINE)
+RESULT = ("accepted", "file", "line", "diagnostic")
+LOCATED = re.compile(r"^(.*\.mojo):(\d+):\d+: error: (.*)$", re.MULTILINE)
 # The model names the file when the program imports another.
-MODEL_SYNTAX = re.compile(r"^syntax error: (?:line |[^\s:]+\.mojo:)(\d+)", re.MULTILINE)
+MODEL_SYNTAX = re.compile(
+    r"^syntax error: (?:line |([^\s:]+\.mojo):)(\d+)", re.MULTILINE
+)
 HEADERS = ("Program", "Argument")
 FIELDS = {"template", "page", "rows", "cases"}
 KEY = re.compile(r"_(r\d+|prose)_")
+
+# The text of a program, or the texts of its files by their paths.
+Program = str | dict[str, str]
 
 
 def load(files: list[Path]) -> list[dict]:
@@ -60,14 +67,22 @@ def load(files: list[Path]) -> list[dict]:
             data = json.loads(path.read_text())
         except json.JSONDecodeError as e:
             raise ValueError(f"{path}: {e}") from e
-        if wrong := set(data) ^ FIELDS:
+        if wrong := (set(data) | {"template"}) ^ FIELDS:
             raise ValueError(f"{path}: unknown or missing fields {sorted(wrong)}")
-        template = (path.parent / data["template"]).read_text()
+        named = data.get("template")
+        template = None if named is None else (path.parent / named).read_text()
         for case in data["cases"]:
             name = case["name"]
             if name in homes:
                 raise ValueError(f"{path}: {name} is also in {homes[name]}")
             homes[name] = path
+            if ("files" in case) != (template is None):
+                raise ValueError(f"{path}: {name} needs a template or files, not both")
+            if template is None:
+                if ENTRY not in case["files"]:
+                    raise ValueError(f"{path}: {name} has no file {ENTRY}")
+                case["program"] = case["files"]
+                continue
             case["program"] = assemble(template, case["statements"])
             if not all(text in case["program"] for text in case["statements"]):
                 raise ValueError(f"{path}: the template drops a statement")
@@ -85,18 +100,25 @@ def dumps(data: dict) -> str:
         json.dumps({k: v for k, v in c.items() if k != "program"}, ensure_ascii=False)
         for c in data["cases"]
     )
+    named = data.get("template")
+    template = f'"template": {json.dumps(named)}, ' if named else ""
     return (
-        f'{{"template": {json.dumps(data["template"])}, '
+        f"{{{template}"
         f'"page": {json.dumps(data["page"])}, "rows": {{\n{rows}\n}}, '
         f'"cases": [\n{cases}\n]}}\n'
     )
 
 
-def run(command: list[str], program: str, timeout: int = TIMEOUT):
-    """Runs the command on a file that holds the program."""
+def run(command: list[str], program: Program, timeout: int = TIMEOUT):
+    """Runs the command on a file that holds the program, or on the main one
+    of its files."""
+    files = {"program.mojo": program} if isinstance(program, str) else program
     with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "program.mojo"
-        path.write_text(program)
+        for name, text in files.items():
+            path = Path(tmp) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        path = Path(tmp) / ("program.mojo" if isinstance(program, str) else ENTRY)
         return subprocess.run(
             [a if a != "FILE" else str(path) for a in command],
             capture_output=True,
@@ -110,7 +132,7 @@ def run(command: list[str], program: str, timeout: int = TIMEOUT):
 # --- the compiler ---------------------------------------------------------
 
 
-def compiled(program: str, mojo: str) -> dict | None:
+def compiled(program: Program, mojo: str) -> dict | None:
     """The compiler's result, or None when its build does not end in time, or
     fails with no error that names a line, such as a crash."""
     try:
@@ -120,8 +142,18 @@ def compiled(program: str, mojo: str) -> dict | None:
     if build.returncode == 0:
         return {"accepted": True}
     if m := LOCATED.search(build.stderr):
-        return {"line": int(m.group(1)), "diagnostic": m.group(2).strip()}
+        result = {"line": int(m.group(2)), "diagnostic": m.group(3).strip()}
+        return (
+            result if isinstance(program, str) else located(m.group(1), result, program)
+        )
     return None
+
+
+def located(path: str, result: dict, files: dict[str, str]) -> dict | None:
+    """The result with the file of the program that the path of the compiler's
+    message names, or None when it names another."""
+    held = [f for f in files if path == f or path.endswith("/" + f)]
+    return {"file": max(held, key=len)} | result if held else None
 
 
 def shown(result: dict) -> str:
@@ -129,7 +161,13 @@ def shown(result: dict) -> str:
         return "no result"
     if result.get("accepted"):
         return "accepted"
-    return f"line {result['line']}: {result['diagnostic']}"
+    return f"{place(result)}: {result['diagnostic']}"
+
+
+def place(result: dict) -> str:
+    """The line of an error, and its file when the program has several."""
+    line = f"line {result['line']}"
+    return f"{result['file']}, {line}" if "file" in result else line
 
 
 def record(mojo: str, jobs: int, files: list[Path]) -> int:
@@ -178,13 +216,17 @@ def case_problem(case: dict, model: Path, log: str) -> str | None:
     except subprocess.TimeoutExpired:
         return "the model does not end in time"
     m = MODEL_SYNTAX.search(proc.stderr)
-    line = int(m.group(1)) if m else None
-    agrees = proc.returncode == 0 if case.get("accepted") else line == case["line"]
+    found = {"line": int(m.group(2))} if m else {}
+    if m and "files" in case:
+        found["file"] = m.group(1)
+    agrees = proc.returncode == 0
+    if not case.get("accepted"):
+        agrees = found == {k: case[k] for k in ("file", "line") if k in case}
     if agrees:
         return f"agrees, so {excuse} excuses it no more" if excuse else None
     if excuse and m:
         return None
-    got = f"a syntax error on line {line}" if m else f"exit code {proc.returncode}"
+    got = f"a syntax error on {place(found)}" if m else f"exit code {proc.returncode}"
     return f"the compiler gives {shown(case)}, the model {got}"
 
 
