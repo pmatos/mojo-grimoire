@@ -88,7 +88,7 @@ when the parameter for $`t` is made by such a call.
 ```pins
 MojoGrimoire.Check.reachedPlaces 13049058470760593691
 
-MojoGrimoire.Check.reachedBy 3685761854929598326
+MojoGrimoire.Check.reachedBy 2113697851073097520
 
 MojoGrimoire.Check.reachThrough 12760601432158094865
 

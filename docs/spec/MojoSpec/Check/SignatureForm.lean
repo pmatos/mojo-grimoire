@@ -35,10 +35,9 @@ A list of views of a text counts as a view, since it refers to that text.
 :::
 
 ```pins
-MojoGrimoire.Core.Misbinding.error 2342769345127770278
+MojoGrimoire.Core.Misbinding.error 983652418434540116
 
 MojoGrimoire.Check.Signature.originNames 15598595201139807371
-
 
 MojoGrimoire.Check.Signature 17599457398887411969
 

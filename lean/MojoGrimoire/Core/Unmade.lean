@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Moves
+import MojoGrimoire.Core.MadeCopies
 
 /-!
 The values of a variable that dies at once, as elaboration writes them.
@@ -21,11 +21,12 @@ the temporaries that the call borrowed (#1592). -/
 def unreadOf (y : Place) (e : Expr) : Expr := .withDrops e [y] [y] []
 
 /-- The statement that reads the value which the variable or field `y` is not given:
-`_ = e` for a copy that is not made (`unmadeOf`), and the call `e` as a
-statement of its own for its unread result (`unreadOf`). -/
+`_ = e` for a copy that is not made (`unmadeOf`), `_ = x` if `e` is `T(copy=x)`, and the call `e` as a
+statement of its own for its unread result (`unreadOf`), without the function that a
+`T(copy=x)` stands for (`Expr.uncopied`). -/
 def Expr.unmade? (y : Place) : Expr → Option Stmt
-  | .withDrops e [x] [] [z] => if x.samePath y && z.samePath y then some (.discard e) else none
-  | .withDrops e [x] [z] [] => if x.samePath y && z.samePath y then some (.expr e) else none
+  | .withDrops e [x] [] [z] => if x.samePath y && z.samePath y then some (.discard e.copySource) else none
+  | .withDrops e [x] [z] [] => if x.samePath y && z.samePath y then some (.expr e.uncopied) else none
   | _ => none
 
 /-- The variable or field that the statement `s` gives no value (`Expr.unmade?`),

@@ -1,0 +1,6 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "type_places_prose_if_no_else", "statements": ["def main():\n    var x: Int if True = 1"], "line": 2, "diagnostic": "expected 'else' clause in ternary; add 'else' and the false branch"},
+{"name": "type_places_prose_for_list_comma", "statements": ["def main():\n    for a in List, 1:\n        pass"], "line": 2, "diagnostic": "expected ':' after expression"}
+]}

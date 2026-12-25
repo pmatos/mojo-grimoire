@@ -30,9 +30,9 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- What binding a call gives: the declaration it runs, with an argument
-for each parameter; the reason why the arguments do not bind to the only
-one; none that fits among several; or several that fit equally well. -/
+/-- What binding gives: the declaration it runs, with an argument
+for each parameter; why the arguments do not bind to the only one; none
+that fits among several; or several that fit alike. -/
 inductive Bound where
   | call (f : Name) (args : List Expr)
   | misbound (why : Misbinding)
@@ -319,8 +319,8 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
     match calleeStruct prog f with
     | some sd =>
       let cs := initCallees prog sd
-      if plain && !marked cs || cs.isEmpty then .call f values else
-      let failed := Expr.call (noMatchName (methodCallee f "__init__")) values
+      if plain && (cs.isEmpty || !marked cs) then .call f values else
+      let failed := Expr.call (if cs.isEmpty then f else noMatchName (methodCallee f "__init__")) values
       match bindTo prog env cs names values known with
       | .call g vs => .call (boundCallee g) vs
       | .ambiguous => .call (ambiguousName f) values

@@ -1,0 +1,11 @@
+{"template": "whole.template", "cases": [
+{"name": "bv_v1", "statements": ["def f[*ns: Int]():\n    var xs = List(ns)\n\n\ndef main():\n    f[1, 2]()"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bv_v2", "statements": ["def f[*ns: Int]():\n    print(1 in ns)\n\n\ndef main():\n    f[1, 2]()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'ParameterList[ns.values]' does not implement the '__contains__' method"},
+{"name": "bv_v3", "statements": ["def f[*ns: Int]():\n    var xs = [ns]\n\n\ndef main():\n    f[1, 2]()"], "outcome": "finished"},
+{"name": "bv_v4", "statements": ["def f[*ns: Int]():\n    var xs = ns\n    print(len(xs))\n\n\ndef main():\n    f[1, 2]()"], "outcome": "finished", "stdout": ["2"]},
+{"name": "bv_v5", "statements": ["def f[*ns: Int]():\n    print(ns)\n\n\ndef main():\n    f[1, 2]()"], "outcome": "finished", "stdout": ["(1, 2)"]},
+{"name": "bv_v6", "statements": ["def f[*ns: Int]():\n    var xs = List[Int](ns)\n\n\ndef main():\n    f[1, 2]()"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "bv_v7", "statements": ["def f[*ns: Int]():\n    for n in ns:\n        print(n)\n    if ns:\n        print(1)\n\n\ndef main():\n    f[1, 2]()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'ParameterList[ns.values]' does not implement the '__bool__' method"},
+{"name": "bv_v8", "statements": ["def f[*ns: Int]():\n    print(ns == ns)\n\n\ndef main():\n    f[1, 2]()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'ParameterList[ns.values]' does not implement the '__eq__' method"},
+{"name": "bv_v9", "statements": ["def f[*ns: Int]():\n    print(String(ns), ns.foo)\n\n\ndef main():\n    f[1, 2]()"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'ParameterList[ns.values]' value has no attribute 'foo'"}
+]}

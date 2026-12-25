@@ -83,6 +83,13 @@ hold a pointer, a view, or a struct with an origin parameter.
    list only `==` and `!=`. By rule 6 the pointers count for the exclusivity of arguments too. Let `xs` be a list of pointers that
    may change `a`. Then `xs == xs`, `p in xs`, `xs.count(p)`, `xs.extend(ys)` and `f(xs, xs)` are errors
    (`argumentExclusivity`), and `xs.append(p)`, `xs.insert(0, p)`, `xs[0] = p` and `xs[0] == p` are fine.
+10. **A value that holds a pointer moves at its last use** as any other does (`gl_*`), but for one that is
+    copied bit by bit (`bits_*`). When a call or a list takes `v` for the last time, the value moves there and
+    dies there. What it points to lives until the call is done, since the call may read it: `var s = v.into()`
+    prints `del` for `v` and then for the variable under it. When another argument uses `v` too, the call gets a copy
+    (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
+11. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
+    of the inner variable ends only what reads through the inner pointer.
 
 ## Probes
 
@@ -93,7 +100,7 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `r_TRAIT_*`, `c_TRAIT_*`: traits. In `c_`, the two last letters are the container's parts.
 - `k_FORM_USE`: rule 6. `FORM` is what holds the pointer and how it is used, and `USE` where the reference
   to `a[0]` stands: `ref` a variable, `arg` and `rev` the same `print`, `own` a copy, `bin` a sum.
-- `q_`: the other operations of rule 6.
+- `q_`: the other operations of rule 6. `gl_`: rule 10. `np_`: rule 11.
 - `nN_`: what counts as a call in rule 6. `n1` who is given the pointer and what ends, `n2` the
   operations of pointers, tuples and optional values, `n3` arguments, lists of pointers and conditions, `n4` views,
   `n5` assignments and closures, `n6` and `n7` copies and moves, `n8` pointers to pointers, `n9` loops
@@ -104,8 +111,8 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 9. It agrees on 1,298 of the 1,340
-probes. The other 42 are in `behind.json` under #1822:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 11. It agrees on 1,320 of the 1,361
+probes. The other 41 are in `behind.json` under #1822:
 
 - views as the elements of a list literal, of a set, or as keys (`cq_spans`, `hv_set`), and the hash of a struct with
   an origin parameter (`hv_field`);

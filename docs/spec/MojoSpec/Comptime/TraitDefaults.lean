@@ -20,6 +20,13 @@ is `arityMismatch`. A call on a value of the struct itself takes the struct's
 own default values.
 :::
 
+:::readable MojoGrimoire.Comptime.receiverTy MojoGrimoire.Comptime.withTraitBrackets
+*Rule: brackets of a call through a type parameter.* The same holds for parameters
+in brackets. When `Tr` asks for `m[n: Int = 2](self)`, the call `x.m()` takes 2,
+whatever default value the struct's `m` has. Named arguments in brackets have the names
+that `Tr` gives, and the struct may name its parameters otherwise.
+:::
+
 :::readable MojoGrimoire.Comptime.fitsTwo
 *Rule: default values of two traits.* When `P` asks for `h(self, a: Int)` and `Q`
 for `h(self, a: Int, b: Int = 3)`, the call `x.h(1)` for `x` of the type `X: P & Q`
@@ -37,7 +44,7 @@ one that asks for each, `x.f()` runs the one that is not static.
 ```pins
 MojoGrimoire.Comptime.traitGives 3785093060603504028
 
-MojoGrimoire.Comptime.mixesStatic 6952704636535166683
+MojoGrimoire.Comptime.mixesStatic 2349828869089079077
 
 MojoGrimoire.Comptime.viaTraitName 1498520722923136330
 
@@ -46,4 +53,8 @@ MojoGrimoire.Comptime.filledFrom 3603307059324128900
 MojoGrimoire.Comptime.withTraitValues 4320514557337467538
 
 MojoGrimoire.Comptime.fitsTwo 9350815492837373265
+
+MojoGrimoire.Comptime.receiverTy 1452441920775699653
+
+MojoGrimoire.Comptime.withTraitBrackets 3640252283103362178
 ```

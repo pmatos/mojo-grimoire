@@ -64,9 +64,17 @@ four differences of rule 2.
      into the target (`va_is`, `va_eq_none`, `va_elem_field`).
    - `p.unsafe_offset(i)[]`, `p[unsafe_offset=i]`, `p[i]` and `(p + i)[]` are
      the element `i` places further; `i` may be any integer type
-     (`ad_offset_idx`, `ad_plain_idx`, `ad_plus`). `q - p` is the distance.
+     (`ad_offset_idx`, `ad_plain_idx`, `ad_plus`), and a `UInt64` above the
+     largest `Int` counts back (`off_u64_big`). A float or a vector is
+     `violatedConstraint`, once the function is built (`off_o_f`, `off_o_vec`). A
+     `Bool` or a `String` fits no `unsafe_offset`, `noMatchingMethod`, and a `Bool`
+     no `+`, `typeMismatch` (`off_o_bool`, `off_p_bool`). The offset has no keyword
+     (`off_kw`). `q - p` is the distance.
      There is no `p - 1`, which is `typeMismatch` (`mo_minus`), and no `+=`
      (`ad_iadd`).
+   - Where a pointer is expected, braces with names call its type with these
+     arguments: `{to = x}`, `{unsafe_from_address = n}` (`br_*`). The same
+     holds for any type, as in `{b = 2, a = 1}` for a struct.
    - A pointer to a pointer, and pointers in a list, a tuple, an `Optional`
      or a struct, follow the same rule, with the origins in the type of the
      container (`lt_21` to `lt_27`, `si_struct_keep`, `lj_struct`).
@@ -240,6 +248,7 @@ move.
   the same writes through a function that gives its argument back.
 - `im_`: the pointer that a call returns, used at once, when the call may change
   what it points into.
+- `off_`: offsets of every type; `br_`: pointers made in braces.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
   in `_set` have a setter too.
 - `dv_`: pointers and references to the values of dictionaries and other

@@ -1,0 +1,7 @@
+{"template": "declared2.template", "cases": [
+{"name": "oa_6", "statements": ["@align(16)\nenum E(Equatable):\n    case a\n\n\ndef f(e: E): print(\"f\")\n\n\ndef main():\n    print(\"x\")"], "outcome": "finished", "stdout": ["x"]},
+{"name": "of_1", "statements": ["enum E(Equatable):\n    case a\n\n\ndef main():\n    var e = E.a\n    print(e.a() == e)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'E' does not implement the '__call__' method"},
+{"name": "of_2", "statements": ["enum E(Equatable):\n    case a\n\n\ndef main():\n    var e: E = .a()\n    print(\"x\")"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'E' does not implement the '__call__' method"},
+{"name": "of_5", "statements": ["enum E(Equatable):\n    case a\n\n\ndef f(e: E): pass\n\n\ndef main():\n    f(E.a())\n    f(.a())"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'E' does not implement the '__call__' method"},
+{"name": "pa_6", "statements": ["@align(16)\nenum E:\n    case a\n    case b\n\n\ndef k(e: E):\n    match e:\n        case .a: print(\"a\")\n        case .b: print(\"b\")\n\n\ndef main(): print(\"x\")"], "outcome": "finished", "stdout": ["x"]}
+]}

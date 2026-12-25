@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.holdsFunction MojoGrimoire.Comptime.inferFrom
 *Rule: arguments tell parameters.* The arguments of a call are taken in order, each
 with the type of the parameter that it fills, and each tells what its type tells.
-For `*a: *Ts`, each argument gives `*Ts` one more type.
+For `*a: *Ts`, each argument gives `*Ts` one more type. An argument that is an error
+comes before `None` that lacks a trait.
 
 A function given by its name has a type of its own, which has the traits that describe
 its calls. So two different functions are `typeMismatch` for two parameters of one
@@ -35,14 +36,21 @@ value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
 names the parameter, such as `X()`, tells nothing of it.
 :::
 
+:::readable MojoGrimoire.Comptime.severalNamed?
+*Definition: an argument that names several functions.* It is the name of more than one
+function of the program, of which none was chosen for an open type.
+:::
+
 ```pins
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
 
-MojoGrimoire.Comptime.inferFrom 9795741728590409408
+MojoGrimoire.Comptime.inferFrom 6491278407333562256
 
 MojoGrimoire.Comptime.inferDefaults 8297682441976373095
+
+MojoGrimoire.Comptime.severalNamed? 12344983346642222447
 
 MojoGrimoire.Comptime.holdsFunction 15721065333476300007
 ```

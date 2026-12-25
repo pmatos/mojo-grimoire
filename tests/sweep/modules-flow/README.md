@@ -34,6 +34,15 @@ This rule explains the recorded result of every probe in the folder.
      traits require, copying included, but no other initializer
      (`turns_flow_init_*`, `turns_flow_traitmeth`, `reach_types_ref`,
      `reach_field_type`, `reach_init_other`).
+   - A function inside another is a function of its own: only a call or a use as
+     a value reaches it (`nested_uncalled`, `nested_two`, `nested_value`). One
+     that captures variables is a value where it stands, and so is a `lambda`:
+     both are reached with the function around them, called or not
+     (`nested_captures`, `nested_lambda_bare`).
+   - A function reaches what the default values of its parameters call, also
+     where every call gives those parameters (`default_given`, `default_init`,
+     `default_trait`); an unreached one and another overload do not
+     (`default_uncalled`, `default_overload`).
 3. **The files come in the order in which they were found**, not read: the
    `main` file, the modules of its `import` lines, then those of its star
    imports, the last one first, then each `from` import at its turn
@@ -44,6 +53,5 @@ This rule explains the recorded result of every probe in the folder.
 
 ## Status
 
-All 85 probes are recorded and explained. The model agrees on 83 of them. The
-other 2 use a nested function (#937) or a default value that the model lacks. The state of
+All 123 probes are recorded and explained, and the model agrees on each. The state of
 the feature is in [modules](../modules/README.md#status).

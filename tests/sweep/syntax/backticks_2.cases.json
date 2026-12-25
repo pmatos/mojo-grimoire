@@ -1,0 +1,11 @@
+{"template": "whole.template", "cases": [
+{"name": "bq_b27", "statements": ["def main():\n    var `a b` = 3\n    print(`a b`)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "bq_b28", "statements": ["def `my f`(`x-y`: Int) -> Int:\n    return `x-y` + 1\n\n\ndef main():\n    print(`my f`(1), `my f`(`x-y`=2))"], "outcome": "finished", "stdout": ["2 3"]},
+{"name": "bq_b29", "statements": ["struct `S 1`:\n    var `f.g`: Int\n    def __init__(out self):\n        self.`f.g` = 3\n\n\ndef main():\n    var s = `S 1`()\n    s.`f.g` += 1\n    print(s.`f.g`)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "bq_b30", "statements": ["def main():\n    var `$` = 1\n    var `1a` = 2\n    print(`$`, `1a`)"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "bq_b32", "statements": ["def main():\n    var `a\"b` = 1\n    var `a:b` = 5\n    var `[x]` = 6\n    print(`a\"b`, `a:b`, `[x]`)"], "outcome": "finished", "stdout": ["1 5 6"]},
+{"name": "bq_b33", "statements": ["def main():\n    var ` a` = 1\n    var a = 2\n    print(` a`, a)"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "bq_b34", "statements": ["def main():\n    var `é` = 1\n    print(`é`)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "bq_b35", "statements": ["def main():\n    print(`a b`)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a b'"},
+{"name": "bq_b36", "statements": ["def main():\n    var x = 1\n    print(x.`a b`)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'a b'"}
+]}

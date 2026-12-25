@@ -7,6 +7,7 @@ import MojoGrimoire.Core.TypeText
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
 import MojoGrimoire.Parse.SliceTypes
+import MojoGrimoire.Parse.TupleMethods
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -86,7 +87,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
   | .struct "Codepoint" => if builtinName prog "Codepoint" then codepointTy else .struct "Codepoint"
   | .fn ps r effect =>
     let keys := ps.types.head?.any (Ty.writtenKey prog)
-    -- What such a type holds decides, though its struct may be declared later.
+    -- What such a type holds decides, though its struct may come later.
     let known := ps.types.head?.any fun | .fn _ r _ => keyGenerics.contains ((appliedGeneric? r).getD "") | _ => false
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
@@ -147,7 +148,7 @@ def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   let taking := if slots.isEmpty then [] else prog.markers.filterMap fun (x, m) =>
     if m.refs.isEmpty then none else
     some (x, m.refs.map fun (o, _) => HeldSlot.mk ((o.dropPrefix? "Self.").elim o (·.toString)) (some (.same [])) .either)
-  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run
+  let read := (ty (expr toks.length) (fun _ p => p) (2 * toks.length + 2)).run
     { textState s toks with library := true, originParams := slots, ownOrigins := slots, heldStructs := taking }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome
@@ -222,6 +223,8 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+    else if isErrorName prog s then
+      errorText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
     else if s == sliceTyName then some (namedInModule depth "std.builtin.builtin_slice" "Slice")
     else if s == codepointName then
       some (namedInModule depth "std.collections.string.codepoint" "Codepoint")
@@ -235,41 +238,6 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
 or an optional value holds: that inside the name of another type. -/
 def heldTyText (prog : Program) (t : Ty) : String :=
   (typeText (structText prog 64) 1 t).getD (Print.tyText t)
-
-/-- The element `k` of the tuple named `x`. -/
-def tuplePart (x : Name) (k : Nat) : Expr := .place (.field (.var x) (toString k))
-
-/-- The method `m` of the tuples named `s`, which compares them with
-another, with the body `body`. -/
-def tupleComparison (s m : Name) (body : List Stmt) : FunDecl :=
-  ⟨m, [⟨.read, "self", holderTy s⟩, ⟨.read, "other", holderTy s⟩], .bool, body, none, false⟩
-
-/-- The comparisons of the tuples of `n` elements named `s` for equality:
-the elements are compared in order, up to the first that differs. -/
-def tupleEquality (s : Name) (n : Nat) : List FunDecl :=
-  let test (op : BinOp) (found last : Bool) := (List.range n).map (fun k =>
-    Stmt.ifElse (.binary op (tuplePart "self" k) (tuplePart "other" k)) [.ret (some (.bool found))] []) ++
-      [.ret (some (.bool last))]
-  [tupleComparison s "__eq__" (test .ne false true), tupleComparison s "__ne__" (test .ne true false)]
-
-/-- The ordering of the tuples of `n` elements named `s`: the first
-elements that differ decide. -/
-def tupleOrder (s : Name) (n : Nat) : List FunDecl :=
-  let order (m : Name) (op : BinOp) (equal : Bool) := tupleComparison s m <|
-    (List.range n).flatMap (fun k =>
-      [Stmt.ifElse (.binary op (tuplePart "self" k) (tuplePart "other" k)) [.ret (some (.bool true))] [],
-       .ifElse (.binary op (tuplePart "other" k) (tuplePart "self" k)) [.ret (some (.bool false))] []]) ++
-      [.ret (some (.bool equal))]
-  [order "__lt__" .lt false, order "__le__" .lt true, order "__gt__" .gt false, order "__ge__" .gt true]
-
-/-- The method that writes a tuple of `n` elements, whose type is named
-`s`: `(1, True)`, `(7,)` or `()`. -/
-def tupleWriter (s : Name) (n : Nat) : FunDecl :=
-  let parts := (List.range n).flatMap fun k =>
-    (if k == 0 then [] else [Expr.str ", "]) ++ [tuplePart "self" k]
-  let parts := .str "(" :: .str "" :: parts ++ .str "" :: (if n == 1 then [.str ","] else []) ++ [.str ")"]
-  ⟨"write_to", [⟨.read, "self", holderTy s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
-    writeParts parts, none, false⟩
 
 /-- The struct of the tuples named `s`, whose elements have the types
 `ts`. -/
@@ -292,22 +260,17 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
       (if ts.all (hashable prog) then ["Hashable"] else []) }
 
 /-- The program `prog` with the tuples or the optional values named `s`
-declared after its other declarations, the types of what they hold first; `fuel` bounds how deep
-the types nest. `beside` are declarations that the program will have, which these types may
-name. -/
+declared after its own, the types of what they hold first; `fuel` bounds how types nest.
+These may name `beside`, declarations that the program will have. -/
 def declareTuple (beside : List StructDecl := []) : Nat → Program → Name → Program
   | 0, prog, _ => prog
   | fuel + 1, prog, s =>
     let s := heldStruct s
     if prog.structs.any (·.name == s) then prog else
     if s == sliceTyName then
-      let prog := declareTuple beside fuel prog (optionalName "Int")
-      { prog with
-        structs := prog.structs ++ [sliceDecl]
-        order := if prog.order.isEmpty then [] else
-          prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
+      declareSlice ([optionalName "Int", sliceIndicesName].foldl (declareTuple beside fuel) prog)
     else
-    match if [hasherName, writerName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
+    match if hasNoTypes s then some []
       else appliedArguments { prog with structs := prog.structs ++ beside } s with
     | none => prog
     | some ts =>
@@ -318,7 +281,7 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
       let held := heldTyText all (ts.headD .unknown)
       if prog.structs.any (·.name == s) || unfitDecl all s ts held then prog else
       let sd := if isOptionalName s then
-          let sd := optionalDecl all s (ts.headD .unknown) held
+          let sd := optionalDecl all s (ts.headD .unknown)
           if ts.all (hashable all) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
         else (libraryDecl all s ts held).getD (tupleDecl all s ts)
       { prog with
@@ -334,12 +297,12 @@ def programTuples (prog : Program) : List Name :=
   let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.error ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
-  -- A static call `T.m(…)` names the type `T`, and so do `f[T](…)` and `Array[T, n]()`.
+  -- A static call `T.m(…)` names `T`, and so do `f[T](…)` and `Array[T, n]()`.
   let called := (programCallNames prog).flatMap fun f =>
     let types := if isInstance prog f then ((decodeInstance f).map (·.2)).getD [] else if f.startsWith "Array[" then [f] else []
     if !types.isEmpty then ((appliedArguments prog (tupleName types)).getD []).flatMap Ty.structNames else
     if let some op := stringOp f then Ty.structNames op.signature.result
-    else [if f.contains '$' then (calleeMethod f).elim f (·.1) else f]
+    else [if f.contains '$' then (calleeMethod f).elim (baseName f) (·.1) else f]
   ((declared ++ called).filter isAppliedName).eraseDups
 
 /-- The program `prog`, before inference, with the types of tuples that it

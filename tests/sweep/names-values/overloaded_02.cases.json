@@ -1,0 +1,8 @@
+{"template": "overloaded.template", "cases": [
+{"name": "overloaded_s_lstann", "statements": ["var q: List[Int] = [ko]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot convert function to non-function type 'Int'"},
+{"name": "overloaded_s_asr", "statements": ["assert ko"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'ko'"},
+{"name": "overloaded_s_ref", "statements": ["ref q = ko"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'ko'"},
+{"name": "overloaded_s_match", "statements": ["match ko:\n    case _:\n        pass"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'ko'"},
+{"name": "overloaded_s_memb", "statements": ["ko.x = 1"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "cannot form a reference to overloaded declaration of 'ko'"},
+{"name": "overloaded_s_subset", "statements": ["ko[0] = 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}

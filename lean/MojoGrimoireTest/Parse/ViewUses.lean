@@ -33,6 +33,12 @@ private def rejects (body : List String) (e : CheckError → Bool) : Bool :=
   | some (.rejected r) => r.decl == "main" && e r.error
   | _ => false
 
+-- `unsafe_get` names an element, by an index of any integer type.
+#guard prints ["var a = xs[:]", "a.unsafe_get(UInt8(1)) = 9", "ref r = a.unsafe_get(0)", "r += 1",
+    "print(a.unsafe_get(n(2)), xs)"]
+  ["n 2", "3 [2, 9, 3]"]
+#guard rejects ["print(xs[:].unsafe_get(0.5))"] (· matches .violatedConstraint ..)
+
 -- A conditional whose arms are slices evaluates the bounds of the arm that it
 -- chooses, and shows either list.
 #guard prints ["var ys = [4, 5, 6]", "var c = len(xs) == 3", "var a = xs[1:] if c else ys[:n(1)]",

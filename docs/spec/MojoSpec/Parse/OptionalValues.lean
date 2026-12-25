@@ -62,7 +62,7 @@ MojoGrimoire.Parse.optionalCreation 9877321236180873709
 
 MojoGrimoire.Parse.bareOptional 17511888990531132424
 
-MojoGrimoire.Parse.optionalConversion 13445593034167137432
+MojoGrimoire.Parse.optionalConversion 16521380132429500664
 
 MojoGrimoire.Parse.emptyTest 12937268904052115012
 
@@ -70,7 +70,7 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
-MojoGrimoire.Parse.identity 1108534981681695587
+MojoGrimoire.Parse.identity 16146999895527559348
 
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525

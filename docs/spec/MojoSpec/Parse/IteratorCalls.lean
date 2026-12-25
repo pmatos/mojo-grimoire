@@ -16,9 +16,12 @@ open MojoSpecSite
 its iterables and one that owns them. A place given to the version that owns
 costs 2, and an owned value, such as `xs^` or the result of a call, given to
 the one that reads costs 1. The lower sum wins, and equal sums are
-`ambiguousCall`. A range, and `reversed` of one, can only be read, and an
+`ambiguousCall`. A range, and any other iterator that can be copied implicitly, such as `iter(xs)`, `reversed(xs)` or
+`s.codepoints()`, can only be read, and an
 iterator that owns the elements it walks can only be owned. One over
-`enumerate(xs)`, such as `enumerate(enumerate(xs))`, does not own them.
+`enumerate(xs)`, such as `enumerate(enumerate(xs))`, does not own them. A variable that holds
+such an iterator is a place: with `e = enumerate(xs)`, `zip(e, [1])` reads both, `zip(e, [1], [2])` is
+`ambiguousCall`, and `zip(e, [1], [2], [3])` owns all and is `implicitCopy`.
 
 So `zip(a, b^)` reads both, and the elements of `b` are copied too. With
 three lists, `zip(a, b^, c^)` is `ambiguousCall`, and with four
@@ -48,7 +51,8 @@ it walks those of a list.
   only iterators after the first iterable, and none of these owns elements. The
   version that reads copies each element, also that of a list that no place
   holds. So `product(xs^, count())` moves the elements of `xs` out, and
-  `product(xs^, ys^)` copies all elements.
+  `product(xs^, ys^)` copies all elements,
+and borrows `xs` and `ys`, which die when nothing uses them any more.
 - `count` takes an `Int` to start from and one for the step, which are 0 and 1
   when they are left out. `repeat` takes a value that can be copied, and the
   number of copies by the name `times`. Each has one declaration, so an
@@ -61,7 +65,7 @@ Any other arguments are `noMatchingInit`.
 
 MojoGrimoire.Parse.IterableCost 3124795597654632173
 
-MojoGrimoire.Parse.TyEnv.iterableCost 4190238795518175203
+MojoGrimoire.Parse.TyEnv.iterableCost 14047100871971818324
 
 MojoGrimoire.Parse.costSum 4217569091430569073
 
@@ -71,7 +75,7 @@ MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
 
 MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 15868116017038834761
+MojoGrimoire.Parse.TyEnv.iteratorCall 8703287027490082447
 
 MojoGrimoire.Parse.sequenceType? 13301431750545738326
 

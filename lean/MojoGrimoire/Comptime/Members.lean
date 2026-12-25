@@ -105,12 +105,24 @@ def methodKey (sd : StructDecl) (k : Nat) : Name :=
   let m := (sd.methods[k]?).elim "" (·.name)
   signatureKey (some sd.name) m ((sd.methods.take k).countP (·.name == m))
 
+/-- Whether a type in the signature of `fd` names a constant of the file. -/
+def namesConstant (p : Program) (fd : FunDecl) : Bool :=
+  let names := (p.constants.filter (·.owner.isNone)).map (·.name)
+  !names.isEmpty && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).any fun s =>
+    (s.splitToList fun c => !(c.isAlphanum || c == '_')).any names.contains
+
 /-- The methods of the trait `tr` whose signatures hold compile-time code: a
-type such as `Self.E`, or parameters in brackets. Each comes with its index and
+type such as `Self.E`, one that names a constant of the file, or parameters in brackets. Each comes with its index and
 its signature in brackets. -/
 def openMethods (p : Program) (tr : StructDecl) : List (FunDecl × Nat × CtSig) :=
   (tr.methods.zipIdx.map fun (fd, k) => (fd, k, (signature? p (methodKey tr k)).getD {})).filter
-    fun (fd, _, sig) => !plainSignature fd || sig != {}
+    fun (fd, _, sig) => !plainSignature fd || sig != {} || namesConstant p fd
+
+/-- The parameters of `fd`, and its result under no name, with their types as
+written, of which no value lacks a bound (`Scope.seen`). A `mut` parameter
+takes a new value as one of the type that it has in the program. -/
+def seenIn (fd : FunDecl) : List (Name × Ty × List Name) :=
+  ("", fd.result, []) :: (fd.params.filter fun p => p.conv != .mutable || p.ty matches .list _).map fun p => (p.name, p.ty, [])
 
 /-- The declaration `sd` of the program `p` with the methods `ms` that it takes
 from traits after its own, and the program with their signatures. -/

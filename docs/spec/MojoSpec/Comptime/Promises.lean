@@ -50,7 +50,7 @@ MojoGrimoire.Comptime.ownedType 4537321205611033968
 
 MojoGrimoire.Comptime.Offered.agree 7295274252939806554
 
-MojoGrimoire.Comptime.writeBounds 12030141119983347404
+MojoGrimoire.Comptime.writeBounds 507322872695298498
 
 MojoGrimoire.Comptime.declareBounded 3004487657360063943
 
@@ -62,5 +62,5 @@ MojoGrimoire.Comptime.askedFamily? 11088991785985159951
 
 MojoGrimoire.Comptime.askedValue 5287265846492966718
 
-MojoGrimoire.Comptime.hiddenBounds 15034606768463156590
+MojoGrimoire.Comptime.hiddenBounds 1367537176860328419
 ```

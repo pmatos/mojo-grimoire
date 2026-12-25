@@ -45,6 +45,10 @@ def carriesOn : Tok → Bool
   | .sym s => !([")", "]", "}", "{", ";", "~", "@", "...", templateOpen].contains s)
   | _ => false
 
+/-- Whether `t` is `var` or `ref`, which after an operand is read as an operator
+(`noOperator`). -/
+def isBinding (t : Tok) : Bool := t == .ident "var" || t == .ident "ref"
+
 /-- Whether the string or the t-string that `t` starts joins the one that `last`
 ends. -/
 def joins (last t : Tok) : Bool :=
@@ -61,8 +65,8 @@ def startsTransferred : Tok → Bool
 
 /-- What a statement is, as far as its lines depend on it: one with no block; a
 constant; an import of modules or of the names of one, whose parts stand on one line; an `assert`, whose `,` and message
-may stand on any line; the head of a block; or the head of a function or of a
-type. -/
+may stand on any line; the head of a block; the head of a function or of a
+type; or a decorator. -/
 inductive Head where
   | plain
   | constant
@@ -72,6 +76,7 @@ inductive Head where
   | clause
   | function
   | type
+  | decorator
   deriving DecidableEq, Repr
 
 /-- The kind of the statement whose first word is `t` and whose second token
@@ -82,6 +87,7 @@ def headOf (t : Tok) (u : Option Tok) : Head :=
     if ["if", "for", "while", "match", "guard"].contains k then .clause else if k == "assert" then .asserts else .constant
   | .ident "comptime", some (.sym "(") => .plain
   | .ident "comptime", _ => .constant
+  | .sym "@", _ => .decorator
   | .ident k, _ =>
     if k == "import" then .imports
     else if k == "from" then .names
@@ -229,7 +235,7 @@ def Layout.goesOn (st : Layout) (c : Nat) (next : Tok) : Bool :=
       | .ident "as" => st.head == .clause && st.waits
       | .sym ":" => deeper || (if st.waits then st.head == .clause else true)
       | .sym "," => deeper || st.head == .asserts
-      | _ => deeper && (joins st.last next || carriesOn next || st.last == .sym "^" && startsTransferred next)
+      | _ => deeper && (joins st.last next || carriesOn next || isBinding next && !st.waits && st.head != .decorator || st.last == .sym "^" && startsTransferred next)
 
 /-- Whether the line at the column `c` that starts with `next` goes on with
 what is in the brackets of a group or a list. -/
@@ -280,10 +286,14 @@ def Layout.newLine (st : Layout) (c n : Nat) (ts : List Token) : List Token × L
       let (out, blocks) := closeBlocks c n st.blocks
       (out, fresh blocks c)
   | none =>
-    if st.constant && doc.isSome && st.last != .sym ";" && (st.blocks.head?.any fun b => b.members && c > b.header && c ≤ b.column) then
+    let documents := st.constant && doc.isSome && st.last != .sym ";"
+    let below := st.blocks.head?.any fun b =>
+      if b.members then c > b.header && (c ≤ b.column || st.head == .constant) else st.head == .constant && c > st.column
+    if documents && below && !st.member then
       ([], { fresh st.blocks top with docstring := true })
-    else if st.member && st.constant && doc.isSome && st.last != .sym ";" && c > st.column then
-      ([], { fresh st.blocks st.column with oneLine := true, member := true, limit := st.limit })
+    else if documents && st.member && c > st.column then
+      -- An `indent` that nothing closes marks it (`plainLines`).
+      ([⟨.indent c, n⟩], { fresh st.blocks st.column with oneLine := true, member := true, limit := st.limit })
     else
       let (out, blocks) := closeBlocks c n st.blocks
       (out, fresh blocks c)
@@ -373,18 +383,5 @@ def layout (last : Nat) : List Token → List Token
     layoutLines last { blocks := [{ column := c, header := c }], column := c, docstring := (docstringLine ts).isSome } ts
   | [] => [⟨.newline, last⟩]
   | t :: ts => ⟨.indent 0, t.line⟩ :: layoutLines last {} (t :: ts)
-
-/-- The tokens of a `.mojo` file, with the error in its text. Each call
-`source_location()` has its place (`placeCalls`). -/
-def lexAll (source : String) : Lexed :=
-  let lexed := lexLines source
-  { lexed with tokens := placeCalls source (layout (source.toList.count '\n' + 1) lexed.tokens) }
-
-/-- The tokens of a `.mojo` file that has no error in its text. -/
-def lex (source : String) : Except SyntaxError (List Token) :=
-  let lexed := lexAll source
-  match lexed.fileError with
-  | some e => throw e
-  | none => pure lexed.tokens
 
 end MojoGrimoire.Parse

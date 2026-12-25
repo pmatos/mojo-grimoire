@@ -48,7 +48,9 @@ compile-time code does what the same code would do at run time.
    - If a name has several declarations and none fits a call, the error is
      `noMatchingInit`, whatever is wrong with each: the number or type of the
      arguments, what stands in brackets, or a claim (`nf_*`). An argument that
-     is an error itself comes first (`nf_unknown_first`).
+     is an error itself comes first (`nf_unknown_first`). So it is for brackets
+     on several functions that take none, and `noMatchingMethod` for methods. On a
+     single one they are `arityMismatch` (`nb_*`).
 4. **Names.** The parameters and the arguments of a function share one
    scope with the top level of its body, so a repeated name is `duplicate`
    (`par_shared_name`, `par_dup_param`, `error_local_shadow_param`,
@@ -195,7 +197,7 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 502 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 511 probes.
 `sl_infer`, a function that finds its `StringLiteral` parameter from the
 argument, is behind. The model does not see that a part is destroyed out of the
 middle of a value in a function with parameters that is never called

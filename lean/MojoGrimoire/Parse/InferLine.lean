@@ -1,8 +1,10 @@
+import MojoGrimoire.Parse.ChainValues
 import MojoGrimoire.Parse.InferElements
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.Templates
 import MojoGrimoire.Parse.UnreadPlaces
 import MojoGrimoire.Parse.WholeValues
+import MojoGrimoire.Parse.WrongTargets
 
 /-!
 Type inference for one statement that holds no block, where it stands in
@@ -142,14 +144,20 @@ def BodyScope.returned (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt :=
 
 /-- Infers the statement `s`, which holds no block, before the statements
 `rest` of its block: the statements that it stands for, and the types in
-scope after them. -/
+scope after them. A target that finds no place, or finds it late, comes first
+(`TyEnv.wrongTarget?`). -/
 def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     List Stmt × TyEnv :=
   match s with
   | .ret (some e) => (sc.returned env e, env)
   | s =>
+    if let some ss := env.wrongTarget? sc.prog s rest then
+      ss.foldl (init := ([], env)) fun (done, env) s =>
+        let (s', env) := inferSimpleStmt sc.prog sc.result env s
+        (done ++ [s'], env)
+    else
     if let some r := env.testLength sc.prog sc.result s then r else
-    let s := env.takeElement sc.prog s
+    let s := env.takeElement sc.prog (chainLine sc.prog env s)
     let simple (env : TyEnv) (s : Stmt) :=
       match inferWrites sc.prog sc.result env s rest sc.kept with
       | some r => r
