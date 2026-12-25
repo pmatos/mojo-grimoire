@@ -47,9 +47,9 @@ MojoGrimoire.Parse.slicePartTy 16651815833245194820
 
 MojoGrimoire.Parse.sliceTy 15190849881361980038
 
-MojoGrimoire.Parse.sliceDecl 10686910064615457187
+MojoGrimoire.Parse.sliceDecl 11500404997346050874
 
-MojoGrimoire.Parse.declareSlice 10000000
+MojoGrimoire.Parse.declareSlice 15979494659660823822
 
 MojoGrimoire.Parse.sliceIndicesName 5852329418443373511
 
