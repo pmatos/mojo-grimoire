@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Number
+import MojoGrimoire.Core.Types
 
 /-! Printing operators and numbers. -/
 
