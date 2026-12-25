@@ -94,6 +94,16 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
     | e => e
   return (wholeView e, some view)
 
+/-- The list `List[u](x)` of the inferred arguments `rs`. An iterator that a
+variable could hold is walked for it (#1825). -/
+def TyEnv.listMade (prog : Program) (env : TyEnv) (u : Ty) (rs : List (Expr × Option Ty)) : Expr × Option Ty :=
+  let walked : Option (Expr × Option Ty) := do
+    let [(_, some t)] := rs | none
+    guard (isIteratorTy t)
+    env.iterValue? prog (appliedName "List" [Print.tyText u]) rs
+  walked.getD
+    (.listInit u (env.listSource prog (some u) (rs.map fun r => listed prog (iterPieces true r))), some (.list u))
+
 /-- The view `Span[T](x)` of the elements of the inferred `x` (`typedSpan`),
 which have the type that it names. A view that may change them needs an `x`
 that may change; what fits no initializer keeps the type, which has none. -/

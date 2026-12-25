@@ -37,14 +37,7 @@ elements of a copy of `it`, where `T` is the type of the elements. An iterator t
 `noMatchingInit` there. `any(it)` and `all(it)` walk a copy too.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.listMade
-*Rule: a list made from other elements.* `List[T](x)` copies the elements of $`x`. An iterator that
-a variable could hold is walked instead, and gives its elements.
-:::
-
 ```pins
-MojoGrimoire.Parse.TyEnv.listMade 10000000
-
 
 MojoGrimoire.Parse.TyEnv.pointingIterator 4788059867511596797
 
