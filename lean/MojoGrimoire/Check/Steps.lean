@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Pass
+import MojoGrimoire.Check.PointerCalls
 
 /-!
 The references that the late getters of an operation invalidate once all
@@ -71,7 +72,8 @@ def slotChanges (prog : Program) : Expr → CheckM (List Place)
   | .call f args => do
     unless lateGetter prog f do return []
     let .ok sig := callSig prog f | return []
-    pure ((← changedArgs prog sig.params args) ++ (← slotChangesArgs prog (some f) sig.params args))
+    pure ((← changedArgs prog sig.params args) ++ (← reachedArgs prog sig.params args) ++
+      (← slotChangesArgs prog (some f) sig.params args))
   | .list _ es => slotChangesArgs prog none [] es
   | _ => pure []
 
@@ -112,7 +114,7 @@ def getterParts (prog : Program) (e : Expr) : CheckM (List Place × List Place �
     let .ok sig := callSig prog f | return (← lateLocs prog e, [], [])
     let (own, back, ch) ← getterArgParts prog f sig.params args
       (← getterArgLocs prog f sig.params args)
-    pure (own, back, (← changedArgs prog sig.params args) ++ ch)
+    pure (own, back, (← changedArgs prog sig.params args) ++ (← reachedArgs prog sig.params args) ++ ch)
   | _ => do pure (← lateLocs prog e, [], [])
 
 /-- The index of `e`, an element of an `Int` read late whose index is the

@@ -48,14 +48,36 @@ theorem scalar_parts {n : Nat} {ty : Ty} {p : Parts} (k : partsOf q n ty = some 
     · exact .inr ⟨_, rfl⟩
     · cases k
 
+/-- How the operand of a field is evaluated: that of an optional value is held by its hidden list. -/
+def fieldOperand (c : Name) (operand : Expr → EvalM Operand) (e : Expr) : EvalM Operand :=
+  if isOptionalName c then Operand.held <$> operand e else operand e
+
+theorem Pair.held {s S : Array Value} {l : Option Late} {o O : Operand} (p : Pair s S h env l o O) : o.held = o ∧ O.held = O := by
+  cases l with
+  | none =>
+    obtain ⟨w, -, rfl, rfl | ⟨_, rfl, -⟩⟩ := p <;> exact ⟨rfl, rfl⟩
+  | some l =>
+    obtain ⟨_, _, -, -, rfl, rfl | ⟨rfl, -⟩⟩ := p <;> exact ⟨rfl, rfl⟩
+
+theorem Sim.fieldOperand {c : Name} {x : Expr → EvalM Operand} {y : Nat → Expr → EvalM Operand} {a b : Expr} {Q : Post Operand Operand}
+    (sim : Sim t T (x a) (fun N => y N b) s S Q) (keep : ∀ {o o' s' S'}, Q o o' s' S' → o.held = o ∧ o'.held = o') :
+    Sim t T (fieldOperand c x a) (fun N => fieldOperand c (y N) b) s S Q := by
+  unfold Ended.fieldOperand
+  split
+  · simp only [map_eq_pure_bind]
+    refine sim.bind fun o o' s' S' g p => ?_
+    rw [(keep p).1, (keep p).2]
+    exact .pure g p
+  · exact sim
+
 omit [NoCopies q] in
 /-- The operands of the fields are evaluated in turn. -/
-theorem fieldsStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) {c : Name} (args : List Expr) :
+theorem fieldsStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) {c d : Name} (args : List Expr) :
     ∀ {fs : List (Name × Ty)} {h h' : Held} {ls : List (Option Late)} {p : Parts} (made Made : List Operand)
     (_ : fields q h fs args = some (h', ls)) (_ : fieldParts (partsOf q q.structs.length) c fs = some p) {s S : St} (_ : Good s S)
     (_ : Scope s.store S.store h env),
-    Sim t T (operandsReleasing.go (evalOperand q n env) args made)
-      (fun N => operandsReleasing.go (evalOperand (stripProgram q) N env) (stripExprs args) Made) s S
+    Sim t T (operandsReleasing.go (fieldOperand d (evalOperand q n env)) args made)
+      (fun N => operandsReleasing.go (fieldOperand d (evalOperand (stripProgram q) N env)) (stripExprs args) Made) s S
       fun os Os s' S' => ∃ xs Xs, os = made.reverse ++ xs ∧ Os = Made.reverse ++ Xs ∧ Built s'.store S'.store h' env c p fs ls xs Xs ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   induction args with
@@ -90,7 +112,7 @@ theorem fieldsStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) {c 
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at k
       obtain ⟨⟨h₁, l⟩, k₁, ⟨h₂, ls'⟩, k₂, e⟩ := k
       cases e
-      refine (Sim.releasing (O k₁ g sc)).bind fun o o' s' S' g ⟨p, m⟩ => ?_
+      refine (Sim.releasing (Sim.fieldOperand (O k₁ g sc) fun p => p.1.held)).bind fun o o' s' S' g ⟨p, m⟩ => ?_
       refine (ih (o :: made) (o' :: Made) k₂ kr g m.scope).weaken fun os Os s' S' g ⟨xs, Xs, e, e', b, m'⟩ => ?_
       exact ⟨o :: xs, o' :: Xs, by simp [e], by simp [e'], .value ty' (p.move m') b, m.trans m'⟩
     · have k : (do let h ← Ended.made q h c' a; let (h, ls) ← fields q h fs args; some (h, none :: ls)) = some (h', ls) := by
@@ -120,7 +142,7 @@ theorem fieldsStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) {c 
           refine Sim.nested 1 1 (sim.bind fun r r' s' S' g ⟨v, e, e', is, fits, m⟩ => ?_)
           subst e e'
           exact .pure g ⟨v, rfl, rfl, is, fits, m⟩
-      refine (Sim.releasing one).bind fun o o' s' S' g ⟨v, e, e', is, fits, m⟩ => ?_
+      refine (Sim.releasing (Sim.fieldOperand one fun p => by obtain ⟨_, rfl, rfl, -⟩ := p; exact ⟨rfl, rfl⟩)).bind fun o o' s' S' g ⟨v, e, e', is, fits, m⟩ => ?_
       subst e e'
       refine (ih (.val v :: made) (.val v :: Made) k₂ kr g m.scope).weaken fun os Os s' S' g ⟨xs, Xs, e, e', b, m'⟩ => ?_
       exact ⟨.val v :: xs, .val v :: Xs, by simp [e], by simp [e'], .struct is fits (whole fits).facts.2.2 b, m.trans m'⟩
@@ -148,8 +170,8 @@ theorem fieldwiseStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) 
     (k : fields q h sd.fields args = some (h', ls)) (parts : fieldParts (partsOf q q.structs.length) c sd.fields = some p)
     (k' : loads ls h' = some h'') (g : Good s S) (sc : Scope s.store S.store h env) {de : Value → EvalM Unit} {de' : Nat → Value → EvalM Unit}
     {get : GetterCall} {get' : Nat → GetterCall} [NoCopies (stripProgram q)] :
-    Sim t T (fieldwiseValue q sd (evalOperand q n env) (loadOperand q n env) de args get [])
-      (fun N => fieldwiseValue (stripProgram q) Sd (evalOperand (stripProgram q) N env) (loadOperand (stripProgram q) N env) (de' N)
+    Sim t T (fieldwiseValue q sd (fieldOperand c (evalOperand q n env)) (fun _ => loadOperand q n env) de args get [])
+      (fun N => fieldwiseValue (stripProgram q) Sd (fieldOperand c (evalOperand (stripProgram q) N env)) (fun _ => loadOperand (stripProgram q) N env) (de' N)
         (stripExprs args) (get' N) []) s S
       fun v v' s' S' => v = v' ∧ isStruct v = true ∧ Fits p v ∧ Moves h h'' env s.store S.store s'.store S'.store := by
   unfold fieldwiseValue operandsReleasing
@@ -158,11 +180,15 @@ theorem fieldwiseStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) 
   subst e e'
   refine Sim.trivially (fun m e => by rw [e]) (fun N m e => by rw [e]) ?_
   have two (prog : Program) (t : Thunk (List Name)) (o : Operand) (f : Name × Ty) (r : o.rank = 2) (is : f.2 = .int ∨ f.2 = .bool ∨ ∃ v, o = .val v) :
-      fieldRank prog t o f.2 = 2 := by
+      fieldRank prog t c o f.2 = 2 := by
+    have first : fieldRank prog t c o f.2 = if copiedField prog t f.2 then o.copyRank else o.rank := by
+      unfold fieldRank
+      cases o <;> first | (cases r; done) | (simp only [Bool.and_false, Bool.false_eq_true, ite_false])
+    rw [first]
     rcases is with e | e | ⟨v, rfl⟩
     · rw [e]; exact r
     · rw [e]; exact r
-    · unfold fieldRank; split <;> rfl
+    · split <;> rfl
   rw [same, name, name']
   refine (simFields (fun _ _ => rfl) (fun _ _ => rfl) (two q t) (two (stripProgram q) T) g m.scope b k' n).bind
     fun vs Vs s'' S'' g₁ ⟨e, fits, e', f⟩ => ?_
@@ -172,10 +198,10 @@ theorem fieldwiseStep {n : Nat} (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) 
 omit [NoCopies q] in
 /-- What the construction of a struct without an initializer does. -/
 theorem evalCall_make {c : Name} {args : List Expr} {sd : StructDecl} (hash : c.startsWith "#" = false)
-    (found : findStruct prog c = some sd) (init : sd.init = none) (moves : ownsInits prog false = false) (pre early post : List Place)
+    (same : sd.name = c) (found : findStruct prog c = some sd) (init : sd.init = none) (moves : ownsInits prog false = false) (pre early post : List Place)
     (temps : tempsList args = [] ∨ post = []) (n : Nat) :
     ∃ hid, NoTemps hid ∧ evalCall prog (n + 1) env (.call c args) pre early post false = nested 1 (do
-      let v ← fieldwiseValue prog sd (evalOperand prog n env) (loadOperand prog n env) (destroy prog n) args (loadGetter prog n env) []
+      let v ← fieldwiseValue prog sd (fieldOperand c (evalOperand prog n env)) (fun _ => loadOperand prog n env) (destroy prog n) args (loadGetter prog n env) []
       dropAll prog n env pre
       Interp.finishCall (destroy prog n) (dropAll prog n env) early [] false hid [] 0 [] (Pure.pure .none) []
       dropAll prog n env post
@@ -190,18 +216,19 @@ theorem evalCall_make {c : Name} {args : List Expr} {sd : StructDecl} (hash : c.
       (.call c args) post).shown).flatten.contains ·) = post := by
     rw [(callTemps_none temps).flat]
     exact List.filter_eq_self.mpr fun _ _ => rfl
-  have still (ev : Evaluators) (v : Value) : fieldsMoved prog n ev v = Pure.pure v := by
+  have still (ev : Evaluators) (v : Value) : fieldsMoved prog n ev sd v = Pure.pure v := by
     cases v with
     | struct s fs =>
-      have (fs : List (Name × Value)) : (fs.mapM fun (f, w) => do Pure.pure (f, ← moved prog n ev w)) = (Pure.pure fs : EvalM _) := by
+      have (fs : List (Name × Value)) : (fs.mapM fun (f, w) => do Pure.pure (f, ← moved prog n ev (sd.fields.lookup f) w)) = (Pure.pure fs : EvalM _) := by
         induction fs with
         | nil => rfl
         | cons f fs ih => rw [List.mapM_cons, ih]; simp only [moved, moves, Bool.false_eq_true, ite_false, pure_bind]
       simp only [fieldsMoved, this, pure_bind]
     | _ => rfl
   rw [evalCall]
-  simp only [writes, keep, lateDrops, callEnds, struct, turns, constructWith, init, still, Interp.finishCall, Bool.false_eq_true, ite_false,
-    bind_assoc, pure_bind, Bool.false_and]
+  simp only [writes, keep, lateDrops, callEnds, struct, turns, constructWith, init, still, same, moved, moves, ite_self, Interp.finishCall, Bool.false_eq_true, ite_false,
+    bind_assoc, pure_bind, bind_pure, Bool.false_and]
+  rfl
 
 /-- A new struct in both runs. -/
 theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m) (I : ∀ m < n, InitOk q m) : MadeOk q (n + 1) := by
@@ -241,8 +268,8 @@ theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, Exp
     have plain' := strip_plainStruct plain
     have : NoCopies (stripProgram q) := inferInstance
     have init' : (stripStruct sd).init = none := by simp [stripStruct, init]
-    obtain ⟨hid, none, e⟩ := evalCall_make (env := env) hash (plain_found plain) init moves pre early post (.inl temps) n
-    obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_make (env := env) (args := stripExprs args) hash (plain_found plain') init'
+    obtain ⟨hid, none, e⟩ := evalCall_make (env := env) hash (plain_name plain) (plain_found plain) init moves pre early post (.inl temps) n
+    obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_make (env := env) (args := stripExprs args) hash (plain_name plain') (plain_found plain') init'
       (strip_moves moves) [] [] [] (.inr rfl) N
     refine Sim.succ ?_
     rw [e]
