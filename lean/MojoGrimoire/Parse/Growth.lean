@@ -113,11 +113,13 @@ def Growth.of (prog : Program) (structs funs : List Bool) (library : List Struct
   let structs := (prog.structs.zip structs).map fun (sd, new) =>
     if new then Part.fresh else if seen.contains sd.name then .named else .left
   let funs := (prog.funs.zip funs).map fun (fd, p) => if p == .left && seen.contains fd.name then Part.named else p
-  { structs, funs
-    small := { prog with
-      structs := ((prog.structs.zip structs).filter (·.2 != .left)).map (·.1)
-      funs := ((prog.funs.zip funs).filter (·.2 != .left)).map (·.1) }
-    library := library.filter (seen.contains ·.name) }
+  let small := { prog with
+    structs := ((prog.structs.zip structs).filter (·.2 != .left)).map (·.1)
+    funs := ((prog.funs.zip funs).filter (·.2 != .left)).map (·.1) }
+  -- The types of the library that the small program names need not be declared again.
+  let types := if library.isEmpty then [] else programTuples (namesTuples small)
+  let seen := if types.isEmpty then seen else namesReached all (all.length + 1) seen (hasherName :: types)
+  { structs, funs, small, library := library.filter (seen.contains ·.name) }
 
 /-- The program `old`, of which `g` speaks of the first `n` structs and `k`
 functions, grown by `g`, where `new` is what became of `g.small`. Each may have declarations of the library after those of the program: those of

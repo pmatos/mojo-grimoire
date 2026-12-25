@@ -45,8 +45,10 @@ records them at the turn of each, but a call may come before. `0` stands for
 each value, since a type depends only on which parameters have one. A function
 that is one of several of its name is left out: its key may be another there. -/
 def withLaterDefaults (source prog : Program) : Program :=
-  let later := source.defaults.filter fun (key, _) =>
-    (prog.defaults.lookup key).isNone && source.funs.countP (·.name == baseName key) ≤ 1
+  let recorded := Std.HashSet.ofList (prog.defaults.map (·.1))
+  let later := source.defaults.filter (!recorded.contains ·.1)
+  if later.isEmpty then prog else
+  let later := later.filter fun (key, _) => !repeats source (baseName key)
   { prog with defaults := prog.defaults ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
 
 /-- The type that the expression `e` has where the function `within` stands,

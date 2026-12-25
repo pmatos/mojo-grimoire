@@ -21,7 +21,8 @@ function needs them. `raw` has no bodies (`bodiless`). `base` has the types of
 tuples and the functions of the prelude declared that the functions inferred
 so far use, `named` has the names and the methods that inference gives them
 (`supplied`), and `resolved` are the structs that they resolve in their
-order: all of them, if `complete` holds. -/
+order: all of them, if `complete` holds. `copied` tells whether the calls of a
+function decide which copies of the declarations there are (`declaresCopies`). -/
 structure Ready where
   source : Program
   raw : Program
@@ -29,6 +30,7 @@ structure Ready where
   named : Program
   resolved : List Name
   complete : Bool
+  copied : Bool
 
 /-- The signatures that inference gives the declarations of the program
 `prog`, with no bodies. -/
@@ -40,13 +42,17 @@ def inferredSignatures (prog : Program) : Program :=
     structs := p.structs.map fun sd =>
       { sd with init := sd.init.map signature, deinit := none, methods := sd.methods.map signature } }
 
+/-- Whether a function of the program `prog` has a parameter `*xs` or `**k`, of
+which each call may make a copy (`withPacks`, `withKeywords`, #1917). -/
+def declaresCopies (prog : Program) : Bool := !(packDecls prog).isEmpty || !(keywordDecls prog).isEmpty
+
 /-- The program `source` made ready, where `base` declares some of the types and
 functions that it needs: those that the signatures need join them. -/
 def Ready.of (source raw base : Program) : Ready :=
   let base := (neededRounds inferredSignatures base roundLimit).1
   let named := (supplied base).indexed
   let (resolved, complete) := resolvedFrom named (typeOrder named) []
-  { source, raw, base, named, resolved, complete }
+  { source, raw, base, named, resolved, complete, copied := declaresCopies raw }
 
 /-- The declarations of the program `source`, as parsed, made ready, beside the
 structs `library` of the library, which are known already. -/
@@ -69,10 +75,11 @@ def Ready.join (r s : Ready) (g : Growth) (n k : Nat) : Option Ready := do
     decorators := base.decorators ++ own r ++ own s }
   let named := named.indexed
   -- After those that `g` speaks of come the ones that `r` has beside them.
-  let new (parts : List Part) (beside i : Nat) : Bool :=
-    if i < parts.length then parts[i]? == some .fresh else i ≥ parts.length + beside
-  let structs := named.structs.zipIdx.filter fun (_, i) => new g.structs (r.base.structs.length - n) i
-  let funs := (List.range named.funs.length).filter (new g.funs (r.base.funs.length - k))
+  let new (parts : Array Part) (beside i : Nat) : Bool :=
+    if i < parts.size then parts[i]? == some .fresh else i ≥ parts.size + beside
+  let ofStruct := new g.structs.toArray (r.base.structs.length - n)
+  let structs := named.structs.zipIdx.filter (ofStruct ·.2)
+  let funs := (List.range named.funs.length).filter (new g.funs.toArray (r.base.funs.length - k))
   let (resolved, complete) := resolvedFrom named
     (structs.map (fun (sd, i) => .struct i sd.defaultMembers) ++ funs.map .func)
     (r.resolved.filter fun x => !structs.any (·.1.name == x))
@@ -86,8 +93,7 @@ def Ready.grown (r : Ready) (source : Program) : Option Ready := do
   guard (r.complete && source.generics.isEmpty && r.raw.generics.isEmpty)
   let old := r.source
   guard (old.mark == source.mark && old.modules == source.modules && old.signatures == source.signatures &&
-    old.constants == source.constants && old.imported == source.imported &&
-    source.defaults.take old.defaults.length == old.defaults)
+    old.constants == source.constants && old.imported == source.imported)
   let structs ← freshOnes sameShape old.structs source.structs
   let funs ← freshOnes sameSignature old.funs source.funs
   let raw := bodiless source
@@ -95,7 +101,12 @@ def Ready.grown (r : Ready) (source : Program) : Option Ready := do
   let g := Growth.of raw structs funs (r.base.structs.drop n)
   let s := ready g.small g.library
   let grown ← r.join s g n k
-  pure { grown with source, raw }
+  -- The default values that were there before, in the order of now.
+  let kept (key : Name) : Bool := old.defaults.lookup key == source.defaults.lookup key
+  let defaults := if source.defaults.take old.defaults.length == old.defaults then grown.base.defaults else
+    s.base.defaults.map fun (key, ds) => (key, if kept key then (r.base.defaults.lookup key).getD ds else ds)
+  pure { grown with source, raw, copied := r.copied || s.copied, base := { grown.base with defaults }
+                    named := { grown.named with defaults } }
 
 /-- The declarations of `r` with those that `next` has after the ones of
 `r.base`, types of the library that some function needs. -/
@@ -105,6 +116,13 @@ def Ready.declared (r : Ready) (next : Program) : Ready :=
   let grown := if r.complete then r.join (Ready.of g.small g.small g.small) g n k else none
   grown.getD (Ready.of r.source r.raw next)
 
+/-- The types of the library that `r` has beside the declarations of its
+program and whose names name none of `source`: these are the same in any
+program. -/
+def Ready.ownLibrary (r : Ready) (source : Program) : List StructDecl :=
+  let own := Std.HashSet.ofList (source.structs.map (·.name) ++ source.generics.map (·.1))
+  (r.base.structs.drop r.source.structs.length).filter fun sd => !(namesInType (.struct sd.name)).any own.contains
+
 /-- The declarations of the program `source` made ready, from `r` if that
 helps. -/
 def Ready.follow (r : Ready) (source : Program) : Ready :=
@@ -113,7 +131,7 @@ def Ready.follow (r : Ready) (source : Program) : Ready :=
     (old.structs.zip source.structs).all (fun (a, b) => sameShape a b) &&
     (old.funs.zip source.funs).all (fun (a, b) => sameSignature a b) &&
     { old with structs := [], funs := [], order := [] } == { source with structs := [], funs := [], order := [] }
-  if same then { r with source } else (r.grown source).getD (ready source)
+  if same then { r with source } else (r.grown source).getD (ready source (r.ownLibrary source))
 
 /-- What inference makes of the function `fd` among the declarations of `r`
 and the instances `insts` of generic functions, and those that its body
@@ -142,14 +160,14 @@ def Ready.rounds (fd : FunDecl) : Nat → Ready → FunDecl × Ready
     let (q, insts) := r.withInstances fd instanceRounds []
     let found : Program := { structs := [], funs := q :: insts.map (FunDecl.collectionTypes r.named) }
     let next := declareTypes r.named r.base (programTuples found)
-    let next := (programCallNames found).foldl (declarePick r.named) next
+    let next := declarePicks r.named next (programCallNames found)
     if next.structs.length == r.base.structs.length && next.funs.length == r.base.funs.length then (q, r)
     else Ready.rounds fd fuel (r.declared next)
 
 /-- Whether the calls in the function `fd` decide which copies of the declarations
-of the program `prog` there are (`withPacks`, `withKeywords`, #1917). -/
-def needsCopies (prog : Program) (fd : FunDecl) : Bool :=
-  !(packDecls prog).isEmpty || !(keywordDecls prog).isEmpty || (Stmt.blockCallShapes fd.body).any (·.1 == unpackCall)
+of `r` there are (`declaresCopies`). -/
+def Ready.needsCopies (r : Ready) (fd : FunDecl) : Bool :=
+  r.copied || unpacksIn fd.body
 
 /-- What inference makes of the function `fd`, as parsed, among the
 declarations of `r`, and these with the declarations that it needs, for the
@@ -157,7 +175,7 @@ next function. What its calls that never return use is written out at the end,
 as in the whole program (`withNever`). Where a parameter `*xs` may take arguments, the
 whole program is inferred. Its function types stay as written. -/
 def Ready.infer (r : Ready) (fd : FunDecl) : FunDecl × Ready :=
-  if needsCopies r.raw fd then
+  if r.needsCopies fd then
     let raw := { r.raw with funs := r.raw.funs ++ [fd] }
     (withFunctionTypes raw (((inferRaw raw).funs.find? (·.name == fd.name)).getD fd), r) else
   let (q, r) := Ready.rounds (FunDecl.withTuples r.base (loweredFun r.raw fd)) roundLimit r

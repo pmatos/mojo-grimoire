@@ -20,11 +20,13 @@ pointer can change its target when the caller's can. In `v: V[_]` or `v: V[...]`
 origin parameter that is left open has an origin of its own.
 :::
 
-:::readable MojoGrimoire.Parse.paramLocated MojoGrimoire.Parse.FunDecl.namesPointer MojoGrimoire.Parse.FunDecl.origins MojoGrimoire.Parse.declaredOrigins
+:::readable MojoGrimoire.Parse.paramLocated MojoGrimoire.Parse.FunDecl.namesPointer MojoGrimoire.Parse.FunDecl.namesField MojoGrimoire.Parse.FunDecl.origins MojoGrimoire.Parse.declaredOrigins
 *Rule: the parameters as places.* In a signature, a pointer to a `mut` or `var`
 parameter can change it, and a pointer to a `read` parameter cannot. A pointer
 to a `ref` parameter can when the caller's place can change. A signature that
-names no pointer has no origins to find (`namesPointer`).
+names no pointer has no origins to find (`namesPointer`). Only an origin with a
+field in it, such as `origin_of(p.a)`, depends on the declarations of the program
+(`namesField`).
 :::
 
 ```pins
@@ -33,6 +35,8 @@ MojoGrimoire.Parse.openOrigins 3581990053134859541
 MojoGrimoire.Parse.paramLocated 7626915950940145768
 
 MojoGrimoire.Parse.FunDecl.namesPointer 17907113187422270450
+
+MojoGrimoire.Parse.FunDecl.namesField 2889489876302384419
 
 MojoGrimoire.Parse.FunDecl.origins 8695386734199255414
 

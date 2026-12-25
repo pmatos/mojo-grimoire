@@ -19,7 +19,7 @@ the method has parameters in brackets, the pass finds the declaration.
 
 ```pins
 
-MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
+MojoGrimoire.Comptime.isOpenMethod 4362560744495694969
 
 MojoGrimoire.Comptime.OpenPart 1198378687033142542
 
