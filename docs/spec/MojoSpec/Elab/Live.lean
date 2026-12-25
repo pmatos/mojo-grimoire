@@ -110,8 +110,9 @@ method's signature.
 
 :::readable MojoGrimoire.Elab.usesOpt MojoGrimoire.Elab.declUses
 *Definition: uses of an optional expression.* None when it is absent. The
-declaration of a variable uses the slots of its value and those that the
-pointers in its type may point to.
+declaration of a variable with a value uses the slots of the value and those that the
+pointers in its type may point to. One with no value uses nothing, though its type
+names a place.
 :::
 
 :::readable MojoGrimoire.Elab.retUses
@@ -275,5 +276,5 @@ MojoGrimoire.Elab.declaredNamesBlock 8413700122978885934
 
 MojoGrimoire.Elab.declaredAgain 16374975779912114650
 
-MojoGrimoire.Elab.declUses 4142154256790943518
+MojoGrimoire.Elab.declUses 0
 ```

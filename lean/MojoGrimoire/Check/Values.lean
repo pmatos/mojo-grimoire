@@ -95,7 +95,7 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
   withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) do
     tryCatch (misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value)
       fun
-        | .typeMismatch expected actual => throw (misfitPointer expected actual)
+        | .typeMismatch expected actual => throw (misfitOf e expected actual)
         | err => throw err
   convertPointer prog t e
 

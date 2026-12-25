@@ -19,13 +19,15 @@ made apart and then converted or stored when its type is another than the
 one expected, and when a setter writes the element assigned to.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits MojoGrimoire.Parse.TyEnv.storesNumber
+:::readable MojoGrimoire.Parse.declaredView? MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits MojoGrimoire.Parse.TyEnv.storesNumber
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
 reference. An assignment to a place that an arm reads makes the value first.
 A comprehension that is the whole value fills the place itself (see a comprehension
 given to a place).
+`var a: Span[T, origin_of(xs[0])] = e` makes the value of that type first, which `e` must
+fit, and `a` is then a view of it as any other.
 In `p op= a if c else b`, the calls that find `p` run before the condition, and so
 they do in `p = e` when `e` needs statements and is not a conditional made in place. When `s[i, j]` is a
 number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
@@ -52,11 +54,11 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 1926028471922731304
+MojoGrimoire.Parse.BodyScope.lowerStmt 2104062394439767036
 
 MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 
-MojoGrimoire.Parse.Stmt.splits 12790158858258199745
+MojoGrimoire.Parse.Stmt.splits 7665908813933160768
 
 MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 
@@ -69,4 +71,6 @@ MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
 MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
 
 MojoGrimoire.Parse.TyEnv.storesNumber 16025644200709734380
+
+MojoGrimoire.Parse.declaredView? 17227390957239487160
 ```

@@ -62,6 +62,15 @@ def misfitPointer (expected actual : Ty) : CheckError :=
   if pointerMismatch actual expected then .typeMismatch expected actual
   else .unprovenConstraint "__init__"
 
+/-- The error of the value `e` of the type `actual` where the type `expected` is wanted
+(`misfitPointer`). A list becomes a view by an initializer, which a view of the same
+elements with another origin does not fit either (#1225). -/
+def misfitOf (e : Expr) (expected actual : Ty) : CheckError :=
+  match e, expected, actual with
+  | .method _ m [], .listIter t (.held ..), .listIter u (.held ..) =>
+    if m == viewMade && t == u then .unprovenConstraint "__init__" else misfitPointer expected actual
+  | _, _, _ => misfitPointer expected actual
+
 /-- Records the value put into the hidden variable `x` by an elaborated
 temporary expression. The slot is owned, empty and of the value's type.
 After the store it may be read or destroyed. -/
@@ -260,6 +269,15 @@ theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Par
     · rfl
   simp only [recheckIntElemArgs, hs]; split <;> simp
 
+/-- The type `u` of the place `p` where a parameter takes one of the type `t` by reference:
+a view whose type names its origin is a view as any other there, and the other way round
+(`Located.passedTy`). -/
+def shownAs (prog : Program) (t u : Ty) (p : Place) : CheckM Ty := do
+  if isView t && isHeldView u then pure (heldViewTy (match u with | .listIter v _ => v | v => v))
+  else if isHeldView t && isView u then
+    pure ((exprTyAt prog (scopeOrigins (← get).vars) (.method p viewHeld [])).getD u)
+  else pure u
+
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
@@ -274,11 +292,11 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     CheckM Unit := do
   match c with
   | .read => expectArg fit t (← readPassed prog callee p)
-  | .ref => expectBound prog fit t (← readPassed prog callee p)
+  | .ref => expectBound prog fit t (← shownAs prog t (← readPassed prog callee p) p)
   | .mutable => do
     let u ← readPassed prog callee p
     requirePassedMut prog callee u p fit
-    expectBound prog fit t u
+    expectBound prog fit t (← shownAs prog t u p)
   | .owned | .deinit => expectArg fit t (← if isCopyMaker callee then do requireCopyable prog (← readPlace prog p) else copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 

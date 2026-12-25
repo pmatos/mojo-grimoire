@@ -39,6 +39,19 @@ writes (`lateElement`), with several indices or with one that a getter gives. -/
 def TyEnv.storesNumber (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   (p matches .index _ (.call "$bound" _) || env.lateIndex prog p) && lateElement prog env p
 
+/-- The type of the variable that a declaration with the type `t` and a value makes, where
+`t` is a view of what a variable in scope holds: the value has the type `t`, and
+the variable is a view as any other. -/
+def declaredView? (env : TyEnv) : Ty → Option Ty
+  | .listIter t (.held k (.parts ps)) =>
+    if !ps.isEmpty && ps.all fun p => (env.lookup p.root).isSome then
+      some (.listIter t (.view (match k with
+        | .changing => .changing
+        | .reading => .reading
+        | _ => .inferred)))
+    else none
+  | _ => none
+
 /-- The simple statement `s` once the values of the conditionals in it are
 made, if any is left to do. -/
 def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
@@ -57,7 +70,12 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.emit (.decl x u none)
       sc.choose (fun e => sc.emit (.assign (.var x) e)) none u c a b
       pure []
-    | none => pure [.decl x t (some (← sc.loadLiteral (← sc.lower exp e)))]
+    | none =>
+      let e ← sc.loadLiteral (← sc.lower exp e)
+      let some view := (if x == "_" then none else declaredView? env t) | pure [.decl x t (some e)]
+      let h ← hiddenName
+      sc.emit (.decl h t (some e))
+      pure [.decl x view (some (.place (.var h)))]
   | .refDecl x e =>
     if !isUnpacked x && (env.lookup x).isNone && !Expr.names x e then
       if let some f ← sc.filling? .unknown e then
@@ -153,7 +171,8 @@ before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
       env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome && (env.locatedLast prog p || env.storesNumber prog p)
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
+  | .decl _ t (some e) => (declaredView? env t).isSome || Expr.splits prog env e || env.mixedLiteral prog e
+  | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
       Expr.names condCall e || (storedAs? prog env p e).isSome || env.locatedLast prog p || env.lateIndex prog p

@@ -53,13 +53,11 @@ elements (`rw_`), `zipped` loops over `zip` (`rv_`), and `generic` type paramete
 
 ## Left
 
-The model agrees with 410 of the 432 probes. The others wait for:
+The model agrees with 413 of the 432 probes. The others wait for:
 
 - `zip` over views that the caller decides about (`rv_zip_*`, #1825);
 - lists of views that change their elements (`lo_lit_*`, #1820);
-- `-> ref[s] Span[T, s.origin]` (`rr_pf_*`), and a view with the origin of a whole
-  variable (`rr_un_v`, #1822);
-- a view passed to a generic `mut x: T` (`ge_mut*`);
+- `-> ref[s] Span[T, s.origin]` (`rr_pf_*`, #1822);
 - a `ref` to a `ref` parameter passed `mut` (`rs_rf_ref`, `rs_rfw_ref`);
 - the error of a literal whose elements fit only after a conversion
   (`rs_lit_w`, `rt_l4`, `rt_l14`);

@@ -40,29 +40,36 @@ def offsetTarget (prog : Program) (env : TyEnv) : Place → Option (Place × (Pl
   | .var _ | .deref .. => none
 
 /-- The view whose type names its origin that the place written is an element of,
-and how it lies in the view. -/
-def heldTarget (prog : Program) (env : TyEnv) : Place → Option (Place × (Place → Place))
+the index of that element, and how the place lies in the view, given the index. -/
+def heldTarget (prog : Program) (env : TyEnv) : Place → Option (Place × Expr × (Expr → Place → Place))
   | .index p i =>
-    if (env.placeTy prog p).any isHeldView then some (p, fun r => .index r i)
-    else (heldTarget prog env p).map fun (q, part) => (q, fun r => .index (part r) i)
-  | .field p f => (heldTarget prog env p).map fun (q, part) => (q, fun r => .field (part r) f)
-  | .transferred p => (heldTarget prog env p).map fun (q, part) => (q, fun r => .transferred (part r))
+    if (env.placeTy prog p).any isHeldView then some (p, i, fun i r => .index r i)
+    else (heldTarget prog env p).map fun (q, j, part) => (q, j, fun j r => .index (part j r) i)
+  | .field p f => (heldTarget prog env p).map fun (q, j, part) => (q, j, fun j r => .field (part j r) f)
+  | .transferred p => (heldTarget prog env p).map fun (q, j, part) => (q, j, fun j r => .transferred (part j r))
   | .var _ | .deref .. => none
 
 /-- `bindTarget`, where a write to the target of a pointer finds the target
 first, once (#1822): an augmented assignment, and any other to the place
 `p[i]` of a value that is no literal, since the offset is read before it. A
-write to an element of a view that a struct holds reads the view first. -/
+write to an element of a view that a struct holds calls what the index calls,
+and then reads the view, which outlives the struct (#1225). -/
 def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
-  let first (write : Place → Stmt) (r : Place × (Place → Place)) :=
+  let first (write : Place → Stmt) (r : Expr × (Place → Place)) :=
     let x := "$refOffset" ++ toString env.vars.length
-    (x, Expr.place r.1, write (r.2 (.var x)))
-  let offset (p : Place) (write : Place → Stmt) := (offsetTarget prog env p).map (first write)
-  let held : Option (Name × Expr × Stmt) := match s with
-    | .assign p rhs => (heldTarget prog env p).map (first (.assign · rhs))
+    (x, r.1, write (r.2 (.var x)))
+  let offset (p : Place) (write : Place → Stmt) :=
+    (offsetTarget prog env p).map fun (q, part) => first write (.place q, part)
+  let held (p : Place) (write : Place → Stmt) : Option (List (Name × Expr) × Stmt) :=
+    (heldTarget prog env p).map fun (q, i, part) =>
+      let saved := "$offset" ++ toString env.vars.length
+      let calls := exprRunsCall i
+      let (x, e, s) := first write (.method q heldShown [], part (if calls then .place (.var saved) else i))
+      ((if calls then [(saved, i)] else []) ++ [(x, e)], s)
+  let held : Option (List (Name × Expr) × Stmt) := match s with
+    | .assign p rhs => held p (.assign · rhs)
     | .expr (.call f [.place p, rhs]) =>
-      if !augOps.any (·.1 == f) then none else
-      (heldTarget prog env p).map (first fun q => .expr (.call f [.place q, rhs]))
+      if !augOps.any (·.1 == f) then none else held p fun q => .expr (.call f [.place q, rhs])
     | _ => none
   let pointed := match s with
     | .assign p rhs => if rhs matches .int _ | .num _ | .bool _ | .str _ then none else offset p (.assign · rhs)
@@ -75,12 +82,13 @@ def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt ×
           some (x, e, write (rebase (.var x) p)) else none
       | _ => offset p write
     | _ => none
-  match held <|> pointed with
+  match held <|> pointed.map fun (x, e, s) => ([(x, e)], s) with
   | none => bindTarget prog env s
-  | some (x, e, s) =>
-    let env := env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
+  | some (bound, s) =>
+    let env := bound.foldl (init := env) fun env (x, e) => env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
     let (bindings, store, after) := (bindTarget prog env s).getD ([], s, id)
-    some (.refDecl x e :: bindings, store, after)
+    let saves := bound.map fun (x, e) => if x.startsWith "$ref" then .refDecl x e else .decl x .unknown (some e)
+    some (saves ++ bindings, store, after)
 
 /-- Resolve a destination in its own scope, then expand a write into a
 read, late through a setter (`lateStore`), and a write. Each saved index
@@ -118,7 +126,7 @@ a plain one and makes one again whose type names its origin: the function may
 give a reference to that place (#1822). -/
 def returnedHeld : Expr → Expr
   | .method (.deref v (.method p shown [])) held [] =>
-    if shown == heldShown && held == viewHeld then .place p else .method (.deref v (.method p shown [])) held []
+    if shown == heldShown && makesHeld held then .place p else .method (.deref v (.method p shown [])) held []
   | e => e
 
 /-- The statements that `return e` is. In a function whose `out` parameter

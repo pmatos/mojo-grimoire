@@ -170,11 +170,12 @@ base has no type fall outside this rule. The checks that need the type
 report its error.
 :::
 
-:::readable MojoGrimoire.Check.locationArgs
+:::readable MojoGrimoire.Check.heldLoc MojoGrimoire.Check.locationArgs
 *Definition: the locations that a call passes.* They are the located operands
 whose parameters are `read`, `mut` or `ref`, but for an $`\mathsf{Int}` or a
 $`\mathsf{Bool}` passed `read`, which is copied, and the targets of the
-pointers that the call is passed. No two of them may be one place when the call
+pointers that the call is passed. The place of a view whose type names its origin stands
+for the elements that the view shows (`heldLoc`). No two of them may be one place when the call
 changes one, as the rule of argument exclusivity says.
 :::
 
@@ -222,7 +223,7 @@ MojoGrimoire.Check.intElemBool_var 13576921191758782814
 
 MojoGrimoire.Check.intElemBool_field 12219460587641980162
 
-MojoGrimoire.Check.locationArgs 18016557722937911276
+MojoGrimoire.Check.locationArgs 14885606728561773596
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
@@ -244,4 +245,6 @@ MojoGrimoire.Check.computedElement 5651054008451001870
 MojoGrimoire.Check.calledOn 16059778873725258152
 
 MojoGrimoire.Check.passOnAs 15039214554371281917
+
+MojoGrimoire.Check.heldLoc 4122615400375307655
 ```

@@ -141,13 +141,23 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     -- A subscript of a struct binds what the getter gives, as a call of it
     -- does: the reference that it returns, or a value (#1594, #1599, #2047).
     -- A hidden name keeps the place, whose getter is called later.
-    let e := match e with
+    let e : Expr := match e with
       | .place (.index q i) =>
         if getsReference prog env q i || getterSubscript prog env (.index q i) && !x.startsWith "$" then
           .method q (getterOf i) (indexValues i)
         else e
       | e => e
-    let (e', t) := inferTarget prog env .unknown e
+    -- A view that a place holds stays that place, which the reference may assign.
+    let bound : Expr × Option Ty := match e with
+      | .place p =>
+        let q := inferPlace prog env p
+        if q.ty.any isHeldView then (q.read, q.ty) else inferTarget prog env .unknown e
+      | .method _ "$seen" _ => inferTarget prog env .unknown e
+      | e => match inferTarget prog env .unknown e with
+        | r@(.method (.deref _ c) m [], _) =>
+          if m == heldShown && env.refResult prog c then (c, (exprTyAt prog env.located c).orElse fun _ => r.2) else r
+        | r => r
+    let (e', t) := bound
     -- A literal binds a String temporary, and its explicit copy a
     -- literal one, as a variable does (`materialized`, #238).
     let literal := t matches some (.str _)

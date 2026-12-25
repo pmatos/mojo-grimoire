@@ -124,6 +124,8 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
     | _, _ =>
+      -- A place that holds a view stays that place, whose type names an origin (#1225).
+      if prm.keepsPlace && isHeldView prm.ty && e matches .place _ then some e else
       let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
       let r := held <|> converted? prog prm.ty (e, t)
       some ((r.getD (given prm.ty (e, t))).1))) args typed

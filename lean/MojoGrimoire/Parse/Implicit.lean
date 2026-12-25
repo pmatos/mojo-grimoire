@@ -37,6 +37,7 @@ passed in registers, or from a literal, and never to a view (#1225). -/
 def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
+  if (prm.conv == .mutable || prm.conv == .ref) && isHeldView exp && a matches .place _ then infer .unknown else
   if (prm.conv == .mutable || prm.conv == .ref) && isView exp && !(a matches .str _) then infer .unknown else
   if exp == .unknown then
     let r := infer exp

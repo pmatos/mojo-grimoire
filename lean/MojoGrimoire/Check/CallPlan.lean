@@ -129,7 +129,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         if passedByValue prog prm && !isView prm.ty then return rest
         if let .place q := e then
           if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog q) then return rest
-          let found ← if isView prm.ty then p.probeLoc else pure none
+          let found ← if isView prm.ty then (do pure ((← heldLoc prog q) <|> (← p.probeLoc))) else pure none
           return (← passedPlace prog prm.conv q).asView prm (← get).vars found :: rest
         if let .withDrops (.place q) _ _ _ := e then
           if ← intElemBool prog q then return rest

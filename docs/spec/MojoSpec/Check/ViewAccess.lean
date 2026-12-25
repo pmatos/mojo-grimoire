@@ -22,8 +22,12 @@ view must have the same type, which includes the origin and whether it can
 change its elements. A place that an origin names twice counts once. The variable is valid afterwards, also when its old
 elements are gone. A parameter that is a view can be assigned only when it
 is `var` or `mut`.
+
+Two origins that a caller gives are not known to be the same. So in a function with the
+parameters `var a: Span[T, _]` and `b: Span[T, _]`, `a = b` is `unprovenConstraint`, while
+a view with an origin that the function does know is `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Check.assignView 495153747557203347
+MojoGrimoire.Check.assignView 4615706977139214064
 ```

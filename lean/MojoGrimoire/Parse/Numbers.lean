@@ -47,10 +47,9 @@ def viewable (t exp : Ty) : Bool :=
   | _, _ => false
 
 /-- Whether an argument passed to `prm`, a `mut` or a `ref` parameter, stays
-the place that it names. A view passed `ref` where the type names its origin is
-converted to that type first (#1225). -/
+the place that it names, also a view where the type names its origin (#1225). -/
 def _root_.MojoGrimoire.Core.Param.keepsPlace (prm : Param) : Bool :=
-  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.held ..))
+  prm.conv == .mutable || prm.conv == .ref
 
 /-- The method that the slice `r[:]` calls. -/
 def wholeSlice : Name := Slice.name ⟨.absent, .absent, .absent⟩
@@ -116,7 +115,11 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   | .listIter u (.held k o), (e, some t) =>
     let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
     if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
-    else if viewable t exp && !(e matches .list ..) then held (wholeView e) else if isView t then held e else r
+    else if viewable t exp && !(e matches .list ..) then
+      -- The initializer that makes a view of a list has an error of its own (`misfitOf`).
+      (.method (.deref "$refHeld" (wholeView e)) (if t matches .list _ then viewMade else viewHeld) [],
+        some (.listIter u (.held k o)))
+    else if isView t then held e else r
   | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
   | .struct _, (.list .unknown es, some (.array u _)) =>

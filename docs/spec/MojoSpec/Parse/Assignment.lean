@@ -24,11 +24,13 @@ $$`\begin{array}{lcl}
 \mathit{target} & ::= & \mathsf{var}~\mathit{pattern}~(:\mathit{type})^? \mid \mathsf{ref}~\mathit{pattern} \mid \mathsf{ref}~x : \mathit{type} \mid e~(:\mathit{type})^?
 \end{array}`
 
-:::readable MojoGrimoire.Parse.Target MojoGrimoire.Parse.ChainLink MojoGrimoire.Parse.target MojoGrimoire.Parse.namesTarget
+:::readable MojoGrimoire.Parse.Target MojoGrimoire.Parse.ChainLink MojoGrimoire.Parse.target MojoGrimoire.Parse.declaredView MojoGrimoire.Parse.namesTarget
 *Definition: targets.* A target says where an `=` stores: into the names that
 `var` declares, into those that `ref` binds, or into the place that an
 expression names. The parts of a tuple are targets too. A type may follow a
 target, but for a `ref` of several names, and an operator may stand before the `=`.
+The type of a view may name its origin, as in `Span[T, origin_of(xs[0])]`, or leave it to
+the value, as in `Span[T, _]`.
 :::
 
 :::readable MojoGrimoire.Parse.storeInto MojoGrimoire.Parse.typeOnly MojoGrimoire.Parse.typedName MojoGrimoire.Parse.takesContext
@@ -65,7 +67,9 @@ outside the subset, and so is a computed index in a target before the last.
 
 :::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed
 *Rule: a target with no value.* `var x: T` declares a variable that has no
-value yet. `var (a, b)` with no value gives its names no type, an `invalidType`. A type after a place, `x: T`, stores nothing: $`T` must be a type,
+value yet. When $`T` is a view it must name its origin: nothing else gives one, so
+`var x: Span[T, _]` alone is `invalidType`. `var (a, b)` with no value gives its names no type,
+an `invalidType` too. A type after a place, `x: T`, stores nothing: $`T` must be a type,
 and $`x` must be a variable that the program may assign to. After an element
 or a parameter it is outside the subset. An expression with neither a type nor
 an `=` is evaluated, and its value is discarded.
@@ -82,7 +86,7 @@ MojoGrimoire.Parse.ChainLink 10933636610235687210
 
 MojoGrimoire.Parse.target 6526987947325604121
 
-MojoGrimoire.Parse.namesTarget 10439762189549247978
+MojoGrimoire.Parse.namesTarget 332762250078133175
 
 MojoGrimoire.Parse.storeInto 4114322842334311737
 
@@ -98,7 +102,7 @@ MojoGrimoire.Parse.linkValue 12336079504239212178
 
 MojoGrimoire.Parse.fixedIndices 13720559111686836488
 
-MojoGrimoire.Parse.lastTarget 7671228800752447352
+MojoGrimoire.Parse.lastTarget 0
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976
 
@@ -108,5 +112,7 @@ MojoGrimoire.Parse.ChainLink.placed 13063216427673206569
 
 MojoGrimoire.Parse.hasElement 7317675265604868091
 
-MojoGrimoire.Parse.ChainLink.takesElements 6355822090783989702
+MojoGrimoire.Parse.ChainLink.takesElements 0
+
+MojoGrimoire.Parse.declaredView 0
 ```

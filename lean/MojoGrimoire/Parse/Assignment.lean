@@ -147,6 +147,15 @@ def chainStmts : List ChainLink → Expr → P (List Stmt)
     let ss ← storeInto l v
     pure (ss ++ (← chainStmts (k :: ls) (← linkValue l k.target)))
 
+/-- Reads the type of a variable, where a view names its origin as that of a
+field does. One with the origin `_` has that of its first value. -/
+def declaredView (n : Nat) : P Ty := do
+  match ← insideHolder true (annotation n) with
+  | .listIter t (.held .inferred .open) => pure (.listIter t (.view .inferred))
+  | .listIter t (.held .changing .open) => pure (.listIter t (.view .changing))
+  | .listIter t (.held .reading .open) => pure (.listIter t (.view .reading))
+  | t => pure t
+
 /-- Reads the names that a `var` or a `ref` declares, after it, with the
 type of a `var` or of a `ref` of one name. -/
 def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
@@ -159,7 +168,7 @@ def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
     let typed ← if bound matches .place (.var _) then acceptSym ":" else pure false
     return { target := .names .ref bound, ty := ← if typed then annotation n else pure .unknown }
   if ← atSym "(" then throw ⟨line, "'var' patterns are only valid on the left side of an assignment"⟩
-  return { target := .names .var bound, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
+  return { target := .names .var bound, ty := ← if ← acceptSym ":" then declaredView n else pure .unknown }
 
 /-- Reads a target of a chain, or its value. -/
 def target (n : Nat) : P ChainLink := do
@@ -178,7 +187,12 @@ that the function declares: whether another can be stored into, only its
 declaration says. -/
 def lastTarget (l : ChainLink) : P (List Stmt) := do
   match l.target with
-  | .names .var (.place (.var x)) => pure [.decl x l.ty none]
+  | .names .var (.place (.var x)) =>
+    -- A view with no value to give it its origin has none.
+    let t := match l.ty with
+      | .listIter t (.view _) => if t == .struct "$text" then l.ty else .listIter t (.held .inferred .open)
+      | t => t
+    pure [.decl x t none]
   | .names .var (.call "$tuple" ps) =>
     -- Each name of the pattern is declared with no type.
     pure (ps.filterMap fun | .place (.var x) => some (.decl x .unknown none) | _ => none)

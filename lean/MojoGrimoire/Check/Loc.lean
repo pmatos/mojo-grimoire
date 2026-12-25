@@ -327,6 +327,13 @@ def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
     shapes := shapes ++ (← placeShapesOr prog p)
   pure shapes
 
+/-- What the view in the place `p`, passed as an argument, shows, and whether it may
+change it, when its type names its origin (`isHeldView`). -/
+def heldLoc (prog : Program) (p : Place) : CheckM (Option (List Place × Bool)) := do
+  if (exprTyAt prog (scopeOrigins (← get).vars) (.place p)).any isHeldView then
+    locOf prog (.method p heldShown [])
+  else pure none
+
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
 `Bool` passed `read`, which is copied. A call that returns a reference is
@@ -343,7 +350,7 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
     if passedByValue prog prm && !isView prm.ty then return rest
     if let .place p := a then
       if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
-      let found ← if isView prm.ty then locOf prog a else pure none
+      let found ← if isView prm.ty then (do pure ((← heldLoc prog p) <|> (← locOf prog a))) else pure none
       return (← passedPlace prog prm.conv p).asView prm (← get).vars found :: rest
     if let .withDrops (.place p) _ _ _ := a then
       if ← intElemBool prog p then return rest
