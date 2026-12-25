@@ -43,12 +43,6 @@ parameters is an ordinary function or struct for each set of values that its
 parameters take, with a name of its own.
 :::
 
-:::readable MojoGrimoire.Comptime.recordTypes
-*Definition: the types given to type parameters.* The program keeps those of each
-declaration that stands for a generic one, since values of such a type are copied at
-their last use.
-:::
-
 ```pins
 MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
@@ -73,10 +67,7 @@ MojoGrimoire.Comptime.indexArgs 9951400967890006161
 MojoGrimoire.Comptime.isRest 3606526062406978202
 
 MojoGrimoire.Comptime.leftOpen 15061666142212462272
-
 MojoGrimoire.Comptime.Meaning.subscripts 17951366426546412715
 
 MojoGrimoire.Comptime.subscriptOf 10475364379921930219
-
-MojoGrimoire.Comptime.recordTypes 17227164206032916713
 ```
