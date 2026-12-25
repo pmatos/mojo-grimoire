@@ -85,4 +85,8 @@ MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 MojoGrimoire.Core.Expr.lambda? 11655918608500524382
 
 MojoGrimoire.Core.NestedHead.places 9753618464128699422
+
+MojoGrimoire.Core.familyCall 14000425633756229554
+
+MojoGrimoire.Core.localFamily? 595779406786681874
 ```

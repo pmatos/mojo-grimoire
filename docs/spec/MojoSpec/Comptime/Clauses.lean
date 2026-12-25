@@ -24,5 +24,11 @@ outside this semantics.
 :::
 
 ```pins
-MojoGrimoire.Comptime.clauseStep 10593170892653091623
+MojoGrimoire.Comptime.clauseStep 1002537087113852748
+
+MojoGrimoire.Comptime.linksHold? 4124149524925928979
+
+MojoGrimoire.Comptime.knownChain 16064412275309101236
+
+MojoGrimoire.Comptime.loopError? 15683533948088677687
 ```

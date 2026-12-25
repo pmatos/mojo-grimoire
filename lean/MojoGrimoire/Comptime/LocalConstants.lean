@@ -26,6 +26,7 @@ def isNoValue (r : Reader) (sc : Scope) (e : Expr) : M Bool :=
       | some _ => pure false
       | none => pure ((← typeOrTraits? r sc e).isSome)
     | .method _ "field_types" [] => do pure (← fieldTypes? r sc e).isSome
+    | .call "$type" _ => do pure (← typeOrTraits? r sc e).isSome
     | _ => pure false
   caught read fun _ => pure false
 

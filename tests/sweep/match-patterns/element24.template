@@ -1,0 +1,47 @@
+struct V(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n + 1000
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct SV(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        print("len")
+        return 2
+
+    def __getitem__(self, i: Int) -> V:
+        print("get", i)
+        return V(i)
+
+
+struct SNV(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        return 2
+
+    def __getitem__(self, i: Int) -> SV:
+        print("outer", i)
+        return SV()
+
+
+#each
+$body
+#end

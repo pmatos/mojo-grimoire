@@ -45,3 +45,7 @@ from `lean/`, on `main` at COMMIT).
 
 Part of #ISSUE: the feature this widening covers, and the Lean PR that
 follows.
+
+## Verified by
+
+- none: it changes the manifest alone, which the human approves.

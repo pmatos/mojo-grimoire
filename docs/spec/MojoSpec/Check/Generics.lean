@@ -156,7 +156,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 4455457580894645008
+MojoGrimoire.Check.genericCall 10150905477604844592
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -164,7 +164,7 @@ MojoGrimoire.Check.lacksBound 5210174960770790292
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
-MojoGrimoire.Check.genericParams 2551784713939311589
+MojoGrimoire.Check.genericParams 14723326136630779964
 
 MojoGrimoire.Check.genericMethod 6194633863241807213
 

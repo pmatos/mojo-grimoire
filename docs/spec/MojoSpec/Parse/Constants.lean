@@ -82,11 +82,9 @@ MojoGrimoire.Parse.addSignature 6130417844818587582
 
 MojoGrimoire.Parse.constValue 4734628409230936368
 
-MojoGrimoire.Parse.constNames 1781052118234165197
+MojoGrimoire.Parse.constDecl 621497180978395334
 
-MojoGrimoire.Parse.constDecl 1768282255400618408
-
-MojoGrimoire.Parse.ctConstant 3389018872929814417
+MojoGrimoire.Parse.ctConstant 17288740541544831618
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
@@ -105,4 +103,12 @@ MojoGrimoire.Parse.handlers 9848611166754325890
 MojoGrimoire.Parse.twoStars 6543026915955548496
 
 MojoGrimoire.Parse.constType 6468045576978324897
+
+MojoGrimoire.Parse.ConstPattern 8733826477108907775
+
+MojoGrimoire.Parse.constPatterns 16184551394515538265
+
+MojoGrimoire.Parse.constParts 14387815948141352046
+
+MojoGrimoire.Parse.constPattern 3698693186609579741
 ```

@@ -65,7 +65,7 @@ MojoGrimoire.Comptime.seenAs 10787171832595163980
 
 MojoGrimoire.Comptime.lackedBy 9721836236502826513
 
-MojoGrimoire.Comptime.withSeen 13729015314949714977
+MojoGrimoire.Comptime.withSeen 2516553664058957047
 
 MojoGrimoire.Comptime.refuseDouble 3526116226192317475
 

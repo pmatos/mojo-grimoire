@@ -49,6 +49,9 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      `UInt8` (`const_typed_int_u8`, `lit_lit_ternary`, `lit_lit_min`).
      `[1, 2, 3]` is an `Array[Int, 3]` unless `T` says `List[Int]`
      (`const_list`, `const_list_typed_index`, `lit_list_type`).
+     A vector, a `StaticTuple` and a `Variant` may be constants, parameters and parts of
+     other constants (`vc_*`). A text that is known at compile time is a
+     `StaticString`, and stays one as a field, an argument or a result (`ss_*`).
    - `comptime a, b = 1, 2` declares two (`const_multi*`). `comptime (a, (b, _)) = e`
      takes a tuple apart, at the top level and in a block, but not in a struct, and
      has no type after the pattern. `comptime _ = e` declares nothing, though `e` is
@@ -211,7 +214,7 @@ Their probes have no recorded result:
   `if x > 0`, needs a copy for every value: the compiler stops with "the
   Mojo compiler ran out of memory". By points 6 and 10 of the rule neither
   has a result, so the model may stop on them in any way.
-- Compile-time `match` (#1810), closures as parameters (#937), vectors
+- Compile-time `match` (#1810), closures as parameters (#937), what vectors do
   (#1813), pointers in constants and reflection.
 
 ## Probes

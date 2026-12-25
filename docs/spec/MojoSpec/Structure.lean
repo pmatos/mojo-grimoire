@@ -99,6 +99,7 @@ import MojoSpec.Parse.StructMembers
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.OpenTypeLines
+import MojoSpec.Parse.PatternLines
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
 import MojoSpec.Parse.TypeConstants
@@ -332,6 +333,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Declaration "Declarations: signatures and validity" MojoSpec.Parse.Declaration (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OpenTypeLines "Types that need compile-time code" MojoSpec.Parse.OpenTypeLines (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PatternLines "Patterns that need compile-time code" MojoSpec.Parse.PatternLines (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
 

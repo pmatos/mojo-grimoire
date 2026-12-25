@@ -269,10 +269,17 @@ enclosing block takes a name of its own (`unshadow`, #1017). -/
 def unlocated (raw : Program) : Program :=
   unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw))))
 
+/-- The program `prog` as the origins in the signatures of `fds` need it: with the owners that it
+names declared (`writtenTuples`) if one of them names what an owner holds, such as `origin_of(o[])`. -/
+def withOwners (prog : Program) (fds : List FunDecl) : Program :=
+  if fds.any FunDecl.namesPointee then writtenTuples prog else prog
+
 /-- The program `raw`, as parsed, as inference starts from it: the origins in
 each signature of the program that `unlocated` gives are found
 (`declaredOrigins`, #1822). -/
-def lowered (raw : Program) : Program := declaredOrigins (namesTuples (unlocated raw))
+def lowered (raw : Program) : Program :=
+  let prog := namesTuples (unlocated raw)
+  declaredOrigins (withOwners prog (signatures prog)) prog
 
 /-- What `lowered` makes of the function `fd`, which is not generic, but for
 each `type_of(e)` in its signature, when the
@@ -282,7 +289,7 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
   let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
   let fd := FunDecl.withTuples raw fd
-  if FunDecl.namesPointer fd then FunDecl.origins (if FunDecl.namesField fd then unlocated raw else raw) fd else fd
+  if FunDecl.namesPointer fd then FunDecl.origins (withOwners (if FunDecl.namesField fd then unlocated raw else raw) [fd]) fd else fd
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: inference fills in what the program leaves open, from the

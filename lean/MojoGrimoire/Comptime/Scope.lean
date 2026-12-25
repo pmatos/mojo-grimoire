@@ -346,8 +346,7 @@ def symbolFor (n : Norm) (t : Ty) : M Expr := do
   let key := n.key ++ " : " ++ Print.tyText t
   if let some f := st.symbols.lookup key then return .call f []
   let f := s!"value__v{st.symbols.length}"
-  -- A string literal that is known at compile time is used as a `String`.
-  let t := if isStaticString t then .string else t
+  let t := if isStaticString t then staticText else t
   let fd : FunDecl := ⟨f, [], t, [.whileLoop (.bool true) [.pass]], none, false⟩
   set { st with
     symbols := (key, f) :: st.symbols, norms := (f, n) :: st.norms

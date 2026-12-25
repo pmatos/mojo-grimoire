@@ -15,7 +15,6 @@
     "associated-types/kn_l_pass": 2057,
     "associated-types/kn_listi": 2057,
     "associated-types/kn_optnone": 2057,
-    "associated-types/kn_struct_make": 2057,
-    "associated-types/ov_int_simd": 2057
+    "associated-types/kn_struct_make": 2057
   }
 }

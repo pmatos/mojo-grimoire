@@ -29,4 +29,12 @@ the one that a call gives: with `W` in the place of `T`, `b` would take the valu
 :::
 
 ```pins
+
+MojoGrimoire.Comptime.isBounded 13139968264306577487
+
+MojoGrimoire.Comptime.noteCopied 12152050438915638837
+
+MojoGrimoire.Comptime.noteDeclared 16686509234508281957
+
+MojoGrimoire.Comptime.noteOwn 3269448225420547383
 ```

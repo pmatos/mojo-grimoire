@@ -29,3 +29,16 @@ only, so a type in it is `noMatchingInit`.
 its use leaves open are names of compile time and not values. Printing one is
 `notPrintable`.
 :::
+
+```pins
+
+MojoGrimoire.Comptime.addFamily 3701073159379501262
+
+MojoGrimoire.Comptime.localConstant 11987027819750505604
+
+MojoGrimoire.Comptime.familyChecks 15571672169578981470
+
+MojoGrimoire.Comptime.checkUnpacked 6120616008226480817
+
+MojoGrimoire.Comptime.isNoValue 14164406853008304932
+```

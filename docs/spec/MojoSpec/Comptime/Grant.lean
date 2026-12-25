@@ -20,7 +20,7 @@ known to hold, `B[T]` is a `K`.
 
 ```pins
 
-MojoGrimoire.Comptime.widen 5143304255976060258
+MojoGrimoire.Comptime.widen 9693503542014959094
 
 MojoGrimoire.Comptime.grantHeld 6774996438695258392
 

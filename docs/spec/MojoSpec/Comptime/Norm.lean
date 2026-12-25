@@ -84,7 +84,7 @@ MojoGrimoire.Comptime.Poly.addScaled 16289930041621404724
 
 MojoGrimoire.Comptime.Poly.mul 4129236042235969183
 
-MojoGrimoire.Comptime.intOperation 5498923062675079982
+MojoGrimoire.Comptime.intOperation 15161430361702964469
 
 MojoGrimoire.Comptime.opText 11941339844935782737
 

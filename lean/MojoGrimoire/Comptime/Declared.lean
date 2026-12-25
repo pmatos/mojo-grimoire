@@ -198,11 +198,13 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
     readOperations r
+    if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
     let before ← takeExtra
-    let (read, places) ← withPlaces <| caught (do
-        match ← declaredStep r sc s with
-        | some read => pure read
-        | none => stmtStep r sc s)
+    let step (sc : Scope) (s : Stmt) : M Read := do
+      match ← declaredStep r sc s with
+      | some read => pure read
+      | none => stmtStep r sc s
+    let (read, places) ← withPlaces <| caught (withMembers step sc s)
       fun e => do
         let error ← errorStmt e
         let bound ← match s with

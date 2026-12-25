@@ -28,4 +28,12 @@ def both[T: ImplicitlyCopyable & Deinitable](value: T, plain: W):
 :::
 
 ```pins
+
+MojoGrimoire.Parse.Stmt.declared 194212250068741888
+
+MojoGrimoire.Parse.Stmt.blockDeclared 3170586186819643037
+
+MojoGrimoire.Parse.boundedPlaces 15744138899561314200
+
+MojoGrimoire.Parse.withGenericCopies 18242264600327443616
 ```

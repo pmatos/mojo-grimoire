@@ -21,7 +21,9 @@ the variable of the loop.
 :::
 
 ```pins
-MojoGrimoire.Comptime.visited 15413928930927539550
+MojoGrimoire.Comptime.visited 6589738041086602067
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
+
+MojoGrimoire.Comptime.rangeBounds 9208193013880071752
 ```

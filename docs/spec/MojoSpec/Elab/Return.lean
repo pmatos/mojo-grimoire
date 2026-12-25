@@ -117,15 +117,17 @@ MojoGrimoire.Elab.refOperands 4963611756762969320
 
 MojoGrimoire.Elab.elabReturn 11632533025642592955
 
-MojoGrimoire.Elab.copiedVar 13900068677846393746
+MojoGrimoire.Elab.copiedVar 2090850050764043301
 
 MojoGrimoire.Elab.copiesFrom 17910482026165641700
 
 MojoGrimoire.Elab.resultUnread 17921839544706773126
 
-MojoGrimoire.Elab.copyUnread 17200625963209784350
+MojoGrimoire.Elab.copyUnread 1529437912094796249
 
 MojoGrimoire.Elab.dyingLast 1645208324149406385
 
-MojoGrimoire.Elab.movable 7811320009035707670
+MojoGrimoire.Elab.movable 15933916731372130297
+
+MojoGrimoire.Elab.copiedAt 13576005313707326241
 ```

@@ -16,19 +16,9 @@ def mapTypes (prog : Program) (ty : Ty → Ty) : Program :=
   let prog := mapFuns prog (FunDecl.mapIn ty id)
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
-/-- The program with `String` for the type of a string literal that is known at
-compile time. A parameter of a function that stands alone under its name keeps
-its type, since a text for C is made of a `StaticString` that is only read
-(#2086). -/
-def withStrings (prog : Program) : Program :=
-  let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
-  let alone (fd : FunDecl) : Bool :=
-    fd.params.any (isStaticString ·.ty) && prog.funs.countP (baseName ·.name == baseName fd.name) == 1 &&
-      ((prog.defaults.lookup fd.name).getD []).isEmpty
-  let prog := mapFuns prog fun fd =>
-    let mapped := FunDecl.mapIn ty id fd
-    if alone fd then { mapped with params := fd.params } else mapped
-  { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
+/-- The program with the prelude's type for the text of a string literal that is
+known at compile time, as `expand` gives it. -/
+def withStrings (prog : Program) : Program := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
 
 /-- The program `terms` as its errors of what each path does with its variables
 are found: first those of the closures, the last one made first, then those
@@ -132,9 +122,9 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
-    let abandoned := abandonedAtBody terms (Thunk.mk fun _ => edgedProgram terms)
+    let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
-      if declares source ((dotParts w).headD "") then abandoned w else none
+      if declares source ((dotParts w).headD "") then ends.abandonedAt w else none
   let checked : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with
@@ -185,7 +175,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := { (withAnyWriters (withOpened (withDefaults source false))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
-  let prog := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
+  let prog := withStrings prog
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")

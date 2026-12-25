@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.withLaterDefaults MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
+:::readable MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.withLaterDefaults MojoGrimoire.Comptime.inferWhere MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
 the one that a variable declared `var N = e` in the same place has, and that of a view is
 the view's own. It depends on the signatures of the other declarations, not on their bodies. Those
@@ -38,7 +38,8 @@ is the one of the whole program.
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
-value. A value of a struct stands as its fields. No initializer and no copy
+value. A vector, a static tuple or a variant stands as a call of its type
+(`builtFrom?`). A value of a struct of the program stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
 
@@ -48,19 +49,19 @@ MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
-MojoGrimoire.Comptime.typeWhere 15889979426062888688
+MojoGrimoire.Comptime.typeWhere 6657733817147348671
 
 MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 76099142207882339
+MojoGrimoire.Comptime.evaluate 9588970626795378015
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 13643190850853440193
+MojoGrimoire.Comptime.reify 4448855881767213984
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -75,4 +76,8 @@ MojoGrimoire.Comptime.ledTo 17010758269713207215
 MojoGrimoire.Comptime.neededBy 9182424501234067298
 
 MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
+
+MojoGrimoire.Comptime.inferWhere 15976246319448015675
+
+MojoGrimoire.Comptime.neverComputed 8262868366368523180
 ```

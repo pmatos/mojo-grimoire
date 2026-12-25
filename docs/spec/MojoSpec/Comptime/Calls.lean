@@ -46,7 +46,7 @@ MojoGrimoire.Comptime.methodCall 15975450555635300790
 
 MojoGrimoire.Comptime.methodStep 13888365680136864946
 
-MojoGrimoire.Comptime.callStep 9713955384236606185
+MojoGrimoire.Comptime.callStep 5971416672454382366
 
 MojoGrimoire.Comptime.exprStep 4428250713977261358
 ```

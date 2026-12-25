@@ -57,9 +57,11 @@ MojoGrimoire.Comptime.denied 7578387002256996994
 
 MojoGrimoire.Comptime.withTraits 4618913693220398973
 
-MojoGrimoire.Comptime.givenBy 7865501759944721282
+MojoGrimoire.Comptime.givenBy 6300952499370926549
 
-MojoGrimoire.Comptime.conditioned 14246835570430024314
+MojoGrimoire.Comptime.conditioned 15800459256884291131
 
 MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
+
+MojoGrimoire.Comptime.givenDefaults 6472566801132442929
 ```

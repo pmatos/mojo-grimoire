@@ -130,7 +130,7 @@ MojoGrimoire.Parse.float64 16545909385476394634
 
 MojoGrimoire.Parse.powerOperands 14069520154839847929
 
-MojoGrimoire.Parse.foldIntegers 11696251744585581405
+MojoGrimoire.Parse.foldIntegers 7116090634915931424
 
 MojoGrimoire.Core.FloatOp.evalLiteral 7360747101960458692
 

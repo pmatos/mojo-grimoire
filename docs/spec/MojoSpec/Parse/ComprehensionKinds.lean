@@ -42,7 +42,9 @@ MojoGrimoire.Parse.fills 3706464385358164482
 
 MojoGrimoire.Parse.textLiteral 10204038599732976955
 
-MojoGrimoire.Parse.compKey? 16197560088090172665
+MojoGrimoire.Parse.compKey? 17286319386788539348
 
 MojoGrimoire.Parse.compType? 5786965441392418719
+
+MojoGrimoire.Parse.untypedNumber 3964456067719739409
 ```
