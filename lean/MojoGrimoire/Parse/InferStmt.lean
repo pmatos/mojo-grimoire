@@ -207,7 +207,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .assign p e =>
     if let some s := env.viewNameChange? p then (s, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
-    let (a, rhs) := boundLiteral (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e)
+    let (a, rhs) := boundLiteral (t.getD .unknown) e (env.iteratorValue prog (inferExpr prog env (t.getD .unknown) e))
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
       else standing prog (t.getD .unknown) e a
     (.assign p' value, env)

@@ -32,9 +32,7 @@ def iteratorOf (g : Name) (ts : List Ty) : Ty :=
     .struct (appliedName r.baseName [Print.tyText r.elem]))) (·.ty)
 
 /-- Whether the type `t` is that of an iterator that a variable holds. -/
-def isIteratorTy : Ty → Bool
-  | .struct s => s.startsWith "_" && iteratorGenerics.any fun (g, _) => s.startsWith (g ++ "[")
-  | _ => false
+def isIteratorTy (t : Ty) : Bool := walksValues t
 
 /-- Whether iterators of the type `t` own the elements that they still give. -/
 def ownsElements : Ty → Bool
