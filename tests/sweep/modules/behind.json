@@ -3,7 +3,6 @@
   "behind": {
     "modules/mod_tick": 1817,
     "modules/own_as_k_prelude_sub": 1817,
-    "modules/own_as_prelude_sub": 1817,
-    "modules/star_prelude_struct": 1817
+    "modules/own_as_prelude_sub": 1817
   }
 }

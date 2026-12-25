@@ -34,7 +34,8 @@ def madeImplicitly (prog : Program) : Ty → Bool
   | _ => true
 
 /-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
-constant that holds a type or a trait stands for its name. -/
+constant that holds a type or a trait stands for its name, as the handle of a
+type does, which is a type itself. -/
 def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   let named (n : Name) : M Expr :=
     if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
@@ -42,13 +43,16 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .value e t =>
     if t == lengthTy then outside "a number of lanes as a value"
     if t == dtypeTy then return ← runningDType r e
+    -- A variable of the type of a literal is none that is known before the run.
+    if sc.static && isLiteralType t then return ← erroneous sc (dynamicError x)
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
   | .type t => named (Print.tyText t)
   | .traits _ => named x
   | .types .. => erroneous sc (.valueAsType x)
   | .family g .. => erroneous sc (.arityMismatch g 0 0)
-  | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
+  | .handle t => if (handledFunction? t).isSome then erroneous sc (.valueAsType x) else named s!"Reflected[{Print.tyText t}]"
+  | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
   | .pack .. => if sc.static then erroneous sc (dynamicError x) else outside s!"`{x}` as a value, which holds arguments of several types"
@@ -158,8 +162,13 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
     pure (.call x (args ++ (← hiddenArgs x)))
   if (layoutQuestions.contains g && source.imported.contains g : Bool) then
     -- Neither declaration takes it, so the compiler says which it tried.
-    if let some k := brackets.findSome? fun (_, e) => if e matches .call .. then dtypeName? e else none then
-      return ← erroneous sc (.unknownAttribute "AnyType" k)
+    if brackets.any (·.2 matches .int _ | .num _ | .str _) then return ← erroneous sc (.noMatchingInit .unknown)
+    if let some e := brackets.findSome? fun (_, e) => do
+        let k ← dtypeName? e
+        if e matches .call .. then return .unknownAttribute "AnyType" k
+        guard ((dtypeCodes.lookup k).isNone && (dtypeMembers.kind? k).isNone)
+        return CheckError.unknownAttribute "DType" k then
+      return ← erroneous sc e
   let cs ← candidates g
   let [(i, fd, sig)] := cs | do
     let rivals := cs.zipIdx.map fun ((i, fd, sig), k) => (({ index := k, key := key i, params := fd.params, sig } : Rival), i, fd)

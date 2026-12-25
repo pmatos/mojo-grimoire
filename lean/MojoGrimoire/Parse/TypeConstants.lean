@@ -39,6 +39,14 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
       | none =>
         if s == "Error" then some moves
         else if ["DType", "Codepoint", "NoneType", "Slice"].contains s then some true else none
+    | .fn us g _ => do
+      let g ← appliedGeneric? g
+      if ["Dict", "Set", "Deque"].contains g then return moves
+      guard (["Optional", "Tuple", "Variant"].contains g)
+      -- What holds a value of a struct asks for more than the struct does.
+      (← us.toList.mapM fun (_, _, u) => do
+        guard !(u matches .struct _)
+        triviallyFlag prog m n u).all id
     | _ => none
 
 /-- What the member `m` of the type `t` is where the type alone gives it. -/
@@ -50,8 +58,9 @@ def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option 
     | .bool, "MAX" | .bool, "max" => some (.bool true, some .bool)
     | .array u _, "T" | .array u _, "type" | .list u, "T" => named (Print.tyText u)
     | .array .., "device_type" => named (Print.tyText t)
+    | .list u, "_PointerType" => named (Print.tyText (elementPointer u))
     | .array .., "IteratorType" | .array .., "IteratorOwnedType"
-    | .list _, "IteratorType" | .list _, "IteratorOwnedType" => named (Print.tyText t ++ "." ++ m)
+    | .list _, "IteratorType" | .list _, "IteratorOwnedType" | .list _, "_InteriorOrigin" => named (Print.tyText t ++ "." ++ m)
     | _, _ => none
 
 /-- `typeConstant?` for the place `p`, a member of a variable, a field of one, or

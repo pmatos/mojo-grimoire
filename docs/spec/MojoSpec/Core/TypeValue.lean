@@ -30,6 +30,12 @@ What a program does with the value is checked by the rules for any other value:
 Only a constant can hold such a value, so `var t = Int` is `typeAsValue`.
 :::
 
+:::readable MojoGrimoire.Core.elementPointer
+*Definition: the pointer of a list.* `List[T]._PointerType` is the type
+`Pointer[T, MutUntrackedOrigin]`. A pointer that a program makes of an element,
+`xs.unsafe_ptr()`, names the list as its origin, so it has another type and does not convert to this one.
+:::
+
 :::readable MojoGrimoire.Core.missingIter
 A `for` over a value whose type has no `__iter__` is a call of that missing
 method on the type.

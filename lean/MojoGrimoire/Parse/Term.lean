@@ -35,12 +35,6 @@ def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
   | .expr e => callPlace e
 
-/-- Whether the applied type just read ends an index in brackets, where the
-file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked
-for (#2059). -/
-def atVariantType : P Bool := do
-  pure ((← get).imports.contains "Variant" && ((← atSym "]") || (← atSym ",")))
-
 /-- The arguments `args` of the construction of a variant, whose value may be
 given by its name, `value` (#2059). A name that no initializer has makes one
 argument too many. -/
@@ -136,13 +130,15 @@ def noArguments : P Unit := do
   expectSym ")"
 
 /-- Reads what follows the pointer type `t` in an expression: `.unsafe_dangling()`,
-or the arguments that make a pointer, which `args` reads. -/
+or the arguments that make a pointer, which `args` reads, or nothing, where it is
+the type. -/
 def pointerFrom (t : Ty) (args : P (List Expr)) : P Expr := do
   if (← atSym ".") && (← peek2) == some (.ident Check.danglingName) then
     let _ ← next
     let _ ← next
     noArguments
     return Check.danglingPointer t
+  if ← endsType then return typeValue t
   expectSym "("
   return .list t (← args)
 
@@ -156,14 +152,15 @@ def memoryArguments (args : List Expr) : List Expr :=
     [(some "alignment", a), (some "count", n)] => [n, a]
   | es => if es.isEmpty || es.length > 2 then es.map (·.2) else es.map (·.2) ++ [.int 1, .int 1]
 
-/-- Reads the type of the values of `unsafe_stack_allocation[n, T]`: `type`, or
-the `DType` of numbers. -/
+/-- Reads the type in the brackets of `size_of[T]`, `align_of[T]` or
+`unsafe_stack_allocation[n, T]`: `type`, or the `DType` of numbers. One that has no numbers
+keeps its name. -/
 def stackedType (type : P Ty) : P Ty := do
   if (← peek) == some (.ident "DType") && (← peek2) == some (.sym ".") then
     let _ ← next
     let _ ← next
-    let some t := NumTy.ofDType? (← memberName) | fail "outside the subset: memory for values of this type"
-    return .num t
+    let k ← memberName
+    return (NumTy.ofDType? k).elim (.struct ("DType." ++ k)) .num
   type
 
 /-- Reads the call of a function with arguments in brackets, whose method is `m`
@@ -195,7 +192,7 @@ def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr
     noArguments
     ask t (n :: alignment)
   else
-    let t ← type
+    let t ← if Check.layoutMethods.any (·.2 == m) then stackedType type else type
     expectSym "]"
     if m == Check.newMethod then
       expectSym "("
@@ -296,7 +293,7 @@ member of it; or the value that the arguments after it make. `args` and
 `values` are as for `appliedCall`. -/
 def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
   -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
-  if (← peek).any [.sym ",", .sym ")", .sym "]", .sym ":"].contains then return .expr (typeValue t)
+  if ← endsType then return .expr (typeValue t)
   if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
   let given : P (List Expr) := do
     expectSym "("

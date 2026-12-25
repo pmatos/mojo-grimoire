@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: small functions of the library.* A file that imports one of these names has
 the declaration of it above. The build is the one that the section on questions
 about the build describes, so `optimization_level` is 3,
-`debug_level` is `none`, and `get_defined_string[A, d]()` is $`d`. What
+`debug_level` is `none`, and `get_defined_string[A, d]()` and
+`get_defined_dtype[A, d]()` are $`d`. What
 `breakpoint()` does has no meaning here. `sep` of `std.os` and `dir_separator` of
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may

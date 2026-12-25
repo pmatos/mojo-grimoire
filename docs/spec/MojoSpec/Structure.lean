@@ -62,6 +62,7 @@ import MojoSpec.Parse.Words
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.ViewSyntax
 import MojoSpec.Parse.Operators
+import MojoSpec.Parse.AppliedMembers
 import MojoSpec.Parse.Brackets
 import MojoSpec.Parse.CollectionArguments
 import MojoSpec.Parse.ArgNames
@@ -264,6 +265,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Operators "Operators and scalar types" MojoSpec.Parse.Operators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Brackets "The syntax of arguments in brackets" MojoSpec.Parse.Brackets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AppliedMembers "Members of an applied library type" MojoSpec.Parse.AppliedMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CollectionArguments "Variables named List or Array" MojoSpec.Parse.CollectionArguments (level := 1)}
 

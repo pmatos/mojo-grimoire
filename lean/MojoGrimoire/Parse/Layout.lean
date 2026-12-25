@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Places
+import MojoGrimoire.Parse.CallPlaces
 
 /-!
 The layout: which lines go on with a statement, and which blocks they form
@@ -375,10 +375,11 @@ def layout (last : Nat) : List Token → List Token
   | t :: ts => ⟨.indent 0, t.line⟩ :: layoutLines last {} (t :: ts)
 
 /-- The tokens of a `.mojo` file, with the error in its text. Each call
-`source_location()` has its place (`placeCalls`). -/
+`source_location()` has its place (`placeCalls`), and each function that asks for that
+of its own call has it too (`callerPlaces`). -/
 def lexAll (source : String) : Lexed :=
   let lexed := lexLines source
-  { lexed with tokens := placeCalls source (layout (source.toList.count '\n' + 1) lexed.tokens) }
+  { lexed with tokens := callerPlaces source (placeCalls source (layout (source.toList.count '\n' + 1) lexed.tokens)) }
 
 /-- The tokens of a `.mojo` file that has no error in its text. -/
 def lex (source : String) : Except SyntaxError (List Token) :=

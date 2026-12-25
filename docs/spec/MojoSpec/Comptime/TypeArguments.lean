@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.typeOrTraits?
 *Definition: types as arguments.* An argument in brackets is a type, a
 vector type among them, or some traits when it is written as one, or when it
-names a constant or a parameter that is one.
+names a constant or a parameter that is one. The type `IntLiteral` leaves a parameter
+open, so its name alone is `invalidType`, as those of the other types of literals are.
 :::
 
 ```pins

@@ -47,7 +47,7 @@ def processorBody (st : State) (fd : FunDecl) (names : List (Name × Meaning)) :
     | _ => none
   let bytes : Option Nat := match typeNamed "T", names.lookup "dtype" with
     | some t, _ => bytesOf st.out t
-    | none, some (.value e _) => (knownDType? e).map (numberBits · / 8)
+    | none, some (.value e _) => (knownMember? e).map fun (k, _) => max ((NumTy.ofDType? k).elim 8 numberBits) 8 / 8
     | _, _ => none
   match fd.name with
   | "simd_width_of" =>
@@ -65,6 +65,8 @@ def processorBody (st : State) (fd : FunDecl) (names : List (Name × Meaning)) :
     let args ← fd.params.mapM fun p => match p.ty with
       | .struct t => (typeNamed t).bind intrinsicResult.vector?
       | _ => none
+    -- A function of the program hides the one of the library.
+    guard !(args.any (·.lane matches .float _) && st.source.funs.any (laneFunctions.contains ·.name))
     statementsOf (← intrinsicSource name args (← intrinsicResult st res))
   | _ => none
 where

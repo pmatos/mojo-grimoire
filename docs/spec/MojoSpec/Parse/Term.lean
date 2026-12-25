@@ -32,9 +32,8 @@ transfer reads from a place. Parentheses around a place change nothing:
 parentheses, it reads from the location that the value names.
 :::
 
-:::readable MojoGrimoire.Parse.atVariantType MojoGrimoire.Parse.variantValues
-*Rule: brackets and arguments of a variant.* In a file that imports `Variant`, a
-type such as `List[Int]` may stand alone in brackets, as in `v[List[Int]]`. The
+:::readable MojoGrimoire.Parse.variantValues
+*Rule: arguments of a variant.* The
 value of a new variant may be named, `value=x`. A name that no initializer has
 is an argument too many.
 :::
@@ -71,10 +70,11 @@ the struct that it is written in, so a local variable cannot hide the type.
 :::readable MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.pointerFrom MojoGrimoire.Parse.memoryArguments MojoGrimoire.Parse.stackedType MojoGrimoire.Parse.typedQuestion MojoGrimoire.Parse.viewFrom?
 *Definition: calls of a type of pointers, and of a size.* After `Pointer[T, o]`
 stand the arguments that make a pointer, or `.unsafe_dangling()`, which has none.
-`size_of[T]()` and `align_of[T]()` have no arguments either. `unsafe_alloc[T](n)` has the
+`size_of[T]()` and `align_of[T]()` have no arguments either, and $`T` may be a member of
+`DType`. `unsafe_alloc[T](n)` has the
 number of places, and may have an `alignment` by keyword.
 `unsafe_stack_allocation[n, T]()` has the number in brackets, and $`T` may be a member of
-`DType`. `unsafe_memset_zero[count=n](p)` has its number there too.
+`DType` too. `unsafe_memset_zero[count=n](p)` has its number there too.
 `Span[T, o](unsafe_ptr=p, length=n)` makes a view of $`n` values from the
 pointer $`p`.
 :::
@@ -152,7 +152,6 @@ MojoGrimoire.Parse.stackedType 6209162131279057537
 
 MojoGrimoire.Parse.typedQuestion 13017182584711659197
 
-MojoGrimoire.Parse.atVariantType 1739162804754270839
 
 MojoGrimoire.Parse.variantValues 1941355561996219395
 

@@ -33,13 +33,35 @@ order, and `Int(d)` is `noMatchingInit`. A program that declares a `DType` of
 its own has that one alone.
 :::
 
-:::readable MojoGrimoire.Parse.dtypeAnswer? MojoGrimoire.Parse.dtypeQuestions
+:::readable MojoGrimoire.Parse.floatAnswer? MojoGrimoire.Parse.dtypeAnswer? MojoGrimoire.Parse.dtypeQuestions
 *Definition: questions about a number type.* `d.is_integral()`,
 `d.is_signed()` and `d.is_unsigned()` ask for the integer types, and
 `d.is_floating_point()` for all types with fractions, which are signed too.
 `d.is_half_float()` holds for `float16` and `bfloat16`, and `d.is_float8()` for
-the types of eight bits. `d.is_numeric()` holds for every type but `bool` and
-`float4_e2m1fn`. For `bool` each answer is `False`.
+the types whose name begins with it. `d.is_numeric()` holds for every type but `bool` and
+the floating-point types of fewer than eight bits. For `bool` each answer is `False`.
+:::
+
+:::readable MojoGrimoire.Parse.floatWidths MojoGrimoire.Parse.floatWidth? MojoGrimoire.Parse.widthMethods MojoGrimoire.Parse.widthSource
+*Rule: the parts of a floating-point type.* Four static methods take a floating-point
+type in brackets. For a type with exponents of $`e` bits and fractions of $`f`,
+`DType.exponent_width[dt]()` is $`e`, `DType.mantissa_width[dt]()` is $`f` and
+`DType.max_exponent[dt]()` is $`2^{e-1}`. `DType.exponent_bias[dt]()` is one less than
+that, but the same for a type whose name ends in `uz`, which has no negative zero:
+
+```
+def main():
+    print(DType.exponent_width[.float32](), DType.mantissa_width[.float32]())
+    print(DType.max_exponent[.float32](), DType.exponent_bias[.float32]())
+```
+
+This prints `8 23` and `128 127`. For an integer type, `bool`, `float8_e3m4` and
+`float8_e8m0fnu` the call is `violatedConstraint`.
+:::
+
+:::readable MojoGrimoire.Parse.namedSource
+*Definition: a type from its name.* `DType._from_str(s)` gives an optional value: the
+member that the text $`s` names, as `int8` or `DType.int8`, and none for another text.
 :::
 
 ```pins

@@ -51,7 +51,7 @@ def modelled : List (String × List Name) :=
    ("std.memory.unsafe", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher", defaultHasher]),
-   ("std.reflection", ["reflect", "Reflected"]),
+   ("std.reflection", ["reflect", "Reflected", "reflect_fn"]),
    ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
      machineFunctions ++ exitFunctions ++ adviceFunctions),
    ("std.sys.arg", ["argv"]),
@@ -223,7 +223,10 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
   let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
-  let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames).filter fun x =>
+  -- What a call of `get_function_name` or `get_linkage_name` stands for uses `reflect_fn`.
+  let imports := if (imports.contains "get_function_name" || imports.contains "get_linkage_name") &&
+    toks.any (·.tok == .ident "reflect_fn") then "reflect_fn" :: imports else imports
+  let used := ("Reflected" :: "reflect_fn" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames).filter fun x =>
     (imports.contains x && !prelude.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 

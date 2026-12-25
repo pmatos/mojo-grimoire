@@ -22,17 +22,18 @@ file imports the function and gives its name to nothing else.
 another function with a parameter of the type `String` takes no t-string.
 :::
 
-:::readable MojoGrimoire.Parse.platformValue
+:::readable MojoGrimoire.Parse.platformValue MojoGrimoire.Parse.platformParts
 *Rule: `platform_map`.* `platform_map["name", linux=a, macos=b]()` of
 `std.sys.info` is $`a`, since programs run on Linux. The two values have to be of
 one type. Without a value for Linux the call is a `violatedConstraint` where the
-program reaches it.
+program reaches it. Another keyword is `unexpectedKeyword`, and a second value
+without a name `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.functionNameValue
+:::readable MojoGrimoire.Parse.functionNameValue MojoGrimoire.Parse.handleQuestion
 *Rule: `get_function_name`.* `get_function_name[f]()` of `std.reflection` is the
-name of the function $`f` as it is declared. It has no meaning here for a
-function with more than one declaration, or for one that a parameter holds.
+name of the function $`f` as it is declared. Where $`f` is not a function declared
+once, this and `get_linkage_name[f]()` are questions of `reflect_fn[f]`.
 :::
 
 :::readable MojoGrimoire.Parse.limitValue MojoGrimoire.Parse.limitFunctions

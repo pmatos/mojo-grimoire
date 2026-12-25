@@ -225,6 +225,8 @@ def notType {α : Type} (sc : Scope) (e : Expr) : M α := do
   if let .place (.var x) := e then
     if (sc.names.lookup x).isNone then
       if let some x := unknownIn (← get) (.struct x) then reject sc (.unknownVariable x)
+  if let .call "$type" [.list t []] := e then
+    if let some x := unknownIn (← get) t then reject sc (.unknownVariable x)
   reject sc (.typeMismatch (.struct "AnyType") .int)
 
 /-- The type that the expression `e` of the program has where it stands. -/

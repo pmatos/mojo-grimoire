@@ -90,7 +90,7 @@ or a field reads it as that name.
 
 :::readable MojoGrimoire.Parse.withBuildImports
 *Definition: the imported declarations.* A program records the names that it
-imports of `std.sys`, `Reflected`, and those of small functions of the library,
+imports of `std.sys`, `Reflected` and `reflect_fn`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
 and has a declaration of each. A call of
 `debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`, and an import

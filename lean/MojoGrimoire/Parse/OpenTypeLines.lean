@@ -10,14 +10,21 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- Whether the tokens start with brackets that hold a call: `[Int, f(1)]`. -/
+def bracketsCall (ts : List Token) : Bool :=
+  (closedBrackets 0 ts).any fun (inner, _) => (inner.zip (inner.drop 1)).any fun
+    | (.ident f, .sym "(") => f != "def"
+    | _ => false
+
 /-- The line of the first vector type among the tokens whose parameters are not
-written out (`simdArguments`). -/
+written out (`simdArguments`), or of the first array whose length a call gives. -/
 def openVectorLine : List Token → Option Nat
   | [] => none
   | t :: ts =>
     let written (x : Name) : Bool := (simdArguments x).run { toks := ts, lines := [], bodies := [] } matches .ok _
     match t.tok with
-    | .ident x => if isSimdName x && ts.head?.any (·.tok == .sym "[") && (closedBrackets 0 ts).isSome && !written x then
+    | .ident x => if x == "Array" && ts.head?.any (·.tok == .sym "[") && bracketsCall ts then some t.line else
+        if isSimdName x && ts.head?.any (·.tok == .sym "[") && (closedBrackets 0 ts).isSome && !written x then
         some t.line else openVectorLine ts
     | _ => openVectorLine ts
 

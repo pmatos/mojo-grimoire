@@ -55,7 +55,7 @@ copies, as `Int(3)` is and `2 + 2` is not (`copiedConstant`), which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, and whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
-(`Markers.generic`). -/
+(`Markers.generic`), or the type of a literal (`Markers.literals`). -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
@@ -67,6 +67,7 @@ structure ResArg where
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
+  asLiteral : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`), and
@@ -78,7 +79,8 @@ structure Candidate where
 
 /-- How well a candidate fits a call: the halves of the implicit conversions
 it needs, among which count its parameters `*xs` and `**k` when none of them takes
-an argument, one half each; whether one of them does (`Given.rank`); the convention
+an argument, one half each; how many literals stay what they are, for a parameter of
+the type of a literal; whether one of them does (`Given.rank`); the convention
 mismatches of its arguments; whether it has a `*xs`; its number of bound
 parameters; and whether it is a static method that a value calls. Such a method
 binds the value too, though it does not use it, and loses to a method that fits
@@ -86,6 +88,7 @@ equally well (#1819). `fails` says that the candidate competes but cannot be cal
 (`rejectsLiteral`). -/
 structure Score where
   conversions : Nat
+  literals : Nat := 0
   pack : Nat := 0
   mismatches : Nat
   star : Nat := 0
@@ -157,6 +160,11 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
       some a.conversion
     else none
   | none, none => if p.ty == .unknown then none else some 0
+
+/-- Whether the argument `a` is a literal that the parameter `p` takes as it is, since
+its type is that of a literal (#1946). An `Int` made of `3` counts less than any
+conversion, and a `FloatLiteral` made of it as much as a `Float64`. -/
+def ResArg.keepsLiteral (a : ResArg) (p : Param) : Bool := a.asLiteral && argConversions a p == some 0
 
 /-- Whether the argument `a` is a list literal with no type of its own. -/
 def ResArg.untypedLiteral (a : ResArg) : Bool := a.litFit.isSome
@@ -286,15 +294,16 @@ def candidateScore (prog : Program) (args : List ResArg) (received : Bool) (c : 
   let ps := (funSig c.fd false).params
   let args := if static then args.tail else args
   (scoreArgs prog ps args).map fun (conv, mism) =>
-    ⟨conv, 0, mism + ownMismatch c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩
+    ⟨conv, 0, 0, mism + ownMismatch c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
-conversions, then no argument for `*xs` or `**k`, then fewer convention
+conversions, then more literals that stay what they are, then no argument for `*xs` or `**k`, then fewer convention
 mismatches, then no `*xs`, then fewer bound parameters, and then a method rather than a
 static one. -/
 def Score.better (s t : Score) : Bool :=
-  let ranks := fun (u : Score) => [u.conversions, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0]
-  ranks s < ranks t
+  let ranks := fun (u v : Score) =>
+    [u.conversions, v.literals, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0]
+  ranks s t < ranks t s
 
 /-- The candidate a call runs among those that fit it, each with its score:
 the one that fits best (`Score.better`), none when none fits or the best one
@@ -341,7 +350,7 @@ def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List 
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
       let static := received && c.static
-      (c, ⟨conv + any.empty, any.rank, mism + ownMismatch c.fd, if any.xs.isSome then 1 else 0,
+      (c, ⟨conv + any.empty, given.countP (fun (p, a) => a.keepsLiteral p), any.rank, mism + ownMismatch c.fd, if any.xs.isSome then 1 else 0,
         brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal

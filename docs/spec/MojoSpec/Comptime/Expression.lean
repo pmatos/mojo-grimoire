@@ -17,7 +17,9 @@ implicitly is made so. For any other type, such as a list, the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
-holds a type gives the running program the value that the name of the type is.
+holds a type gives the running program the value that the name of the type is, and so does
+the handle `reflect[T]`: `var r = reflect[Int]` is `typeAsValue`. A variable of the
+type of a literal is still a variable: `comptime k = a` is `dynamicError`.
 A number of lanes of the type `SIMDLength` makes no value of the running program
 here, and a `DType` makes one of the struct `DType`.
 :::

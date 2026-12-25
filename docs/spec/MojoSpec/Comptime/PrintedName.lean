@@ -10,20 +10,25 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.valueText
+:::readable MojoGrimoire.Comptime.valueText MojoGrimoire.Comptime.lengthText
 *Definition: the text of a value.* A number is followed by its type, as in
 `3 : SIMD[DType.int, 1]`, and a `Bool` is `True` or `False`. A text stands in
 braces with the character of code zero at its end, followed by its number of
-bytes. A value of a struct is its fields in braces, in the order of their
+bytes. For the type `String` the number 2305843009213693952 follows, which says that the bytes
+are those of a literal. What stands behind an address has no text in Mojo, so a list
+says only its length, twice, and an array or an optional value is
+`<unprintable>` in braces. A value of a struct is its fields in braces, in the order of their
 declarations, `{1 : SIMD[DType.int, 1], True}`, and a tuple is its elements in two
 pairs of braces. A `DType` is `DType.int8`. No other value has a text here.
 :::
 
-:::readable MojoGrimoire.Comptime.printedName MojoGrimoire.Comptime.libraryTypeText MojoGrimoire.Comptime.writesNoName
+:::readable MojoGrimoire.Comptime.printedName MojoGrimoire.Comptime.writesNoName
 *Rule: the name says the parameters.* A struct with parameters writes its name
 with the values of all of them in brackets, those with defaults too. A type is
 written as it is two types deep in a representation, so a struct of the program
 says its file: `Box[P]`, both of the file `main.mojo`, is `Box[main.P]`. A
+function is `<unprintable>`, and the values of a parameter that takes any number
+of them are `<unprintable>, {}`. A
 program in which a struct would write a name with no text here is outside the
 subset.
 :::
@@ -38,8 +43,6 @@ variable, by what it holds (`traitParts`).
 MojoGrimoire.Comptime.valueText 8498185033785839905
 
 MojoGrimoire.Comptime.printedName 13469802899791905555
-
-MojoGrimoire.Comptime.libraryTypeText 13524512528593891099
 
 MojoGrimoire.Comptime.writesNoName 469397283117725036
 

@@ -315,9 +315,12 @@ def primary (fuel : Nat) : P Term :=
       unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
       let e ← expr n
       expectSym ")"
+      if e matches .place (.var _) && (← atSym "(") then return .expr e
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
       if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
+      if ← atAppliedMember then
+        return .place (.var (← memberedName (expr n) (annotation n) n))
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
           return .place (.index (.var x) (.list t []))
@@ -328,7 +331,7 @@ def primary (fuel : Nat) : P Term :=
         let t := typeArgument (← heldType (annotation n))
         let _ ← acceptSym ","
         expectSym "]"
-        if (← atVariantType) || (← atSym ":") then return .expr (typeValue (.list t))
+        if ← endsType then return .expr (typeValue (.list t))
         expectSym "("
         match ← argList n with
         | [] => return .expr (.list (.list t) [])

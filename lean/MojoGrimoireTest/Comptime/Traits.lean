@@ -388,4 +388,22 @@ def main():
 "
   ["3"]
 
+-- A list of a member that a trait fixes must be given away, and nothing compares it.
+#guard rejected "trait D:
+    comptime E = Int
+def g[X: D](var a: List[X.E]):
+    pass
+def main():
+    print(1)
+"
+  "missingExplicitDestruction" "g"
+#guard rejected "trait D:
+    comptime E = Int
+def g[X: D](a: List[X.E], b: List[X.E]) -> Bool:
+    return a == b
+def main():
+    print(1)
+"
+  "unprovenConstraint" "g"
+
 end MojoGrimoireTest.Comptime.Traits

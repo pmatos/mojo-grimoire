@@ -27,7 +27,8 @@ a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, and any value 
 brackets nor the arguments of the call fix takes what the type of a default
 value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
 `f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
-names the parameter, such as `X()`, tells nothing of it.
+names the parameter, such as `X()`, tells nothing of it. For `a: IntLiteral = 5` it is
+the literal itself.
 :::
 
 ```pins

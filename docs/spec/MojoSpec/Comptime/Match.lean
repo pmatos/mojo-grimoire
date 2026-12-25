@@ -23,7 +23,7 @@ takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
 and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
 The type of the elements of a pointer or a view is laid beside that of the
 argument's, and that of a list or an array, which converts to a view, too.
-Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
+`S[*ns]` beside `S[1, 2]` gives `ns` both values. Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides. The elements of `[]` have no type
 and give none.
 

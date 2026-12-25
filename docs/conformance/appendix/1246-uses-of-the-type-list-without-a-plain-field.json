@@ -1,7 +1,7 @@
 {
-  "program": 250987403633813,
+  "program": 49743457938446,
   "outcome": "rejected",
   "stdout": [],
-  "class": "unknownAttribute",
-  "diagnostic": "'List[Int]' value has no attribute 'x'"
+  "class": "notPrintable",
+  "diagnostic": "invalid call to 'print': an element of 'values' with type 'AnyStruct[List[_]]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
 }

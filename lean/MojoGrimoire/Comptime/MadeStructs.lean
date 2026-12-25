@@ -67,8 +67,8 @@ known is so there too. -/
 def runningDType (r : Reader) (e : Expr) : M Expr := do
   unless (← sourceStruct? "DType").any isLibraryDType do outside "a value of `DType`"
   let x ← requestStruct r "DType" []
-  match knownDType? e with
-  | some t => makeStruct x [(dtypeField, .num (dtypeCodeValue t))]
+  match knownMember? e with
+  | some (_, n) => makeStruct x [(dtypeField, .num (.ofInt (.int .uint8) n))]
   | none => symbolFor (norm (← get).table false e) dtypeTy
 
 /-- The field `k` of the value `e` of the type `t`, when `e` shows it. -/

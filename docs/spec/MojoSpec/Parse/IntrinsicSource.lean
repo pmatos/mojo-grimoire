@@ -14,7 +14,7 @@ open MojoSpecSite
 *Rule: an instruction is a function of bits.* `llvm_intrinsic[t, R](…)` runs the
 instruction that the text `t` names. It sees how many lanes its arguments have
 and how wide they are, and not whether they are signed: `Int`, `UInt64` and
-`Int64` are the same to it. On a vector it works lane by lane:
+`Int64` are the same to it. A `Bool` is a number of one bit. On a vector it works lane by lane:
 
 ```
 from std.sys import llvm_intrinsic
@@ -42,6 +42,15 @@ or `u` before `add`, `sub`, `max` and `min` says whether the lanes count as
 signed.
 :::
 
+:::readable MojoGrimoire.Parse.floatLaneSource MojoGrimoire.Parse.laneFunctions MojoGrimoire.Parse.importedByLanes
+*Definition: instructions on floating-point lanes.* `floor`, `ceil`, `trunc`, `sqrt`,
+`fabs`, `copysign` and `fma` are the functions of those names. `roundeven`, `rint` and
+`nearbyint` round to the nearest whole number, and of two that are equally near to the even one;
+`round` takes the one further from zero. `minnum` and `maxnum` give the other
+argument for a NaN, while `minimum` and `maximum` give a NaN, and count
+`-0.0` as less than `0.0`. `fmuladd` is `fma`.
+:::
+
 :::readable MojoGrimoire.Parse.reduction?
 *Definition: instructions that make one lane of all.* `vector.reduce.add` and
 its relatives do what the methods `reduce_add` and so on of a vector do.
@@ -51,7 +60,7 @@ its relatives do what the methods `reduce_add` and so on of a vector do.
 *Definition: arithmetic that tells what it lost.* `uadd.with.overflow` and its
 relatives give two results: the number that `+`, `-` or `*` gives, and whether
 it differs from the exact one. The type of the result is
-`_RegisterPackType[R, Bool]`.
+`_RegisterPackType[R, Bool]`. For vectors both results have a lane for each.
 :::
 
 :::readable MojoGrimoire.Parse.x86Source

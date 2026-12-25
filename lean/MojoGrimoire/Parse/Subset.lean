@@ -288,9 +288,10 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
 word `comptime` that names no method, a call of `materialize`, of `conforms_to` or of `rebind`,
 a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
-are such code (#1814), that of a vector type with such code in its
-brackets, that of a type argument that needs it (`appliedArgumentLine`), or that
-of a type as a subject or of a member with no type (`typeSubjectLine`, `expectedMemberLine`). -/
+are such code (#1814) or the program asks for the name of a function, that of a
+vector type with such code in its brackets, that of a type argument that needs
+it (`appliedArgumentLine`), or that of a type as a subject, of a member with no
+type or of one of an applied type (`typeSubjectLine`, `expectedMemberLine`, `appliedMemberLine`). -/
 def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
   let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
@@ -300,8 +301,8 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
     (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
-    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|>
-    if Comptime.usesComptime prog || passesOrigins prog toks then some 1 else none
+    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|> appliedMemberLine toks <|>
+    if Comptime.usesComptime prog || passesOrigins prog toks || prog.imported.contains "reflect_fn" then some 1 else none
 
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
 of the library that read what surrounds it (`withInput`), and its functions

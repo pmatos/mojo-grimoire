@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Quick.Slice
+import MojoGrimoire.Core.Vector
 
 /-!
 The byte layout of each type (#1903): how many bytes its values take, and
@@ -52,7 +53,8 @@ def typeLayout (table : List (Name × TypeLayout)) : Ty → Option TypeLayout
 declaration. A tuple is laid out as a struct, and leaves a pattern unused
 where one of its elements does, and so do the owners of memory of the library, which
 start with a pointer. An optional value is what it may hold, and a
-flag where that leaves none unused. The decorators `ds` may raise the
+flag where that leaves none unused. A vector is its own alignment, as a number
+is. The decorators `ds` may raise the
 alignment of a struct. -/
 def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : List Decorator := []) :
     Option TypeLayout := do
@@ -60,6 +62,8 @@ def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : Lis
     let (f, t) ← sd.fields.head?
     let held ← typeLayout table (heldBy f t)
     return ⟨.optional held.layout held.spare, false⟩
+  if let some v := (Ty.struct sd.name).lanes? then
+    return ⟨.number (Nat.log2 (numberBits v.lane / 8 * v.length)), false⟩
   let fields ← sd.fields.mapM fun f => typeLayout table f.2
   return ⟨(Layout.aggregate (fields.map (·.layout))).raised ⟨(← alignmentOf ds).log2⟩,
     ownsMemory sd.name || isTupleName sd.name && fields.any (·.spare)⟩

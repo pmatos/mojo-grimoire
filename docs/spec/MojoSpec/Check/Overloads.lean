@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.ownMismatch MojoGrimoire.Check.rejectsLiteral
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.ResArg.keepsLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.ownMismatch MojoGrimoire.Check.rejectsLiteral
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -41,6 +41,7 @@ writes   \mathsf{writes}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
+asLiteral \mathsf{asLiteral}
 ```
 
 ```grammar MojoGrimoire.Check.Candidate
@@ -53,6 +54,7 @@ static   \mathsf{static}
 ```grammar MojoGrimoire.Check.Score
 s
 conversions  \mathsf{conversions}
+literals     \mathsf{literals}
 pack         \mathsf{pack}
 mismatches   \mathsf{mismatches}
 star         \mathsf{star}
@@ -131,7 +133,8 @@ ordinary method, the ordinary one runs. So with a static `f()` and an
 ordinary `f(self)`, a variable calls the ordinary one, and a temporary,
 which mismatches the `read` receiver by one, the static one.
 Where a candidate has a `*xs` or a `**k` and none of them takes an argument, each counts
-as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then one
+as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then the one that takes the most
+literals as parameters of the types of literals (`ResArg.keepsLiteral`), then one
 where neither a `*xs` nor a `**k` takes an argument (`Given.rank`), then the fewest mismatches,
 then one without `*xs`, then the fewest bound parameters runs; none that fits is no matching
 call, and a tie on the best score is ambiguous. A method's receiver is

@@ -20,10 +20,10 @@ program is expanded, so it proves no claim. A type with a parameter that has no
 text here is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.libraryFieldCount MojoGrimoire.Comptime.fieldsOf MojoGrimoire.Comptime.isUnknownType MojoGrimoire.Comptime.intConstant MojoGrimoire.Comptime.fieldCount
+:::readable MojoGrimoire.Comptime.libraryFieldCount MojoGrimoire.Comptime.fieldsOf MojoGrimoire.Comptime.holdsCases MojoGrimoire.Comptime.isUnknownType MojoGrimoire.Comptime.intConstant MojoGrimoire.Comptime.fieldCount
 *Rule: fields.* A struct has the fields that it declares, in their order. A type
 of the library has a number of fields too, but what they are is outside this
-semantics. The fields of a type parameter are unknown, and so is their number.
+semantics. So has an `enum` or a `union`: one. The fields of a type parameter are unknown, and so is their number.
 In an instance both are known, and may decide a `comptime if` or prove a claim.
 :::
 
@@ -52,7 +52,7 @@ must be one type, or it is `failedEvaluation`.
 brackets. `field_offset[name="x"]()` is the number of bytes before the field `x`,
 and `field_index["x"]()` its index; for a name that no field has both are
 `failedEvaluation`. `field_types().all_conforms_to[K]()` holds when the type of every field
-has the trait `K`. A question that `reflect` does not know is
+has the trait `K`. `annotations()` is the empty tuple. A question that `reflect` does not know is
 `unknownAttribute`.
 :::
 

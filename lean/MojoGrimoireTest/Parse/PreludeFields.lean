@@ -99,7 +99,10 @@ private def missing : CheckError := .unknownAttribute "List" "x"
 
 -- Every other form is the syntax error that it was.
 #guard [["_ = List.copy"], ["print(List.copy)"], ["List.copy()"], ["List.append(1)"],
-    ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"], ["List.T = 1"],
-    ["List._len = 1"], ["_ = List.T"], ["List = 1"], ["print(List)"]].all syntaxError
+    ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"],
+    ["List._len = 1"], ["List = 1"], ["print(List)"]].all syntaxError
+
+-- A type that the elements give has no value without them (#1224).
+#guard [["List.T = 1"], ["_ = List.T"]].all fun ls => rejects ls (.arityMismatch "List" 1 0)
 
 end MojoGrimoireTest.Parse.PreludeFields

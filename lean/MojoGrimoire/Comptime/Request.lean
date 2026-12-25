@@ -46,7 +46,7 @@ def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : F
 the method around it. -/
 def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
   let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
-  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, .dynamic)) ++ names
+  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, (literalNamed? p names).getD .dynamic)) ++ names
 
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. The type `type_of(e)` of an expression that has no type yet is no
@@ -166,7 +166,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let i := (← get).out.structs.length
   let source := (← get).source
   unless params.isEmpty do
-    let name := (printedName (← get).out s params).getD ""
+    let name := (printedName (← get).out s ((signature? source s).getD {}) params).getD ""
     modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
   let (sd, inits) := withPlainInits source sd
   modify fun st => { st with

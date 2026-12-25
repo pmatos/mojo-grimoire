@@ -66,7 +66,8 @@ the declaration, as for any type.
 :::readable MojoGrimoire.Check.needlessBrackets
 *Rule: brackets on what takes none.* A type or a function without parameters
 that is given one where a type stands, as in `Int[0]`, is `arityMismatch`,
-whatever is in the brackets. A trait is `notAList`.
+whatever is in the brackets. A trait is `notAList`. The type of a literal has a
+parameter of which no program can write a value, so `IntLiteral[3]` is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.typeArgumentMismatch MojoGrimoire.Check.nameError

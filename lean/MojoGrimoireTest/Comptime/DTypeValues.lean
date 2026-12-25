@@ -164,12 +164,18 @@ def main():
 "
   "unknownAttribute" "main"
 
-#guard outside "def main():
+#guard prints "def main():
     print(DType.mantissa_width[DType.float32](), DType.exponent_width[DType.float32](), DType.max_exponent[DType.float32](), DType.exponent_bias[DType.float32]())
 "
+  ["23 8 128 127"]
+
+#guard prints "def main():
+    print(DType._from_str(\"int8\").value())
+"
+  ["int8"]
 
 #guard outside "def main():
-    print(DType._from_str(\"int8\").value())
+    print(Scalar[DType.float8_e3m4](1))
 "
 
 -- In brackets it is known at compile time.
@@ -290,5 +296,13 @@ def main():
     print(hash(DType.int8) == hash(UInt8(134)), len(types))
 "
   ["False 25"]
+
+-- The parts of a floating-point type, and the size of a type by its `DType`.
+#guard prints "from std.sys import size_of
+def main():
+    print(DType.exponent_width[.float16](), DType.mantissa_width[.float16](), DType.max_exponent[.float16](),
+        DType.exponent_bias[.float16](), size_of[DType.int16](), size_of[DType.float4_e2m1fn]())
+"
+  ["5 10 16 15 2 1"]
 
 end MojoGrimoireTest.Comptime.DTypeValues

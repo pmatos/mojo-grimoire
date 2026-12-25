@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.FunctionNames
 import MojoGrimoire.Comptime.Inferred
 import MojoGrimoire.Comptime.Questions
 import MojoGrimoire.Comptime.LiteralType
@@ -35,12 +36,17 @@ def libraryFieldCount : Ty → Option Nat
   | .fn _ r _ => if (appliedGeneric? r).any ["Optional", "Tuple"].contains then some 1 else none
   | _ => none
 
+/-- Whether the struct `s` stands for a type with cases, which holds them in one
+field of its own. -/
+def holdsCases (s : Name) : M Bool := do pure ((← get).out.cases.any (·.name == s))
+
 /-- The fields of the type `t`: of a struct of the program, or nothing where
-only their number is known or nothing is, of a type parameter. -/
+only their number is known, as of a type with cases, or nothing is, of a type
+parameter. -/
 def fieldsOf (sc : Scope) (t : Ty) : M (Option (List (Name × Ty))) := do
   let .struct s := t | pure none
   let out := (← get).out
-  if isAppliedName s then return none
+  if isAppliedName s || (← holdsCases s) then return none
   let some sd := findStruct out s | pure none
   if sd.archetype || sd.trait then return none
   if sd.fields.isEmpty then
@@ -64,6 +70,8 @@ def intConstant (n : Nat) : Expr := .num (.ofInt (.int .int) n)
 def fieldCount (sc : Scope) (t : Ty) : M Expr := do
   if let some fs ← fieldsOf sc t then return intConstant fs.length
   if let some n := libraryFieldCount t then return intConstant n
+  if let .struct s := t then
+    if ← holdsCases s then return intConstant 1
   if ← isUnknownType t then return ← symbolFor (.atom .int s!"fields of {Print.tyText t}") .int
   outside "the fields of a type of the library"
 
@@ -118,12 +126,11 @@ def fieldTypeNamed (sc : Scope) (t : Ty) (f : Name) : M Ty := do
   | some (some k) => pure ((((← fieldsOf sc t).getD [])[k]?).elim .unknown (·.2))
   | _ => unknown
 
-/-- The full name of the type `t`. -/
+/-- The full name of the type `t`. That of one function has no name of its own. -/
 def fullName (prog : Program) (t : Ty) : Option String :=
+  if isFunctionType t then some "std.builtin._stubs.__MLIRType[<unprintable>]" else
   let (prog, t) := withLibraryTypes prog t
-  match t with
-  | .fn .. => some "std.builtin._stubs.__MLIRType[<unprintable>]"
-  | _ => libraryTypeText prog t <|> typeText (structText prog 64) 2 t
+  typeText (structText prog 64) 2 t
 
 /-- The name `s` of a type without its module and its parameters. -/
 def baseOfName (s : String) : String :=
@@ -180,9 +187,11 @@ def rebound (sc : Scope) (t : Ty) (e : Expr) : M Expr := do
   set { st with instances := (key, g) :: st.instances, out := { st.out with funs := st.out.funs ++ [fd] } }
   pure (.call g [e])
 
-/-- What the call `reflect[t].m[brackets](args)` is. -/
+/-- What the call `reflect[t].m[brackets](args)` is, or that of the handle of a
+function (`askFunction`). -/
 def ask (r : Reader) (sc : Scope) (t : Ty) (m : Name) (brackets : List BracketArg) (args : List Expr) :
     M Expr := do
+  if let some g := handledFunction? t then return ← askFunction sc g m brackets args
   let out := (← get).out
   let text := Print.tyText t
   let plain (e : M Expr) : M Expr :=
@@ -195,6 +204,8 @@ def ask (r : Reader) (sc : Scope) (t : Ty) (m : Name) (brackets : List BracketAr
   | "is_struct", _ => plain do
     if (← get).checking then symbolFor (.other s!"{text} is a struct") .bool else pure (.bool true)
   | "field_count", _ => plain (fieldCount sc t)
+  -- No program of the subset declares any.
+  | "annotations", _ => plain (pure (.call tupleCall []))
   | "field_names", _ => plain do
     match ← fieldsOf sc t with
     | some fs => pure (.list (.array staticText fs.length) (fs.map fun (f, _) => .str f))

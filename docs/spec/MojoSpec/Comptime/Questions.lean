@@ -34,6 +34,12 @@ claim after `where` or a `comptime if` may ask them. In a declaration the answer
 is a condition that is not known.
 :::
 
+:::readable MojoGrimoire.Comptime.dtypeLayout
+*Rule: the size of a number type by its `DType`.* `size_of[dt]()` and
+`align_of[dt]()` are those of `Scalar[dt]`, for a parameter `dt`, a constant or
+`x.dtype`. A type of fewer than eight bits takes one byte.
+:::
+
 :::readable MojoGrimoire.Comptime.laneMember?
 *Definition: the type and the number of lanes.* `x.dtype` and `x.length` belong
 to the type of `x`.

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Requirements
+import MojoGrimoire.Comptime.HeldMembers
 
 /-!
 A program with compile-time code as a program without it that is valid, up
@@ -195,6 +196,7 @@ def declared (r : Reader) : M Program := do
   let body (slot : Slot) (fd : FunDecl) (names : List (Name × Meaning)) (facts : List Claim)
       (own : List Name) : M (List Decl) := ordered do
     modify fun st => { st with own }
+    refuseKept r slot names fd
     readTask r { slot, source := fd, names := bodyNames fd names, facts }
   for (d, at_) in decls.zipIdx do
     order := order ++ (← ordered (declaredConstants r none [] (·.before == at_)))

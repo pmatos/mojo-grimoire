@@ -49,8 +49,8 @@ A handler takes its error before anything else in it.
 :::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.matchOfType? MojoGrimoire.Comptime.blockStep
 *Rule: after the end of a path.* What follows a `return` or a `raise` is not
 reached. When the `return` stands in the chosen branch of a `comptime if`, the
-calls that follow are not reached, but each `comptime assert`, condition and
-constant that follows is.
+calls that follow are not reached, but each `comptime assert`, condition,
+constant and `comptime (e)` that follows is.
 :::
 
 ```pins

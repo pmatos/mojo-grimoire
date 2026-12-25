@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Core.Tuple
 
 /-!
@@ -130,8 +131,12 @@ converts. -/
 def isSequence (t : Ty) : Bool := (genericIn? t).any ["Deque", "LinkedList"].contains
 
 /-- What the parameter `k` of the generic type of the library that `t` applies
-is. -/
+is, or the type of the pointer that a list keeps its elements by, or a flag of the
+type (#1224). -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
+  if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
+  if Check.triviallyFlags.contains k then
+    return .value (.bool (← triviallyFlag st.out k (st.out.structs.length + 20) t)) .bool
   (← valuesOf st (← genericIn? t) t).lookup k
 
 mutual
@@ -219,6 +224,8 @@ def matchArg (r : Reader) (sc : Scope) : Nat → Expr → Meaning → Found → 
       | .type u, some _ => matchTy r sc n (.struct x) u f
       | _, _ => pure (f.add x m)
     | .place (.field (.var "Self") x), m => pure (f.add x m)
+    -- `S[*ns]`: all the values or types of a parameter that takes any number.
+    | .call "$spread" [.place (.var x)], m => pure (f.add x m)
     | .place (.index (.var "Scalar") t), .type (.num v) => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
     | e, .type u => match writtenType? e with
       | some t => matchTy r sc n t u f

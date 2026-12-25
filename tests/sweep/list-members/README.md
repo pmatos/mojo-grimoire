@@ -147,6 +147,15 @@ and an element with no move initializer of its own moves its fields
     those in an argument once all elements are evaluated
     (`lx_nested_look`).
 
+11. **`_PointerType` and `_InteriorOrigin`** are named on a list or on its type.
+    The first is the type `Pointer[T, MutUntrackedOrigin]` (`lp_name`, `lp_const`,
+    `lp_eq*`, `lp_arg`, `lp_decl`, `lp_opt`, `lp_param`). `xs.unsafe_ptr()` has the
+    origin of the list, so it does not convert to it (`lp_from_ptr`, `lp_of_value`).
+    The second gives the origin of the elements from that of a list. As a value
+    each may only be discarded (`lp_disc`, `lp_bare`, `lp_origin_*`): it is no
+    `Int`, is not printed and is not assigned (`lp_int`, `lp_print`,
+    `lp_assign`). An array and an `Optional` have neither (`lp_array`, `lp_optional`).
+
 A negative length or capacity for a constructor is undefined, so no probe
 records one.
 
@@ -164,6 +173,7 @@ records one.
 - `af_`, `ac_`, `ak_`: the array with `fill`, with constants, and its other
   keywords. `it_`: `List` of any iterable. `la_`, `lx_`, `ld_`, `lo_`: literals.
 - `ti`, `dw`: `try_index` and `deinit_with`.
+- `lp_`: the private types of a list.
 - `ax_`, `lj_`, `vw_`: lists in fields, tuples and loops, forms taken from
   a large program, and the methods of a view that change a list.
 

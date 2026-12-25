@@ -1,7 +1,7 @@
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Comptime.Levels
-import MojoGrimoire.Comptime.LiteralType
+import MojoGrimoire.Comptime.LiteralParams
 
 /-!
 The default values of parameters, which are computed as constants are (#1689,
@@ -26,6 +26,7 @@ declaration: the value of a constant of the type of `p`. An error of it is the
 declaration's where the pass that checks every declaration comes to it (`own`),
 and otherwise one of each call that uses the value. -/
 def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool := false) : M Expr := do
+  if (literalGiven? p.ty e).isSome then return e
   if literalDefault p.ty e then return e
   let read (t : Ty) : M Expr := do
     match ← r.meaning sc t e with
@@ -75,7 +76,7 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Si
     { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true, facts }
   let params ← (← withSlots r (after []) fd.params).foldlM (init := []) fun (ps : List Param) p => do
     if standsForPack p.name && !isPack p.name then return ps ++ [p]
-    pure (ps ++ [{ p with ty := ← noting site p.name do storedType (← r.ty (after ps) p.ty) }])
+    pure (ps ++ [{ p with ty := ← noting site p.name do takenType p.ty (← r.ty (after ps) p.ty) }])
   let result ← noting site "" do storedType (← r.ty (after params) fd.result)
   let raises ← match fd.raises with
     | .error t => do pure (.error (← noting site "" (r.ty (after params) t)))
