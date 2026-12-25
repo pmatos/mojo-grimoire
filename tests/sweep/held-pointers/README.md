@@ -61,7 +61,8 @@ hold a pointer, a view, or a struct with an origin parameter.
      and of a struct with no copy initializer whose fields are all such. A type that is
      `RegisterPassable` but not `TrivialRegisterPassable` is copied by a call all the same. A tuple or an
      `Optional` is `RegisterPassable` when its parts are. So the copy of `(Pointer(to=a), 1)` is a
-     call, and that of a struct with these two fields is none.
+     call, and that of a struct with these two fields is none. At the last use of a variable, a struct that is
+     not `RegisterPassable` and whose copy copies the bits is still copied, and the variable is destroyed (`bits_*`).
    - **Moves.** `t^` into a variable is a call unless the type is `RegisterPassable`. For a `var` parameter
      there is only the call itself.
    - **Views.** A `Span` that may change its elements counts when these hold a list: `len(s)`, `s.copy()`, a loop over
@@ -87,10 +88,12 @@ hold a pointer, a view, or a struct with an origin parameter.
   operations of pointers, tuples and optional values, `n3` arguments, lists of pointers and conditions, `n4` views,
   `n5` assignments and closures, `n6` and `n7` copies and moves, `n8` pointers to pointers, `n9` loops
   over views and indices of what is assigned.
+- `bits_`: the last use of a struct with a destructor whose field is a pointer, a view or another value
+  that is copied bit by bit; `bits_tups` holds a `String` and moves.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 6. It agrees on 1,168 of the 1,227
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 6. It agrees on 1,177 of the 1,236
 probes. The other 59 are in `behind.json` under #1822:
 
 - the trait `Hashable` of values that hold a view, `Iterable` and `RegisterPassable` of optional values, `None`
