@@ -242,6 +242,13 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
   let subst := substOrigins sig.allParams passed
   { sig with params := sig.params.map (fun p => { p with ty := subst p.ty }), result := subst sig.result }
 
+/-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or the
+reference that the method `__getitem__` of a struct returns, such as that of the owner of a value. -/
+def Located.pointee (prog : Program) (l : Located) : Option Located := do
+  if isPointer l.ty then return ← l.element
+  let sig ← (methodSig prog l.ty "__getitem__" 0).toOption
+  referred sig (← sig.origin) [⟨(← sig.self).name, l.ty, (l.held prog).origin.places, passedKind .ref (some l)⟩]
+
 /-- What the origin part `p`, as a program writes it, names: a place, or
 the origin of a pointer or of an origin parameter. -/
 def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEnv) (p : OriginPart) : Option Located :=
@@ -250,7 +257,7 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
     | .index => l.element
     | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
-    | .pointee => if isPointer l.ty then l.element else none
+    | .pointee => l.pointee prog
     | .mut can => some { l with kind := if can then l.kind else .reading }
     | .element => match l.ty with
       | .list t => some (l.below s t)

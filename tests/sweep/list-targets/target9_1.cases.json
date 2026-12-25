@@ -1,0 +1,3 @@
+{"template": "target9.template", "cases": [
+{"name": "jb_nosized", "statements": ["def main() raises:\n    var [a, b] = NS()\n    print(\"y\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'NS' does not conform to 'Sized'"}
+]}

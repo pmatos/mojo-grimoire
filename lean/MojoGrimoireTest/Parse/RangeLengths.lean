@@ -135,6 +135,6 @@ private def afterSteps (setup : List String) (first second : String) : Bool :=
    s!"        return len(range(-1, {hi}))"] ==
   some (.outside "a range length above Int.MAX" [])
 #guard rejects [s!"print(len(range(-1, {hi})))", "print(unknown)"] "unknownVariable"
-#guard outside [s!"print(len(range(-1, {hi})))", "var r = reversed(range(2))"] 2
+#guard outside [s!"print(len(range(-1, {hi})))", "var r = String(1).resize(2)"] 2
 
 end MojoGrimoireTest.Parse.RangeLengths

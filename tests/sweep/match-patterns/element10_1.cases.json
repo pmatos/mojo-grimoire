@@ -1,0 +1,4 @@
+{"template": "element10.template", "cases": [
+{"name": "ce_struct2", "statements": ["def main():\n    var s = SP()\n    match s:\n        case [Pt(x=1, y=2), _]: print(\"w\")\n        case [Pt(x=0, y=b), Pt(x=c)]: print(\"x\", b, c)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "get 0", "get 1", "x 7 1"]},
+{"name": "ce_structwild", "statements": ["def main():\n    var s = SP()\n    match s:\n        case [Pt(), Pt(x=_)]: print(\"x\")\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["x"]}
+]}

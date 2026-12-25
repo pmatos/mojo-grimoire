@@ -28,13 +28,15 @@ def checkFileNames (prog : Program) : Except CheckError Unit := do
   if let some s := structs.find? fun s => (findFun prog s).isSome then throw (.duplicate s)
   if structs.contains "std" || (findFun prog "std").isSome then throw (.duplicate "std")
 
-/-- Rejects a struct `sd` with two fields of one name, or with a method
-named as one of its fields, `duplicate`, the first of the fields and
-then of the methods in their order. -/
+/-- Rejects a struct `sd` with two fields of one name, or with a method, an
+initializer or a destructor named as one of its fields, `duplicate`, the first of
+the fields and then of the methods in their order. -/
 def checkFieldNames (sd : StructDecl) : Except CheckError Unit := do
   checkDistinct (sd.fields.map (·.1))
   for fd in sd.methods do
     if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
+  if sd.init.isSome && (fieldTy sd "__init__").isSome then throw (.duplicate "__init__")
+  if sd.deinitDecls.any (·.name == "__deinit__") && (fieldTy sd "__deinit__").isSome then throw (.duplicate "__deinit__")
 
 /-- Checks the signature of the function `fd`: its parameters have distinct
 names and declarable types, and its result is declarable or `None`. The
@@ -45,7 +47,7 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
     unless validParam prog prm do throw (typeError prog prm.ty)
   if let some t := invalidError? prog fd then throw (typeError prog t)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
-  if let some e := signatureOriginError fd then throw e
+  if let some e := signatureOriginError prog fd then throw e
 
 /-- The kind of the convention `c` that tells two declarations of one name
 apart: the compiler takes `imm` and `mut` as one, and `var` and `deinit` as

@@ -51,12 +51,14 @@ origin of a pointer parameter is into what the pointer points to. One with an
 untracked origin names no place, whatever is passed.
 :::
 
-:::readable MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
+:::readable MojoGrimoire.Check.Located.pointee MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
 *Rule: a written origin.* `origin_of(p, …)` is the set of the origins of the
 places that it names. A reference in it stands for what it is bound to,
 `q[]` for the target of the pointer `q`, and `q.origin` for the origin of `q`.
 Unless the type says otherwise, the pointer can change its target when each of
-these places can change.
+these places can change. For the owner of a value, `o[]` is the place that its method `__getitem__`
+refers to: the value that an `OwnedPointer` owns is a part of `o`, and the origin of the value that an
+`ArcPointer` shares is that of `o` itself.
 :::
 
 ```pins
@@ -92,7 +94,7 @@ MojoGrimoire.Check.referred 4586702209141078026
 
 MojoGrimoire.Check.Signature.settled 10656749491851507859
 
-MojoGrimoire.Core.OriginPart.resolve 1445811518806512667
+MojoGrimoire.Core.OriginPart.resolve 14617267079923429945
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
@@ -105,4 +107,6 @@ MojoGrimoire.Check.PassedOrigin.viewed 11045625731139599760
 MojoGrimoire.Check.partAt 10238747113167944497
 
 MojoGrimoire.Check.Located.givenTo 7063966435239946915
+
+MojoGrimoire.Check.Located.pointee 3427781070051761776
 ```

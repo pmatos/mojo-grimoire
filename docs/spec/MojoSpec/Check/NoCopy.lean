@@ -37,5 +37,5 @@ MojoGrimoire.Check.noAttributes 2906578207371110192
 
 MojoGrimoire.Check.rejectNamedCopy 7220461481506756320
 
-MojoGrimoire.Check.rejectNoneCopy 8657079972712635518
+MojoGrimoire.Check.rejectNoneCopy 1716371442942948250
 ```
