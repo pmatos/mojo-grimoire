@@ -161,8 +161,8 @@ def overloadsOf (prog : Program) (x : Name) : List Nat :=
     | .struct .. => none
 
 /-- Resolves the traits that the struct or trait `s` names, each with those it
-names itself, `fuel` levels deep. A trait that is reached from itself is a
-cycle. -/
+names itself, `fuel` levels deep. One that is reached from itself is a cycle,
+also a struct, which no other may name there. -/
 def resolveTraitsIn (prog : Program) : Nat → Name → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, s => do
@@ -173,7 +173,7 @@ def resolveTraitsIn (prog : Program) : Nat → Name → ResolveM Unit
     let some sd := findStruct prog s | return
     modify fun st => { st with traits := (s, false) :: st.traits }
     for t in sd.conformances.takeWhile (fun e => nameKind prog (entryTrait e) != .unknown) do
-      if (findTrait prog t).isSome then resolveTraitsIn prog fuel t
+      if (findStruct prog t).isSome then resolveTraitsIn prog fuel t
     checkAt sd.name (checkConformances prog sd)
     modify fun st => { st with traits := (s, true) :: st.traits }
 
@@ -269,6 +269,10 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
     match overloadsOf prog u.name with
     | [] =>
       if (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
+        if nameKind prog u.name == .unknown then
+          if let some (x, e) := needlessBrackets prog u.name then
+            resolveTraits prog x
+            throw ⟨who, e⟩
         if let some (.unknownVariable x) := nameError prog false u.name then throw ⟨who, .unknownVariable x⟩
       resolveTraits prog u.name
       if (if u.inFn then some 1 else least).any (· ≤ u.depth) then resolveContents prog u.name

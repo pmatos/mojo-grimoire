@@ -209,6 +209,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then
       checkCallee prog ((findStruct prog s).bind (findMethod · m))
+    unless looksOnly t m do prepareArgs prog sig.params args
     recheckLocs prog (if readAgain reads t m then ([p], k) :: ks else ks)
     recheckLiterals prog args (ks.map (·.2))
     if gettersHaveCleanup prog args then
@@ -221,7 +222,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     for q in takenArgs sig.params args do markMoved prog q
     leaveEdge
     recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
-      ((if changing then [.index p (.int 0)] else []) ++ (← changedArgs prog sig.allParams (.place p :: args)))
+      ((if changing then [.index p (.int 0)] else []) ++ (← changedArgs prog sig.allParams (.place p :: args)) ++
+        (← reachedCall prog t m sig p args))
     recheckIntElemArgs prog sig.params args ks
     readTarget t m asRef
     refResult prog asRef sig args
@@ -236,8 +238,10 @@ def lenCall (prog : Program) (args : List Expr) (typing : CheckM Unit)
     (reading : CheckM Ty) : CheckM Ty := do
   let [e] := args | rejectAfter typing (.noMatchingInit .unknown)
   rejectMisfit ((← operandTy prog e).bind lenMisfit) typing
-  if let some err := lenMisfit (← reading) then throw err
+  let t ← reading
+  if let some err := lenMisfit t then throw err
   deadValue prog e
+  reachThrough prog t e
   pure .int
 
 /-- Rejects the call of the in-place method `f` of a struct, `p += e`

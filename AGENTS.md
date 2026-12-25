@@ -29,22 +29,27 @@ first (ADR-2026-12-13-1321).
 - Ask the human before introducing new tooling or checking machinery,
   including hooks and verifiers, before adding a Lean dependency, and before
   changing the roadmap.
+- **Three failed rounds, then stop.** After three failed rounds on one proof,
+  fix or review finding, say in a `human-ready` issue what you tried and why
+  each round failed, and go on with other work. Never weaken a theorem, add
+  a `known.json` entry or narrow the suite to get past the third
+  ([what a round is](docs/decisions/process-verification.md)).
+- **Repeated misses become rules.** When a review finds the same kind of
+  mistake in a second PR, propose a rule or a check in a `human-ready`
+  issue. It lands only once the human rules.
 
 ADR-2026-11-15-1904 records these rules.
 
 Never file an issue on a Modular or Mojo repository, such as
-`modular/modular`. Draft the report in the bug's record in
+`modular/modular`: the human reviews each draft and files it. Modular's
+`AI_TOOL_POLICY.md` requires a human in the loop and an `Assisted-by: AI`
+label. Draft the report in the bug's record in
 `docs/conformance/compiler-bugs/` (`upstream.draft_text`), never in an
-issue; a bug that the human ruled a draft only, with no decision-log
-entry, such as a hang, gets a record too. Issue #177 is the index of unfiled drafts. Its list is kept by hand,
-with no script: the agent whose PR adds a draft, or records that the
-human filed one, edits #177's body as part of that work, once the PR has
-merged, naming Modular issues only in code spans. A ticket opened for a
-draft is closed with a link to its record.
-The human reviews each draft and files it. Modular's `AI_TOOL_POLICY.md`
-requires a human in the loop and an `Assisted-by: AI` label on AI-assisted
-issues. The human ruled on 2026-11-18 that no agent files, and on
-2026-12-10 where drafts live
+issue, also for a bug ruled a draft only, with no decision-log entry, such
+as a hang. Issue #177 is the index of unfiled drafts, kept by hand: once a
+PR that adds a draft, or records that the human filed one, has merged, its
+agent edits #177's body, naming Modular issues only in code spans. A ticket
+opened for a draft is closed with a link to its record
 ([conformance.md](docs/decisions/conformance.md#upstream-reports)).
 
 ## Impossible is nothing
@@ -119,15 +124,14 @@ ADR-2026-12-17-0750).
 ## ADRs
 
 Write an ADR in `docs/adrs/` only for a direction decision that binds more
-than one module. Its form is Decision, Why and Rejected alternatives, in about
-300 words, named by the UTC minute it was written. A proof's internal
-structure, a choice the next PR of the same ticket may revise, and detail
-that only one module needs go in that module's doc comment or on the area
-page. An ADR is edited in place when its decision changes; a deleted ADR gets
-a row in `docs/adrs/removed/AREA.json`. A PR that adds or changes an ADR
-updates its area page in the same PR and regenerates the index with
-`python3 scripts/adr_index.py --write`. Naming, rules and template:
-[`docs/adrs/README.md`](docs/adrs/README.md) (ADR-2026-11-15-1902).
+than one module: Decision, Why and Rejected alternatives, in about 300
+words, named by the UTC minute it was written. What only one module needs,
+or the next PR of the ticket may revise, goes in a doc comment or on the
+area page. Edit an ADR in place when its decision changes; a deleted one
+gets a row in `docs/adrs/removed/AREA.json`. The same PR updates the area
+page and regenerates the index with `python3 scripts/adr_index.py --write`.
+Rules and template: [`docs/adrs/README.md`](docs/adrs/README.md)
+(ADR-2026-11-15-1902).
 
 ## Every change goes through a PR
 
@@ -176,9 +180,8 @@ in the imperative mood, lower case, no full stop, under 72 characters.
 
 ## Several agents at once
 
-Several agents work on this repository at the same time, and the merge queue
-lands PRs more slowly than they can write them. A PR that waits drifts into
-conflicts, so ([several agents](docs/decisions/process-agents.md#several-agents-at-once)):
+The merge queue lands PRs more slowly than agents write them, and a PR that
+waits drifts into conflicts ([several agents](docs/decisions/process-agents.md#several-agents-at-once)):
 
 - **Claim an issue before you start.** Skip an issue labelled `in-progress`,
   `sym:claimed` or `sym:running`, or one that an open PR names, by a closing
@@ -189,19 +192,8 @@ conflicts, so ([several agents](docs/decisions/process-agents.md#several-agents-
   agents may write any module of `lean/` at once, and any number of PRs may
   change the same one. Open a draft as soon as your change is finished, also
   when it conflicts: its number is its place. Before you mark it ready,
-  commit and run this; it prints the Lean files in which each open PR
-  conflicts with yours:
-
-  ```sh
-  repo=repos/pmatos/mojo-grimoire/pulls
-  for n in $(gh api "$repo?state=open&base=main&per_page=100" --jq \
-      '.[] | select(.head.ref | startswith("mergify/") | not) | .number'); do
-    git fetch -q origin "refs/pull/$n/head" && echo "#$n" &&
-      git merge-tree --write-tree --name-only --no-messages HEAD FETCH_HEAD |
-        grep '^lean/'
-  done
-  ```
-
+  commit and run the command that prints
+  [the Lean files in which each open PR conflicts with yours](docs/decisions/process-agents.md#prs-that-conflict-with-yours).
   If it prints a file for a PR with a lower number, stay a draft and name
   that PR in your body. When it merges, merge `main` and check again. PRs
   with higher numbers wait for yours. A draft with no push for a day loses
@@ -274,16 +266,14 @@ commands until it succeeds. Start agents in another worktree with
   [`proofs-broken/`](proofs-broken/README.md). No module of `lean/`
   imports `proofs/`.
 - Until the main soundness theorems hold again, CI runs no pinned-statement
-  check and no fragment widens. The other rules for pinned statements hold,
-  though no check enforces them
-  ([proof trust](docs/decisions/lean-model-trust.md#pinned-statements),
+  check and no fragment widens. The other rules for pinned statements hold
+  unchecked ([proof trust](docs/decisions/lean-model-trust.md#pinned-statements),
   ADR-2026-12-05-0915, ADR-2026-12-07-1250): a PR that changes only the
-  manifest in `docs/pinned-statements/`, which the human approves and
-  queues, lands before the Lean that changes a pinned statement. An
-  approval given in chat does not replace that PR. Mergify leaves a PR
-  that changes the manifest, its check or the build config for the human
-  to queue: leave such a PR a draft, and never post `@mergifyio queue` or
-  any other Mergify command on it.
+  manifest in `docs/pinned-statements/` lands before the Lean that changes a
+  pinned statement, and an approval given in chat does not replace it.
+  Mergify leaves a PR that changes the manifest, its check or the build
+  config for the human to approve and queue: leave such a PR a draft, and
+  never post `@mergifyio queue` or any other Mergify command on it.
 - Build `lean/` only with `scripts/build-lean.sh`, `proofs/` only with
   `scripts/build-proofs.sh` and the spec only with `scripts/build-spec.sh`;
   they apply the guards that keep Lake's git calls and CI tokens away from

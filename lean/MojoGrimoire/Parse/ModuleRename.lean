@@ -14,14 +14,42 @@ open MojoGrimoire.Core
 def Block.bind (b : Block) (xs : List Name) : Block :=
   { b with names := xs.reverse.map (·, .hidden) ++ b.names }
 
+/-- The block `b` of a type as its members see it. They write a parameter of the
+type after `Self.`, so that its name alone is nothing, also where the prelude
+has one. -/
+def Block.asBody (b : Block) (mark : String) : Block :=
+  { b with names := b.names.map fun (x, n) => (x, if inPrelude x then .own (redeclaredName mark x) else n) }
+
+/-- Whether the name `x` is in the block `b` a parameter in brackets, or
+another thing with a name of its own (`redeclaredName`). -/
+def Block.hasOwn (b : Block) (x : Name) : Bool :=
+  b.names.any fun (y, n) => y == x && (n matches .parameter | .own _)
+
+/-- Whether a declaration of `x` right in the block `b` repeats a parameter in
+brackets: of the function whose body `b` is, or of the type that this is a
+member of, whose block is then the first of `bs`. -/
+def Block.repeatsParameter (b : Block) (bs : List Block) (x : Name) : Bool :=
+  b.hasOwn x || (bs.head?.any fun outer => outer.type && outer.hasOwn x)
+
 /-- The tokens of `_ = x`, at the line `line`. -/
 def useOf (line : Nat) (x : Name) : List Token :=
   [.ident "_", .sym "=", .ident x].map (⟨·, line⟩)
 
+/-- Which parameters a list holds: those in the parentheses of a function, or
+those in the brackets of a function, or of a type or a constant. -/
+inductive ParamList where
+  | arguments
+  | function
+  | type
+  deriving BEq
+
 /-- The tokens `ts` between the brackets of a list of parameters, renamed,
 and the block `b` with the parameters. Each one is in scope for the types of
-those after it. -/
-def renameParams (bs : List Block) (b : Block) (ts : List Token) : Walk (List Token × Block) := do
+those after it. One in the brackets of a function that is named like something
+of the prelude gets a name of its own. -/
+def renameParams (bs : List Block) (b : Block) (kind : ParamList) (ts : List Token) :
+    Walk (List Token × Block) := do
+  let mark := (← get).mark
   let mut b := b
   let mut out : List (List Token) := []
   for p in splitParts (.sym ",") ts.length ts do
@@ -43,8 +71,10 @@ def renameParams (bs : List Block) (b : Block) (ts : List Token) : Walk (List To
       | [] => break
     match rest with
     | ⟨.ident x, l⟩ :: more =>
-      out := out ++ [start ++ [⟨.ident x, l⟩] ++ (← renameUses (b :: bs) more)]
-      b := b.bind [x]
+      let own := kind == .function && inPrelude x
+      out := out ++ [start ++ [⟨.ident (if own then redeclaredName mark x else x), l⟩] ++ (← renameUses (b :: bs) more)]
+      let binding : LocalBinding := if own then .own (redeclaredName mark x) else if kind == .arguments then .hidden else .parameter
+      b := { b with names := (x, binding) :: b.names }
     | _ => out := out ++ [start ++ (← renameUses (b :: bs) rest)]
   let commas := (splitCommas ts.length ts)
   return (weave out commas, b)
@@ -71,10 +101,13 @@ def renameHeader (bs : List Block) (b : Block) (function : Bool) (ts : List Toke
     if let t :: more := rest then
       if t.tok == .sym opening then
         let (group, after) := splitGroup more
-        let (group, b') ← renameParams bs b group
+        let (group, b') ← renameParams bs b (if opening == "(" then .arguments else if function then .function else .type) group
         b := b'
         out := out ++ [t] ++ group ++ after.take 1
         rest := after.drop 1
+  -- The word after the parameters is no name, though a file may give it to one.
+  if let ⟨.ident "raises", l⟩ :: more := rest then
+    if function then return (out ++ ⟨.ident "raises", l⟩ :: (← renameUses (b :: bs) more), b)
   return (out ++ (← renameUses (b :: bs) rest), b)
 
 /-- Whether an import may stand in the block `b`. -/
@@ -149,24 +182,37 @@ def renameSimple (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
       let renamed ← renameUses (b :: bs) ts
       return (renamed, b)
     let ends (t : Tok) := t == .sym ":" || t == .sym "=" || (t == .sym "[")
-    let (target, value) := splitOutside ends 0 [] rest
-    let value ← match value with
+    let (target, written) := splitOutside ends 0 [] rest
+    let value ← match written with
       | ⟨.sym "[", l⟩ :: more => do
         let (group, after) := splitGroup more
-        let (group, inner) ← renameParams (b :: bs) {} group
+        let (group, inner) ← renameParams (b :: bs) {} .type group
         pure (⟨.sym "[", l⟩ :: group ++ after.take 1 ++ (← renameUses (inner :: b :: bs) (after.drop 1)))
-      | _ => renameUses (b :: bs) value
+      | _ => renameUses (b :: bs) written
     if b.type then return (t :: target ++ value, b)
     let xs := patternNames target
-    let clash := b.names.find? fun (x, old) => xs.contains x && match old with
-      | .hidden => false
-      | _ => true
+    let mark := (← get).mark
+    let redeclares (x : Name) : Bool := t.tok == .ident "comptime" && !b.file && inPrelude x
+    let clash := xs.find? fun x => b.repeatsParameter bs x ||
+      b.names.any fun (y, old) => x == y && (redeclares x || !(old matches .hidden))
     let before ← match clash with
-      | some (x, _) => do
+      | some x => do
         let e ← reportName ⟨(← read).found.file, line, .duplicate, s!"invalid redefinition of '{x}'"⟩
-        pure (useOf line e ++ [⟨.sym ";", line⟩])
+        pure (useOf line e)
       | none => pure []
-    return (before ++ t :: target ++ value, b.bind xs)
+    let own (x : Name) : Bool := redeclares x ||
+      ((if clash.isSome then b :: bs else bs).find? (·.names.any (·.1 == x))).any (·.hasOwn x)
+    let target := target.map fun t => match t.tok with
+      | .ident x => if xs.contains x && own x then { t with tok := .ident (redeclaredName mark x) } else t
+      | _ => t
+    let names := xs.reverse.map fun x => (x, if own x then LocalBinding.own (redeclaredName mark x) else .hidden)
+    let b' := { b with names := names ++ b.names }
+    let semicolon : List Token := [⟨.sym ";", line⟩]
+    if before.isEmpty then return (t :: target ++ value, b')
+    -- An unknown name in the type or the value of a variable comes first.
+    if t.tok != .ident "comptime" && (← namesNothing (b :: bs) written) then
+      return (t :: target ++ value ++ semicolon ++ before, b')
+    return (before ++ semicolon ++ t :: target ++ value, b')
   | [] => return ([], b)
 
 /-- The words that start a statement with a block, or go on with one. -/
@@ -185,6 +231,19 @@ def catchesType (bs : List Block) (n : Name) : Walk Bool := do
     return (Check.preludeStructs ++ Check.importedStructs).contains x
   | _ => return false
 
+/-- Whether the target `ts` of a `for` or a `with` is a place of a variable,
+such as `xs[0]` or `p.x`, and no pattern. -/
+def isPlace (ts : List Token) : Bool :=
+  (ts.zip (ts.drop 1)).any fun (t, next) => (match t.tok with
+    | .ident x => !conventionWords.contains x
+    | _ => false) && [.sym "[", .sym ".", .sym "("].contains next.tok
+
+/-- The target `ts` of a `for` or a `with` in the blocks `bs`, renamed, and
+the names that it binds: those of a pattern, and none for a place. -/
+def renameTarget (bs : List Block) (ts : List Token) : Walk (List Token × List Name) := do
+  if isPlace ts then return (← renameUses bs ts, [])
+  return (ts, patternNames ts)
+
 /-- The header of a statement with a block, up to its `:`, renamed, and the
 block that its body starts with. `head` holds the words before `ts`. -/
 def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : Bool) (ts : List Token) :
@@ -199,11 +258,12 @@ def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : B
   | "struct" | "trait" | "enum" | "union" => match ts with
     | t :: rest => do
       let (rest, body) ← renameHeader all { type := true } false rest
-      return (t :: rest, body)
+      return (t :: rest, body.asBody (← get).mark)
     | [] => return ([], {})
   | "for" =>
     let (target, rest) := splitOutside (· == .ident "in") 0 [] ts
-    return (target ++ (← renameUses all rest), { ({} : Block).bind (patternNames target) with imports := comptimeWord, compileTime := comptimeWord })
+    let (target, names) ← renameTarget all target
+    return (target ++ (← renameUses all rest), { ({} : Block).bind names with imports := comptimeWord, compileTime := comptimeWord })
   | "except" => match ts with
     | [⟨.ident x, l⟩] =>
       if ← catchesType all x then return (← renameUses all [⟨.ident x, l⟩], {})
@@ -218,8 +278,10 @@ def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : B
     for _ in ts do
       let (value, more) := splitOutside (· == .ident "as") 0 [] rest
       let (target, more) := splitOutside (· == .sym ",") 0 [] more
-      out := out ++ (← renameUses (body :: all) value) ++ target ++ more.take 1
-      body := body.bind (patternNames (target.drop 1))
+      let value ← renameUses (body :: all) value
+      let (place, names) ← renameTarget (body :: all) (target.drop 1)
+      out := out ++ value ++ target.take 1 ++ place ++ more.take 1
+      body := body.bind names
       rest := more.drop 1
       if rest.isEmpty then break
     return (out, body)
@@ -248,12 +310,18 @@ def renameLine (b : Block) (bs : List Block) : Nat → List Token → Walk (List
           | some (.ident x) => x
           | _ => ""
         let (header, tail) := splitOutside (· == .sym ":") 0 [] (head.drop 1)
-        let b := if word == "def" && !b.type && !b.file then b.bind (patternNames (header.take 1)) else b
+        let nested := if word == "def" && !b.type && !b.file then patternNames (header.take 1) else []
+        let line := t.line
+        let before ← if nested.any (b.repeatsParameter bs) then do
+            let e ← reportName ⟨(← read).found.file, line, .duplicate, s!"invalid redefinition of '{nested.headD ""}'"⟩
+            pure (useOf line e ++ [⟨.newline, line⟩])
+          else pure []
+        let b := b.bind nested
         let (header, body) ← renameCompound b bs word (t.tok == .ident "comptime") header
         let b := { b with comptimeIf := (t.tok == .ident "comptime" && word == "if") ||
           (b.comptimeIf && word == "elif") }
         let (inline, _, _) ← renameLineIn body (b :: bs) n (tail.drop 1)
-        return (ts.take (words + 1) ++ header ++ tail.take 1 ++ inline, b, body)
+        return (before ++ ts.take (words + 1) ++ header ++ tail.take 1 ++ inline, b, body)
       else
         let mut b := b
         let mut out : List Token := []

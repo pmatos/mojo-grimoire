@@ -1,4 +1,9 @@
+import MojoGrimoireSuite.CopyMethods
+import MojoGrimoireSuite.Generated
 import MojoGrimoireSuite.Json
+import MojoGrimoireSuite.Mutations
+import MojoGrimoireSuite.Shrinking
+import MojoGrimoireSuite.Variants
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Check.Elaboration
@@ -15,7 +20,7 @@ The checks that read the programs of `tests/` from the disk:
   as a source program that `checkSource` accepts must have an elaboration
   that `checkElaborated` accepts too. The human ruled on 2026-12-07 that
   this property is tested, here and on generated programs
-  (`MojoGrimoireTest.Gen.Full` and `MojoGrimoireTest.Gen.Scalar`), and not
+  (`MojoGrimoireSuite.Generated` and `MojoGrimoireTest.Gen.Scalar`), and not
   proved (ADR-2026-12-07-0953).
 
 Both read the programs that share their setup too, assembled from the
@@ -24,10 +29,11 @@ trip reads the setup of such a file once, with the statements of all its
 programs. The recheck leaves out those that `tests/conformance` records as
 rejected, which have no elaboration.
 
-`mojo-grimoire check-suite TESTS` runs both, compiled and on every core, and
+`mojo-grimoire check-suite TESTS` runs both, and the checks of generated programs
+that take Lean's interpreter long, compiled and on every core, and
 the default target `suiteChecks` of the package runs that command, so every
 build does. Lake traces the text of the programs there, so that adding or
-changing one reruns the command and compiles nothing. Both were `#eval`s of
+changing one reruns the command and compiles nothing. The first two were `#eval`s of
 this module until 2026-12-22: Lean's interpreter took over ten minutes on
 the 30,000 programs, on one core, after every change to one of them.
 -/
@@ -210,7 +216,9 @@ def checkRechecks (tests : System.FilePath) : IO Unit := do
       "\n".intercalate problems.toList))
 
 /-- `mojo-grimoire check-suite TESTS`: both checks on the programs under
-`TESTS`. It fails with what is wrong when one of them does. -/
+`TESTS`, and those of generated programs: their properties, their variants, their
+rejected mutations, the method spelling of their list copies, and the shrinker.
+It fails with what is wrong when one of them does. -/
 def main (args : List String) : IO UInt32 := do
   let [tests] := args
     | IO.eprintln "Usage: mojo-grimoire check-suite TESTS"
@@ -218,6 +226,11 @@ def main (args : List String) : IO UInt32 := do
   try
     checkRoundTrips tests
     checkRechecks tests
+    Generated.check
+    Variants.check
+    Mutations.check
+    CopyMethods.check
+    Shrinking.check
     return 0
   catch e =>
     IO.eprintln e.toString
