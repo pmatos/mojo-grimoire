@@ -162,13 +162,19 @@ out, a value only when the types differ in names. Where two have no type in comm
 last element of the literal is one that fits no function type. A literal of functions that take
 any number of arguments is left to `mergedValues`. -/
 def functionLiteral? (prog : Program) (es : List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
-  let some ((t, name) :: rest) := es.mapM fun r => r.2.map (·, (functionArm? prog r.1).map (·.params.map (·.name))) | none
+  -- An instance of a generic function has no type in common with the name of another function.
+  let names (e : Expr) : Option (List Name) := match e with
+    | .funRef f => if isInstance prog f then some [f] else (functionArm? prog e).map (·.params.map (·.name))
+    | e => (functionArm? prog e).map (·.params.map (·.name))
+  let some ((t, name) :: rest) := es.mapM fun r => r.2.map (·, names r.1) | none
   guard (!rest.isEmpty && es.all (isFunction prog))
   let merged := rest.foldlM (mergedFunction prog) (t, name)
   let fits (u : Ty) := ((t, name) :: rest).all fun (t, name) => t == u || name.isSome || fnConverts t u
   match merged with
   | some (u@(.fn ..), _) =>
-    if fits u then some (.list (.array u es.length) (es.map (·.1)), some (.array u es.length)) else misfit t
+    -- With one type for all, the literal is one of these like any other.
+    if name.isSome && rest.all (fun r => r.1 == u && r.2.isSome) && t == u then none
+    else if fits u then some (.list (.array u es.length) (es.map (·.1)), some (.array u es.length)) else misfit t
   | some _ => none
   | none => misfit t
 where

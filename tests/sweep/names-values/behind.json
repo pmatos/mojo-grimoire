@@ -37,8 +37,6 @@
     "names-values/target_b6": 934,
     "names-values/type_gen_with": 1821,
     "names-values/type_list_gen": 2052,
-    "names-values/type_list_int_mem": 2079,
-    "names-values/type_list_int_meth": 2079,
     "names-values/type_simd_two_mem": 1813,
     "names-values/type_simd_two_sub": 1813,
     "names-values/typed_a8": 1599,

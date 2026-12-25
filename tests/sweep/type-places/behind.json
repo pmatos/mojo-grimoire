@@ -5,7 +5,6 @@
     "type-places/a_int_member_br": 1600,
     "type-places/a_param_br": 1600,
     "type-places/a_var_br": 1600,
-    "type-places/b_list_eq": 1600,
     "type-places/b_list_method": 1600,
     "type-places/b_list_method_call": 1600,
     "type-places/b_list_method_call_T": 1600,
@@ -16,11 +15,7 @@
     "type-places/e_list_none": 1600,
     "type-places/e_list_two": 1600,
     "type-places/e_struct": 1600,
-    "type-places/l_expr_print": 1600,
-    "type-places/n_list_for": 1600,
-    "type-places/n_list_if": 1600,
     "type-places/t_array_three": 1600,
-    "type-places/t_expr_if_ctor": 1600,
     "type-places/t_raise_call_elem": 1600
   }
 }
