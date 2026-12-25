@@ -180,8 +180,8 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 350 of the 372 probes and [behind.json](behind.json)
-lists the other 22:
+The model agrees with 358 of the 381 probes and [behind.json](behind.json)
+lists the other 23:
 
 - a `Slice` getter beside those of the two other kinds, a list sliced by a
   `ContiguousSlice`, and a written slice that no getter for the other kind takes
@@ -190,8 +190,8 @@ lists the other 22:
   the parameters of a getter and a setter (`la_var_getset`), and a call of a
   value through a `ref self` that the result refers to (`ca_ref`);
 - a store through the reference that `__getitem_param__` returns (`gp_c`), a setter
-  that differs from another by its keyword-only parameters (`st_k`), and the turn of
-  two getters of one struct in one call (`st_g`);
+  that differs from another by its keyword-only parameters (`st_k`), and a method or a
+  `mut` argument on `g[i, j]` where the struct has several getters (`ig_b`, `ig_e`);
 - a call and a subscript of a constant of such a type (`ct_op`), and `comptime for`
   over one (`ct_for`);
 - the death of the two bounds of a `range` (`iq_places`: here each dies before the next

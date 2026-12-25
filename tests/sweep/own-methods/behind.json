@@ -13,6 +13,8 @@
     "own-methods/ga_type": 2047,
     "own-methods/gi_del": 2047,
     "own-methods/gp_c": 2047,
+    "own-methods/ig_b": 2047,
+    "own-methods/ig_e": 2047,
     "own-methods/iq_places": 2047,
     "own-methods/ja_attr": 2047,
     "own-methods/la_var_getset": 2047,
@@ -21,7 +23,6 @@
     "own-methods/sl_all_three": 2047,
     "own-methods/sl_contig_make": 2047,
     "own-methods/sl_strided_only": 2047,
-    "own-methods/st_g": 2047,
     "own-methods/st_k": 2047
   }
 }

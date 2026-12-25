@@ -241,6 +241,9 @@ def readIndices (prog : Program) (env : TyEnv) (p : Place) : Expr :=
       | .method q g vs => match boundName? g with
         | some g => .call (boundCallee (methodCallee s g)) (.place q :: vs)
         | none => if g == "__getitem__" && (methodCallees prog s g).length == 1 then .call (methodCallee s g) (.place q :: vs)
+          -- One of several is chosen by the types, and beside a setter it is read late too.
+          else if g == "__getitem__" && args.length > 1 && !(indexCallees prog s "__setitem__").isEmpty then
+            .place (.index q (.call boundIndicesCall vs))
           else .method q g vs
       | e@(.call g _) =>
         -- The model reads no subscript late whose arguments have turns.

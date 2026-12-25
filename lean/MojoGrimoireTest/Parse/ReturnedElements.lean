@@ -310,4 +310,28 @@ def main():
 "
   ["[a][][1]"]
 
+-- Of several getters beside a setter, the one that fits the indices is called, late.
+#guard prints "struct Gg(Movable):
+    var n: Int
+    def __init__(out self): self.n = 1
+    def __getitem__(self, i: Int) -> Int:
+        print(\"g1\", i)
+        return self.n
+    def __getitem__(self, i: Int, j: Int) -> Int:
+        print(\"g2\", i, j)
+        return self.n * 10
+    def __setitem__(mut self, i: Int, v: Int): print(\"s1\")
+    def __setitem__(mut self, i: Int, j: Int, v: Int): print(\"s2\")
+def bump(mut g: Gg) -> Int:
+    print(\"bump\")
+    g.n += 1
+    return g.n
+def main():
+    var g = Gg()
+    print(g[1, 2], bump(g), g[3])
+    var x = g[1, 2] + bump(g)
+    print(x)
+"
+  ["bump", "g2 1 2", "g1 3", "20 2 2", "bump", "g2 1 2", "33"]
+
 end MojoGrimoireTest.Parse.ReturnedElements

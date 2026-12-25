@@ -16,13 +16,16 @@ method $`x` of the struct of $`p` always comes first. Without one, `__getattr__`
 or `__setattr__` answers, if the struct declares one of them.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.getterCall MojoGrimoire.Parse.TyEnv.getterArgument MojoGrimoire.Parse.TyEnv.getterSelf MojoGrimoire.Parse.TyEnv.boundGetter
+:::readable MojoGrimoire.Parse.TyEnv.getterCall MojoGrimoire.Parse.TyEnv.getterArgument MojoGrimoire.Parse.TyEnv.getterSelf MojoGrimoire.Parse.TyEnv.getterBuild MojoGrimoire.Parse.TyEnv.boundGetter
 *Rule: the getter of a place.* `q[i]` calls the `__getitem__` of the struct of
 $`q` that fits the index best, by the rule of any call of a method with
 overloads or a type parameter, and `q.x` calls `__getattr__` with the name as a
 string literal. A parameter that is left out takes its default value. A getter
 that takes its own `self` is given the value itself, when no variable holds it.
-In `q[i, j]` each index is an argument for the parameter that it is bound to.
+In `q[i, j]` each index is an argument for the parameter that it is bound to, and
+of several getters the one that fits these arguments best is called. A getter
+beside a setter is called when its value is used, after the later arguments of
+the call.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.setterCall
