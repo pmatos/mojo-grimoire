@@ -122,7 +122,8 @@ or an optional value, the target of a pointer, one of the elements of a tuple, o
 result of a function type, at any depth. The value `None` binds it to `NoneType`, but
 meets no bound `Writable` or `Defaultable`, which `NoneType` in brackets does. A list, an array or a view given
 for a view binds the type of its elements, and a value given for an optional
-value binds what it holds. An integer literal is an `Int`. A function binds its
+value binds what it holds. An integer literal is an `Int`, and a quoted one a `String` where
+the type holds it, as `Optional[T]` does. A function binds its
 function type.
 
 When every type parameter is bound to a type that meets its bounds, the call
@@ -157,7 +158,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 4024731155064711247
 
-MojoGrimoire.Check.genericCall 7335872007983305857
+MojoGrimoire.Check.genericCall 15902219346775548841
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 

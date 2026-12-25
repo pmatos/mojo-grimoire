@@ -36,7 +36,7 @@ can be copied: a list or an array whose element type cannot be copied is
 def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
   if copyingOf prog t == .none then
     (if t matches .list _ | .array .. then throw (CheckError.violatedConstraint t "copy")
-     else throw (uncopyable t))
+     else throw (if unprovenMethod prog t "copy" then .unprovenConstraint "copy" else uncopyable t))
   else pure t
 
 /-- Runs `check`; when it reports an implicit copy, or a rejected cycle

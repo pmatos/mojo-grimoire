@@ -12,11 +12,11 @@ struct M(Movable):
         self.a = v
 
 
-def rf(ref a: Int, b: Int):
+def rf3(var a: Int, ref b: Int):
     print(a, b)
 
 
 def main():
     var m = M()         # M declares __getitem__ and __setitem__
     var xs: List[Int] = [3]
-    rf(m[xs], 1)        # a late getter passed to a ref parameter
+    rf3(xs[0], m[xs])   # the getter appends to its mut argument

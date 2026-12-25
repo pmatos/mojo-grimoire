@@ -92,8 +92,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
-    if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
-      some s!"the member `{m}` of a variant" else vectorMemberOutside s m
+    vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value
@@ -142,7 +141,7 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
     let other := some "a slice of a value that is not a `List`"
     match receiver with
     | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType | some (.num _) => none
-    | some (.struct n) => if isVectorName n then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some (.struct n) => if isVectorName n || isDictTy (.struct n) then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 

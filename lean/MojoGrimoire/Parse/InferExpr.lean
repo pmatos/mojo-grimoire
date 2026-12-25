@@ -106,7 +106,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 (`unknown` when nothing is expected), and gives its type, if it has one.
 An integer literal takes the type of a number expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
-  env.givenAs prog exp (inferConverted prog exp fun exp => env.settle prog (inferOwn prog env exp e))
+  env.givenAs prog exp (inferConverted prog exp (braces := inBraces e) fun exp => env.settle prog (inferOwn prog env exp e))
   termination_by (sizeOf e, 1)
 
 /-- `inferExpr`, but for the type that a literal takes. -/
@@ -207,8 +207,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := calledCase prog p' pt m (inferArgs prog env · args) <|> env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
-    let m := typedMethodName prog pt m args typed
+    if let some r := variantCall? prog env p' pt m typed <|> staticCall? prog p' pt m then r else
+    let m := typedMethodName prog env pt m args typed
     let getter := env.stringGetter prog p'
     let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone) ||
       m == "unsafe_ptr" && (pt == some staticText || pt.any isTextSpan)
@@ -246,8 +246,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    let x := inferExpr prog env (besideMember prog op true (inferExpr prog env .unknown b).2 a) a
-    env.binary prog op a b x (inferExpr prog env (besideMember prog op false x.2 b) b)
+    let x := inferExpr prog env (leftOperandTy prog op (inferExpr prog env .unknown b).2 (env.leafTy prog b) a) a
+    env.binary prog op a b x (rightOperand prog op x.2 b (inferExpr prog env · b))
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>
@@ -293,7 +293,7 @@ def indexGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : 
   termination_by (sizeOf i, 2)
 
 /-- `inferArgs`, but each argument that `done` already holds inferred
-(`TyEnv.reusedArgs`) is taken from it, not inferred again. -/
+(`TyEnv.reusedArgs`) is taken from it. -/
 def inferArgsWith (prog : Program) (env : TyEnv) :
     List Param → List Expr → List (Expr × (Param → Option Expr)) → List Expr
   | [], _, ds => ds.map (·.1)
@@ -305,19 +305,17 @@ def inferArgsWith (prog : Program) (env : TyEnv) :
 
 /-- Infers inside the argument `a` passed to the parameter `prm`
 (`inferArgs`): passed `mut` or `ref`, a place is not read, but a function's
-name is still the function as a value and `None` its value (`nameValue`), and a subscript of a
-struct that declares `__getitem__`, passed `mut`, is a call of its getter,
-whose result the setter stores back, or which is the reference it returns,
-or else a value that may not change (#1582). -/
+name and `None` are values (`nameValue`), and a subscript of a struct that
+declares `__getitem__` is a call of its getter, whose result
+the setter stores back, or the reference it returns, or a value (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
-    if prm.keepsPlace then (inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
+    if prm.keepsPlace then (env.inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
     else (inferExpr prog env prm.ty (.place (.var x))).1
   | .place p =>
-    if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
-    else if prm.keepsPlace then (inferPlace prog env p).read
-    else (inferExpr prog env prm.ty (.place p)).1
-  | a => indexArg (some prm) a (inferPassed prog prm a fun exp => inferExpr prog env exp a).1
+    if prm.keepsPlace && !isCondValue p && !getterSubscript prog env p then (inferPlace prog env p).read
+    else (env.inferPassed prog prm (.place p) fun exp => inferExpr prog env exp (.place p)).1
+  | a => indexArg (some prm) a (env.inferPassed prog prm a fun exp => inferExpr prog env exp a).1
   termination_by a => (sizeOf a, 2)
 
 /-- Infers inside the arguments `args` of the built-in `len`: one literal

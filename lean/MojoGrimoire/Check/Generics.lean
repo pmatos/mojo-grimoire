@@ -360,8 +360,9 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
       | u => u
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
     guard ((tps.zip (arch.zip us)).all fun ((_, bs), (a, u)) => (given.lookup a).isSome || !bs.any (valueLacks u))
-    let σ := arch.zip us
-    pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
-      Ty.substStructs σ result)
+    -- A type made of a literal's holds a `String`: `Optional[T]` for `"a"`.
+    let made (t : Ty) := Ty.substStructs ((arch.zip us).map fun (a, u) =>
+      (a, if u matches .str _ then if t == .struct a then u else .string else u)) t
+    pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := made p.ty }, made result)
 
 end MojoGrimoire.Check

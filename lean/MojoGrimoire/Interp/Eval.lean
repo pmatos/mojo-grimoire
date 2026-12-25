@@ -104,9 +104,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalOf prog n (evaluators prog n env) (literalTy prog env (.list t es)) os
     | .funRef f => pure (.fn f)
-    | e => do match ← evalResult prog n env e (standing := standing) with
-      | .ref r => copied prog n (evaluators prog n env) (← readRef r)
-      | .value v => pure v
+    | e => do
+      (← evalResult prog n env e (standing := standing)).taken (copied prog n (evaluators prog n env))
 
 /-- What `e` gives: a call's return (a reference for one), or its value,
 where a literal may be `standing` (`evalExpr`). -/
@@ -188,10 +187,10 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .apart r t => do moved prog n (evaluators prog n env) t (← take r)
     | .last r drops => loadOperand prog n env (.loc r) <* dropAll prog n env drops
     | .getter fd args pre early post => do
-      (← loadGetter prog n env fd args pre early post).read
+      (← loadGetter prog n env fd args pre early post).taken (copied prog n (evaluators prog n env))
     | .intElem b i pre early post => loadElem (loadOperand prog n env) (dropAll prog n env) b i pre early post
 
-/-- Calls the getter `fd` of a late subscript and releases its drops. -/
+/-- Calls the getter `fd` read late and does its drops. -/
 def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : List Pending)
     (pre early post : List Place) : EvalM Result :=
   match fuel with
