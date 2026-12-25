@@ -44,3 +44,30 @@ struct has this error where the call stands. A call of another method does not.
 trait fixes `E` as the type of a number. A member that a trait asks for as a
 function cannot be called through the type parameter: `noMatchingMethod`.
 :::
+
+```pins
+
+MojoGrimoire.Comptime.fixedMember? 3352600907689455275
+
+MojoGrimoire.Comptime.holdsFixed 14639421964727322822
+
+MojoGrimoire.Comptime.givenLiteral? 5715690197326923818
+
+MojoGrimoire.Comptime.refuseFixed 9370857733612423323
+
+MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
+
+MojoGrimoire.Comptime.needsNothing 4778525440840766300
+
+MojoGrimoire.Comptime.refuseHeld 3161372201119519029
+
+MojoGrimoire.Comptime.seenAs 10787171832595163980
+
+MojoGrimoire.Comptime.lackedBy 9721836236502826513
+
+MojoGrimoire.Comptime.withSeen 13729015314949714977
+
+MojoGrimoire.Comptime.refuseDouble 3526116226192317475
+
+MojoGrimoire.Comptime.callMember 12337685114403764304
+```

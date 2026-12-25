@@ -41,9 +41,11 @@ MojoGrimoire.Comptime.Default.clash 14135939091092492721
 
 MojoGrimoire.Comptime.asDeclared 12469670645233318609
 
-MojoGrimoire.Comptime.doubleDefaults 12553001486233822361
+MojoGrimoire.Comptime.doubleDefaults 14012759468517337864
 
 MojoGrimoire.Comptime.withDefaults 4521279708457946734
 
 MojoGrimoire.Comptime.takingInit 6558382003124681821
+
+MojoGrimoire.Comptime.libraryDefaults 5179402102858998270
 ```

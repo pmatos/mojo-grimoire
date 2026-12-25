@@ -50,7 +50,7 @@ MojoGrimoire.Comptime.callOf 9065998734596557668
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
-MojoGrimoire.Comptime.constructOpen 6294339421936619736
+MojoGrimoire.Comptime.constructOpen 16806658668492981542
 
 MojoGrimoire.Comptime.structScope 4262812064832458511
 ```

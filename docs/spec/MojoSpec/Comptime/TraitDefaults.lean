@@ -53,4 +53,8 @@ MojoGrimoire.Comptime.filledFrom 3603307059324128900
 MojoGrimoire.Comptime.withTraitValues 4320514557337467538
 
 MojoGrimoire.Comptime.fitsTwo 9350815492837373265
+
+MojoGrimoire.Comptime.receiverTy 1452441920775699653
+
+MojoGrimoire.Comptime.withTraitBrackets 3640252283103362178
 ```

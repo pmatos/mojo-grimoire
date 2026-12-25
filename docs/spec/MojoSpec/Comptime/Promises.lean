@@ -62,5 +62,5 @@ MojoGrimoire.Comptime.askedFamily? 11088991785985159951
 
 MojoGrimoire.Comptime.askedValue 5287265846492966718
 
-MojoGrimoire.Comptime.hiddenBounds 15034606768463156590
+MojoGrimoire.Comptime.hiddenBounds 1367537176860328419
 ```

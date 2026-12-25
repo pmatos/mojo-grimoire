@@ -71,4 +71,6 @@ MojoGrimoire.Comptime.declaredFields 13652879446763456145
 MojoGrimoire.Comptime.possibleTraits 14594148121082289976
 
 MojoGrimoire.Comptime.declaredIteration 6683793675361603718
+
+MojoGrimoire.Comptime.declareDoubles 12460872435369556171
 ```

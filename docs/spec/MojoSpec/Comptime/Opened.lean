@@ -81,9 +81,9 @@ MojoGrimoire.Comptime.openedParams 16483689083353307411
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 
-MojoGrimoire.Comptime.takesOpen 12240066877619779900
+MojoGrimoire.Comptime.takesOpen 13402336271450610548
 
-MojoGrimoire.Comptime.withOpened 7088756895362762729
+MojoGrimoire.Comptime.withOpened 17310548882334936744
 
 MojoGrimoire.Comptime.countedLibrary 10746673377682630665
 

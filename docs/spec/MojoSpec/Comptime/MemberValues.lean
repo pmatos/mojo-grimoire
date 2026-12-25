@@ -21,3 +21,10 @@ value when the struct is constructed without brackets.
 `comptime k: UInt8` and a struct gives `comptime k = 5`, `T.k` is a `UInt8` in
 generic code, while `A.k` is the literal.
 :::
+
+```pins
+
+MojoGrimoire.Comptime.heldMembers 10586652392261363386
+
+MojoGrimoire.Comptime.asPromised 8523836425958668178
+```
