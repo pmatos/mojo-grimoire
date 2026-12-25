@@ -32,7 +32,7 @@ the library.
 :::
 
 ```pins
-MojoGrimoire.Interp.numberResult 8929870545000195493
+MojoGrimoire.Interp.numberResult 8758232269264211685
 
 MojoGrimoire.Interp.stopCode? 3172077726084565445
 

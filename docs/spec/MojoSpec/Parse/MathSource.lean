@@ -24,6 +24,12 @@ result has. A sine or a cosine whose last digit is not known ends the run outsid
 the subset.
 :::
 
+:::readable MojoGrimoire.Parse.knownSource
+*Rule: functions with some known results.* The other functions of floating-point numbers,
+such as `tan`, `cbrt` and `hypot`, have the results that the section on exact results
+gives. A call with any other result ends the run outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.exactPairSource MojoGrimoire.Parse.copySignSource
 *Rule: `copysign`, `remainder` and `nextafter`.* `copysign(x, y)` is $`x` with the sign
 of $`y`. Among integers, 0 has no sign of its own and counts as positive.
@@ -77,7 +83,7 @@ for every other number. A boolean scalar is finite.
 
 :::readable MojoGrimoire.Parse.gcdSteps MojoGrimoire.Parse.lcmSteps MojoGrimoire.Parse.divisorSource MojoGrimoire.Parse.divisorListSource
 *Rule: `gcd` and `lcm`.* They take any number of arguments of the type `Int`,
-or a list of them, and combine them from the left. The results are not
+or a list, an array or a view of them, and combine them from the left. The results are not
 negative, except that `gcd` of one argument is that argument. Of nothing,
 `gcd` is 0 and `lcm` is 1.
 :::
@@ -98,13 +104,15 @@ choose the text, as for a function of the prelude.
 :::
 
 ```pins
+MojoGrimoire.Parse.knownSource 4725586198775981317
+
 MojoGrimoire.Parse.sineSource 15753613726425776084
 
 MojoGrimoire.Parse.exactSource 11919318988641829305
 
 MojoGrimoire.Parse.wholeSource 6473510417893839380
 
-MojoGrimoire.Parse.exactNames 16156657188983906550
+MojoGrimoire.Parse.exactNames 17687489643854666548
 
 MojoGrimoire.Parse.exactPairSource 13724820495075737164
 
@@ -142,5 +150,5 @@ MojoGrimoire.Parse.permSource 10837827524067671204
 
 MojoGrimoire.Parse.combSource 6399476793527856147
 
-MojoGrimoire.Parse.mathSource 8170237064405562684
+MojoGrimoire.Parse.mathSource 15942271498116351600
 ```

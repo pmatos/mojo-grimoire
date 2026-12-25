@@ -84,6 +84,11 @@ def programIterable? (prog : Program) (t : Ty) : Option FunDecl := do
   guard (fd.origin.isNone && fd.params.length == 1)
   pure fd
 
+/-- Whether a value of the type `t` can be tested for truth. -/
+def isBoolable (prog : Program) : Ty → Bool
+  | .num _ | .bool | .string | .list _ => true
+  | t => conformsTo prog t "Boolable"
+
 /-- The type of the elements that the iterator of the type `t` gives, if the
 program declares it. -/
 def iteratorElem? (prog : Program) (t : Ty) : Option Ty :=
@@ -190,7 +195,7 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
       prog.markers ++ [(s, { refs := (slotsOf s).map fun o => (o, [⟨openRoot o, []⟩]) })] }
     pure { sd with init := sd.init.map (FunDecl.origins all), methods := sd.methods.map (FunDecl.origins all) }
   let walking (copying : Copying) := if copying == .none then [movedIterSource] else [copiedIterSource, listedIterSource]
-  let tested (elem : Ty) := if elem == .bool then [testedIterSource] else []
+  let tested (elem : Ty) := if isBoolable prog elem then [testedIterSource] else []
   let walk (i : Ty) (elem : Ty) (more : List (Name × Ty)) (texts : List (String × String)) (source : String)
       (bound : String × String) (inits := functionInits (!copies.contains .none)) : Option StructDecl := do
     let copying := if copies.contains .none then Copying.none else .explicit

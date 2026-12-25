@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.MathTraits
+import MojoGrimoire.Parse.FunctionBrackets
 import MojoGrimoire.Parse.Subscripts
 import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.NamedMembers
@@ -161,7 +162,11 @@ def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
-    | none => match turnCall prog env f with
+    | none =>
+    let g := (f.takeWhile (· != '[')).toString
+    if let some written := (if g != f && hasBrackets prog env g then bracketsOf g f else none) then
+      bindBrackets prog env g written args else
+    match turnCall prog env f with
       | some (f, k) => bindTurn prog env f k args
       | none => match env.lookup f with
         | some (.struct _) => bindCalled prog env (.place (.var f)) args
@@ -223,6 +228,10 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     let turn := match c with
       | .place (.index (.var f) k) => turnFunction prog env f k
       | _ => none
+    let brackets := match c with
+      | .place (.index (.var f) a) => if hasBrackets prog env f then some (bindBrackets prog env f [(none, a)] args) else none
+      | _ => none
+    if let some e := brackets then e else
     match turn with
     | some (f, k) => bindTurn prog env f k args
     | none => bindCalled prog env (bindExpr prog env c) args

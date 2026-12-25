@@ -32,9 +32,13 @@ def numberResult (f : Name) (args : List Value) : Option Value := do
   | "hassin", [.float x] => some (.bool (x.sine? 0).isSome)
   | "hascos", [.float x] => some (.bool (x.sine? 1).isSome)
   | g, [.float x] => do
+    if knownFunctions.contains g then return .ofNumber (.float (← x.exact? g))
+    if g.startsWith "has" then return .bool (x.exact? (g.drop 3).toString).isSome
     if let some h := scalarFunctions.lookup g then return .ofNumber (.float (← h x))
     some (.ofNumber (.float (.round x.format ((← floatFunctions.lookup g) x.value))))
   | g, [.float x, .float y] => do
+    if knownPairFunctions.contains g then return .ofNumber (.float (← x.exactPair? g y))
+    if g.startsWith "has" then return .bool (x.exactPair? (g.drop 3).toString y).isSome
     some (.ofNumber (.float (.round x.format ((← floatPairFunctions.lookup g) x.value y.value))))
   | _, _ => none
 

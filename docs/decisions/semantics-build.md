@@ -97,13 +97,19 @@ same way: `smallSource` declares each as a text in the language.
   function that returns the reference is outside until it does.
 - Which module offers which name is a table read from the library's files, not a
   rule. A new pin needs a new one.
-- `Logger` (#2048, [tests/sweep/logger](../../tests/sweep/logger/README.md)) has a
-  method for each number of values that a file passes. Its messages have places
-  only where a file asks for them, and those are outside the subset.
+- `Logger` (#2048, [tests/sweep/logger](../../tests/sweep/logger/README.md)) has one
+  method for each level, which takes any number of values as the library's does,
+  writes the message into a text and prints that. A place in a message is
+  outside the subset.
 - `std.random` (#2048, [tests/sweep/random](../../tests/sweep/random/README.md)) draws
   from a state that is part of what surrounds the run (`SharedRandom`), since no
   text in the language can hold a variable of the whole program. Only the block
-  function is Lean; what is made of its words is text.
+  function is Lean; what is made of its words is text. The functions that fill
+  elements are generic over the type of a number, so no list of types is needed.
+- The sine of a `Float32` is computed by the steps of the C library's own
+  (`Core/SingleSine`), in exact arithmetic with a rounding after each. A result
+  that depends on whether a processor fuses two steps is outside the subset. The
+  digits of the normal random numbers need them.
 - The functions of `std.os.path` that work on the text of a path (#2048,
   [tests/sweep/paths](../../tests/sweep/paths/README.md)) are Lean functions on
   texts (`Core/PathText`), behind hidden calls: each is one rule about a text,

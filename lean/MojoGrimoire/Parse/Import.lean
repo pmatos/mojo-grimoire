@@ -157,10 +157,21 @@ def importsOf (toks : List Token) : List Name :=
     a.tok == .ident "alloc" && [.sym "(", .sym "["].contains b.tok
   if called && !names.contains "alloc" && !bindsName "alloc" toks then "alloc" :: names else names
 
+/-- The declarations of the constants of `std.math` that the file `toks` imports, by
+`imports`, and whose names it binds inside something too. -/
+def boundConstants (imports : List Name) (toks : List Token) : List Token :=
+  let declared (x : Name) := (toks.zip (toks.drop 1)).any fun (a, b) =>
+    b.tok == .ident x && [.ident "comptime", .ident "def", .ident "struct", .ident "trait", .ident "as"].contains a.tok
+  let line := (toks.getLast?.map (·.line)).getD 0
+  (mathConstants.filter fun (x, _) => imports.contains x && bindsName x toks && !declared x).flatMap fun (x, v) =>
+    ([.ident "comptime", .ident x, .sym "=", .float v, .newline] : List Tok).map (⟨·, line⟩)
+
 /-- The tokens `toks` with a literal for each use of a constant of
 `std.math` that the file imports, one of `imports`, and binds nowhere. A
-field of that name stays, and so do the lines of the imports. -/
+field of that name stays, and so do the lines of the imports. One whose name the file also
+binds is declared at its end (`boundConstants`). -/
 def withConstants (imports : List Name) (toks : List Token) : List Token :=
+  let toks := toks ++ boundConstants imports toks
   let known := mathConstants.filter fun (x, _) => imports.contains x && !bindsName x toks
   if known.isEmpty then toks else
   let step (acc : Bool × Bool × List Token) (t : Token) : Bool × Bool × List Token :=

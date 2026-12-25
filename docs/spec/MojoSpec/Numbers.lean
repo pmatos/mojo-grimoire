@@ -12,6 +12,8 @@ import MojoSpec.Core.FloatPowerLog
 import MojoSpec.Core.FloatPowerExp
 import MojoSpec.Core.FloatPower
 import MojoSpec.Core.Sine
+import MojoSpec.Core.SingleSine
+import MojoSpec.Core.ExactMath
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
@@ -60,6 +62,10 @@ numbers.
 {includeReadable "." MojoGrimoire.Core.FloatPower "Floating-point exponents" MojoSpec.Core.FloatPower (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Sine "Exponentials and sines" MojoSpec.Core.Sine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SingleSine "Sines in single precision" MojoSpec.Core.SingleSine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ExactMath "Exact results" MojoSpec.Core.ExactMath (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
 

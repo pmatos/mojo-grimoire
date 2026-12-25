@@ -58,7 +58,7 @@ MojoGrimoire.Check.MathResult 4803421587499421382
 
 MojoGrimoire.Check.pairTy 18338645395995530328
 
-MojoGrimoire.Check.mathShape? 9501910467141607493
+MojoGrimoire.Check.mathShape? 8866503710959441571
 
 MojoGrimoire.Check.mathTypes? 11745966145446187184
 

@@ -160,7 +160,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
+      else if ["_outside", "_globalConstant", "_move_at", "_swap_at"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       else t
     | _ => t

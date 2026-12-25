@@ -49,7 +49,8 @@ def formNamed (x : Name) : List Formal := [⟨x, .keyword, none⟩]
 
 /-- The parameters of the function `f` of `std.math`, by which it is called. -/
 def mathParameters : Name → List (List Formal)
-  | "sqrt" | "modf" | "frexp" | "exp" | "log" | "sin" | "cos" => [required ["x"]]
+  | "sqrt" | "modf" | "frexp" | "log" | "sin" | "cos" => [required ["x"]]
+  | "exp" => [required ["x"], required ["x"]]
   | "floor" | "ceil" | "trunc" => [required ["value"]]
   | "isnan" | "isinf" | "isfinite" => [required ["val"]]
   | "copysign" => [required ["magnitude", "sign"]]
@@ -65,7 +66,9 @@ def mathParameters : Name → List (List Formal)
   | "factorial" => [required ["n"]]
   | "comb" => [required ["n", "k"]]
   | "perm" => [required ["n"] ++ [optional "k"]]
-  | _ => []
+  | "atan2" => [required ["y", "x"]]
+  | f => if knownPairFunctions.contains f then [required ["arg0", "arg1"]]
+    else if knownFunctions.contains f then [required ["x"]] else []
 
 /-- The parameters of the assert `f` of `std.testing`. -/
 def assertParameters : Name → List (List Formal)

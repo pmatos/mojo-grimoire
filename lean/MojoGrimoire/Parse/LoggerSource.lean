@@ -1,5 +1,4 @@
 import MojoGrimoire.Core.Library
-import MojoGrimoire.Parse.Lexer
 
 /-!
 The logger of the library, `std.logger` (#2048), as declarations in the
@@ -18,47 +17,56 @@ open MojoGrimoire.Core
 def logLevels : List (String × Nat) :=
   [("notset", 0), ("trace", 10), ("debug", 20), ("info", 30), ("warning", 40), ("error", 50), ("critical", 60)]
 
-/-- `Level`: a number, and a name for each of `logLevels`. -/
+/-- `Level`: a number, and a name for each of `logLevels`. Its color is written only on a
+terminal, which the output of a run here is not. -/
 def levelSource : String :=
   let names := logLevels.map fun (x, n) => s!"    comptime {x} = Self({n})\n    comptime {x.toUpper} = Self({n})\n"
   let texts := logLevels.map fun (x, n) => s!"        if self._value == {n}: writer.write(\"{x}\")\n"
+  let colors := [("trace", "green"), ("debug", "green"), ("info", "yellow"), ("warning", "blue"), ("error", "magenta"),
+    ("critical", "red")].map fun (x, c) => s!"        if self == Self.{x}: return _LogColor(\"{c}\")\n"
   let order := [("eq", "=="), ("ne", "!="), ("lt", "<"), ("le", "<="), ("gt", ">"), ("ge", ">=")].map fun (m, op) =>
     s!"    def __{m}__(self, other: Self) -> Bool:\n        return self._value {op} other._value\n"
   "
+@fieldwise_init
+struct _LogColor(Equatable, ImplicitlyCopyable, Writable):
+    var _name: StaticString
+    def __eq__(self, other: Self) -> Bool:
+        return self._name == other._name
+    def write_to(self, mut writer: Some[Writer]):
+        pass
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write(\"Color.\", self._name)
+
 @fieldwise_init
 struct Level(Comparable, ImplicitlyCopyable, Writable):
     var _value: Int
 " ++ String.join (names ++ order) ++ "
     def write_to(self, mut writer: Some[Writer]):
 " ++ String.join texts ++ "
+    def color(self) -> _LogColor:
+" ++ String.join colors ++ "        return _LogColor(\"none\")
+
     def write_repr_to(self, mut writer: Some[Writer]):
         writer.write(\"Level(_value=Int(\", self._value, \"))\")
 "
 
-/-- The method of `Logger` that writes `n` values at the level `x`, whose number
-is `k`, by the name `f`. A file that asks about places can give it one. -/
-def logMethod (f x : String) (k n : Nat) (places : Bool) : String :=
-  let ks := List.range n
-  let types := ", ".intercalate (ks.map fun i => s!"T{i}: Writable")
-  let values := String.join (ks.map fun i => s!"a{i}: T{i}, ")
-  let written := ", sep, ".intercalate (ks.map fun i => s!"a{i}")
-  let place := if places then ", location: Optional[SourceLocation] = None" else ""
-  let brackets := if n == 0 then "" else s!"[{types}]"
-  s!"
-    def {f}{brackets}(self, {values}*, sep: StaticString = \" \", end: StaticString = \"\\n\"{place}):
+/-- The method of `Logger` that writes a message at the level `x`, whose number is
+`k`. Each value is written to the text of the message in turn, so what one prints itself
+comes before the message. -/
+def logMethod (x : String) (k : Nat) : String := s!"
+    def {x}[*Ts: Writable](self, *values: *Ts, sep: StaticString = \" \", end: StaticString = \"\\n\", location: Optional[SourceLocation] = None):
         comptime if Self.level._value != 0 and Self.level._value <= {k}:
-            print(self._head(\"{x}::: \"), {written}{if n == 0 then "" else ", "}end, sep=\"\", end=\"\", file=self._fd)
+            var text = self._head(\"{x}::: \")
+            comptime for i in range(Ts.length):
+                comptime if i > 0:
+                    text.write(sep)
+                text.write(values[i])
+            text.write(end)
+            print(text, end=\"\", file=self._fd)
 " ++ if x == "critical" then s!"        _outside(\"{Core.crashReport}a critical message\")\n" else ""
 
-/-- The name of the method for the level `x` that takes `n` values, in a program
-whose calls of it have the numbers `counts` of values: one of its own for each
-number but the first. -/
-def logName (counts : List Nat) (x : String) (n : Nat) : String :=
-  if counts.head? == some n || !counts.contains n then x else s!"_log{n}{x}"
-
-/-- `Logger` for a program whose calls of the method for each level have the
-numbers `counts` of values, and that gives places if `places` holds. -/
-def loggerSource (counts : String → List Nat) (places : Bool) : String := "
+/-- `Logger`: where it writes, and what it writes first. -/
+def loggerSource : String := "
 struct Logger[level: Level = Level.notset](ImplicitlyCopyable):
     var _fd: BorrowedFileDescriptor
     var _prefix: String
@@ -75,6 +83,6 @@ struct Logger[level: Level = Level.notset](ImplicitlyCopyable):
         if self._prefix == \"\":
             return name
         return self._prefix
-" ++ String.join (logLevels.tail.flatMap fun (x, k) => (counts x).map fun n => logMethod (logName (counts x) x n) x k n places)
+" ++ String.join (logLevels.tail.map fun (x, k) => logMethod x k)
 
 end MojoGrimoire.Parse

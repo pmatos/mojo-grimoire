@@ -25,7 +25,7 @@ def settled (f : Name) (xs : List Name) (rs : List (Expr × Option Ty)) : Option
     value "equal_nan" (.bool false, some .bool)]
   match f with
   | "hex" | "bin" | "oct" => match named with
-    | [(_, p)] => if p.1 matches .str _ then some (front ++ [p]) else none
+    | [(_, p)] => if p.1 matches .str _ || p.2 == some staticText then some (front ++ [p]) else none
     | _ => if front.length != 1 then none else
       (digitBase? f).map fun (_, before) => front ++ [(.str before, some (.str before))]
   | "any" | "all" => match named with

@@ -26,11 +26,12 @@ dictionary there is one kind for the keys, one for the values and one for the en
 and `d.items()` too.
 :::
 
-:::readable MojoGrimoire.Parse.collectionEntry? MojoGrimoire.Parse.collectionPart? MojoGrimoire.Parse.collectionElem? MojoGrimoire.Parse.programIterable? MojoGrimoire.Parse.iteratorElem?
+:::readable MojoGrimoire.Parse.collectionEntry? MojoGrimoire.Parse.collectionPart? MojoGrimoire.Parse.collectionElem? MojoGrimoire.Parse.programIterable? MojoGrimoire.Parse.iteratorElem? MojoGrimoire.Parse.isBoolable
 *Definition: what an iterable gives.* A list, an array and a view give their elements, a
 dictionary its keys, a set, a deque and a linked list their elements, and an `Optional` the
 value that it holds. A struct that declares `Iterable` gives what `__next__` of its iterator gives,
-when that is no reference. An iterator gives what its own `__next__` gives.
+when that is no reference. An iterator gives what its own `__next__` gives. A number, a truth
+value, a text, a list and a value of a type that is `Boolable` can be tested for truth.
 :::
 
 :::readable MojoGrimoire.Parse.walkedParts? MojoGrimoire.Parse.takeText MojoGrimoire.Parse.boundTexts MojoGrimoire.Parse.leastText MojoGrimoire.Parse.iteratorDecl
@@ -46,10 +47,11 @@ its kind.
   `product(a, b)` has the number of `a` times that of `b`, and what is left of the present round.
 - An iterator over a text is `ImplicitlyCopyable`, and it only reads the text. It has no bounds but for that of `bytes`,
   whose bounds are the number of bytes left.
-- Only an iterator of values of `Bool` can be given to `any` and `all`.
+- An iterator of values that can be tested for truth can be given to `any` and `all`.
 :::
 
 ```pins
+MojoGrimoire.Parse.isBoolable 8200390515716101194
 
 MojoGrimoire.Parse.iteratorOf 3327463947580101353
 
@@ -81,7 +83,7 @@ MojoGrimoire.Parse.boundTexts 8287599181034546275
 
 MojoGrimoire.Parse.leastText 11092676978096403021
 
-MojoGrimoire.Parse.iteratorDecl 9666273864719230085
+MojoGrimoire.Parse.iteratorDecl 3127683820467938637
 
 MojoGrimoire.Parse.borrowedIterator? 18062091101152504098
 ```

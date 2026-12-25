@@ -83,10 +83,31 @@ def abortTexts (toks : List Token) : List Token :=
     | _, ts => ts
   go toks.length toks
 
+/-- The functions of the prelude that a call may give empty brackets, which say no more
+than none. -/
+def openFunctions : List Name :=
+  libraryFunctions ++ ["len", "ord", "print", "input", "hash", "iter", "next", "enumerate", "range", "reversed", "zip", "map"]
+
+/-- The tokens `toks` without the empty brackets of the calls of `openFunctions`:
+`max[](1, 2)` is `max(1, 2)`. -/
+def withoutEmptyBrackets (toks : List Token) : List Token :=
+  let rec go (before : Tok) : List Token → List Token
+    | f :: o :: c :: p :: ts =>
+      match f.tok with
+      | .ident x =>
+        if o.tok == .sym "[" && c.tok == .sym "]" && p.tok == .sym "(" && before != .sym "." && before != .ident "def" &&
+            openFunctions.contains x && !bindsName x toks then f :: p :: go p.tok ts
+        else f :: go f.tok (o :: c :: p :: ts)
+      | t => f :: go t (o :: c :: p :: ts)
+    | ts => ts
+  termination_by ts => ts.length
+  go .newline toks
+
 /-- The tokens `toks` with what each call of a small function stands for in its
 place, where the file imports the function, one of `imports`, and binds the
 name nowhere else. A call that the model cannot read is outside the subset. -/
 def smallCalls (imports : List Name) (toks : List Token) : Except SyntaxError (List Token) :=
+  let toks := withoutEmptyBrackets toks
   let toks := if imports.contains "abort" && !bindsName "abort" toks then abortTexts toks else toks
   let known := ["platform_map", "get_function_name"].filter fun x =>
     imports.contains x && !bindsName x toks

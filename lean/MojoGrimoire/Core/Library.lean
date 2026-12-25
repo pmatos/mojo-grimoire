@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.IteratorGenerics
-import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.MathNames
 
 /-!
 The names of the generic types of the standard library that are declared by
@@ -191,7 +191,7 @@ those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos", "nextafter"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos", "nextafter"] ++ knownMath
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/

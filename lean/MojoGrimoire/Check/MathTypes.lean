@@ -49,7 +49,9 @@ def mathShape? (f : Name) : Option (List MathParam × MathResult) :=
   | "modf" | "frexp" => some ([.same], .pair)
   | "ldexp" => some ([.same, .lanes (.int .int32)], .same)
   | "round" | "rotate_bits_left" | "rotate_bits_right" => some ([.same, .value .int], .same)
-  | f => if bitFunctions.contains f then some ([.same], .same) else none
+  | f =>
+    if knownPairFunctions.contains f then some ([.same, .same], .same)
+    else if knownMath.contains f || bitFunctions.contains f then some ([.same], .same) else none
 
 /-- The types of the parameters and of the result of the function `f` of
 numbers for vectors of the type `v`. -/

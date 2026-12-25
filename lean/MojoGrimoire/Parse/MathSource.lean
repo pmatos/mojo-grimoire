@@ -237,6 +237,17 @@ def F(value: T) -> T:
     return " ++ g ++ "(value)
 "
 
+/-- A function, `g`, of which only some results are known: those for which `Has` followed
+by `g` holds. Its parameters are `ps`. -/
+def knownSource (g : String) (ps : List String) : String :=
+  let args := ", ".intercalate ps
+  "
+def F(" ++ ", ".intercalate (ps.map (· ++ ": T")) ++ ") -> T:
+    if not Has" ++ g ++ "(" ++ args ++ "):
+        _outside(\"a result whose last digits the library of the machine decides\")
+    return " ++ g ++ "(" ++ args ++ ")
+"
+
 /-- The text of the function `g` of `std.math` for arguments of the types
 `ts`, if it takes them. -/
 def mathSource (g : Name) (ts : List Ty) : Option String :=
@@ -264,7 +275,9 @@ def mathSource (g : Name) (ts : List Ty) : Option String :=
   | "factorial" => some factorialSource
   | "perm" => some permSource
   | "comb" => some combSource
-  | _ => none
+  | _ =>
+    if knownPairFunctions.contains g then some (knownSource g.capitalize ["a", "b"])
+    else if knownFunctions.contains g then some (knownSource g.capitalize ["x"]) else none
 
 /-- The names that the texts here have for the functions of numbers
 (`numberFunctions`). -/
@@ -272,6 +285,7 @@ def exactNames : List (Name × Name) :=
   [("Floor", "floor"), ("Ceil", "ceil"), ("Sqrt", "sqrt"), ("Root", "root"), ("Fma", "fma"),
    ("CopySign", "copysign"), ("Remainder", "remainder"), ("Next", "next"), ("Fraction", "fraction"),
    ("Exponent", "exponent"), ("Scale", "scale"), ("Exp", "exp"), ("Log", "log"), ("Sin", "sin"),
-   ("Cos", "cos"), ("HasSin", "hassin"), ("HasCos", "hascos")]
+   ("Cos", "cos"), ("HasSin", "hassin"), ("HasCos", "hascos")] ++
+    knownMath.flatMap fun g => [(g.capitalize, g), ("Has" ++ g.capitalize, "has" ++ g)]
 
 end MojoGrimoire.Parse

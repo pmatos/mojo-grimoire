@@ -86,14 +86,13 @@ holds one in a branch that is not chosen, or in a function that is never called,
 has a meaning; one that reaches it has none here.
 :::
 
-:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.methodCounts MojoGrimoire.Parse.argumentCount MojoGrimoire.Parse.withLogNames
+:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.argumentCount
 *Definition: the calls of a file.* There is one declaration of these two
-functions, and of each method of a `Logger`, for each number of arguments that
-the file calls it with.
+functions for each number of arguments that the file calls it with.
 :::
 
 ```pins
-MojoGrimoire.Parse.withBuildSources 5380295824809700760
+MojoGrimoire.Parse.withBuildSources 1158241423109579779
 
 MojoGrimoire.Parse.buildSource 15006416444451766883
 
@@ -111,11 +110,7 @@ MojoGrimoire.Parse.callCounts 10753585658833228658
 
 MojoGrimoire.Parse.argumentCount 9258381618653035863
 
-MojoGrimoire.Parse.buildLibrary 5335634018745953512
-
-MojoGrimoire.Parse.methodCounts 9702337105849305654
-
-MojoGrimoire.Parse.withLogNames 598952076430168654
+MojoGrimoire.Parse.buildLibrary 16454974050393151197
 
 MojoGrimoire.Parse.layoutQuestionSource 4677401879587936401
 

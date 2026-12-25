@@ -80,7 +80,7 @@ MojoGrimoire.Parse.bindBinary 16431434603628863863
 
 MojoGrimoire.Parse.bindPlace 17639150645272751732
 
-MojoGrimoire.Parse.bindExpr 3667209480841222853
+MojoGrimoire.Parse.bindExpr 5196251695864618259
 
 MojoGrimoire.Parse.bindCalled 17745970495781031896
 
@@ -102,7 +102,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 13784406601659909746
+MojoGrimoire.Parse.bindMade 15102859588173095196
 
 MojoGrimoire.Parse.ownIterable? 11822751605835115387
 

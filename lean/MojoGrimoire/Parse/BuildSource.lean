@@ -175,46 +175,17 @@ def callCounts (f : Name) (toks : List Token) : List Nat :=
   let ns := (go toks).eraseDups
   if ns.isEmpty then [0] else ns
 
-/-- The numbers of arguments of the calls of a method `m` among the tokens `toks`,
-each once, or 1 when there is none. -/
-def methodCounts (toks : List Token) (m : Name) : List Nat :=
-  let rec go : List Token → List Nat
-    | a :: b :: c :: ts =>
-      if a.tok == .sym "." && b.tok == .ident m && c.tok == .sym "(" then argumentCount ts :: go (b :: c :: ts)
-      else go (b :: c :: ts)
-    | _ => []
-  let ns := (go toks).eraseDups
-  if ns.isEmpty then [1] else ns
-
 /-- The declarations of the library that the names `asked` of a program with the
 tokens `toks` stand for, after those of the texts `helpers`. -/
 def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String) : Except SyntaxError Program := do
-  let places := asked.contains "Logger" && toks.any (·.tok == .ident "location")
   let (small, build) := asked.partition fun x => smallNames.any (·.1 == x)
   let texts := helpers ++ build.map (fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget")) ++
     (small.map smallSource).eraseDups ++
-    (if (places || small.contains "debug_assert") && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
-    (if small.contains "Logger" then [levelSource, loggerSource (methodCounts toks) places]
+    (if (small.contains "Logger" || small.contains "debug_assert") && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
+    (if small.contains "Logger" then [levelSource, loggerSource]
       else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
     randomSource small
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
-
-/-- The program `prog`, with the tokens `toks`, whose calls of the methods of a
-`Logger` name the one that takes their number of values (`logName`). A program
-with a method of its own by such a name is left as it is. -/
-def withLogNames (toks : List Token) (prog : Program) : Program :=
-  let own (m : Name) := prog.structs.any fun sd => sd.methods.any (·.name == m)
-  let counts := (logLevels.tail.filter (!own ·.1)).map fun (x, _) => (x, methodCounts toks x)
-  if counts.all (·.2.length < 2) then prog else
-  let call : Expr → Expr
-    | .method p m args => match counts.lookup m with
-      | some ns =>
-        let n := args.countP fun e => (splitKeyword e).1.isNone
-        let f := logName ns m n
-        .method p (if f == m then m else "$" ++ (f.drop 1).toString) args
-      | none => .method p m args
-    | e => e
-  mapFuns prog (FunDecl.mapIn id call)
 
 /-- The program `prog`, parsed from the tokens `toks`, with the declaration of
 each question about the build, each small name of the library and each helper
@@ -222,9 +193,8 @@ each question about the build, each small name of the library and each helper
 def withBuildSources (toks : List Token) (prog : Program) : Program :=
   let asked := prog.imported.filter fun x =>
     buildFunctions.contains x || machineFunctions.contains x || smallNames.any (·.1 == x)
-  let helpers := helperSources toks prog
+  let helpers := helperSources toks prog ++ if sortsByClosure toks then [closureSortSource] else []
   if asked.isEmpty && helpers.isEmpty then prog else
-  let prog := if asked.contains "Logger" then withLogNames toks prog else prog
   match buildLibrary toks asked helpers with
   | .error _ => prog
   | .ok own =>
@@ -236,6 +206,8 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       | .call "_arguments" [] => .call argumentsVar []
       | .call "perf_counter_ns" [] => .call (Check.systemCallee "perf_counter_ns") []
       | .call "sleep" [e] => .call (Check.systemCallee "sleep") [e]
+      | .call f args => .call (((randomNumberCalls.lookup f).map fun (g, double) =>
+          Check.numberCallee g (.float (if double then .float64 else .float32))).getD f) args
       | e => e)
     let shifted := own.order.map fun
       | .struct i ms => Decl.struct (i + prog.structs.length) ms

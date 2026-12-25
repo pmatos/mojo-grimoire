@@ -32,9 +32,11 @@ import MojoSpec.Parse.ErrorSource
 import MojoSpec.Parse.TemporarySource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.VectorSource
+import MojoSpec.Parse.SortClosures
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
+import MojoSpec.Parse.FunctionBrackets
 import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.Gathered
 import MojoSpec.Parse.OwnLoops
@@ -204,9 +206,13 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.SortClosures "Sorting by a function with captures" MojoSpec.Parse.SortClosures (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.FunctionDefaults "Default values of the library's parameters" MojoSpec.Parse.FunctionDefaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Functions "Calls of the prelude's functions" MojoSpec.Parse.Functions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FunctionBrackets "Types in brackets" MojoSpec.Parse.FunctionBrackets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary and set literals" MojoSpec.Parse.DictValues (level := 1)}
 

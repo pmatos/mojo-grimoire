@@ -17,6 +17,11 @@ stands for an expression that is known without the rest of the program, if the
 file imports the function and gives its name to nothing else.
 :::
 
+:::readable MojoGrimoire.Parse.withoutEmptyBrackets MojoGrimoire.Parse.openFunctions
+*Rule: empty brackets.* `max[](1, 2)` is `max(1, 2)`, and so for the other functions of the
+prelude above.
+:::
+
 :::readable MojoGrimoire.Parse.abortTexts
 *Rule: a message with holes.* `abort(t"…")` takes the text of the t-string, though
 another function with a parameter of the type `String` takes no t-string.
@@ -36,7 +41,11 @@ function with more than one declaration, or for one that a parameter holds.
 :::
 
 ```pins
-MojoGrimoire.Parse.smallCalls 5009001031236159472
+MojoGrimoire.Parse.withoutEmptyBrackets 15375802168131907984
+
+MojoGrimoire.Parse.openFunctions 12754311032426545181
+
+MojoGrimoire.Parse.smallCalls 5070690539650401977
 
 MojoGrimoire.Parse.bracketGroup 5837356862632227375
 

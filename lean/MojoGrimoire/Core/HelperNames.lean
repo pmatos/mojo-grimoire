@@ -34,7 +34,7 @@ def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunction
 (`MojoGrimoire.Parse.randomSource`, #2048). -/
 def randomNames : List Name :=
   ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
-   "shuffle", "Random"]
+   "shuffle", "Random", "NormalRandom"]
 
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has

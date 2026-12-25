@@ -14,6 +14,7 @@ import MojoSpec.Core.Tuple
 import MojoSpec.Core.TypeValue
 import MojoSpec.Core.Optional
 import MojoSpec.Core.IteratorGenerics
+import MojoSpec.Core.MathNames
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
@@ -170,6 +171,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Optional "The types of optional values" MojoSpec.Core.Optional (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.IteratorGenerics "The types of iterators" MojoSpec.Core.IteratorGenerics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.MathNames "Functions with some known results" MojoSpec.Core.MathNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Library "Types that Mojo itself describes" MojoSpec.Core.Library (level := 1)}
 
