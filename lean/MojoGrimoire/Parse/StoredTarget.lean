@@ -20,11 +20,11 @@ def isStored (b : LoopBinding) : P Bool := do
 
 /-- Reads the place that a `for` assigns each value to, which `chain` reads, as the
 statements that start its body (`storeTarget`, #1819), or nothing, reading nothing,
-when it is the first of several targets. -/
+when it is the first of several targets or part of a longer expression (`loopPattern`). -/
 def storedTarget (chain : P Term) : P (List Stmt) := do
   let start ← get
   let t ← chain
-  if ← atSym "," then
+  unless ← atKw "in" do
     set start
     return []
   pure (storeTarget t.toExpr)

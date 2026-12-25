@@ -143,7 +143,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       let own := fd.params.head?.elim (.struct sd.name) (·.ty)
       pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
-      if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
+      if sd.fields.any fun (_, t) => (openTypeValue? t).isSome then throw (.typeAsValue sd.name)
+      else if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
       else if sd.trait || sd.archetype && !sd.conformances.contains "Movable" then throw (.noMatchingInit (.struct f))
@@ -170,7 +171,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
-    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD
+    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f <|> importedMisfit? prog f).getD
         (if isOriginName f then .missingMethod (.struct f) "__call__" else .unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
@@ -197,13 +198,19 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
+/-- Whether the traits `ks`, or those that the traits of the program among them
+inherit, up to so many levels, compare their values with `==`. -/
+def namesEquatable (prog : Program) : Nat → List Name → Bool
+  | 0, _ => false
+  | n + 1, ks => ["Equatable", "Comparable", "KeyElement"].any ks.contains ||
+    ks.any fun k => (findStruct prog k).any fun sd => sd.trait && namesEquatable prog n sd.conformances
+
 /-- Whether the type `t` implements Equatable. Comparable and KeyElement
 inherit Equatable. A method named `__eq__` alone does not declare either trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
-  | .struct s => (findStruct prog s).any fun sd =>
-    ["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains
+  | .struct s => (findStruct prog s).any fun sd => namesEquatable prog (prog.structs.length + 1) sd.conformances
   | .listIter _ (.pointer ..) => true
   | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
   | t => isTextSpan t

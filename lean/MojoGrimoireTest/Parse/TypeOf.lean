@@ -69,7 +69,7 @@ private def rejected (ls : List String) : Option String := do
     "print(len(x), len(y))", "var z = List[Int,]()", "print(len(z))"] ==
   some (.finished ["1 1", "0"])
 
--- `var x` in a value declares a variable that nothing gives a type.
+-- `var x` is no value: it declares a variable without a type.
 #guard rejected ["print(1 + var x)"] == some "invalidType"
 #guard rejected ["var x = 1", "print(var x)"] == some "invalidType"
 

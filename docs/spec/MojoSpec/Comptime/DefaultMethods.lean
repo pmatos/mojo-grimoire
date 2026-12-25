@@ -10,20 +10,23 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Default MojoGrimoire.Comptime.sameCall MojoGrimoire.Comptime.offeredDefaults
+:::readable MojoGrimoire.Comptime.Default MojoGrimoire.Comptime.sameCall MojoGrimoire.Comptime.standsFor MojoGrimoire.Comptime.offeredDefaults
 *Rule: default methods.* A struct has each method that one of its traits gives
-with a body, unless it has a method of its own for the same calls: one of the
-same name whose parameters have the same types, or one with as many
-parameters in brackets. So a default stands as an overload beside methods of
-its name with other parameters. In it, `Self` is the struct, and what it calls
+with a body, unless a method of its own stands for it. That is a method for the same
+calls: one of the same name whose parameters have the same types, or one with as many
+parameters in brackets. It also gives the same result, raises only if the default does, asks
+no more traits of its type parameters, and takes each value as the default does or only
+reads it. A default for which no method stands is one more overload. In it, `Self` is the struct, and what it calls
 is what the struct has.
 :::
 
-:::readable MojoGrimoire.Comptime.Default.clash MojoGrimoire.Comptime.asDeclared MojoGrimoire.Comptime.doubleDefaults MojoGrimoire.Comptime.takingInit MojoGrimoire.Comptime.withDefaults
+:::readable MojoGrimoire.Comptime.Default.clash MojoGrimoire.Comptime.Default.same MojoGrimoire.Comptime.libraryDefaults MojoGrimoire.Comptime.Default.libraryClash? MojoGrimoire.Comptime.asDeclared MojoGrimoire.Comptime.doubleDefaults MojoGrimoire.Comptime.takingInit MojoGrimoire.Comptime.withDefaults
 *Rule: two defaults.* When two traits of a struct give a method for the same
 calls, and the struct has none of its own there, it is `traitConformance`. It is
 no matter whether one trait inherits the other, or whether the bodies are
-alike. One default that comes by two ways is one. The default values and
+alike. Two that give different types are two methods. A default of the program clashes in
+the same way with one of the library: `write_to` and `write_repr_to` of `Writable`,
+`__hash__` of `Hashable`, and the comparisons that `Equatable` and `Comparable` give. One default that comes by two ways is one. The default values and
 decorators of a default come with it. An initializer with a body in a trait is
 a default too. What dies in the body of a default is looked at in its trait
 alone, where `Self` has only what the trait gives.
@@ -34,15 +37,23 @@ MojoGrimoire.Comptime.Default 4813252636699294835
 
 MojoGrimoire.Comptime.sameCall 9043812740385480993
 
-MojoGrimoire.Comptime.offeredDefaults 13774697388283255226
+MojoGrimoire.Comptime.offeredDefaults 18378901541764272995
 
 MojoGrimoire.Comptime.Default.clash 14135939091092492721
 
 MojoGrimoire.Comptime.asDeclared 12469670645233318609
 
-MojoGrimoire.Comptime.doubleDefaults 12553001486233822361
+MojoGrimoire.Comptime.doubleDefaults 16424698959618677203
 
-MojoGrimoire.Comptime.withDefaults 4521279708457946734
+MojoGrimoire.Comptime.withDefaults 3929001578942057114
 
 MojoGrimoire.Comptime.takingInit 6558382003124681821
+
+MojoGrimoire.Comptime.standsFor 802957096621890973
+
+MojoGrimoire.Comptime.Default.same 6231730815031418049
+
+MojoGrimoire.Comptime.libraryDefaults 16516284707826328690
+
+MojoGrimoire.Comptime.Default.libraryClash? 15455195267046041449
 ```

@@ -43,6 +43,12 @@ there proves it. A struct whose condition for `Movable` or `Deinitable` is false
 cannot be moved or destroyed.
 :::
 
+:::readable MojoGrimoire.Comptime.askedAbout MojoGrimoire.Comptime.noteAsked
+*Definition: the types that a condition asks about.* `conforms_to(T, K)` needs all that the
+struct `T` holds, and not only its traits. In `a and b` the types of `b` count only
+when `a` holds, and in `a or b` only when it does not.
+:::
+
 ```pins
 MojoGrimoire.Comptime.told 16026472085924337637
 
@@ -58,7 +64,11 @@ MojoGrimoire.Comptime.withTraits 4618913693220398973
 
 MojoGrimoire.Comptime.givenBy 7865501759944721282
 
-MojoGrimoire.Comptime.conditioned 14246835570430024314
+MojoGrimoire.Comptime.conditioned 18204722216389088100
 
 MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
+
+MojoGrimoire.Comptime.askedAbout 12382134661709625052
+
+MojoGrimoire.Comptime.noteAsked 8522992377243449883
 ```

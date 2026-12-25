@@ -26,10 +26,15 @@ def traitGives (p : Program) (m : Name) : Bool :=
   p.structs.any fun sd => sd.trait && (p.defaults.lookup (sd.name ++ "." ++ m)).isSome
 
 /-- Whether some struct of the program `p` has both a static method `m` and
-another one. A call through a trait runs the one that the trait asks for
-(`tests/sweep/static-methods/README.md`, #1819). -/
+another one, or two for the same calls, one of them the default of a trait. A call
+through a trait runs the one that the trait asks for
+(`tests/sweep/static-methods/README.md`, #1819, `tests/sweep/writing/README.md`). -/
 def mixesStatic (p : Program) (m : Name) : Bool :=
-  p.structs.any fun sd => sd.statics.any (baseName · == m) && sd.methods.countP (·.name == m) > 1
+  p.structs.any fun sd =>
+    let ms := sd.methods.filter (·.name == m)
+    ms.length > 1 && (sd.statics.any (baseName · == m) || !sd.trait && ms.zipIdx.any fun (fd, k) =>
+      (ms.take k).any fun gd => fd.params.length == gd.params.length &&
+        (fd.params.zip gd.params).all fun (x, y) => x.ty == y.ty)
 
 /-- The arguments `args` of a call of a method that the trait `tr` declares as
 `req`, with the values that the trait gives to the parameters left over, where

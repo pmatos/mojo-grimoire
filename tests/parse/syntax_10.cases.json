@@ -24,5 +24,6 @@
 {"name": "syntax_prose_fn_type_s60", "statements": ["def h(g: def(*_: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "expected ')' in argument list"},
 {"name": "syntax_prose_fn_type_s67", "statements": ["def h(g: def(*) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "'*' marker is not allowed at end of argument list"},
 {"name": "syntax_prose_fn_type_s68", "statements": ["def h(g: def(**) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unexpected token in expression"},
-{"name": "syntax_prose_fn_type_s70", "statements": ["def h(g: def(*Int = ) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unexpected token in expression"}
+{"name": "syntax_prose_fn_type_s70", "statements": ["def h(g: def(*Int = ) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "line": 1, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_struct_in_function", "statements": ["def main():\n    struct Q:\n        pass"], "line": 2, "diagnostic": "struct inside a function not supported here"}
 ]}

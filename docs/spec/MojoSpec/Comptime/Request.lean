@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.signature MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
+:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.signature MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
 *Rule: functions that are reached.* `main` is reached, and so is each function
 that the code of a reached one calls, once for each set of values of its
 parameters, whether or not the call runs. Errors that only values tell, such as
@@ -53,9 +53,8 @@ the bodies that this may run, before the others.
 
 ```pins
 MojoGrimoire.Comptime.selfName 6851403333555694376
-MojoGrimoire.Comptime.addTask 4793986816783476889
 
-MojoGrimoire.Comptime.bodyNames 6479891159022934070
+MojoGrimoire.Comptime.addTask 4793986816783476889
 
 MojoGrimoire.Comptime.requestFun 11286053157852400563
 
@@ -63,7 +62,7 @@ MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
 MojoGrimoire.Comptime.installMethod 17948023112400985845
 
-MojoGrimoire.Comptime.requestStruct 3760202934356363920
+MojoGrimoire.Comptime.requestStruct 7003958175630873009
 
 MojoGrimoire.Comptime.requestMethod 3374690134039433586
 

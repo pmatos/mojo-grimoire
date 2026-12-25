@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.OpenConversions
 import MojoGrimoire.Parse.StaticTupleTypes
 
 /-!
@@ -89,16 +90,20 @@ def underivedInit? (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
 
 /-- The initializer that converts a value of the type `u` to the type `t`,
 by the name that a construction calls it by, with the parameter that takes
-the value and the default values of the others. -/
+the value and the default values of the others. The one that an initializer
+with parameters in brackets gives may not be there yet (`openConversion?`). -/
 def implicitInit? (prog : Program) (u t : Ty) : Option (Name × Param × List Expr) := do
   let .struct s := t | none
   let sd ← findStruct prog s
   guard (!sd.implicitInits.isEmpty)
   let u := if u matches .str _ then .string else u
-  let (c, i) ← (initCandidates prog sd).zipIdx.find? fun (c, i) =>
+  let there := (initCandidates prog sd).zipIdx.find? fun (c, i) =>
     sd.implicitInits.contains i && c.fd.params.head?.any (·.ty == u)
+  let some (c, i) := there | openConversion? prog sd u
+  -- What tells one such initializer from the others comes last.
+  let (tags, ps) := c.fd.params.tail.partition (·.name.startsWith "$o")
   pure (c.name, ← c.fd.params.head?,
-    defaultValues prog (overloadName (s ++ ".__init__") i) c.fd.params.tail)
+    defaultValues prog (overloadName (s ++ ".__init__") i) ps ++ tags.map fun _ => .int 0)
 
 /-- The argument of a call of `f`, inferred, where `f` makes an `Error` of it or
 raises one: a struct, or a list of them, is written as `String` writes it
@@ -125,6 +130,13 @@ def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr 
     let none := r.1 matches .call "$none" []
     if u != t && !(r.1 matches .list .unknown _) && (none || !ts.contains (textual u)) then return (otherType t, some t)
   if let some n := indexCount? t then return ← indexListFrom t n u r.1
+  if let (.list .unknown _, .array v n, .struct s) := (r.1, u, t) then
+    let sd ← findStruct prog s
+    guard !sd.implicitInits.isEmpty
+    let plain := (initCandidates prog sd).zipIdx.filterMap fun (c, i) =>
+      if sd.implicitInits.contains i then c.fd.params.head?.map (·.ty) else none
+    guard (literalChooses prog sd plain v n)
+    return (.call (noMatchName (methodCallee s "__init__")) [borrowedTransfer r.1], some t)
   let (name, prm, rest) ← implicitInit? prog u t
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.State
 import MojoGrimoire.Parse.Constants
 import MojoGrimoire.Parse.Expr
 
@@ -16,13 +17,19 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The names in the expression `e` of an argument, as far as its operators and
-calls lead. -/
+/-- The variable that the place `p` starts at, if the program wrote it. -/
+def rootName (p : Place) : List Name :=
+  let x := (Check.splitPlace p).1
+  if x.isEmpty || x.any (· == '$') then [] else [x]
+
+/-- The names in the expression `e` of an argument, as far as its operators, calls
+and places lead. A function has its name without the arguments in brackets. -/
 def argNames : Expr → List Name
-  | .place (.var x) => [x]
+  | .place p => rootName p
+  | .method p _ es => rootName p ++ es.attach.flatMap fun ⟨e, _⟩ => argNames e
   | .unary _ a => argNames a
   | .binary _ a b => argNames a ++ argNames b
-  | .call f es => (if f.startsWith "$" then [] else [f]) ++ es.attach.flatMap fun ⟨e, _⟩ => argNames e
+  | .call f es => (if f.startsWith "$" then [] else [(f.takeWhile (· != '[')).toString]) ++ es.attach.flatMap fun ⟨e, _⟩ => argNames e
   | _ => []
 
 /-- The integer that the expression `e` of an argument gives, if it is made of
@@ -61,9 +68,10 @@ def decoratorArg (n : Nat) : P DecoratorArg := do
     let _ ← expr n
     return .keyOther k
   | _, _ => pure ()
+  let st ← get
   let e ← expr n
   if let .bool b := e then return .other [if b then "True" else "False"]
-  return ((argInt (← get).constants e).map .number).getD (.other (argNames e))
+  return ((argInt (← get).constants e).map .number).getD (.other ((argNames e).filter (!st.imports.contains ·)))
 
 /-- Reads the arguments of a decorator, after its `(` and up to its `)`. A
 comma may follow the last. -/
@@ -92,23 +100,46 @@ def levelArgs (fuel : Nat) : Nat → P (List DecoratorArg)
     expectSym ")"
     return [a]
 
+/-- The decorator that is the expression `e` (`expressionDecorator`), where `constants`
+are the names of the constants. The attribute counts only when the name before it is
+declared. -/
+def expressionDecorated (constants : List Name) (e : Expr) : Decorator :=
+  let member := match e with
+    | .place (.field (.var _) a) | .method (.var _) a _ => [.level a]
+    | _ => []
+  { name := if e matches .method (.var _) _ _ | .place (.var _) then calledDecorator else expressionDecorator, args := some (.other ((argNames e).filter (!constants.contains ·)) :: member) }
+
 /-- Reads the decorators before a declaration, each on a line of its own, and
-gives the line of each. A name with a `.` in it, before arguments, stands for its
-first part, which nothing declares. -/
+gives the line of each. What is no name, with or without arguments, is an expression, and so is
+the name of a constant. -/
 def decorators : Nat → P (List (Nat × Decorator))
   | 0 => fail "too many decorators"
   | n + 1 => do
     let line ← curLine
     unless ← acceptSym "@" do return []
-    let x ← name
-    if ← acceptSym "." then
-      let _ ← memberName
-      unless ← atSym "(" do fail "invalid expression in decorator"
-    let args ← if ← acceptSym "(" then some <$> (if x == "inline" then levelArgs n n else decoratorArgs n) else pure none
-    let d : Decorator := { name := x, args }
+    let st ← get
+    let constants := st.constants.map (·.name) ++ st.imports
+    let named : P Decorator := do
+      let x ← name
+      let args ← if ← acceptSym "(" then some <$> (if x == "inline" then levelArgs n n else decoratorArgs n) else pure none
+      if st.constants.any (·.name == x) then fail "a constant" else pure { name := x, args }
+    let other : P Decorator := do
+      let d := expressionDecorated constants (← expr n)
+      pure (if st.toks.head?.any (·.tok == .sym "(") then { d with name := expressionDecorator } else d)
+    let d ← match named.run st with
+      | .ok (d, after) => if after.toks.head?.any (·.tok == .newline) then do set after; pure d else other
+      | .error e => match other.run st with
+        | .ok (d, after) => do set after; pure d
+        | .error _ => throw e
     unless (← peek) == some .newline do fail "a decorator must be on a line of its own"
     let _ ← next
     return (line, d) :: (← decorators n)
+
+/-- Fails at the first of the decorators `ds` of a function or a method, each with its
+line, that is neither a name nor a call of one. -/
+def refuseExpressions (ds : List (Nat × Decorator)) : P Unit := do
+  if let some (line, _) := ds.find? (·.2.name == expressionDecorator) then
+    throw ⟨line, "invalid expression in decorator"⟩
 
 /-- The first of the decorators `ds` that `keep` takes, and the others. -/
 def takeDecorator (keep : Decorator → Bool) (ds : List Decorator) : Option Decorator × List Decorator :=
@@ -135,6 +166,7 @@ def methodDecorators (fuel : Nat) : P MethodDecorators := do
   let converts (d : Decorator) := d.name == "implicit" &&
     [none, some [], some [.keyBool "deprecated" true], some [.keyBool "deprecated" false]].contains d.args
   if ← atKw "fn" then fnRemoved
+  if ← atKw "def" then refuseExpressions all
   pure { static := ds.any (·.name == "staticmethod"), implicit := ds.any converts
          others := ds.filter fun d => d != { name := "staticmethod" } && !converts d
          all }

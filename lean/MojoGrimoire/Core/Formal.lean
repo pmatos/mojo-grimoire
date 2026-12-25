@@ -36,16 +36,23 @@ structure Formal where
 def Formal.takesMany (p : Formal) : Bool := p.kind == .variadic || p.kind == .keywords
 
 /-- The text of the default value `e` in a function type, if it is one that
-a type can hold: an integer literal, maybe negated, or a Boolean literal. -/
+a type can hold: an integer, a Boolean literal, a text, whose characters are given
+by their numbers, or a value that is computed when the program is compiled
+(#1689). -/
 def defaultText? : Expr → Option String
   | .int n => some (toString n)
   | .unary .neg (.int n) => some (toString (-n))
   | .bool b => some (if b then "True" else "False")
+  | .num (.int x) => some (toString x.toInt)
+  | .str s => some ("'" ++ " ".intercalate (s.toList.map (toString ·.toNat)))
+  | .call f [] => some (f ++ "()")
   | _ => none
 
 /-- The default value of the text `s` (`defaultText?`). -/
 def textDefault? (s : String) : Option Expr :=
   if s == "True" then some (.bool true) else if s == "False" then some (.bool false) else
+    if s.startsWith "'" then some (.str (String.ofList (((s.drop 1).toString.splitOn " ").filterMap (·.toNat?.map Char.ofNat)))) else
+    if s.endsWith "()" then some (.call (s.dropEnd 2).toString []) else
     s.toInt?.map fun n => if n < 0 then .unary .neg (.int (-n)) else .int n
 
 /-- The name that a function type holds for the parameter `p`: none for one

@@ -189,6 +189,14 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
       env.setterCall prog q' qt i (Thunk.mk fun _ => inferList prog env [] given) (inferArgs prog env · given)
+    -- The value must be one that the getter gives, before a setter takes it (#2047).
+    let unread : Option Stmt := do
+      let .call f _ ← several | none
+      let u ← if isNoMatchName f then
+        (inferExpr prog env .unknown (.place (.index q i))).2 else none
+      let (e', t) := inferExpr prog env u e
+      if t.isNone || t == some u then none else some (.decl "_" u (some e'))
+    if let some st := unread then (st, env) else
     if let some call := several then (.expr call, env) else
     match declaredMethod prog qt (getterOf i), declaredMethod prog qt (setterOf i) with
     | some (_, gd), some (s, fd) =>
@@ -220,6 +228,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else
+      let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
         vectorOperator op a b
@@ -240,7 +249,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | _ =>
         let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
-        (.assign p' (.binary op (.place p') rhs.1), env)
+        -- `**=` has one method, unlike `**`, so an exponent that is no number misfits it.
+        if op == .pow && t.any (·.isNum) && rhs.2.any (fun u => u != .unknown && !u.isNum) then
+          (.expr (.call chainMisfit []), env)
+        else (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
     let (e', _) := inferExpr prog env .unknown e

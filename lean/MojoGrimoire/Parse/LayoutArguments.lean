@@ -11,7 +11,8 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- What stands for `{length = n}` until its type is known. -/
+/-- What stands for `{length = n}`, and for any other names in braces, until its type is
+known. -/
 def layoutCall : Name := "$layout"
 
 /-- The number of places that the arguments of a request for memory ask for,

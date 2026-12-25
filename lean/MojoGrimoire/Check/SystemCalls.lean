@@ -21,7 +21,8 @@ def systemCall? (f : Name) : Option Name :=
   if f.startsWith "$system$" then some (f.drop "$system$".length).toString else none
 
 /-- The signature of the function `f` of `std.os` or `std.time`. `sleep` has
-one for each of its two declarations. -/
+one for each of its two declarations. A call of `argv` reaches this only with
+arguments, which it does not take. -/
 def systemFunctionSig (f : Name) : Option Signature :=
   match f with
   | "getenv" => some (taking [(.owned, "name", .string), (.read, "default", .string)] .string)
@@ -30,6 +31,7 @@ def systemFunctionSig (f : Name) : Option Signature :=
   | "perf_counter_ns" | "monotonic" => some (taking [] .int)
   | "global_perf_counter_ns" => some (taking [] (.num (.int .uint64)))
   | "perf_counter" => some (taking [] (.num (.float .float64)))
+  | "argv" => some (taking [] (.list .string))
   | "sleep" => some (taking [(.read, "sec", .num (.float .float64))] .noneType)
   | "sleep whole" => some (taking [(.read, "sec", .int)] .noneType)
   | _ => none
