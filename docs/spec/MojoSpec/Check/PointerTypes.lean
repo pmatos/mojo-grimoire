@@ -134,7 +134,7 @@ MojoGrimoire.Core.OriginPart.viewed 13089532790299610602
 
 MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
-MojoGrimoire.Check.loopedOver? 17544898329277141717
+MojoGrimoire.Check.loopedOver? 16512781479085882366
 
 MojoGrimoire.Check.narrowsHeld 11308263947732733152
 
@@ -145,4 +145,6 @@ MojoGrimoire.Check.callerRoot 14279799183146303299
 MojoGrimoire.Check.callerRoot? 16886081252960546896
 
 MojoGrimoire.Core.PointerOrigin.below 8304294071694547141
+
+MojoGrimoire.Core.PointerOrigin.withoutEntries 194859860867666214
 ```

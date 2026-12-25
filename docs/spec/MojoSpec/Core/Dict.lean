@@ -15,7 +15,8 @@ open MojoSpecSite
 struct, named by their text as a type of tuples is. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
 hash table, and the table. A reference that a method of the dictionary
-returns points into one of the pairs. A set holds its elements in the same way.
+returns points into one of the pairs. A set holds its elements in the same way. A loop reaches the pairs
+through a hidden reference.
 :::
 
 :::readable MojoGrimoire.Core.dictCall MojoGrimoire.Core.setCall MojoGrimoire.Core.bracesCall MojoGrimoire.Core.setTypeCall MojoGrimoire.Core.literalMethod
@@ -109,4 +110,6 @@ MojoGrimoire.Core.keywordMaker? 9234933305124341674
 MojoGrimoire.Core.copyingDeques 11168248475860437673
 
 MojoGrimoire.Core.isKeywordDictTy 12286752257173035893
+
+MojoGrimoire.Core.visitedName 11487957272078487844
 ```

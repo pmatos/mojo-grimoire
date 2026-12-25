@@ -228,7 +228,7 @@ MojoGrimoire.Check.checkValueCall 4488340328112064236
 
 MojoGrimoire.Core.calleeMethod 6793433009822997282
 
-MojoGrimoire.Check.bindReference 346238585068516466
+MojoGrimoire.Check.bindReference 15234004285168235798
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 
@@ -248,4 +248,5 @@ MojoGrimoire.Check.iteratesViews 14365141582391941078
 
 MojoGrimoire.Check.mayChange 13313962968467880936
 
+MojoGrimoire.Check.visitsPairs 8220393756145559228
 ```

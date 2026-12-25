@@ -29,6 +29,11 @@ orders with a given number of departures follow from those with one fewer.
 When a program ends in every order, a large enough number gives all its orders.
 :::
 
+:::readable MojoGrimoire.Core.RaceRule
+*Definition: what becomes of a race.* A run stops at a data race, or it notes
+the race and goes on.
+:::
+
 ```pins
 MojoGrimoire.Core.ThreadOrder 16688090041618056940
 
@@ -37,4 +42,6 @@ MojoGrimoire.Core.ThreadOrder.choose 7571145297221801634
 MojoGrimoire.Core.departures 590971470173773235
 
 MojoGrimoire.Core.everyOrder 12356946226767479825
+
+MojoGrimoire.Core.RaceRule 11756895976644255522
 ```

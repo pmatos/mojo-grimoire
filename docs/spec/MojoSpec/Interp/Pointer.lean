@@ -68,7 +68,7 @@ MojoGrimoire.Interp.freeMemory 591925673500383179
 
 MojoGrimoire.Interp.ValueSteps 2763794302852336570
 
-MojoGrimoire.Interp.pointerRun 1738326797184972819
+MojoGrimoire.Interp.pointerRun 13284589484848172415
 
 MojoGrimoire.Interp.pointerCall 17055418269512199376
 
