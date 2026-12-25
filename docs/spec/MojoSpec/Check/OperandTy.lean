@@ -13,6 +13,12 @@ open MojoSpecSite
 The type of an operand is needed before the operand is read: an operator or a
 call looks up its method by it.
 
+:::readable MojoGrimoire.Check.calledResult?
+*Definition: the result of a call of a function value.* What $`h(\ldots)` gives has
+the result type that the function type of $`h` names. A member taken from it is one
+of a value with that type.
+:::
+
 :::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.argumentTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy MojoGrimoire.Check.operandTy.formTys (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
@@ -43,10 +49,11 @@ that gives an `Int`, the index in `s[f(s)]` is an integer.
 :::
 
 ```pins
+MojoGrimoire.Check.calledResult? 15551337101603130689
+
 MojoGrimoire.Check.operandTy 16312601850160117877
 
 MojoGrimoire.Check.operandTy.formTy 18196407808375019405
-
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 

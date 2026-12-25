@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Core.Length
 import MojoGrimoire.Core.Vector
 
 /-!
@@ -11,16 +12,14 @@ number fails.
 
 A parameter of the type `SIMDLength` is a number of lanes. An argument tells
 what it is, which it never does for an `Int` in the same place. It converts to
-an `Int`, and the arithmetic on one gives another, which has no text
-(`tests/sweep/simd/README.md`).
+an `Int`, and the arithmetic on one gives another
+(`tests/sweep/simd/README.md`). In the running program it is a value of the
+struct in `MojoGrimoire.Parse.LengthSource`.
 -/
 
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The type of the number of lanes of a vector. -/
-def lengthTy : Ty := .struct "SIMDLength"
 
 /-- The size that is the value of `e`, which is not known: a number that no
 array and no vector of the program has, the same for equal values. `what`
@@ -60,9 +59,16 @@ def dtypeName? : Expr → Option Name
   | .call "$case" [.list .unknown [], .str k] => some k
   | _ => none
 
+/-- Whether `e` names a member with no type before it, as `.int8`, or picks one of
+two such. It is one of `DType` only where a `DType` is expected. -/
+def isShortMember : Expr → Bool
+  | .place _ => false
+  | .call "$if" [_, a, b] => isShortMember a && isShortMember b
+  | e => (dtypeName? e).isSome
+
 /-- The members of `DType` that the model does not have: types of numbers, and
 static methods. -/
-def otherDTypes : List Name := ["invalid", "uint1", "uint2", "uint4", "float8_e3m4", "float6_e2m3fn", "float6_e3m2fn",
+def otherDTypes : List Name := ["float8_e3m4", "float6_e2m3fn", "float6_e3m2fn",
   "mantissa_width", "exponent_width", "max_exponent", "exponent_bias", "get_dtype", "_from_str"]
 
 /-- Whether `k` is a method of `DType`, which its name alone does not call. -/
@@ -88,13 +94,28 @@ def knownDType? : Expr → Option NumTy
 /-- The value `e` of `DType`, as the member that it is when that is known. -/
 def namedDType (e : Expr) : Expr := (knownDType? e).elim e fun t => dtypeValue t.dtypeName
 
-/-- The value that `e` has when it is a `DType`: a member that it names, or a
-constant or a parameter. -/
+/-- The value that `e` has when it is a `DType`: a member that it names, a
+constant or a parameter, or the arm of a conditional between two of these that
+its test picks. While the test is not known, the value is not either. -/
 def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   if let some k := dtypeName? e then return some (← dtypeMember sc k)
-  let .place p := e | pure none
-  match ← r.known sc p with
-  | some (.value e t) => pure (if t == dtypeTy then some e else none)
+  match e with
+  | .call "$if" [c, a, b] => do
+    -- What the other arm is tells whose member a short one is.
+    if isShortMember a && (← dtypeOf? r sc b).isNone then return none
+    let some a ← dtypeOf? r sc a | pure none
+    let some b ← dtypeOf? r sc b | pure none
+    let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)
+    let st ← get
+    let key (e : Expr) := (norm st.table false e).key
+    if key a == key b then return some a
+    match (norm st.table false c).truth? with
+    | some c => pure (some (bif c then a else b))
+    | none => if st.checking then some <$> symbolFor (norm st.table false (.call "$if" [c, a, b])) dtypeTy else pure none
+  | .place p => do
+    match ← r.known sc p with
+    | some (.value e t) => pure (if t == dtypeTy then some e else none)
+    | _ => pure none
   | _ => pure none
 
 /-- The number type that the value `e` of `DType` names. One that is not known
@@ -157,20 +178,53 @@ def vectorApplied (r : Reader) (sc : Scope) (x : Name) (args : List BracketArg) 
     | _ => reject sc (.arityMismatch x 2 1)
   | _ => reject sc (.arityMismatch x 1 0)
 
+/-- The callee of `SIMD[t](…)`, where `f` is `SIMD[t]`: the number of lanes is
+that of the argument. As a type, `SIMD[t]` lacks one. -/
+def anyLengthCallee? (r : Reader) (sc : Scope) (f : Name) : M (Option Name) := do
+  let some ("SIMD", [.brackets [(x, t)]]) := nameParts f | pure none
+  unless x.all (· == "dtype") && !isRest (x, t) && t != .place (.var "_") && (← get).source.structs.all (·.name != "SIMD") do return none
+  pure (some (anyLengthPrefix ++ (← laneTypeIn r sc t).dtypeName))
+
 /-- The name `f` of an operation on vectors with the numbers in its brackets
 written out: `slice[2]` for `slice[n]`. -/
 def vectorCallee (r : Reader) (sc : Scope) (f : Name) : M Name := do
   let some (g, [.brackets args]) := nameParts f | pure f
-  unless vectorParameters.contains g do return f
+  unless (vectorParameters ++ laneMoves).contains g do return f
   let args ← args.mapM fun (x, e) => do
     let isType := g == "cast" || (← dtypeOf? r { sc with static := true } e).isSome
-    let text ← if isType then do pure s!"DType.{← (·.dtypeName) <$> laneTypeIn r sc e}"
+    let text ← if let .bool b := e then pure (if b then "True" else "False") else if isType then do pure s!"DType.{← (·.dtypeName) <$> laneTypeIn r sc e}"
       else toString <$> numberIn r sc e
     pure ((x.elim "" (· ++ "=")) ++ text)
   pure s!"{g}[{", ".intercalate args}]"
 
-/-- The operators that give a number of lanes for one on their left. -/
-def lengthOperators : List BinOp := [.add, .sub, .mul, .floorDiv, .mod, .pow, .bitAnd, .bitOr, .bitXor]
+/-- The methods that give vectors with twice as many lanes, or half as many. -/
+def resizing : List Name := ["join", "interleave", "split", "deinterleave"]
+
+/-- The name of the method `m` of `resizing` where a vector of the type `t`
+calls it. When the number of lanes of that is unknown, the brackets hold the one of the
+result. Twice an unknown number is what the program can write so. Half of one
+is a number of its own, but for the `split` of a parameter that is a
+`SIMDLength`, which is `W // 2`. -/
+def resizedName (sc : Scope) (m : Name) (t : Option Ty) : M Name := do
+  let some v := (t.bind Ty.lanes?).filter (·.isOpen) | pure m
+  let st ← get
+  let key (e : Expr) := norm st.table false e
+  let e := st.sizeValue v.length
+  let n := (key e).key
+  let isLength := sc.names.any fun
+    | (_, .value e t) => t == lengthTy && (key e).key == n
+    | _ => false
+  let made : Norm := if m == "join" || m == "interleave" then key (.binary .mul e (.int 2))
+    else if m == "split" && isLength then key (.binary .floorDiv e (.int 2))
+    else .other s!"SIMDLength({n}) {if m == "split" then "//" else "/"} 2"
+  pure s!"{m}[lanes={← sizeOf (← symbolFor made .int)}]"
+
+/-- The number of lanes `a op b`. A quotient of two known ones is computed, unlike
+that of two `Int`s (`tests/sweep/vector-lengths/README.md`). -/
+def lengthOperation (op : BinOp) (a b : Expr) : Expr :=
+  match op, (plainNorm a).int?, (plainNorm b).int? with
+  | .floorDiv, some m, some n => if n > 0 then .int (m.fdiv n) else .binary op a b
+  | _, _, _ => .binary op a b
 
 /-- What the expression `e` is as an `Int` when it is a number of lanes: a
 parameter of that type, or arithmetic on one. -/
@@ -180,22 +234,12 @@ def lengthIn? (r : Reader) (sc : Scope) : Expr → M (Option Expr)
       if t == lengthTy then return some e
     pure none
   | .binary op a b => do
-    unless lengthOperators.contains op do return none
+    unless lengthOperators.contains op && !compares op do return none
     let some a ← lengthIn? r sc a | pure none
-    pure (some (.binary op a ((← lengthIn? r sc b).getD (← r.expr sc b))))
+    pure (some (lengthOperation op a ((← lengthIn? r sc b).getD (← r.expr sc b))))
   | .unary op a => do
     unless op matches .neg | .pos do return none
     pure ((← lengthIn? r sc a).map (.unary op))
   | _ => pure none
-
-/-- The expression `e` where a number of lanes becomes an `Int`. -/
-def asInt (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
-  match ← lengthIn? r sc e with
-  | some e => pure e
-  | none => r.expr sc e
-
-/-- The functions of the prelude that a number of lanes may be an argument
-of. -/
-def takesLength (f : Name) : Bool := f == "range" || NumTy.all.any (·.name == f)
 
 end MojoGrimoire.Comptime

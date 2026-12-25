@@ -38,15 +38,24 @@ Two instructions give no result and do nothing that a program can see:
 `llvm.donothing`, and `llvm.x86.sse2.pause`, a hint for a loop that waits.
 :::
 
+:::readable MojoGrimoire.Comptime.takesMark
+*Rule: the types of marks and jumps.* A mark is set in, and a jump goes to, a buffer
+at a pointer of any type. A mark gives an `Int32`, and a jump gives nothing. The
+frame of the function itself has the number 0, an `Int32`, and its address
+and that of the stack are pointers. A call with other types that is reached is an
+error, which is outside the subset.
+:::
+
 :::readable MojoGrimoire.Comptime.needsProcessor
 *Rule: no processor at compile time.* A computation of compile time may use the
 instructions that every processor has, and not those of one processor, whose
-names begin with `llvm.x86`: `failedEvaluation`.
+names begin with `llvm.x86`: `failedEvaluation`. The instructions on the run itself,
+which set marks and jump to them, do not work there either.
 :::
 
 ```pins
 
-MojoGrimoire.Comptime.processorBody 17530259521551455056
+MojoGrimoire.Comptime.processorBody 6571142251181207773
 
 MojoGrimoire.Comptime.bytesOf 7927292698931009644
 
@@ -54,5 +63,7 @@ MojoGrimoire.Comptime.intrinsicResult 12195466524323925859
 
 MojoGrimoire.Comptime.statementsOf 1378295043295008210
 
-MojoGrimoire.Comptime.needsProcessor 5499859963599970797
+MojoGrimoire.Comptime.needsProcessor 12711030957646045487
+
+MojoGrimoire.Comptime.takesMark 6398689311693120836
 ```

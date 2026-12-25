@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Print.Nested
+import MojoGrimoire.Print.Number
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Dict
@@ -13,99 +14,6 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
-/-- The text of a binary operator. -/
-def binOpText : BinOp → String
-  | .add => "+"
-  | .sub => "-"
-  | .mul => "*"
-  | .matMul => "@"
-  | .floorDiv => "//"
-  | .mod => "%"
-  | .div => "/"
-  | .pow => "**"
-  | .bitAnd => "&"
-  | .bitOr => "|"
-  | .bitXor => "^"
-  | .shiftLeft => "<<"
-  | .shiftRight => ">>"
-  | .lt => "<"
-  | .le => "<="
-  | .gt => ">"
-  | .ge => ">="
-  | .eq => "=="
-  | .ne => "!="
-  | .and => "and"
-  | .or => "or"
-
-/-- The precedence of a binary operator, from 1 for `or`, the loosest, to 12
-for `**`. `not` is 3, unary `-`, `+` and `~` are 11, and the postfix forms
-are 13. -/
-def binOpPrec : BinOp → Nat
-  | .or => 1
-  | .and => 2
-  | .lt | .le | .gt | .ge | .eq | .ne => 4
-  | .bitOr => 5
-  | .bitXor => 6
-  | .bitAnd => 7
-  | .shiftLeft | .shiftRight => 8
-  | .add | .sub => 9
-  | .mul | .matMul | .floorDiv | .mod | .div => 10
-  | .pow => 12
-
-/-- The precedences at which the left and the right operands of a binary
-operator are read. Arithmetic, `and` and `or` associate to the left, so
-their right operand binds tighter; a comparison beside another is a chain, so both of
-its operands bind tighter; `**` takes a postfix form and a unary operand. -/
-def operandPrecs (op : BinOp) : Nat × Nat :=
-  if op == .pow then (13, 11)
-  else if binOpPrec op == 4 then (5, 5) else (binOpPrec op, binOpPrec op + 1)
-
-/-- `s` in parentheses when `cond` holds. -/
-def parenIf (cond : Bool) (s : String) : String :=
-  if cond then "(" ++ s ++ ")" else s
-
-/-- The text of an integer literal: a negative one is unary `-` applied to
-its magnitude. -/
-def intText (k : Int) : String :=
-  if k < 0 then "-" ++ toString k.natAbs else toString k.natAbs
-
-/-- The magnitude of the rational `q` as an operand of any operator: the
-shortest decimal when that is its exact value, and otherwise the digits
-and the power of ten of a decimal, or a quotient of integers, which is a
-literal too. -/
-def rationalText (q : Rat) : String :=
-  let q := if q < 0 then -q else q
-  if q == 0 then "0.0" else
-  let x := ScalarFloat.ofLiteral .float64 (.finite q)
-  let (digits, e) := x.shortest
-  let e := e - (toString digits).length + 1
-  if mkRat (digits * 10 ^ e.toNat) (10 ^ (-e).toNat) == q then x.render else
-  let places := q.den.log2
-  let n := q * 10 ^ places
-  if n.den == 1 then s!"{n.num}e-{places}" else s!"({q.num} / {q.den})"
-
-/-- The text of a float literal's number where the grammar reads an
-expression of precedence `ctx`: one that no decimal writes is a division
-by zero. -/
-def literalText (ctx : Nat) : FloatNumber → String
-  | .finite q => parenIf (q < 0 && ctx > 11) ((if q < 0 then "-" else "") ++ rationalText q)
-  | .negativeZero => parenIf (ctx > 11) "-0.0"
-  | .infinity _ | .nan => "(0.0 / 0.0)"
-
-/-- The text of a number: a float literal's (`literalText`), and any other
-as the conversion of a literal to its type. The infinities are members of
-their type. -/
-def numberText (ctx : Nat) (x : Number) : String :=
-  let call (s : String) := x.ty.name ++ "(" ++ s ++ ")"
-  match x with
-  | .literal y => literalText ctx y
-  | .float y => match y.value with
-    | .infinity negative => x.ty.name ++ (if negative then ".min" else ".max")
-    | .nan => call "0.0 / 0.0"
-    | _ => call y.render
-  | .special y => call (literalText 0 y.value)
-  | _ => call (intText (x.toInt?.getD 0))
-
 /-- The text between the brackets of a slice whose parts are `ps` and
 whose written ones have the texts `args`. -/
 def partTexts : List SlicePart → List String → List String
@@ -115,12 +23,12 @@ def partTexts : List SlicePart → List String → List String
   | _ :: ps, [] => "" :: partTexts ps []
 
 /-- The text of a slice that stands beside other indices, whose parts have the texts
-`ps`, `None` for one that is not written (#2047). -/
+`ps`, `None` for one that is not written. -/
 def sliceText (ps : List String) : String :=
   let shown := ps.map fun p => if p == "None" then "" else p
   ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
 
-/-- The text of the ordering whose number has the text `k` (#2069). -/
+/-- The text of the ordering whose number has the text `k`. -/
 def orderingText (k : String) : String :=
   "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
 
@@ -144,7 +52,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "StaticTuple" :: "IndexList" :: Parse.collectionNames
+def misfitNames : List Name := "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
@@ -188,9 +96,8 @@ when a field or a method follows it. -/
 def placeText : Place → String
   | .var x => x
   | .field p f => placeText p ++ "." ++ f
-  -- The written type is the whole subscript on a local collection
-  -- name. A call or another index can follow this place (#232). The space
-  -- after a name such as `Set` keeps it from needing its import (`usesGeneric`).
+  -- The written type is the whole subscript on a local collection name. The
+  -- space after one such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
   | .index p i => placeText p ++ (match p with
@@ -271,6 +178,7 @@ def exprText (ctx : Nat) : Expr → String
     else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
     else if f == elementsPart then "[" ++ argsText args ++ "]"
     else if f == setCall then "{" ++ argsText args ++ "}"
+    else if f == typeMissing then "Variant(0)"
     else if f == counterCall then "Counter(" ++ argsText args ++ ")"
     else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
     else if f == linkedListCall then "LinkedList(" ++ argsText args ++ ")"
@@ -281,6 +189,8 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == templateCall then templateText args (argTexts args)
+    else if let some t := anyLengthOf? f then
+      (if args matches [.place _] then argsText args else "(" ++ argsText args ++ ")") ++ s!".cast[DType.{t.dtypeName}]()"
     else if fillingFunctions.contains f then
       let (inside, given) := (argTexts args).partition (·.startsWith "[")
       let inside := inside.map fun s => (s.drop 1).toString.replace "]=" "="
@@ -322,11 +232,11 @@ def exprText (ctx : Nat) : Expr → String
     else tyText t ++ "(" ++ methodText (placeText p) m [] ++ ")"
   -- A call of an operation of the type `t` (`Parse.appliedCall`).
   | .list t [.call f args] =>
-    if f.startsWith staticMark then tyText t ++ "." ++ (f.drop staticMark.length).replace "$" "" ++ "(" ++ argsText args ++ ")"
+    if f.startsWith staticMark then methodText (tyText t) (operationName (f.drop staticMark.length).toString) (argTexts args)
     else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
     else if (match t with | .struct s => heldStruct s == f || s == "Self" | _ => false) then
       -- The type of the struct itself, which its own members name `Self`. Brackets that
-      -- leave all open tell the type from a call of the struct (#1822).
+      -- leave all open tell the type from a call of the struct.
       tyText t ++ (if !Check.holdsPointer t || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
     else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
   | .list t es => tyText t ++ "(" ++ argsText es ++ ")"

@@ -49,44 +49,6 @@ A result that is a view must name an origin, or it is `invalidType`. Last come
 the function's decorators that Mojo knows (`decoratorErrors`).
 :::
 
-:::readable MojoGrimoire.Check.registerOrigins
-*Rule: register-passable origins.* After all origin names resolve,
-naming a register-passable `mut` or `var` parameter is
-`escapingReference`. This includes a `read` parameter of a struct
-declaring `RegisterPassable` (`registerOrigin`). The rule applies at a
-use and at a declaration whose predecessors resolve cleanly. A parameter
-with an origin of its own, `ref [o] a: T`, has a place whatever its type.
-:::
-
-:::readable MojoGrimoire.Check.partsPresent MojoGrimoire.Check.refsPresent
-*Rule: the parts in an origin.* A part that an origin names must be there. In
-`ref [a.x] T` the type of `a` has a field `x`, or the declaration is
-`unknownAttribute`. In `ref [a[0]] T` or `ref [a[i]] T` it is a list, since an array has no
-place for its elements alone. `ref [a[]] T` needs a pointer, and is
-`noMatchingMethod` for a list. The origin before a parameter names only
-parameters that come before it; any other name is `unknownVariable`. A
-parameter that is passed by value there is `escapingReference`.
-:::
-
-:::readable MojoGrimoire.Check.checkOrigin MojoGrimoire.Check.strayOrigin
-*Rule: declared origins.* The origin of a function that returns a
-reference names only parameters passed as `read`, `mut`, `ref` or
-`var`. Another name that is declared, such as that of a function or of a type,
-has no memory origin, $`\mathsf{escapingReference}`, and one that nothing
-declares is $`\mathsf{unknownVariable}` (`strayOrigin`). A `read` parameter of a type used by value
-(`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
-struct, is passed by value and has no memory origin, which is
-$`\mathsf{escapingReference}`: where a body first uses the function,
-always, and at its own place, when what Mojo resolves first resolves
-cleanly (`resolvesBefore`). Mojo finds such a parameter as it resolves the origin's
-names in order, until a name it does not know, once it has resolved the
-types of the parameters and the result, and before the other
-parameters' conventions. Where a reference result is allowed, its type may
-be $`\mathsf{None}`, but the body has no location of that type to return.
-The parameters that the origin of a returned pointer names are subject to the
-same rule. An untracked origin names no parameter and is always allowed.
-:::
-
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a method's signature.* A method's signature is resolved in this
 order. First check parameter order in the function types of the entire
@@ -95,9 +57,11 @@ and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
 remaining register-passable origins, then the decorators that Mojo knows
-(`decoratorErrors`), then the receiver, then an operator
+(`decoratorErrors`), which are those of a function for the call of a closure, then the receiver, then an operator
 method's operand count and any result requirement, and finally the other
-decorators (`unknownDecorators`).
+decorators (`unknownDecorators`). The method of an operator is not static, or it is
+`invalidDecorator` after its operand count is checked. Only the methods of `op=`, such as
+`__iadd__`, may be static, as may `__getitem__`, `__len__` and the like.
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
 checks the result. In `def other(a: Nope)`, the unknown type takes
 precedence over any receiver error. Likewise, an origin
@@ -168,25 +132,17 @@ other type has none.
 :::
 
 ```pins
-MojoGrimoire.Check.partsPresent 16418254659853514569
-
-MojoGrimoire.Check.refsPresent 5133350945642556425
-
-MojoGrimoire.Check.registerOrigins 12356715890839215817
-
 MojoGrimoire.Check.resolveReached 3205681743779236478
 
 MojoGrimoire.Check.resolveConformances 4925080503002273990
 
 MojoGrimoire.Check.resolveParams 7858928629437743796
 
-MojoGrimoire.Check.resolveSignature 15459399515103851896
-
-MojoGrimoire.Check.checkOrigin 4458845785160313461
+MojoGrimoire.Check.resolveSignature 16160878578804688493
 
 MojoGrimoire.Check.originNames 17064983855293281681
 
-MojoGrimoire.Check.methodSignature 3709124954484731043
+MojoGrimoire.Check.methodSignature 1676416462989243234
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -223,6 +179,4 @@ MojoGrimoire.Check.malformedRepeat 12918188295986796944
 MojoGrimoire.Check.namedLookupOperators 12658123239459195130
 
 MojoGrimoire.Check.resolveArguments 3312537484712263933
-
-MojoGrimoire.Check.strayOrigin 11252522145276307516
 ```

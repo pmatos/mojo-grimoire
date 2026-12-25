@@ -25,13 +25,23 @@ def hashCall (t : Ty) : Option Name :=
 method `update` does (#2056). -/
 def hashBytes : Name := "$hash$Bytes"
 
+/-- The callee that takes a vector of the type `v` into a hasher's state as it is, with
+the method `_update_with_simd` (#1813). -/
+def hashLanes (v : VectorTy) : Name := "$hash$simd$" ++ v.key
+
 /-- The callee that takes a number of the type `t` into a hasher's state as it is,
 with the method `_update_with_simd` (#2056). What a number gives with `hashCall` is
 its value, or for one of a floating-point type its bits. -/
 def hashNumber (t : NumTy) : Name := "$hash$simd$" ++ t.key
 
-/-- Whether the callee `f` takes a number as it is (`hashNumber`). -/
+/-- Whether the callee `f` takes a number or a vector as it is (`hashNumber`, `hashLanes`). -/
 def rawHash (f : Name) : Bool := f.startsWith "$hash$simd$"
+
+/-- The type of the number that a hash gives for one of the type `t`: the unsigned integer
+of its width, for a floating-point type. -/
+def hashedTy (t : NumTy) : NumTy :=
+  if !t.isFloat then t else
+  ((IntKind.all.find? fun k => !k.signed && some k.width == t.bits? && k != .uint).map .int).getD t
 
 /-- The callee that gives the hash of what any hasher has taken, its `finish`. -/
 def hashFinish : Name := "$hashFinish"
@@ -39,6 +49,10 @@ def hashFinish : Name := "$hashFinish"
 /-- The hidden method of a program's hasher that passes a number of the type `t` to
 its `_update_with_simd`, whose parameters in brackets the type gives. -/
 def takeNumber (t : NumTy) : Name := "$take$" ++ t.dtypeName
+
+/-- The hidden method of a program's hasher that passes a vector of the type `v` to its
+`_update_with_simd`. -/
+def takeLanes (v : VectorTy) : Name := "$take$" ++ v.key
 
 /-- The hidden method of a program's hasher that passes bytes to its `update`. -/
 def takeBytes : Name := "$takeBytes"
@@ -54,7 +68,8 @@ def hashedTy? (f : Name) : Option Ty :=
   | ["", "hash", "Bool"] => some .bool
   | ["", "hash", "String"] => some .string
   | ["", "hash", "Bytes"] => some byteSpan
-  | ["", "hash", "simd", k] | ["", "hash", k] => (NumTy.ofKey? k).map .num
+  | ["", "hash", "simd", k] => (NumTy.ofKey? k).map .num <|> (VectorTy.ofKey? k).map (·.ty)
+  | ["", "hash", k] => (NumTy.ofKey? k).map .num
   | _ => none
 
 /-- The parameters of a call that takes a value of the type `t` into a

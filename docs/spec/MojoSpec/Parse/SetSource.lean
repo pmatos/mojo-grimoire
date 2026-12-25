@@ -52,7 +52,7 @@ these.
 in order, and then stores a copy of each. A search in a list, an array or a
 tuple compares its elements with the value in order, up to the first that
 equals it. A set is written as `{a, b}`, in the order in which its elements
-were first stored.
+were first stored, and its elements are written as those of a list are.
 :::
 
 ```pins
@@ -64,5 +64,5 @@ MojoGrimoire.Parse.setLiteralSource 14476571327285061249
 
 MojoGrimoire.Parse.containsSource 2309572377752742552
 
-MojoGrimoire.Parse.writtenSetSource 13044190497038779369
+MojoGrimoire.Parse.writtenSetSource 16881336140604666977
 ```

@@ -56,6 +56,11 @@ def isDictTy : Ty → Bool
   | .struct s => s.startsWith "Dict[" && s.endsWith "]" || isKeywordDictTy (.struct s)
   | _ => false
 
+/-- Whether `t` is a type of sets. -/
+def isSetTy : Ty → Bool
+  | .struct s => genericOf? s == some "Set"
+  | _ => false
+
 /-- Whether `t` is a type of counters, which are dictionaries to `Int` with
 other operators (#2061). -/
 def isCounterTy : Ty → Bool
@@ -91,11 +96,11 @@ def linkedListCall : Name := "$LinkedList"
 /-- The callee of `Deque(elements=xs)`, a deque whose type a list gives. -/
 def heldDequeCall : Name := "$DequeOf"
 
-/-- The names of the arguments of a deque, a heap or a set of small numbers
+/-- The names of the arguments of a dictionary, a deque or a heap
 made by keywords, with the values of those that are left out. -/
 def sizeKeywords (g : Name) : List (Name × Expr) :=
   if g == "Deque" then [("capacity", .int 64), ("min_capacity", .int 64), ("maxlen", .int (-1)), ("shrink", .bool true)]
-  else if g == "BinaryHeap" then [("capacity", .int 0)] else []
+  else if g == "BinaryHeap" || g == "Dict" then [("capacity", .int 0)] else []
 
 /-- The names of the arguments that the static method `m` of the generic type
 `g` takes by keyword, in order, if it makes a value of them: `$sized` those of
@@ -112,7 +117,7 @@ def keywordMaker? (f : Name) : Option (String × List Name) := do
   if f == heldDequeCall then return ("Deque", ← makerNames "Deque" "$holding")
   let (s, m, _) ← calleeMethod f
   let g ← genericOf? s
-  guard (["Deque", "BinaryHeap", "BitSet"].contains g)
+  guard (["Dict", "Deque", "BinaryHeap", "BitSet"].contains g)
   pure (s, ← makerNames g m)
 
 /-- The methods of a dictionary that copy or compare its pairs. -/
@@ -149,6 +154,9 @@ def constrainedMethod (t : Ty) (m : Name) : Bool :=
 
 /-- The hidden list of the pairs of a dictionary or the elements of a set. -/
 def entriesField : Name := "$entries"
+
+/-- What the name of the hidden variable starts with that shows the pairs of a dictionary to a loop over it. -/
+def visitedName : Name := "$pairs"
 
 /-- The hidden list that holds the hash table. -/
 def tableField : Name := "$table"

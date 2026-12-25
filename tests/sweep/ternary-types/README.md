@@ -9,4 +9,7 @@ rule, the names of the probes and the state of the model are described there.
 - `te_E_A_B`: the same arms stored in a variable of type E.
 - `lt_*`: two literals of one kind, equal or not, where a type is expected
   and where none is.
+- `st_*`: a conditional that is stored through a subscript, by a setter of a
+  struct, of a vector or of a `Dict`. The model lacks `st_unpacked`, where
+  the store is one of `x, s[1] = 3, 4`.
 - `tr_SEED_N`: random nestings of these.

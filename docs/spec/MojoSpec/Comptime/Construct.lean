@@ -43,7 +43,7 @@ last, for a construction without arguments, and so are those of `Box(copy=b)` an
 :::
 
 ```pins
-MojoGrimoire.Comptime.initOpen 6198793778718221558
+MojoGrimoire.Comptime.initOpen 2639340827914890127
 
 MojoGrimoire.Comptime.constructed 7580184189868201826
 

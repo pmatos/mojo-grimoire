@@ -83,7 +83,8 @@ operation of the library raises an `Error` with a text.
 :::readable MojoGrimoire.Interp.Wait MojoGrimoire.Interp.NewThread MojoGrimoire.Interp.Threads
 *Definition: what a thread tells the others.* During its turn a thread can make
 other threads, and at the end of the turn it can wait: for the end of another
-thread, or for a time. The machine holds this until the turn is over, and how
+thread, or for a time. It also pauses where it sets a mark or jumps to one, but
+then goes on at once. The machine holds this until the turn is over, and how
 many other threads have not ended. Once a second thread has been made, it also
 holds who has used which place.
 :::
@@ -263,7 +264,6 @@ MojoGrimoire.Interp.position 14771360391199187128
 
 MojoGrimoire.Interp.blankOf 14598276399350855506
 
-
 MojoGrimoire.Interp.emptyStruct 10036315414028829846
 
 MojoGrimoire.Check.indexedOf 3384130234233135905
@@ -282,7 +282,7 @@ MojoGrimoire.Interp.noteArray 5066616175964640631
 
 MojoGrimoire.Interp.allocAs 10484290742642879799
 
-MojoGrimoire.Interp.Wait 15371787641285048901
+MojoGrimoire.Interp.Wait 8648348684385320444
 
 MojoGrimoire.Interp.NewThread 4888078752101906461
 

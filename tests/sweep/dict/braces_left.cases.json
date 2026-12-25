@@ -1,0 +1,7 @@
+{"template": "braces_left.template", "cases": [
+{"name": "bt_t01", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print({1} <= s)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "bt_t02", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print({1} < s)"], "outcome": "finished", "stdout": ["False"]},
+{"name": "bt_t03", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print({1} == s, {1} != s, {} == s)"], "outcome": "finished", "stdout": ["True False False"]},
+{"name": "bt_t04", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print({1} - s)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__sub__': value passed to 'other' cannot be converted from 'Set[Float64]' to 'Set[Int]'"},
+{"name": "bt_t05", "statements": ["def main() raises:\n    var s: Set[Float64] = {1}\n    print({1} >= s)"], "outcome": "finished", "stdout": ["True"]}
+]}

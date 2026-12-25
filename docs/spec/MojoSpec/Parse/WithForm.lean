@@ -43,7 +43,6 @@ functions in the manager refer to.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.withForm 11645640397969076781
 
 MojoGrimoire.Parse.withHead 5567558502948944969

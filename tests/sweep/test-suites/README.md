@@ -126,5 +126,4 @@ The probes that print a report take the path and the times out of it first
 Each name is declared by a text in the language itself
 ([semantics-testing.md](../../../docs/decisions/semantics-testing.md)). The
 model lets each test take one microsecond and writes `?` for the path. What it
-does not do yet is in `behind.json`: a test that is a static method
-(`ts_staticm`), and `location=` (`ts_location`).
+does not do yet is in `behind.json`: `location=` (`ts_location`).

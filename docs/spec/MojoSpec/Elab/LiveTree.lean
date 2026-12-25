@@ -46,7 +46,7 @@ likewise.
 
 A loop has the tree of its body and a summary in which `break` and
 `continue` have their destinations. The other ways out of its body still
-read theirs. A block
+read theirs. The body of a loop whose test is never true uses nothing. A block
 composes its statements from the end back to the start, each in the
 scope that precedes it.
 :::
@@ -105,7 +105,7 @@ MojoGrimoire.Elab.LiveTree 4628938125306568035
 
 MojoGrimoire.Elab.blockSum 9490310038105974499
 
-MojoGrimoire.Elab.treeStmt 8868238231675049491
+MojoGrimoire.Elab.treeStmt 17561590355576536
 
 MojoGrimoire.Elab.treeBlock 14313880493736784404
 

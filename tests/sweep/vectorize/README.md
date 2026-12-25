@@ -63,5 +63,4 @@ A call stands for the loops of points 1 to 5, with the assertions of point 6
 (`Parse/Vectorize`), since no type of the model can say that a function has
 brackets of its own. The model reads a call that is a line by itself and gives
 the function by its name or as a `lambda` (`v_lambda`, `vl_lambda`), which stands
-for a function declared before the loops. `behind.json` lists the probe on which
-it is behind: it does not read the decorator `@inline(.always)` (`v_inline`).
+for a function declared before the loops.

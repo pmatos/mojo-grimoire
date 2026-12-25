@@ -13,12 +13,12 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.sequenceOf MojoGrimoire.Parse.sequenceCall?
 *Rule: the elements.* `Deque[T](a, b, …)` and `LinkedList[T](a, b, …)` move each
 value in, once it is a $`T`. Without `[T]` the first value gives the type. A value that does not convert
-leaves no matching initializer. A literal `[a, b, …]` where such a type is expected makes the same. `Deque(elements=xs)` takes a list, which gives the type too.
+leaves no matching initializer. So does a keyword such as `capacity` with a value that has not its type. A literal `[a, b, …]` where such a type is expected makes the same. `Deque(elements=xs)` takes a list, which gives the type too.
 :::
 
 ```pins
 
 MojoGrimoire.Parse.sequenceOf 6634457715654727221
 
-MojoGrimoire.Parse.sequenceCall? 9732159741054005854
+MojoGrimoire.Parse.sequenceCall? 675468814864308510
 ```

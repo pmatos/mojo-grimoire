@@ -1,7 +1,4 @@
 {
   "note": "Probes of tests/sweep/writing/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "writing/m_set": 2056,
-    "writing/tq_raises_res": 2056
-  }
+  "behind": {}
 }

@@ -3,7 +3,7 @@ import MojoGrimoire.Driver.Main
 /-!
 Tests of vectors whose lanes compile-time code counts (#1813), from the probes
 of `tests/sweep/simd/width_*.cases.json`. Each verdict is the pinned
-compiler's, but for the programs outside the subset.
+compiler's.
 -/
 
 namespace MojoGrimoireTest.Comptime.Lanes
@@ -29,8 +29,6 @@ private def rejected (source error decl : String) : Bool :=
   match result source with
   | .error e => e == (error, decl)
   | .ok _ => false
-
-private def outside (source : String) : Bool := (result source) matches .error ("outside", _)
 
 -- Vector types with a computed number of lanes.
 #guard prints "comptime n = 4
@@ -410,26 +408,75 @@ def main():
 "
   ["uint32", "int8"]
 
--- Outside the subset: a `SIMDLength` as a value, and joined vectors of unknown lengths.
-#guard outside "def f[W: SIMDLength]():
+-- A `SIMDLength` is a value, but has no text, and vectors of unknown lengths join.
+#guard rejected "def f[W: SIMDLength]():
     var k = 3
     print(W + 1)
 def main():
     f[4]()
-"
+" "notPrintable" "f"
 
-#guard outside "def f[W: SIMDLength]():
+#guard prints "def f[W: SIMDLength]():
     var k = 3
     var n = W
     print(Int(n))
 def main():
     f[4]()
-"
+" ["4"]
 
-#guard outside "def f[W: SIMDLength](x: SIMD[DType.int32, W]) -> SIMD[DType.int32, W * 2]:
+#guard prints "def f[W: SIMDLength](x: SIMD[DType.int32, W]) -> SIMD[DType.int32, W * 4]:
+    return x.join(x).join(x.join(x))
+def main():
+    print(f(SIMD[DType.int32, 2](1,2)))
+" ["[1, 2, 1, 2, 1, 2, 1, 2]"]
+
+-- Two vectors with an unknown number of lanes join to one with twice as many.
+#guard prints "def wide[W: SIMDLength, //](a: SIMD[DType.int32, W], b: SIMD[DType.int32, W]) -> SIMD[DType.int32, 2 * W]:
+    return a.join(b)
+
+
+def wide2[W: SIMDLength, //](a: SIMD[DType.int32, W], b: SIMD[DType.int32, W]) -> SIMD[DType.int32, W * 2]:
+    var x: SIMD[DType.int32, 2 * W] = a.interleave(b)
+    return x
+
+
+
+def main():
+    var a = SIMD[DType.int32, 4](1, 2, 3, 4)
+    print(wide(a, a * 10), wide2(a, a))
+"
+  ["[1, 2, 3, 4, 10, 20, 30, 40] [1, 1, 2, 2, 3, 3, 4, 4]"]
+#guard rejected "def wide[W: SIMDLength, //](a: SIMD[DType.int32, W], b: SIMD[DType.int32, W]) -> SIMD[DType.int32, W]:
+    return a.join(b)
+
+
+def main():
+    var a = SIMD[DType.int32, 4](1, 2, 3, 4)
+    print(wide(a, a * 10))
+" "typeMismatch" "wide"
+
+-- A vector in memory with a number of lanes that is a parameter.
+#guard prints "def get[W: Int](p: Pointer[Int32, _]) -> SIMD[DType.int32, W]:
+    return p.unsafe_load[width=W]()
+
+
+def put[W: SIMDLength, //](p: MutPointer[Int32, _], x: SIMD[DType.int32, W]):
+    p.unsafe_store(1, x)
+    p.unsafe_store[width=W](x + 1)
+
+
+def main():
+    var xs: List[Int32] = [1, 2, 3, 4]
+    print(get[4](xs.unsafe_ptr()), get[1](xs.unsafe_ptr()))
+    put(xs.unsafe_ptr(), SIMD[DType.int32, 2](8, 9))
+    print(xs)
+"
+  ["[1, 2, 3, 4] 1", "[9, 10, 9, 4]"]
+
+#guard prints "def f[W: SIMDLength](x: SIMD[DType.int32, W]) -> SIMD[DType.int32, W * 2]:
     return x.join(x)
 def main():
     print(f(SIMD[DType.int32, 2](1,2)))
-"
+" ["[1, 2, 1, 2]"]
 
 end MojoGrimoireTest.Comptime.Lanes

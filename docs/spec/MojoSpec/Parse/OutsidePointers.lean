@@ -25,14 +25,14 @@ expressions with a pointer to any origin are outside the subset: one that only l
 pointer, such as `p == q` or `_ = p`, and a call that is given such a pointer when no variable holds it.
 :::
 
-:::readable MojoGrimoire.Parse.passesOrigins
+:::readable MojoGrimoire.Parse.iterates MojoGrimoire.Parse.passesOrigins
 *Definition: pointers for type parameters.* A program that has type parameters and also
-pointers or views may give a type parameter the type of one, which names an origin. Such
+pointers, views or iterators outside the head of a loop may give a type parameter the type of one, which names an origin. Such
 a program is read as one with compile-time code.
 :::
 
 ```pins
-MojoGrimoire.Parse.passesOrigins 6391250332148008101
+MojoGrimoire.Parse.passesOrigins 9617175059316152848
 
 MojoGrimoire.Parse.outsideHeldPointer 5738527258721383503
 
@@ -57,4 +57,6 @@ MojoGrimoire.Parse.TyEnv.pointerAssignOutside 8183964075930491939
 MojoGrimoire.Parse.TyEnv.heldCopyOutside 54089943918223532
 
 MojoGrimoire.Parse.TyEnv.pointerLookOutside 3603111633873370800
+
+MojoGrimoire.Parse.iterates 10064015144121257765
 ```

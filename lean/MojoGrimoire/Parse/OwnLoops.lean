@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.DictLoops
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.LoopElse
+import MojoGrimoire.Parse.LoopRounds
 import MojoGrimoire.Parse.PointerTemps
 import MojoGrimoire.Parse.Raised
 import MojoGrimoire.Parse.TextLoops
@@ -97,7 +98,7 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
   let root := "$iterable" ++ suffix
   let env := if kept then env.push root t else env
   let (start, u) := inferExpr prog env .unknown (if kept then
-    env.readingValue prog [some ⟨.ref, root, t⟩] (bindMethod prog env (.var root) "__iter__" [])
+    env.readingValue prog true [] (bindMethod prog env (.var root) "__iter__" [])
     else given?.getD (asked place))
   let u := u.getD .unknown
   let outer := env.push it u
@@ -139,10 +140,13 @@ def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (b 
   let (inferred, t) := env.loopSource prog source
   let t := t.getD .unknown
   match (env.referenceLoop? prog x inferred t b).map (x, ·) <|> env.ownLoop? prog x source t b body with
-  | some found => found
+  | some (x, loop) =>
+    let clash := if isIteratorTy t && source matches .call .. then env.clash prog (env.walkedExpr prog 64 source).1 else []
+    let loop := (loop.counting x body).asking inferred body
+    (x, { loop with setup := clash ++ loop.setup })
   | none =>
     let (x, b) := env.loopTuple prog x inferred t b body
-    (x, env.libraryLoop prog x inferred t b)
+    (x, ((env.libraryLoop prog x inferred t b).counting x body).asking inferred body)
 
 /-- Whether the model covers the loop over `source`, of the type `t` of a struct of
 the program: what `__iter__` gives must be such a struct too, with a `__next__` that

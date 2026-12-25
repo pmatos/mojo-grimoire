@@ -26,6 +26,7 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | none => pure (.value (.call (← marked .failedEvaluation) []) t)
   | some (u, _) =>
     let u := settledTy u
+    if takesReference u then return .value e u
     let n := match norm st.table false e, u with
       | .other k, .num (.int j) => .atom j k
       | n@(.int ..), .num _ | n@(.bool _), .bool | n@(.bool _), .num .bool => n

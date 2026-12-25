@@ -19,11 +19,11 @@ when the Lean changes under it.
 
 :::readable MojoGrimoire.Check.noAttributes MojoGrimoire.Check.rejectNamedCopy MojoGrimoire.Check.rejectNoneCopy
 *Rule: values without a `copy` method.* $`p.\mathsf{copy}()` with $`p` of type
-$`\mathsf{None}` or of a function type is an unknown attribute: neither
+$`\mathsf{None}`, of a function type or of the type of `"ab".value` is an unknown attribute: none
 has attributes, `.copy()` included, and
 Mojo says so as it types the call, before
 it reads $`p`. The declared type follows from the path alone. When
-that type is $`\mathsf{None}` or a function type, a type error in an index comes first,
+that type is one of these, a type error in an index comes first,
 but a read before initialization or a constant index out of bounds
 comes later. Otherwise the ordinary subscript rules apply. Each index
 is checked once in either case. A `copy` that a struct's name lacks
@@ -33,7 +33,7 @@ is rejected first, and so is `S.copy()` where $`S` names a type that has
 :::
 
 ```pins
-MojoGrimoire.Check.noAttributes 2906578207371110192
+MojoGrimoire.Check.noAttributes 13119397231051116522
 
 MojoGrimoire.Check.rejectNamedCopy 7220461481506756320
 

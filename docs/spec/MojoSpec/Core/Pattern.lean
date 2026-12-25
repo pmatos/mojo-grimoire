@@ -96,7 +96,6 @@ given by keyword, as a case names no value that it holds.
 :::
 
 ```pins
-
 MojoGrimoire.Core.BindingKind 7083464584018769616
 
 MojoGrimoire.Core.BindingKind.part 17326478332691238164

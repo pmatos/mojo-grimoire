@@ -48,7 +48,6 @@ alternative is the one of the first.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.endsPattern 5225329388461610877
 
 MojoGrimoire.Parse.namedPattern 17296329994098262378

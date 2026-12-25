@@ -82,9 +82,8 @@ parameter in scope hides, and that a function of the program has, is that
 function used as a value wherever it is the root of a place. A call of the
 function is no such use, nor is the target of an assignment, where the
 name denotes a declaration that may not change: validation rejects it as
-an immutable place. The subset covers the value of a function that has no
-`ref` parameter and no reference result (`thinValue`): such
-a function's bare name is a value of its function type.
+an immutable place. The subset covers the value of a function, unless its result is a reference and it is
+overloaded (`thinValue`): such a function's bare name is a value of its function type.
 :::
 
 :::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside
@@ -124,25 +123,8 @@ the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
 :::
 
-:::readable MojoGrimoire.Parse.callsElement
-*Definition: calls of an element.* $`e[i](\ldots)` calls a function value that
-is an element, unless `e` names a generic function, whose instance it calls, a function of the library
-or one with origin parameters.
-A field or a method after the call of an element is outside the subset.
-:::
-
-:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
-*Rule: programs with compile-time code.* A program has compile-time code when
-it has the word `comptime`, calls `materialize`, `conforms_to` or `rebind`, declares a
-constant, takes a parameter in brackets other than a type bounded by traits, or
-names a vector type whose parameters are not written out, or a type that leaves a
-parameter open, gives a generic
-function a type with arguments of its own, `f[Optional[Int]]`, other than a list
-or an array (`appliedArgumentLine`), or
-has a default value that must be computed (`computedDefault`). So does one that may give a
-type parameter a pointer or a view (`passesOrigins`).
-The word `comptime` as the name of a method, `s.comptime()`, is no such code.
-The program that runs as it does (the section "Compile-time code") takes its
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn
+*Rule: programs with compile-time code, checked.* The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
 that is reached and in every declaration as it is checked. One is reported at
 the line where the first compile-time code stands.
@@ -163,7 +145,7 @@ its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 The declarations of the questions about the build that the file imports
-are added first. Those of the library that read the surroundings are part of the
+are added first, and the type of a number of lanes where the file names it (`withLength`). Those of the library that read the surroundings are part of the
 program from the start too (`withLibrary`), and no construct in them is outside
 the subset.
 In the absence of an error or exclusion the result is the program
@@ -177,7 +159,7 @@ MojoGrimoire.Parse.outSelfOutside 7351217048723747789
 
 MojoGrimoire.Parse.funValue 3356226731364401643
 
-MojoGrimoire.Parse.Place.outside 6966618422785731634
+MojoGrimoire.Parse.Place.outside 4995804418590411594
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
@@ -199,13 +181,9 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12422654080193206142
 
-MojoGrimoire.Parse.thinValue 12787582704707248331
+MojoGrimoire.Parse.thinValue 12426060030774683910
 
-MojoGrimoire.Parse.subsetProgram 9740410277791719892
-
-MojoGrimoire.Parse.callsElement 15871546835143457512
-
-MojoGrimoire.Parse.comptimeLine 4375691560777777643
+MojoGrimoire.Parse.subsetProgram 7410211398502336172
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
@@ -213,5 +191,5 @@ MojoGrimoire.Parse.declaredOn 4143870658671404627
 
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
-MojoGrimoire.Parse.withLibrary 16528546652831748889
+MojoGrimoire.Parse.withLibrary 16678337923545122727
 ```

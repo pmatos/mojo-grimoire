@@ -191,6 +191,21 @@ A value passed where an `Int` is expected, `xs[f]`, `len(f)`, `P(f)` or
 "invalid indirect call: …", have the classes of the same errors of a
 direct call (`tests/conformance/diagnostics.json`).
 
+## Functions with a `ref` parameter
+
+Such a function has a hidden parameter in brackets, the origin of the argument.
+So it is a value at compile time only, and `arityMismatch` or `typeMismatch` in
+the running program (#934,
+[the rule](../../tests/sweep/function-references/README.md)). Its type has
+`ref` before the parameter, and no variable, field or parameter that a program
+declares may have that type. A constant or an argument in brackets stays the name
+of the function, and a call of it is a call of the function. An argument of a
+type parameter with a function type as its bound becomes, in the instance, a
+value of the struct that stands for the type
+([semantics-variadics.md](semantics-variadics.md#such-a-function-as-a-value)),
+whose `__call__` has the `ref` parameter. A method `S.m` at compile time is a
+function that calls the method.
+
 ## Still outside the subset
 
 These uses remain outside the subset.
@@ -200,8 +215,8 @@ These uses remain outside the subset.
 - A field or a method of a function's name, `f.x`, `f.x = e`, `f.m()` or
   `f.copy()`, which the compiler reports as `unknownAttribute`: the root
   of a place is a variable (#933).
-- An overloaded function, a function with a `ref` parameter and a
-  function whose result is a reference, used as a value (#934).
+- An overloaded function or a method whose result is a reference, used as a
+  value (#934).
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type other than `T`. The human ruled this a compiler bug on
   2026-12-11. The modelled copy and its decision log are tracked by #969.

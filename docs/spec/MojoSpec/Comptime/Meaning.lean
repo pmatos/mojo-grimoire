@@ -18,19 +18,21 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. A parameter of the struct around is `Self.x` and never `x`,
 which is an `unknownVariable` there even if the file declares an `x`.
 What follows a name is read from the left. When several
 functions share a name, brackets after it name one that has parameters in
-brackets: `f[Int]`. A field of a
+brackets: `f[Int]`. Several indices, or one by keyword, after a constant that is a value are
+a subscript, which the running program evaluates. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
 A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
+A method after a type, `S.m`, is a function (`methodConstant?`).
 The `length` of an array type is its size, and so is that of an array, `a.length`,
 also where `a` itself has no value at compile time. In the running program, an array
 that a call or a subscript finds is found first, and its length is read then.
@@ -72,15 +74,13 @@ MojoGrimoire.Comptime.valueOf 14573588854983813271
 
 MojoGrimoire.Comptime.headOf 9880729765208442579
 
-MojoGrimoire.Comptime.knownStep 1968988469444665732
+MojoGrimoire.Comptime.knownStep 17479417781399535330
 
 MojoGrimoire.Comptime.memberMeaning 2625659180270717649
 
 MojoGrimoire.Comptime.meaningStep 10002286892654383525
 
-MojoGrimoire.Comptime.tyStep 10416064391992934096
-
-MojoGrimoire.Comptime.memberKey 13573109357443811778
+MojoGrimoire.Comptime.tyStep 9022466254284191575
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

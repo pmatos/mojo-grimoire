@@ -62,6 +62,8 @@ def raiseStmts (prog : Program) (env : TyEnv) (args : List Expr) : List Stmt := 
     let t := materialized e' t
     if let some t := t then
       if let (false, some u) := (env.errors.guarded, env.errors.goal) then
+        -- Nothing is raised where the call that makes the error never returns.
+        if t == neverType && u == neverType then return [.expr e]
         if u == neverType || isTraitTy prog u || u == errorTy prog && !errorFits prog t u then return unfit e t u
     raised e t
   | _, _ => plain

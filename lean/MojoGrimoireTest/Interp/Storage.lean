@@ -85,5 +85,15 @@ private def check : IO Unit := do
 
 #guard_msgs in
 #eval check
+/-! One value for many elements. The others, in the same blocks too, stay. -/
+
+private def filled : Storage Value := long.setMany 30 1000 (.int 7)
+
+#guard shown filled == (List.range 1100).map fun i => if 30 ≤ i ∧ i < 1030 then "7" else toString i
+#guard shown ((long.drop 5).setMany 1 2 (.int 0)) == "5" :: "0" :: "0" :: (List.range 1092).map (toString <| · + 8)
+#guard shown (long.setMany 1000 101 (.int 7)) == shown long
+#guard (((ints [1, 2, 3]).set 0 .uninit).setMany 0 2 .uninit).holes == 2
+#guard (((ints [1, 2, 3]).set 0 .uninit).setMany 0 2 (.int 4)).holes == 0
+
 
 end MojoGrimoireTest.Interp.Storage

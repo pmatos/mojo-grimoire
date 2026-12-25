@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "dv_1", "statements": ["def f(v: SIMD[DType.float32, 4] = 3, w: SIMD[DType.int8, 2] = [1, 2]):\n    print(v, w)\n\n\ndef main():\n    f()\n    f(1)\n    f(w=9)"], "outcome": "finished", "stdout": ["[3.0, 3.0, 3.0, 3.0] [1, 2]", "[1.0, 1.0, 1.0, 1.0] [1, 2]", "[3.0, 3.0, 3.0, 3.0] [9, 9]"]},
+{"name": "dv_2", "statements": ["def f(v: SIMD[DType.int8, 2] = SIMD[DType.int8, 2](1, 2)):\n    print(v)\n\n\ndef main():\n    f()"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "dv_3", "statements": ["def f(v: SIMD[DType.int8, 2] = {1, 2}):\n    print(v)\n\n\ndef main():\n    f()"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "dv_4", "statements": ["comptime V = SIMD[DType.int8, 2](1, 2)\n\n\ndef f(v: SIMD[DType.int8, 2] = V):\n    print(v, V + 1)\n\n\ndef main():\n    f()"], "outcome": "finished", "stdout": ["[1, 2] [2, 3]"]},
+{"name": "dv_5", "statements": ["comptime V: SIMD[DType.int8, 2] = 3\n\n\ndef main():\n    print(V, V[1])"], "outcome": "finished", "stdout": ["[3, 3] 3"]},
+{"name": "dv_6", "statements": ["def f(v: SIMD[DType.int8, 2] = [1, 2, 3]):\n    print(v)\n\n\ndef main():\n    f(1)"], "outcome": "finished", "stdout": ["[1, 1]"]}
+]}

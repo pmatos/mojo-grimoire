@@ -1,0 +1,13 @@
+{"template": "moved.template", "cases": [
+{"name": "rs_b1", "statements": ["def main() raises:\n    print({1,1,2}.__reversed__().__next__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Set[Int]' value has no attribute '__reversed__'"},
+{"name": "rs_b2", "statements": ["def main() raises:\n    for x in reversed({3, 1, 1, 2}): print(x)\n    var it = reversed({4, 5})\n    print(next(it))\n    print(List(reversed({4, 5})))\n    print([x for x in reversed({4, 5})])"], "outcome": "finished", "stdout": ["2", "1", "1", "3", "5", "[5, 4]", "[5, 4]"]},
+{"name": "rs_b3", "statements": ["def main() raises:\n    for x in enumerate({1, 1, 2}): print(x[1])\n    print(len({1, 1}))"], "outcome": "finished", "stdout": ["1", "2", "1"]},
+{"name": "rs_b4", "statements": ["def main() raises:\n    for x in reversed({x for x in range(3)}): print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "rs_b5", "statements": ["def main() raises:\n    for x in reversed({1: 2, 3: 4}): print(x)"], "outcome": "finished", "stdout": ["3", "1"]},
+{"name": "rs_b6", "statements": ["def g() -> Set[Int]: return {1, 2}\n\n\ndef main() raises:\n    for x in reversed(g()): print(x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Set'; did you mean to import it from 'std.collections'? Add 'from std.collections import Set'"},
+{"name": "rs_b7", "statements": ["def main() raises:\n    for x in reversed({\"a\", \"b\"}): print(x)"], "outcome": "finished", "stdout": ["b", "a"]},
+{"name": "rs_b8", "statements": ["def main() raises:\n    for x in reversed([1, 2]): print(x)\n    for x in reversed((1, 2)): print(x)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'reversed'"},
+{"name": "rs_b9", "statements": ["def main() raises:\n    for x in reversed({1, 2.5}): print(x)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "rs_b10", "statements": ["def s(xs: List[Int]): print(len(xs))\n\n\ndef main() raises:\n    s({1, 1, 2})"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 's': value passed to 'xs' cannot be converted from initializer list or set literal to 'List[Int]'"},
+{"name": "rs_b11", "statements": ["def main() raises:\n    for var x in reversed({T(3), T(1)}): print(x.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type '_DequeIter[T, origin_of(__call_result_tmp__), False].Element' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"}
+]}
