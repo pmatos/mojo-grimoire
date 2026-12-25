@@ -83,14 +83,16 @@ def expr (p : Program) (h : Held) : Expr → Option Held
     loads [x, y] h >>= drops (pre ++ early ++ post)
   | .withDrops (.call f args) pre early post => call p h f args pre (early ++ post)
   | .withDrops (.place (.var x)) pre early post =>
-    if (Expr.withDrops (.place (.var x)) pre early post).movedVar?.isSome then none else
+    if (Expr.withDrops (.place (.var x)) pre early post).moved?.isSome then none else
     drops pre h >>= read x >>= drops (early ++ post)
   | .withDrops (.method (.var x) m args) pre early post => method p h x m args pre (early ++ post)
   | .withDrops (.place (.index (.var x) i)) pre early post =>
     if h.list x then expr p h i >>= read x >>= drops pre >>= read x >>= drops (early ++ post) else none
   | .withDrops (.withDrops (.place (.var x)) a b c) pre early post =>
+    if a.isEmpty && b.isEmpty && c.isEmpty && !early.isEmpty && post.isEmpty then none else
     expr p h (.withDrops (.place (.var x)) a b c) >>= drops (pre ++ early ++ post)
   | .withDrops (.withDrops (.place (.index (.var x) i)) a b c) pre early post =>
+    if a.isEmpty && b.isEmpty && c.isEmpty && !early.isEmpty && post.isEmpty then none else
     expr p h (.withDrops (.place (.index (.var x) i)) a b c) >>= drops (pre ++ early ++ post)
   | .withDrops (.withDrops ..) .. | .withDrops (.place _) .. => none
   | .withDrops e pre early post => expr p h e >>= drops (pre ++ early ++ post)

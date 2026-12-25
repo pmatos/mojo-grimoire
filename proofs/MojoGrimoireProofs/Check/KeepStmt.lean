@@ -79,6 +79,30 @@ theorem markMoved_steady (prog : Program) {x : Name} {q : Place} (other : (split
   keep_steps
   all_goals (apply setVar_steady; simp_all)
 
+theorem givesValue_readonly (prog : Program) : ∀ e, ReadOnly (givesValue prog e)
+  | .method .. => by unfold givesValue; keep_steps
+  | .withDrops e .. | .temp _ e => by unfold givesValue; exact givesValue_readonly prog e
+  | .int _ | .num _ | .funRef _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .call .. | .callValue ..
+  | .list .. | .listInit .. => Preserves.pure _
+
+theorem fieldOfValue_readonly (prog : Program) : ∀ p, ReadOnly (fieldOfValue prog p)
+  | .field p f => by
+    intro s out b run
+    unfold fieldOfValue at run
+    obtain ⟨_, _, got, run⟩ := bind_success run
+    cases got
+    obtain ⟨t, mid, -, run⟩ := bind_success run
+    obtain ⟨_, _, set, run⟩ := bind_success run
+    cases set
+    split at run
+    · cases run; rfl
+    · split at run
+      · exact givesValue_readonly prog _ _ _ _ run
+      · exact fieldOfValue_readonly prog p _ _ _ run
+  | .var _ | .index .. | .transferred _ | .deref .. => Preserves.pure _
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (fieldOfValue_readonly _ _).observed)
+
 theorem requireTransferable_readonly (prog : Program) (p : Place) : ReadOnly (requireTransferable prog p) := by
   unfold requireTransferable
   keep_steps
@@ -96,11 +120,11 @@ theorem checkPartEnd_readonly (prog : Program) (v : VarState) (path : Path) :
   unfold checkPartEnd
   keep_steps
 
-theorem checkAbandoned_readonly (prog : Program) (v : VarState) : ReadOnly (checkAbandoned prog v) := by
-  unfold checkAbandoned requireDeinitable
+theorem checkDeath_readonly (prog : Program) (v : VarState) (path : Path) : ReadOnly (checkDeath prog v path) := by
+  unfold checkDeath flowCheckAt
   keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (checkAbandoned_readonly _ _).observed)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (checkDeath_readonly _ _ _).observed)
 
 theorem checkEnd_readonly (prog : Program) (v : VarState) : ReadOnly (checkEnd prog v) := by
   unfold checkEnd

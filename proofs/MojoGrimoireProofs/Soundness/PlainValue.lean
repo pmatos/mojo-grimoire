@@ -22,7 +22,7 @@ structure PlainValue (e : Expr) : Prop where
 def NoLiteral (e : Expr) : Prop := ∀ t es, e ≠ .list t es
 
 /-- No copy of a value that the program writes is left out. -/
-theorem PlainValue.unmade {e : Expr} (plain : PlainValue e) (y : Name) : e.unmade? y = none := by
+theorem PlainValue.unmade {e : Expr} (plain : PlainValue e) (y : Place) : e.unmade? y = none := by
   unfold Expr.unmade?
   split
   · exact absurd rfl (plain.kept _ _ _ _)
@@ -37,7 +37,7 @@ theorem PlainValue.decl {e : Expr} (plain : PlainValue e) (x : Name) (t : Ty) :
 /-- An assignment of a value that the program writes runs as written. -/
 theorem PlainValue.assign {e : Expr} (plain : PlainValue e) (p : Place) :
     (Stmt.assign p e).unmade? = none := by
-  cases p <;> simp [Stmt.unmade?, plain.unmade]
+  simp [Stmt.unmade?, plain.unmade]
 
 /-- An expression with no places that die with it, and no literal, stays
 one when a copy it names is recognized. -/
@@ -106,16 +106,21 @@ theorem PlainValue.standing {e : Expr} (plain : PlainValue e) (single : NoLitera
 /-- Moving a scalar gives the scalar, whatever move initializers the
 program declares. -/
 theorem movedScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (prog : Program) (fuel : Nat) (ev : Evaluators)
-    (m : Machine) : ReadOnly (moved prog fuel ev w) m w := by
+    (u : Option Ty) (m : Machine) : ReadOnly (moved prog fuel ev u w) m w := by
   unfold moved
   split
   · cases fuel <;> cases typed <;> exact ReadOnly.pure _ _
   · exact ReadOnly.pure _ _
 
 /-- A value that the program writes reaches its destination as it is. -/
-theorem PlainValue.moved {e : Expr} (plain : PlainValue e) (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) :
-    movedFrom prog fuel ev e v = pure v := by
+theorem PlainValue.moved {e : Expr} (plain : PlainValue e) (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (v : Value) :
+    movedFrom prog fuel ev env e v = pure v := by
   simp [movedFrom, plain.takes]
+
+/-- A value that the program writes reaches the variable declared with it as it is. -/
+theorem PlainValue.bound {e : Expr} (plain : PlainValue e) (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env)
+    (x : Name) (v : Value) : Interp.bound prog fuel ev env x e v = pure v := by
+  simp only [Interp.bound, plain.moved, ite_self]
 
 /-- Stores the value `v` into `r`, then destroys with `destroy` the value
 that `r` held, if any, unless its end runs nothing in memory with addresses. -/
@@ -137,10 +142,10 @@ theorem storeMoved_plain {prog : Program} (structs : PlainStructs prog) (n : Nat
   funext v r
   simp [storeMoved, storeInto, noMoves structs]
 
-/-- Without a move initializer, `p = p` takes the value out of `r` and puts it
+/-- Without a move initializer, `p = p` takes the value out of `p` and puts it
 back. -/
-theorem storeSelf_plain {prog : Program} (structs : PlainStructs prog) (n : Nat) (ev : Evaluators) (r : Ref) :
-    storeSelf prog n ev r = (do writeRef r (← take r)) := by
+theorem storeSelf_plain {prog : Program} (structs : PlainStructs prog) (n : Nat) (ev : Evaluators) (env : Env) (p : Place) :
+    storeSelf prog n ev env p = (do let r ← ev.placeRef p; writeRef r (← take r)) := by
   simp [storeSelf, moved, noMoves structs]
 
 /-- A value that the program writes is assigned to itself only as a variable
@@ -179,9 +184,14 @@ theorem execStmt_assign {prog : Program} {n : Nat} {refs : Bool} {env : Env} {p 
 /-- An assignment of a place to itself takes its value out and puts it back. -/
 theorem execStmt_self {prog : Program} {n : Nat} {refs : Bool} {env : Env} {p : Place} {e : Expr} (plain : PlainValue e)
     (structs : PlainStructs prog) (self : assignsSelf p e = true) :
-    execStmt prog (n + 1) refs env (.assign p e) =
-      nested 1 (placeRef prog n env p >>= fun r => (do writeRef r (← take r)) >>= fun _ => pure env) := by
+    ∃ k, execStmt prog (n + 1) refs env (.assign p e) =
+      nested 1 (placeRef prog k env p >>= fun r => (do writeRef r (← take r)) >>= fun _ => pure env) := by
+  obtain ⟨k, same⟩ : ∃ k, (evaluators prog n env).placeRef = placeRef prog k env := by
+    cases n with
+    | zero => exact ⟨0, by funext p; simp [evaluators, Evaluators.outOfFuel, placeRef]⟩
+    | succ n => exact ⟨n, by simp [evaluators]⟩
+  refine ⟨k, ?_⟩
   rw [execStmt, plain.assign p]
-  simp only [self, storeSelf_plain structs, ite_true]
+  simp only [self, storeSelf_plain structs, same, ite_true, bind_assoc]
 
 end MojoGrimoire.Soundness

@@ -78,10 +78,10 @@ theorem free_action (p : Program) (i : Nat) (fd : FunDecl) (found : p.funs[i]? =
   simp [found]
 
 def paramStep (p : Program) (a : Param) : Except CheckError (ForInStep PUnit) := do
-  unless validTy p a.ty do throw (typeError p a.ty)
+  unless validParam p a do throw (typeError p a.ty)
   return .yield .unit
 
-theorem signature_types (p : Program) (fd : FunDecl) (ok : checkSignature p fd = .ok ()) (a : Param) (mem : a ∈ fd.params) : validTy p a.ty = true := by
+theorem signature_types (p : Program) (fd : FunDecl) (ok : checkSignature p fd = .ok ()) (a : Param) (mem : a ∈ fd.params) : validParam p a = true := by
   cases d : checkDistinct (fd.params.map Param.name) with
   | error err => simp only [checkSignature,d] at ok; cases ok
   | ok uv =>
@@ -92,10 +92,10 @@ theorem signature_types (p : Program) (fd : FunDecl) (ok : checkSignature p fd =
       obtain ⟨_,h⟩ := accepts_bind loop _ ⟨(),ok⟩
       exact h
     have only (x : Param) (_ : x ∈ fd.params) (out : ForInStep PUnit) (yes : paramStep p x = .ok out) : out = .yield .unit := by
-      cases h : validTy p x.ty <;> simp only [paramStep,h] at yes <;> cases yes
+      cases h : validParam p x <;> simp only [paramStep,h] at yes <;> cases yes
       rfl
     have step := ((list_steps fd.params (paramStep p) only).mp okLoop) a mem
-    cases h : validTy p a.ty with
+    cases h : validParam p a with
     | false => simp only [paramStep,h] at step; cases step
     | true => rfl
 
