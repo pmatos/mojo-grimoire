@@ -133,7 +133,8 @@ and added the order of several deaths at one point and the assignments.
    paths join, the compiler rejects the program as `partiallyDestroyed`
    (`f_q_assign_br`, `i800`). On a single path the same stores are
    accepted (`f_q_store_whole_part`), and so they are when both paths
-   assign the field whole (`f_q_assign_both`).
+   assign the field whole (`f_q_assign_both`). The whole rule, with loops,
+   errors and the types it leaves out: [split-paths](../split-paths/README.md).
 
 6. **Returns.** `return x`, where `x` is a local variable or a `var`
    parameter of a type that can be copied, copies `x`, which then dies
@@ -273,9 +274,6 @@ that added unpacking made the owner of a copied part die at that copy
   whose block reads `y`. On the path that skips the block, `x` dies first,
   right after its read, and then `y`, where the path starts (rule 2); the
   model destroys both there, the last made first (#1866).
-- `f_br_nested_int`: `q.p.b = 9`, then a whole `q`, on one path, and
-  `q.p = …` on the other. The model rejects it for any `b` (rule 5), the
-  compiler not for one with nothing to destroy, as an `Int` (#2046).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 
