@@ -10,7 +10,9 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 import explorer_proc as proc
 import explorer_reap as reap
@@ -166,6 +168,23 @@ class Containment(unittest.TestCase):
         self.assertGreaterEqual(reap.reap_orphans(), 1)
         self.assertTrue(reaped(pid))
 
+    def test_a_process_that_will_not_die_blocks_no_run(self):
+        """A child on which SIGKILL has no effect yet, as in uninterruptible
+        sleep, holds back neither the reaper nor a new run. A later round
+        reaps it."""
+        child = subprocess.Popen(["sleep", "300"], stdin=subprocess.DEVNULL)
+        with mock.patch.object(reap._Handle, "kill", return_value=True):
+            start = time.monotonic()
+            self.assertEqual(reap._reap_round(), (0, 1))
+            self.assertEqual(reap.reap_orphans(patience=0.1), 0)
+            with tempfile.TemporaryDirectory() as tmp:
+                p = proc.run_capped(["true"], Path(tmp), 10, 100, NONE)
+            self.assertEqual(p.code, 0)
+            self.assertLess(time.monotonic() - start, 5)
+        self.assertGreaterEqual(reap.reap_orphans(patience=5), 1)
+        self.assertTrue(reaped(child.pid))
+        child.wait()
+
     def test_the_marker_finds_only_its_run(self):
         self.assertEqual(reap.marked("no-such-marker"), [])
 
@@ -203,10 +222,39 @@ class TheGate(unittest.TestCase):
                 w.join()
             self.assertGreaterEqual(time.monotonic() - start, 1.1)
 
-    def test_beyond_the_queue_is_busy(self):
+    def test_beyond_the_queue_a_request_is_busy(self):
         proc.configure(1, 0)
-        with proc.GATE, self.assertRaises(proc.Busy):
-            proc.run_capped(["true"], Path("."), 5, 100, NONE)
+        with proc.GATE.request(), self.assertRaises(proc.Busy):
+            proc.GATE.request().__enter__()
+        with proc.GATE.request():
+            pass
+
+    def test_a_request_that_fails_gives_its_place_back(self):
+        proc.configure(1, 0)
+        for _ in range(2):
+            with self.assertRaises(ValueError), proc.GATE.request():
+                raise ValueError
+
+    def test_an_admitted_request_always_finishes(self):
+        """Two requests fill the gate. Each starts five processes at once,
+        as a sweep does, for a single slot, and none is refused."""
+        proc.configure(1, 1)
+        codes = []
+        with tempfile.TemporaryDirectory() as tmp:
+
+            def start(_):
+                return proc.run_capped(["true"], Path(tmp), 10, 100, NONE).code
+
+            def sweep():
+                with proc.GATE.request(), ThreadPoolExecutor(5) as pool:
+                    codes.extend(pool.map(start, range(5)))
+
+            sweeps = [threading.Thread(target=sweep) for _ in range(2)]
+            for s in sweeps:
+                s.start()
+            for s in sweeps:
+                s.join()
+        self.assertEqual(codes, [0] * 10)
 
 
 @unittest.skipUnless(Path("/proc").is_dir(), "the task count reads /proc")

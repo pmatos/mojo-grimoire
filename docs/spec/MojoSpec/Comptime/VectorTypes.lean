@@ -82,7 +82,7 @@ MojoGrimoire.Comptime.dtypeTy 12836346690317878005
 
 MojoGrimoire.Comptime.dtypeValue 17311526491650766792
 
-MojoGrimoire.Comptime.dtypeName? 8479165728753243847
+MojoGrimoire.Comptime.dtypeName? 3689604718651002066
 
 MojoGrimoire.Comptime.dtypeMember 6260103190241570996
 
