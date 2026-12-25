@@ -98,9 +98,9 @@ MojoGrimoire.Check.passedArgs 1329130523985543431
 MojoGrimoire.Check.referred 9952606184077978756
 
 
-MojoGrimoire.Check.Signature.settled 11445628793695975776
+MojoGrimoire.Check.Signature.settled 17869259719999775469
 
-MojoGrimoire.Core.OriginPart.resolve 3170583271664040463
+MojoGrimoire.Core.OriginPart.resolve 6671033505359805249
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
@@ -115,4 +115,6 @@ MojoGrimoire.Check.partAt 10238747113167944497
 MojoGrimoire.Check.Located.givenTo 7063966435239946915
 
 MojoGrimoire.Check.Located.pointee 4114851766406153075
+
+MojoGrimoire.Check.ownOrigins 10364720629350017377
 ```

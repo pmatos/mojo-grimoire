@@ -38,7 +38,7 @@ MojoGrimoire.Parse.viewName? 4082834582365626378
 
 MojoGrimoire.Parse.viewMut 11197351983360356590
 
-MojoGrimoire.Parse.viewOrigin 16443094036557579664
+MojoGrimoire.Parse.viewOrigin 11725377489370788482
 
-MojoGrimoire.Parse.textView 6561586627734217691
+MojoGrimoire.Parse.textView 14471462057030448356
 ```
