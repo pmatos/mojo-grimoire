@@ -91,7 +91,7 @@ def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effe
 the text of the type (`isFunctionTrait`). -/
 def functionTrait : Ty → Name
   | .fn ps r effect =>
-    "def(" ++ Print.fnParamsText none ps ++ ")" ++ Print.effectText effect ++
+    "def(" ++ Print.fnParamsText none ps ++ ")" ++ Print.effectText effect ++ Print.raisedText ps ++
       (if r == .noneType then "" else " -> " ++ Print.tyText r)
   | t => Print.tyText t
 
@@ -151,7 +151,14 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let (thin, effect, _) ← effects true
+      let (thin, effect, raised) ← effects true do
+        -- The type of the errors, when one is written (#1918).
+        match ← peek with
+        | some (.ident x) =>
+          if ["thin", "raises", "where", "if", "else", "for", "and", "or", "in", "is"].contains x || x == "abi" && (← peek2) == some (.sym "(") then pure none
+          else some <$> ty value argument fuel
+        | _ => pure none
+      let ps := raised.elim ps (ps.raising ·)
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) do
             if !(← acceptKw "ref") then ty value argument fuel else

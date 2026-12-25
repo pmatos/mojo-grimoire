@@ -1,0 +1,7 @@
+{"template": "element6.template", "cases": [
+{"name": "cr_slice", "statements": ["def main():\n    var s = SS()\n    match s:\n        case [a, *m, 2]: print(a, m)\n        case _: pass"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "len", "get 2", "0 7"]},
+{"name": "cr_slicefail", "statements": ["def main():\n    var s = SS()\n    match s:\n        case [a, *m, 9]: print(a, m)\n        case [a, *_, 2]: print(\"b\", a)\n        case _: pass"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "len", "get 2", "len", "get 0", "len", "get 2", "b 0"]},
+{"name": "cr_slicefirst", "statements": ["def main():\n    var s = SS()\n    match s:\n        case [*m, 2]: print(m)\n        case _: pass"], "outcome": "finished", "stdout": ["len", "len", "slice 0 2", "len", "get 2", "7"]},
+{"name": "rn_cust7", "statements": ["def main():\n    var s = SS()\n    match s:\n        case [a, *7, b]: print(a, b)\n        case _: pass"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "len", "get 2", "0 2"]},
+{"name": "rn_custno", "statements": ["def main():\n    var s = SS()\n    match s:\n        case [a, *8, b]: print(a, b)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "no"]}
+]}

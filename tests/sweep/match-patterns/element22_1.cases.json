@@ -1,0 +1,7 @@
+{"template": "element22.template", "cases": [
+{"name": "db_tupV", "statements": ["def main():\n    var s = STV()\n    match s:\n        case [(a, b), _]: print(\"x\", a.n, b.n)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "new 1", "move 0", "move 1", "x 1000 1001", "del 1000", "del 1001"]},
+{"name": "db_tupV1", "statements": ["def main():\n    var s = STV()\n    match s:\n        case [(a, _), _]: print(\"x\", a.n)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "new 1", "move 0", "move 1", "x 1000", "del 1000", "del 1001"]},
+{"name": "db_tupVlit", "statements": ["def main():\n    var s = STV()\n    match s:\n        case [(V(n=0), _), _]: print(\"x\")\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "new 1", "move 0", "move 1", "del 1000", "del 1001", "no"]},
+{"name": "db_tup_as", "statements": ["def main():\n    var s = STV()\n    match s:\n        case [(_, _) as t, _]: print(\"x\", t[0].n)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "new 1", "move 0", "move 1", "x 1000", "del 1000", "del 1001"]},
+{"name": "db_tupVstruct", "statements": ["def main():\n    var s = STV()\n    match s:\n        case [(V(n=k), _), _]: print(\"x\", k)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "new 0", "new 1", "move 0", "move 1", "x 1000", "del 1000", "del 1001"]}
+]}

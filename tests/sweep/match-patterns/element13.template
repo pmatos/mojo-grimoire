@@ -1,0 +1,30 @@
+struct SI(Sized):
+    var n: Int
+
+    def __init__(out self):
+        self.n = 3
+
+    def __len__(self) -> Int:
+        print("len")
+        return self.n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("get", i)
+        return i
+
+
+struct SS2(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        return 2
+
+    def __getitem__(self, i: Int) -> SI:
+        print("outer", i)
+        return SI()
+
+
+#each
+$body
+#end

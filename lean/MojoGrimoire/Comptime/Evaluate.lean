@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
+import MojoGrimoire.Comptime.BuiltValues
 import MojoGrimoire.Comptime.LibraryConstants
 import MojoGrimoire.Comptime.Norm
 import MojoGrimoire.Comptime.Scope
@@ -14,7 +15,7 @@ it prints is lost. A run that fails rejects the program
 
 A value then stands in the program as an expression that gives it: a literal
 for a number, a `Bool` or a string, and a literal of its type for a list, an
-array, a tuple or an `Optional`. A struct of the program stands as the
+array, a tuple or an `Optional`, or a call of its type (`builtFrom?`). A struct of the program stands as the
 function `make` tells, since no call of its own initializers may give it: a
 use of a constant runs no initializer.
 -/
@@ -52,25 +53,29 @@ def withLaterDefaults (source prog : Program) : Program :=
   let later := later.filter fun (key, _) => !repeats source (baseName key)
   { prog with defaults := prog.defaults ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
 
+/-- What inference makes of the function `fd` beside the declarations of `prog`. -/
+def inferWhere (prog : Program) (fd : FunDecl) : M FunDecl := do
+  let st ← get
+  let prog := if st.checking then withLaterDefaults st.source prog else prog
+  let (fd, r) := (st.ready.elim (ready prog) (·.follow prog)).infer fd
+  modify fun st => { st with ready := some r }
+  pure fd
+
 /-- The type that the expression `e` has where the function `within` stands,
 after the statements that `wrap` puts before it, with what inference makes
 of it. The type `t` is expected of it, if it is known. Only the function that
 declares `askedVariable` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
-  let st ← get
-  let prog := if st.checking then withLaterDefaults st.source prog else prog
-  let r := st.ready.elim (ready prog) (·.follow prog)
-  let typed (r : Ready) (e : Expr) :=
-    r.infer { within with name := askedVariable, origin := none, body := wrap [.decl askedVariable t (some e)] }
-  let (fd, r) := typed r e
-  modify fun st => { st with ready := some r }
+  let typed (e : Expr) :=
+    inferWhere prog { within with name := askedVariable, origin := none, body := wrap [.decl askedVariable t (some e)] }
+  let fd ← typed e
   -- A conditional expression stands before the declaration, which then has no
   -- initializer.
   let some (t, e') := Stmt.blockValueDecl fd.body | return none
   if t == .unknown && e'.isSome then
     -- Only an array of them tells the type of a view.
-    let some (.array u _, _) := Stmt.blockValueDecl (typed r (.list .unknown [e])).1.body | return none
+    let some (.array u _, _) := Stmt.blockValueDecl (← typed (.list .unknown [e])).body | return none
     return if isView u then some (u, e'.getD e) else none
   pure (if t == .unknown then none else some (t, e'.getD e))
 
@@ -93,6 +98,14 @@ def elementValues (fs : List (Name × Value)) : List Value :=
   match fs with
   | [(f, .list es _)] => if f == heldField then es.toList else [.list es 0]
   | fs => fs.map (·.2)
+
+/-- The expression `e`, which gives a value where the type `t` is expected,
+so that it has this type wherever it stands. -/
+def typed (t : Ty) (e : Expr) : Expr :=
+  match t, e with
+  | .num k, .int n => .num (.ofInt k n)
+  | .string, .str s => .call "String" [.str s]
+  | _, e => e
 
 /-- Expressions that give the values `vs`, whose types are `ts`, or the last
 of them. -/
@@ -124,7 +137,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .none, _ => pure (.call noneCall [])
     | .struct "StaticString[]" [(_, .string s)], _ => pure (.str s)
     | .fn f, _ => pure (.place (.var f))
-    | .error m, _ => pure (.call "Error" [.str m])
+    | .error m, .struct s => pure (.call s [.str m])
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
     | .struct s fs, t =>
@@ -133,6 +146,9 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
           | some f => pure (.place (.var f))
           | none => outside "a function that is not there"
         | _ => outside "a function that is not there"
+      else if let some (vs, u) := builtFrom? prog s fs then do
+        let es ← reifyAll (fun v t => do pure (typed t (← reify prog make n v t))) vs [u]
+        pure (if isStaticTupleName s then .list (.struct s) es else .call s es)
       else if let some parts := libraryParts? prog (writtenTy t) t fs then do
         pure (parts.whole (← reifyAll (reify prog make n) (parts.values.map (·.1)) (parts.values.map (·.2))))
       else if isAppliedName s then do
@@ -146,14 +162,6 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
         let es ← reifyAll (reify prog make n) (fs.map (·.2)) (sd.fields.map (·.2))
         make s ((fs.map (·.1)).zip es)
     | _, _ => outside "a constant of a type whose values no literal gives"
-
-/-- The expression `e`, which gives a value where the type `t` is expected,
-so that it has this type wherever it stands. -/
-def typed (t : Ty) (e : Expr) : Expr :=
-  match t, e with
-  | .num k, .int n => .num (.ofInt k n)
-  | .string, .str s => .call "String" [.str s]
-  | _, e => e
 
 /-- The fuel of a run at compile time. -/
 def evalFuel : Nat := 1000000

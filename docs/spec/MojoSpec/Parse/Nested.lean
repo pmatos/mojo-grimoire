@@ -22,16 +22,16 @@ follows an entry, such as `{x: Int}` or `{deinit x}`, has the error `invalidCapt
 where the function stands, whatever its other entries are.
 :::
 
-:::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
+:::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRaising MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
 *Definition: a `def` in a block.*
-$$`\mathit{nested} ::= \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathsf{raises}^?~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
+$$`\mathit{nested} ::= \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~(\mathsf{raises}~\mathit{type}^?)^?~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
 Its parameters are in scope in its result and its body, `*xs` as `xs`, and its name
 in the statements after it.
 :::
 
 :::readable MojoGrimoire.Parse.bareParams MojoGrimoire.Parse.lambdaRest
 *Definition: `lambda`.*
-$$`\mathit{lambda} ::= \mathsf{lambda}~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~\mathsf{raises}^?~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
+$$`\mathit{lambda} ::= \mathsf{lambda}~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~(\mathsf{raises}~\mathit{type}^?)^?~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
 It extends as far to the right as it can. For example,
 `lambda (a: Int) {imm x} -> Int: a + x` is a function of `a` that reads `x`. Its
 body knows a parameter `*xs` as `xs`.
@@ -44,7 +44,7 @@ MojoGrimoire.Parse.captures 2785205087568758734
 
 MojoGrimoire.Parse.withOwnParams 9510285066001483666
 
-MojoGrimoire.Parse.nestedRest 9733463080616356404
+MojoGrimoire.Parse.nestedRest 5851663868101671587
 
 MojoGrimoire.Parse.nestedHead 989750767601217484
 
@@ -55,4 +55,6 @@ MojoGrimoire.Parse.lambdaRest 3761512504542180177
 MojoGrimoire.Parse.restOfCaptures 4438121139780347839
 
 MojoGrimoire.Parse.notCaptures 320492584103611882
+
+MojoGrimoire.Parse.nestedRaising 17308236036193438526
 ```

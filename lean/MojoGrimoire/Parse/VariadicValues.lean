@@ -32,6 +32,7 @@ default value. -/
 def FnParams.unnamedPacks (plain keywords : Bool) : FnParams → FnParams
   | .nil => .nil
   | .cons x c t ps =>
+    if x == some raisesName then .cons x c t ps else
     let p := typeFormal x
     let bare := { p with name := "", default := none }
     let x := match p.kind with
@@ -197,9 +198,9 @@ are not, only the name of a function converts. -/
 def calledStruct (s : Name) (t : Ty) (fs : List (Nat × FunDecl)) (others : List (Name × Bool)) : StructDecl × Markers × List (Name × Expr) :=
   let self := "$called"
   let which := "which"
-  let (ps, r, effect) := match t with
-    | .fn ps r effect => (ps.toList, r, effect)
-    | t => ([], t, .plain)
+  let (ps, r) := match t with
+    | .fn ps r _ => (ps.toList, r)
+    | t => ([], t)
   let (places, r) := match referenceResult? r with
     | some (os, t) => (some os, t)
     | none => (none, r)
@@ -240,7 +241,7 @@ def calledStruct (s : Name) (t : Ty) (fs : List (Nat × FunDecl)) (others : List
       init := inits.getLast?, replacedInits := inits.dropLast, implicitInits := List.range inits.length
       deinit := none, registerPassable := true
       methods := [{ name := "__call__", params := ⟨.read, self, .struct s⟩ :: formals.map (·.1), result := r, body, origin
-                    raises := .ofEffect effect }]
+                    raises := .ofFnTy t }]
       conformances := ["TrivialRegisterPassable"] }
   let star := formals.findIdx? fun (_, f) => f.kind == .keyword || f.kind == .variadic
   let markers : Markers :=

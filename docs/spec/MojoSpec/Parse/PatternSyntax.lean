@@ -48,7 +48,6 @@ alternative is the one of the first.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.endsPattern 5225329388461610877
 
 MojoGrimoire.Parse.namedPattern 17296329994098262378
@@ -67,7 +66,7 @@ MojoGrimoire.Parse.patternArgs 14418318106860759772
 
 MojoGrimoire.Parse.patternCase 11724989239674137240
 
-MojoGrimoire.Parse.patternPart 3780370838355636864
+MojoGrimoire.Parse.patternPart 7623529550412583612
 
 MojoGrimoire.Parse.patternValue 10654417078895591710
 

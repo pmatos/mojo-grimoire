@@ -1,0 +1,52 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Check.PointerTypes
+import MojoSpec.Check.PointerConvert
+import MojoSpec.Check.WrittenOrigins
+import MojoSpec.Check.HeldCalls
+import MojoSpec.Check.PointerMethods
+import MojoSpec.Check.PointerPlaces
+import MojoSpec.Check.PointerValid
+import MojoSpec.Check.PointerUse
+import MojoSpec.Check.PointerCalls
+import MojoSpec.Check.SharedOrigin
+import MojoSpec.Check.OwnedOrigin
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on pointers. It imports and includes the section of each
+module of its area, in reading order, so that a new section changes only this
+chapter (#525).
+-/
+
+#doc (Manual) "Pointers and origins" =>
+
+The type of a pointer names its origin, the places that it may lead to. This chapter
+says how a signature names origins, how a call finds them, which methods a pointer
+has, and until when it is valid.
+
+{includeReadable "." MojoGrimoire.Check.PointerTypes "Origins in a signature" MojoSpec.Check.PointerTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerConvert "Conversion of pointers" MojoSpec.Check.PointerConvert (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.WrittenOrigins "What is no origin" MojoSpec.Check.WrittenOrigins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.HeldCalls "Static methods and origins" MojoSpec.Check.HeldCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerMethods "The methods of a pointer" MojoSpec.Check.PointerMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerPlaces "The origin of a place" MojoSpec.Check.PointerPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerValid "When a pointer is valid" MojoSpec.Check.PointerValid (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerUse "Pointers among the variables in scope" MojoSpec.Check.PointerUse (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerCalls "What a call may change through a pointer" MojoSpec.Check.PointerCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SharedOrigin "Parameters with an origin of their own" MojoSpec.Check.SharedOrigin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.OwnedOrigin "A var parameter in an origin" MojoSpec.Check.OwnedOrigin (level := 1)}

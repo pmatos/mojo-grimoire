@@ -17,10 +17,10 @@ initializers with parameters in brackets took part: the value tells the paramete
 default values and the `where` clause count, and a tie converts nothing.
 :::
 
-:::readable MojoGrimoire.Comptime.settleConversions
+:::readable MojoGrimoire.Comptime.settleConversions MojoGrimoire.Comptime.settleConversionsOf
 *Definition: the initializers that conversions need.* Each type that is converted has an
 initializer of its own. Its body may convert other values, which need more of them, until nothing
-is left to add.
+is left to add. A constant that is computed at compile time needs those of its expression first.
 :::
 
 ```pins
@@ -29,4 +29,6 @@ MojoGrimoire.Comptime.convertedName 13205368927893442627
 MojoGrimoire.Comptime.convertBy 1723207456013100742
 
 MojoGrimoire.Comptime.settleConversions 1720719172653145797
+
+MojoGrimoire.Comptime.settleConversionsOf 5955695029079183450
 ```

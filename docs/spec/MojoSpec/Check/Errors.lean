@@ -161,10 +161,9 @@ reference to a new value used by value `escapingReference`.
 :::
 
 ```pins
-MojoGrimoire.Core.CaseFault.error 16421899882076073151
+MojoGrimoire.Core.CaseFault.error 5076021536293418690
 
 MojoGrimoire.Check.CheckError 12108978596662950602
-
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

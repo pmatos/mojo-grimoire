@@ -2,8 +2,7 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Constants of the types of the library that hold values: a dictionary, a set,
-a variant, a static tuple and a vector (#1689).
+Constants that are a dictionary or a set (#1689).
 
 Such a constant is made again, where it is used, from the values that it
 holds. A use of a constant runs no initializer, but one of these takes what it
@@ -42,9 +41,6 @@ def addedEntries? (fs : List (Name × Value)) : Option (List Value) := do
 `written` is that type as a program writes it. -/
 def libraryParts? (prog : Program) (written t : Ty) (fs : List (Name × Value)) : Option LibraryParts := do
   guard !(fs.any (holdsOwn 100 ·.2))
-  let elements (field : Name) : Option (List Value) := match fs.lookup field with
-    | some (.list es _) => some es.toList
-    | _ => none
   let listed (u : Ty) (vs : List Value) : LibraryParts := ⟨vs.map (·, u), .list written⟩
   if let some (k, v) := dictTypes? prog t then
     let entries ← (← addedEntries? fs).mapM fun
@@ -52,14 +48,6 @@ def libraryParts? (prog : Program) (written t : Ty) (fs : List (Name × Value)) 
       | _ => none
     pure ⟨entries.map (·.1, k) ++ entries.map (·.2, v), fun es => .call dictOfCall (.list written [] :: es)⟩
   else if let some u := setType? prog t then pure (listed u (← addedEntries? fs))
-  else if let some ts := variantTypes? prog t then
-    let held := (fs.zip ts).filterMap fun ((_, v), u) => match v with
-      | .list es _ => es.toList.head?.map (·, u)
-      | _ => none
-    pure ⟨held, .list written⟩
-  else if let some (u, _) := staticTuple? prog t then pure (listed u (← elements lanesField))
-  else
-    let v ← t.vector?
-    pure ⟨(← elements lanesField).map (·, .num v.lane), .call v.name⟩
+  else none
 
 end MojoGrimoire.Comptime

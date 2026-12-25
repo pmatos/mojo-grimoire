@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.WrittenOrigins
 import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PointerMethods
 
@@ -20,7 +21,7 @@ open MojoGrimoire.Core
 def _root_.MojoGrimoire.Core.OriginPart.shape (p : OriginPart) : Shape :=
   (p.root, p.steps.flatMap fun
     | .field f => [.field f]
-    | .element | .index => [.listElem]
+    | .element | .index | .indexBy _ => [.listElem]
     | .pointee | .origin | .mut _ => [])
 
 /-- The shapes of the places that the pointers in a value of type `t` may
@@ -68,8 +69,8 @@ def requireTargets (t : Ty) (reaches : Bool) : CheckM Unit := do
     if let some w := (← get).vars.find? (·.name == q.root) then
       let path := (splitPlace q.place).2
       unless initialized w.uninit path && !(w.moved ++ w.pieces).any (path.isPrefixOf ·) do
-        flowThrow (if reaches || q.steps.contains .element || givenAway w.ty then .uninitializedUse q.place
-          else .partiallyDestroyed q.root)
+        if reaches || q.steps.contains .element || givenAway w.ty then flowThrow (.uninitializedUse q.place)
+        else flowThrowAt .ends (.partiallyDestroyed q.root)
 
 /-- Rejects a use of a pointer of type `t` when a part of a place that it may
 point to was moved away, whatever part the use reaches. -/
@@ -78,28 +79,40 @@ def requireWhole (t : Ty) : CheckM Unit := do
     if let some w := (← get).vars.find? (·.name == q.root) then
       let path := (splitPlace q.place).2
       if !w.uninit.any (·.isPrefixOf path) && w.uninit.any (fun u => path.isPrefixOf u && u != path) then
-        flowThrow (.partiallyDestroyed q.root)
+        flowThrowAt .ends (.partiallyDestroyed q.root)
+
+/-- The error of an index in the origins of the type `t` (`indexError`). -/
+def originIndexError (prog : Program) (look : Name → Option Ty) (t : Ty) : Option CheckError :=
+  (originParts t).findSome? fun p => p.steps.findSome? fun
+    | .indexBy path => indexError prog look path
+    | _ => none
 
 /-- The error of an origin in a type of the signature of `fd` that names no
-parameter: a name that is none and no origin parameter. -/
-def signatureOriginError (fd : FunDecl) : Option CheckError :=
+parameter: a name that is none and no origin parameter. Or that of one that the function may not
+change, given for a parameter `[o: MutOrigin]` (`narrowsHeld`). -/
+def signatureOriginError (prog : Program) (fd : FunDecl) : Option CheckError :=
   (fd.params.map (·.ty) ++ [fd.result]).findSome? fun t =>
-    (pointedParts t).findSome? fun (k, p) => match originName? p.root with
-      | some x => if k == .inferred then some (.unknownVariable x) else none
-      | none => if fd.params.any (·.name == p.root) then none else some (.unknownVariable p.root)
+    if narrowsHeld prog (fd.params.map (·.name)) t then some (.typeMismatch t t) else
+    ((pointedParts t).findSome? fun (k, p) => match originName? p.root with
+      | some x => if k == .inferred then some (noOriginError prog false x) else none
+      | none => if fd.params.any (·.name == p.root) then none else some (noOriginError prog true p.root)) <|>
+    originIndexError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) t
 
 /-- Rejects an origin in the type `t` that names nothing in scope, or a
 variable where an origin is expected. -/
-def rejectOriginNames (t : Ty) : CheckM Unit := do
+def rejectOriginNames (prog : Program) (t : Ty) : CheckM Unit := do
   let vars := (← get).vars
   let known (x : Name) := vars.any (·.name == x)
   for q in originParts t do
     if let some x := originName? q.root then
       -- The origin that a parameter `x: Pointer[T, _]` leaves open.
       if vars.any fun v => v.name == x && (originParts v.ty).any (·.root == q.root) then continue
+      -- An origin parameter of the struct that the method is in.
+      if x.startsWith "Self." then continue
       if known x then throw (.valueAsType x)
-      unless known q.root do throw (.unknownVariable x)
-    else unless known q.root || q.root == consumedRoot do throw (.unknownVariable q.root)
+      unless known q.root do throw (noOriginError prog false x)
+    else unless known q.root || q.root == consumedRoot do throw (noOriginError prog true q.root)
+  if let some e := originIndexError prog (fun x => (vars.find? (·.name == x)).map (·.ty)) t then throw e
 
 /-- Rejects a use of the pointers in the place `p` of the variable `v`: one
 that was invalidated, or whose target is gone (`requireTargets`). -/

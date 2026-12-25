@@ -66,7 +66,8 @@ def extendShape (widen : Bool) : Ty → Ty → Bool
   | .list a, .list b => extendShape widen a b
   | .array a n, .array b m => n == m && extendShape widen a b
   | .fn ps a x, .fn qs b y =>
-    (x == y || (widen && x == .plain && y == .mayRaise)) && extendParams widen ps qs && extendShape widen a b
+    (x == y && extendParams widen ps qs || widen && x == .plain && y == .mayRaise && extendParams widen ps qs.unraised) &&
+      extendShape widen a b
   | a, b => a == b
 
 /-- Compare function parameters in the source and target of `extend`
@@ -113,6 +114,10 @@ def arityMisfit (fit : Fit) (callee : Name) (n m : Nat) : Option CheckError :=
 are checked for, as arguments of its initializer. It is no identifier, so
 no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
+
+/-- The parameters that the elements `es` of a literal are passed to: each
+takes its element, of the type `u`, by value. -/
+def elemParams (u : Ty) (es : List Expr) : List Param := es.map fun _ => ⟨.owned, "value", u⟩
 
 /-- A function's name could convert to the parameter type, but a value
 of its type cannot. Nested renaming, widening a convention and adding
@@ -225,7 +230,7 @@ and of `List[u](…)`, before its arguments are checked, as the compiler does
 (#193, #237). -/
 def rejectTypeName (prog : Program) (t : Ty) : CheckM Unit := do
   if let some e := typeNameError prog t then throw e
-  if holdsPointer t then rejectOriginNames t
+  if holdsPointer t then rejectOriginNames prog t
 
 /-- In a type-shaped expression such as `List[Int]`, a variable
 named `List`, even a loop counter, makes the application a subscript

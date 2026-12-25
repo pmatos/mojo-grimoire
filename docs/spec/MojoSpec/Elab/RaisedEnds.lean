@@ -108,7 +108,6 @@ branch, which no program as written has, is left without more of them.
 :::
 
 ```pins
-
 MojoGrimoire.Elab.Standing 7603217595984335882
 
 MojoGrimoire.Elab.apartFrom 12223154722469182180
@@ -117,7 +116,7 @@ MojoGrimoire.Elab.reachUses 10242481363483957888
 
 MojoGrimoire.Elab.endAt 9077586050526840044
 
-MojoGrimoire.Elab.valueRaises 17513061575135285864
+MojoGrimoire.Elab.valueRaises 4736662029137510196
 
 MojoGrimoire.Elab.skipsRaise 13792802109255780953
 

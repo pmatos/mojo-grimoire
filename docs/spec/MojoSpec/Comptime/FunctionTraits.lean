@@ -13,14 +13,17 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf MojoGrimoire.Comptime.readTrait
 *Definition: the trait of a function type.* `def(Int) -> Int`, without `thin`, is
 a trait. It promises the call that the type describes, and that its values can be
-moved and destroyed. `F: def() & Copyable` asks for a copy too.
+moved and destroyed. `F: def() & Copyable` asks for a copy too. A function type
+itself, `f[def() thin](g)`, does not have the trait.
 :::
 
 :::readable MojoGrimoire.Comptime.callParams MojoGrimoire.Comptime.fits MojoGrimoire.Comptime.callTypes MojoGrimoire.Comptime.meets
-*Rule: what has such a trait.* A closure, a plain function, a `thin` function type
-and a struct that declares the trait have it when they take as many arguments, of
+*Rule: what has such a trait.* A closure, a plain function given by its name and
+a struct that declares the trait have it when they take as many arguments, of
 the same types, and give the same type. A function that does not raise fits where
-the trait says `raises`, and none that raises fits where it does not. A parameter
+the trait says `raises`, and none that raises fits where it does not. The type of
+the errors must be the same: none converts to another, and a function declared
+`raises Never` fits only `raises Never`. A parameter
 that is only read fits one that the trait passes by `var`, `mut` or `ref`. No other convention fits a different
 one: a function with a `ref` parameter meets only a trait with `ref` there. The names of
 parameters matter only where one of the two takes an argument by its name alone.
@@ -31,7 +34,8 @@ result is the value.
 :::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
 *Rule: calls through a bound.* Where the type of `f` is a parameter
 `F: def(a: Int, b: Int = 3) -> Int`, a call of `f` follows that text, and not the
-declaration of the function given for it. `f(b=2, a=1)` passes 1 for the first
+declaration of the function given for it. The call may raise what the text says, also
+where the function raises nothing. `f(b=2, a=1)` passes 1 for the first
 parameter of that function, whatever its name, and `f(1)` passes 3 for the
 second, even where the function has another default value or none.
 Where the text gives a value and the function a reference, the call gives a copy.
@@ -40,15 +44,15 @@ Where the text gives a value and the function a reference, the call gives a copy
 ```pins
 MojoGrimoire.Comptime.thinText 6169799324351638182
 
-MojoGrimoire.Comptime.traitType? 11680690473843793066
+MojoGrimoire.Comptime.traitType? 5569911682239614550
 
-MojoGrimoire.Comptime.traitOf 12543726033027669563
+MojoGrimoire.Comptime.traitOf 5096191825968847989
 
 MojoGrimoire.Comptime.readTrait 1394838552975469055
 
-MojoGrimoire.Comptime.fits 13116608646070580964
+MojoGrimoire.Comptime.fits 16827215740321970773
 
-MojoGrimoire.Comptime.callTypes 16891459871180580026
+MojoGrimoire.Comptime.callTypes 11067564931147356883
 
 MojoGrimoire.Comptime.meets 9112301893068217772
 
@@ -58,7 +62,7 @@ MojoGrimoire.Comptime.callParams 13168897727438395522
 
 MojoGrimoire.Comptime.calledAs? 10220695855270751978
 
-MojoGrimoire.Comptime.asBound 2475914804599623938
+MojoGrimoire.Comptime.asBound 12935867284794306241
 
 MojoGrimoire.Comptime.calledPrefix 9377487113368037994
 

@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.Live
 import MojoGrimoire.Elab.PointerSlots
+import MojoGrimoire.Elab.Valued
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Exit
 import MojoGrimoire.Check.FnTypes
@@ -266,21 +267,30 @@ through, and what the pointers may point to (#1822). -/
 def heldSlots (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
   if iteratorArray t then (init.toList.flatMap iteratorSources).flatMap sl.of else sl.pointed t
 
+/-- The slots `sl` after the statement `s`, which declares the variables `new`, with the variables that hold no
+value then. -/
+def Slots.past (prog : Program) (env new : TyEnv) (sl : Slots) (s : Stmt) : Slots :=
+  { sl with anywhere := anyHolders new ++ sl.anywhere, unvalued := .mk fun _ => ((unvaluedAfter prog env sl.unvalued.get s).1).getD [] }
+
 /-- The slots and types in scope after a statement. A declaration enters
 only the remainder of its own block. Each branch inherits the incoming
-scope and can bind a reference to its own origins. -/
+scope and can bind a reference to its own origins. A pointer to any origin may point to each
+variable that holds a value then (`Slots.reach`). -/
 def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots × TyEnv :=
   match s with
   | .decl x t init =>
     let aliases := if iteratorArray t || holdsPointer t then (aliasName x t, heldSlots sl t init) :: sl.aliases
       else sl.aliases
-    ({ sl with aliases }, (x, t) :: env)
+    ((Slots.past prog env [(x, t)] { sl with aliases } s).reach ((x, t) :: env), (x, t) :: env)
   | .refDecl x e =>
     let (os, t) := refSlots prog sl env e
     let targets := (refTarget sl e).elim sl.targets fun q => (x, q) :: sl.targets
-    ({ sl with aliases := (x, os) :: sl.aliases, binds := (x, refPlaces prog sl env e) :: sl.binds, targets },
-      match t with | some t => (x, t) :: env | none => env)
-  | _ => (sl, env)
+    let new := (t.map (x, ·)).toList
+    let types := new ++ env
+    ((Slots.past prog env new { sl with
+        aliases := (x, os) :: sl.aliases, binds := (x, refPlaces prog sl env e) :: sl.binds, targets } s).reach types, types)
+  | .pass => (sl, env)
+  | s => ((Slots.past prog env [] sl s).reach env, env)
 
 mutual
 /-- Collect the slots of each call-rooted place in its lexical scope,
@@ -313,9 +323,12 @@ parameters alive across a return, and the assigned parts of each one. -/
 def slotsOf (fieldwise : List (Name × List Name)) (parts : List Place) (params : List Param) :
     Slots :=
   let own : Slots := { fieldwise, parts, aliases := [], binds := [], targets := [], kept := [] }
-  { own with
-    aliases := own.pointers (params.map fun p => (p.name, p.ty))
-    kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts }
+  let types := params.map fun p => (p.name, p.ty)
+  ({ own with
+    aliases := own.pointers types
+    anywhere := anyHolders types
+    unvalued := .pure ((params.filter (·.conv == .out)).map (·.name))
+    kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts } : Slots).reach types
 
 /-- The parameters of a call of `f`, as its signature says, those of the
 standard library's `range` for it, and none for another callee with no

@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
+import MojoGrimoire.Comptime.FunctionTypes
 import MojoGrimoire.Comptime.TypeOf
 import MojoGrimoire.Comptime.MethodConstants
 
@@ -76,8 +77,7 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       reject sc (.typeMismatch t .string)
   if (← get).checking then return ← unknownValue sc t e
   drainFor r e 1000000
-  let asked : FunDecl := { declScope askedVariable with body := [.decl askedVariable t (some e)] }
-  settleConversions r [asked] (drainFor r e 1000000) roundLimit
+  settleConversionsOf r t e (drainFor r e 1000000)
   let (e, u) ← evaluate (← get).out makeStruct sc t e
   pure (.value (if u == dtypeTy then namedDType e else e) (settledTy u))
 
@@ -102,20 +102,12 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
   if !open_ && cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x [] [])
 
-/-- The declaration of the member `k` of the type `t`, whatever the arguments of
-the type are. -/
-def memberKey (t : Ty) (k : Name) : M Name := do
-  let s := match t with
-    | .struct i => i
-    | t => Print.tyText t
-  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
-
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
   let t : Ty := match m with
     | .type t | .value _ t => t
     | _ => .unknown
-  if m matches .type _ && t == dtypeTy then
+  if m matches .type _ && t == dtypeTy && !isDTypeMethod k then
     if (← sourceStruct? "DType").all isLibraryDType then return some (.value (← dtypeMember sc k) t)
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then
@@ -287,8 +279,9 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       return .value e' (if t == .unknown then lengthTy else t)
   if t == .unknown || t == dtypeTy then
     if let some e ← dtypeOf? r sc e then return .value e dtypeTy
-  if let .call f [.str k] := e then
-    if f == expectedMember then
+  if let .call f (.str k :: number) := e then
+    -- A member has a number while its type is asked (`numberMembers`).
+    if f == expectedMember && number.all (· matches .int _) then
       if t == .unknown then outside "a member of the type that is expected"
       if let some m ← memberMeaning r sc (.type t) k then return m
       -- A case of an `enum` is a value, which evaluation gives (#1810).
@@ -347,7 +340,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
   | .struct s =>
     if s.startsWith "$" then return t
-    if isFunctionTrait s then reject sc (.typeMismatch t .unknown)
+    if let some u := traitType? s then refuseTrait r sc t u
     -- The origins of a struct are no parameters of the copy (#1822).
     if let (b, o :: os) := heldParts s then
       if let some x := ownCopy? (← get) sc b (o :: os) then return .struct (withOrigins x (o :: os))
@@ -360,7 +353,8 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.family ..) => reject sc (.invalidType t)
     | some (.types ..) => reject sc (.valueAsType s)
     | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
-    | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else pure t
+    | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else
+      pure (if s == "Never" && (← sourceStruct? s).isNone then neverType else t)
     | _ => pure t
   | .list u => .list <$> ordinaryType <$> elementTy r sc u
   | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u
@@ -369,8 +363,9 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
+    let raised ← ps.raised.mapM (r.ty sc)
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
-    pure (.fn (.ofList ps) (← r.ty sc u) effect)
+    functionTy r sc raised ps u effect
   | t => pure t
 
 end MojoGrimoire.Comptime

@@ -12,14 +12,15 @@ tells which one came first, and `at` gives its file and line.
 
 ## Rule
 
-This rule explains the recorded result of every probe in the folder.
+This rule explains the recorded result of every probe in the folder. The
+`files_*` are in [tests/parse](../../parse/files.cases.json).
 
 1. **A file is read when a name is first looked up in it.**
    - `import a` alone only finds the file: a program that never uses `a`
      runs whatever `a.mojo` holds (`lazy_syntax`, `lazy_stmt_top`,
      `queue_import_only_not_loaded`, `queue_value_mod_only`). The packages on
      the way to a module are read, `p/__init__.mojo` for `import p.m`
-     (`queue_import_pkg_not_loaded*`, `lazy_syntax_init`), and
+     (`queue_import_pkg_not_loaded*`, `files_r02_lazy_syntax_init`), and
      `from p import m` does not read `m` (`queue_from_pkg_m`).
    - Reading a file reports, in the order of the text: a statement that
      cannot stand at the top level, a name declared twice other than two
@@ -30,8 +31,8 @@ This rule explains the recorded result of every probe in the folder.
    - Of any other declaration it reads the name only. The rest, a syntax
      error included, is met when the declaration is needed (`lazy_syntax_body`,
      `f_syntax_other_*`, `docs_bodyless_unused` in modules), except that an
-     unknown character and an open string are met at once (`f_syntax_str`,
-     `f_syntax_badchar`), and an open bracket takes in the declarations after
+     unknown character and an open string are met at once (`files_r07_f_syntax_str`,
+     `files_r07_f_syntax_badchar`), and an open bracket takes in the declarations after
      it, which the file then lacks (`f_syntax_bracket`,
      `f_syntax_other_sig2`).
    - The module and the names of a `from` import are looked up when one of
@@ -94,6 +95,6 @@ place in this order that it has [in one file](../syntax/README.md).
 
 ## Status
 
-All 459 probes are recorded and explained. The model agrees on 431 of them.
+All 433 probes are recorded and explained. The model agrees on 432 of them.
 What the others need, and the state of the feature, is in
 [modules](../modules/README.md#status).

@@ -24,7 +24,9 @@ the elements of a sequence, where at most one part has a `*`. Any other names th
 parts of a tuple. The statement or the loop that holds such a pattern stands for
 several statements, all at its line. A `for` allows no comma after the last
 part, except inside parentheses. A part is a name or a place that exists
-already, such as `s.a` or `xs[0]` (`targetPlace`). A place that a call finds is
+already, such as `s.a` or `xs[0]` (`targetPlace`). In brackets it may be any
+expression, but storing into one that is no place, such as a literal, is
+`immutablePlace`. A place that a call finds is
 outside the subset, except in a `for`.
 :::
 
@@ -41,8 +43,7 @@ counts as the one after `for` (`ownBinding`).
 :::
 
 ```pins
-
-MojoGrimoire.Parse.namePattern 4965914471183790311
+MojoGrimoire.Parse.namePattern 1838306547792947614
 
 MojoGrimoire.Parse.boundIn 9488832972277617623
 
