@@ -26,7 +26,8 @@ places a boolean scalar becomes a $`\mathsf{Bool}`.
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
 registers that is no place, such as a literal or the `Int` that a call
-returns.
+returns. A member `.c` and braces with names, `{x=1}`, get their type from the
+parameter whatever its convention is.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor

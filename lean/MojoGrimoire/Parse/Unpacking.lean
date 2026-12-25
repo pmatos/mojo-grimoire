@@ -82,6 +82,10 @@ def lateTarget : Name := "$late"
 /-- The callee of braces with names before what they hold, `{x=a}`. -/
 def namedBraces : Name := "$braces"
 
+/-- `namedBraces` with a number after what they hold, which asks for the type that is
+expected of them (`MojoGrimoire.Comptime.withMembers`). -/
+def askedBraces : Name := "$askedbraces"
+
 /-- The expression that a target finds, which may be a `lateTarget`. -/
 def lateValue : Expr → Expr
   | .call "$late" [e] => e

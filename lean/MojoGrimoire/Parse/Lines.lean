@@ -106,7 +106,7 @@ def targetPattern (stop : Tok → Bool) (n : Nat) (loop : Bool := false)
     (placed : Expr → P Expr := fun e => .place <$> targetPlace (!loop) e) : P Expr :=
   let part : P Expr := do placed (← expr n)
   -- The `in` of a `for` is no operator of its target.
-  namePattern (do placed (← chain n).toExpr) (if loop then do placed (← chain n).toExpr else part) part stop n
+  namePattern (do placed (← chain n).toExpr) (if loop then do placed (← arith n binaryLevels) else part) part stop n
 
 /-- Whether a list pattern in the targets of an assignment, the tokens before
 its `=`, has a part `*p`. The token before is `last`, and `opens` says of each

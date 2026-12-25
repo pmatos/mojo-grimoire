@@ -74,9 +74,10 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
       made.getD (if s == "DType" then .call (CaseFault.member s c).callee [] else .place (.field (.var s) c), none)
     | _, _ => (.call CaseFault.untyped.callee [], none)
 
-/-- Whether the expression is a member written with no type, `.c` (#1810). -/
+/-- Whether the expression is a member written with no type, `.c`, or braces with names,
+`{x=e}` (#1810). -/
 def isUntypedMember : Expr → Bool
-  | .call f _ => f == caseOfExpected true || f == caseOfExpected false
+  | .call f _ => [caseOfExpected true, caseOfExpected false, "$braces", "$askedbraces"].contains f
   | _ => false
 
 /-- What the declaration of `a` that stands where a value does means, `var a` or

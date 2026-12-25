@@ -1,0 +1,23 @@
+{
+  "note": "Probes of tests/sweep/named-braces/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "named-braces/bx_arg": 1810,
+    "named-braces/dt_nest": 1810,
+    "named-braces/er_opt_val": 1810,
+    "named-braces/gen_trait2": 1810,
+    "named-braces/nm_length": 1810,
+    "named-braces/nm_noctx": 1810,
+    "named-braces/nm_paren_mem": 1810,
+    "named-braces/nm_star": 1810,
+    "named-braces/nm_trait": 1810,
+    "named-braces/no_add": 1810,
+    "named-braces/no_for": 1810,
+    "named-braces/no_len": 1810,
+    "named-braces/no_radd": 1810,
+    "named-braces/no_raise": 1810,
+    "named-braces/no_ret": 1810,
+    "named-braces/no_tuple": 1810,
+    "named-braces/ovf_cnt": 1810,
+    "named-braces/va_xfer": 1810
+  }
+}

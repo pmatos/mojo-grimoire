@@ -191,6 +191,7 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   if (keywordName? f).isSome then (elements [exp]).head?.map fun (e, t) => (.call f [e], t)
   else if f == layoutCall then
     if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int))) else none
+  else if f == namedBraces || f == askedBraces then some (bracesWithNames exp (f == askedBraces) ((elements []).map (·.1)))
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == setCall then some (setLiteral prog env exp n elements)
   else if f == inCall then containsCall prog elements

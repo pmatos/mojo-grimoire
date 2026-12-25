@@ -27,7 +27,6 @@
     "dict/mg_eq_ctx": 1770,
     "dict/mg_list_vals": 1770,
     "dict/mg_or_ctx": 1770,
-    "dict/mg_struct_brace_kw": 1770,
     "dict/oo_get_ref_param": 1770,
     "dict/oo_lit_raise_missing": 1770,
     "dict/oo_two_take_T": 1770,

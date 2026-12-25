@@ -27,6 +27,12 @@ names that a `for` binds are known in the clauses after it and in the element, t
 key and the value $`e`, but not in its own iterable.
 :::
 
+:::readable MojoGrimoire.Parse.placelessCall MojoGrimoire.Parse.placelessTarget? MojoGrimoire.Parse.placelessPart? MojoGrimoire.Parse.storedNowhere
+*Rule: a target that finds no place.* A target that is an expression with a value of
+its own, as `1` in `[a for (a, 1) in xs]`, is read as a value after the iterable. Then
+the program is rejected with `immutablePlace`.
+:::
+
 ```pins
 MojoGrimoire.Parse.compClauses 16685619944271604283
 

@@ -15,7 +15,8 @@ open MojoSpecSite
 expression, which each round finds as the place of a target like `xs[0]`. So the calls
 in it run once in each round.
 A literal, or what a call returns by value, is no place to assign to:
-`immutablePlace`. When a comma follows, the target is a pattern instead.
+`immutablePlace`. When a comma or an operator follows, the target
+is a pattern instead.
 :::
 
 ```pins

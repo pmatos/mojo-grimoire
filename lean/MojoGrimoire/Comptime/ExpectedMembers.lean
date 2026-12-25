@@ -3,13 +3,16 @@ import MojoGrimoire.Comptime.Decided
 import MojoGrimoire.Comptime.Closures
 
 /-!
-A member that is written `.c`, with no type before it (#1810).
+A member that is written `.c`, with no type before it, and braces with names, as in
+`{x=1, y=2}` (#1810).
 
 It takes the type from the one that is expected where it stands. A case of an
 `enum` is found by inference (`MojoGrimoire.Parse.expectedCase`). Any other
 member of a type is what compile-time code gives, so `.c` stands for `T.c`
 there, once inference has told the type `T`
-(`tests/sweep/match-patterns/README.md`).
+(`tests/sweep/match-patterns/README.md`). Braces with a name before one of the
+values that they hold are a call of the expected type with these arguments
+(`tests/sweep/named-braces/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -23,35 +26,57 @@ def mayBeMember (c : Name) : M Bool := do
   let cases := (← get).source.cases
   pure (!cases.any (·.cases.any (·.1 == c)) && (NumTy.ofDType? c).isNone)
 
-/-- The callee, the argument before the name, and the name of a member that is
-written `.c`: in an expression, or as a pattern. -/
-def writtenMember? : Expr → Option (Name × List Expr × Name)
-  | .call "$case" [.list .unknown [], .str c] => some ("$case", [.list .unknown []], c)
-  | .call f [.str c] => if f == caseOfExpected false then some (f, [], c) else none
-  | _ => none
+/-- Whether the expression takes its type from where it stands: a member that is
+written `.c`, in an expression or as a pattern, or braces with names, `{x=e}`. -/
+def takesType : Expr → Bool
+  | .call "$case" [.list .unknown [], .str _] => true
+  | .call f args => f == namedBraces || (f == caseOfExpected false && (args matches [.str _]))
+  | _ => false
 
-/-- The statement `s` with a number for each member `.c` in its own expressions,
-and these members as written. -/
-def numberMembers (s : Stmt) : Stmt × List (Name × List Expr × Name) :=
-  (Stmt.visit (m := StateM (List (Name × List Expr × Name))) (fun e =>
-    (writtenMember? e).map fun (f, before, c) => do
+/-- The expression `e`, which `takesType`, with the number `i`: inference tells the
+type that is expected of it. -/
+def askedAs (i : Nat) : Expr → Expr
+  | .call f args => .call (if f == namedBraces then askedBraces else f) (args ++ [.int i])
+  | e => e
+
+/-- What the expression, which `takesType`, stands for where a type with the name `x`
+is expected: the member `x.c`, or the call `x(…)`. -/
+def withType (x : Name) : Expr → Expr
+  | .call "$case" [_, .str c] => .call "$member" [.place (.field (.var x) c)]
+  | .call _ [.str c] => .place (.field (.var x) c)
+  | .call _ args => .call x args
+  | e => e
+
+/-- Whether compile-time code may have to find the type of the expression, which
+`takesType`. -/
+def needsType : Expr → M Bool
+  | .call f args => if f == namedBraces then pure true else (args.getLast?.bind text?).elim (pure false) mayBeMember
+  | _ => pure false
+where
+  /-- The text of a literal. -/
+  text? : Expr → Option String
+    | .str c => some c
+    | _ => none
+
+/-- The statement `s` with a number for each expression of its own that
+`takesType`, and these expressions as written. -/
+def numberMembers (s : Stmt) : Stmt × List Expr :=
+  (Stmt.visit (m := StateM (List Expr)) (fun e =>
+    if !takesType e then none else some do
       let seen ← get
-      set (seen ++ [(f, before, c)])
-      pure (.call f (before ++ [.str c, .int seen.length]))) s).run []
+      set (seen ++ [e])
+      pure (askedAs seen.length e)) s).run []
 
-/-- The statement `s`, in which the member with the number `i` stands for
-`T.c` of the type with the name `known i`, if that is known, and else as it was
-written (`members`). -/
-def putMembers (members : List (Name × List Expr × Name)) (known : Nat → Option Name) (s : Stmt) : Stmt :=
+/-- The statement `s`, in which the expression with the number `i` stands for what it
+is with the type named `known i` (`withType`), if that is known, and else as
+it was written (`members`). -/
+def putMembers (members : List Expr) (known : Nat → Option Name) (s : Stmt) : Stmt :=
   Id.run (Stmt.visit (fun
-    | .call f args => do
+    | e@(.call _ args) => do
       let .int i ← args.getLast? | none
-      let (g, before, c) ← members[i.toNat]?
-      guard (f == g && args == before ++ [.str c, .int i])
-      let member (x : Name) : Expr :=
-        let e : Expr := .place (.field (.var x) c)
-        if f == "$case" then .call "$member" [e] else e
-      some (((known i.toNat).map member).getD (.call f (before ++ [.str c])))
+      let written ← members[i.toNat]?
+      guard (askedAs i.toNat written == e)
+      some (((known i.toNat).map (withType · written)).getD written)
     | _ => none) s)
 
 mutual
@@ -100,25 +125,40 @@ def toldType (r : Reader) (sc : Scope) (t : Ty) : M Meaning := do
 
 /-- The statement `asked` with its numbered members as `T.c`, for the types that
 inference told in the function `fd`, and the scope `sc` with a name for each type. -/
-def toldMembers (r : Reader) (sc : Scope) (fd : FunDecl) (members : List (Name × List Expr × Name)) (asked : Stmt) :
+def toldMembers (r : Reader) (sc : Scope) (fd : FunDecl) (members : List Expr) (asked : Stmt) :
     M (Scope × Stmt) := do
   let known ← (membersAskedIn fd.body).mapM fun (i, t) => do pure (i, ← freshName "expected", ← toldType r sc t)
   pure ({ sc with names := known.map (fun (_, x, t) => (x, t)) ++ sc.names },
     putMembers members (fun i => (known.lookup i).map (·.1)) asked)
 
+/-- The statement `s`, where braces with names that a variable of a type with open
+parameters starts with are a call of that type: `var b: Box = {v=1}`. -/
+def openBraces (r : Reader) (sc : Scope) (s : Stmt) : M Stmt := do
+  let .decl x t@(.struct f) (some (.call "$braces" args)) := s | return s
+  if (← r.known sc (.var f)) matches some (.family ..) then pure (.decl x t (some (.call f args))) else pure s
+
+/-- How deep braces with names nest at most. -/
+def bracesDepth : Nat := 100
+
 /-- Reads the statement `s` with `read`, where a member `.c` in its own
 expressions that is no case is `T.c` for a name of the type `T` that is expected
-of it: the types are those that inference tells of what `read` gives. -/
-def withMembers (r : Reader) (read : Scope → Stmt → M Read) (sc : Scope) (s : Stmt) : M Read := do
+of it, and braces with names are a call of that name: the types are those that
+inference tells of what `read` gives. What braces hold has its types once
+theirs are known. -/
+def withMembers (r : Reader) (read : Scope → Stmt → M Read) (sc : Scope) (s : Stmt) (depth : Nat := bracesDepth) : M Read := do
+  let depth + 1 := depth | read sc s
+  let s ← openBraces r sc s
   let (asked, members) := numberMembers s
   if members.isEmpty || isCompileTime s then return ← read sc s
-  unless ← members.anyM (mayBeMember ·.2.2) do return ← read sc s
+  unless ← members.anyM needsType do return ← read sc s
   let before ← get
   let out := (← read sc (headAlone asked)).out
   let fd ← inferWhere (← get).out { sc.within with name := askedVariable, origin := none, body := sc.wrap out }
   set before
-  let (sc, s) ← toldMembers r sc fd members asked
-  read sc s
+  let (told, s) ← toldMembers r sc fd members asked
+  if members.any (· matches .call "$braces" _) && told.names.length > sc.names.length then
+    withMembers r read told s depth
+  else read told s
 
 /-- What the member `c` of the type `t`, which is expected, is. -/
 def expectedMeaning (r : Reader) (sc : Scope) (t : Ty) (c : Name) : M Meaning := do
@@ -126,26 +166,28 @@ def expectedMeaning (r : Reader) (sc : Scope) (t : Ty) (c : Name) : M Meaning :=
   r.meaning { sc with names := (x, .type t) :: sc.names } t (.place (.field (.var x) c))
 
 /-- The constant `e`, of which the type `t` is expected, in which a member `.c`
-that is no case is `T.c`, as in `withMembers`, and the scope that has the names
-of the types. -/
-def constantMembers (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M (Scope × Expr) := do
+that is no case is `T.c`, and braces with names are a call of `T`, as in
+`withMembers`, and the scope that has the names of the types. -/
+def constantMembers (r : Reader) (sc : Scope) (t : Ty) (e : Expr) (depth : Nat := bracesDepth) : M (Scope × Expr) := do
+  let depth + 1 := depth | return (sc, e)
   let (.expr q, members) := numberMembers (.expr e) | return (sc, e)
   if members.isEmpty then return (sc, e)
-  unless ← members.anyM (mayBeMember ·.2.2) do return (sc, e)
+  unless ← members.anyM needsType do return (sc, e)
   let before ← get
   let asked ← r.expr sc q
   let fd ← inferWhere (← get).out
     { sc.within with name := askedVariable, origin := none, body := [.decl askedVariable t (some asked)] }
   set before
-  let (sc, .expr e) ← toldMembers r sc fd members (.expr q) | return (sc, e)
-  return (sc, e)
+  let (told, .expr e) ← toldMembers r sc fd members (.expr q) | return (sc, e)
+  if members.any (· matches .call "$braces" _) && told.names.length > sc.names.length then constantMembers r told t e depth
+  else return (told, e)
 
 /-- The pattern `p` of compile-time code in which a member `.c` that is no case is
 `T.c`, as in `withMembers`, and the scope that has the names of the types.
 `matching` gives the statement that matches the constant with a pattern. -/
 def patternMembers (r : Reader) (sc : Scope) (matching : Expr → Stmt) (p : Expr) : M (Scope × Expr) := do
   let (.expr q, members) := numberMembers (.expr p) | return (sc, p)
-  if !(← members.anyM (mayBeMember ·.2.2)) then return (sc, p)
+  if !(← members.anyM needsType) then return (sc, p)
   let fd ← inferWhere (← get).out { sc.within with name := askedVariable, origin := none, body := [matching q] }
   let (sc, .expr p) ← toldMembers r sc fd members (.expr q) | return (sc, p)
   return (sc, p)

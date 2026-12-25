@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Comprehension
+import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Parse.Patterns
 
 /-!
@@ -14,26 +15,51 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- Reads the clauses of a comprehension, whose iterables and conditions
-`operand` reads: what they make of the element, and the names that they
+/-- The callee of a target of a comprehension that finds no place (`placelessTarget?`). -/
+def placelessCall : Name := "$noplace"
+
+mutual
+/-- The first part of the target `e` of a comprehension that finds no place. -/
+def placelessTarget? : Expr → Option Expr
+  | .call "$noplace" [e] => some e
+  | .call _ ps => placelessPart? ps
+  | _ => none
+
+/-- `placelessTarget?` for the first of the parts `ps` that has one. -/
+def placelessPart? : List Expr → Option Expr
+  | [] => none
+  | p :: ps => (placelessTarget? p).or (placelessPart? ps)
+end
+
+/-- What a comprehension makes of an element that it would store into `e`, which finds
+no place: `e` is read as a value, and then the program is rejected. -/
+def storedNowhere (e : Expr) : Expr :=
+  .list (Check.indexErrorType (.immutablePlace (.var "_"))) [e]
+
+/-- Reads the clauses of a comprehension, whose targets `target` reads where they are no
+names, and whose iterables and conditions `operand` reads: what they make of the element, and the names that they
 bind. A clause sees the names of those before it. -/
-def compClauses (operand : P Expr) : Nat → P ((Expr → Expr) × List Name)
+def compClauses (target operand : P Expr) : Nat → P ((Expr → Expr) × List Name)
   | 0 => fail "a comprehension too long"
   | n + 1 => do
     if ← acceptKw "for" then
       let b ← loopKeyword
-      let stores : P Expr := fail "outside the subset: a comprehension that stores into a place"
+      let stores : P Expr := do
+        let e ← target
+        if e matches .place _ then fail "outside the subset: a comprehension that stores into a place"
+        return .call placelessCall [e]
       let bound ← namePattern stores stores stores (fun _ => false) n
       expectKw "in"
       let source ← operand
-      let (b, bound) := ownBinding b bound
+      let wrong? := placelessTarget? bound
+      let (b, bound) := ownBinding b (if wrong?.isSome then .place (.var "_") else bound)
       let (x, parts) := loopTarget b bound
       let names := x :: boundIn parts
-      let (rest, inner) ← withLocals names (compClauses operand n)
-      pure (fun e => .call b.header [bound, source, rest e], inner ++ names)
+      let (rest, inner) ← withLocals names (compClauses target operand n)
+      pure (fun e => .call b.header [bound, source, wrong?.elim (rest e) (.call elementCall [storedNowhere ·])], inner ++ names)
     else if ← acceptKw "if" then
       let c ← operand
-      let (rest, names) ← compClauses operand n
+      let (rest, names) ← compClauses target operand n
       pure (fun e => .call whenCall [c, rest e], names)
     else pure (id, [])
 
@@ -57,14 +83,15 @@ def compEnd (element : P Expr) (braced : Bool) : P Expr := do
   return .call memberCall [e]
 
 /-- Reads the comprehension that starts at the `[` or the `{` ahead, if one
-does: its element as `element` reads it, its iterables and conditions as
+does: its element as `element` reads it, its targets that are no names as `target`
+does, its iterables and conditions as
 `operand` does. -/
-def comprehension? (element operand : P Expr) (fuel : Nat) : P (Option Expr) := do
+def comprehension? (element target operand : P Expr) (fuel : Nat) : P (Option Expr) := do
   unless startsComprehension 0 ((← get).toks.drop 1) do return none
   let braced := (← next) == .sym "{"
   let start := (← get).toks
   let _ ← compEnd element braced
-  let (clauses, names) ← compClauses operand fuel
+  let (clauses, names) ← compClauses target operand fuel
   expectSym (if braced then "}" else "]")
   let after := (← get).toks
   modify fun st => { st with toks := start }

@@ -33,6 +33,7 @@ private def rejection (body : List String) : Option CheckError :=
   | .ok prog => match checkProgram prog with
     | .error r => some r.error
     | .ok () => none
+  | .error (.rejected r) => some r.error
   | .error _ => none
 
 -- A call finds its place before the value, and after it with `var`.

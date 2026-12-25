@@ -69,7 +69,7 @@ a literal in brackets or braces, a tuple, a conditional, or a member of the
 type that is expected, such as `.red` (#1810). -/
 def takesContext : Expr → Bool
   | .list .. => true
-  | .call f _ => [tupleCall, condCall, dictCall, setCall, caseOfExpected true, caseOfExpected false].contains f
+  | .call f _ => [tupleCall, condCall, dictCall, setCall, namedBraces, caseOfExpected true, caseOfExpected false].contains f
   | _ => false
 
 /-- The statements that store the value `v` into the target of the link

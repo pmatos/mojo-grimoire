@@ -52,6 +52,7 @@ parts may be any expressions. In $`p_1, \ldots, p_n = e`, with neither
 does. A line that starts with `[` is such a pattern only when `=` or a comma
 follows the `]` that closes it, and an `=` stands on the line. So is a tuple before
 an `=` when a list in it has a part `*p` (`starsPart`). An augmented operator there applies to the tuple, which has none.
+The target of a `for` is an expression too, but its `in` is no operator of it.
 :::
 
 ```pins

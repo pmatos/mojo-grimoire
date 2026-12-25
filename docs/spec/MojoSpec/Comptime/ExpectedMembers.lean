@@ -10,13 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.writtenMember? MojoGrimoire.Comptime.mayBeMember
+:::readable MojoGrimoire.Comptime.takesType MojoGrimoire.Comptime.needsType MojoGrimoire.Comptime.needsType.text? MojoGrimoire.Comptime.mayBeMember
 *Definition: members with no type.* `.c` with no type before it is a member of
 the type that is expected where it stands. When some `enum` of the program has a
-case `c`, it may be that case (`MojoGrimoire.Parse.expectedCase`).
+case `c`, it may be that case (`MojoGrimoire.Parse.expectedCase`). Braces with names,
+`{x=1}`, take their type in the same way (`MojoGrimoire.Parse.bracesWithNames`).
 :::
 
-:::readable MojoGrimoire.Comptime.numberMembers MojoGrimoire.Comptime.putMembers MojoGrimoire.Comptime.headAlone MojoGrimoire.Comptime.isCompileTime MojoGrimoire.Comptime.toldType MojoGrimoire.Comptime.toldMembers MojoGrimoire.Comptime.withMembers MojoGrimoire.Comptime.membersAsked MojoGrimoire.Comptime.membersAskedIn
+:::readable MojoGrimoire.Comptime.askedAs MojoGrimoire.Comptime.withType MojoGrimoire.Comptime.numberMembers MojoGrimoire.Comptime.putMembers MojoGrimoire.Comptime.headAlone MojoGrimoire.Comptime.isCompileTime MojoGrimoire.Comptime.toldType MojoGrimoire.Comptime.toldMembers MojoGrimoire.Comptime.openBraces MojoGrimoire.Comptime.bracesDepth MojoGrimoire.Comptime.withMembers MojoGrimoire.Comptime.membersAsked MojoGrimoire.Comptime.membersAskedIn
 *Rule: a constant of the expected type.* Where the type `T` is expected and has
 no case `c`, `.c` stands for `T.c`, a constant that `T` declares or that the
 library gives it:
@@ -33,6 +34,10 @@ of the method that an operator calls (`MojoGrimoire.Parse.besideMember`), that o
 element. What is wrong with `T.c` is wrong with `.c`: a member that the type
 lacks is `unknownAttribute`. Where no type is expected, as for an argument of
 `print`, it is `caseWithoutType`.
+
+Braces with names become a call of the type `T` in the same way. What stands in them has
+its types once `T` is known, so nested braces are read from the outside in. The parameters
+of a declared type may be open: `var b: Box = {v=1}` is `Box(v=1)`.
 :::
 
 :::readable MojoGrimoire.Comptime.expectedMeaning MojoGrimoire.Comptime.constantMembers MojoGrimoire.Comptime.patternMembers

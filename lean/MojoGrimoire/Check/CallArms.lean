@@ -57,7 +57,7 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | rangeNext, [.place (.var x)], .unknownVariable _ =>
     checkCursor prog x (f == rangeNext)
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
-  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .invalidType .. | "$chainmisfit", _ :: _, _ =>
     rejectAfter typing err
   | _, _, _ => rejectStringMethod prog f args typing err
 

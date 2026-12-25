@@ -41,7 +41,7 @@ stand left of an `=`, after `var` and `ref`, and between `for` and `in`:
    `typeMismatch` for a tuple of names. Without a type, `var (a, b)` is
    `invalidType`, and the names of `var [a, b]` are read (`na_*`, `oc_*`,
    `pe_*`).
-5. **In a `for`** the iterable is checked first, then the target in the same way,
+5. **In a `for`**, also that of a comprehension, the iterable is checked first, then the target in the same way,
    but a part that finds no place comes before the length of a pattern in
    brackets (`fr_*`, `od_*`, `pf_*`).
 6. After `case p:` on the same line stands a statement, so `case x: Int: f()`
@@ -49,12 +49,8 @@ stand left of an `=`, after `var` and `ref`, and between `for` and `in`:
 
 ## Where the model is behind
 
-- Operators as the target of a `for`, as in `for -a in xs`, are not read
-  (`od_13`, `od_15`, `pf_6`), nor are the places of a comprehension (`pf_12` to
-  `pf_14`), a call in a chain after `var` (`ra_19`, `ra_20`), and a named type of
-  a tuple (`pe_5`).
-- Braces with names that are no target are outside the subset (`of_1`, `of_6`
-  to `of_12`).
+- Braces as the target of a comprehension (`pf_14`), a call in a chain after
+  `var` (`ra_19`, `ra_20`), and a named type of a tuple (`pe_5`) are not read as such.
 - `var a` where `a` exists already is reported as the second declaration before
   the missing type (`na_13`, `ra_24`).
 - A part that is a new value of a struct is stored into on its own, not read

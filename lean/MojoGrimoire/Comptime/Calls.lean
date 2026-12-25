@@ -78,7 +78,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       return .call (x ++ (f.drop 4).toString) (← args')
   if let some e ← casePattern? r sc f args then return e
   let e : Expr := .call f args
-  if f.startsWith "$" then
+  if f.startsWith "$" && (sc.names.lookup f).isNone then
     -- A function of the library under a name that no program can write (#1821).
     requestPlain r f
     return .call f (← args')
