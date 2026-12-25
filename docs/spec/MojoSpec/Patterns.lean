@@ -7,7 +7,9 @@ import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
 import MojoSpec.Parse.ListPatterns
 import MojoSpec.Parse.InferElements
+import MojoSpec.Parse.PatternReads
 import MojoSpec.Parse.PatternTests
+import MojoSpec.Parse.PatternCoverage
 import MojoSpec.Parse.MatchTree
 import MojoSpec.Parse.MatchTake
 import MojoSpec.Parse.Matching
@@ -50,7 +52,11 @@ is stored as the values of a `union` are.
 
 {includeReadable "." MojoGrimoire.Parse.InferElements "Taking a sequence apart" MojoSpec.Parse.InferElements (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.PatternReads "When a pattern reads a part" MojoSpec.Parse.PatternReads (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.PatternTests "What a pattern tests" MojoSpec.Parse.PatternTests (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PatternCoverage "When the cases cover a type" MojoSpec.Parse.PatternCoverage (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MatchTree "The order of the tests" MojoSpec.Parse.MatchTree (level := 1)}
 

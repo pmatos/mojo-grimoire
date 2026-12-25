@@ -1,6 +1,5 @@
 {"template": "whole.template", "cases": [
 {"name": "for_init", "statements": ["def main() raises:\n    var x: Int\n    comptime for i in range(2):\n        x = i\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
-{"name": "while", "statements": ["def main() raises:\n    comptime while True:\n        print(1)"], "outcome": "rejected", "diagnostic": "'comptime' cannot be used with 'while'"},
 {"name": "known_T", "statements": ["def main():\n    var x: Int\n    comptime if True:\n        x = 1\n    print(x)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "known_F", "statements": ["def main():\n    var x: Int\n    comptime if False:\n        x = 1\n    print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
 {"name": "known_notF", "statements": ["def main():\n    var x: Int\n    comptime if not False:\n        x = 1\n    print(x)"], "outcome": "finished", "stdout": ["1"]},

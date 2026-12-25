@@ -34,6 +34,11 @@ def memberOfDType (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option 
   guard (t == .struct "DType" && (findStruct prog "DType").any isLibraryDType)
   pure (.call "DType" [.call madeMark [], .num (dtypeCodeValue (← NumTy.ofDType? c))], some t)
 
+/-- The callee of the question which type is expected of the member `.c` with
+the number that is its argument: a list of that type is the other. The pass for
+compile-time code asks it (`MojoGrimoire.Comptime.withMembers`). -/
+def memberQuestion : Name := "$membertype"
+
 /-- The call `f(args)` that stands for `.c` or `.c(…)`, if it does
 (`caseOfExpected`), where the type `exp` is expected: a call of a static
 method of that type. `infer` gives the arguments, the name of the case
@@ -41,7 +46,12 @@ first, where the parameters it takes are expected of them. -/
 def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
     (infer : List Param → List Expr) : Option (Expr × Option Ty) :=
   if f != caseOfExpected true && f != caseOfExpected false then none else
-  some <| match exp, args with
+  let asked : Option (Expr × Option Ty) := do
+    let [.str c, .int i] := args | none
+    guard (f == caseOfExpected false && exp != .unknown)
+    (caseOfEnum prog exp c).or (memberOfDType prog exp c) <|>
+      some (.call memberQuestion [.int i, .list exp []], some exp)
+  asked.or <| some <| match exp, args with
     | .struct s, .str c :: _ =>
       let made := if f == caseOfExpected false then (caseOfEnum prog exp c).or (memberOfDType prog exp c) else do
         let sd ← findStruct prog s
@@ -52,10 +62,21 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
       made.getD (if s == "DType" then .call (CaseFault.member s c).callee [] else .place (.field (.var s) c), none)
     | _, _ => (.call CaseFault.untyped.callee [], none)
 
+/-- Whether the expression is a member written with no type, `.c` (#1810). -/
+def isUntypedMember : Expr → Bool
+  | .call f _ => f == caseOfExpected true || f == caseOfExpected false
+  | _ => false
+
 /-- The type that one side `e` of an operator is expected to have, beside
 another of the type `t`: `t` for a case of no written type. -/
 def besideCase (t : Option Ty) : Expr → Ty
   | .call f _ => if f == caseOfExpected true || f == caseOfExpected false then t.getD .unknown else .unknown
   | _ => .unknown
+
+/-- What the declaration of `a` that stands where a value does means, `var a` or
+`ref a` with the callee `f`: no type is known for the name. -/
+def declaredValue? (f : Name) (args : List Expr) : Option (Expr × Option Ty) :=
+  if f != "$var" && f != "$ref" then none else
+  some (.call (CaseFault.type (match args with | [.place (.var x)] => x | _ => "_")).callee [], none)
 
 end MojoGrimoire.Parse
