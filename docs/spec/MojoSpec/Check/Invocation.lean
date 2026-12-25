@@ -145,7 +145,7 @@ MojoGrimoire.Check.sliceMisfit 892760068177364060
 
 MojoGrimoire.Check.stringIndexError 11125678028002649899
 
-MojoGrimoire.Check.rejectStringMethod 14896338565947489308
+MojoGrimoire.Check.rejectStringMethod 6942712411662645290
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 

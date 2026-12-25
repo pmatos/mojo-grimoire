@@ -102,6 +102,18 @@ The rule that explains every recorded probe:
    `format_conv_r`). An argument that cannot be written is
    `notPrintable` (`format_none_arg`, `format_struct`).
 
+9. **Members that are values.** The programs are in `constants.cases.json`.
+   `"ab".value` has a type of its own, which only the compiler can
+   name. A variable may hold it, a copy or a transfer leaves it in place, and it
+   may be assigned again, with the value of another text too (`value_reassign`). It has no
+   attributes, not even `copy`, no operators and no conversions
+   (`value_attribute`, `value_equal`, `value_other_type`), and cannot be printed.
+   A variable that holds a text is a `String`, which has no `value`
+   (`value_variable`). `_From` and `ConversionToPythonErrorType` name types: they
+   may be discarded, and a call `"ab"._From()` fits no initializer (`from_call`). The three flags
+   such as `__unsafe_is_trivially_copyable` are `True` for a literal, a
+   `StaticString` and a view (`trivial_flags`, `trivial_flags_static`).
+
 The members that the model lacks for both types, such as `find` and
 `split`, are outside the subset by the ruling of 2026-12-17 on #243;
 `count`, the case and digit tests, repetition, padding and `format`'s

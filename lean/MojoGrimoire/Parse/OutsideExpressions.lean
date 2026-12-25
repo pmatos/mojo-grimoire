@@ -67,7 +67,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     Option String := do
   let t ← receiver
   if !call && (MojoGrimoire.Check.boundMethod? sc.prog t m).isSome then none
-  if compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
+  let literal := t matches .str _
+  let called := call && (literal || t == .string) && (MojoGrimoire.Check.calledValue? literal m).isSome
+  if !called && compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
   if let some r := rangeType? t then return ← rangeMemberOutside r m call
   match t with
   | .list _ =>
