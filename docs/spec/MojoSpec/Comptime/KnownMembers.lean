@@ -16,7 +16,7 @@ trait, `T.E` is an `Int` in generic code, but a literal of a number does not
 convert to it: `var a: T.E = 3`, `return 3` and `a = 3` are `typeMismatch`, also
 with `-3` and `3 + 4`. `True` and a constant that was declared with its type are
 `typeAsValue` there. A value of the run converts. A list or an `Optional` of `T.E` is
-not made of single values at all, nor as `[]`, which is `unprovenConstraint`. The
+not made of single values at all, nor as `[]`, which is `unprovenConstraint`; `List[T.E]()` makes an empty one. The
 argument of a call converts as it does for `Int`.
 :::
 
@@ -54,7 +54,7 @@ MojoGrimoire.Comptime.holdsFixed 14639421964727322822
 
 MojoGrimoire.Comptime.givenLiteral? 5715690197326923818
 
-MojoGrimoire.Comptime.refuseFixed 698658699069078080
+MojoGrimoire.Comptime.refuseFixed 17053085143141546480
 
 MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
 

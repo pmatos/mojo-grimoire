@@ -211,7 +211,7 @@ where
 an offset, the first argument then (#1903). The number of lanes is the first
 argument in brackets, `width`; a store takes it from its value otherwise. An
 `alignment` and `volatile` change no result. -/
-def pointerLanes (m : Name) (self : Operand) (rest : List Operand) : Option Operand := do
+def pointerLanes (prog : Program) (m : Name) (self : Operand) (rest : List Operand) : Option Operand := do
   let .listIter t (.pointer ..) ← self.2 | none
   let base := (m.takeWhile (· != '[')).toString
   guard (laneMoves.contains base)
@@ -230,7 +230,7 @@ def pointerLanes (m : Name) (self : Operand) (rest : List Operand) : Option Oper
     | "unsafe_store", [x] => some (none, some x)
     | "unsafe_store", [k, x] => some (some k, some x)
     | _, _ => none
-  let p := place (at_.elim self.1 fun k => .method (place self.1) "unsafe_offset" [intIndex .int (given .int k)])
+  let p := place (at_.elim self.1 fun k => .method (place self.1) "unsafe_offset" [intIndex prog .int (given .int k)])
   let named := ["width", "alignment", "volatile", "invariant", "non_temporal"]
   if args.any (fun (x, a) => x.any (!named.contains ·) || a matches .dtype _) || (args.drop 1).any (·.1.isNone) then
     return misfit

@@ -58,7 +58,7 @@ MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 11105015254779299613
+MojoGrimoire.Comptime.usesComptime 13172439762447101820
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
 

@@ -75,6 +75,22 @@ def doubleDefaults (sd : StructDecl) : M (List (Name × CheckError)) := do
       Default.clash p sd d e && result d == result e).map
     fun (d, _) => (d.source.name, .traitConformance sd.name d.trait.name)
 
+/-- The methods of the struct `sd` that no call can tell apart: a default of a trait takes
+the same arguments as a method of the struct, or as the default of another trait, but has
+another result. Only a call through a trait finds the one that this asks for. -/
+def ambiguousDefaults (sd : StructDecl) : M (List Name) := do
+  let p := (← get).source
+  let own ← asDeclared sd
+  let results (tr : StructDecl) (fd : FunDecl) := typeIn p sd (Ty.renameStruct tr.name sd.name fd.result)
+  let hidden := (conformedTraits p sd).flatMap fun tr => (tr.methods.zipIdx.filter fun (fd, k) =>
+    !tr.requires fd && own.methods.zipIdx.any fun (gd, j) => gd.name == fd.name &&
+      sameCall p sd (FunDecl.renameStruct tr.name sd.name fd) gd ((signature? p (methodKey tr k)).getD {}) ((signature? p (methodKey sd j)).getD {}) &&
+      tr.staticAt k == sd.staticAt j && results tr fd != typeIn p sd gd.result).map (·.1.name)
+  let given := offeredDefaults p own
+  let twice := (given.zipIdx.filter fun (d, k) => (given.take k).any fun e =>
+    Default.clash p sd d e && results d.trait d.source != results e.trait e.source).map (·.1.source.name)
+  pure (hidden ++ twice).eraseDups
+
 /-- The program `p` and the declaration `sd` with the initializer `d` of a trait,
 last among those that `sd` declares. -/
 def takingInit (p : Program) (sd : StructDecl) (d : Default) : Program × StructDecl :=

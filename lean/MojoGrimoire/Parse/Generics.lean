@@ -168,8 +168,8 @@ def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr �
 method of a trait that a bound is or inherits, by the order of the
 traits, under its first name, with the trait replaced by `a`; the
 comparisons of `Equatable` and `Comparable`, each taking another value of
-`a` and giving a `Bool`; and what a prelude trait of one method requires
-(`preludeRequirement`). -/
+`a` and giving a `Bool`; what a prelude trait of one method requires
+(`preludeRequirement`); and the number of an `Indexer` (`indexMethod`). -/
 def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   let probe : StructDecl :=
     { name := a, fields := [], copying := .none, fieldwiseInit := false, init := none,
@@ -183,7 +183,8 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   let ops := (if names.contains "Equatable" || names.contains "Comparable" then ["__eq__", "__ne__"] else []) ++
     (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else []) ++
     (if names.contains "Identifiable" then ["__isnot__"] else [])
-  fromTraits ++ (ops.map compare ++ names.filterMap (preludeRequirement a)).filter fun fd =>
+  let index : List FunDecl := if names.contains "Indexer" then [⟨indexMethod, [⟨.read, "self", .struct a⟩], .int, [], none, false⟩] else []
+  fromTraits ++ (ops.map compare ++ index ++ (names.filter (· != "Indexer")).filterMap (preludeRequirement a)).filter fun fd =>
     !fromTraits.any (·.name == fd.name)
 
 /-- The archetype of the type parameter `t` of the generic function `g`,

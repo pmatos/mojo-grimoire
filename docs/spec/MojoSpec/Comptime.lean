@@ -6,11 +6,14 @@ import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Origins
 import MojoSpec.Comptime.Members
+import MojoSpec.Comptime.EvaluatedCalls
 import MojoSpec.Comptime.DefaultMethods
 import MojoSpec.Comptime.Promises
 import MojoSpec.Comptime.CopiedPlaces
 import MojoSpec.Comptime.KnownMembers
 import MojoSpec.Comptime.HeldMembers
+import MojoSpec.Comptime.ClaimedEnds
+import MojoSpec.Comptime.IteratorTrait
 import MojoSpec.Comptime.MemberValues
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
@@ -142,6 +145,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Members "The members that a trait asks for" MojoSpec.Comptime.Members (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.EvaluatedCalls "Evaluated calls in types" MojoSpec.Comptime.EvaluatedCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.DefaultMethods "Default methods" MojoSpec.Comptime.DefaultMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Promises "What the bounds of a type parameter promise" MojoSpec.Comptime.Promises (level := 1)}
@@ -151,6 +156,10 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.KnownMembers "Members that a trait fixes" MojoSpec.Comptime.KnownMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.HeldMembers "Lists of members that a trait fixes" MojoSpec.Comptime.HeldMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ClaimedEnds "Ends that a claim gives" MojoSpec.Comptime.ClaimedEnds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.IteratorTrait "Iterators in generic code" MojoSpec.Comptime.IteratorTrait (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.MemberValues "Members where the struct is known" MojoSpec.Comptime.MemberValues (level := 1)}
 

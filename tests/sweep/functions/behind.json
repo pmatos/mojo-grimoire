@@ -11,6 +11,8 @@
     "functions/br_any_view": 1824,
     "functions/br_max_misfit": 1824,
     "functions/br_max_two": 1824,
+    "functions/ix_as_fn": 1597,
+    "functions/ix_user": 2047,
     "functions/nf_v1": 1824,
     "functions/pw_literal_rest": 1824
   }

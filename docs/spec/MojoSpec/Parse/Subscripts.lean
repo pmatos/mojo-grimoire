@@ -93,7 +93,7 @@ MojoGrimoire.Parse.misfitIndices 15801900129383743100
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 10889922308319501249
+MojoGrimoire.Parse.textSubscript 4243688426817935761
 
 MojoGrimoire.Parse.memberBase 2408073064577526898
 ```

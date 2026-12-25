@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Check.TraitDecls
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.AssertSource
@@ -142,6 +143,16 @@ def F(c: T) -> String:
     return Chr(c)
 "
 
+/-- `index` of an integer, the number that a subscript with it stands for. A value
+of a type parameter has `indexMethod` for it. -/
+def indexSource : String := "
+def F(idx: T) -> Int:
+    return Int(idx)
+"
+
+/-- What stands for `index` of a value of a struct of the program. -/
+def ownIndexer : Name := "$ownindex"
+
 /-- `swap` of two places. -/
 def swapSource : String := "
 def F(mut lhs: T, mut rhs: T):
@@ -275,6 +286,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "swap", _ => some swapSource
   | "deinit", _ => some "\ndef F(var value: T):\n    pass\n"
   | "chr", _ => some chrSource
+  | "index", _ => some indexSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
@@ -320,6 +332,8 @@ def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
   if g == "hold" then return (← (← libraryText (("F", .struct f) :: ts.zipIdx.map fun (t, i) => (s!"T{i}", t))
     (holdSource ts.length)).funs.head?)
+  if g == "index" && t matches .struct _ then
+    return ⟨f, [⟨.read, "idx", t⟩], .int, [.ret (some (.method (.var "idx") indexMethod []))], none, false⟩
   let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?.map (FunDecl.origins prog)
 

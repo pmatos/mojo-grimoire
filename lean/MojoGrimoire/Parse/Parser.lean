@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.PackSyntax
+import MojoGrimoire.Parse.PackedTuple
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.ViewSyntax
 import MojoGrimoire.Parse.Words
@@ -242,6 +243,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
           | _ => pure ()
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
+        if s == "Tuple" then if let some t ← packedTuple (ty value argument fuel) then return t
         if ← acceptSym "[" then
           return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
         if s == "Variant" then fail "a variant without its types"

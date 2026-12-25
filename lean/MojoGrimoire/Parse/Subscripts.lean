@@ -74,7 +74,7 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   let t := (inferBase prog env q).ty
   guard (textTy t || viewsText t)
   let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
-  let item := part (textItemMethod unit) [intIndex .int (i, (inferExpr prog env .unknown i).2)]
+  let item := part (textItemMethod unit) [intIndex prog .int (i, (inferExpr prog env .unknown i).2)]
   let .call f vs := i | return item
   let some s := sliceOf f | return item
   let ts := vs.map fun v => (inferExpr prog env .unknown v).2

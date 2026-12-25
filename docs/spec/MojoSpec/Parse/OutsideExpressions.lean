@@ -102,7 +102,7 @@ An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
 :::
 
-:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
+:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideIndexer MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
 *Rule: a field of a call that gives a value.* A field, element or method
 can be taken from what any call gives. A call that returns a reference
 gives a place. A call that returns a value, a construction, an operator or
@@ -110,7 +110,7 @@ a copy gives a value, held in a temporary whose members are places. A
 successful `List.index` search supplies fresh storage too. Two accesses
 on a value stay outside the subset: one on what `len`, `range`, `iter`,
 `next` or a function value gives, or on a copy of a range, and a `for ref`
-loop over a member of a value. A string literal is a value of its own and none of these. For
+loop over a member of a value. So does `index` of a struct of the program. A string literal is a value of its own and none of these. For
 a chain of methods each result supplies the receiver type for the next
 method. A call that does not resolve, such as one with the wrong number of
 arguments or of a method that the receiver lacks, is rejected. The rule
@@ -139,7 +139,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 11862284184843405391
+MojoGrimoire.Parse.primary 569962016671639879
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -149,7 +149,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7068434833257202084
 
-MojoGrimoire.Parse.Expr.typedOutside 10955111955313868925
+MojoGrimoire.Parse.Expr.typedOutside 355803877124053589
 
 MojoGrimoire.Parse.Expr.listTypedOutside 219418132476073437
 
@@ -165,7 +165,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 3262735975403248717
+MojoGrimoire.Parse.inferSimpleStmt 2720782585941242662
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 
@@ -194,4 +194,6 @@ MojoGrimoire.Parse.hiddenView 5307533265143909418
 MojoGrimoire.Parse.TyEnv.takesIterator 12612300741895710895
 
 MojoGrimoire.Parse.TyEnv.viewList 5988034476714359447
+
+MojoGrimoire.Parse.outsideIndexer 14551555068917097880
 ```

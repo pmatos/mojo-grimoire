@@ -4,7 +4,7 @@ A feature of the rule loop (#1824)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
 This folder covers the functions of the prelude that are not about text:
 `min`, `max`, `abs`, `round`, `divmod`, `pow`, `swap`, `any`, `all`,
-`hex`, `bin`, `oct` and `repr`. [sort](../sort/README.md),
+`hex`, `bin`, `oct`, `repr` and `index`. [sort](../sort/README.md),
 [list-moves](../list-moves/README.md), [math](../math/README.md) and
 [asserts](../asserts/README.md) hold the rest of the feature. It combines with settled rules: the order of operands
 ([operand-order](../operand-order/README.md), #1582), copies and moves
@@ -159,6 +159,18 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
     types, it is `noMatchingInit` (`br_round`, `br_pow`, `br_hex`,
     `br_max_two`), and so is an argument that does not become the type, but
     for `abs` (`br_max_misfit`, `br_abs_misfit`).
+13. **`index(x)`** is the number that `x` stands for as a subscript, an `Int`.
+    - Any integer is converted as `Int(x)` does, without a check of its size
+      (`ix_var`, `ix_bracket`, `ix_ct`, `ix_overflow`, `ix_lit_big`). A
+      floating-point number and a vector of more lanes are `Indexer`s that give
+      none: `violatedConstraint` (`ix_float`, `ix_vec`). `Bool`, a string and a
+      struct without the trait are `typeMismatch` (`ix_bool`, `ix_str`,
+      `ix_plain_struct`). It takes one argument, by position (`ix_kw`, `ix_none`,
+      `ix_two`).
+    - A value of `I: Indexer` is one in generic code, for `index(i)` and for a
+      subscript of a list, an array or a string, read or written (`ix_gen`,
+      `ix_g_*`, `ix_getitem*`). It is no `Int(i)` (`ix_int_conv`).
+    - A struct has it by `__mlir_index__` (`ix_user`).
 
 ## Predictions
 

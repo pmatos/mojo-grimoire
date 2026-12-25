@@ -15,7 +15,7 @@ open MojoSpecSite
 and `n` for its parameters. With `comptime Q = P[3, _]`, so does `Q[n]`.
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.tupleParts? MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
@@ -23,7 +23,8 @@ takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
 and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
 The type of the elements of a pointer or a view is laid beside that of the
 argument's, and that of a list or an array, which converts to a view, too.
-`S[*ns]` beside `S[1, 2]` gives `ns` both values. Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
+`S[*ns]` beside `S[1, 2]` gives `ns` both values, `S[a, 2]` gives `a` the first one, and
+`Tuple[*Ts]` beside the type of a tuple gives `Ts` the types of its elements. Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides. The elements of `[]` have no type
 and give none.
 
@@ -54,7 +55,7 @@ MojoGrimoire.Comptime.constantAt? 14766057429324253856
 
 MojoGrimoire.Comptime.parametersOf 12681902762796815199
 
-MojoGrimoire.Comptime.appliedOf 4690238292618625194
+MojoGrimoire.Comptime.appliedOf 1496032155593569227
 
 MojoGrimoire.Comptime.Found 5667147947878018662
 
@@ -66,11 +67,11 @@ MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 6360850028692883323
+MojoGrimoire.Comptime.matchTy 11340477240750546371
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 
-MojoGrimoire.Comptime.matchArg 18058270359231807914
+MojoGrimoire.Comptime.matchArg 8993708197325772821
 
 MojoGrimoire.Comptime.signatureShape 6344113407325216914
 
@@ -80,11 +81,13 @@ MojoGrimoire.Comptime.genericIn? 8450948271568846454
 
 MojoGrimoire.Comptime.isSequence 9599833643855221570
 
-MojoGrimoire.Comptime.libraryMember? 14110254856527626126
+MojoGrimoire.Comptime.libraryMember? 12777029131427793099
 
 MojoGrimoire.Comptime.isOpened 4974265094577434042
 
 MojoGrimoire.Comptime.opensDefault 13993875737403640585
 
 MojoGrimoire.Comptime.Found.addToPack 16196662054763140563
+
+MojoGrimoire.Comptime.tupleParts? 3882203468700415539
 ```

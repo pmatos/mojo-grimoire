@@ -171,7 +171,7 @@ lists the other 31:
   value through a `ref self` that the result refers to (`ca_ref`);
 - `__getattr_param__`, `__getitem_param__` and a `StringLiteral` parameter
   (`ga_param`, `gi_param_set`, `ga_literal_type`);
-- `Indexer` (`ix_*`, `gi_generic`), and the traits of `std.math` (`dv_*`,
+- a struct that is an `Indexer` (`ix_*`), and the traits of `std.math` (`dv_*`,
   `mt_round`);
 - the class of some errors (`ga_type`, `ga_dunder`, `ln_mut`),
   and what has no class yet, listed above.

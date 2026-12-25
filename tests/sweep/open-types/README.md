@@ -126,6 +126,20 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     `ar_list_elem_*`, `ar_opt_nested_bare`, `ar_tuple`, `ar_own_nested_bare`).
     `var a = [P[3, 4](1)]` is an `Array`, so it fits no `List[P[3, _]]`
     (`ar_nested_under*`).
+    **`*ns` and `*Ts`.** A struct `S[*ns: Int]` is open as `S` and `S[...]`, and
+    `x.ns` holds what the argument gives, in any number (`sv_bare_first`,
+    `sv_dots`, `sv_empty`, `sv_loop`, `sv_two`, `sv_types`), also after other
+    parameters (`sv_mixed*`). `def f[*ns: Int](x: S[*ns])` infers all of them and
+    `x: S[a, 2]` one by one (`sv_named*`, `sv_ns`, `sv_types_named`).
+    `Tuple[*Ts]` is a tuple of the types `*Ts`, and `Tuple` or `Tuple[...]` that of
+    any types, `x.Ts` (`tp_brackets*`, `tp_empty`, `tp_x_ts`, `tp_two`, `tp_not`).
+    `x[i]` has the type `Ts[i]`, of which only the bound is known, `Movable` for
+    a bare `Tuple` (`tp_index*`, `tp_loop`, `tp_print*`, `tp_copy`). `*Ts` must be all
+    of the tuple, `badUnpack` otherwise, and `Tuple[Int, _]` is `arityMismatch`
+    (`tp_mixed`, `sv_tuple_two`). `len(x)` is no value of compile time, `len(Ts)`
+    is (`sv_tuple_T`, `tp_ts_len`). A tuple dies only if all its types are known
+    to, so a struct with a field `Tuple[*Ts]` needs `Ts: Deinitable`
+    (`tp_struct*`).
 14. **The type of a parameter**: `f[v: P[3, _]]()` (`pp_*`).
 15. **The type of a variable that has a first value** (`va_*`, `al_var_ann*`).
     The value gives what is open, by its type or by a conversion that
@@ -232,10 +246,7 @@ The probes in [behind.json](behind.json) need:
 - parameters of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
 - the class of the error when none of several setters fits
   (`setter_several_getter`);
-- a struct with a variadic parameter as the type of an argument
-  (`ar_star_params*`);
-- a constant with parameters in a block (`pa_local*`), and an open `Tuple`
-  (`ar_tuple_bare`, `va_tuple_dots`);
+- a constant with parameters in a block (`pa_local*`);
 - the weak bounds of rule 22, where the model lets an element be copied and destroyed;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and the
@@ -248,7 +259,8 @@ The probes in [behind.json](behind.json) need:
 
 `al_*`: names for open types and functions; `pa_*`: constants with
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
-variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
+variables and calls; `sv_*`: `*ns` and `*Ts` of a struct; `tp_*`: `Tuple[*Ts]`;
+`fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
 `ne_*`: functions inside functions, and constants of a block; `co_*`: generic
 types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
 `where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the

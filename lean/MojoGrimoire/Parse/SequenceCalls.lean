@@ -56,7 +56,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
   | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _
   | some (.listIter _ (.view _)), "__getitem__", _ => match args.get with
     | [i] =>
-      let i := intIndex .int (i, (typed.get.head?).bind (·.2))
+      let i := intIndex prog .int (i, (typed.get.head?).bind (·.2))
       (.place (.index p (if pt matches some (.array ..) then runtimeIndex i else i)), res)
     | as => call as
   | some (.list _), "unsafe_get", _ => match args.get with
@@ -74,7 +74,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     else
       let es := if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get
       if m == "index" then (env.indexCall prog p es, res) else call es
-  | _, _, _ => if genericIndexArg pt m then call (typed.get.map (intIndex .int)) else call args.get
+  | _, _, _ => if genericIndexArg pt m then call (typed.get.map (intIndex prog .int)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the
 arguments `args`, inferred as `typed`: a call of an array's `concat` whose

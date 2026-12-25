@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.ClaimedEnds
 import MojoGrimoire.Comptime.Requirements
 import MojoGrimoire.Comptime.HeldMembers
 
@@ -198,6 +199,7 @@ def declared (r : Reader) : M Program := do
     modify fun st => { st with own }
     refuseKept r slot names fd
     readTask r { slot, source := fd, names := bodyNames fd names, facts }
+    refuseClaimed r slot names facts fd
   for (d, at_) in decls.zipIdx do
     order := order ++ (← ordered (declaredConstants r none [] (·.before == at_)))
     match d with

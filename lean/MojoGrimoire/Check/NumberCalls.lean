@@ -128,6 +128,7 @@ def unfitSig (f : Name) : Option Signature :=
   | "divmod" => some ⟨none, [⟨.read, "numerator", .struct "SIMD"⟩, ⟨.read, "denominator", .struct "SIMD"⟩], .int, none, false⟩
   | "swap" => some ⟨none, [⟨.mutable, "lhs", .struct "Movable"⟩, ⟨.mutable, "rhs", .struct "Movable"⟩], .noneType, none, false⟩
   | "chr" => some ⟨none, [⟨.read, "c", .int⟩], .string, none, false⟩
+  | "index" => some ⟨none, [⟨.read, "idx", .struct "Indexer"⟩], .int, none, false⟩
   | "hash" => some hashFunSig
   | "dealloc" => some ⟨none, [⟨.owned, "allocation", .struct allocationOwner⟩], .noneType, none, false⟩
   | "count" => some ⟨none, [⟨.read, "start", .int⟩, ⟨.read, "step", .int⟩], .int, none, false⟩

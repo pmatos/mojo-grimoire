@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.EvaluatedCalls
 import MojoGrimoire.Comptime.Grant
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.FunctionTraits
@@ -190,10 +191,10 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
       | _ => reject sc .badUnpack
     | .variadic, es =>
       if es.any (· matches .call "$spread" _) then reject sc .badUnpack
+      -- What the brackets do not give, the arguments may: for `*a: *Ts` or `x: S[*ns]`.
+      if es.isEmpty then continue
       let one ← paramTy r (own bound) p
       if one.isNone then
-        -- What the brackets do not give, the arguments for `*a: *Ts` do.
-        if es.isEmpty then continue
         let ts ← es.mapM fun e => do
           match ← argumentFor r static (own bound) { p with kind := .either } e with
           | .type t => pure t
@@ -219,6 +220,15 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
     | _, [] => pure ()
   pure bound
 
+/-- What `f` tells of the parameters `sig`, and what the types that function types
+bound tell of those that these name: for `F: def(Int) -> U`, the `F` that gives a
+`String` tells `U`. `bound` are the ones known before. -/
+def calledFor (r : Reader) (sc : Scope) (sig : CtSig) (bound : List (Name × Meaning)) (f : Found) : M Found :=
+  sig.params.foldlM (init := f) fun f p => do
+    let some want := calledAs? p | return f
+    let some (.type t) := bound.lookup p.name <|> f.got.lookup p.name | return f
+    (callTypes (← get) t).foldlM (init := f) fun f u => matchTy r sc 100 want u f
+
 /-- The values of the parameters `sig` of the declaration `g`: those that it has
 from `start` on, the arguments in brackets `args`, then what `infer` finds for
 those that are open, then the default values. `lost` is the error when that
@@ -233,7 +243,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   let bound ← givenValues r sc g sig outer args start
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone && !start.2.contains x
   let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
-  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths }
+  let found ← if left.isEmpty then pure { names := [] } else calledFor r (own bound) sig bound (← infer { names := left, lengths })
   if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []
   for p in sig.params do
@@ -254,7 +264,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
       | none, none, none =>
-        if p.kind == .variadic then pure (.types p.name [] []) else
+        if p.kind == .variadic then
+          pure (((← paramTy r (own all) p).map fun t => .value (.list (.array t 0) []) .unknown).getD (.types p.name [] []))
+        else
         reject sc (lost.getD (match found.filled.find? (mentions p.name <| Print.tyText ·) with
           | some t => .typeMismatch t .unknown
           | none => .arityMismatch g sig.params.length args.length))
@@ -264,7 +276,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     let sc' := (own all).dynamics (ps.map (·.name))
     let claim ← r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
-    match proved? sc.facts (claimOf st.table (joinChains claim)) with
+    match proved? sc.facts (claimOf st.table (joinChains (evaluatedCalls st.source claim))) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)

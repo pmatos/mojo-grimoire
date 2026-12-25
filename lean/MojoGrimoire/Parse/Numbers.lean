@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.Folded
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.TraitDecls
 import MojoGrimoire.Parse.TextValues
 import MojoGrimoire.Parse.VectorValues
 
@@ -217,8 +218,17 @@ def foldUnary (op : UnOp) (a : Expr) (t : Option Ty) : Expr × Option Ty :=
 
 /-- The inferred index `r` where the type `exp` is expected of it: that of
 a list, an array or a number, an `Int`, and that of a range, of which no
-type is expected, are converted from a number of another integer type. -/
-def intIndex (exp : Ty) (r : Expr × Option Ty) : Expr :=
+type is expected, are converted from a number of another integer type. A value of a
+type parameter bounded by `Indexer` gives its number (`indexMethod`). -/
+def intIndex (prog : Program) (exp : Ty) (r : Expr × Option Ty) : Expr :=
+  let bounded := r.2.any fun t => match t with
+    | .struct a => (findStruct prog a).any (·.methods.any (·.name == indexMethod))
+    | _ => false
+  if exp == .int && bounded then
+    match r.1 with
+    | .place p | .transfer p => .method p indexMethod []
+    | e => .method (.deref "$bounded" e) indexMethod []
+  else
   if (exp == .int || exp == .unknown) && r.2 != some .int && r.2 matches some (.num (.int _)) then
     .unary (.cast (.int .int)) r.1
   else r.1

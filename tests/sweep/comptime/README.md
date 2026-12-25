@@ -129,6 +129,10 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    `reach_unused_eval_*`), also when its only use is in code that is not
    reached (`reach_const_dead_use`, `reach_const_file_dead_use`).
 
+   The length of an array is such a value wherever its type stands, and
+   may be computed there, `Array[Int, 1 + 2]` (`al_n_*`). A variable of the run
+   is `valueAsType` in it (`al_n_dynamic`).
+
 ### Using a constant at run time
 
 8. **A use makes a fresh value.** It has the constant's fields, and no
@@ -231,6 +235,7 @@ Their probes have no recorded result:
 - `up_`, `uq_`: patterns of constants. `lp_`: constants with parameters in a block.
   `sh_`: shifts by any count. `il_`: `comptime` statements within a line.
 - `reach_`: which code is reached, and the first error.
+- `al_n_`: computed lengths of arrays.
 - `run_c_`, `run_sys_`: C functions and other surroundings of a run at compile
   time. `run_fn_`: calls of function values there. `run_d_`: default values
   that fail.

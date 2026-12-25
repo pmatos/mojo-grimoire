@@ -62,7 +62,7 @@ MojoGrimoire.Check.numberFunctions 1358542339241379164
 
 MojoGrimoire.Check.numberSig 16253362487105146916
 
-MojoGrimoire.Check.unfitSig 15253027320706023789
+MojoGrimoire.Check.unfitSig 13048315927586077464
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 

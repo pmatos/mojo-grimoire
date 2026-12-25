@@ -289,7 +289,7 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false,
     named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
     named "ErrNo" (imports.contains "ErrNo" && error)]
-  let stops := toks.any (·.tok == .ident stopName) && !taken stopName
+  let stops := toks.any (fun t => t.tok == .ident stopName || t.tok == .ident "Iterator") && !taken stopName
   let sources := (if stops then [stopSource] else []) ++
     (if opens || path || handle || !system.isEmpty then
       [handleSource] ++ (if status then [statusSource, pathSource ++ pathStatusSource] else [pathSource]) else []) ++ (if opens then [withTextForm openSource] else []) ++

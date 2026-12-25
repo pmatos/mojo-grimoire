@@ -124,6 +124,9 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
 /-- `repr` of a value whose type would name the file of the program. -/
 def outsideRepr := "`repr` of a type that names a file"
 
+/-- `index` of a value whose own method gives the number (#2047). -/
+def outsideIndexer := "`index` of a struct of the program"
+
 /-- Whether the place `p` is a member of a value that a call returns, which
 no `for ref` loop binds yet; a string literal is a value of its own. -/
 def TyEnv.valueRooted (env : TyEnv) (prog : Program) : Place → Bool
@@ -313,7 +316,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    memberValueOutside sc.prog (.call f args) <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
+    memberValueOutside sc.prog (.call f args) <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else if f == ownIndexer then some outsideIndexer else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>

@@ -112,7 +112,7 @@ MojoGrimoire.Parse.foldUnary 9803134708561784031
 
 MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
-MojoGrimoire.Parse.intIndex 10743970903141799291
+MojoGrimoire.Parse.intIndex 203623603428071613
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 

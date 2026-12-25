@@ -101,6 +101,10 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
+/-- The method that gives the number that a value of a type parameter bounded by
+`Indexer` stands for, as `index` gives it. No program can name it. -/
+def indexMethod : Name := "$asIndex"
+
 /-- What a prelude trait of one method requires of the type `a`, a method that
 reads the value: `Sized` a `__len__` that gives an `Int`, and so on for the
 method of each other trait, which may raise under a `Raising` one (#2047).
@@ -119,6 +123,7 @@ def preludeRequirement (a k : Name) : Option FunDecl :=
   | "IntableRaising" => gives "__int__" .int true
   | "Floatable" => gives "__float__" (.num (.float .float64))
   | "FloatableRaising" => gives "__float__" (.num (.float .float64)) true
+  | "Indexer" => gives "__mlir_index__" (.struct "__mlir_type.index")
   | "Absable" => gives "__abs__" (.struct a)
   | "Roundable" => gives "__round__" (.struct a)
   | "Identifiable" => some ⟨"__is__", [self, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩

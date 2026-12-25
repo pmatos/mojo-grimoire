@@ -151,7 +151,7 @@ MojoGrimoire.Parse.intIndices 1702634434930503054
 
 MojoGrimoire.Parse.inElement 7022638683009848505
 
-MojoGrimoire.Parse.indexStays 16620520180051773047
+MojoGrimoire.Parse.indexStays 5978730523124814295
 
 MojoGrimoire.Parse.getsReference 16698851786412880870
 

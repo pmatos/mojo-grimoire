@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.EvaluatedCalls
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.TypeOf
 import MojoGrimoire.Comptime.AppliedLibrary
@@ -157,6 +158,8 @@ the type has them (`tests/sweep/associated-types/README.md`). -/
 def valueMember (r : Reader) (sc : Scope) (t : Ty) (k : Name) : M (Option Meaning) := do
   if let .struct x := t then
     if isArchetype (← get).out x && (← memberOf t k).isSome then reject sc (.unknownAttribute x k)
+  if k == "Ts" then if let some ts := tupleParts? (← get).out t then
+    return some (.types k ts ((sc.packOf? ts).getD []))
   memberMeaning r sc (.type t) k
 
 /-- One step of finding what a place is at compile time. -/
@@ -220,7 +223,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       | _ => pure ()
     match ← r.known sc q with
     | some .dynamic | some (.held _) | none =>
-      if !(openLibrary.any (·.2.any (·.1 == k)) || (← isMemberName k)) then pure none else
+      if !(k == "Ts" || openLibrary.any (·.2.any (·.1 == k)) || (← isMemberName k)) then pure none else
       match ← placeTy r sc q with
       | some t =>
         -- What locates an array runs first, though its type has the length.
@@ -252,10 +255,11 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 `t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
+  let library := (← get).source
   let e := match e with
     -- The type of an expression stays one, until inference finds it.
     | .call "$type" [.list (.struct s) []] => if s.startsWith "type_of(" then e else .place (.var s)
-    | e => e
+    | e => evaluatedCalls library e
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
     return .value e t
@@ -276,7 +280,6 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
   if let some m ← fieldTypes? r sc e then return m
-  let library := (← get).source
   match e with
   | .method q "__getitem__" [] =>
     -- `P[]` gives no argument, and is no element of a value.
@@ -342,6 +345,9 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u
   | .listIter u k => (.listIter · k) <$> r.ty sc u
   | .fn ps u effect => do
+    if let some e := tupleMisfit? t then reject sc e
+    if let some x := packedTypes? t then
+      if let some (.types _ ts _) ← r.known sc (.var x) then return .fn (.ofList (ts.map (none, .read, ·))) u effect
     let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)

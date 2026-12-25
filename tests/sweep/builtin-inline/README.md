@@ -42,6 +42,14 @@ running it: a chain of operations of a processor, without a branch.
 6. **Recursion**, direct or through others like it, is an error of its own
    (`inlinedRecursion`: `x_rec_unused`, `x_mutual`).
 
+7. **In a type, a constant or a claim its call is its body.** `Array[Int, f(1)]` is
+   `Array[Int, 3]` when `f(n)` returns `n + 2` (`ec_short`, `ec_param`, `ec_result`,
+   `ec_struct`, `ec_constant`, `ec_where`), with variables, calls of others like it,
+   parameters in brackets, names and defaults (`ec_locals`, `ec_nested`,
+   `ec_cond_flag`, `ec_static`, `ec_brackets`, `ec_keyword`, `ec_default`, `ec_uint8`,
+   `ec_sum`). The call of any other function equals only the same call, with
+   `@always_inline("nodebug")` too (`ec_plain*`, `ec_nodebug`, `ec_struct_plain`).
+
 The error comes at the end of the function's body: after its own type errors (`x_type`,
 `x_conv_unknown`), before what its paths do (`x_uninit`, `x_noret`), and before any error of a later
 function (`x_type_after`). The first such function in the program is reported (`x_two`).
@@ -51,11 +59,9 @@ function (`x_type_after`). The first such function in the program is reported (`
 `c_*` are conventions and types of the parameter, `r_*` structs that fit in registers, `op_TYPE_*` and `un_TYPE_*` operators,
 `cv_TO_FROM` conversions, `l_TYPE_*` literals, `m_*` methods, `s_*` statements and
 expressions, `k_*` which function carries the decorator when one calls another, `g_*` generic functions, `x_*` the order of the
-errors, and `q_*` combinations.
+errors, `q_*` combinations, and `ec_*` calls in types.
 
 ## Status
 
 The model follows these rules. `behind.json` lists what it leaves out, of which nothing
-is about the decorator: a parameter of the type `StringLiteral` (`c_strlit`), the
-copy of a parameter whose type is itself a parameter (`g_ty`), and a call in the length of an array's type
-(`x_arr`, #1814).
+is about the decorator: a parameter of the type `StringLiteral` (`c_strlit`).

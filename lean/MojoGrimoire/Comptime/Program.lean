@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.HelperNames
+import MojoGrimoire.Comptime.IteratorTrait
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.Made
 import MojoGrimoire.Comptime.Opened
@@ -116,7 +117,7 @@ is no plain type parameter bounded by traits, a type with cases and
 parameters, an argument whose type leaves
 parameters open, a method with type parameters, a function with type
 parameters among several of its name (`resolvedName`), or a default value that
-must be computed, or a struct that conforms to one of `iterationTraits`. So
+must be computed, a type parameter bounded by `Iterator`, or a struct that conforms to one of `iterationTraits`. So
 does one with a trait with an initializer, with a default method, whose body is
 checked for any type that has the trait, or with a method of a type such as
 `List[Self]`, and one with a declaration or a type parameter two of whose traits
@@ -133,7 +134,7 @@ def usesComptime (p : Program) : Bool :=
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   let exits (sd : StructDecl) := sd.methods.countP (·.name == "__exit__")
   p.structs.any (fun sd => sd.trait && exits sd > 0) && p.structs.any (fun sd => !sd.trait && exits sd > 1) ||
-  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
+  !p.constants.isEmpty || boundsIterator p || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
     p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
     p.defaults.any (computedDefault p) || p.structs.any twice ||
     (p.structs.any fun sd => sd.trait && sd.methods.any fun fd =>

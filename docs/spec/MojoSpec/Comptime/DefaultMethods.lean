@@ -30,6 +30,13 @@ a default too. What dies in the body of a default is looked at in its trait
 alone, where `Self` has only what the trait gives.
 :::
 
+:::readable MojoGrimoire.Comptime.ambiguousDefaults
+*Rule: a default with another result.* A default takes the same arguments as a method
+of the struct, or as a default of another trait, but has another result. Both stand then, and
+a call on the struct cannot choose: `ambiguousCall`. A call in generic code finds the one that
+the bound asks for.
+:::
+
 ```pins
 MojoGrimoire.Comptime.Default 4813252636699294835
 
@@ -48,4 +55,6 @@ MojoGrimoire.Comptime.withDefaults 4521279708457946734
 MojoGrimoire.Comptime.takingInit 6558382003124681821
 
 MojoGrimoire.Comptime.libraryDefaults 5179402102858998270
+
+MojoGrimoire.Comptime.ambiguousDefaults 17429412557377867416
 ```

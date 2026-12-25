@@ -87,5 +87,5 @@ MojoGrimoire.Parse.vectorMark 9525331593954097670
 
 MojoGrimoire.Parse.valueCandidates 6890989770498379648
 
-MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
+MojoGrimoire.Parse.vectorMethodCall 9149706181058858392
 ```

@@ -83,6 +83,13 @@ $`m`, and does nothing with them: a program runs with its asserts off. So
 that names no codepoint the program ends at run time.
 :::
 
+:::readable MojoGrimoire.Parse.indexSource MojoGrimoire.Parse.ownIndexer
+*Rule: `index`.* `index(x)` is the number that `x` stands for as a subscript, an `Int`. An
+integer of any type is converted as `Int(x)` does, so `index(UInt64.MAX)` is `-1`. A
+floating-point number or a vector of more lanes is `violatedConstraint`, and a value
+that is no `Indexer`, as a `Bool` is none, `typeMismatch`.
+:::
+
 :::readable MojoGrimoire.Parse.holdSource
 *Holding values.* The values of the holes of a t-string that a variable holds
 are kept together: none of them dies before the last use of the t-string. A
@@ -150,11 +157,11 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 5588105396634637812
+MojoGrimoire.Parse.functionSource 4403472801933593361
 
 MojoGrimoire.Parse.functionNames 12918740780902136247
 
-MojoGrimoire.Parse.functionDecl 17070713328172306295
+MojoGrimoire.Parse.functionDecl 5398839284471694661
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
@@ -169,4 +176,8 @@ MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 MojoGrimoire.Parse.holdSource 2195033726228239033
 
 MojoGrimoire.Parse.blockSource? 12920676881849052684
+
+MojoGrimoire.Parse.indexSource 12496509701510274256
+
+MojoGrimoire.Parse.ownIndexer 16043002710252240438
 ```

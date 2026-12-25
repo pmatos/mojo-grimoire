@@ -80,7 +80,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p
     if let some (e, t) := env.listSlice prog p' t i fun _ => inferExpr prog env .unknown i then ⟨.deref "$refSlice" e, t, false⟩ else
-    env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
+    env.rangeRead prog p' t fun exp => placeIndex (intIndex prog exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
     if env.keepsTransferred prog p q && !isCondValue (.transferred p) then q
@@ -106,7 +106,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 
 /-- Infers inside the expression `e`, expected to have the type `exp`
 (`unknown` when nothing is expected), and gives its type, if it has one.
-An integer literal takes the type of a number expected (`given`). -/
+An integer literal takes a number type expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   env.givenAs prog exp (inferConverted prog exp fun exp => env.settle prog (inferOwn prog env exp e))
   termination_by (sizeOf e, 1)
@@ -126,7 +126,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     match indexGetter prog env q' qt i with
     | some (g, t, _) => (g, t)
     | none =>
-      let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
+      let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex prog exp (inferExpr prog env exp i))
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f exp
   | .place p =>

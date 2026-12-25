@@ -137,6 +137,9 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
         let x := s!"{pre}_{i}"
         (.struct x, [{ kind := .inferred, name := x, bounds := bound.2 }])
       else openTy p owner n false s!"{pre}_{i}" t
+    -- `Tuple` alone takes any types.
+    if top && t == .struct "Tuple" && !p.structs.any (·.name == "Tuple") then
+      (appliedTy "Tuple" [packTy (pre ++ "_Ts")], [{ kind := .variadic, name := pre ++ "_Ts", bounds := ["Movable"] }]) else
     match t with
     | .list u => let (u, qs) := inner (some "List") 0 u; (.list u, qs)
     | .array u k => let (u, qs) := inner none 0 u; (.array u k, qs)
@@ -144,6 +147,8 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
       match appliedGeneric? r with
       | none => (t, [])
       | some g =>
+        -- What a tuple type names is not left open one by one.
+        if g == "Tuple" && ps.toList.any (·.2.2 == .struct "_") then (t, []) else
         let parts := ps.toList.zipIdx.map fun ((x, c, u), i) => ((x, c, (inner (some g) i u).1), (inner (some g) i u).2)
         (.fn (.ofList (parts.map (·.1))) r e, parts.flatMap (·.2))
     | .struct s =>
@@ -194,9 +199,10 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
               if open_.any (·.name == x) then name x else if all.any (·.name == x) then s ++ "." ++ x else x
             let ps := open_.map fun q =>
               { q with name := name q.name, kind := if q.kind == .variadic then .variadic else .inferred, default := none, bounds := q.bounds.map (renamedWords new), ty := renamedTy new q.ty }
-            -- One that takes any number of values has no name in brackets.
-            let (many, one) := open_.partition (·.kind == .variadic)
-            let texts := many.map (fun q => "*" ++ name q.name) ++ one.map fun q => q.name ++ "=" ++ name q.name
+            -- One that takes any number of values has no name in brackets, and those before it are not named.
+            let many := open_.any (·.kind == .variadic)
+            let (one, plain) := open_.partition fun q => !many || ![.variadic, .either].contains q.kind
+            let texts := plain.map (fun q => (if q.kind == .variadic then "*" else "") ++ name q.name) ++ one.map fun q => q.name ++ "=" ++ name q.name
             (.struct (s ++ "[" ++ ", ".intercalate texts ++ "]"), ps)
           else match lists with
             | [args] =>

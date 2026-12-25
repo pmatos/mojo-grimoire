@@ -236,7 +236,7 @@ and agrees with all but those in the folders' `behind.json`:
   [comptime-match](../comptime-match/README.md) have more programs, and
   their own lists.
 - A literal that is compared by a program's own `__eq__` with a parameter of a
-  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
+  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1917).
 - Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`), and the
   class of a value as a case for a type (`ta_9`).
 - A member with no type before it in a default value (`sb_6`, `rb_9`), as an

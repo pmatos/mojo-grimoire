@@ -42,7 +42,7 @@ type of a type, `f[type_of(Int)]`. For `f[n: IntLiteral]` the value must be a li
 one wherever it stands: after `f[300]`, `var x: Int8 = n` gives `44`.
 :::
 
-:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.bindParams
+:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.calledFor MojoGrimoire.Comptime.bindParams
 *Rule: the parameters of a call.* What brackets have given before, as in
 `comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
@@ -56,9 +56,14 @@ the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
 
 A parameter `*ns: Int` or `*Ts: K` takes all the arguments in brackets that the
-others leave, and there may be none. In `g[*ns]` it takes what a parameter of that
+others leave, and there may be none. When the brackets give none, the arguments may: `f(S[1, 2]())`
+gives `ns` both values for `def f[*ns: Int](x: S[*ns])`. In `g[*ns]` it takes what a parameter of that
 kind stands for where the call is. This must then be all: `g[5, *ns]` is
 `badUnpack`, and so is `*ns` for a single parameter.
+
+A function type that bounds a parameter tells those that it names. For
+`def f[U: Copyable, F: def(Int) -> U](g: F)`, a function that returns a `String` gives
+`U` that type.
 :::
 
 ```pins
@@ -78,7 +83,7 @@ MojoGrimoire.Comptime.checkBounds 4315657985592516433
 
 MojoGrimoire.Comptime.argumentFor 2379409913577662546
 
-MojoGrimoire.Comptime.bindParams 10843689717971193456
+MojoGrimoire.Comptime.bindParams 11514743568718668162
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -88,7 +93,9 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 2655983684306048800
+MojoGrimoire.Comptime.givenValues 7027411098228591982
 
 MojoGrimoire.Comptime.noBrackets 5651061183947958534
+
+MojoGrimoire.Comptime.calledFor 13644121446074394017
 ```

@@ -164,7 +164,7 @@ constants, as an index of a place is read (`placeIndex`). Several indices are
 not saved: the getter that takes them is called once. Of any other late
 place, what is evaluated before the value is saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  fixedIndex i || i matches .call "$bound" _ || (lateBase prog env p && match placeIndex (intIndex .int (inferExpr prog env .int i)) with
+  fixedIndex i || i matches .call "$bound" _ || (lateBase prog env p && match placeIndex (intIndex prog .int (inferExpr prog env .int i)) with
     | .place q => !placeRunsCall q && !variableIndex q
     | e => !exprRunsCall e)
 

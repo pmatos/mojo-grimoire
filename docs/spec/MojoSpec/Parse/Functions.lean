@@ -35,7 +35,7 @@ expects does not count.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
-  or 1. `chr` takes an `Int`.
+  or 1. `chr` takes an `Int`, and `index` a value that is an `Indexer`.
 - `assert` takes a `Bool`, and a message that can be printed.
 - `repr` takes a value that `print` can write.
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
@@ -107,7 +107,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 4884457159455955516
+MojoGrimoire.Parse.TyEnv.fittingCall 8390637490424352564
 
 MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
 
@@ -121,7 +121,7 @@ MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
 MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 
-MojoGrimoire.Parse.typedFunctions 9568448048458081072
+MojoGrimoire.Parse.typedFunctions 12901514362570785470
 
 MojoGrimoire.Parse.explicitFunction 6892519378012545168
 

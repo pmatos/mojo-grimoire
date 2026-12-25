@@ -70,7 +70,9 @@ a requirement, is in [traits](../traits/README.md) (#1333).
    `tw_self_written`). So it stands beside methods with other
    arguments (`df_overloads`, `df_overload_hides`, `rf_default_other_args`),
    and two of which only the result differs make a call ambiguous
-   (`rf_default_other_sig`).
+   (`rf_default_other_sig`, `rd_two_own`). So do two defaults that differ only there:
+   no error at the struct, `ambiguousCall` for `a.f()` whatever is expected of it, and a
+   call through a bound finds its trait's (`rd_two*`).
 
 ### The body of a default
 
@@ -128,6 +130,6 @@ the struct lacks a method of its own, and `typeMismatch` for "cannot bind type
 ## Probes
 
 `rf_*`: inheriting and combining. `df_*`: default bodies. `er_*`: pairs of
-errors. `tw_*`: one method in two traits. `ls_*`: `List[Self]` in a method of a
+errors. `tw_*`: one method in two traits. `rd_*`: two defaults with other results. `ls_*`: `List[Self]` in a method of a
 trait. `ld_*`: a trait of the program beside or above one of the library.
 `tx_*`, `ty_*`: where two defaults of one method are an error.

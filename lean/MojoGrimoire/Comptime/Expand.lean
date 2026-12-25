@@ -84,7 +84,13 @@ def lackingWhere (st : State) (r : Rejection) : Rejection :=
   | .missingMethod (.struct x) m | .unknownAttribute x m => lacks x [m]
   | .notCopyable (.struct x) => lacks x ["copy"]
   | .noMatchingInit (.struct x) => unmade x "copy"
-  | .arityMismatch x _ 0 => unmade x "__init__"
+  | .arityMismatch x _ n =>
+    -- A method that a trait would give is one more that the call does not fit.
+    let given (y m : Name) := ((st.structs.lookup y).bind fun (s, _) => findStruct st.source s).any fun sd =>
+      (conditionsOf st.source sd).any fun (k, _) => (givenBy st.source k).contains m
+    match st.missing.find? fun (y, m, _) => m == x && given y m && !st.source.funs.any (·.name == m) with
+    | some (_, m, _) => { r with error := .noMatchingMethod m }
+    | none => if n == 0 then unmade x "__init__" else r
   | .notAList (.struct x) => lacks x ["__getitem__", "__len__", "__setitem__"]
   | .notPrintable (.struct x) =>
     if writtenByFields st x then { r with error := .violatedConstraint (.struct "write_to") "where" } else r
@@ -149,7 +155,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
 have, as `checkDeclared` finds it, but for a missing constant that a trait
 promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered source))) with cut := true } with
+  match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))) with cut := true } with
   | .error _ => none
   | .ok (prog, st) =>
     if (uncovered (withStrings prog)).isSome then none else
@@ -171,7 +177,7 @@ def hidesDefault (p : Program) : Bool :=
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := withNamedTraits (withLiteralTexts (numbered source))
+  let source := withNamedTraits (withLiteralTexts (numbered (withIteratorTrait source)))
   for sd in source.structs do
     -- Which argument such an initializer converts is known only after this pass.
     if (initSignatures source sd).zipIdx.any fun ((_, sig), i) => sig != {} && sd.implicitInits.contains i then

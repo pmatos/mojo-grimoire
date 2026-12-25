@@ -1,12 +1,9 @@
 {
   "note": "Probes of tests/sweep/open-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "open-types/al_arg_dup_kw": 2052,
-    "open-types/ar_list_elem": 2052,
-    "open-types/ar_self_typed_open": 2052,
-    "open-types/ar_star_params": 2052,
-    "open-types/ar_star_params_dots": 2052,
-    "open-types/ar_tuple_bare": 2052,
+    "open-types/al_arg_dup_kw": 1600,
+    "open-types/ar_list_elem": 1596,
+    "open-types/ar_self_typed_open": 1596,
     "open-types/co_co_infer": 2061,
     "open-types/co_de_member": 2061,
     "open-types/co_de_set_literal": 2061,
@@ -15,9 +12,9 @@
     "open-types/co_me_dict": 1770,
     "open-types/co_me_set": 1770,
     "open-types/co_op_dict_literal": 2052,
-    "open-types/co_ov_list_kw": 2052,
-    "open-types/io_not_only_bad": 2052,
+    "open-types/co_ov_list_kw": 1600,
+    "open-types/io_not_only_bad": 1596,
     "open-types/setter_several_getter": 2047,
-    "open-types/va_tuple_dots": 2052
+    "open-types/tp_bound_bad": 1597
   }
 }

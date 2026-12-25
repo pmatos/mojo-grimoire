@@ -259,10 +259,12 @@ def heldPlaceOf (e : Expr) : M Place := do
 of a tuple is told by a literal. In the pass that computes nothing, the first
 one stands for an unknown one if all have the same type. -/
 def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
-  if i == i' then return i'
+  if i == i' && !sc.usesPacks then return i'
   let some t ← typeOf sc (.place q) | return i'
   let .fn ps r _ := writtenTy t | return i'
   if appliedGeneric? r != some "Tuple" then return i'
+  if let some k := sc.packedAt? (ps.toList.map (·.2.2)) i then return .int k
+  if i == i' then return i'
   match (plainNorm i').int?, ps.toList.map (·.2.2) with
   | some n, _ => pure (.int n)
   | none, t :: ts => if ts.all (· == t) then pure (.int 0) else pure i'

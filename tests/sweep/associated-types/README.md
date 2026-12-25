@@ -113,15 +113,18 @@ and nothing else.
      argument: `noMatchingInit` (`kn_ctor*`, `kn_u8c`, `kn_s_ctorn`,
      `ct_opaque_self_construct`). `Bool` and `String` have theirs
      (`kn_boolctor`, `kn_strctor*`).
+   - A call takes a literal for a `T.E`, and `S[X](n)` a value for a field of the
+     type (`kn_m_lit`, `kn_m_init`, `kn_m_fields`, `kn_m_same`, `kn_m_app`).
    - **`List[T.E]` is a list of a type of which nothing is known.** What asks
      something of the elements is not there (`unprovenConstraint`): `append`,
      `insert`, `copy`, `pop`, `clear`, `reverse`, `==`, `in`, and a list or
      `Optional` made of elements (`kn_l_*`, `kn_app*`, `kn_s_append`,
      `kn_optn`, `kn_tuplen`). It is not printed (`kn_l_print`), and must be
      given away, since it cannot be destroyed (`kn_l_drop`, `kn_l_empty`,
-     `kn_optnone`). Reading, `a[0] = n`, `len`, `for` and `^` are fine
+     `kn_optnone`, `kn_m_list`, `kn_m_opt`, `kn_m_param`, `kn_m_typed`). Reading, `a[0] = n`, `len`, `for` and `^` are fine
      (`kn_l_get`, `kn_l_set`, `kn_l_len`, `kn_l_for`, `kn_l_move`), and
-     a `List[Int]` is no `List[T.E]` (`kn_listi`, `kn_l_pass`).
+     a `List[Int]` is no `List[T.E]`, nor the other way round (`kn_listi`,
+     `kn_l_pass`, `kn_m_arg`, `kn_m_infer`, `kn_m_ret`).
 10. **A call.** A parameter is inferred from an argument whose type it is,
     never from one of the type `T.E`, and the arguments are read from left to
     right: `g(x: T, y: T.E)` can be called without brackets, `g(y: T.E, x: T)`
@@ -178,9 +181,19 @@ tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` an
     (`at_two_defaults*`, `at_two_consts`). It is reported in the order of the
     declarations, among the bodies (`tv_*`, `tm_after_body`).
 
+### Generic code over the library's `Iterator`
+
+14. **`I: Iterator`** has a member `Element: AnyType` and
+    `__next__(mut self) raises StopIteration -> Self.Element` (`ig_first`,
+    `ig_collect*`, `ig_noraise`, `ig_unmet*`). So a value that it gives is only
+    moved, unless a `where` says more (`ig_discard`, `ig_print`, `ig_sum`). There is no
+    `for x in it`, since an `Iterator` is not `Iterable`: `missingMethod`
+    (`ig_loop*`). What loops over a list, a range, a dictionary or `enumerate`
+    conforms to it, the list itself does not (`ig_lib_*`).
+
 ### Which error is first
 
-14. The pairs of errors are in
+15. The pairs of errors are in
     [trait-inheritance](../trait-inheritance/README.md#which-error-is-first).
 
 ## Left out: two likely compiler bugs
@@ -208,7 +221,7 @@ The nearest programs that work are recorded (`wb_*`).
   the fields of a struct and in results. `it_*`: the library's `Iterator`,
   whose `Element` is such a member. `fn_*`: a member that is a function.
 - `kn_*`: a member that the trait fixes, `comptime E = Int`, in generic code.
-- `am_*`: members of a library type with its arguments.
+- `am_*`: members of a library type with its arguments. `ig_*`: `I: Iterator`.
 - `us_*`: defaults that meet another trait's requirement or not.
 - `cl_*`: two types for one member. `tv_*`, `tm_*`: when two defaults are
   reported. `wb_*`: two bounds for one member.

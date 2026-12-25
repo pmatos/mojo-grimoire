@@ -121,6 +121,7 @@ def iterationParameters : Name → List (List Formal)
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
   | "chr" => [required ["c"]]
+  | "index" => [unnamed ["idx"]]
   | "ord" => [required ["s"], required ["s"]]
   | "ascii" => [required ["value"]]
   | "atol" => [required ["str_slice"] ++ [optional "base"]]

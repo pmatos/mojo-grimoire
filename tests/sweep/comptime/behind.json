@@ -1,15 +1,15 @@
 {
   "note": "Probes of tests/sweep/comptime/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime/lit_dict": 1814,
-    "comptime/lit_dict_mat": 1814,
-    "comptime/lit_set": 1814,
-    "comptime/lp_none": 1814,
-    "comptime/reach_order_index2": 1814,
+    "comptime/lit_dict": 1689,
+    "comptime/lit_dict_mat": 1689,
+    "comptime/lit_set": 1689,
+    "comptime/lp_none": 1596,
+    "comptime/reach_order_index2": 1595,
     "comptime/reach_ret_const": 1814,
     "comptime/reach_unused_eval_type": 1814,
     "comptime/run_sys_flush": 1814,
-    "comptime/up_us_param": 1814,
-    "comptime/use_ret_ref": 1814
+    "comptime/up_us_param": 1597,
+    "comptime/use_ret_ref": 1822
   }
 }

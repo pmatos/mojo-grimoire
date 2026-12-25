@@ -49,7 +49,8 @@ function, which only the argument gives: `def f(x: P[3, _])` means
 `x.b`. No call gives such a parameter in brackets, and two arguments have
 parameters of their own. So does an argument declared `Some[K]`, whose one type
 parameter `K` bounds. An open parameter that takes any number of values, as that of
-`struct S[*ns: Int]`, stays one: `def f(x: S)` means `def f[*ns: Int](x: S[*ns])`. The type of a parameter in brackets may be open in the same
+`struct S[*ns: Int]`, stays one: `def f(x: S)` means `def f[*ns: Int](x: S[*ns])`, and
+`def f(x: Tuple)` means `def f[*Ts: Movable](x: Tuple[*Ts])`. The type of a parameter in brackets may be open in the same
 way, `def f[v: P[3, _]]()`, and the value of that parameter tells what is open.
 :::
 
@@ -74,7 +75,7 @@ MojoGrimoire.Comptime.openApplied? 9919341906907569201
 
 MojoGrimoire.Comptime.opensIn 13720374554061601926
 
-MojoGrimoire.Comptime.openTy 1259985530004944666
+MojoGrimoire.Comptime.openTy 13235103335680506686
 
 MojoGrimoire.Comptime.openedSig 17331533011116694428
 

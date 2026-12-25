@@ -59,7 +59,7 @@ extra parameter optional. `Self` in a struct with origin parameters is
 the type with the struct's own origins, and fits `Self` in the trait.
 :::
 
-:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
+:::readable MojoGrimoire.Check.indexMethod MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
@@ -73,6 +73,8 @@ before the traits of the program:
 - `Absable` requires `def __abs__(self) -> Self`.
 - `Roundable` requires `def __round__(self) -> Self`.
 - `Identifiable` requires `def __is__(self, other: Self) -> Bool`.
+- `Indexer` requires `def __mlir_index__(self) -> __mlir_type.index`. A value of a type
+  parameter bounded by it gives its number by `index(x)` or as a subscript, `xs[x]`.
 - `Writer` requires `def write_string(mut self, string: StringSpan)`.
 
 A trait of the program with one of these names requires what it declares instead.
@@ -101,7 +103,7 @@ MojoGrimoire.Check.convFits 12371108438776378521
 
 MojoGrimoire.Check.fitsRequirement 10557353648256693815
 
-MojoGrimoire.Check.preludeRequirement 9673658613408488376
+MojoGrimoire.Check.preludeRequirement 18348712569927057870
 
 MojoGrimoire.Check.unmetTrait 5978671235221286970
 
@@ -114,4 +116,6 @@ MojoGrimoire.Check.keywordsAgree 14909114609476276628
 MojoGrimoire.Check.ownInits 7867605602893106325
 
 MojoGrimoire.Core.StructDecl.requires 16949023070022521941
+
+MojoGrimoire.Check.indexMethod 11632976922619878715
 ```
