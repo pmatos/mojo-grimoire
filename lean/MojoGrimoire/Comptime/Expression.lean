@@ -5,6 +5,7 @@ import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.OpenGetters
 import MojoGrimoire.Comptime.Questions
+import MojoGrimoire.Comptime.ValueSubscripts
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -324,6 +325,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
   | none => do
+    if let some p ← valueSubscript? r sc p then return ← r.place sc p
     if let some e ← readPart? r sc p then return ← heldPlaceOf e
     match p with
     | .var x => do

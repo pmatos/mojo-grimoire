@@ -38,9 +38,14 @@ def truth (r : Reader) (sc : Scope) (c : Expr) : M Bool := do
   let c' ← r.expr sc c
   if let some b := (plainNorm c').truth? then return b
   match ← valueOf r sc .unknown c' with
-  | .value e _ => match (plainNorm e).truth? with
+  | .value e t => match (plainNorm e).truth? with
     | some b => pure b
-    | none => match ← valueOf r sc .bool (.call "Bool" [e]) with
+    | none =>
+      -- A struct of the program is asked by its `__bool__`, which needs no trait.
+      let own := match t with
+        | .struct s => !isLibraryName s && !isTupleName s
+        | _ => false
+      match ← valueOf r sc .bool (if own then .call condCall [e, .bool true, .bool false] else .call "Bool" [e]) with
       | .value b _ => match (plainNorm b).truth? with
         | some b => pure b
         | none => outside "a condition that is no number and no `Bool`"

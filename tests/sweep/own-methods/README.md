@@ -63,7 +63,13 @@ are functions, such as `len(a)`, need a trait as well.
      nearest inside it, from 0 to `n`, or from -1 to `n - 1` for a negative step
      (`si_*`, `sl_contig_indices`).
    - A slice that fits no parameter is `typeMismatch`, also one with a part that is no
-     number (`gi_slice_none`, `gi_slice_bad`, `sl_bad_*`).
+     number (`gi_slice_none`, `gi_slice_bad`, `sl_bad_*`), and `noMatchingInit` where only
+     a `StridedSlice` is taken and it has no step (`sm_t_c`, `sn_e`).
+   - `a:b` may be a `Slice` or a `ContiguousSlice`, and `a:b:c` a `Slice` or a
+     `StridedSlice`. The getter that fits decides, with its other indices too (`sm_*`,
+     `sn_a`, `sn_b`), and so does the setter with the value that it takes (`so_*`). A
+     getter for each of the two types that a slice may be is `ambiguousCall`, since
+     neither is a better fit (`sm_cs_c`, `sm_st_s`, `sm_sct_*`).
    - `__getitem_param__[i: Int]` takes the index as a parameter, known at
      compile time (`gi_param_set`, `gp_a`). `__getitem__[i: Int]` does not
      (`gi_param`). There is no such setter: a store needs a reference from the getter
@@ -83,10 +89,13 @@ are functions, such as `len(a)`, need a trait as well.
    (`ga_param`).
    - It works inside the struct, through a field and through a bound of a
      trait that has the method (`ga_inside`, `ga_nested`,
-     `la_getattr_trait`), on a value and not on the type (`ga_type`).
+     `la_getattr_trait`).
+   - `A.x`, on the type, asks a static `__getattr__` (`lb_c`, `ld_a`, `lf_i`). Any other
+     one takes the type for `self`, which is `typeMismatch` (`ga_type`, `ld_h`).
    - It does not make methods for operators: `a + 2` with a `__getattr__` is
-     `missingMethod` (`ga_dunder`). `a.f(3)` calls what `a.f` gives
-     (`gt_method`, `ga_call_missing`).
+     `missingMethod` (`lf_b`). `a.f(3)` calls what `a.f` gives (`gt_method`,
+     `ga_call_missing`), and so does `a.__add__(3)` when the struct has no such method,
+     not even from a trait (`ga_dunder`, `lf_a`, `lf_h`, `lf_j`).
 5. **A getter with a setter is a place.** A struct with both `__getitem__` and
    `__setitem__`, or both `__getattr__` and `__setattr__`, has a **late**
    place, by the rule of
@@ -138,11 +147,18 @@ are functions, such as `len(a)`, need a trait as well.
    - `Float32(a)` has no trait (`fl_32`). `Int(a)` does not take an
      `Indexer`, and `__index__` means nothing (`ix_int`, `ix_noconf`).
    - `DivModable` and the traits of `ceil`, `floor` and `trunc`
-     must be imported from `std.math` (`mt_divmod`, `dv_divmod`, `dv_ceil`).
+     must be imported from `std.math` (`mt_divmod`, `dv_divmod`, `dv_ceil`). A value of
+     a `DivModable` type parameter can be moved and copied, but not destroyed; one of the
+     others can do none of that (`dx_*`).
+   - A tuple may name elements that cannot be moved, in the type of an argument, a result
+     or a requirement of a trait (`dw_a`, `dy_m`): only making one needs more.
+8. **At compile time** all of this holds for a constant and for a parameter in brackets
+   that stands for a value: its operators, calls, subscripts and conditions call the
+   methods (`ct_op`, `iq_*`, `ir_*`).
 
 ### Which error
 
-8. | The error | Class |
+9. | The error | Class |
    | --- | --- |
    | no `__call__`, no `__bool__` | `missingMethod` (`ca_none`, `bo_mlir`) |
    | no `__getitem__` and no `__setitem__` | `gi_none`, `gi_none_set` |
@@ -180,24 +196,13 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 358 of the 381 probes and [behind.json](behind.json)
-lists the other 23:
+The model agrees with 591 of the 599 probes and [behind.json](behind.json) lists the
+other 8 under the issues that they wait for:
 
-- a `Slice` getter beside those of the two other kinds, a list sliced by a
-  `ContiguousSlice`, and a written slice that no getter for the other kind takes
-  (`sl_all_three`, `sl_contig_make`, `sl_strided_only`);
-- a static special method called on a value (`ca_static`, `ga_static`), `*` in
-  the parameters of a getter and a setter (`la_var_getset`), and a call of a
-  value through a `ref self` that the result refers to (`ca_ref`);
-- a store through the reference that `__getitem_param__` returns (`gp_c`), a setter
-  that differs from another by its keyword-only parameters (`st_k`), and a method or a
-  `mut` argument on `g[i, j]` where the struct has several getters (`ig_b`, `ig_e`);
-- a call and a subscript of a constant of such a type (`ct_op`), and `comptime for`
-  over one (`ct_for`);
-- the death of the two bounds of a `range` (`iq_places`: here each dies before the next
-  is made);
-- a trait of `std.math` whose method gives a tuple of `Self` (`dv_divmod`, `mt_e`);
-- a `StringLiteral` parameter (`ga_literal_type`), a store to a field of an attribute
-  (`ga_field_of`) and `del` (`gi_del`);
-- the class of some errors (`ga_type`, `ga_dunder`, `ln_mut`, `ja_attr`),
-  and what has no class yet, listed above.
+- a list sliced by a `ContiguousSlice` (`sl_contig_make`, #1225);
+- `*` in the parameters of both a getter and a setter, which are then not read late
+  (`la_var_getset`, #1917);
+- the death of the two bounds of a `range` (`iq_places`, #1825: here each dies before the
+  next is made);
+- a `StringLiteral` parameter (`ga_literal_type`, #1820), and `del` (`gi_del`, #1600);
+- the class of some errors (`ct_for`, `ja_attr`, `ln_mut`, #1596).

@@ -66,8 +66,11 @@ def hasherCall (p : Expr) (m : Name) (retype : Ty → Expr → Expr × Option Ty
     Option (Expr × Option Ty) := do
   match m, args with
   | "_update_with_simd", [(e, t)] =>
-    let .num k ← t | return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
-    return (.call (hashNumber k) [p, e], some .noneType)
+    match t with
+    | some (.num k) => return (.call (hashNumber k) [p, e], some .noneType)
+    | t => match t.bind (·.lanes?) with
+      | some v => return (.call (hashLanes v) [p, borrowedTransfer e], some .noneType)
+      | none => return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
   | "update", args =>
     let bytes (r : Expr × Option Ty) : Expr := match r.1 with
       | .list .unknown _ => (retype byteSpan r.1).1

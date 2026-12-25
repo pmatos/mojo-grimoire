@@ -34,6 +34,11 @@ that is itself read late, `s[i][j]`. The setter then stores the copy, so `s`
 has to be something that can change, and not the value that a call gives.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.elementOfLate
+*Rule: an element of a value that a getter gives.* When such a getter gives a list, an array
+or a dictionary, nothing can assign to `s[i][j]`: the assignment is `immutablePlace`.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.locatedLast MojoGrimoire.Parse.TyEnv.lateIndex
 *Definition: a value made before its place is found.* An assignment to a part of
 a subscript read late makes its value before the getter is called, whether the
@@ -66,6 +71,7 @@ elements as a list does: in `(s[i].n, x, s[j].n)` the first getter is called,
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.elementOfLate 3362238978889215015
 
 MojoGrimoire.Parse.TyEnv.lateRead 14896469020084520835
 

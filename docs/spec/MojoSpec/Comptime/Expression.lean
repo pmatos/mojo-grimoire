@@ -58,7 +58,8 @@ attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the a
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
-a literal, a constant or a parameter. The index of a variant is a type. A type
+a literal, a constant or a parameter. Brackets after a constant of a struct with a
+`__getitem__` are a subscript of its value. The index of a variant is a type. A type
 that takes no parameters has no brackets: `arityMismatch`. The name of a type or
 a trait where a place is expected stays that name, and `S.m` is the method `m` of the
 struct `S` as a value. The two parts of a

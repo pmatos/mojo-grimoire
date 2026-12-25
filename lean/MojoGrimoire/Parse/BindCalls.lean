@@ -17,9 +17,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The operation `a op b`, whose own calls are bound. An operator gives its
 operand by position, so a method of the left one that takes it by its name
-alone lacks it. -/
+alone lacks it. `and` and `or` call no method with their right operand. -/
 def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :=
-  if prog.markers.isEmpty then .binary op a b else
+  if prog.markers.isEmpty || op == .and || op == .or then .binary op a b else
   match (inferExpr prog env .unknown a).2 with
   | some (.struct s) => match methodCallees prog s (binaryMethod op) with
     | [c] => match bindArgs (c.params.map (·.2)) [none, none] with
@@ -31,6 +31,15 @@ def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :
 /-- Whether a subscript of one index by position may not be the plain call
 of a getter with it: some function has a default value or a marker. -/
 def bindsIndex (prog : Program) : Bool := !prog.markers.isEmpty || !prog.defaults.isEmpty
+
+/-- Whether the place `p` is a value that a call gives, whose struct has a static
+`__getitem__`, which does not take it (#2047). -/
+def staticGetter (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  match p with
+  | .deref .. => match (inferBase prog env p).ty with
+    | some (.struct s) => (findStruct prog s).any (·.statics.contains "__getitem__")
+    | _ => false
+  | _ => false
 
 /-- The arguments in the brackets of the callee `f`, if it is `g[…]`, such as
 `sort[…]`, read from the text of its name as from a program's. -/
@@ -136,14 +145,16 @@ def calledField (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Place ×
 
 /-- The call of the value `c`, whose own calls are bound, as are those of its
 arguments `args`: of the method `__call__` when its struct has several, one with
-parameters in brackets, or one that may be left an argument (#2047), and else of
+parameters in brackets, a static one, one that returns a reference, or one that may be
+left an argument (#2047), and else of
 the value (`bindReceiver`, `bindCall`). -/
 def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
   let t := (inferExpr prog env .unknown c).2
   let cs := match t with
     | some (.struct s) => methodCallees prog s "__call__"
     | _ => []
-  if cs.length > 1 || (genericMethod prog t "__call__").isSome || cs.any (·.params.any (·.2.default.isSome)) then
+  if cs.length > 1 || (genericMethod prog t "__call__").isSome || cs.any (fun c =>
+      c.cand.static || c.cand.fd.origin.isSome || c.params.any (·.2.default.isSome)) then
     let p := match c with
       | .place p => p
       | c => .deref "$refCalled" c
@@ -211,6 +222,7 @@ mutual
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
   | .field p f =>
+    if let some e := env.typeAttribute? prog p f then .deref "$refPart" (bindMade prog env e) else
     let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
@@ -221,7 +233,7 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .index p i =>
     let (p, i) := (methodBase prog env (memberBase prog env (bindPlace prog env p)), bindExpr prog env i)
-    if bindsIndex prog then bindIndices prog env p [i] else .index p i
+    if bindsIndex prog || staticGetter prog env p then bindIndices prog env p [i] else .index p i
   | .transferred p =>
     let p := bindPlace prog env p
     if (env.wholeValue? prog p).isSome then p else .transferred p
@@ -233,14 +245,18 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .transfer p =>
     let p := memberBase prog env (bindPlace prog env p)
     (env.wholeValue? prog p).getD (.transfer p)
-  | .copy p => .copy (memberBase prog env (bindPlace prog env p))
+  | .copy p =>
+    let p := memberBase prog env (bindPlace prog env p)
+    if lacksCopy prog (inferBase prog env p).ty then bindCalled prog env (readIndices prog env (.index p (attributeIndex "copy"))) []
+    else .copy p
   | .call f args => bindMade prog env (.call f (bindList prog env args))
   | .method p m args =>
     let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     let args := env.numberArgs prog p m (bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
     if let some (.index q i) := sliceSubscript? prog env p m args then readIndices prog env (bindIndices prog env q [i]) else
-    if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
+    if let some e := env.typeAttribute? prog p m then bindCalled prog env (bindMade prog env e) args else
+    if answersName prog (inferBase prog env p).ty m && !givenByTrait prog (inferBase prog env p).ty m then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
     else if let some e := env.namedMember prog p m args then e
     else
@@ -291,10 +307,12 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
   | .assign p e => match p with
     | .index q i => match indices? i, bindsIndex prog with
       | some args, _ =>
+        let args := storedSlices prog env q args e
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
-      | none, true =>
-        storeIndices prog env (memberBase prog env (bindPlace prog env q)) [bindExpr prog env i] (bindExpr prog env e)
-      | none, false => .assign (bindPlace prog env p) (bindGiven prog env e)
+      | none, binds =>
+        if !(binds || slicesApart prog env q) then .assign (bindPlace prog env p) (bindGiven prog env e) else
+        let args := storedSlices prog env q [i] e
+        storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
     | p => .assign (bindPlace prog env p) (bindGiven prog env e)
   | .expr (.call f [.place (.index q (.call i args)), e]) =>
     match augOps.lookup f with
@@ -302,6 +320,11 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
         augmentIndices prog env f op (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       else .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
     | none => .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
+  | .expr (.call f [.place (.index q i), e]) =>
+    let bound := memberBase prog env (bindPlace prog env (.index q i))
+    if bindsIndex prog && (augOps.lookup f).isSome && (manyParts? prog env bound).isSome then
+      .expr (.call f [.place bound, bindExpr prog env e])
+    else .expr (bindExpr prog env (.call f [.place (.index q i), e]))
   | .expr e@(.method p m [a]) =>
     let update := match env.numberArgs prog p m [a] with
       | [a] => env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)

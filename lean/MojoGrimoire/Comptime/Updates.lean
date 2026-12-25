@@ -48,6 +48,7 @@ def OpenPart.kind (r : Reader) (sc : Scope) (part : OpenPart) (call : Name) : M 
 /-- The statements that `p op= e` is, by the callee `f` of the operator, when a method with
 parameters in brackets reads the part `p` or writes it. -/
 def updateStep (r : Reader) (sc : Scope) (f : Name) (p : Place) (e : Expr) : M (Option (List Stmt)) := do
+  if (← parameterPart? r sc p).isSome then return some [.expr (.call f [.place (← r.place sc p), ← r.expr sc e])]
   let part ← match ← openPart? r sc p with
     | some part => pure part
     | none => match ← openPart? r sc p true with

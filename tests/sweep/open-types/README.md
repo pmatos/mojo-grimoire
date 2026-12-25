@@ -243,7 +243,7 @@ for a variadic parameter (`va_tuple_part`,
 The probes in [behind.json](behind.json) need:
 
 - the class of the error when none of several setters fits
-  (`setter_several_getter`);
+  (`setter_several_getter`, #1596);
 - a struct with a variadic parameter as the type of an argument
   (`ar_star_params*`);
 - an open `Tuple` (`ar_tuple_bare`, `va_tuple_dots`);

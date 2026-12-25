@@ -55,7 +55,7 @@ constant that follows is.
 :::
 
 ```pins
-MojoGrimoire.Comptime.truth 5523532096489120258
+MojoGrimoire.Comptime.truth 7639484045762745347
 
 MojoGrimoire.Comptime.Arm 6307352101634534089
 

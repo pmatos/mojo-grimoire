@@ -97,7 +97,9 @@ used by value is rejected when that check is asked for. Next come the
 remaining register-passable origins, then the decorators that Mojo knows
 (`decoratorErrors`), which are those of a function for the call of a closure, then the receiver, then an operator
 method's operand count and any result requirement, and finally the other
-decorators (`unknownDecorators`).
+decorators (`unknownDecorators`). The method of an operator is not static, or it is
+`invalidDecorator` after its operand count is checked. Only the methods of `op=`, such as
+`__iadd__`, may be static, as may `__getitem__`, `__len__` and the like.
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
 checks the result. In `def other(a: Nope)`, the unknown type takes
 precedence over any receiver error. Likewise, an origin

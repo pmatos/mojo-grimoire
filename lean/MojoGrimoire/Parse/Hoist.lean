@@ -87,6 +87,7 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
   | .call "$tuple" es => do pure (.call tupleCall (← sc.hoistAll es))
   | .call "$bound" es => do pure (.call boundIndicesCall (← sc.hoistAll es))
   | .call "$none" es => pure (.call noneCall es)
+  | .call "$attribute" es => pure (.call attributeCall es)
   | .str s => pure (.str s)
   | .funRef f => pure (.funRef f)
   | .call f (.place q :: es) => do
