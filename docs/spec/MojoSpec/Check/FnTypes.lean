@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 A function of the program named where a value is expected is a value of
-a function type, `def(P, …) thin [raises] -> T`. Any such value converts
+a function type, `def(P, …) thin [raises [E]] -> T`. Any such value converts
 to a function type that differs from its own only in the names of its
 parameters; a function's name converts further, to a type that differs in
 what a caller may do with it.
@@ -20,7 +20,7 @@ what a caller may do with it.
 *Definition: the type of a function value.* The type of the function `f`
 used as a value has `f`'s parameters, but an `out` one, each with its
 name, convention, type, kind and default value, then `f`'s result, which an `out` parameter
-gives when there is one, and `f`'s effect. A value of a function
+gives when there is one, and `f`'s effect with the type of its errors. A value of a function
 type is called with the parameters of its type, where a parameter written
 with no name has the empty name, and the call gives a value of the
 type's result, never a reference. Every type is larger than nothing, so a
@@ -47,7 +47,9 @@ a convention that takes what the other's is given: the same convention,
 or `read` for any, since a function that reads a parameter may also be
 given one that the caller moves or lends mutably. The results have the
 same shape, and a function that does not raise converts to a type that
-may raise, never the other way round. A function with the conventions of C
+may raise, never the other way round. The type of the errors must be the same, and
+`raises Never` is a type of errors like any other here: a function declared so does
+not convert to the type of one without `raises`. A function with the conventions of C
 converts only to a type with the same conventions, and no other function
 converts to such a type.
 :::
@@ -78,7 +80,7 @@ function type does.
 :::
 
 ```pins
-MojoGrimoire.Check.funTy 4271682319351791231
+MojoGrimoire.Check.funTy 8612063233259360750
 
 MojoGrimoire.Check.fnParamList 88369794800702570
 
@@ -104,7 +106,7 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
-MojoGrimoire.Check.nameConverts 2555537093984420396
+MojoGrimoire.Check.nameConverts 13230853922549190200
 
 MojoGrimoire.Check.paramsRenamed 2224136646645580364
 

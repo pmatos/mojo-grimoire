@@ -236,9 +236,9 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
   | .call "$param" [.int c, .str x, t, d] => headParamText c x (exprText 0 t) (some (exprText 0 d))
   | .call "$param" [.int c, .str x, t] => headParamText c x (if t matches .call _ [.list .unknown _] then "" else exprText 0 t) none
-  | .call "$lambda" [body, _, _, _, .call _ ps, slash, star, .bool raises, .call _ cs, .bool closed, .call _ os, .bool byRef, t] =>
+  | .call "$lambda" [body, _, _, _, .call _ ps, slash, star, raises, .call _ cs, .bool closed, .call _ os, .bool byRef, t] =>
     let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
-    parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ (if raises then " raises" else "") ++
+    parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
   | .call "$layout" args => "{" ++ argsText args ++ "}"
