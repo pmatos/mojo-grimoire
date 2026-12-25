@@ -32,7 +32,8 @@ constructor.
 - `iterable=e` is the same as $`e` without its name.
 
 The arguments are evaluated in the order of the text. A call that fits
-none of these is `noMatchingInit`, once its arguments are typed.
+none of these is `noMatchingInit`, once its arguments are typed. So is `List[T]([…])` with an
+element that does not convert to `T`, before anything that is wrong in another element.
 :::
 
 :::readable MojoGrimoire.Parse.arrayKeywords MojoGrimoire.Parse.hasDefault MojoGrimoire.Parse.filledArray
@@ -62,7 +63,7 @@ only is `noMatchingInit`: `List("abc")` is no list of characters.
 ```pins
 MojoGrimoire.Parse.defaultArray 11367607545699957895
 
-MojoGrimoire.Parse.TyEnv.newList 15981976814510232031
+MojoGrimoire.Parse.TyEnv.newList 16377111856116076397
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
