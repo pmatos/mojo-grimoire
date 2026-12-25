@@ -135,7 +135,13 @@ compile-time code does what the same code would do at run time.
    The `where` of a function, a method or a struct holds in its own signature
    and in the types of the struct's fields and methods too, wherever it
    stands: `def make[n: Int]() -> S[n] where n >= 0`, for a struct `S` that
-   needs `n >= 0` (`sg_*`).
+   needs `n >= 0` (`sg_*`). There the bounds of one parameter are proved
+   together, though. With `struct W[E: Writable & Copyable]`, a result or a parameter `W[T]`
+   needs both from the bounds of `T`, or both from what the `where` claims
+   beyond those: `def f[T: Copyable]() -> W[T] where conforms_to(T, Writable)`
+   is `unprovenConstraint`, also with a second claim of `Copyable`, and with
+   `conforms_to(T, Writable & Copyable)` it is fine (`sh_*`, `si_*`). In a body,
+   in a call and in the fields of a struct it does not matter where they come from.
    `conforms_to(T, Writable)` is such a claim, and with it proved a `T` can
    be used as `Writable` (`narrow_conf*`).
 10. **Proving is comparing.** A claim is proved by an equal one, with these
@@ -190,8 +196,8 @@ compile-time code does what the same code would do at run time.
   names; `type_`, `same_`: equal values. `same_NAME` assigns a `PP[a]` to a
   variable of type `PP[b]`, where `K` is a constant of type `Int`.
 - `narrow*`, `where_`, `prove_`: claims. `prove_NAME` needs one claim under a
-  `comptime if` of another; `prove_random_N` are random ones. `sg_`: the
-  `where` of a declaration in its own signature. `dv_`: `/` in claims.
+  `comptime if` of another; `prove_random_N` are random ones. `sg_`, `sh_`, `si_`,
+  `sj_`: the `where` of a declaration in its own signature. `dv_`: `/` in claims.
 
 ## Status
 

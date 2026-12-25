@@ -115,6 +115,11 @@ and nothing else.
      (`kn_boolctor`, `kn_strctor*`).
    - A call takes a literal for a `T.E`, and `S[X](n)` a value for a field of the
      type (`kn_m_lit`, `kn_m_init`, `kn_m_fields`, `kn_m_same`, `kn_m_app`).
+     The initializer that `@fieldwise_init` makes takes no literal of a number for
+     it: `noMatchingInit` (`kn_struct_make`, `kn_q_*`, `kn_r_both`). One
+     that the struct writes does (`kn_q_own`). There, in a variable and in a
+     result, `Int(3)` is `typeAsValue`, as a constant is (`kn_q_int`,
+     `kn_r_var`, `kn_r_ret`), and `Float64(2.5)` is a value (`kn_fcall`).
    - **`List[T.E]` is a list of a type of which nothing is known.** What asks
      something of the elements is not there (`unprovenConstraint`): `append`,
      `insert`, `copy`, `pop`, `clear`, `reverse`, `==`, `in`, and a list or
@@ -124,7 +129,11 @@ and nothing else.
      `kn_optnone`, `kn_m_list`, `kn_m_opt`, `kn_m_param`, `kn_m_typed`). Reading, `a[0] = n`, `len`, `for` and `^` are fine
      (`kn_l_get`, `kn_l_set`, `kn_l_len`, `kn_l_for`, `kn_l_move`), and
      a `List[Int]` is no `List[T.E]`, nor the other way round (`kn_listi`,
-     `kn_l_pass`, `kn_m_arg`, `kn_m_infer`, `kn_m_ret`).
+     `kn_l_pass`, `kn_m_arg`, `kn_m_infer`, `kn_m_ret`). So neither is
+     passed for the other, in a function or a method, by place or by name, nor is a
+     list literal passed for a `List[T.E]`: `typeMismatch`, or `noMatchingInit`
+     where several functions have the name (`kn_p_*`, `kn_r_*`). A `List[S]`
+     with its own parameter `S` takes both (`kn_p_elem*`).
 10. **A call.** A parameter is inferred from an argument whose type it is,
     never from one of the type `T.E`, and the arguments are read from left to
     right: `g(x: T, y: T.E)` can be called without brackets, `g(y: T.E, x: T)`

@@ -7,7 +7,7 @@ import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.Foreign
 import MojoGrimoire.Comptime.PackTargets
 import MojoGrimoire.Comptime.Globals
-import MojoGrimoire.Comptime.HeldMembers
+import MojoGrimoire.Comptime.HeldArguments
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.Operators
@@ -243,7 +243,7 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
   let p ← dtypeLayout r sc p m
   match bracketed? (.var m) with
   | some (m', brackets) => do
-    if vectorParameters.contains m' && !(← isOpenMethod m') then
+    if ← onVector r sc p m' then
       methodCall r sc p (← vectorCallee r sc m) [] args
     else methodCall r sc p m' brackets args
   | none => methodCall r sc p m [] args
@@ -251,7 +251,7 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   readOperations r
-  refuseOperands r sc e
+  refuseUses r sc e
   if let some (p, brackets, args) ← calledValue? r sc e then
     return ← methodCall r sc p "__call__" brackets args
   match e with
@@ -323,7 +323,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if os.isEmpty || b != f then return .list (← r.ty sc t) [← r.expr sc (.call f args)]
       if let some x := ownCopy? (← get) sc b os then
         return .list (.struct (withOrigins x os)) [.call (heldStruct x) (← args.mapM (r.expr sc))]
-      -- The brackets that the call leaves open get their values from its arguments.
+      -- The brackets that the call leaves open are filled from its arguments.
       match ← r.expr sc (.call f args) with
       | e@(.call x args) => pure (if x.startsWith "$" then e else .list (.struct (heldName x os)) [.call x args])
       | .list (.struct x) [.call b args] => pure (.list (.struct (withOrigins x os)) [.call b args])
@@ -332,9 +332,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
     if let .place (.index (.field q m) i) := c then
-      if (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then
+      if ← onVector r sc q m then return ← methodStep r sc q (Print.placeText (.index (.var m) i)) args
+      if (← isOpenMethod m) || (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then
         return ← methodCall r sc q m (indexArgs i) args
-      if ← isOpenMethod m then return ← methodCall r sc q m (indexArgs i) args
       let structs := (← get).source.structs
       if structs.any (fun sd => sd.methods.any (·.name == m)) && !structs.any (fun sd => (sd.fields.lookup m).isSome) then
         return ← erroneous sc (.arityMismatch m 0 1)

@@ -30,7 +30,7 @@ def debug_assert[{types}{if n == 0 then "" else "//, "}assert_mode: StaticString
 "
 
 /-- The place of a call: its line, its column and its file. The file of a place in
-the program, for which `?` stands, depends on where the program is. -/
+the program depends on where the program is, so `?` stands for its path, as in the error of an assert. -/
 def locationSource : String := "
 struct SourceLocation(ImplicitlyCopyable, Writable):
     var _line: Int
@@ -49,8 +49,6 @@ struct SourceLocation(ImplicitlyCopyable, Writable):
         return self._col
 
     def file_name(self) -> StaticString:
-        if self._file_name == \"?\":
-            _outside(\"the path of the file of the program\")
         return self._file_name
 
     def prefix[T: Writable](self, msg: T) -> String:

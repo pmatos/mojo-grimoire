@@ -152,13 +152,30 @@ def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
         t.statics.contains req.name == sd.statics.contains fd.name) then none
     else some t.name
 
+/-- Whether the function `fd` of the program returns a reference into a parameter
+whose type is a type parameter or `Self` of a trait, and which is not a `ref` one: a
+type that is register-passable would have no memory there. -/
+def returnsOpenOrigin (prog : Program) (fd : FunDecl) : Bool :=
+  fd.originNames.any fun x => fd.params.any fun q => q.name == x && (q.conv == .read || q.conv == .mutable) &&
+    match q.ty with
+    | .struct s => s == "Self" || (findStruct prog s).any fun sd => sd.trait || sd.archetype
+    | _ => false
+
+/-- The error of the first signature that `returnsOpenOrigin`, which comes after those of all bodies. -/
+def checkOpenOrigins (prog : Program) : Except Rejection Unit := do
+  for sd in prog.structs do
+    if sd.trait then if let some fd := sd.methods.find? (returnsOpenOrigin prog) then
+      throw ⟨sd.name ++ "." ++ fd.name, .escapingReference fd.name⟩
+  if let some fd := prog.funs.find? (returnsOpenOrigin prog) then throw ⟨fd.name, .escapingReference fd.name⟩
+
 /-- Rejects the first struct of the program, in the order of the
 declarations, that does not meet a requirement of a trait it conforms to
 (`unmetTrait`), as `traitConformance`, at the struct (#1333). A type parameter
 meets those of its bounds. -/
-def checkTraitRequirements (prog : Program) : Except Rejection Unit :=
+def checkTraitRequirements (prog : Program) : Except Rejection Unit := do
   for sd in prog.structs do
     if sd.trait || sd.archetype then continue
     if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
+  checkOpenOrigins prog
 
 end MojoGrimoire.Check

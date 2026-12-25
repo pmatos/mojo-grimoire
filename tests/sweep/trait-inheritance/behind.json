@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/trait-inheritance/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "trait-inheritance/df_ref_result_same": 2057,
-    "trait-inheritance/rf_comp_struct_list": 1596,
-    "trait-inheritance/rf_trait_method_where": 2057
+    "trait-inheritance/rf_comp_struct_list": 1596
   }
 }

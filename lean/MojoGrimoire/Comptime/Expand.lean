@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.TraitClauses
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -131,7 +132,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     -- A member that a trait declares again with another type comes last.
     let (held, late) := st.late.partition (·.error matches .missingExplicitDestruction _)
     let (again, late) := late.partition (·.error matches .duplicate _)
-    if let some r := (late ++ again).head? then throw r
+    if let some r := (late ++ clausedMethods source ++ openResults source ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)

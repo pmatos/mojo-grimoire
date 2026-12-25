@@ -12,6 +12,9 @@ import MojoSpec.Comptime.Promises
 import MojoSpec.Comptime.CopiedPlaces
 import MojoSpec.Comptime.KnownMembers
 import MojoSpec.Comptime.HeldMembers
+import MojoSpec.Comptime.HeldArguments
+import MojoSpec.Comptime.SignatureClaims
+import MojoSpec.Comptime.TraitClauses
 import MojoSpec.Comptime.ClaimedEnds
 import MojoSpec.Comptime.IteratorTrait
 import MojoSpec.Comptime.MemberValues
@@ -158,6 +161,12 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.KnownMembers "Members that a trait fixes" MojoSpec.Comptime.KnownMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.HeldMembers "Lists of members that a trait fixes" MojoSpec.Comptime.HeldMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.HeldArguments "Arguments of a type that a trait fixes" MojoSpec.Comptime.HeldArguments (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.SignatureClaims "Claims in a signature" MojoSpec.Comptime.SignatureClaims (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.TraitClauses "Signatures that a trait cannot have" MojoSpec.Comptime.TraitClauses (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.ClaimedEnds "Ends that a claim gives" MojoSpec.Comptime.ClaimedEnds (level := 1)}
 

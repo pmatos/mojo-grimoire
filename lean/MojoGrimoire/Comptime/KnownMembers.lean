@@ -85,6 +85,7 @@ where
     -- What is known at compile time is no value of the running program here.
     let known ← match e with
       | .bool _ => pure true
+      | .call "Int" [a] => pure (Print.tyText u == "Int" && (literalType? a).isSome)
       | .place p => pure ((← r.known sc p) matches some (.value ..))
       | _ => pure false
     if known then reject sc (.typeAsValue "")

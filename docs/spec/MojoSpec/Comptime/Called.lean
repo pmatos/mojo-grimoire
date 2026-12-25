@@ -10,6 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Comptime.onVector
+*Rule: a method named as one of a vector.* A struct may have a method `cast[to: DType]`, or
+another with the name of a method of `SIMD` that takes brackets. `x.cast[t]()` is then the method of the
+type of $`x`.
+:::
+
 :::readable MojoGrimoire.Comptime.calledStruct? MojoGrimoire.Comptime.calledValue?
 *Rule: parameters of `__call__`.* When the struct of $`f` declares a `__call__`
 with parameters in brackets, `f(x)` is the method call `f.__call__(x)`, whose
@@ -23,4 +29,6 @@ refers to.
 MojoGrimoire.Comptime.calledStruct? 8544660765774679619
 
 MojoGrimoire.Comptime.calledValue? 16095696348268000590
+
+MojoGrimoire.Comptime.onVector 6916833949100508576
 ```

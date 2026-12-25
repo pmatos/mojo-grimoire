@@ -53,8 +53,11 @@ declaration, not from the instance that the pass made of it.
 Only the text knows it. So `MojoGrimoire.Parse.callerPlaces` gives such a function two
 parameters more, the line and the column, and writes them at each call before the file
 is parsed. Rejected: a stack of places while the program runs, which every rule of a
-call would have to carry. A call that names no function, such as an operator, has no
-place to write them at and stays outside the subset.
+call would have to carry. A call does not tell which of the functions with its name it
+runs, so all of them take the two parameters, and so do all initializers of a struct. A call
+that names no function, such as an operator, has no
+place to write them at and stays outside the subset. The path of the file depends on the machine;
+`?` stands for it, as in the error of an assert.
 
 ## Known and unknown answers
 
@@ -88,8 +91,8 @@ be discarded. The probes are in `tests/sweep/list-members/pointer_type_1.cases.j
 
 ## What waits
 
-- `call_location()` in an operator, an initializer or a closure (`cp_*`), and the path
-  of the file, which depends on where the program is built (`sl_file`, `cl_print`).
+- `call_location()` in an operator or a closure (`cp_*`), and in an initializer that the
+  language itself may call: one that copies, converts or makes a default value.
 - The fields of the types of the library.
 - `type_of` of an iterator or a view (`ty_iter`, `ty_view`, `nm_span`).
 - Expressions that the parser does not read yet, such as an element of a list

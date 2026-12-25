@@ -81,7 +81,7 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 6285735953566485704
+MojoGrimoire.Comptime.checkDeclared 105929446234909956
 
 MojoGrimoire.Comptime.declaredTypeError 2444107819083092887
 
