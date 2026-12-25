@@ -51,6 +51,11 @@ def unread (p : Program) (h : Held) : Stmt → Option Held
   | .expr e => if stripExpr e matches .place _ then none else expr p h e
   | _ => none
 
+/-- Whether a statement stores a value that `T(copy=x)` makes: one that no variable takes is `x` itself. -/
+def storesCopy : Stmt → Bool
+  | .decl _ _ (some e) | .assign _ e | .ret (some e) => e.copied?.isSome
+  | _ => false
+
 /-- What must hold where a function ends: a value in each `mut` parameter, `muts` among the parameters, and in every
 part of the struct that an initializer makes, its first parameter. -/
 structure Exit where
@@ -79,7 +84,7 @@ mutual
 A loop keeps the state in which each round starts. -/
 def stmt (p : Program) (muts : Exit) (h : Held) (s : Stmt) : Option After :=
   match s.unmade? with
-  | some (.var y, r, _) => (unread p h r).bind fun g => match s with
+  | some (.var y, r, _) => if storesCopy s then none else (unread p h r).bind fun g => match s with
     | .decl _ t _ => if declared y t then some (some ((y, slot false t) :: g)) else none
     | .assign _ e => if (h.full y).isSome && !assignsSelf (.var y) (stripExpr e) then some (some (set y false g)) else none
     | _ => none
@@ -135,7 +140,7 @@ end
 gathers the arguments of a `*xs` is left out. -/
 def function (p : Program) (fd : FunDecl) : Bool :=
   let muts := ⟨fd.params.map (·.conv == .mutable), none⟩
-  fd.origin.isNone && !isGather fd.name && match (params p fd.params).bind fun h => block p muts h fd.body with
+  fd.origin.isNone && !(isGather fd.name || isCopyMaker fd.name) && match (params p fd.params).bind fun h => block p muts h fd.body with
   | none => false
   | some none => true
   | some (some h) => ends muts h
@@ -157,7 +162,7 @@ def initializer (p : Program) (sd : StructDecl) (fd : FunDecl) : Bool :=
     | none => true
     | some h =>
       let muts := ⟨false :: ps.map (·.conv == .mutable), some t⟩
-      fd.origin.isNone && !isGather fd.name && t.solid && self.conv == .out && self.name == "self" && (self.ty matches .struct _) && bareReturns fd.body && bareReturns (stripBlock fd.body) &&
+      fd.origin.isNone && !(isGather fd.name || isCopyMaker fd.name) && t.solid && self.conv == .out && self.name == "self" && (self.ty matches .struct _) && bareReturns fd.body && bareReturns (stripBlock fd.body) &&
         match block p muts (("self", { full := false, parts := some (t.all false), mine := true }) :: h) fd.body with
         | none => false
         | some none => true

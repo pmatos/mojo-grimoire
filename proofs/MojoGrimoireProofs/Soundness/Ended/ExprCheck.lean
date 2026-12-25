@@ -27,9 +27,12 @@ def mayGive (c : Expr) (b : Bool) : Bool := match literal c with
   | some (.bool t) => t == b
   | _ => true
 
+/-- Whether `f` names no method and is not what `T(copy=x)` stands for. -/
+def Named (f : Name) : Prop := calleeMethod f = none ∧ isCopyMaker f = false
+
 /-- A callee that is only a name of the program or `print`. -/
 def plainCallee (p : Program) (f : Name) : Bool :=
-  (calleeStruct p f).isNone && (calleeMethod f).isNone && (calleeTurns f).1.isEmpty && f != "$try" &&
+  (calleeStruct p f).isNone && ((calleeMethod f).isNone && !isCopyMaker f) && (calleeTurns f).1.isEmpty && f != "$try" &&
     (f != "$finally" && f != "$cases")
 
 /-- An expression has a size, for the recursion of `logic`. -/
@@ -208,7 +211,7 @@ termination_by e => (sizeOf e, 1)
 
 /-- The variables after a struct `s` is made, field by field or by its initializer, which a call runs. -/
 def construct (p : Program) (h : Held) (s : Name) (args : List Expr) (pre post : List Place) : Option Held := do
-  if !(tempsList args).isEmpty || s.startsWith "#" || (calleeMethod s).isSome || ownsInits p false || (structParts p s).isNone then none else
+  if !(tempsList args).isEmpty || s.startsWith "#" || ((calleeMethod s).isSome || isCopyMaker s) || ownsInits p false || (structParts p s).isNone then none else
   let sd ← plainStruct p s
   match sd.init with
   | none =>
