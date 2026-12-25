@@ -37,7 +37,7 @@ its step. Each may be left out, and a `,` after them starts the next index.
 :::
 
 ```pins
-MojoGrimoire.Parse.sliceRest 1
+MojoGrimoire.Parse.sliceRest 342726265207773145
 
 MojoGrimoire.Parse.argName 9666110757628276141
 
