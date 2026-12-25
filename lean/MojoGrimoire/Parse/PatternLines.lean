@@ -13,9 +13,10 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether an operand may not end with the token `t`, so that a `.` after it
-starts a member with no type before it. -/
+starts a member with no type before it. The `^` before a `.` is the one of a
+transfer, never the operator. -/
 def beforeMember : Tok → Bool
-  | .sym s => ![")", "]", "}", ".", "@"].contains s
+  | .sym s => ![")", "]", "}", ".", "@", "^"].contains s
   | .ident x => ["case", "return", "if", "else", "elif", "while", "and", "or", "not", "in"].contains x
   | .newline | .indent _ | .dedent => true
   | _ => false

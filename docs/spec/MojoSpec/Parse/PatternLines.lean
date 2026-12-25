@@ -15,7 +15,8 @@ open MojoSpecSite
 is a type, and a member `.c` that is no case of an `enum`, no member of `DType`
 and not called, are decided when the program is built. So a program with one of
 them has compile-time code. The value of a call `T.m()` is no type, and the
-members in a decorator have their own meaning.
+members in a decorator have their own meaning. In `x ^ .c` the `^` is a transfer,
+so `c` is a member of `x`.
 :::
 
 ```pins

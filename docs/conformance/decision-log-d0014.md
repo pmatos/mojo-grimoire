@@ -14,7 +14,8 @@ when it came to keep one line for each entry and the fields moved here
 - Date: 2026-11-26
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
 - Programs: three in `tests/conformance/arrays/`, `or_unevaluated_*`,
-  and ten corpus programs, listed [below](#programs).
+  four in `tests/conformance/functions/`, `value_unused_*`, and ten corpus
+  programs, listed [below](#programs).
 - Compiler: `var t = True; print(t or ([1] != [[1, 2, 3]]))` runs and
   prints `True` at `-O1`, `-O2` and `-O3`, the default; `-O0` rejects it
   ([detail](#compiler)).
@@ -56,6 +57,18 @@ has the wrong length where an `Int` is expected: `rand/b1/r1_00413`,
 2026-11-26 each ran at `-O3` and printed `True` first, and each was
 rejected at `-O0` with the constraint note below; the model rejects each
 with `noMatchingInit`. They are not in the repository.
+
+Four programs in `tests/conformance/functions/` joined on 2026-12-25, by the
+human's ruling of 2026-12-20 on #1184: forming a function value instantiates
+the function's body, and what a conversion of it needs, even where nothing uses
+the value. In `value_unused_instantiated` and
+`value_unused_parameter_instantiated`, the body of the function holds
+`var k: Int = [1, 2]`; in `value_unused_conversion_instantiated` and
+`value_unused_conversion_parameter`, the destructor of the argument that the
+conversion takes over does. `-O3` prints `1`. `-O0` rejects each program with
+"expected 1 elements in the SIMD list literal, found 2", and so does the model.
+A value that is only discarded, `_ = bad`, is not instantiated at any level
+(`tests/sweep/issue-examples/`, `unused_value_discarded`).
 
 ## Compiler
 
