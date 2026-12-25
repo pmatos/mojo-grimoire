@@ -71,7 +71,7 @@ arguments without a name that are left. -/
 def assignArgs (g : Name) (ps : List CtParam) (args : List BracketArg) :
     Except CheckError (List (CtParam × List Expr)) := do
   let plain := (args.filter (·.1.isNone)).filter (!isRest ·)
-  let slots := ps.filter fun p => p.kind == .either
+  let slots := ps.filter (·.kind.byPosition)
   let variadic := ps.any (·.kind == .variadic)
   if plain.length > slots.length && (!variadic || (plain.drop slots.length).any (isOpen ·)) then
     throw (.arityMismatch g slots.length plain.length)
@@ -79,11 +79,11 @@ def assignArgs (g : Name) (ps : List CtParam) (args : List BracketArg) :
   for (x, _) in named do
     match ps.find? (·.name == x) with
     | none => throw (.unexpectedKeyword x)
-    | some p => if (slots.take plain.length).any (·.name == p.name) || named.countP (·.1 == x) > 1 then
+    | some p => if p.kind == .positional || (slots.take plain.length).any (·.name == p.name) || named.countP (·.1 == x) > 1 then
         throw (.unexpectedKeyword x)
   let given (p : CtParam) : List Expr :=
     let own : List BracketArg := match p.kind with
-      | .either => ((slots.zip plain).filter fun (q, _) => q.name == p.name).map fun (_, a) => a
+      | .either | .positional => ((slots.zip plain).filter fun (q, _) => q.name == p.name).map fun (_, a) => a
       | .variadic => plain.drop slots.length
       | _ => []
     let byName : List BracketArg := (named.filter fun (x, _) => x == p.name).map fun (_, e) => (none, e)
@@ -95,7 +95,7 @@ those in whose place `_` stands, with `...` all that nothing gives, and
 otherwise those before `//` that nothing gives. -/
 def leftOpen (ps : List CtParam) (args : List BracketArg) : List Name :=
   let plain := (args.filter (·.1.isNone)).filter (!isRest ·)
-  let slots := (ps.filter (·.kind == .either)).zip plain
+  let slots := (ps.filter (·.kind.byPosition)).zip plain
   let named := args.filterMap fun a => a.1.map (·, a)
   (ps.filter fun p =>
     match (slots.find? (·.1.name == p.name)).map (·.2) <|> named.lookup p.name with
@@ -144,5 +144,12 @@ def instanceIdent (x : Name) (params : List (Name × Meaning)) : M Name := do
 def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
   let st ← get
   pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
+
+/-- Records the types that the type parameters among `params` stand for in the
+declaration `x` of the program, `S.m` for a method. -/
+def recordTypes (x : Name) (params : List (Name × Meaning)) : M Unit := do
+  let ts := params.filterMap fun p => if let .type t := p.2 then some t else none
+  unless ts.isEmpty do
+    modify fun st => { st with out := { st.out with typeArgs := (x, ts) :: st.out.typeArgs } }
 
 end MojoGrimoire.Comptime

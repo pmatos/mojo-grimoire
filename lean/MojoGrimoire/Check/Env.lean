@@ -38,8 +38,8 @@ def byValueIn (prog : Program) (t : Ty) : Bool :=
     | _ => false
 
 /-- Whether `p^` leaves the value of type `t` in `p` usable: one used by
-value, and a view (#1225), but no iterator (#1820). -/
-def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t && !isTextIter t
+value, and a view (#1225). -/
+def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
@@ -52,7 +52,7 @@ def typeName : Ty → Name
   | .struct s => (rangeType? (.struct s)).elim (heldStruct s) (·.baseName)
   | .list _ => "List"
   | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) => "StringSpan"
-  | t@(.listIter _ (.view _)) => (textIter? t).elim "Span" (·.typeName)
+  | .listIter _ (.view _) => "Span"
   | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ (.held ..) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
@@ -143,7 +143,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       let own := fd.params.head?.elim (.struct sd.name) (·.ty)
       pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
-      if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
+      if sd.fields.any fun (_, t) => (openTypeValue? t).isSome then throw (.typeAsValue sd.name)
+      else if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
       else if sd.trait || sd.archetype && !sd.conformances.contains "Movable" then throw (.noMatchingInit (.struct f))
@@ -170,7 +171,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
-    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD
+    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f <|> importedMisfit? prog f).getD
         (if isOriginName f then .missingMethod (.struct f) "__call__" else .unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
@@ -197,19 +198,20 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
-/-- Whether the traits `ks`, or those that the traits of the program among them
-inherit, up to so many levels, compare their values with `==`. -/
-def namesEquatable (prog : Program) : Nat → List Name → Bool
+/-- Whether one of the traits `ks`, or one of the program that they inherit, is one
+of `wanted`, looked for `n` levels deep. -/
+def namesOneOf (prog : Program) (wanted : List Name) : Nat → List Name → Bool
   | 0, _ => false
-  | n + 1, ks => ["Equatable", "Comparable", "KeyElement"].any ks.contains ||
-    ks.any fun k => (findStruct prog k).any fun sd => sd.trait && namesEquatable prog n sd.conformances
+  | n + 1, ks => ks.any fun k => wanted.contains k ||
+      (findStruct prog k).any fun sd => sd.trait && namesOneOf prog wanted n sd.conformances
 
-/-- Whether the type `t` implements Equatable. Comparable and KeyElement
-inherit Equatable. A method named `__eq__` alone does not declare either trait. -/
+/-- Whether the type `t` implements Equatable. A method named `__eq__` alone
+does not declare the trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
-  | .struct s => (findStruct prog s).any fun sd => namesEquatable prog (prog.structs.length + 1) sd.conformances
+  | .struct s => (findStruct prog s).any fun sd =>
+    namesOneOf prog ["Equatable", "Comparable", "KeyElement"] (prog.structs.length + 1) sd.conformances
   | .listIter _ (.pointer ..) => true
   | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
   | t => isTextSpan t

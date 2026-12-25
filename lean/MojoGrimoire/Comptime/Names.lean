@@ -31,6 +31,8 @@ structure Reader where
   /-- What a place is, if that is known at compile time. -/
   known : Scope → Place → M (Option Meaning)
   block : Scope → List Stmt → M (List Stmt)
+  /-- The error of an expression by itself. -/
+  wrong : Scope → Expr → M (Option CheckError) := fun _ _ => pure none
 
 /-- The struct or trait `s` of the program as written. -/
 def sourceStruct? (s : Name) : M (Option StructDecl) := do
@@ -44,10 +46,7 @@ def constMeanings (keys : Name) (names : List (Name × Meaning)) (within : FunDe
   match x.splitOn ", " with
   | [x] => [(x, .later (keys ++ x) t e names within wrap)]
   | xs => xs.zipIdx.map fun (x, i) =>
-    let part : Expr := match e with
-      | .call "$tuple" es => es.getD i (.call tupleCall [])
-      | e => .place (.index (.deref "$ref0" e) (.int i))
-    (x, .later (keys ++ x) .unknown part names within wrap)
+    (x, .later (keys ++ x) .unknown (.place (.index (.deref "$ref0" e) (.int i))) names within wrap)
 
 /-- The function that a constant of the file or of the struct `owner` stands
 in, where nothing else is. -/
@@ -66,7 +65,7 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
   match cs.head? with
   | none => pure none
   | some c =>
-    if !c.sig.params.isEmpty then pure (some (.family (owner.elim x (· ++ "." ++ x)) (if owner.isSome then names else []) [])) else
+    if c.sig != {} then pure (some (.family (owner.elim x (· ++ "." ++ x)) (if owner.isSome then names else []) [])) else
     let some e := c.value | pure none
     -- The traits that bound a type are no type of a value.
     let ty := if (memberBounds (← get).source c).isSome then .unknown else c.ty

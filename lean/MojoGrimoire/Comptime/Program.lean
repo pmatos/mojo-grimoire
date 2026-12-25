@@ -24,6 +24,7 @@ def reader : Nat → Reader
     { expr := fun sc e => caught (do madeLast (reader n) sc e (← exprStep (reader n) sc e)) fun e => return .call (← marked e) []
       place := fun sc p => placeStep (reader n) sc p
       ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
+      wrong := errorOf
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do
@@ -65,13 +66,14 @@ def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
-      modules := source.modules, imported := source.imported, cases := source.cases } }
+      modules := source.modules, shown := source.shown, imported := source.imported, cases := source.cases } }
   requestPlain r "main"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
   for s in traitTypes source do let _ ← requestStruct r s []
   drain r 1000000
+  settleConversions r [] (drain r 1000000) roundLimit
   pure (← get).out
 
 /-- The program with `StaticString` for `StringLiteral` as the type of a

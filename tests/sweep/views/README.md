@@ -230,9 +230,9 @@ copy and `M` can only move.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 935 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 956 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 902 of them. The other 33
+each result. The model has the rule: it agrees on 924 of them. The other 32
 are in the two folders' `behind.json` under #1225. They wait for:
 
 - a list sliced by a value of the type `ContiguousSlice` (`sl_cslice_value*`), and

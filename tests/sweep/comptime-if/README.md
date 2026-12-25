@@ -10,9 +10,12 @@ does what the same code would do at run time.
 ## Rule
 
 1. **`comptime if`** takes any condition that `if` takes, computed as a
-   constant (`if_*_cond*`). It asks a value for its `__bool__`: an empty text is
-   false (`if_text*`), and a list or a tuple has none (`if_list`, `if_tuple`). Every branch is checked for types and names, also
-   the one not chosen (`if_dead_type_err`, `if_dead_unknown`). Only the
+   constant (`if_*_cond*`). Every branch is checked for types and names, also
+   the one not chosen (`if_dead_type_err`, `if_dead_unknown`). A value that is
+   no `Bool` counts as `Bool(c)` gives: a text, a list, an `Optional`, a number or a
+   struct with `__bool__`. A tuple, an array, `None` and `[1]` have no such value,
+   which is `missingMethod`, and `[]` is `invalidType`. `not`, `and`, `or` and
+   `comptime assert` take the same (`cd_*`). Only the
    chosen one runs and is reached (`if_dead_call_inst`). A branch is a scope
    (`if_scope*`).
 2. **Paths through a function** (whether a variable is initialized or moved,
@@ -53,6 +56,11 @@ does what the same code would do at run time.
    `for_ct_break`, `for_return`, `for_else`). For paths it is a loop that
    may run zero times or many (`for_move*`, `for_init`). There is no
    `comptime while` (`while`).
+   - `range` takes `start`, `end` and `step` by name too; another name is
+     `noMatchingInit`, and a step of 0 gives no rounds (`range_*`, `rk_*`).
+   - The block after `else` runs when no `break` ended the loop, also after no
+     rounds. `x` is not known there. A `return` in it does not end the
+     function, which is `missingReturn` without another (`el_*`).
 5. **`comptime assert c, "m"`** stands in a function (`assert_file`,
    `assert_struct`). When it is reached and `c` is false, the program is
    rejected with `m`, a constant string (`assert_param_*`,
@@ -69,13 +77,20 @@ does what the same code would do at run time.
    - `and`, `or` and a conditional expression are known in `comptime if`
      when the left side is known and either decides or leaves a known right
      side. In a run-time `if` they never are (`known_and`, `known_rt_and`,
-     `known_tern`, `known_rt_tern`). `b or True` is not known. A conditional
+     `known_tern`, `known_rt_tern`). A chain such as `2 < K < 9` is known in both,
+     when each comparison in it is (`known_rt_chain`, `kc_*`). `b or True` is not
+     known. A conditional
      expression with two equal known branches is known (`known_tern_same`).
    - Not known, although constant: a call of a function, `min` and `len`
      included; `//`, `%` and `**` on a constant declared `Int`; a constant
      declared `Float64`; `==` of strings; a field of a constant; a
      conversion such as `Bool(N)`; and `n < n + 1` and `b == b` for
      parameters.
+7. **Within a line** may stand any statement that starts with `comptime`, one with
+   a block too, though no other with a block may: `if c: comptime if d: f()`,
+   `x = 1; comptime assert n > 0`. An `else` on the next line belongs to the statement
+   that starts the line. The `il_*` probes are in
+   [comptime](../comptime/README.md).
 
 ## Probes
 
@@ -107,8 +122,6 @@ with the line of the error.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 437 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 554 probes.
 In `again_init_raise_again` one branch raises and the other replaces a field;
 the model destroys the old value too late, with a run-time `if` too (#1592).
-The model has no arguments by keyword in the `range` of a `comptime for`
-(`range_*`).

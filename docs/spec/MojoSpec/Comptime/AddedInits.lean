@@ -24,6 +24,12 @@ Those without parameters in brackets are in every value of the struct's own
 parameters. The others are there once something calls them.
 :::
 
+:::readable MojoGrimoire.Comptime.openInits MojoGrimoire.Comptime.tellOpenInits
+*Definition: conversions by an initializer with brackets.* One with a single type parameter
+converts every type with the traits of this parameter, when the argument is of that type itself
+and there is no `where` clause. What any other one converts, only a call of it tells.
+:::
+
 :::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.countedKey MojoGrimoire.Comptime.taggedKey MojoGrimoire.Comptime.declaredKeys MojoGrimoire.Comptime.addInit
 *Definition: adding an initializer.* An added initializer stands before the last one,
 so the others keep their places. The default values, markers and decorators of the
@@ -53,6 +59,10 @@ MojoGrimoire.Comptime.initSignatures 1067140998725277701
 
 MojoGrimoire.Comptime.withPlainInits 9905533148131168160
 
+MojoGrimoire.Comptime.openInits 17222593866084506367
+
+MojoGrimoire.Comptime.tellOpenInits 3729267843330228701
+
 MojoGrimoire.Comptime.setStruct 13829556814565452560
 
 MojoGrimoire.Comptime.countedKey 8834107671585819588
@@ -61,5 +71,5 @@ MojoGrimoire.Comptime.taggedKey 2023469469908342097
 
 MojoGrimoire.Comptime.declaredKeys 10011847455284485383
 
-MojoGrimoire.Comptime.addInit 17363242062367607283
+MojoGrimoire.Comptime.addInit 7633019066662543444
 ```

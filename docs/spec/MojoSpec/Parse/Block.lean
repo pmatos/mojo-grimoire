@@ -57,7 +57,7 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{pattern}~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
- & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
+ & \mid & \mathsf{comptime~for}~x~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~match}~e :~\mathsf{newline}~\mathit{case}^+ \mid \mathsf{comptime~guard}~e~\mathsf{else}~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathit{except}^+~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
  & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
@@ -140,17 +140,20 @@ last item.
 `comptime` before an `if` or a `for` makes it one of compile time, and each
 `elif` of such an `if` is one too. The word `comptime` is not repeated there.
 `comptime assert` takes a claim and may take a message. `comptime` before a
-name declares a constant, which is described with the constants of a file.
+name declares a constant, which is described with the constants of a file. Each
+of these may also stand within a line, `if c: comptime if d: f()`, where no other
+statement with a block may. An `else` on the next line belongs to the statement that
+starts the line.
 :::
 
 ```pins
-MojoGrimoire.Parse.block 15126637836297061548
+MojoGrimoire.Parse.block 17755799529590256175
 
 MojoGrimoire.Parse.simpleStmt 1210785584711593531
 
-MojoGrimoire.Parse.simpleStmts 4886519076748254491
+MojoGrimoire.Parse.simpleStmts 17134522986393169589
 
-MojoGrimoire.Parse.stmt 4204141798609973244
+MojoGrimoire.Parse.stmt 13861015133186221063
 
 MojoGrimoire.Parse.ifRest 16605302224698217248
 

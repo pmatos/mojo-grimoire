@@ -51,7 +51,7 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L R
     · exact fail _
   cases e
   case place p =>
-    rw [Check.checkExprAs_place, Check.usePlace_true] at check
+    rw [Check.checkExprAs_placeRef] at check
     rw [Check.checkPrintArg_place]
     simpa only [bind_assoc] using printResult check
   all_goals first
@@ -67,6 +67,27 @@ theorem initMisfit {s : Check.State} {x : CheckM Unit} {handler : CheckError →
     (value : CheckReads x s Q) (fails : ∀ err, CheckReads (handler err) s Q) : CheckReads (tryCatch x handler) s Q :=
   CheckReads.catchAll value fails
 
+/-- An initial value of the fragment whose own check derives it has its
+declared target type. -/
+theorem checkedInitValueOf {prog : Program} {s : Check.State} {e : Expr} {P : List (Name × Ty)} (target : Ty)
+    (h : opExpr prog P e = true) {value : CheckM Ty}
+    (check : CheckReads value (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) (ScalarTypedAs prog (Strict s) s.vars e)) :
+    CheckReads (checkInitValue prog target e value) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
+  have fits : CheckReads (misfitFirst e .call target fun r => if r then checkExprAs prog true e else value)
+      (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
+    CheckReads.copyLast (resultCopyRetry .call target _ _ (fun _ => typed_fixed) check)
+  unfold checkInitValue
+  apply CheckReads.bind (convertLiteral_reads prog _ _ s)
+  intro _ _
+  have value := standingReads (CheckReads.typedFirst (valueOwn prog e)
+    (initMisfit (handler := fun
+      | .typeMismatch expected actual => throw (misfitPointer expected actual)
+      | err => throw err) fits fun err => by split <;> exact fail _))
+  cases e <;> first
+    | (simp [opExpr] at h; done)
+    | exact CheckReads.bind value fun _ typed =>
+        (convertPointerReads (valueTy_plain (typed.valueTy (opExpr_notConstruct h))) _ s).weaken fun _ _ => typed
+
 /-- A successful scalar initializer check derives the expression at its
 declared target type. -/
 theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
@@ -74,17 +95,8 @@ theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L 
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
     (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) (asRef : Bool := false) :
     CheckReads (checkInitValue prog target e (checkExprAs prog asRef e)) s
-      (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
-  have check := checkedScalarExpr (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
-    ⟨mode.phase, mode.quiet⟩ fragment noTemps locals h avoid asRef
-  have fits : CheckReads (misfitFirst e .call target fun r =>
-      if r then checkExprAs prog true e else checkExprAs prog asRef e)
-      (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩) (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
-    CheckReads.copyLast (resultCopyRetry .call target _ _ (fun _ => typed_fixed) check)
-  unfold checkInitValue
-  apply CheckReads.bind (convertLiteral_reads prog _ _ s)
-  intro _ _
-  cases e <;> first | (simp [opExpr] at h; done) | exact standingReads (CheckReads.typedFirst _
-    (initMisfit fits fun err => by split <;> exact fail _))
+      (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) :=
+  checkedInitValueOf target h (checkedScalarExpr (s := booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
+    ⟨mode.phase, mode.quiet⟩ fragment noTemps locals h avoid asRef)
 
 end MojoGrimoire.Soundness

@@ -24,6 +24,11 @@ stands in brackets before them, and then the two must agree.
 another type gives `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Parse.memoryView
+*Rule: all the places as a view.* `p.unsafe_span()` of an `Allocation` is a view of its places, from the first one, as
+many as were asked for.
+:::
+
 :::readable MojoGrimoire.Parse.memoryCall MojoGrimoire.Parse.memoryDecl
 *Rule: the two functions.* `alloc` borrows a request and `dealloc` takes memory. The
 type of the argument gives the type of the values, which may also be written in
@@ -48,4 +53,6 @@ MojoGrimoire.Parse.keyedOwner 5141846935475757934
 MojoGrimoire.Parse.ownerConversion 11364364139957575133
 
 MojoGrimoire.Parse.ownerOf? 16880475306269189710
+
+MojoGrimoire.Parse.memoryView 12538404884137533582
 ```

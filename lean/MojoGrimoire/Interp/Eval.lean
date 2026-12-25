@@ -21,11 +21,11 @@ mutual
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => if v.empty then stuck "destroying an uninitialized value" else nested 3 do
+  | n + 1 => if v.empty && !v.settled then stuck "destroying an uninitialized value" else nested 3 do
     match v with
     | .struct s fs => do
-      unless v.initialized || isTupleName s do stuck s!"destroying a partly built {s}"
-      let some sd := dataStruct prog s | stuck s!"unknown struct {s}"
+      unless v.settled || isTupleName s do stuck s!"destroying a partly built {s}"
+      let some sd := dataStruct prog s | endUnset s
       match sd.deinit with
       | some body => do
         let r ← alloc v
@@ -137,7 +137,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
             (if discard then some (destroy prog n) else none) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
-/-- Destroys the values in `ps`. -/
+/-- Destroys `ps`. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -246,24 +246,24 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- What calls, copies and moves evaluate with. -/
+/-- What calls and copies evaluate with. -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
   | n + 1 => ⟨placeRef prog n env, (evalExpr prog n env ·), (evalOperand prog n env ·),
       loadOperand prog n env, loadGetter prog n env, destroy prog n, dropAll prog n env,
       (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
-      (evalListArg prog n env ·)⟩
+      (evalListArg prog n env ·), argumentOf prog env⟩
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments, or `raised`
-if it raises; then the temporaries of late subscripts die (`releasingBacks`). -/
+if it raises; then temporaries of late subscripts die. -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ())
     (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| if isGather fd.name then gathered fd args fin else releasingBacks (destroy prog n) args do
-    let bound ← bindParams prog n fd.params args
+  | n + 1 => nested 1 <| if isGather fd.name || givesCopy fd args then gathered fd args fin else releasingBacks (destroy prog n) args do
+    let bound ← bindParams prog n fd.params (← registerArgs prog fd args)
     let r ← outResult prog fd bound (← releasing (raised args)
       (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args

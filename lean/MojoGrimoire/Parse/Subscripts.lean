@@ -23,13 +23,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Why the indices of the names `names` do not bind to the only getter or
 setter of `cs`, whose last parameter takes the value of an assignment when
-`sets`; none when they bind or there are several. -/
+`sets`; none when they bind or there are several. The value goes by keyword, beside which no `**e` may stand. -/
 def misboundIndices (cs : List Callee) (names : List (Option Name)) (sets : Bool) :
     Option Misbinding :=
   match cs.map (·.spread names) with
   | [c] =>
     let ps := c.params.map (·.2)
     let value := if sets then ps.getLast?.map (·.name) else none
+    if sets && names.contains (some keywordsMark) then some .unpack else
     if let some x := value.filter (names.contains <| some ·) then some (.unexpected x) else
     match bindArgs ps (names ++ (value.map some).toList) with
     | .error why => some why
@@ -45,64 +46,16 @@ def oneIndex (cs : List Callee) (sets : Bool) : Bool :=
     | _, _ => false
   | _ => false
 
-/-- The getters or the setters, by the name `m`, of a struct `s`, without
-the receiver among their parameters. -/
-def indexCallees (prog : Program) (s m : Name) : List Callee :=
-  throughValue (methodCallees prog s m)
-
-/-- The indices `args` of a subscript of the struct `s`, with each slice as the value
-that it is for the method `m` of `s`, or for its getters and setters together if it has
-no such method (`chooseSlices`, #2047). -/
-def slicesFor (prog : Program) (env : TyEnv) (s : Name) (args : List Expr) (m : Name := "__getitem__")
-    (value : Option Expr := none) : List Expr :=
-  if !args.any (writtenSlice? · |>.isSome) then args else
-  let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
-  let stores := !sets.isEmpty && (m == "__setitem__" || gets.isEmpty)
-  chooseSlices prog env (if stores then sets else gets) (if stores then some value else none) args
-
-/-- Whether the setters of `q` take other types of slices than its getters. -/
-def slicesApart (prog : Program) (env : TyEnv) (q : Place) : Bool :=
-  match (inferBase prog env q).ty with
-  | some (.struct s) =>
-    let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
-    let taken (cs : List Callee) (last : Nat) := cs.map fun c => (c.params.take (c.params.length - last)).map (·.1.ty)
-    !gets.isEmpty && !sets.isEmpty && takesKinds (gets ++ sets) && taken gets 0 != taken sets 1
+/-- Whether the index `e` is a written slice. -/
+def isSliceIndex : Expr → Bool
+  | .call f _ => f == sliceMaker || (sliceOf f).isSome
   | _ => false
 
-/-- The indices `args` of an assignment of `e` to a subscript of `q`, with each slice as the
-value that it is for the setter. -/
-def storedSlices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : List Expr :=
-  match (inferBase prog env q).ty with
-  | some (.struct s) => if slicesApart prog env q then slicesFor prog env s args "__setitem__" e else args
-  | _ => args
-
-/-- The slice `q[a:b:c]` of a struct as a subscript with one index, a `Slice`: one
-that has several getters, or whose getter takes something else (#2047). -/
-def sliceSubscript? (prog : Program) (env : TyEnv) (q : Place) (m : Name) (args : List Expr) : Option Place := do
-  let e ← slicePart? m args
-  let some (.struct s) := (inferBase prog env q).ty | none
-  let t := some (Ty.struct s)
-  let gets := indexCallees prog s "__getitem__"
-  guard ((rangeType? (.struct s)).isNone && !isTupleName s && !isLibraryName s && !gets.isEmpty &&
-    (gets.length > 1 || (takesSlice prog t "__getitem__").isNone || slicesApart prog env q))
-  -- Where setters take other slices than getters, the statement tells which one is meant.
-  pure (.index q (if slicesApart prog env q then e else (slicesFor prog env s [e]).headD e))
-
-/-- The assignment or the augmented one `st` to a slice of a struct, as one to a
-subscript with one index (`sliceSubscript?`), and one to `q[]`, as one to a subscript with
-none. -/
-def sliceTarget (prog : Program) (env : TyEnv) (st : Stmt) : Stmt :=
-  let target : Place → Option Place
-    -- `q[]` is read as a call of the getter.
-    | .deref _ (.method q "__getitem__" []) => match (inferBase prog env q).ty with
-      | some (.struct s) => if (indexCallees prog s "__setitem__").isEmpty then none else some (.index q (indices []))
-      | _ => none
-    | .deref _ (.method q m args) => sliceSubscript? prog env q m args
-    | _ => none
-  match st with
-  | .assign p e => .assign ((target p).getD p) e
-  | .expr (.call f [.place p, e]) => if (augOps.lookup f).isNone then st else .expr (.call f [.place ((target p).getD p), e])
-  | st => st
+/-- What the indices `values` that do not bind evaluate: a slice its written parts. -/
+def evaluatedIndices (values : List Expr) : List Expr :=
+  values.flatMap fun
+    | .call f vs => if isSliceIndex (.call f vs) then vs.filter (! · matches .place (.var "None")) else [.call f vs]
+    | e => [e]
 
 /-- The subscript of a value of the type `t` of the standard library, with the
 indices `args`: the one index, or the callee that stands for the reason why
@@ -110,6 +63,8 @@ they do not bind; none when the model does not cover it or `t` is another
 type. -/
 def libraryIndex (t : Ty) (args : List Expr) : Option (Except Name Expr) :=
   let (names, values) := (args.map splitKeyword).unzip
+  -- No type of the library takes a slice among several indices.
+  if values.any isSliceIndex && names.length > 1 then some (.error (noMatchName "__getitem__")) else
   match names, values with
   | [none], [e] => some (.ok e)
   | _, _ => match bindLibrary (libraryGetter t) "__getitem__" names values fun _ => false with
@@ -129,9 +84,9 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   let t := (inferBase prog env q).ty
   guard (textTy t || viewsText t)
   let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
-  let i := (i, (inferExpr prog env .unknown i).2)
-  let item := part (textItemMethod unit) [intIndex .int (indexedBy prog "_one_index" i, i.2)]
-  let i := i.1
+  let r := inferExpr prog env .unknown i
+  if unsettled r.1 then return .deref "$refPart" (unsettledElement r).1
+  let item := part (textItemMethod unit) [intIndex .int (indexedBy prog "_one_index" (i, r.2), r.2)]
   let .call f vs := i | return item
   let some s := sliceOf f | return item
   let ts := vs.map fun v => (inferExpr prog env .unknown v).2
@@ -167,7 +122,7 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
   | some t, values =>
     if !(libraryGetter t).isEmpty then match libraryIndex t args with
       | some (.ok e) => .index q (elementIndex prog env t e)
-      | some (.error f) => .index q (.call f values)
+      | some (.error f) => .index q (.call f (evaluatedIndices values))
       | none => kept
     else match t, values with
     | .struct s, values =>
@@ -222,6 +177,7 @@ def memberBase (prog : Program) (env : TyEnv) (p : Place) : Place :=
 /-- The call of `f`, which stands for the reason why the indices `values` do
 not bind to the getter of the place `q`. -/
 def misfitIndices (q : Place) (f : Name) (values : List Expr) : Expr :=
+  let values := evaluatedIndices values
   if (misbinding? f).isSome then .call f values else .method q f values
 
 /-- The value of the attribute `x` of the place `q` that a method answers: a

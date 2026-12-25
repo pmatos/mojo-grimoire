@@ -17,6 +17,8 @@ import MojoSpec.Elab.LiveTreeInputs
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.KeepTemps
 import MojoSpec.Elab.Late
+import MojoSpec.Elab.GivenLast
+import MojoSpec.Elab.PatternDeaths
 import MojoSpec.Elab.Mark
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.LoadUses
@@ -46,6 +48,7 @@ import MojoSpec.Elab.Arms
 import MojoSpec.Elab.AlikeArms
 import MojoSpec.Elab.EraseCopy
 import MojoSpec.Elab.Elaborate
+import MojoSpec.Elab.TypeParameters
 import MojoSpec.Elab.UnreadCopies
 import MojoSpec.Elab.SourceDeaths
 import MojoSpec.Elab.OperandMoves
@@ -112,6 +115,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Late "Subscripts read late" MojoSpec.Elab.Late (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.GivenLast "Values with pointers at their last use" MojoSpec.Elab.GivenLast (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.PatternDeaths "When the variables of a pattern die" MojoSpec.Elab.PatternDeaths (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.Mark "Elements of an Int read late" MojoSpec.Elab.Mark (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
@@ -164,6 +171,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.RaisedEnds "What dies as the last call that may raise returns" MojoSpec.Elab.RaisedEnds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.TypeParameters "Values of a type parameter" MojoSpec.Elab.TypeParameters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies and results that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
 

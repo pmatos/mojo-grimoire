@@ -72,14 +72,15 @@ theorem ReadsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
 
 /-- A read-only computation gives the same value at each depth where its
 resources suffice. Store and output are the components a read may inspect. No
-raised error is on its way, so nothing waits to die after the parameters. -/
+raised error is on its way, so nothing waits to die after the parameters, and
+there has been one thread only, so nothing is noted of what it reads. -/
 def ReadOnly {α : Type} (act : EvalM α) (m : Machine) (w : α) : Prop :=
-  ∀ depth, ReadsAs act {m with depth, deferred := []} w
+  ∀ depth, m.threads.races = none → ReadsAs act {m with depth, deferred := []} w
 
 /-- Composition at any available depth. -/
 theorem ReadOnly.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
     (first : ReadOnly x m a) (next : ReadOnly (f a) m b) :
-    ReadOnly (x >>= f) m b := fun d => (first d).bind (next d)
+    ReadOnly (x >>= f) m b := fun d alone => (first d alone).bind (next d alone)
 
 def releaseRead {α : Type} (levels : Nat) (a : α) : EvalM α := do
   modify fun m => {m with depth := m.depth + levels}
@@ -106,7 +107,7 @@ theorem runReadNested {α : Type} (levels : Nat) (x : EvalM α) (m : Machine) :
 When the charge exceeds the budget, the interpreter can stop earlier. -/
 theorem ReadOnly.nested {α : Type} {x : EvalM α} {m w} (levels : Nat)
     (read : ReadOnly x m w) : ReadOnly (nested levels x) m w := by
-  intro depth
+  intro depth alone
   unfold ReadsAs
   rw [runReadNested]
   split
@@ -114,7 +115,7 @@ theorem ReadOnly.nested {α : Type} {x : EvalM α} {m w} (levels : Nat)
   · rename_i enough
     change ¬ depth < levels at enough
     simp only [runReadBind]
-    rcases read (depth - levels) with ok | err
+    rcases read (depth - levels) alone with ok | err
     · left
       rw [ok]
       change (Except.ok (ε := Signal) w, {m with depth := depth - levels + levels, deferred := []}) = _
@@ -127,11 +128,11 @@ theorem ReadOnly.nested {α : Type} {x : EvalM α} {m w} (levels : Nat)
 
 /-- A pure result is read-only at every depth. -/
 theorem ReadOnly.pure {α : Type} (a : α) (m : Machine) : ReadOnly (pure a) m a :=
-  fun _ => .inl rfl
+  fun _ _ => .inl rfl
 
 /-- Exhaustion is permitted at every depth. -/
 theorem ReadOnly.out {α : Type} (a : α) (m : Machine) :
-    ReadOnly (fail .outOfFuel) m a := fun _ => .inr rfl
+    ReadOnly (fail .outOfFuel) m a := fun _ _ => .inr rfl
 
 /-- A read-only computation has a result satisfying the postcondition at
 every budget at which it finishes. -/
@@ -163,7 +164,31 @@ theorem Gives.nested {α : Type} {x : EvalM α} {m q} (levels : Nat) (h : Gives 
 /-- A step with a known run gives the same as a part of an evaluation. -/
 theorem ReadOnly.ofStep {α : Type} {x : StepM α} {m : Machine} {a : α}
     (run : ∀ depth, x.run {m with depth, deferred := []} = (.ok a, {m with depth, deferred := []})) :
-    ReadOnly (liftM x) m a := fun depth => .inl ((runLift x _).trans (run depth))
+    ReadOnly (liftM x) m a := fun depth _ => .inl ((runLift x _).trans (run depth))
+
+/-- Nothing is noted of an access while there is one thread. -/
+theorem ReadOnly.noted (r : Ref) (k : AccessKind) (header : Bool) (m : Machine) :
+    ReadOnly (liftM (noteAccess r k header)) m () :=
+  fun depth alone => .inl ((runLift _ _).trans (noteAccess_alone (m := {m with depth, deferred := []}) alone r k header))
+
+/-- Nothing is noted of a write either. -/
+theorem noteAccess_after {m : Machine} (alone : m.threads.races = none) {r : Ref} {k : AccessKind} {store : Array Value} :
+    (do modify fun m => { m with store }; noteAccess r k : StepM Unit).run m = (.ok (), { m with store }) := by
+  rw [runStepBind]
+  exact noteAccess_alone (m := { m with store }) alone r k false
+
+/-- Reading a place whose value is there gives the value. -/
+theorem ReadOnly.readRef {r : Ref} {m : Machine} {w : Value} (look : ReadOnly (liftM (inspectRef r)) m w)
+    (whole : w.initialized = true) (elements : Bool) : ReadOnly (liftM (readRef r elements)) m w := by
+  have value : (readValue w : StepM Value) = Pure.pure w := by simp [readValue, whole]
+  unfold Interp.readRef
+  rw [lift_bind]
+  refine look.bind ?_
+  rw [value]
+  cases elements <;> cases w <;> first
+    | (simp [Value.initialized] at whole; done)
+    | (simp only [whole, ite_true, Bool.false_and, Bool.and_false, Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_eq_true, ite_false, lift_bind]
+       first | exact .pure _ _ | exact (ReadOnly.noted _ _ _ _).bind (.pure _ _))
 
 /-- Whether the end of a value changes nothing is read from the machine, and
 is true only of a struct. -/

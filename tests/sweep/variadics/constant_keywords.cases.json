@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "ck_k1", "statements": ["def f(var **k: Int) -> Int:\n    return len(k)\n\n\ndef main():\n    comptime n = f(a=1, b=2)\n    print(n)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in comptime initializer"},
+{"name": "ck_k2", "statements": ["def f(var **k: Int) -> Int:\n    return 3\n\n\ndef main():\n    comptime n = f(a=1, b=2)\n    print(n)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in comptime initializer"},
+{"name": "ck_k3", "statements": ["def f(var **k: Int) -> Int:\n    return 3\n\n\ndef main():\n    comptime n = f()\n    print(n)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in comptime initializer"},
+{"name": "ck_k4", "statements": ["def f(*k: Int) -> Int:\n    return len(k)\n\n\ndef main():\n    comptime n = f(1, 2)\n    print(n)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ck_k5", "statements": ["def f(var **k: Int) -> Int:\n    return 3\n\n\ndef g[n: Int](): print(n)\n\n\ndef main():\n    g[f(a=1)]()"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type parameter"},
+{"name": "ck_k6", "statements": ["def f(var **k: Int) -> Int:\n    return 3\n\n\ndef h() -> Int:\n    return f(a=1)\n\n\ndef main():\n    comptime n = h()\n    print(n)"], "outcome": "finished", "stdout": ["3"]}
+]}

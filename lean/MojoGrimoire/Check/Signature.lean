@@ -133,8 +133,17 @@ def registerOrigins (prog : Program) (key : Name) (fd : FunDecl) (byValue : Thun
   if os.any (fun o => (refs.lookup o).isNone && fd.params.any fun p => p.name == o && registerOrigin prog p)
     && byValue.get then throw (.escapingReference fd.name)
 
-/-- Rejects a function whose origin is not made of its parameters passed
-`read`, `mut`, `ref` or `var` (`registerOrigins`, #888). A reference of type
+/-- The error of the name `o` in an origin of the function `fn`, of which it is
+no parameter. A function, a type or another name of the program or of the
+prelude has no origin (`escapingReference`); nothing declares any other name
+(#440). -/
+def strayOrigin (prog : Program) (fn o : Name) : CheckError :=
+  if (findStruct prog o).isSome || (findFun prog o).isSome || isModuleName o || builtinName prog o
+  then .escapingReference fn else .unknownVariable o
+
+/-- Rejects a function whose origin is not made of its parameters
+(`strayOrigin`), or of one not passed `read`, `mut`, `ref` or `var`
+(`registerOrigins`, #888). A reference of type
 `None` is declared as any other, and its body rejected (#835).
 When `byValue` holds, a `read` parameter of a type used by value
 (`byValueIn`), such as `Int`, `Bool` or a `TrivialRegisterPassable` struct,
@@ -146,7 +155,7 @@ def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Na
   let tracked := fd.origin.map fun _ => fd.originNames.filter (!untrackedResults.contains ·)
   let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
   let prms ← os.mapM fun o => do
-    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
     pure prm
   registerOrigins prog key fd byValue os
@@ -162,22 +171,21 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
   | [] => pure ()
   | o :: os => do
     if untrackedResults.contains o then return ← originNames prog fd byValue os
-    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
       throw (.escapingReference fd.name)
     originNames prog fd byValue os
 
 /-- Checks the signature of the method `fd` of the struct `s`, in the
-order Mojo resolves it: after checking parameter order in function types, the parameters in order (`memberParams`),
+order Mojo resolves it: the order of the parameters, their types (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` of a type used by value is rejected when `byValue`
 holds, and then other register-passable origins (`registerOrigins`), then the
 decorators that the language knows (`decoratorErrors`), its receiver
 (`checkMethodShape`), an operator method's operand count and result
-requirement (`operatorMisfit`), that no operator method but an in-place one is
-static (#2047), and last its other decorators (`unknownDecorators`). So `def other(a: Nope)` reports the
-unknown type before any receiver error, and an origin on a `read` `Int`
-comes before a missing receiver or the wrong number of operands (#231). -/
+requirement (`operatorMisfit`), that only an in-place operator is
+static (#2047), and last its other decorators (`unknownDecorators`). So
+`def other(a: Nope)` reports the unknown type before any receiver error (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   checkParamOrder fd

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.OverloadCalls
@@ -48,6 +49,8 @@ inferred as `typed`, as the call of the getter of a struct, or the call
 def TyEnv.structSlice (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   if let some r := foreignMethod prog p t m typed then return env.settle prog r
+  if let some e := memoryView prog p t m then
+    if typed.get.isEmpty then return env.settle prog (e, some (.listIter .unknown (.pointer .changing .open)))
   if m == "__getitem__" && t matches some (.list _) then
     let [r] := typed.get | none
     return ← slicedBy p t r

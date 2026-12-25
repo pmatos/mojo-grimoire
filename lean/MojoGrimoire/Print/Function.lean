@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.WithForm
-import MojoGrimoire.Print.Simple
+import MojoGrimoire.Print.Chain
 import MojoGrimoire.Print.Pattern
 
 /-!
@@ -81,13 +81,18 @@ def stmtLines (d : Nat) : Stmt → List String
       let (ms, own) := if isUnpacked x || isHeldSequence x then patternSplit body
         else if x == targetName then body.splitAt (if body matches .refDecl "$place" _ :: _ then 2 else 1) else ([], body)
       let kind : PatternKind := if b == .var then .var else .ref
+      let (ms, own) : List Stmt × List Stmt := match x, body with
+        | "$target", .discard e :: .decl "_" _ none :: rest => ([.discard e], rest)
+        | _, _ => (ms, own)
       let x := if isUnpacked x || isHeldSequence x then wholePattern (patternText kind ms false unpackDepth x)
         else if x == targetName then (match ms with
-          | .refDecl _ e :: _ => exprText 0 e
+          | .refDecl _ e :: _ => parenIf (e matches .place (.deref _ (.call ..))) (exprText 0 e)
+          | .discard e :: _ => "(" ++ exprText 0 e ++ ")"
           | .assign p _ :: _ => placeText p
           | _ => "") else x
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
-        (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
+        (if own.isEmpty then line (d + 1) "\"\"" else if ms matches [.discard _] then stmtsLines (d + 1) body 2
+          else blockLines (d + 1) body)
     | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
   | .whileLoop c body => line d ("while " ++ conditionText c body ++ ":") ++ blockLines (d + 1) body
   | s => line d (simpleText s)
@@ -148,16 +153,20 @@ def blockLines (d : Nat) : List Stmt → List String
   | s :: rest => stmtsLines d (s :: rest) ++ (if (s :: rest).all onPatternLine then line d "\"\"" else [])
 termination_by b => (sizeOf b, 1)
 
-/-- The lines of the statements `ss` at the depth `d`. -/
-def stmtsLines (d : Nat) : List Stmt → List String
+/-- The lines of the statements `ss` at the depth `d` but the first `skip`, which the
+line of a chain before them says (`chainText?`). -/
+def stmtsLines (d : Nat) (ss : List Stmt) (skip : Nat := 0) : List String :=
+  match ss with
   | [] => []
   | .ifElse c@(.call "$guardcase" _) _ b :: rest =>
     line d ("guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
   | .ifElse (.call "$ctif" [c@(.call "$guardcase" _)]) _ b :: rest =>
     line d ("comptime guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
   | s :: rest =>
+    if skip > 0 then stmtsLines d rest (skip - 1) else
+    if let some (text, n) := chainText? (s :: rest) then line d text ++ stmtsLines d rest (n - 1) else
     (if onPatternLine s then [] else (patternLines d s rest).getD (stmtLines d s)) ++ stmtsLines d rest
-termination_by ss => (sizeOf ss, 0)
+termination_by (sizeOf ss, 0)
 end
 
 /-- The text of the place `o` of an origin: an origin parameter by its name. -/
@@ -220,7 +229,7 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
 declaration under `key`, the `i`th of its name. -/
 def decoratorLines (prog : Program) (d : Nat) (key : Name) (i : Nat := 0) : List String :=
   let ds := (prog.decorators.lookup (overloadName key i)).getD []
-  (ds.filter (· != unfitBody)).flatMap fun a => line d (decoratorText a)
+  (ds.filter (· != unfitBody)).flatMap fun a => line d (decoratorText (constantNames prog) a)
 
 /-- The lines `ls` of the function under `key`, the `i`th of its name, after those of
 its decorators. The body of an `@unavailable` one is `...` when it fits. -/

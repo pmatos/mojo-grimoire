@@ -81,13 +81,13 @@ def optionalOf (t : Ty) : Ty := holdingTy (fun xs => optionalName (xs.headD ""))
 
 /-- The type `t` of a part of a struct whose type a tuple or an optional value
 has, in a value of the type named `s`: its origin parameters are what that
-type says. -/
+type says. A part that only reads what it shows does so in each. -/
 def openedTy (s : Name) (t : Ty) : Ty :=
   let os := (heldParts s).2
   if os.isEmpty then t else
   let slots := (List.range os.length).map (openRoot <| heldSlot ·)
   mapOrigins (fun k o => match o with
-    | .parts [⟨x, _⟩] => ((slots.zip os).lookup x).getD (k, o)
+    | .parts [⟨x, _⟩] => ((slots.zip os).lookup x).elim (k, o) fun (l, o) => (if k == .reading then k else l, o)
     | o => (k, o)) t
 
 /-- The types of the elements of the tuples of type `t`, if `t` is a type

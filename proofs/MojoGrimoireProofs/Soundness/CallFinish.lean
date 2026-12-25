@@ -258,8 +258,11 @@ theorem finishReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
     · exact (opArg_forms h).2.2.2.2.1 _ _ _ _ rfl
     · cases eq
   have taken := scalarTakenArgs sig.params places
+  have prepared := Check.prepareArgs_plain prog (fun prm mem => (params prm mem).2.2.2) args
+  have reached := Check.reachedArgs_plain prog
+    (fun prm mem => Check.reachesNothing_of (params prm mem).2.2.2 (params prm mem).2.2.1) args
   rw [Check.finishCall_eq prog asRef late sig args ks ordinary]
-  simp only [Check.loadedArgs_ordinary prog ordinary, pure_bind,
+  simp only [Check.loadedArgs_ordinary prog ordinary, pure_bind, prepared, reached, List.append_nil,
     Check.finishGetterLoads_clean prog _ _ (scalarGettersCleanup prog fields),
     Check.forM_checkArgLiteralDrops_other prog args noDrops, taken, List.forIn_nil,
     scalarBackDrops sig.params args noDrops fun a mem => (actualStill (all a mem)).1,

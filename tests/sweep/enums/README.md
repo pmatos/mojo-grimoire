@@ -23,14 +23,27 @@ does with them, the points 4 to 8, and
    - **`union K:`** is the same, but each case has parentheses, with the
      types of the values it holds: `case one(Int)`, `case nil()` (`un_basic`,
      `un_noparen`). The values have no names and no defaults (`un_label`,
-     `un_default`), and their types must be `Deinitable` (`un_ref_payload`).
+     `un_default`), no `var` and no `ref` (`oc_1`), and each is a type, not
+     a value (`rb_1` to `rb_5`). Their types must be `Deinitable`
+     (`un_ref_payload`).
      A union may hold itself through a list, not directly (`un_self`,
      `un_self_list`).
    - Both take the decorators of a struct
      ([small-forms](../small-forms/README.md#decorators)) but
-     `@fieldwise_init` (`en_deco_*`, `un_deco_*`). A type with `@align(16)`
-     is rejected when a match reads it (`en_deco_align`), and a case takes no
-     decorator (`en_deco_case`).
+     `@fieldwise_init` (`en_deco_*`, `un_deco_*`), and a case takes none
+     (`en_deco_case`). `@align(n)` may not make the type larger than its
+     cases: than one byte for an enum (`pa_7`, `pa_8`), and than the largest
+     alignment of the values in a union (`pa_11`, `pa_12`, `pa_21` to
+     `pa_23`). The declaration alone is no error. That comes where a program that
+     runs asks which case an enum has, in a match, `==`, `hash` or `print`
+     (`pa_1` to `pa_4`, `pa_6`), or makes a value of the union (`pa_14`). A
+     program that only makes such an enum runs with optimization and is
+     rejected without, so none is recorded.
+   - **The first error of a declaration** is a decorator on a case or a field of
+     an enum, the first in the text (`sa_4`, `sa_5`, `sa_11`, `sa_12`), and then
+     that of the first wrong case (`rb_6` to `rb_10`): its name, its
+     parentheses, a name or a default of any of its values, or a value
+     (`rb_12` to `rb_14`).
    - Both stand at the top level only (`en_in_fn`, `en_in_struct`). A name
      used for two cases is `duplicate` (`en_dup`, `un_dup`), and one used
      for a case and a method has no class (`en_method_name`).
@@ -42,9 +55,12 @@ does with them, the points 4 to 8, and
      position, with the usual rules of conversion, copies and moves
      (`un_arity*`, `un_argtype`, `un_kw`; `ub_ctor_*` and `ub_conv_*` in
      [match](../match/README.md)). `K.one` with no call is a function
-     (`un_nocall`).
-   - An enum is a trivial type. It is copied implicitly, and it has `==`
-     and `!=` (`en_copy`, `en_eq_infer`). It has no other operator, no truth
+     (`un_nocall`). An enum's case is a value already, so `K.a()` calls that
+     value: without a `__call__` it is a `missingMethod` (`en_call_case`,
+     `of_*`).
+   - An enum is a trivial type. It is copied implicitly, it has `==` and
+     `!=` (`en_copy`, `en_eq_infer`), and it has a hash, that of the number of its
+     case, so it can be a key (`pb_1`, `pb_7`). It has no other operator, no truth
      value, no `print` and no initializer of its own (`en_lt`, `en_if`,
      `en_print_no`, `en_noinit`), and may declare neither `__deinit__` nor a
      copy initializer (`en_deinit`, `en_copyinit`). Its own `__eq__` is used
@@ -68,13 +84,13 @@ says how the new ones were chosen.
 | --- | --- | --- | --- |
 | an enum case with values | `invalidCase` | enum case 'a' must not have a payload; declare 'K' with 'union' | `en_payload`, `en_parens` |
 | a union case with no parentheses | `invalidCase` | union case 'a' must have parentheses; add '()' for a case without a payload | `un_noparen` |
-| a named value in a union case | `invalidCase` | labeled payloads in union cases are not supported; ... | `un_label`, `un_default` |
+| a named value in a union case | `invalidCase` | labeled payloads in union cases are not supported; ... | `un_label`, `un_default`, `oc_*` |
+| `var` or `ref` before a value | `invalidType` | cannot declare 'Int' without a contextual type from its initializer | `un_conv`, `oc_1` |
+| a value where a type stands | `valueAsType` | expected a type, not a value | `rb_1` to `rb_5` |
 | `@fieldwise_init` on either | `invalidDecorator` | '@fieldwise_init' cannot be applied to an enum | `en_deco_fieldwise*` |
 | a decorator on a case | `invalidDecorator` | 'case' statement does not support decorators; ... | `en_deco_case`, `un_deco_case` |
-| an alignment larger than its own | `violatedConstraint` | an 'enum' must have its discriminant as its only field | `en_deco_align`, `un_deco_align` |
+| an alignment larger than its own | `violatedConstraint` | an 'enum' must have its discriminant as its only field | `en_deco_align`, `un_deco_align`, `pa_*` |
 | a field in an enum | `invalidCase` | enums do not support 'var' fields; ... | `en_var` |
-| an enum in a function | none | enum inside a function not supported here | `en_in_fn` |
-| an enum in a struct | none | nested enum not supported here | `en_in_struct` |
 | a case and a method of one name | `duplicate` | enum case 'a' conflicts with a member of the same name | `en_method_name` |
 | a union that holds itself | `recursiveStruct` | case 'a' has recursive payload type 'K' | `un_self` |
 | a value that cannot be copied | `uncopyableField` | case 'a' has non-'Copyable' payload type 'M' | `un_copy_decl_bad` |
@@ -91,12 +107,18 @@ says how the new ones were chosen.
 
 `case a = 1`, `case a, b` and a case whose name is a reserved word are
 syntax errors, "enum case must have the form ..." or "union case must have
-the form ...", and are not recorded.
+the form ...". So is an enum or a union in a function, a struct or a trait,
+"nested enum not supported here". They stand in
+[tests/parse](../../parse/pattern.cases.json). Two of them are recorded
+here too, `en_in_fn` and `en_in_struct`, where a syntax error counts as behind.
 
 ## Probes
 
 `en_*`: enums; `un_*`: unions. `en_dot_*`: a case written with no type;
-`en_pat_*`, `un_pat_*`: patterns that name a case.
+`en_pat_*`, `un_pat_*`: patterns that name a case. The `declared*` files hold
+declarations: `oa_*` and `pa_*` decorators, `ob_*` and `sa_*` those on a case,
+`oc_*`, `od_*` and `rb_*` the values of a case, `of_*` calls of a case, `og_*` a
+case as a function, `oh_*` and `pb_*` hashes.
 
 ## Status
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.LibraryNames
 import MojoGrimoire.Parse.CallShapes
 import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Representation
 
@@ -68,35 +69,82 @@ def packPlace : FunDecl :=
 def packIndex : FunDecl :=
   { name := "$index", params := [⟨.read, "idx", .int⟩], result := .int, body := [.ret (some (.place (.var "idx")))] }
 
-/-- What stands for `*e` in a call of `f` that cannot take it: no declaration
-fits when `f` has several, as every type has initializers. -/
-def misusedUnpack (prog : Program) (f : Name) (e : Expr) : Expr :=
+/-- The argument `e` as what a call unpacks, `*e`. -/
+def unpacked? : Expr → Option Expr
+  | .call g [e] => if g == unpackCall then some e else none
+  | _ => none
+
+/-- Whether a call of `f` chooses among several declarations, as a construction
+does: every type has initializers. -/
+def severalOf (prog : Program) (f : Name) : Bool :=
   let declared := prog.funs.countP (baseName ·.name == f)
-  let several := declared > 1 || declared == 0 && ((findStruct prog f).isSome || preludeTypes.contains f ||
-    (libraryFunction f).length > 1)
-  .call (if several then noMatchName f else misboundCallee .unpack) [e]
+  declared > 1 || declared == 0 && ((findStruct prog f).isSome || preludeTypes.contains f || (libraryFunction f).length > 1)
+
+/-- What stands for the arguments `args` of a call of `f` that cannot take the `*e` among
+them: no declaration fits when `f` has several. The arguments have their own errors first. -/
+def misusedUnpack (prog : Program) (f : Name) (args : List Expr) : Expr :=
+  let values := args.map fun e => (unpacked? e).getD (splitKeyword e).2
+  .call (if severalOf prog f then noMatchName f else misboundCallee .unpack) values
+
+/-- What a call of the name `f` calls, `__call__` for the value of a variable, which is what the
+program does not declare. -/
+def calledIn (prog : Program) (ds : List PackDecl) (f : Name) : Name :=
+  if prog.funs.any (baseName ·.name == calledName f) || (findStruct prog f).isSome ||
+    ds.any (·.called == calledName f) then calledName f else "__call__"
+
+/-- The declarations of `ds` that can take the arguments `args` of a call of `f`, where the one
+at `i` is `*e`. -/
+def unpackFits (prog : Program) (ds : List PackDecl) (f : Name) (args : List Expr) (i : Nat) : List PackDecl :=
+  let place (es : List Expr) := es.countP fun e => (splitKeyword e).1.isNone
+  ds.filter fun d => d.called == calledIn prog ds f && d.takes (place (args.take i)) && place (args.drop (i + 1)) == 0
 
 /-- The arguments `args` of a call of `f`, one of which may be `*e`. Only a call
 of one of `ds`, the declarations that take any number of arguments, can have
 it, and it gives all of them. `spread` gives them for a parameter `*ys` and `e`,
 if they have what the parameter needs, and otherwise `other` stands for them. -/
-def unpackIn (prog : Program) (ds : List PackDecl) (other : Expr) (f : Name) (args : List Expr) (spread : PackDecl → Expr → Option (List Expr)) :
+def unpackIn (prog : Program) (ds : List PackDecl) (other : Expr → Expr) (f : Name) (args : List Expr) (spread : PackDecl → Expr → Option (List Expr)) :
     List Expr :=
-  let unpack? : Expr → Option Expr
-    | .call g [e] => if g == unpackCall then some e else none
-    | _ => none
-  match args.findIdx? fun e => (unpack? e).isSome with
+  match args.findIdx? fun e => (unpacked? e).isSome with
   | none => args
   | some i =>
-    let place (es : List Expr) := es.countP fun e => (splitKeyword e).1.isNone
-    -- What the program does not declare is a variable, whose value is called.
-    let called := if prog.funs.any (baseName ·.name == calledName f) || (findStruct prog f).isSome ||
-      ds.any (·.called == calledName f) then calledName f else "__call__"
-    let fits := ds.filter fun d =>
-      d.called == called && d.takes (place (args.take i)) && place (args.drop (i + 1)) == 0
-    let given (e : Expr) : List Expr := if fits.isEmpty then [misusedUnpack prog (calledName f) e] else
-      (fits.findSome? (spread · e)).getD [other]
-    args.flatMap fun e => ((unpack? e).map given).getD [e]
+    let fits := unpackFits prog ds f args i
+    if fits.isEmpty then [misusedUnpack prog (calledName f) args] else
+      let given (e : Expr) : List Expr := (fits.findSome? (spread · e)).getD [other e]
+      args.flatMap fun e => ((unpacked? e).map given).getD [e]
+
+/-- The callee that names the copy of `d` for `n` arguments. An initializer's has the name
+of the struct. -/
+def PackDecl.copyCallee (prog : Program) (d : PackDecl) (n : Nat) : Name :=
+  match d.owner.bind (findStruct prog), initName d.fd.name with
+  | some sd, true => initCopy sd sd.name ((overloadIndex d.fd.name).getD 0) n
+  | _, _ => packCopy d.fd.name n
+
+/-- Whether a declaration that takes a fixed number of arguments has the name with which `d` is called.
+What a method belongs to is not known where it is called, so only one struct may
+have methods of the name. -/
+def PackDecl.besideFixed (prog : Program) (ds : List PackDecl) (d : PackDecl) : Bool :=
+  let named (fd : FunDecl) : Bool := baseName fd.name == baseName d.fd.name
+  let own (fd : FunDecl) : Bool := fd.name.contains '*' || fd.params.any (fun p => standsForPack p.name || (packOf? p.name).isSome) ||
+    !initName fd.name && ds.any (·.fd.name == fd.name)
+  let inits (sd : StructDecl) : List FunDecl := sd.earlierInits ++ sd.init.toList
+  let fixed (fds : List FunDecl) : Bool := fds.any fun fd => named fd && !own fd
+  match d.owner with
+  | none => fixed prog.funs
+  | some s =>
+    if initName d.fd.name then (findStruct prog s).any (fixed <| inits ·) else
+      let owners := prog.structs.filter (·.methods.any named)
+      owners.all (·.name == s) && owners.any (fixed ·.methods)
+
+/-- The callee of the call `f(args)` whose `*e` gives the arguments `values`: only a declaration
+that takes any number of arguments can have them, so where others have the
+name of the one that fits, the call names its copy. -/
+def unpackCallee (prog : Program) (ds : List PackDecl) (f : Name) (args values : List Expr) : Name :=
+  match args with
+  | [e] => match unpacked? e, unpackFits prog ds f args 0 with
+    | some _, [d] =>
+      if d.generics.isEmpty && d.called == f && d.besideFixed prog ds then boundCallee (d.copyCallee prog values.length) else f
+    | _, _ => f
+  | _ => f
 
 /-- The body of the copy of a function that takes `size` arguments for its
 parameter `*name`, where `names` are the variables that stand for it. -/
@@ -151,7 +199,7 @@ def Pack.spread (b : Pack) (d : PackDecl) (e : Expr) : Option (List Expr) := do
 
 /-- The arguments `args` of a call of `f`, one of which may be `*e` (`unpackIn`). -/
 def Pack.unpacked (prog : Program) (b : Pack) (f : Name) (args : List Expr) : List Expr :=
-  unpackIn prog b.ds (.place (.var b.bare)) f args b.spread
+  unpackIn prog b.ds (fun _ => .place (.var b.bare)) f args b.spread
 
 /-- The text of `xs`, whose elements `shown` gives: `before`, then the elements
 in parentheses, and `after`. -/
@@ -177,6 +225,12 @@ def Pack.place (b : Pack) : Place → Place
   | .transferred p => .transferred (b.place p)
   | p => p
 
+/-- The construction of a list, `made` from the arguments `args`: no initializer of `List` takes any
+number of arguments. -/
+def listInitWith (made : List Expr → Expr) (args : List Expr) : Expr :=
+  if args.any fun e => (unpacked? e).isSome then
+    .call (noMatchName "List") (args.map fun e => (unpacked? e).getD (splitKeyword e).2) else made args
+
 /-- The expression `e` of the body, whose own expressions are rewritten. -/
 def Pack.expr (prog : Program) (b : Pack) : Expr → Expr
   | .place (.var y) => .place (.var (if b.names.contains y then b.bare else y))
@@ -184,6 +238,7 @@ def Pack.expr (prog : Program) (b : Pack) : Expr → Expr
   | .copy (.var y) => .copy (.var (if b.names.contains y then b.bare else y))
   | .copy p => .copy (b.place p)
   | .transfer p => .transfer (b.place p)
+  | .call "List" args => listInitWith (.call "List") args
   | .call f args =>
     if args == [.place (.var b.bare)] && (f == "len" || f == "String" || f == "repr") then
       if f == "len" then .call f [.place (.var b.name)]
@@ -191,15 +246,22 @@ def Pack.expr (prog : Program) (b : Pack) : Expr → Expr
       else if !b.decl.writable then .call f [b.elem (.int 0)]
       else b.text [.call packHeadCall [.list (.array b.param.ty 0) []], .str "("] ")" fun e => .call f [e]
     else if f == "String" then .call f ((b.unpacked prog f args).map b.shown)
-    else .call f (b.unpacked prog f args)
+    else
+      let values := b.unpacked prog f args
+      .call (unpackCallee prog b.ds f args values) values
   | .method (.var y) m args =>
-    let args := b.unpacked prog m args
+    let values := b.unpacked prog m args
+    let m := unpackCallee prog b.ds m args values
+    let args := values
     if !b.names.contains y then .method (.var y) m args
     else if m == "__len__" && args.isEmpty then .call "len" [.place (.var b.name)]
     else if m == "__getitem__" then .place (b.place (.index (.var y) (indices args)))
     else if m.startsWith "__getitem__" then .call packIndex.name [.place (.var b.bare)]
     else .method (.var b.bare) m args
-  | .method p m args => .method (b.place p) m (b.unpacked prog m args)
+  | .method p m args =>
+    let values := b.unpacked prog m args
+    .method (b.place p) (unpackCallee prog b.ds m args values) values
+  | .listInit t args => listInitWith (.listInit t) args
   | .callValue t c args => .callValue t c (b.unpacked prog "" args)
   | e => e
 

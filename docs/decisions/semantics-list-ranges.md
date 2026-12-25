@@ -120,10 +120,9 @@ expression. In `r[i][0] = e` the integer lane setter first types
 `e`. Thus `r[0] = missing` gives `immutablePlace`, while
 `r[0][0] = missing` gives `unknownVariable`. In an augmented
 assignment the index of the range is checked before any subsequent
-lane index, even if a call there returns a reference. One earlier gap in error
-order also affects ranges. In `r[missing].bad[0] = 4` the pin reports
-the unknown index before the unknown field. The model still reports
-the field first, as it does for arrays and lists (#1479).
+lane index, even if a call there returns a reference. In
+`r[missing].bad[0] = 4` the unknown index comes before the unknown field, as it
+does for arrays and lists (#1479).
 
 When a range hides the name `List` or `Array`, the brackets still
 apply to a value (#232). With `var List = range(5)` and `var i = 1`,
@@ -144,8 +143,7 @@ In ordinary subscripts such as `r[Int]` the model still treats type
 names as variables ([#1514](https://github.com/pmatos/mojo-grimoire/issues/1514)).
 For a range element's integer lane, errors in the index come before
 an earlier argument's conversion to a printable value. The same
-ordering for other integer lanes remains open
-([#1515](https://github.com/pmatos/mojo-grimoire/issues/1515)).
+holds for the lanes of any integer (#1515).
 
 ## Remaining length
 

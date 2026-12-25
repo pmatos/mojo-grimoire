@@ -228,6 +228,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else
+      let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
         vectorOperator op a b
@@ -246,9 +247,12 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | some (.struct s) =>
         (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
-        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
+        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else besideMember prog op false t e
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
-        (.assign p' (.binary op (.place p') rhs.1), env)
+        -- `**=` has one method, unlike `**`, so an exponent that is no number misfits it.
+        if op == .pow && t.any (·.isNum) && rhs.2.any (fun u => u != .unknown && !u.isNum) then
+          (.expr (.call chainMisfit []), env)
+        else (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
     let (e', _) := inferExpr prog env .unknown e

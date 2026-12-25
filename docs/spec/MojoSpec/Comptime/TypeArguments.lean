@@ -17,5 +17,5 @@ names a constant or a parameter that is one.
 :::
 
 ```pins
-MojoGrimoire.Comptime.typeOrTraits? 8016865102944504376
+MojoGrimoire.Comptime.typeOrTraits? 5978181795059022822
 ```

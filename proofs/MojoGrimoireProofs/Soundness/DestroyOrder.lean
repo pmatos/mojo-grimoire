@@ -71,7 +71,7 @@ nothing and changes nothing. -/
 theorem destroyRef_skip {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {w : Value}
     (part : partAt m.store r = some w) (empty : w.empty = true) :
     ReadOnly (destroyRef r destroy (ifPresent := true)) m () := by
-  intro depth
+  intro depth _
   left
   unfold destroyRef
   rw [runReadBind, runLift, inspectRun (m := {m with depth, deferred := []}) part]

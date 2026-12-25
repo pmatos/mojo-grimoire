@@ -46,7 +46,8 @@ there when the program never names it again. An element
 for `_` dies where it is. An element that a setter takes dies once the setter
 returns. An element with a pattern of its own is taken apart
 at its turn, by the same rule, so its parts move once more. A pattern
-that assigns to places follows the same order.
+that assigns to places follows the same order. In a pattern without `var`, a name for a part that is a view is a view of
+its own, which cannot change.
 :::
 
 :::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.unpackedTy
@@ -80,6 +81,13 @@ element a variable of its own, in order, and then names them. The other elements
 characters. A pattern inside the pattern, and a transfer among the elements, are not covered.
 :::
 
+:::readable MojoGrimoire.Parse.fixedTargets
+*Rule: fixed names among the targets.* In `f, x = 1, 2` the values are read first. The
+targets then make a tuple, of which each element has to be a variable. The name of a
+type or of a function is no such place, `immutablePlace`. The name of several functions
+fits no element, and the name of a generic type is an error as a value is.
+:::
+
 ```pins
 MojoGrimoire.Parse.heldPart 3032723508181287943
 
@@ -95,17 +103,17 @@ MojoGrimoire.Parse.placeOrPlaces 8949342649543201570
 
 MojoGrimoire.Parse.takenPart 5487466442820162040
 
-MojoGrimoire.Parse.holdTuple 8481153565451604758
+MojoGrimoire.Parse.holdTuple 6660867521102824350
 
-MojoGrimoire.Parse.unpackStmt 17250999882831166420
+MojoGrimoire.Parse.unpackStmt 17873618932854420602
 
-MojoGrimoire.Parse.inferUnpack 13438068429412362680
+MojoGrimoire.Parse.inferUnpack 18314487751506912019
 
-MojoGrimoire.Parse.targetTy 13025317098178629594
+MojoGrimoire.Parse.targetTy 17760652589423344636
 
 MojoGrimoire.Parse.starred 12326027838716449392
 
-MojoGrimoire.Parse.unpackError 8742041389806357423
+MojoGrimoire.Parse.unpackError 14201295764195467568
 
 MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
@@ -124,4 +132,6 @@ MojoGrimoire.Parse.ownParts? 1433537381472760419
 MojoGrimoire.Parse.giveName 18342953606280606901
 
 MojoGrimoire.Parse.openTuple 6695000914001892196
+
+MojoGrimoire.Parse.fixedTargets 12332993709968457828
 ```

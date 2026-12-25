@@ -157,6 +157,8 @@ a text from an address (`ts_*`).
 byte by byte, and calls `alloc` without an import (`fr_*`). `order` has the
 targets of assignments through a pointer: `p[unsafe_offset=i] = e` finds the
 target before it evaluates `e`, also for `+=` (`or_*`).
+`library` holds the sizes of more types of the library: collections, ranges,
+`Variant`, `Slice` and optional values of them (`li_*`).
 `elements` prints how many bytes the elements of a list take, with
 `byte_length()`, which needs no address (`el_*`).
 
@@ -170,7 +172,7 @@ printed lines the rule predicts each one.
 Every probe is recorded, and the rule explains each result. The model has rule 1
 (`lean/MojoGrimoire/Core/TypeLayout.lean`), addresses
 (`lean/MojoGrimoire/Interp/AddressBook.lean`) and memory read at another type
-(`Window.lean` beside it). It is behind on 25 probes (`behind.json`). Most need
+(`Window.lean` beside it). It is behind on 15 probes (`behind.json`). Most need
 `List(capacity=n)`, pointers in fields or tuples, the pointer of a
 `StaticString`, or `volatile`. The `st_text_*` ones are a gap of the model: it does not say whether
 two texts share their bytes, nor whether a short text lies inside its variable.

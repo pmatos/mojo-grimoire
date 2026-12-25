@@ -1,10 +1,8 @@
 {
   "note": "Probes of tests/sweep/comptime-match/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime-match/hl_notlist": 1810,
-    "comptime-match/ht_tupct2": 1810,
-    "comptime-match/hx_dupassign2": 1810,
-    "comptime-match/rd_intmax": 1810,
-    "comptime-match/ti_or": 1814
+    "comptime-match/hl_notlist": 1814,
+    "comptime-match/ht_tupct2": 1595,
+    "comptime-match/hx_dupassign2": 1595
   }
 }

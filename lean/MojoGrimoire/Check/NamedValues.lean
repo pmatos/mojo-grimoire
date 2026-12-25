@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.MemberKinds
 import MojoGrimoire.Core.TypeValue
+import MojoGrimoire.Check.LibraryFunctions
 
 /-!
 The names that stand for a value with no variable of the name in scope: those
@@ -17,6 +18,23 @@ whose value has a type of its own (`typeValueName`). -/
 def namesType (prog : Program) (x : Name) : Bool :=
   (findStruct prog x).isSome || isModuleName x || preludeTypes.contains x && (findFun prog x).isNone
 
+/-- Whether the name `x`, with no variable in scope, names a generic type of the
+library that needs no import, or one of its traits, whose value has a type of its
+own too. -/
+def namesGeneric (prog : Program) (x : Name) : Bool :=
+  (x == "List" || preludeGenerics.contains x && x != "reflect") &&
+    (findStruct prog x).isNone && (findFun prog x).isNone
+
+/-- Whether the name `x` is that of a generic type of the library that the program
+imports. -/
+def importsGeneric (prog : Program) (x : Name) : Bool :=
+  prog.imported.contains x && (collectionGenerics ++ ["ArcPointer", "Atomic", "OwnedPointer", "Variant"]).contains x
+
+/-- Whether the name `x`, with nothing of the program in scope, names a trait of
+the prelude. -/
+def namesPreludeTrait (prog : Program) (x : Name) : Bool :=
+  preludeTraits.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
+
 /-- Whether the program declares several functions named `x`, so that the name
 alone does not say which one it is. -/
 def overloadedFun (prog : Program) (x : Name) : Bool := (findFun prog (overloadName x 1)).isSome
@@ -26,14 +44,27 @@ def overloadedFun (prog : Program) (x : Name) : Bool := (findFun prog (overloadN
 type, a mismatch of the method's `self`. -/
 def missingIterError (prog : Program) (s : Name) : CheckError :=
   match typeValueOf? (.struct s) with
-  | some u => if u == .string || (match u with
-      | .struct x => (findStruct prog x).any fun sd => (findMethod sd "__iter__").isSome
-      | _ => false)
-    then .typeMismatch u (.struct s) else .missingMethod (.struct s) "__iter__"
+  | some (.struct x) =>
+    if (libraryMethods x).contains "__iter__" then .noMatchingMethod "__iter__"
+    else if (findStruct prog x).any fun sd => (findMethod sd "__iter__").isSome then .typeMismatch (.struct x) (.struct s)
+    else .missingMethod (.struct s) "__iter__"
+  | some u => if u == .string then .typeMismatch u (.struct s) else .missingMethod (.struct s) "__iter__"
   | none => .missingMethod (.struct s) "__iter__"
+
+/-- The error of a call of the library's function `f`, which the program imports,
+with arguments that it does not take. -/
+def importedMisfit? (prog : Program) (f : Name) : Option CheckError :=
+  if importsSeveral prog f then some (.noMatchingInit .unknown)
+  else if importsSingle prog f then some (.arityMismatch f 0 1) else none
 
 /-- What stands for a member in the subscript of the name of a type. -/
 def typeSubscript : Name := "[]"
+
+/-- The parameters of the generic types of the prelude that programs name most,
+but those whose members are known (`openTypes`). -/
+def genericParameters : List (Name × List Name) :=
+  [("List", ["T"]), ("Dict", ["K", "V"]), ("Span", ["T", "origin", "mut"]),
+   ("Pointer", ["T", "origin", "address_space"])]
 
 /-- The error of the member `m` of the type named `x` when that type lacks it
 (`lackedMember`): a struct of the program, or a type of the prelude, whose
@@ -41,15 +72,21 @@ members are values only where nothing assigns to them (`typeMemberError?`). No
 assignment changes a flag that every struct has (`triviallyFlags`). A subscript
 (`typeSubscript`) gives a type its parameters, which these have none of, but some
 origins, which take theirs by name; a trait takes none at all (#1597). A function
-has no members and no parameters either, and one of several of a name is
-`ambiguousCall`. -/
+has no members and no parameters either, one of the library too, and one of
+several of a name is `ambiguousCall`. A parameter of a generic type
+has no value while nothing gives it one (`genericParameters`). -/
 def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
-  if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
-  else if (findFun prog x).isSome then
+  if isAmbiguousName x then some (.ambiguousCall (markedBaseName x))
+  else if importsSeveral prog x then some (.ambiguousCall x)
+  else if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
+  else if let some (n, method) := methodsCalled x then
+    some (if n > 1 then .ambiguousCall method else .arityMismatch x 0 1)
+  else if (findFun prog x).isSome || (decodeInstance x).any (fun (g, _) => (findFun prog g).isSome) then
     some (if overloadedFun prog x then .ambiguousCall x
       else if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
+  else if importsSingle prog x then some (if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
   else if m == typeSubscript then
-    if (findStruct prog x).any (·.trait) then some (.notAList (.struct x))
+    if (findStruct prog x).any (·.trait) || namesPreludeTrait prog x then some (.notAList (.struct x))
     else if (findStruct prog x).isSome || preludeTypes.contains x && x != "Never" || openOrigins.contains x
     then some (.arityMismatch x 0 1) else none
   else match (findStruct prog x).filter (!isLibraryDType ·) with
@@ -57,7 +94,21 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
     if !hasMember sd m then some (lackedMember x m)
     else if triviallyFlags.contains m && (fieldTy sd m).isNone then some (.immutablePlace (.field (.var x) m))
     else none
-  | none => typeMemberError? prog x m
+  | none => match typeMemberError? prog x m with
+    | some e => some e
+    | none =>
+      if (genericParameters.lookup x).any (·.contains m) then some (.arityMismatch x 1 0)
+      else if preludeFunctions.contains x || (typeKind? prog x m).isNone && (namesGeneric prog x || importsGeneric prog x) ||
+        namesPreludeTrait prog x then
+        some (.unknownAttribute x m) else none
+where
+  /-- How many methods the callee `f` names, if it names any, and their name. -/
+  methodsCalled (f : Name) : Option (Nat × Name) := do
+    let (s, m, _) ← calleeMethod f
+    let sd ← findStruct prog s
+    let n := sd.methods.countP (baseName ·.name == m)
+    guard (n > 0)
+    return (n, m)
 
 /-- The error of the member `m` of a member of the type named `x`, or of its
 subscript, where the type gives `inner` alone: a method has no members, and a
@@ -71,7 +122,7 @@ def lackedPart? (prog : Program) (x inner m : Name) : Option CheckError :=
 /-- The error of the call `x.m()` on the name of a type, if the type lacks the
 member `m`, or has it for a value only (`typeCallError?`). -/
 def lackedCall? (prog : Program) (x m : Name) : Option CheckError :=
-  if (findStruct prog x).any (!isLibraryDType ·) || (findFun prog x).isSome || isModuleName x then lackedError? prog x m
+  if (findStruct prog x).any (!isLibraryDType ·) || (findFun prog x).isSome || (typeKind? prog x m).isNone then lackedError? prog x m
   else typeCallError? prog x m
 
 end MojoGrimoire.Check

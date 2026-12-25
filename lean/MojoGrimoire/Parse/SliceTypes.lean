@@ -102,8 +102,8 @@ struct Of:
 "
 
 /-- The members of the struct `Slice`: it is written as its call is, and two
-are equal when their parts are. -/
-def sliceDecl : StructDecl :=
+are equal when their parts are. Its source is read only for a program that uses it. -/
+def sliceDecl : Thunk StructDecl := .mk fun _ =>
   let s := sliceTyName
   let fields := ["start", "end", "step"]
   let part (x f : Name) : Expr := .place (.field (.var x) f)
@@ -119,5 +119,12 @@ def sliceDecl : StructDecl :=
     methods := [writer, compare "__eq__" false true, compare "__ne__" true false] ++
       ((fromSource [("Of", .struct s), ("Parts", .struct sliceIndicesName)] [] sliceIndicesSource).map (·.methods)).getD []
     conformances := ["Movable", "Deinitable", "Writable", "Equatable"] }
+
+/-- The program `prog` with the struct `Slice` after its own (`sliceDecl`). -/
+def declareSlice (prog : Program) : Program :=
+  let s := sliceDecl.get
+  { prog with
+    structs := prog.structs ++ [s]
+    order := if prog.order.isEmpty then [] else prog.order ++ [.struct prog.structs.length s.defaultMembers] }
 
 end MojoGrimoire.Parse

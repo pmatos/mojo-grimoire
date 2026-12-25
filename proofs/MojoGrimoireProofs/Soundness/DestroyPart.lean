@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.CallFrame
+import MojoGrimoireProofs.Soundness.ScalarOperand
 import MojoGrimoireProofs.Soundness.ValuePart
 
 /-!
@@ -67,15 +67,6 @@ theorem push (store : Array Value) (w : Value) : Spares [] store (store.push w) 
 
 end Spares
 
-/-- Inspecting the part that a reference names gives it, with no change,
-whether or not it holds a value. -/
-theorem inspectRun {m : Machine} {r : Ref} {w : Value} (part : partAt m.store r = some w) :
-    (inspectRef r).run m = (.ok w, m) := by
-  obtain ⟨v, slot, get⟩ := Option.bind_eq_some_iff.mp part
-  have state : (MonadState.get : StepM Machine) m = (.ok m, m) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get get]
-  rfl
-
 /-- Writing a part that the path of a reference leads to replaces it in
 its cell. -/
 theorem writeRun {m : Machine} {r : Ref} {v v' w : Value} (slot : m.store[r.loc]? = some v)
@@ -86,7 +77,7 @@ theorem writeRun {m : Machine} {r : Ref} {v v' w : Value} (slot : m.store[r.loc]
   simp only [show m.book.readOnly = [] from writable.1, List.contains_nil, Bool.false_eq_true, ite_false]
   rw [runStepBind, runStepGet]
   simp only [slot, Value.put_set set]
-  rfl
+  exact noteAccess_after (by exact congrArg Threads.races writable.2)
 
 /-- A part that cannot be replaced along a path of fields is none that the
 interpreter replaces. -/
@@ -218,13 +209,13 @@ theorem destroyed_once {prog : Program} {fuel : Nat} {m : Machine} {r : Ref} {w 
     simp only [destroy, empty, ite_true]
     rfl
 
-/-- A read of a place that holds nothing is stuck where the program has no
-address of its location, so a run that is never stuck reads no place after a
-destruction has emptied it. -/
+/-- A read of a place that holds nothing is stuck where the program has one
+thread and no address of the location, so a run that is never stuck reads no
+place after a destruction has emptied it. -/
 theorem read_destroyed {m : Machine} {r : Ref} {w : Value} (only : FieldsOnly r.path)
     (unplaced : m.book.places[r.loc]? = none) (unnoted : m.book.arrays[r.loc]? = none)
     (unbuffered : m.book.entries.find? (fun e => e.buffer && e.home.loc == r.loc) = none)
-    (part : partAt m.store r = some w) (empty : w.empty = true) (elements : Bool) :
+    (part : partAt m.store r = some w) (empty : w.empty = true) (alone : m.threads.races = none) (elements : Bool) :
     ((readRef r elements).run m).1 =
       .error (.error (.stuck "reading an uninitialized or destroyed value")) := by
   have unread := empty_unreadable w empty
@@ -239,15 +230,16 @@ theorem read_destroyed {m : Machine} {r : Ref} {w : Value} (only : FieldsOnly r.
   have fails : (readValue w).run m = (.error (.error (.stuck "reading an uninitialized or destroyed value")), m) := by
     simp only [readValue, unread, Bool.false_eq_true]
     rfl
+  have noted {header : Bool} : (noteAccess r .read header).run m = (.ok (), m) := noteAccess_alone alone r .read header
   unfold readRef
   rw [runStepBind, inspectRun part]
   simp only [fields_throughBytes only, Bool.and_false, Bool.false_eq_true, ite_false, unread]
   cases w with
   | list es => cases empty
   | _ =>
-    simp only [Bool.and_false, Bool.false_eq_true, ite_false]
-    rw [runStepBind, gone]
-    simp only [fails]
+    cases elements <;> simp only [Bool.and_false, Bool.false_eq_true, ite_true, ite_false] <;>
+      first | (rw [runStepBind, noted]; dsimp only; rw [runStepBind, gone]) | rw [runStepBind, gone]
+    all_goals simp only [fails]
 
 /-- Clearing some places and then others clears both, when they are apart. -/
 theorem Cleared.trans {rs rs' : List Ref} {a b c : Array Value} (first : Cleared rs a b)

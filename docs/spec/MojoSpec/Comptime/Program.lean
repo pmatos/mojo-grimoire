@@ -37,7 +37,7 @@ brackets takes a string literal. Inside, it is used as a `StaticString` is.
 
 :::readable MojoGrimoire.Comptime.traitTypes MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withAnyWriters MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached MojoGrimoire.Comptime.withNamedTraits
 *Definition: the program that runs.* The program that runs holds `main` and
-the instances that are reached from it, then each exported function and method
+the instances that are reached from it, by a conversion too, then each exported function and method
 and the instances that are reached from those. The structs that the traits of the program name
 in their methods stay with the traits. A struct has the methods that its traits
 give it, besides its own (`withDefaults`). A function that writes to a parameter whose type is a type
@@ -53,7 +53,7 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 3891391236152894682
+MojoGrimoire.Comptime.reader 12488502832074047596
 
 MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
@@ -67,7 +67,7 @@ MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 11258449647083106676
+MojoGrimoire.Comptime.reached 1034370565054526855
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

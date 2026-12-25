@@ -92,4 +92,63 @@ def chooseSlices (prog : Program) (env : TyEnv) (cs : List Callee) (value : Opti
   | _ => plain.map fun e =>
     if (writtenSlice? e).isSome then withValue e (.call (ambiguousName "__getitem__") []) else e
 
+/-- The getters or the setters, by the name `m`, of a struct `s`, without
+the receiver among their parameters. -/
+def indexCallees (prog : Program) (s m : Name) : List Callee :=
+  throughValue (methodCallees prog s m)
+
+/-- The indices `args` of a subscript of the struct `s`, with each slice as the value
+that it is for the method `m` of `s`, or for its getters and setters together if it has
+no such method (`chooseSlices`, #2047). -/
+def slicesFor (prog : Program) (env : TyEnv) (s : Name) (args : List Expr) (m : Name := "__getitem__")
+    (value : Option Expr := none) : List Expr :=
+  if !args.any (writtenSlice? · |>.isSome) then args else
+  let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+  let stores := !sets.isEmpty && (m == "__setitem__" || gets.isEmpty)
+  chooseSlices prog env (if stores then sets else gets) (if stores then some value else none) args
+
+/-- Whether the setters of `q` take other types of slices than its getters. -/
+def slicesApart (prog : Program) (env : TyEnv) (q : Place) : Bool :=
+  match (inferBase prog env q).ty with
+  | some (.struct s) =>
+    let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+    let taken (cs : List Callee) (last : Nat) := cs.map fun c => (c.params.take (c.params.length - last)).map (·.1.ty)
+    !gets.isEmpty && !sets.isEmpty && takesKinds (gets ++ sets) && taken gets 0 != taken sets 1
+  | _ => false
+
+/-- The indices `args` of an assignment of `e` to a subscript of `q`, with each slice as the
+value that it is for the setter. -/
+def storedSlices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : List Expr :=
+  match (inferBase prog env q).ty with
+  | some (.struct s) => if slicesApart prog env q then slicesFor prog env s args "__setitem__" e else args
+  | _ => args
+
+/-- The slice `q[a:b:c]` of a struct as a subscript with one index, a `Slice`: one
+that has several getters, or whose getter takes something else (#2047). -/
+def sliceSubscript? (prog : Program) (env : TyEnv) (q : Place) (m : Name) (args : List Expr) : Option Place := do
+  let e ← slicePart? m args
+  let some (.struct s) := (inferBase prog env q).ty | none
+  let t := some (Ty.struct s)
+  let gets := indexCallees prog s "__getitem__"
+  guard ((rangeType? (.struct s)).isNone && !isTupleName s && !isLibraryName s && !gets.isEmpty &&
+    (gets.length > 1 || (takesSlice prog t "__getitem__").isNone || slicesApart prog env q))
+  -- Where setters take other slices than getters, the statement tells which one is meant.
+  pure (.index q (if slicesApart prog env q then e else (slicesFor prog env s [e]).headD e))
+
+/-- The assignment or the augmented one `st` to a slice of a struct, as one to a
+subscript with one index (`sliceSubscript?`), and one to `q[]`, as one to a subscript with
+none. -/
+def sliceTarget (prog : Program) (env : TyEnv) (st : Stmt) : Stmt :=
+  let target : Place → Option Place
+    -- `q[]` is read as a call of the getter.
+    | .deref _ (.method q "__getitem__" []) => match (inferBase prog env q).ty with
+      | some (.struct s) => if (indexCallees prog s "__setitem__").isEmpty then none else some (.index q (indices []))
+      | _ => none
+    | .deref _ (.method q m args) => sliceSubscript? prog env q m args
+    | _ => none
+  match st with
+  | .assign p e => .assign ((target p).getD p) e
+  | .expr (.call f [.place p, e]) => if (augOps.lookup f).isNone then st else .expr (.call f [.place ((target p).getD p), e])
+  | st => st
+
 end MojoGrimoire.Parse

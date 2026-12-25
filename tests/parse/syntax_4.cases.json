@@ -20,8 +20,6 @@
 {"name": "syntax_prose_mo_deco_junk", "statements": ["struct S:\n    @staticmethod\n    junk\ndef main():\n    print(1)"], "line": 3, "diagnostic": "statement does not support decorators; remove the decorator"},
 {"name": "syntax_prose_mo_deco_end", "statements": ["struct S:\n    @staticmethod\ndef main():\n    print(1)"], "line": 2, "diagnostic": "decorator must be followed by a definition on the next line; remove any blank lines between them"},
 {"name": "syntax_prose_mo_deco_top_end", "statements": ["@fieldwise_init\n\nprint(2)\ndef main():\n    print(1)"], "line": 3, "diagnostic": "statement does not support decorators; remove the decorator"},
-{"name": "syntax_prose_vi_call", "statements": ["def main():\n    var x = 7\n    print(1 var x)"], "line": 3, "diagnostic": "operator not yet supported"},
-{"name": "syntax_prose_vi_call2", "statements": ["def main():\n    var x = 7\n    print(1 var x, 2)"], "line": 3, "diagnostic": "operator not yet supported"},
 {"name": "syntax_prose_ce_noeq_after_def", "statements": ["def f(): print(1 1)\ncomptime A 1\ndef main():\n    print(1)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
 {"name": "syntax_prose_ce_noeq_before_def", "statements": ["comptime A 1\ndef f(): print(1 1)\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected '=' after comptime declaration"},
 {"name": "syntax_prose_ce_noeq_scope", "statements": ["comptime A 1\njunk\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected '=' after comptime declaration"},

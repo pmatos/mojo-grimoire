@@ -100,6 +100,6 @@ private def inMain (body : List String) : List String :=
   reserveMember
 -- A syntax error anywhere comes first, since the program is parsed whole.
 #guard readError (inMain ["var s = String(1).resize(2)", "var = 1"]) ==
-  some (.syntax ⟨8, "expected a name"⟩)
+  some (.syntax ⟨8, "expected an expression"⟩)
 
 end MojoGrimoireTest.Parse.SubsetLines

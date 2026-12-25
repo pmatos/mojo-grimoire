@@ -67,7 +67,7 @@ it `read`, as they change no part of the view itself. -/
 def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
   let self := Ty.listIter t k
   let read : Param := ⟨.read, "self", self⟩
-  if (isTextSpan self || isTextIter self) && !["__iter__", "$moveIterator", "copy", "$reading"].contains m then none else
+  if isTextSpan self && !["__iter__", "$moveIterator", "copy", "$reading"].contains m then none else
   match k, m with
   | .view _, "__iter__" | .view _, "$moveIterator" | .view _, "copy" =>
     some ⟨some { read with conv := .ref }, [], self, some ["self"], false⟩
@@ -90,7 +90,7 @@ def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
     some ⟨some read, [⟨.read, "a", .int⟩, ⟨.read, "b", .int⟩], .noneType, none, false⟩
   | .view _, "$move_at" => some ⟨some read, [⟨.read, "i", .int⟩], .noneType, none, false⟩
   | .view _, "$swap_at" => some ⟨some read, [⟨.read, "i", .int⟩, ⟨.read, "j", .int⟩], .noneType, none, false⟩
-  | .view _, "__getitem__" => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
+  | .view _, "__getitem__" | .view _, "unsafe_get" => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | .view _, _ => contiguousMethod self t m
   | _, _ => none
 

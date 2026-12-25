@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.misboundIndices MojoGrimoire.Parse.oneIndex MojoGrimoire.Parse.indexCallees
+:::readable MojoGrimoire.Parse.misboundIndices MojoGrimoire.Parse.oneIndex
 *Rule: the indices.* The indices of a subscript bind to the parameters of the
 getter, and in an assignment to those of the setter but the last, which takes the
 assigned value, also where the others are `*xs`. An index of that last parameter's name is an unexpected
@@ -36,17 +36,11 @@ read in the same way, with its name as the one index.
 a value $`i` of a type that conforms to `Indexer` as the `Int` that it stands for.
 :::
 
-:::readable MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget MojoGrimoire.Parse.slicesApart MojoGrimoire.Parse.storedSlices
-*Rule: slices among the indices.* A slice is an index as any other: it binds to a parameter of
-the getter or the setter, by its position or by its name, and chooses among several of them.
-So a struct may have one `__getitem__` for an `Int` and another for a `Slice`. The setter
-may take another type of slice than the getter: each of the two gets the one that it takes.
-:::
-
-:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
+:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices MojoGrimoire.Parse.isSliceIndex MojoGrimoire.Parse.evaluatedIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
-number or a `range` they are an error of the arguments.
+number or a `range` they are an error of the arguments. None of them takes a slice among
+several indices, and an error in a part of such a slice comes first.
 :::
 
 :::readable MojoGrimoire.Parse.textSubscript
@@ -93,23 +87,13 @@ getter that returns a reference needs no setter, and what it refers to is change
 ```pins
 MojoGrimoire.Parse.manyParts? 4694770002762431056
 
-MojoGrimoire.Parse.slicesFor 16967417096651653492
+MojoGrimoire.Parse.isSliceIndex 6521140111082153897
 
-MojoGrimoire.Parse.sliceSubscript? 3087935406864576027
-
-MojoGrimoire.Parse.sliceTarget 11053416760531543399
-
-MojoGrimoire.Parse.slicesApart 17703992322156792022
-
-MojoGrimoire.Parse.storedSlices 1890227624287608828
-
-MojoGrimoire.Parse.misboundIndices 18067181156709056525
+MojoGrimoire.Parse.misboundIndices 11444672455829320467
 
 MojoGrimoire.Parse.oneIndex 4188561613009822065
 
-MojoGrimoire.Parse.indexCallees 4217994273550387764
-
-MojoGrimoire.Parse.bindIndices 8242704206838688619
+MojoGrimoire.Parse.bindIndices 13592425968999718501
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
@@ -119,15 +103,17 @@ MojoGrimoire.Parse.augmentIndices 17059485388396108782
 
 MojoGrimoire.Parse.readAttribute 15849955059389264716
 
-MojoGrimoire.Parse.libraryIndex 8450625834599593216
+MojoGrimoire.Parse.libraryIndex 3146582609131042189
 
-MojoGrimoire.Parse.misfitIndices 15801900129383743100
+MojoGrimoire.Parse.misfitIndices 12314960748473517961
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 5933549942334161582
+MojoGrimoire.Parse.textSubscript 16556946649993309039
 
 MojoGrimoire.Parse.memberBase 10711211448688954730
 
 MojoGrimoire.Parse.elementIndex 6282274894065153831
+
+MojoGrimoire.Parse.evaluatedIndices 2747365216188009243
 ```

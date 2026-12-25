@@ -3,13 +3,6 @@
   "behind": {
     "decorator-arguments/al_param_bad": 1819,
     "decorator-arguments/al_size": 1819,
-    "decorator-arguments/st_import": 1819,
-    "decorator-arguments/x_f_f1c": 1819,
-    "decorator-arguments/x_s_dot": 1819,
-    "decorator-arguments/x_s_dot3": 1819,
-    "decorator-arguments/x_s_f1c": 1819,
-    "decorator-arguments/x_s_fdot": 1819,
-    "decorator-arguments/x_s_idx": 1819,
-    "decorator-arguments/x_s_str": 1819
+    "decorator-arguments/st_import": 1819
   }
 }

@@ -25,6 +25,13 @@ a `ContiguousSlice`, the subscript is `ambiguousCall`. If none fits, a slice wit
 is `noMatchingInit` where only a `StridedSlice` is taken, and any other is `typeMismatch`.
 :::
 
+:::readable MojoGrimoire.Parse.indexCallees MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget MojoGrimoire.Parse.slicesApart MojoGrimoire.Parse.storedSlices
+*Rule: slices among the indices.* A slice is an index as any other: it binds to a parameter of
+the getter or the setter, by its position or by its name, and chooses among several of them.
+So a struct may have one `__getitem__` for an `Int` and another for a `Slice`. The setter
+may take another type of slice than the getter: each of the two gets the one that it takes.
+:::
+
 ```pins
 MojoGrimoire.Parse.slicePart? 7910016034908695950
 
@@ -39,4 +46,16 @@ MojoGrimoire.Parse.takesKinds 2177202528409955940
 MojoGrimoire.Parse.Callee.takesIndices 16791812662539978842
 
 MojoGrimoire.Parse.chooseSlices 13630447625716668228
+
+MojoGrimoire.Parse.indexCallees 4217994273550387764
+
+MojoGrimoire.Parse.slicesFor 16967417096651653492
+
+MojoGrimoire.Parse.sliceSubscript? 3087935406864576027
+
+MojoGrimoire.Parse.sliceTarget 11053416760531543399
+
+MojoGrimoire.Parse.slicesApart 17703992322156792022
+
+MojoGrimoire.Parse.storedSlices 1890227624287608828
 ```

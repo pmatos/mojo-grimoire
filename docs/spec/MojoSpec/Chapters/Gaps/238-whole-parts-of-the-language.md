@@ -50,13 +50,11 @@ be unrecognized.
   `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the type
-  `IOError` of the error that opening a file raises, the order of the names in
-  a directory that holds more than one, the size of a directory, a file's
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the order of
+  the names in a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Type arguments in a call of a method, a member of `s[i, j]`, and names in backticks with other characters than
-  letters, digits and `_`
+- Type arguments in a call of a method and a member of `s[i, j]`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): a function
@@ -71,8 +69,9 @@ be unrecognized.
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
-- The library's own types of errors but `StopIteration`, such as
-  `DictKeyError`, each of which is an `Error` here
+- A type of the library's errors whose argument is left out, as in
+  `raise DictKeyError()`, and the text of such an error whose argument has an origin,
+  such as that of an empty `Optional` of pointers
   ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
