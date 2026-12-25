@@ -78,6 +78,7 @@ import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
 import MojoSpec.Comptime.FunctionTraits
+import MojoSpec.Comptime.HeldFunctions
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
 import MojoSpec.Parse.Places
@@ -274,6 +275,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.ValueCalls "Calls of values" MojoSpec.Comptime.ValueCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.HeldFunctions "Functions given for a function type as a trait" MojoSpec.Comptime.HeldFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 

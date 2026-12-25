@@ -14,6 +14,7 @@ import MojoSpec.Parse.PackSyntax
 import MojoSpec.Parse.Packs
 import MojoSpec.Parse.StoredFirst
 import MojoSpec.Parse.Subscripts
+import MojoSpec.Parse.FunctionConversions
 import MojoSpec.Parse.VariadicValues
 import MojoSpec.Parse.BindCalls
 
@@ -59,6 +60,8 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.KeywordPacks "Functions that take arguments by other names" MojoSpec.Parse.KeywordPacks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PackSyntax "Parameters of a function type" MojoSpec.Parse.PackSyntax (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FunctionConversions "Conversions of functions that take any number of arguments" MojoSpec.Parse.FunctionConversions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VariadicValues "Function values that take any number of arguments or return references" MojoSpec.Parse.VariadicValues (level := 1)}
 

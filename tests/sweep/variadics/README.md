@@ -159,13 +159,27 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
     before the `*` or `var **k: Int` too. `*Int` without a name comes first, and only
     parameters with a name may follow it (`vl_s*`). A value is called as
     the function is, with conversions, names, default values and `*e` (`vl_a*`, `vl_b*`).
-    One function converts to the type of another when only the names of `*xs` and of parameters
-    that also take an argument by position differ, or default values are left out. A
-    difference in anything else is an error where there is a `*xs`, also `raises` alone and the
-    name of `**k` (`vl_d11`, `vl_j17`). That is a likely bug, with a draft
+    Every value of one type converts to another when only the names of `*xs` and of parameters
+    that also take an argument by position differ, or default values are left out. The name of a
+    function converts further, as that of any other function does: `raises` may be added, `**k` may
+    have another name, and a `read` parameter stands for a `mut` or a `var` one. A variable does not, which is
+    the class `typeMismatch` also where initializers or functions are chosen (`fc_bn_*`, `fc_bv_*`, `fc_xf_*`, `fc_xo_*`).
+
+    Where there is a `*xs`, that further conversion is chosen and then fails, because the function would give all
+    of `*xs` on as one value: `typeMismatch`, or `immutablePlace` for `mut *xs` (`vl_d11`, `vl_j17`, `fc_wn_*`, `fc_wc_*`,
+    `fc_wl_*`). That is a likely bug, with a draft
     ([issue-1917-variadic-conversion](../../../docs/conformance/compiler-bugs/issue-1917-variadic-conversion.json)).
-    With `**k` alone, the name of a function converts as that of any other function does,
-    and a variable that holds one does not (`vl_d9`, `vl_d14`, `vl_d19`).
+    Only a type with the same convention of `*xs` is chosen at all.
+
+    Two types of functions with `*xs` are never the same as parts of a third function type, though the text is the same. So
+    `f` with the parameter `a: def(*Int) thin -> Int` converts to its own type written out only as a name does,
+    and a variable that holds it does not. With `*a` of that type it does not convert at all, and with `a: List[def(*Int) thin -> Int]`,
+    another collection of them or `**k` the conversion is chosen and then fails (`vl_c20`, `fc_ne_*`, `fc_nt_*`, `fc_nb_*`).
+    Two functions of such a type can still take turns in one variable without a written type (`fc_bk_n_*`, `fc_ni_*`).
+
+    **As a bound.** `[F: def(*Int) -> Int]` takes a name, a constant and a value whose type is such a parameter, with
+    the conversions of a name, but the convention of `*xs` must be the same (`fc_wb_*`, `fc_xb_*`, `fc_bk_*`). It takes no variable, parameter or field that
+    holds a function of a type `def(…) thin`, not even with the same parameters, and with or without `*xs` (`fc_bv_*`).
 
 15. **A move more.** A `var` parameter takes a variable given at its last use
     as it is. Not so where the call makes a place for the argument: for `var *xs` and
@@ -236,7 +250,7 @@ the end of a list.
 
 `rd_` read `*xs`, `va_` the other conventions, `ty_` what `xs` can do, `sp_`
 passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
-`in_` special methods, `tr_` traits, `fv_` and `vl_` function values, `vl_random*` generated programs with them, `nf_` nested
+`in_` special methods, `tr_` traits, `fv_` and `vl_` function values, `fc_` their conversions, `vl_random*` generated programs with them, `nf_` nested
 functions, `co_` the order of conversions, `us_` larger programs, `rt_`
 returning elements, `ex_` overlap of arguments, `er_`
 declarations, `lt_` deaths, `kw_` `**k`, with `kd_` its declarations, `km_` and `kc_`
@@ -257,8 +271,8 @@ lists the probes on which the model disagrees, by cause:
 - all the arguments of a pack given on as one value (`pk_a_pass`) and the text
   of a tuple's type among the types of a pack
   (`pk_b_list`);
-- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a pack in a function type (`vl_b40`), a loop variable that is called, which is an error (`vl_b13`), the conversions
-  of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
-  parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
+- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a pack in a function type (`vl_b40`), a loop variable that is called, which is an error (`vl_b13`), the move of rule 15 in a function whose type is a
+  parameter, which the model makes (`vl_e19`), and a variable without a written type that gets a second function with `*xs`
+  whose type names one with `*xs` (`fc_ni_assign_pack`);
 - comprehensions on `xs` (`ty_compr`) and `consume_elements`
   (`lt_consume`).

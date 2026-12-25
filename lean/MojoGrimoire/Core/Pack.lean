@@ -43,6 +43,13 @@ def typeMark : Name := "called__"
 only where the name of the function stands, never from a variable (#934). -/
 def namedFunction : Name := "$function"
 
+/-- The parameter of an initializer that stands for a conversion of a function to another type of functions,
+which is chosen and then an error, as `Misbinding.broken` says (#1917). -/
+def brokenFunction (changes : Bool) : Name := if changes then "$changing function" else "$broken function"
+
+/-- The start of the names of those structs whose functions take `*xs`. -/
+def manyMark : Name := typeMark ++ "many__"
+
 /-- Whether the type `t` is a struct that stands for a type of functions (`typeMark`). -/
 def calledTy : Ty → Bool
   | .struct s => s.startsWith typeMark

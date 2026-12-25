@@ -50,7 +50,7 @@ the type of an argument names it: `3` is no `F[k]`. A parameter before `//`
 may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
 `dt` for `def f[dt: DType, //, v: Scalar[dt]]()`, and `f[g]()`, where `g` is a function, gives its
 type for `T` in `def f[T: AnyType, //, h: T]()`. An argument of the call whose type is that of a function with a `ref`
-parameter gives a type only to a parameter with a function type as its bound; for any other it is `arityMismatch`. A default value may
+parameter gives a type only to a parameter with a function type as its bound; for any other it is `arityMismatch`. Such a bound also refuses some functions whose type fits it (`boundConversionError?`). A default value may
 use the parameters before it. Then each claim after `where` must hold for these
 values, or be proved from the claims that are known where the call stands. It may ask for
 the type of an argument, `conforms_to(type_of(x), K)`. A
@@ -79,7 +79,7 @@ MojoGrimoire.Comptime.checkBounds 7788592401014135501
 
 MojoGrimoire.Comptime.argumentFor 17565723141421037212
 
-MojoGrimoire.Comptime.bindParams 10482074843345802991
+MojoGrimoire.Comptime.bindParams 13645400682165720696
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 

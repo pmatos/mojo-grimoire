@@ -59,7 +59,7 @@ with a type, an element of a list and the result of a function are `ambiguousCal
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg MojoGrimoire.Parse.namesHolder
+:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg MojoGrimoire.Parse.namesHolder MojoGrimoire.Parse.unconverted?
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
 parameter of the type `T` itself (`bestConversion?`), or else by one with parameters in brackets (`openConversion?`),
@@ -68,7 +68,7 @@ default type here, so `1` converts through an `Int` and not through a
 `Float64`. The conversion of `e` is the construction `S(e)`, with the default
 values of any other parameter. A transfer `e` that the parameter only borrows
 moves nothing. Any value that can be written converts to the library's `Error`,
-which takes its text.
+which takes its text. Some conversions of functions are chosen in this way and are then an error (`unconverted?`).
 A variant holds a value only of exactly one of its types. A value of any other
 type is an error of the instance (`otherType`). The name of a type converts to
 no struct. A list of indices converts a
@@ -89,7 +89,7 @@ MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
 MojoGrimoire.Parse.implicitInit? 15792853115431795544
 
-MojoGrimoire.Parse.converted? 510412735195392457
+MojoGrimoire.Parse.converted? 3395362486437885779
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 
@@ -112,4 +112,6 @@ MojoGrimoire.Parse.constantArg 17120495392814793013
 MojoGrimoire.Parse.bestConversion? 13858267332736073767
 
 MojoGrimoire.Parse.ambiguousConversion? 4671496663812646960
+
+MojoGrimoire.Parse.unconverted? 11415697013877663558
 ```

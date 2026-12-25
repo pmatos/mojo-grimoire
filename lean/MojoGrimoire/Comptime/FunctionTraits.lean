@@ -87,7 +87,7 @@ def readTrait (r : Reader) (sc : Scope) (k : Name) : M Name := do
   pure sd.name
 
 /-- Whether a value of the function type `have_` can be called as `want`
-says. -/
+says. The convention of `*xs` is the same in both (#1917). -/
 def fits (want have_ : Ty) : Bool :=
   match want, have_ with
   | .fn ps r effect, .fn qs r' effect' =>
@@ -96,8 +96,11 @@ def fits (want have_ : Ty) : Bool :=
     let conv (want have_ : Conv) : Bool :=
       want == have_ || have_ == .read
     let result (ps : List (Option Name × Conv × Ty)) (r : Ty) := resultByPosition (ps.map fun (x, _) => bareName (typeFormal x).name) r
-    ps.length == qs.length && resultConverts (result qs r') (result ps r) && (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
-      (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c'
+    ps.length == qs.length && resultConverts (result qs r') (result ps r) &&
+      rootsConvert (qs.map (·.2.1)) (ps.map (·.2.1)) (result qs r') (result ps r) &&
+      (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
+      (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c' &&
+        (c == c' || (typeFormal x).kind != .variadic)
   | _, _ => false
 
 /-- The parameters of the method `__call__` of the struct `s`, with how a call
@@ -145,7 +148,7 @@ def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
 
 /-- What the parameter in brackets `p` stands for when it is given `m`: the
 type of a function takes the names, the markers and the default values of the
-function type that bounds `p`, and its result is a reference only where that of the bound is (#934). -/
+function type that bounds `p`, but its own name of `**k`, and its result is a reference only where that of the bound is (#934). -/
 def asBound (p : CtParam) (m : Meaning) : Meaning :=
   match m, calledAs? p with
   | .type (.fn qs r raises), some (.fn ps r' _) =>
@@ -153,7 +156,8 @@ def asBound (p : CtParam) (m : Meaning) : Meaning :=
       | some (_, t), some (os, _) => referenceResult os t
       | some (_, t), none => t
       | none, _ => r
-    .type (.fn (.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (_, c, t)) => (x, c, t))) result raises)
+    .type (.fn (.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (y, c, t)) =>
+      (if (typeFormal y).kind == .keywords then y else x, c, t))) result raises)
   | _, _ => m
 
 /-- The start of the name under which a scope holds the function type that the

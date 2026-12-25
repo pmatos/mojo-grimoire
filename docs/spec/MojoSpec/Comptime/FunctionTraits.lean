@@ -25,7 +25,8 @@ that is only read fits one that the trait passes by `var`, `mut` or `ref`. No ot
 one: a function with a `ref` parameter meets only a trait with `ref` there. The names of
 parameters matter only where one of the two takes an argument by its name alone.
 A function that returns a reference fits a trait whose result is one into as many places or more, and one whose
-result is the value.
+result is the value. For the former, the parameters that its reference points into are passed in the same way in
+both, or are `ref` in the trait and only read in the function. `*xs` always has the same convention in both.
 :::
 
 :::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
@@ -46,7 +47,7 @@ MojoGrimoire.Comptime.traitOf 12543726033027669563
 
 MojoGrimoire.Comptime.readTrait 1394838552975469055
 
-MojoGrimoire.Comptime.fits 13116608646070580964
+MojoGrimoire.Comptime.fits 12645964453200238831
 
 MojoGrimoire.Comptime.callTypes 16891459871180580026
 
@@ -58,7 +59,7 @@ MojoGrimoire.Comptime.callParams 13168897727438395522
 
 MojoGrimoire.Comptime.calledAs? 10220695855270751978
 
-MojoGrimoire.Comptime.asBound 2475914804599623938
+MojoGrimoire.Comptime.asBound 8279634836490286081
 
 MojoGrimoire.Comptime.calledPrefix 9377487113368037994
 

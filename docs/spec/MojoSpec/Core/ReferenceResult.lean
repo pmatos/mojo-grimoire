@@ -45,6 +45,12 @@ no part of the list here. A reference also converts to the value it names, and e
 value, even one that only `.copy()` copies. A function that returns a value converts to no type with a reference.
 :::
 
+:::readable MojoGrimoire.Core.rootsConvert
+*Rule: the parameters behind a reference.* Where both results are references, each parameter that the function's own
+reference points into is passed in the same way in both, or is only read where the other says `ref`. The
+others follow the rule for all functions.
+:::
+
 ```pins
 MojoGrimoire.Core.referenceMark 13419589000689041094
 
@@ -61,4 +67,6 @@ MojoGrimoire.Core.resultByPosition 3277839734256056448
 MojoGrimoire.Core.resultConverts 650488355387841130
 
 MojoGrimoire.Core.takesReference 14989437161734059477
+
+MojoGrimoire.Core.rootsConvert 995785958993004117
 ```

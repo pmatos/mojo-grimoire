@@ -40,7 +40,8 @@ its argument in brackets has a name that no program can write.
 :::readable MojoGrimoire.Core.Misbinding MojoGrimoire.Core.misboundCallee MojoGrimoire.Core.misbinding?
 *Definition: why arguments do not bind.* A parameter with no default value has
 no argument, a positional argument has no parameter, a keyword fills none, or
-the call has `*e` where no parameter `*xs` takes it.
+the call has `*e` where no parameter `*xs` takes it. A function that does not convert to a type of functions
+though that type was chosen for it is another such error.
 :::
 
 :::readable MojoGrimoire.Core.viaMethod MojoGrimoire.Core.viaParts
@@ -80,11 +81,11 @@ MojoGrimoire.Core.keywordName? 16904487811905388006
 
 MojoGrimoire.Core.splitKeyword 17489638240860132040
 
-MojoGrimoire.Core.Misbinding 1431230689609012606
+MojoGrimoire.Core.Misbinding 10357590007603836840
 
-MojoGrimoire.Core.misboundCallee 16265161790295212170
+MojoGrimoire.Core.misboundCallee 4673646343404971791
 
-MojoGrimoire.Core.misbinding? 6451437230380834895
+MojoGrimoire.Core.misbinding? 18361468916938695017
 
 MojoGrimoire.Core.viaMethod 5686676972107286868
 

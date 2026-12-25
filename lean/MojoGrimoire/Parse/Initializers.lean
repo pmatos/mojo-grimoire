@@ -188,13 +188,21 @@ def ambiguousConversion? (prog : Program) (u t : Ty) (e : Expr) : Option (Expr �
   guard ((conversionsOf prog sd u).length > 1)
   pure (.call (ambiguousName (methodCallee s "__init__")) [borrowedTransfer e], some t)
 
+/-- Why the function `e` does not convert by the initializer whose parameter is called `x`, though it is
+the one chosen: only the name of a function converts there and a place holds `e`, or no function does
+(`brokenFunction`). -/
+def unconverted? (x : Name) (e : Expr) : Option Misbinding :=
+  match [true, false].find? (brokenFunction · == x) with
+  | some changes => some (if namesHolder e then .held else .broken changes)
+  | none => if x == namedFunction && namesHolder e then some .held else none
+
 /-- The inferred value `r` converted to the type `t` by an initializer of
 that type (`implicitInit?`), if one converts it. The initializer borrows a
 transfer that its parameter does not take. Anything that can be written converts
 to an `Error` with its text (#1918). A variant that has no type for the
 value fails when it is instantiated (`otherType`), but the name of a type
-converts to none; `None` is no value of `NoneType` there. A function that returns a reference
-converts to one that returns another only where its name stands (`namedFunction`). -/
+converts to none; `None` is no value of `NoneType` there. Some conversions of functions fail once they
+are chosen (`unconverted?`). -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   if t == errorTy prog then
     guard (r.2 != some t && r.2.any (printable prog) && builtinName prog "Error")
@@ -213,7 +221,7 @@ def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr 
     guard (literalChooses prog sd plain v n)
     return (.call (noMatchName (methodCallee s "__init__")) [borrowedTransfer r.1], some t)
   let some (name, prm, rest) := implicitInit? prog u t r.1 | ambiguousConversion? prog u t r.1
-  guard !(prm.name == namedFunction && namesHolder r.1)
+  if let some why := unconverted? prm.name r.1 then return (.call (misboundCallee why) [borrowedTransfer r.1], some t)
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e
   pure (.call name (e :: rest), some t)

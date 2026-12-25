@@ -114,13 +114,17 @@ def severalIndices (i : Expr) : Bool := if let .call f _ := i then isBoundIndice
 the parameter `x`, which has no default value, is not filled; a positional
 argument has no parameter; the keyword `x` fills none; or `*e` is given to a
 callee that does not take any number of arguments in its place, or `*e` gives no elements
-that the parameter takes (#1917). -/
+that the parameter takes; or a function converts to a type that only a function's name converts to, and a
+place holds it (`held`), or to one to which the conversion is wrong (`broken`), since it changes a value that
+cannot change where `changes` says so (#1917). -/
 inductive Misbinding where
   | missing (x : Name)
   | extra
   | unexpected (x : Name)
   | unpack
   | elements
+  | held
+  | broken (changes : Bool)
   deriving BEq, Repr
 
 /-- The callee of a call whose arguments do not bind, by the reason. -/
@@ -130,6 +134,8 @@ def misboundCallee : Misbinding → Name
   | .unexpected x => "$unexpected " ++ x
   | .unpack => "$misused"
   | .elements => "$elements"
+  | .held => "$held function"
+  | .broken changes => if changes then "$wrong change" else "$wrong conversion"
 
 /-- The reason that the callee `f` stands for, if it is one of a call whose
 arguments do not bind (`misboundCallee`). -/
@@ -140,7 +146,7 @@ def misbinding? (f : Name) : Option Misbinding :=
   else if f == "$misused" then some .unpack
   else if f == "$elements" then some .elements
   else if f.startsWith "$unexpected " then some (.unexpected (f.drop 12).toString)
-  else none
+  else [.held, .broken true, .broken false].find? (misboundCallee · == f)
 
 /-- The method `m` in an instance of a generic function: `views` gives, for
 each type argument, the declaration that stands for its type parameter,

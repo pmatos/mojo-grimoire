@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: arguments tell parameters.* The arguments of a call are taken in order, each
 with the type of the parameter that it fills, and each tells what its type tells.
 For `*a: *Ts`, each argument gives `*Ts` one more type. An argument that is an error
-comes before `None` that lacks a trait.
+comes before `None` that lacks a trait. That an argument is a function in a variable is noted, for a function type
+that bounds the parameter (`boundConversionError?`).
 :::
 
 :::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
@@ -36,7 +37,7 @@ MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
 
-MojoGrimoire.Comptime.inferFrom 980029652771671895
+MojoGrimoire.Comptime.inferFrom 17663142366339412717
 
 MojoGrimoire.Comptime.inferDefaults 8297682441976373095
 ```

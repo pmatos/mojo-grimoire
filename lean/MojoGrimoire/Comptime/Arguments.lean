@@ -1,6 +1,6 @@
 import MojoGrimoire.Comptime.Grant
 import MojoGrimoire.Comptime.MadeStructs
-import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.HeldFunctions
 import MojoGrimoire.Comptime.Match
 import MojoGrimoire.Comptime.TypeArguments
 import MojoGrimoire.Core.Tuple
@@ -247,6 +247,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
           let source := (← get).source
           if (boundNames source (source.structs.length + 1) p.bounds).any ks.contains then
             reject sc (lost.getD (.typeMismatch (.struct p.name) t))
+        if let some e := boundConversionError? p t (found.held.contains p.name) then reject sc (lost.getD e)
         pure (.type t)
       | none, some (.types x ts _), _ => do
         ts.forM (checkBounds r sc p · true)

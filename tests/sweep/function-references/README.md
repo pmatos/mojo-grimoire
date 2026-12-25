@@ -69,12 +69,19 @@ filled in:
    and `ref[a]` to `ref[a, b]`, never the other way (`rr_ty_wider`,
    `rr_two_from_one`, `rr_wide_to_narrow`, `rr_one_from_two`). An element of a
    list is no part of the list here (`rr_ty_elem_whole`). What a call then
-   borrows is what the type says (`rr_wide_excl_ty`). The conventions of the
-   parameters must be equal (`rr_imm_to_mut`, `rr_mut_to_imm`).
+   borrows is what the type says (`rr_wide_excl_ty`). The
+   parameters that the function's reference points into must have equal conventions
+   (`rr_imm_to_mut`, `rr_mut_to_imm`, `rc_*_ref_*`, `rc_*_wide_*`). Any other parameter
+   follows the rule for all functions, so one that is only read stands for a `mut` one
+   (`rc_other_mut`, `rc_m_wide`). A bound `F: def(s: S) -> ref[s] Int` and a type in
+   brackets ask the same (`gr_*`). A type that also adds `raises` is chosen, and
+   then the program is wrong, with `typeMismatch` (`rc_*_ref_1`, `rc_r_*`).
 4. **It converts to a type whose result is the value.** `g` converts to
    `def(mut s: S) thin -> Int`, and each call copies what the reference names,
    also a value that is not copied implicitly (`rr_ty_plain`, `rr_param_plain`,
    `rr_plain_*`). No other type of the result is reached so (`rr_plain_conv`).
+   Here `raises` may be added, and a parameter that is only read stands for a `mut` or a
+   `var` one (`rc_*_val_*`, `gr_*_val`).
    A function that returns a value converts to no type with a reference
    (`rr_ty_from_plain`). Only the name of a function converts: a variable that
    holds one does not (`rr_plain_from_var`).
@@ -102,14 +109,14 @@ dies (`fm_el_x`, `fm_fld`, `fm_tup`, `fm_nested`). It cannot be changed
 | a place in a signature that ends before the call does | origin in origin specifier must outlive the expression naming it | `rr_esc` |
 | a reference to a parameter of a type parameter's type | cannot return 'a's origin, because it might expand to a RegisterPassable type | `rr_generic` |
 
-The bound `F: def(ref q: S) -> Int` given a function that returns
+The bound `F: def(ref q: S) -> Int`, or `F: def(q: S) -> Int`, given a function that returns
 `ref[q.n] Int` stops the compiler with an internal error, so no probe records it
 ([the record](../../../docs/conformance/compiler-bugs/issue-937-reference-result.json)
 has the same error).
 
 ## Status
 
-All steps of the loop are done. [behind.json](behind.json) lists nine of the 326
+All steps of the loop are done. [behind.json](behind.json) lists nine of the 457
 programs under #934: six `rr_*` programs, among them an overloaded function
 (`rr_overl`), a method that returns a reference (`rr_method`, `rr_static`) and two
 of the rejections without a class; a function with a parameter for its origin

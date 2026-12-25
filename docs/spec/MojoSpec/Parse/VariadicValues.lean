@@ -10,27 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-What a value of a type such as `def(*Int) thin -> Int` is, and which other types it converts to.
-
-:::readable MojoGrimoire.Parse.FnParams.unnamedPacks MojoGrimoire.Parse.packType MojoGrimoire.Parse.readsForRefs MojoGrimoire.Parse.typeConverts MojoGrimoire.Parse.sameResult
-*Rule: the same type and conversion.* The name of `*xs` is no part of such a type, nor is that of `**k` when
-there is no `*xs`. The type converts to one that differs only in the names of parameters that
-also take an argument by position, or that has fewer default values. The name of a function whose result is a
-reference also converts to a type into whose result that reference converts, but a variable that holds the function
-does not. The name of a function whose parameter is only read converts to a type with a `ref` parameter
-there (`readsForRefs`). No other function type converts to it:
-
-```
-def count(first: Int, *rest: Int) -> Int: ...
-
-var f: def(x: Int, *xs: Int) thin -> Int = count
-var g: def(*Int) raises thin -> None = count  # error
-```
-:::
+What a value of a type such as `def(*Int) thin -> Int` is, and where it stands in a program.
 
 :::readable MojoGrimoire.Parse.calledStruct
-*Definition: the struct of a type.* A type of functions that take any number of arguments, or that return a
-reference, stands for a struct. A value of it says which function of the program it is, and its `__call__` has the
+*Definition: the struct of a type.* A type of functions that take any number of arguments, that return a
+reference, or that names a type with `*xs` in a parameter or its result, stands for a struct. A value of it says which function of the program it is, and its `__call__` has the
 parameters, the default values and the result of the type and calls that function with all that it is given. So
 a call of the value binds, converts, copies and destroys its arguments as a call of a method does, and a
 reference that it returns borrows them as that of a method does.
@@ -38,10 +22,11 @@ reference that it returns borrows them as that of a method does.
 
 :::readable MojoGrimoire.Parse.namePart MojoGrimoire.Parse.calledName? MojoGrimoire.Parse.meetsReference MojoGrimoire.Parse.standsForStruct MojoGrimoire.Parse.Ty.called MojoGrimoire.Parse.FnParams.called MojoGrimoire.Parse.Ty.calledTypes MojoGrimoire.Parse.FnParams.calledTypes
 *Notation: the struct in the place of the type.* The struct has a name that no program writes, which
-tells the type. It stands wherever the program writes the type, also inside another one.
+tells the type. It stands wherever the program writes the type, also inside another one. The own type of a function that
+names such a type in a parameter or its result has a struct of its own.
 :::
 
-:::readable MojoGrimoire.Parse.Stmt.writtenTypes MojoGrimoire.Parse.Stmt.blockWrittenTypes MojoGrimoire.Parse.programBodies MojoGrimoire.Parse.programTypes MojoGrimoire.Parse.isNamedValue MojoGrimoire.Parse.isMadeInstance MojoGrimoire.Parse.boundReferences MojoGrimoire.Parse.referenceTypes MojoGrimoire.Parse.calledValues MojoGrimoire.Parse.calledFunctions MojoGrimoire.Parse.calledTypes
+:::readable MojoGrimoire.Parse.Stmt.writtenTypes MojoGrimoire.Parse.Stmt.blockWrittenTypes MojoGrimoire.Parse.programBodies MojoGrimoire.Parse.programTypes MojoGrimoire.Parse.isNamedValue MojoGrimoire.Parse.isMadeInstance MojoGrimoire.Parse.boundReferences MojoGrimoire.Parse.referenceTypes MojoGrimoire.Parse.calledValues MojoGrimoire.Parse.calledFunctions MojoGrimoire.Parse.calledTypes MojoGrimoire.Parse.namedCalledTypes
 *Notation: the types and the values of a program.* The types are those that signatures, fields and
 declarations of variables write, and those of the functions that some expression names as
 a value. An overloaded or generic function is no such value here. One with a `ref` parameter is one only beside a parameter whose type parameter
@@ -55,17 +40,13 @@ that makes the value, and the name, where nothing calls it, is a call of that on
 :::
 
 ```pins
-MojoGrimoire.Parse.FnParams.unnamedPacks 12373503393415308994
-
-MojoGrimoire.Parse.packType 3016211187761501326
-
-MojoGrimoire.Parse.calledStruct 9341337379591547361
+MojoGrimoire.Parse.calledStruct 10742746907887114738
 
 MojoGrimoire.Parse.namePart 13102163092107374576
 
-MojoGrimoire.Parse.calledName? 12218219579448357382
+MojoGrimoire.Parse.calledName? 13996256814621777423
 
-MojoGrimoire.Parse.standsForStruct 3869392133466326248
+MojoGrimoire.Parse.standsForStruct 14569413132375016403
 
 MojoGrimoire.Parse.Ty.called 10546741897167125282
 
@@ -83,29 +64,25 @@ MojoGrimoire.Parse.programBodies 13989646426065393865
 
 MojoGrimoire.Parse.programTypes 275326631887361994
 
-MojoGrimoire.Parse.calledValues 9163900090647910300
+MojoGrimoire.Parse.calledValues 2509304466808167508
 
 MojoGrimoire.Parse.calledFunctions 7346851019595327727
 
 MojoGrimoire.Parse.calledTypes 9888124680270007644
 
-MojoGrimoire.Parse.withCalledValues 16502349837428067162
+MojoGrimoire.Parse.withCalledValues 7499053685150167273
 
-MojoGrimoire.Parse.withFunctionTypes 17793338211673808306
-
-MojoGrimoire.Parse.typeConverts 284982328892908240
-
-MojoGrimoire.Parse.sameResult 9083377275080164042
+MojoGrimoire.Parse.withFunctionTypes 14026045296110501738
 
 MojoGrimoire.Parse.isNamedValue 2322084859862420443
 
 MojoGrimoire.Parse.referenceTypes 222669382249470501
-
-MojoGrimoire.Parse.readsForRefs 8152500959890827909
 
 MojoGrimoire.Parse.meetsReference 10146404100133800544
 
 MojoGrimoire.Parse.isMadeInstance 8502738132138857290
 
 MojoGrimoire.Parse.boundReferences 2743094936929373244
+
+MojoGrimoire.Parse.namedCalledTypes 8328917616548916440
 ```

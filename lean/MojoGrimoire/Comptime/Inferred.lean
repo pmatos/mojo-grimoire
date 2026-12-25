@@ -86,6 +86,8 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
         | _, _, u => u
       let before := f
       f ← matchOrConvert r own p u e f
+      if let (.struct x, .fn ..) := (p, u) then
+        if (before.got.lookup (paramName x)).isNone && (← heldFunction sc e) then f := { f with held := paramName x :: f.held }
       if let (.struct x, .method q m _) := (p, e) then
         if (before.got.lookup (paramName x)).isNone then
           if let some (.struct a) ← typeOf sc (.place q) then

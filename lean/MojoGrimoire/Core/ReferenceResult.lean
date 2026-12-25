@@ -52,6 +52,15 @@ def resultConverts (r u : Ty) : Bool :=
   | some (_, t), none => t == u
   | none, _ => false
 
+/-- Whether a reference `r` that a function with parameters of the conventions `cs` returns points only into
+parameters that are passed as in a function with those of `ds`, which returns the reference `u`, both by the
+positions of the parameters (`resultByPosition`). A parameter that is only read stands for a `ref` one too. -/
+def rootsConvert (cs ds : List Conv) (r u : Ty) : Bool :=
+  match referenceResult? r, referenceResult? u with
+  | some (os, _), some _ => (cs.zip ds).zipIdx.all fun ((c, d), i) =>
+    c == d || c == .read && d == .ref || !os.any (·.root == positionName i)
+  | _, _ => true
+
 /-- Whether `t` is the type of functions with a `ref` parameter. It has a hidden parameter in brackets, the
 origin of the argument, so no value of a program that runs has it (#934). -/
 def takesReference : Ty → Bool
