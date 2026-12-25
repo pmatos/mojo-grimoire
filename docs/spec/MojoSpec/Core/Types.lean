@@ -11,12 +11,12 @@ The readable blocks of the section that renders `MojoGrimoire.Core.Types`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Names, types, conventions and operators: readable blocks" =>
+#doc (Manual) "Types, conventions and operators: readable blocks" =>
 
 :::moduleDocs
 :::
 
-The names, types, argument conventions and operators of the core calculus,
+The types, argument conventions and operators of the core calculus,
 the abstract syntax of the subset of Mojo that this specification covers:
 structs and their methods, the argument conventions, moves and copies,
 control flow, the number types, `Bool`, `String`, lists, arrays and ranges. They are the leaves of the
@@ -24,29 +24,6 @@ abstract syntax, which the next sections build from them.
 
 The core calculus has its own names for its constructs; Mojo's own
 spelling of each construct is given beside it.
-
-:::readable MojoGrimoire.Core.Name MojoGrimoire.Core.Name.hidden MojoGrimoire.Core.Name.shown
-*Definition: names.* A name $`x` is a string. Variables, fields, functions,
-methods and structs are all named by names, and the context says which. In a name
-that a program writes in backticks, an ASCII character that no plain name can have, such as a space or
-`*`, stands as a character of its own, so that it is never taken for a part of a
-name that this specification makes up. The text of a value shows it as written.
-:::
-
-:::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier
-An identifier token begins with a letter or underscore and continues with letters, digits or underscores. The maximal run of these characters from a valid first character always has this spelling.
-:::
-
-:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.isFunctionTrait MojoGrimoire.Core.isFunctionTrait_hidden MojoGrimoire.Core.Name.isQuoted MojoGrimoire.Core.Name.isQuoted_hidden MojoGrimoire.Core.Name.isStructName
-A struct declaration requires a non-keyword identifier after `struct`, or any
-name between backticks, as in ``struct `my type`:``. A
-function type that is not `thin`, such as `def(Int) -> Int`, is the trait of
-the values that a call with these arguments takes. It may stand where the name
-of a trait does, as in `def apply[F: def(Int) -> Int](f: F)`. No program
-declares it, and its name is its text.
-The loop exits `break` and `continue` are keywords. The names `mut`,
-`out`, `deinit` and `raises` may each name a struct.
-:::
 
 :::readable MojoGrimoire.Core.Effect
 *Definition: effects.* A function, and the type of one, has an effect
@@ -266,16 +243,6 @@ the six comparisons its comparisons. A power has rules of its own.
 integers (`MojoGrimoire.Core.IntOp`).
 :::
 
-:::readable MojoGrimoire.Core.overloadName MojoGrimoire.Core.baseName MojoGrimoire.Core.overloadIndex MojoGrimoire.Core.noMatchName MojoGrimoire.Core.ambiguousName MojoGrimoire.Core.isNoMatchName MojoGrimoire.Core.isAmbiguousName MojoGrimoire.Core.markedBaseName
-*Definition: the names of overloads.* The declarations of an overloaded
-name `f` stand under names of their own, in the order of the file: the
-first under `f`, and the $`i`-th after it under `f$i`. The name a
-declaration was written with drops that index, and a name with no index
-is its own. A call of `f` that fits no declaration names `f$?`, and one
-that fits two equally well names `f$!`; the name it was written with
-drops those two characters. No name written in a program holds `$`.
-:::
-
 :::readable MojoGrimoire.Core.wrap
 *Definition: wrapping.* An integer wrapped to 64 bits is its residue
 modulo $`2^{64}`, taken in $`[-2^{63}, 2^{63})`: $`n + 2^{63}` modulo
@@ -287,22 +254,6 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 MojoGrimoire.Core.Effect 2730019298056416347
 
 MojoGrimoire.Core.ListTraversal 14809375822709497423
-
-MojoGrimoire.Core.Name 1001555193360169021
-
-MojoGrimoire.Core.Name.isStart 2222413559883163121
-
-MojoGrimoire.Core.Name.isContinue 3661293612122695077
-
-MojoGrimoire.Core.Name.isIdentifier 15360539626709646876
-
-MojoGrimoire.Core.Name.scanned_isIdentifier 14910468100224229618
-
-MojoGrimoire.Core.Name.loopExits 17269032901325058248
-
-MojoGrimoire.Core.Name.keywords 16705694696628628281
-
-MojoGrimoire.Core.Name.isStructName 16881778445046898450
 
 MojoGrimoire.Core.Ty 16796035219467713232
 
@@ -323,20 +274,6 @@ MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 MojoGrimoire.Core.BinOp.arith 7702598924476327117
 
 MojoGrimoire.Core.wrap 7298779235526811806
-
-MojoGrimoire.Core.overloadName 8839912704566241859
-
-MojoGrimoire.Core.baseName 12391134362860773503
-
-MojoGrimoire.Core.noMatchName 3380364885549218648
-
-MojoGrimoire.Core.ambiguousName 18103193993341619931
-
-MojoGrimoire.Core.isNoMatchName 13470814106124841654
-
-MojoGrimoire.Core.isAmbiguousName 17137597570764382797
-
-MojoGrimoire.Core.markedBaseName 10227330432262050497
 
 MojoGrimoire.Core.FnParams 12854534982196821476
 
@@ -378,21 +315,7 @@ MojoGrimoire.Core.BinOp.floatOp? 15648384349345827958
 
 MojoGrimoire.Core.BinOp.floatCmp? 15168424397533728530
 
-MojoGrimoire.Core.overloadIndex 12694516303182708125
-
 MojoGrimoire.Core.ViewAccess 6625130843439500168
-
-MojoGrimoire.Core.isFunctionTrait 10880191887877660559
-
-MojoGrimoire.Core.isFunctionTrait_hidden 17294979018476109602
-
-MojoGrimoire.Core.Name.hidden 17894118361816213594
-
-MojoGrimoire.Core.Name.shown 17334040007328276788
-
-MojoGrimoire.Core.Name.isQuoted 7378382971305194921
-
-MojoGrimoire.Core.Name.isQuoted_hidden 7670784071727127666
 
 MojoGrimoire.Core.raisesName 10546611502914271099
 ```

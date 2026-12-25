@@ -83,6 +83,8 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 :::
 
 ```pins
+MojoGrimoire.Parse.isSliceIndex 1
+
 MojoGrimoire.Parse.slicePart? 7910016034908695950
 
 MojoGrimoire.Parse.slicesFor 11283007919948754373

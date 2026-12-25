@@ -47,4 +47,10 @@ def atIndexName : P Bool := do
   if ← atSym keywordsMark then return true
   pure ((← peek) matches some (.ident _) && (← peek2) == some (.sym "="))
 
+/-- Reads the end and the step of a slice after its first `:`, where `part ends` reads a part up to
+one of the symbols `ends`, or none if it is left out. -/
+def sliceRest (part : List String → P (Option Expr)) : P (Option Expr × Option Expr) := do
+  let stop ← part [":", "]", ","]
+  return (stop, ← if ← acceptSym ":" then part ["]", ","] else pure none)
+
 end MojoGrimoire.Parse

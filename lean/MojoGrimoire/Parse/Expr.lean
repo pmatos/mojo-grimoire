@@ -250,7 +250,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← atIndexName then return ← trailers n (.place (.index p (indices (← argList n [] "]"))))
       let start ← sliceBound n [":", "]"]
       if ← acceptSym ":" then
-        let (stop, step) ← sliceRest n
+        let (stop, step) ← sliceRest (sliceBound n)
         let rest ← if ← acceptSym "," then argList n [] "]" else expectSym "]" *> pure []
         if rest.isEmpty then trailers n (.expr (sliceCall p start stop step))
         else trailers n (.place (.index p (indices (sliceIndex start stop step :: rest))))
@@ -448,14 +448,8 @@ def keywordIndex (fuel : Nat) (named : Bool) : P Expr :=
   | n + 1 => do
     let start ← if ← atSym ":" then pure none else some <$> expr n
     unless ← acceptSym ":" do return start.getD (.int 0)
-    let (stop, step) ← sliceRest n
+    let (stop, step) ← sliceRest (sliceBound n)
     return if named then keywordSlice start stop step else sliceIndex start stop step
-
-/-- Reads the end and the step of a slice. -/
-def sliceRest (fuel : Nat) : P (Option Expr × Option Expr) :=
-  match fuel with
-  | 0 => fail "an expression too deeply nested"
-  | n + 1 => return (← sliceBound n [":", "]", ","], ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none)
 
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=

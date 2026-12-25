@@ -4,6 +4,7 @@ import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Layout
 import MojoSpec.Parse.PlainLines
 import MojoSpec.Parse.Decimal
+import MojoSpec.Core.Names
 import MojoSpec.Core.Types
 import MojoSpec.Core.Origin
 import MojoSpec.Core.Held
@@ -153,7 +154,9 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Decimal "Decimal floating-point literals" MojoSpec.Parse.Decimal (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
+{includeReadable "." MojoGrimoire.Core.Names "Names" MojoSpec.Core.Names (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Types "Types, conventions and operators" MojoSpec.Core.Types (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Origin "Origins" MojoSpec.Core.Origin (level := 1)}
 

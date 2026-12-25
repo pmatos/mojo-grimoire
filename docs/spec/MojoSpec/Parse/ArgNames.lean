@@ -31,7 +31,14 @@ or to write a positional argument after one given by keyword or after `**e`. `*e
 by keyword, and a positional one may follow it.
 :::
 
+:::readable MojoGrimoire.Parse.sliceRest
+*Rule: the parts of a slice.* After the first `:` of a slice stand its end and, after a second `:`,
+its step. Each may be left out, and a `,` after them starts the next index.
+:::
+
 ```pins
+MojoGrimoire.Parse.sliceRest 1
+
 MojoGrimoire.Parse.argName 9666110757628276141
 
 MojoGrimoire.Parse.atIndexName 3287584396877897601
