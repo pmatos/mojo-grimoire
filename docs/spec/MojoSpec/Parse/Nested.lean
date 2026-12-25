@@ -20,16 +20,16 @@ $$`\begin{array}{lcl}
 `x` alone is `imm x`, and `x^` alone is `var x^`.
 :::
 
-:::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
+:::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRaising MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
 *Definition: a `def` in a block.*
-$$`\mathit{nested} ::= \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathsf{raises}^?~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
+$$`\mathit{nested} ::= \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~(\mathsf{raises}~\mathit{type}^?)^?~\mathit{captures}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block}`
 Its parameters are in scope in its result and its body, `*xs` as `xs`, and its name
 in the statements after it.
 :::
 
 :::readable MojoGrimoire.Parse.bareParams MojoGrimoire.Parse.lambdaRest
 *Definition: `lambda`.*
-$$`\mathit{lambda} ::= \mathsf{lambda}~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~\mathsf{raises}^?~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
+$$`\mathit{lambda} ::= \mathsf{lambda}~(\,(\mathit{param}^*) \mid (x~,)^*~x^?\,)~(\mathsf{raises}~\mathit{type}^?)^?~\mathit{captures}^?~(\to \mathit{result})^?~:~(e \mid p = e)`
 It extends as far to the right as it can. For example,
 `lambda (a: Int) {imm x} -> Int: a + x` is a function of `a` that reads `x`. Its
 body knows a parameter `*xs` as `xs`.
@@ -42,7 +42,7 @@ MojoGrimoire.Parse.captures 9802516972614678411
 
 MojoGrimoire.Parse.withOwnParams 9510285066001483666
 
-MojoGrimoire.Parse.nestedRest 5874687227929811953
+MojoGrimoire.Parse.nestedRest 18421453250380534931
 
 MojoGrimoire.Parse.nestedHead 1956565645714618947
 
@@ -50,4 +50,6 @@ MojoGrimoire.Parse.nestedHead 1956565645714618947
 MojoGrimoire.Parse.bareParams 14536777340411631128
 
 MojoGrimoire.Parse.lambdaRest 16697549953142222871
+
+MojoGrimoire.Parse.nestedRaising 17308236036193438526
 ```
