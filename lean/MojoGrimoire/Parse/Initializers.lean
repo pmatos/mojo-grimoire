@@ -114,12 +114,18 @@ def textArg (prog : Program) (f : Name) (r : Expr × Option Ty) : Expr :=
     .call "String" [borrowedTransfer r.1]
   else r.1
 
+/-- Whether the expression `e` names a place, and so no function. -/
+def namesHolder : Expr → Bool
+  | .place _ | .transfer _ | .copy _ => true
+  | _ => false
+
 /-- The inferred value `r` converted to the type `t` by an initializer of
 that type (`implicitInit?`), if one converts it. The initializer borrows a
 transfer that its parameter does not take. Anything that can be written converts
 to an `Error` with its text (#1918). A variant that has no type for the
 value fails when it is instantiated (`otherType`), but the name of a type
-converts to none; `None` is no value of `NoneType` there. -/
+converts to none; `None` is no value of `NoneType` there. A function that returns a reference
+converts to one that returns another only where its name stands (`namedFunction`). -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   if t == errorTy prog then
     guard (r.2 != some t && r.2.any (printable prog) && builtinName prog "Error")
@@ -138,6 +144,7 @@ def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr 
     guard (literalChooses prog sd plain v n)
     return (.call (noMatchName (methodCallee s "__init__")) [borrowedTransfer r.1], some t)
   let (name, prm, rest) ← implicitInit? prog u t
+  guard !(prm.name == namedFunction && namesHolder r.1)
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e
   pure (.call name (e :: rest), some t)

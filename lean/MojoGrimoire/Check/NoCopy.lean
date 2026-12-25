@@ -11,7 +11,7 @@ open MojoGrimoire.Core
 
 /-- Whether a value of the type `t` has no attributes, not even
 `.copy()`: `None`, and a function value (#418). -/
-def noAttributes (t : Ty) : Bool := t == .noneType || t matches .fn ..
+def noAttributes (t : Ty) : Bool := t == .noneType || t matches .fn .. || calledTy t
 
 /-- Rejects `T.copy()` where `T` names a type that has `copy`, with no
 variable in scope of that name: the name gives the call no value to copy, so

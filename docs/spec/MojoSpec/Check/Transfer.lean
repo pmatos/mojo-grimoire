@@ -124,7 +124,7 @@ MojoGrimoire.Check.subscriptTransfer 11123895726164523646
 
 MojoGrimoire.Check.originless 10481888663176306343
 
-MojoGrimoire.Check.givesValue 1933195534364340867
+MojoGrimoire.Check.givesValue 12750016949641893272
 
 MojoGrimoire.Check.fieldOfValue 13605620759153962715
 

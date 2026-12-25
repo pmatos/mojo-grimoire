@@ -263,7 +263,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
-  | .funRef f => (.funRef f, (findFun prog f).map (funTy prog))
+  | .funRef f => (.funRef f, (findFun prog f).map (functionTy prog))
   | .callValue s c args =>
     let (c', t) := inferExpr prog env .unknown c
     let t := foreignType s c' (inferList prog env [] args) <|> t

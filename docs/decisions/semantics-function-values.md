@@ -199,8 +199,8 @@ These uses remain outside the subset.
 - A field or a method of a function's name, `f.x`, `f.x = e`, `f.m()` or
   `f.copy()`, which the compiler reports as `unknownAttribute`: the root
   of a place is a variable (#933).
-- An overloaded function, a function with a `ref` parameter and a
-  function whose result is a reference, used as a value (#934).
+- A function with a `ref` parameter, and an overloaded function whose result
+  is a reference, used as a value (#934).
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type other than `T`. The human ruled this a compiler bug on
   2026-12-11. The modelled copy and its decision log are tracked by #969.

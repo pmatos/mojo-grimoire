@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.ReferenceResult
 
 /-! Printing types, strings and the conventions of parameters. -/
 
@@ -137,6 +138,7 @@ def tyText : Ty → String
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
+      if let some os := referencePlaces? g then "ref [" ++ ", ".intercalate (os.map originPartText) ++ "] " ++ fnParamsText none ps else
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
       else g ++ "[" ++ fnParamsText none ps ++ "]" else
     "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)

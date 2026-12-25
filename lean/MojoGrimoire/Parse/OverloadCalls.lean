@@ -42,12 +42,27 @@ def constantArg : Expr → Bool
   | .binary op a b => op != .and && op != .or && constantArg a && constantArg b
   | _ => false
 
-/-- Whether the expression `e` is a call that returns a reference. -/
+/-- Whether the `__call__` of a value of the type `t` returns a reference. -/
+def calledForReference (prog : Program) (t : Option Ty) : Bool :=
+  (declaredMethod prog t "__call__").any (·.2.origin.isSome)
+
+/-- Whether the expression `e` is a call that returns a reference. The call of a variable, or of another value,
+is one of the method of its type that inference puts there. -/
 def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
-  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
+  | .call f _ =>
+    let f := calleeName ((boundName? f).getD f)
+    match env.lookup f with
+    | some t => calledForReference prog (some t)
+    | none => (callSig prog f).toOption.any (·.origin.isSome)
   | .method p m args =>
-    ((env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption).any
-      (·.origin.isSome)
+    let m := calleeName ((boundName? m).getD m)
+    match env.placeTy prog p, p with
+    | some t, _ => (methodSig prog t m args.length).toOption.any (·.origin.isSome)
+    -- `S.m(r, …)` names the method by its struct.
+    | none, .var s => (env.lookup s).isNone && (findStruct prog s).isSome &&
+      (callSig prog (methodCallee s m)).toOption.any (·.origin.isSome)
+    | none, _ => false
+  | .callValue _ (.place p) _ => calledForReference prog (env.placeTy prog p)
   | _ => false
 
 /-- The receiver of `e` when it is a call of the getter of a struct that

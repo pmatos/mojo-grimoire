@@ -135,7 +135,7 @@ def fnDefault (t : Ty) : P Expr := do
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
-`def(…) thin -> T` (#418). An integer literal there is a value where a
+`def(…) thin -> T` (#418), whose result may be a reference, `ref [a.x] T` (#934). An integer literal there is a value where a
 type is expected, which the checker rejects (`literalTy`, #1596), and so
 is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). `Span[T, o]` is the
 type of a view, whose origin it leaves in the parser's state, and `Span[T]`,
@@ -153,7 +153,11 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       let (ps, _) ← fnParams value argument false none fuel
       let (thin, effect, _) ← effects true
       let r ← if ← acceptSym "->" then
-          withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
+          withLocals (ps.toList.filterMap (typeParamName? ·.1)) do
+            if !(← acceptKw "ref") then ty value argument fuel else
+              expectSym "["
+              let os ← refPlaces [] fuel
+              pure (referenceResult os (← ty value argument fuel))
         else pure .noneType
       let t := Ty.fn ps r effect
       return if thin then t else .struct (functionTrait t)

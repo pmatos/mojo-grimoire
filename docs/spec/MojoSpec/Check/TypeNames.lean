@@ -89,7 +89,7 @@ is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and on
 that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.placesError MojoGrimoire.Check.stepsError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
 arguments. Each function type introduces its own
@@ -105,6 +105,9 @@ type is expected, and `noMatchingInit` as a type argument.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
 arguments is `arityMismatch`.
+In a function type whose result is a reference, `def(mut s: S) thin -> ref[s.n] Int`, each place starts from a
+parameter with a name, and any other name is `unknownVariable`. A field that the struct lacks is
+`unknownAttribute`. Both come after the errors of the parameters.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
@@ -154,7 +157,6 @@ MojoGrimoire.Check.missingMember 3017233949430375100
 
 MojoGrimoire.Check.findStruct 1725835716365730782
 
-
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
 MojoGrimoire.Check.annotationError 13555489094995978562
@@ -199,11 +201,15 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 3988497642199668925
 
-MojoGrimoire.Check.annotationErrorIn 242264641527643898
+MojoGrimoire.Check.annotationErrorIn 11710999406557987357
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
 
 MojoGrimoire.Check.archetypeName 15880518158240584641
+
+MojoGrimoire.Check.placesError 8474043204922703338
+
+MojoGrimoire.Check.stepsError 3853807554415909458
 ```

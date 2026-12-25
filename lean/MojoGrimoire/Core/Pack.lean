@@ -39,6 +39,15 @@ def valueMaker (f : Name) : Name := "$value of " ++ f
 (`MojoGrimoire.Parse.withCalledValues`). -/
 def typeMark : Name := "called__"
 
+/-- The parameter of an initializer that converts a function to another type of functions
+only where the name of the function stands, never from a variable (#934). -/
+def namedFunction : Name := "$function"
+
+/-- Whether the type `t` is a struct that stands for a type of functions (`typeMark`). -/
+def calledTy : Ty → Bool
+  | .struct s => s.startsWith typeMark
+  | _ => false
+
 /-- The name of the parameter `x` in the body of its function. -/
 def bareName (x : Name) : Name := ((packOf? x).orElse fun _ => keywordsOf? x).getD x
 

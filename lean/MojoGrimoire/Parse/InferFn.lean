@@ -44,9 +44,9 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
   | none => match findFun prog x with
     | some fd =>
       if let some made := findFun prog (valueMaker x) then (.call made.name [], some made.result) else
-      if !overloadedFun prog x then (.funRef x, some (funTy prog fd)) else
-      match prog.funs.find? fun fd => baseName fd.name == x && nameConverts (funTy prog fd) t with
-      | some fd => (.funRef fd.name, some (funTy prog fd))
+      if !overloadedFun prog x then (.funRef x, some (functionTy prog fd)) else
+      match prog.funs.find? fun fd => baseName fd.name == x && nameConverts (functionTy prog fd) t with
+      | some fd => (.funRef fd.name, some (functionTy prog fd))
       | none => (.funRef (ambiguousName x), none)
     | none =>
       if x == "None" then (.call noneCall [], some .noneType)

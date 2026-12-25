@@ -1,0 +1,55 @@
+import MojoGrimoire.Core.Tuple
+
+/-!
+The result of a function type that is a reference, `def(mut s: S) thin -> ref [s.n] Int`
+(#934).
+
+A type has no place for the origin of such a result, so the result is read as the
+application of a hidden generic type, named by the origin, to the type of
+the value. Two origins are the same when they name the same parts of the same
+parameters, whatever the parameters are called (`resultByPosition`).
+-/
+
+namespace MojoGrimoire.Core
+
+/-- What the names of the hidden generic types start with that stand for references. -/
+def referenceMark : Name := "ref "
+
+/-- The result of a function type that is a reference into the places `os` to a
+value of the type `t`. -/
+def referenceResult (os : List OriginPart) (t : Ty) : Ty :=
+  appliedTy (referenceMark ++ "&".intercalate (os.map heldPart)) [t]
+
+/-- The places that the name `g` of a hidden generic type holds (`referenceResult`). -/
+def referencePlaces? (g : Name) : Option (List OriginPart) :=
+  if g.startsWith referenceMark then ((g.drop referenceMark.length).toString.splitOn "&").mapM heldPart? else none
+
+/-- The places and the type of the value of the result `t` of a function type, if it is
+a reference (`referenceResult`). -/
+def referenceResult? : Ty → Option (List OriginPart × Ty)
+  | .fn (.cons _ _ t .nil) g _ => ((appliedGeneric? g).bind referencePlaces?).map (·, t)
+  | _ => none
+
+/-- The name of the parameter at the position `i`, in the origin of a result, where names
+do not matter. -/
+def positionName (i : Nat) : Name := s!"${i}"
+
+/-- The result `r` of a function type with the parameters named `xs`, whose origin names them by
+their positions, in one order. -/
+def resultByPosition (xs : List Name) (r : Ty) : Ty :=
+  match referenceResult? r with
+  | none => r
+  | some (os, t) =>
+    referenceResult (PointerOrigin.of (os.map fun o =>
+      { o with root := (xs.idxOf? o.root).elim o.root positionName })).places t
+
+/-- Whether a function with the result `r` can be called where one with the result `u` is
+expected, both by the positions of the parameters (`resultByPosition`): a reference stands for one
+into more places, and for the value that it names. An element of a list is no part of the list here. -/
+def resultConverts (r u : Ty) : Bool :=
+  r == u || match referenceResult? r, referenceResult? u with
+  | some (os, t), some (ps, t') => t == t' && os.all fun o => ps.any o.within
+  | some (_, t), none => t == u
+  | none, _ => false
+
+end MojoGrimoire.Core

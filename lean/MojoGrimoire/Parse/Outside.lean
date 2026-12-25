@@ -91,9 +91,6 @@ def outsideShadow (n : Name) : String := s!"a type argument applied to the struc
 /-- What the function `f` of the program used as a value is. -/
 def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value"
 
-/-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
-def outsideValueCall : String := "a field or method of the result of a call of a value"
-
 /-- What a pattern for the rest of a list that is no name, `[a, *[b, c]]`,
 is (#1810). -/
 def outsideRest : String := "a pattern after `*` that is no name"

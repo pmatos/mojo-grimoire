@@ -23,6 +23,8 @@ the same types, and give the same type. A function that does not raise fits wher
 the trait says `raises`, and none that raises fits where it does not. A parameter
 that is only read fits one that the trait passes by `var` or `mut`. The names of
 parameters matter only where one of the two takes an argument by its name alone.
+A function that returns a reference fits a trait whose result is one into as many places or more, and one whose
+result is the value.
 :::
 
 :::readable MojoGrimoire.Comptime.calledAs? MojoGrimoire.Comptime.asBound MojoGrimoire.Comptime.calledPrefix MojoGrimoire.Comptime.calledNames MojoGrimoire.Comptime.Scope.callsByBound MojoGrimoire.Comptime.ownArgs
@@ -31,6 +33,7 @@ parameters matter only where one of the two takes an argument by its name alone.
 declaration of the function given for it. `f(b=2, a=1)` passes 1 for the first
 parameter of that function, whatever its name, and `f(1)` passes 3 for the
 second, even where the function has another default value or none.
+Where the text gives a value and the function a reference, the call gives a copy.
 :::
 
 ```pins
@@ -38,11 +41,11 @@ MojoGrimoire.Comptime.thinText 6169799324351638182
 
 MojoGrimoire.Comptime.traitType? 11680690473843793066
 
-MojoGrimoire.Comptime.traitOf 5719247325481777250
+MojoGrimoire.Comptime.traitOf 12543726033027669563
 
 MojoGrimoire.Comptime.readTrait 1394838552975469055
 
-MojoGrimoire.Comptime.fits 13164954265891576290
+MojoGrimoire.Comptime.fits 8211294877185030514
 
 MojoGrimoire.Comptime.callTypes 16891459871180580026
 
@@ -54,7 +57,7 @@ MojoGrimoire.Comptime.callParams 13168897727438395522
 
 MojoGrimoire.Comptime.calledAs? 10220695855270751978
 
-MojoGrimoire.Comptime.asBound 9693392496171368496
+MojoGrimoire.Comptime.asBound 2475914804599623938
 
 MojoGrimoire.Comptime.calledPrefix 9377487113368037994
 

@@ -50,6 +50,7 @@ import MojoSpec.Core.Keywords
 import MojoSpec.Core.Getters
 import MojoSpec.Core.LoopNames
 import MojoSpec.Core.Pack
+import MojoSpec.Core.ReferenceResult
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
@@ -230,6 +231,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.LoopNames "The element of a loop" MojoSpec.Core.LoopNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Pack "Parameters that take any number of arguments" MojoSpec.Core.Pack (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ReferenceResult "Function types whose result is a reference" MojoSpec.Core.ReferenceResult (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
 

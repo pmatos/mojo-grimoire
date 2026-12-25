@@ -49,7 +49,7 @@ does. When the type of one of its fields is not `Defaultable`, nothing can make
 that field, and the construction $`S()` is an error, `violatedConstraint`.
 :::
 
-:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg
+:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg MojoGrimoire.Parse.namesHolder
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
 parameter of the type `T` itself, or else by one with parameters in brackets (`openConversion?`),
@@ -62,7 +62,8 @@ which takes its text.
 A variant holds a value only of exactly one of its types. A value of any other
 type is an error of the instance (`otherType`). The name of a type converts to
 no struct. A list of indices converts a
-tuple and a list literal (`indexListFrom`).
+tuple and a list literal (`indexListFrom`). A function whose result is a reference converts to a type with
+another result only where its name stands: a variable that holds it is `typeMismatch` there.
 :::
 
 ```pins
@@ -78,11 +79,13 @@ MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
 MojoGrimoire.Parse.implicitInit? 15464766411312533415
 
-MojoGrimoire.Parse.converted? 16767408514467464903
+MojoGrimoire.Parse.converted? 6407987678783494313
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 
 MojoGrimoire.Parse.initCopy 8046195105342403489
 
 MojoGrimoire.Parse.keysNumber 13007446537995749286
+
+MojoGrimoire.Parse.namesHolder 10026421973152755256
 ```

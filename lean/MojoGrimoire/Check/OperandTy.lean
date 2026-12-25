@@ -17,6 +17,13 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The type of what the call `e` of a function value gives, which the type of the
+value says (#934). -/
+def calledResult? : Expr → Option Ty
+  | .callValue (.fn _ t _) .. => some t
+  | .withDrops e .. => calledResult? e
+  | _ => none
+
 /-- The type suggested by the operand and the places it names, without
 reading them. A literal with no type expected needs the same known type
 for every element. Otherwise leave it to checking, which reports a

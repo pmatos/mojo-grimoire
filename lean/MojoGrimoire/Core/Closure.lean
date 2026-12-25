@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Comptime
+import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.Keywords
 
 /-!
@@ -44,12 +45,9 @@ structure NestedHead where
   markers : Markers := {}
   raises : Bool := false
   captures : Option (List Capture) := none
-  origin : Option (List Name) := none
+  origin : Option (List OriginPart) := none
   result : Ty := .noneType
   deriving BEq
-
-/-- The origin of the reference that a call returns, as a function has it. -/
-def NestedHead.places (h : NestedHead) : Option (List OriginPart) := h.origin.map (·.map ({ root := · }))
 
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
@@ -84,7 +82,7 @@ def NestedHead.toExprs (h : NestedHead) : List Expr :=
     .call "$params" (h.params.map (paramExpr h.defaults)), count h.markers.slash, count h.markers.star,
     .bool h.raises,
     .call "$captures" ((h.captures.getD []).map fun c => .call c.mode c.target.toList), .bool h.captures.isSome,
-    .call "$origin" ((h.origin.getD []).map .str), .bool h.origin.isSome, typeValue h.result]
+    .call "$origin" ((h.origin.getD []).map (.str <| heldPart ·)), .bool h.origin.isSome, typeValue h.result]
 
 /-- The text of a string literal. -/
 def Expr.text? : Expr → Option String
@@ -115,7 +113,7 @@ def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
   let count (n : Int) : Option Nat := if n < 0 then none else some n.toNat
   let params ← params.mapM exprParam?
   let captures ← captures.mapM exprCapture?
-  let origin ← origin.mapM Expr.text?
+  let origin ← origin.mapM fun e => (Expr.text? e).bind heldPart?
   pure { name, claims, raises, result
          brackets := ← brackets.mapM exprBracket?
          params := params.map (·.1)

@@ -4,6 +4,7 @@ import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.ReferenceResult
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -229,6 +230,22 @@ def abiError (text : String) : CheckError :=
   if text.startsWith "." then .unknownAttribute "CallingConvention" (text.drop 1).toString
   else .typeMismatch (.struct "CallingConvention") (.str text)
 
+/-- The error of the steps from a value of the type `t` down to a place, in the origin of a function type's
+result (#934): a struct lacks the field. -/
+def stepsError (prog : Program) : Ty → List OriginStep → Option CheckError
+  | .struct s, .field f :: rest => (findStruct prog s).bind fun sd => match sd.fields.lookup f with
+    | some t => stepsError prog t rest
+    | none => some (.unknownAttribute s f)
+  | _, _ => none
+
+/-- The error of the origin of the result `r` of a function type with the parameters `ps`, if it is a
+reference (#934): each place that it names starts from a parameter with a name, and nothing else is one. -/
+def placesError (prog : Program) (ps : FnParams) (r : Ty) : Option CheckError :=
+  (referenceResult? r).bind fun (os, _) => os.findSome? fun o =>
+    match ps.formals.zip ps.types |>.find? (bareName ·.1.name == o.root) with
+    | some (_, t) => stepsError prog t o.steps
+    | none => some (.unknownVariable o.root)
+
 mutual
 /-- Resolve names in source order. A later hidden name must not take
 precedence over an earlier unknown type or duplicate parameter (#1410).
@@ -248,7 +265,7 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
       else if g == "Optional" && ps.types.length != 1 then some (.arityMismatch g 1 ps.types.length)
       else argumentError prog ps
     else if isIndexInvalid ps effect then some (.invalidType r)
-    else paramNameError prog [] ps <|> annotationErrorIn prog false r
+    else paramNameError prog [] ps <|> placesError prog ps r <|> annotationErrorIn prog false r
   | _ => none
 
 /-- The error of the first argument of an applied type (`appliedTy`) that is

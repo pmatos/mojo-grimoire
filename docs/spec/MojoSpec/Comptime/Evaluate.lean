@@ -33,16 +33,15 @@ signatures name, and so on. The rest of the program has no influence on it, so
 is the one of the whole program.
 :::
 
-:::readable MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
+:::readable MojoGrimoire.Comptime.calledFunction? MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
-value. A value of a struct stands as its fields. No initializer and no copy
+value. A function stands as its name. A value of a struct stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
@@ -59,7 +58,7 @@ MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 5219172672963776885
+MojoGrimoire.Comptime.reify 7610480702861966263
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
@@ -74,4 +73,6 @@ MojoGrimoire.Comptime.ledTo 17010758269713207215
 MojoGrimoire.Comptime.neededBy 9182424501234067298
 
 MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
+
+MojoGrimoire.Comptime.calledFunction? 14340088236750525751
 ```

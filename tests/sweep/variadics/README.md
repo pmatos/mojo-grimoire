@@ -257,8 +257,7 @@ lists the probes on which the model disagrees, by cause:
 - all the arguments of a pack given on as one value (`pk_a_pass`) and the text
   of a tuple's type among the types of a pack
   (`pk_b_list`);
-- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a parameter in
-  brackets that is one (`vl_a28`), a pack in a function type (`vl_b40`), a loop variable that is called, which is an error (`vl_b13`), the conversions
+- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a pack in a function type (`vl_b40`), a loop variable that is called, which is an error (`vl_b13`), the conversions
   of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
   parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
 - comprehensions on `xs` (`ty_compr`) and `consume_elements`

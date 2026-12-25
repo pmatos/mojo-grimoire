@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params
 *Definition: parameters.*
 $$`\begin{array}{lcl}
 \mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~{*}^?~\mathit{type})^?~(=~e)^? \\
@@ -61,8 +61,6 @@ MojoGrimoire.Parse.conv 14001180501247976811
 MojoGrimoire.Parse.params 17752616977084698697
 
 MojoGrimoire.Parse.refConv 15125306067078703035
-
-MojoGrimoire.Parse.originNames 13566624076364807269
 
 MojoGrimoire.Parse.marker 7921185387501102432
 

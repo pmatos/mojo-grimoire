@@ -102,6 +102,14 @@ def reifyAll {m : Type → Type} [Monad m] (reify : Value → Ty → m Expr) :
     let e ← reify v (ts.headD .unknown)
     pure (e :: (← reifyAll reify vs (if ts.length > 1 then ts.tail else ts)))
 
+/-- The name of the function of number `n` among those that stand as structs in the program `prog`
+(`calledStruct`), by the function that gives it as a value (`valueMaker`). -/
+def calledFunction? (prog : Program) (n : Int) : Option Name :=
+  prog.funs.findSome? fun fd => match fd.body with
+    | [.ret (some (.call _ [.int i]))] =>
+      if i == n && fd.name.startsWith (valueMaker "") then some (fd.name.drop (valueMaker "").length).toString else none
+    | _ => none
+
 /-- The expression that gives the value `v` of the type `t` where that type
 is expected, `fuel` levels deep. `make` gives a value of a struct of the
 program from its fields. -/
@@ -118,7 +126,12 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
     | .struct s fs, t =>
-      if isAppliedName s then do
+      if calledTy (.struct s) then match fs with
+        | [(_, .int n)] => match calledFunction? prog n with
+          | some f => pure (.place (.var f))
+          | none => outside "a function that is not there"
+        | _ => outside "a function that is not there"
+      else if isAppliedName s then do
         let ts := match tupleTypes? prog t, heldTy? prog t with
           | some ts, _ => ts
           | _, some u => [u]

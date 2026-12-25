@@ -83,8 +83,8 @@ function used as a value wherever it is the root of a place. A call of the
 function is no such use, nor is the target of an assignment, where the
 name denotes a declaration that may not change: validation rejects it as
 an immutable place. The subset covers the value of a function that has no
-`ref` parameter and no reference result (`thinValue`): such
-a function's bare name is a value of its function type.
+`ref` parameter and, if its result is a reference, no overload (`thinValue`):
+such a function's bare name is a value of its function type.
 :::
 
 :::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside
@@ -122,12 +122,6 @@ does not resolve their calls (`resolvedName`). The first
 such overload is the declaration, in the order of the file, that repeats
 the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
-:::
-
-:::readable MojoGrimoire.Parse.callsElement
-*Definition: calls of an element.* $`e[i](\ldots)` calls a function value that
-is an element, unless `e` names a generic function, whose instance it calls.
-A field or a method after the call of an element is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
@@ -176,7 +170,7 @@ MojoGrimoire.Parse.outSelfOutside 7351217048723747789
 
 MojoGrimoire.Parse.funValue 3356226731364401643
 
-MojoGrimoire.Parse.Place.outside 6966618422785731634
+MojoGrimoire.Parse.Place.outside 4995804418590411594
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
@@ -198,11 +192,9 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12422654080193206142
 
-MojoGrimoire.Parse.thinValue 12787582704707248331
+MojoGrimoire.Parse.thinValue 14885463035483025022
 
 MojoGrimoire.Parse.subsetProgram 9740410277791719892
-
-MojoGrimoire.Parse.callsElement 14740220505460551548
 
 MojoGrimoire.Parse.comptimeLine 14899386735756666140
 
@@ -213,5 +205,4 @@ MojoGrimoire.Parse.declaredOn 4143870658671404627
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
 MojoGrimoire.Parse.withLibrary 14273095416849669860
-
 ```

@@ -1,0 +1,54 @@
+@fieldwise_init
+struct P(Copyable):
+    var x: Int
+    var y: List[Int]
+
+    def __deinit__(deinit self):
+        print("del", self.x)
+
+    def get(self) -> Int:
+        return self.x + 1
+
+
+def a(n: Int) -> P:
+    return P(n, [n, 5])
+
+
+def b(n: Int) -> P:
+    return P(n + 1, [n, 6])
+
+
+def l(n: Int) -> List[Int]:
+    return [n, 1]
+
+
+@fieldwise_init
+struct Q(Copyable):
+    var f: def(n: Int) thin -> P
+
+
+def n(k: Int) -> Int:
+    return k
+
+
+def st(k: Int) -> String:
+    return "abc"
+
+
+def m(k: Int) -> def(n: Int) thin -> P:
+    return a
+
+
+def rz(n: Int) raises -> P:
+    if n < 0:
+        raise "neg"
+    return P(n, [n])
+
+
+def use(f: def(n: Int) thin -> P):
+    print(f(1).x, f(2).y)
+
+
+#each
+$body
+#end

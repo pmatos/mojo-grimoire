@@ -148,7 +148,7 @@ def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
   modify fun st => { st with changes := .empty }
   for (x, e) in s.refCalls do
     let e := if let .temp _ v := e then v else e
-    let t := (← operandTy prog e).getD .unknown
+    let t := (calledResult? e <|> (← operandTy prog e)).getD .unknown
     let (origins, m) ← match ← locOf prog e with
       | some loc => pure loc
       | none => pure ([], ← searchReceiver prog e)

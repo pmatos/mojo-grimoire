@@ -49,7 +49,10 @@ def traitOf (t : Ty) : StructDecl :=
   let methods : List FunDecl := match t with
     | .fn ps r effect =>
       let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, traitParam i (typeFormal x), t⟩ : Param)
-      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], raises := .ofEffect effect }]
+      -- A result that is a reference points into the parameters with these names (#934).
+      let places := referenceResult? r
+      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := (places.map (·.2)).getD r, body := [.pass]
+         origin := places.map (·.1), raises := .ofEffect effect }]
     | _ => []
   { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
     methods, conformances := ["Movable", "Deinitable"], trait := true, required := ["__call__"] }
@@ -92,7 +95,8 @@ def fits (want have_ : Ty) : Bool :=
     let qs := qs.toList
     let conv (want have_ : Conv) : Bool := have_ != .ref &&
       (want == have_ || (have_ == .read && (want == .mutable || want == .owned)))
-    ps.length == qs.length && r == r' && (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
+    let result (ps : List (Option Name × Conv × Ty)) (r : Ty) := resultByPosition (ps.map fun (x, _) => bareName (typeFormal x).name) r
+    ps.length == qs.length && resultConverts (result qs r') (result ps r) && (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
       (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c'
   | _, _ => false
 
@@ -141,11 +145,15 @@ def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
 
 /-- What the parameter in brackets `p` stands for when it is given `m`: the
 type of a function takes the names, the markers and the default values of the
-function type that bounds `p`. -/
+function type that bounds `p`, and its result is a reference only where that of the bound is (#934). -/
 def asBound (p : CtParam) (m : Meaning) : Meaning :=
   match m, calledAs? p with
-  | .type (.fn qs r raises), some (.fn ps ..) =>
-    .type (.fn (.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (_, c, t)) => (x, c, t))) r raises)
+  | .type (.fn qs r raises), some (.fn ps r' _) =>
+    let result := match referenceResult? r, referenceResult? r' with
+      | some (_, t), some (os, _) => referenceResult os t
+      | some (_, t), none => t
+      | none, _ => r
+    .type (.fn (.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (_, c, t)) => (x, c, t))) result raises)
   | _, _ => m
 
 /-- The start of the name under which a scope holds the function type that the
