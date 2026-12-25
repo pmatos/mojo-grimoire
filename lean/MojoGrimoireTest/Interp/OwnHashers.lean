@@ -53,6 +53,12 @@ private def rejection (body : List String) (decls : List String := []) : Option 
 -- A number that the program passes itself stays what it is.
 #guard shown ["var h = Hs()", "h._update_with_simd(Float64(-0.0))", "print(h.s)"] == some ["float64 -0.0,"]
 
+-- A vector is given at once, with the bits of its floating-point lanes unless the program
+-- passes it itself.
+#guard shown ["var h = Hs()", "SIMD[DType.int32, 4](1, -2, 3, 4).__hash__(h)", "SIMD[DType.float32, 2](1.5, -0.0).__hash__(h)",
+    "h._update_with_simd(SIMD[DType.float32, 2](1.5, -0.0))", "print(h.s)"] ==
+  some ["int32 [1, -2, 3, 4],uint32 [1069547520, 0],float32 [1.5, -0.0],"]
+
 -- `hash` makes a hasher of the type in brackets.
 #guard shown ["print(hash[HasherType=Hs](P(1, \"abc\")), hash[Hs](3))"] == some ["9 6"]
 #guard shown ["print(hash[HasherType=DefaultHasher](3) == hash(3))"] == some ["True"]

@@ -108,8 +108,11 @@ run-time result is not the same at `-O0` and at the default level.
 
 10. **One lane.** A scalar has one lane: `x[0]` reads it and `x[0] = v`
     writes it (`x_lane0_*`), under D-0009 as extended on 2026-12-16; the
-    other indices are that decision's. `Bool` is not subscriptable
-    (`x_bool_notalist`, `notAList`).
+    other indices are that decision's. The index is an `Int` or a literal:
+    a number of any other type is `typeMismatch`, read, written or in
+    `x[i] += 1` (`sx_*`, `k_int_index_Int64`), though a list takes an index of
+    any integer type. `Bool` is not subscriptable (`x_bool_notalist`,
+    `notAList`).
 
 11. **Boolean scalars.** `Scalar[DType.bool]` is not `Bool`: it converts
     with `Bool(x)`, and `&`, `|`, `^`, `~` and `==` apply to it
@@ -142,21 +145,16 @@ run-time result is not the same at `-O0` and at the default level.
 14. **The prelude names.** Each type, `Byte` and `DType` work as an
     annotation and as `List`'s element type (`n_use_*`): these are the
     numeric names of the error-classes folder's prelude probes
-    (`pre_Int8_ann`, `pre_Int8_list`, …). A variable named `Byte` hides the
-    type (`n_local_Byte`).
+    (`pre_Int8_ann`, `pre_Int8_list`, …). A variable or a parameter named
+    `Byte`, `Codepoint`, `NoneType`, `StaticString` or `StringSlice` hides the
+    type in the types after it, as one of any other type's name does
+    (`n_local_Byte`, `hv_*`): `valueAsType`.
 
 ## The model
 
-The model agrees with 319 of the 322 probes. This folder's own
-`behind.json` lists the other 3 under #1331, which wait on:
-
-- a variable named `Byte`, which hides the type in a later annotation as
-  any other name of a type does (`n_local_Byte`), and which the model
-  ignores there;
-- the type of the index into an `Int`: `k[i]` with an `Int64` index is
-  `typeMismatch` (`k_int_index_Int64`), and the model accepts it;
-- `1 << n` with a count past the width (`m_lit_base_shift`), which is
-  outside the subset by the ruling in part 2.
+The model agrees with 339 of the 340 probes. This folder's own
+`behind.json` lists the other: `1 << n` with a count past the width
+(`m_lit_base_shift`), which is outside the subset by the ruling in part 2.
 
 ## The programs left out
 

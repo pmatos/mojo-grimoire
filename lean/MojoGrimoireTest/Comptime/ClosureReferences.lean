@@ -189,6 +189,6 @@ def main():
         return a + x
     print(g(1))
 "
-  "invalidDecorator" "closure__c1.__call__"
+  "invalidDecorator" "closure__c1.body"
 
 end MojoGrimoireTest.Comptime.ClosureReferences

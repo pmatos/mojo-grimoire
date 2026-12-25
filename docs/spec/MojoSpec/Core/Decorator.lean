@@ -48,12 +48,6 @@ args  (a^*)^?
 ```
 :::
 
-:::readable MojoGrimoire.Core.DecoratorArg.toExpr MojoGrimoire.Core.DecoratorArg.ofExpr? MojoGrimoire.Core.Decorator.toExpr MojoGrimoire.Core.Decorator.ofExpr?
-*Definition: decorators in a block.* The abstract syntax writes the decorators of a
-function inside another among the parts of its head, each under a mark that no program can
-write, and reads them back from there.
-:::
-
 :::readable MojoGrimoire.Core.expressionDecorator MojoGrimoire.Core.calledDecorator
 *Definition: other expressions.* A decorator that is another expression than a name with or
 without arguments has a name that no program can write. Its arguments are the names in the
@@ -116,14 +110,6 @@ MojoGrimoire.Core.unfitBody 9719471743940690660
 MojoGrimoire.Core.constantKey 16293498715010132811
 
 MojoGrimoire.Core.constantKeyStart 927958894928925559
-
-MojoGrimoire.Core.DecoratorArg.toExpr 6870427114265405295
-
-MojoGrimoire.Core.DecoratorArg.ofExpr? 3873788913305794400
-
-MojoGrimoire.Core.Decorator.toExpr 14176439458862152158
-
-MojoGrimoire.Core.Decorator.ofExpr? 893037342509292910
 
 MojoGrimoire.Core.expressionDecorator 3828061214646637863
 

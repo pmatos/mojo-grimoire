@@ -88,6 +88,7 @@ def indexCallError (x : Name) : Option CheckError := do
   | ["origin", n] => pure (.invalidOrigin n)
   | ["escape", n] => pure (.escapingReference n)
   | ["manager", n] => pure (.consumingManager n)
+  | ["exclusive", n] => pure (.argumentExclusivity (.var n))
   | ["type", n] => pure (.typeAsValue n)
   | _ => none
 
@@ -125,6 +126,7 @@ def indexErrorType : CheckError → Ty
   | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
   | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
   | .consumingManager s => hiddenTy (indexCall ++ "manager:" ++ s)
+  | .argumentExclusivity (.var x) => hiddenTy (indexCall ++ "exclusive:" ++ x)
   | .typeAsValue x => hiddenTy (indexCall ++ "type:" ++ x)
   | .invalidType t => indexInvalidType t
   | _ => hiddenTy "$indexType"

@@ -142,14 +142,14 @@ def TyEnv.rangeCallOutside (prog : Program) (env : TyEnv) (f : Name)
       args.any rangeArg then some outsideRange
   else none
 
-/-- Reversal and the private counts (#1387), tuple bounds (#1332)
+/-- Reversal and the private counts (#1387)
 and a bare method name remain outside the subset. A bare `__len__`
 retains the range length diagnostic. -/
 def rangeMemberOutside (r : RangeType) (m : Name) (call : Bool) : Option String :=
   if (!call && m == "__len__") || m == "__reversed__" ||
       (r.form == .strided && ["_signed_count", "_unsigned_count"].contains m) then
     some outsideRange
-  else if m == "bounds" || (!call && boundRangeMethod m) then
+  else if !call && (m == "bounds" || boundRangeMethod m) then
     some s!"the range member `{m}`"
   else none
 

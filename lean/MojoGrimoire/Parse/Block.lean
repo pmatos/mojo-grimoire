@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Assignment
 import MojoGrimoire.Parse.Decorators
 import MojoGrimoire.Parse.PatternSyntax
 import MojoGrimoire.Parse.StoredTarget
+import MojoGrimoire.Parse.UnfitBody
 
 /-!
 The parsing of statements and blocks.
@@ -124,11 +125,16 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       else if caught then pure guarded
       else fail "expected 'except' or 'finally' block"
     else if (← atSym "@") || (← atKw "def") then
-      let decorators := (← Parse.decorators n).map (·.2)
-      unless ← acceptKw "def" do fail "only a function has decorators in a block"
+      let decorators := (← decorators n).map (·.2)
+      unless ← acceptKw "def" do
+        if (← atKw "pass") || (← atSym "...") then return ← simpleStmts n
+        fail "statement does not support decorators; remove the decorator"
       let h ← nestedHead expr annotation (fun k => markInferred <$> ctParams k .either) n
+      let dots := (← get).ellipsis
+      modify fun s => { s with ellipsis := some false }
       let body ← withLocals (h.params.map (bareName ·.name)) (block true n)
-      modify fun st => { st with locals := h.name :: st.locals }
+      let decorators := markUnfit decorators body ((← get).ellipsis == some true)
+      modify fun st => { st with locals := h.name :: st.locals, ellipsis := dots }
       pure [nestedStmt { h with decorators } body]
     else if ← acceptKw "while" then
       let start := (← get).lines

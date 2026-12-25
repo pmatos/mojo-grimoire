@@ -51,7 +51,6 @@ import MojoSpec.Core.Keywords
 import MojoSpec.Core.Getters
 import MojoSpec.Core.LoopNames
 import MojoSpec.Core.Pack
-import MojoSpec.Core.ReferenceResult
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
@@ -74,6 +73,7 @@ import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.SliceKinds
+import MojoSpec.Parse.SliceChoice
 import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.Orderings
 import MojoSpec.Parse.StructSlices
@@ -243,8 +243,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Pack "Parameters that take any number of arguments" MojoSpec.Core.Pack (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.ReferenceResult "Function types whose result is a reference" MojoSpec.Core.ReferenceResult (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Closure "Functions inside functions" MojoSpec.Core.Closure (level := 1)}
@@ -294,6 +292,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SliceKinds "Contiguous and strided slices" MojoSpec.Parse.SliceKinds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SliceChoice "The type that a written slice takes" MojoSpec.Parse.SliceChoice (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 

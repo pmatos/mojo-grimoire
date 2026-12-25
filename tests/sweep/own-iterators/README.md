@@ -118,7 +118,7 @@ printed the same. 30 are `random_*`.
 ## In the model
 
 The model agrees with 118 of the 124 probes and [behind.json](behind.json)
-lists the other 6:
+lists the other 6 under #1825:
 
 - `List(r)` over a struct of the program (`it_list_of`);
 - a loop in a function whose type parameter is `Iterable` (`it_generic`,

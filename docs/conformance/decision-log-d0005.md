@@ -83,9 +83,9 @@ argument, `append` and an operand (`rejected/int_literal_length_*`,
 `rejected/int_literal_empty_append`). The nightly does not reject them
 in an operand that it never instantiates. At `-O1` and above it drops
 the right operand of `or` after a variable that holds `True`, which
-D-0014 records as a compiler bug. It also drops the neighbours that #346
-asks about, among them the operand after a literal `True or`, at every
-level.
+D-0014 records as a compiler bug. It also drops the operand after a
+literal `True or` or `False and`, at every level, and the model follows it
+there (#346).
 
 ## Upstream report
 

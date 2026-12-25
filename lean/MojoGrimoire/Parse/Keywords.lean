@@ -70,9 +70,8 @@ where
   /-- Whether the method `m` of a value of the type `t` only gives a pointer. -/
   givesPointer (t : Option Ty) (m : Name) : Bool :=
     match t with
-    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) => m == "unsafe_ptr"
     | some (.listIter _ (.pointer ..)) => m == "unsafe_offset"
-    | _ => false
+    | t => (t.bind (Check.elementsPointer · m)).isSome
   /-- When each of the arguments `es` is evaluated. -/
   earlyAll (prog : Program) (env : TyEnv) : List Expr → List Early
     | [] => []

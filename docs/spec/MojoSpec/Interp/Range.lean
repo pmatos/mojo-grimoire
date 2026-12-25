@@ -46,8 +46,13 @@ the excluded end, wrapping at the signed limit if needed. A strided
 range gives zero if exhausted, at the end or pointing away from it.
 Otherwise divide the distance by the magnitude of the stride and round
 up. A stride set to zero gives zero even when taking another element
-would repeat the current value. A range of floating-point numbers has
-length zero, whatever elements it has.
+would repeat the current value.
+
+For a range of floating-point numbers the start, the end and the step are each
+cut to an `Int` before that. So the length may differ from the number of elements:
+`len(range(0.0, 1.0, 0.25))` is 0, though the range has four elements, and
+`len(range(0.0, 10.0, 2.5))` is 5. Once an element was taken the length is 0. When no `Int`
+holds one of the three, the program is outside the subset.
 
 The count is exact when it fits in `Int`, even when the subtraction
 would overflow the type of the elements. No traversal is needed. A request above `Int.MAX` is
@@ -139,7 +144,7 @@ MojoGrimoire.Interp.rangeIndex 6667656632736425071
 
 MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.rangeLength 11009251324769393631
+MojoGrimoire.Interp.rangeLength 1606646322485346938
 
 MojoGrimoire.Core.IntRange.length 8908310461363323702
 

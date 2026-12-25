@@ -6,17 +6,13 @@ rejected program. Some limits depend on the values reached during a run.
 ```
 def main():
     var r = range(3)
-    var b = r.bounds()      # how many elements are left
+    var d = r.dtype         # the type of its elements
     var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
 - Of an iterator that a variable holds: one as an argument of a function whose
-  parameter is an `Iterator` or an `Iterable`; and `iter(a^)` of an array whose elements are values of a
-  struct that the program declares. When an `Optional` is
-  given to `zip`, its value is copied before the other arguments are evaluated, not after. When a `break` ends a loop
-  over a `product`, or the loop never uses its variable, some values may die later than in
-  the compiler
-  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
+  parameter is an `Iterator` or an `Iterable`
+  ([#2057](https://github.com/pmatos/mojo-grimoire/issues/2057)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).
@@ -27,9 +23,7 @@ def main():
   ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for
-  ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).
-- The method `bounds` of a range, which gives a tuple
-  ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
   field or a method of its name
@@ -83,7 +77,7 @@ def main():
 - A use of a member of `List` whose types the specification does not
   define yet, such as `xs.try_index(2)`,
   `xs.write_to(w)`, or a private member such as
-  `xs._storage` or `xs._storage_ptr()`
+  `xs._storage`
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). So is a keyword
   argument whose parameter the specification does not name, or one with an
   effect out of the order of the parameters
@@ -97,9 +91,6 @@ def main():
   zero divisor, and, as the program runs, a division of the least value of a
   signed type by -1 at the widths that `IntDivision.settled` names. In code
   that never runs it has no effect
-  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
-- A method of a number called by its name, such as `x.__add__(1)` or
-  `x.reduce_max()`
-  ([#1114](https://github.com/pmatos/mojo-grimoire/issues/1114)), and a
-  number made of several values, such as `Int8(1, 2)`
-  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+- A number made of several values, such as `Int8(1, 2)`
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).

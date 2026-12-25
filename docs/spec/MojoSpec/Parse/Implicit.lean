@@ -42,7 +42,8 @@ converts, while in `2 + a` nothing does.
 :::readable MojoGrimoire.Parse.clashingFunctions MojoGrimoire.Parse.mergedValues
 *Rule: elements that convert to another.* In a list literal of which no type
 is expected, an element whose type the others convert to gives the list its
-type: `[C(1), 2]` is a list of `C`. Two functions whose parameters have different
+type: `[C(1), 2]` is a list of `C`. Numbers of lanes have their own rule.
+Two functions whose parameters have different
 names have no type in common, although each would fit where the other is expected, and
 neither do an instance `g[Int]` and another function. As the first two elements they are a
 `typeMismatch`, unless a type is expected of them. When the first two agree, their type
@@ -54,11 +55,11 @@ MojoGrimoire.Parse.inferConverted 11141130852314391936
 
 MojoGrimoire.Parse.inferPassed 2819859778930416107
 
-MojoGrimoire.Parse.fitsParam 16804870019157641070
+MojoGrimoire.Parse.fitsParam 12792659099893244828
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 
-MojoGrimoire.Parse.mergedValues 7572118895259015876
+MojoGrimoire.Parse.mergedValues 17396170971648810818
 
 MojoGrimoire.Parse.clashingFunctions 13480433804285173810
 ```

@@ -130,7 +130,7 @@ the subset. -/
 def outsideValueLoop := "a `for ref` loop over a member of a call that returns a value"
 
 /-- The construct outside the subset that the slice `m` of the place `p`
-is (#1225). A slice of a list, an array or a view is the checker's. The
+is (#1225). A slice of a list, an array, a view, a number or a vector is the checker's. The
 slices of other values, but for
 those that the compiler rejects for their type, are not modelled. -/
 def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receiver : Option Ty)
@@ -138,8 +138,8 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
   (sliced m).bind fun _ =>
     let other := some "a slice of a value that is not a `List`"
     match receiver with
-    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType => none
-    | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType | some (.num _) => none
+    | some (.struct n) => if isVectorName n then none else if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 
@@ -240,11 +240,11 @@ def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (e
         (root e).any fun x => es.any (root · == some x))
     | _ => false
 
-/-- A value that holds a view and is no list, tuple or optional value is outside the subset (#1820): the
+/-- A value that holds a view and is no list, tuple, optional value or hasher is outside the subset (#1820): the
 text that names its type hides what the view shows. A text for C points to what
 it shows, so it is none. -/
 def hiddenView (f : Name) : Option String :=
-  if !f.startsWith "$" && !(f.startsWith "_" || f.startsWith "Tuple[" || f.startsWith "Optional[") && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
+  if !f.startsWith "$" && !(["_", "Tuple[", "Optional[", "Hasher["].any (f.startsWith ·)) && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
 
 mutual
 /-- The first construct outside the subset and the type of the place.

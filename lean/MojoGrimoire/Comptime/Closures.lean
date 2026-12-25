@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Parameters
 import MojoGrimoire.Comptime.ResultOrigins
 
@@ -70,15 +71,16 @@ def checkedParams (r : Reader) (sc : Scope) (key : Name) (h : NestedHead) (names
   modify fun st => { st with own := params.map (·.1) }
   pure (params ++ calledNames sig params, facts)
 
-/-- Adds what the head `h` says beside its types to the program as written, for
-the declaration with the names `sig` and `defaults` there. -/
+/-- Adds what the head `h` says beside its types, its decorators included, to the
+program as written, for the declaration with the names `sig` and `defaults` there. -/
 def addHead (h : NestedHead) (sig defaults : Name) (markers : Markers) : M Unit :=
   modify fun st => { st with source := { st.source with
     signatures := if h.brackets.isEmpty && h.claims.isEmpty then st.source.signatures else
       (sig, { params := h.brackets, claims := h.claims }) :: st.source.signatures
-    decorators := if h.decorators.isEmpty then st.source.decorators else st.source.decorators ++ [(defaults, h.decorators)]
     defaults := if h.defaults.isEmpty then st.source.defaults else st.source.defaults ++ [(defaults, h.defaults)]
-    markers := if markers == {} then st.source.markers else st.source.markers ++ [(defaults, markers)] } }
+    markers := if markers == {} then st.source.markers else st.source.markers ++ [(defaults, markers)]
+    decorators := if h.decorators.isEmpty then st.source.decorators else
+      st.source.decorators ++ [(defaults, h.decorators)] } }
 
 /-- The body `e` of a `lambda` as statements, and the type of its result, which
 the head may give. `fd` is the function that it makes, in the scope `names`,
@@ -227,7 +229,8 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
         headCopies := name :: st.headCopies
         out := { st.out with
           markers := if refs.isEmpty then st.out.markers else (name, { refs }) :: st.out.markers
-          funs := st.out.funs ++ [{ asFree body with name }], order := st.out.order ++ [.func st.out.funs.length] } }
+          funs := st.out.funs ++ [{ asFree body with name }], order := st.out.order ++ [.func st.out.funs.length]
+          decorators := st.out.decorators ++ bodyDecorators st.out c m name } }
       turnInMethod name
       -- A variable that this body may only read, and a closure in it changes.
       if cs.any fun v => v.way == .imm && taken.any fun t => t.target == target v.place && t.conv == .mutable then

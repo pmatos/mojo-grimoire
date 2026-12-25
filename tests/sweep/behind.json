@@ -7,8 +7,6 @@
     "destruction/s_alias": 1592,
     "destruction/u_const_if_typed": 1592,
     "destruction/u_print_param": 1592,
-    "destruction/un_raising_call": 1594,
-    "destruction/un_raising_try": 1594,
     "generated/error_implicit_copy_007": 937,
     "generated/error_implicit_copy_016": 937,
     "generated/error_implicit_copy_017": 937,

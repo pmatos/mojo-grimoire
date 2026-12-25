@@ -12,19 +12,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The struct value and the indices that the place `p` names, when an augmented
-assignment to it has a getter or a setter to choose, or neither takes an index. A getter
-that returns a reference needs no setter. -/
-def manyParts? (prog : Program) (env : TyEnv) (p : Place) : Option (Place × List Expr) := do
-  let .index q i := p | none
-  let some (.struct s) := (inferPlace prog env q).ty | none
-  guard ((attribute? i).isNone && !isLibraryName s && !isTupleName s && (rangeType? (.struct s)).isNone)
-  let args := (indices? i).getD [i]
-  let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
-  guard (!gets.isEmpty && !sets.isEmpty && gets.all (·.cand.fd.origin.isNone))
-  guard (gets.length > 1 || sets.length > 1 || args.isEmpty)
-  return (q, args)
-
 /-- The operands of the statement `st`, inferred, if it is such an assignment. -/
 def manyOperands? (prog : Program) (env : TyEnv) (st : Stmt) : Option (List Expr) := do
   let .expr (.call f [.place p, e]) := st | none

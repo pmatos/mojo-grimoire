@@ -22,9 +22,35 @@ member `x` of its own, which always comes first. -/
 def answersName (prog : Program) (t : Option Ty) (x : Name) : Bool :=
   match t with
   | some (.struct s) => (findStruct prog s).any fun sd =>
-      (fieldTy sd x).isNone && (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
+      x != fieldEquality && (fieldTy sd x).isNone && (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
         !sd.methods.any (baseName ·.name == x)
   | _ => false
+
+/-- Whether the type `t` has the special method `m` from a trait of the library that it
+conforms to, so that `__getattr__` is not asked for it. -/
+def givenByTrait (prog : Program) (t : Option Ty) (m : Name) : Bool :=
+  let traits := match m with
+    | "__eq__" | "__ne__" => ["Equatable", "Comparable"]
+    | "__lt__" | "__le__" | "__gt__" | "__ge__" => ["Comparable"]
+    | "__hash__" => ["Hashable"]
+    | _ => []
+  traits.any fun k => t.any (conformsTo prog · k)
+
+/-- Whether `x.copy` for an `x` of the type `t`, which cannot be copied, is an attribute
+that `__getattr__` answers. -/
+def lacksCopy (prog : Program) (t : Option Ty) : Bool :=
+  answersName prog t "copy" && t.any fun t => copyingOf prog t == .none && !conformsTo prog t "Copyable"
+
+/-- The call that answers the attribute `x` of the place `p` when `p` is the name of a
+struct that has `__getattr__` and no member `x` (#2047). Only a static getter has what it
+needs: any other one takes the name of the type for `self`. -/
+def TyEnv.typeAttribute? (prog : Program) (env : TyEnv) (p : Place) (x : Name) : Option Expr := do
+  let .var s := p | none
+  guard ((env.lookup s).isNone && answersName prog (some (.struct s)) x)
+  let sd ← findStruct prog s
+  guard (!sd.trait && sd.methods.any (baseName ·.name == "__getattr__"))
+  let self := if sd.statics.any (baseName · == "__getattr__") then [] else [.place p]
+  return .call (methodCallee s "__getattr__") (self ++ [.str x])
 
 /-- Whether the index `i` of a place is known before the program runs: a
 constant, or the name of an attribute. -/
@@ -47,10 +73,13 @@ def TyEnv.getterSelf (prog : Program) (env : TyEnv) (q : Place) (fd : FunDecl) :
 
 /-- The call of the getter `n` of the struct `s` with the receiver `q` and the
 arguments `as`: written out with the struct's name, so that it is read late, but
-the call of a method where no overload fits, whose error is a method's. -/
+the call of a method where no overload fits, whose error is a method's. A static one takes
+no receiver. -/
 def TyEnv.getterBuild (prog : Program) (env : TyEnv) (q : Place) (s : Name) (fd : FunDecl) (n : Name)
     (as : List Expr) : Expr :=
-  if isNoMatchName n then .method q n as else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
+  if isNoMatchName n then .method q n as else
+  if (findStruct prog s).any (·.statics.contains n) then .call (methodCallee s n) as
+  else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
 
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 the several indices `i`, which `infer` infers for its parameters and `typed` with nothing

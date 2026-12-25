@@ -1,10 +1,8 @@
-import MojoGrimoire.Comptime.OwnIndex
 import MojoGrimoire.Comptime.ParameterParts
 import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.ImplicitConstants
-import MojoGrimoire.Comptime.OpenGetters
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -28,7 +26,7 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
   match m with
   | .value e t =>
-    if t == lengthTy then outside "a number of lanes as a value"
+    if t == lengthTy && !sc.static then return ← runningLength r e
     if t == dtypeTy then return ← runningDType r e
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
@@ -114,6 +112,12 @@ def checkGivenOrigins (r : Reader) (sc : Scope) (params : List (Name × Meaning)
     let t ← r.ty { sc with names := params, static := true } t
     unless holdsPointer t do continue
     let some u ← typeOf sc e | continue
+    -- The origin of a view is not in its type, so a declaration compares them.
+    if isHeldView t && isView u then
+      if (← get).checking then
+        addExtra (.decl s!"check__v{(← get).fresh}" t (some e))
+        modify fun st => { st with fresh := st.fresh + 1 }
+      continue
     -- The type as a declaration there has it, which finds the places it names.
     let some (t, _) ← typeWhere (← get).out sc.within sc.wrap t e | continue
     let t := match t, pointerTy? u with
@@ -229,114 +233,5 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
         if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
         modify fun st => { st with fresh := st.fresh + 1 }
     marked e
-
-/-- The place that holds the value `e` of a constant while an operation uses
-it. -/
-def heldPlaceOf (e : Expr) : M Place := do
-  let n := (← get).fresh
-  modify fun st => { st with fresh := n + 1 }
-  pure (.deref s!"$ref{100000 + n}" e)
-
-/-- The index `i'` of `q`, which stands for the index `i` as written. An element
-of a tuple is told by a literal. In the pass that computes nothing, the first
-one stands for an unknown one if all have the same type. -/
-def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
-  if i == i' then return i'
-  let some t ← typeOf sc (.place q) | return i'
-  let .fn ps r _ := writtenTy t | return i'
-  if appliedGeneric? r != some "Tuple" then return i'
-  match (plainNorm i').int?, ps.toList.map (·.2.2) with
-  | some n, _ => pure (.int n)
-  | none, t :: ts => if ts.all (· == t) then pure (.int 0) else pure i'
-  | none, [] => pure i'
-
-/-- Whether the type `t`, as written or as declared, is one of variants, whose
-subscripts are types (#2059). -/
-def isVariantType (t : Ty) : Bool :=
-  match writtenTy t with
-  | .fn _ g _ => appliedGeneric? g == some "Variant"
-  | _ => false
-
-/-- The call of the method with parameters in brackets that reads the part `p`
-of a value, or that writes `value` to it, and is written `call`. A setter that
-does not fit leaves the element to the getter, which must be there. -/
-def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Option Expr := none) : M Expr := do
-  let m := p.method value.isSome
-  let args ← (p.args ++ value.toList).mapM (r.expr sc)
-  let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
-  if !p.named && value.isSome && (m'.startsWith "$error" || isNoMatchName m') then
-    let sd ← instanceDecl? p.struct (((← get).structs.lookup p.struct).elim p.struct (·.1))
-    if !sd.any (·.methods.any (·.name == p.method false)) then
-      return ← erroneous sc (.missingMethod (.struct p.struct) (p.method false))
-  if m'.startsWith "$error" then return .call m' []
-  callMethod r (some p.struct) m
-  keep sc p.owner
-  pure (.call (methodCallee p.struct m') (.place p.owner :: args))
-
-/-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
-the value of one of them, which no code can change. -/
-def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
-  unless (← get).source.imported.contains "_RegisterPackType" do return none
-  let some t@(.struct s) ← typeOf sc (.place q) | return none
-  let some ("_RegisterPackType", _) := (← get).structs.lookup (heldStruct s) | return none
-  let read (m : Name) : M (Option Expr) := do
-    callMethod r (some s) m
-    pure (some (.method q m []))
-  let i' ← asInt r sc i
-  match (plainNorm i').int? with
-  | some 0 => read "_read0"
-  | some 1 => read "_read1"
-  -- An element that is not there, or not known, has no type that can be used.
-  | some _ => some <$> erroneous sc (.notPrintable t)
-  | none =>
-    let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
-    some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
-
-/-- The call of the method with parameters in brackets that reads the place `p`, if one does. -/
-def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
-  if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
-  let some part ← openPart? r sc p | return none
-  some <$> partCall r sc part (Print.exprText 0 (.place p))
-
-/-- One step of the reading of a place. -/
-def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
-  match ← r.known sc p with
-  | some .dynamic => if sc.static then heldPlaceOf (← use r sc (placeRoot p) .dynamic) else pure p
-  | some (.value (.place q) _) => pure q
-  | some (.held q) => if sc.static then heldPlaceOf (← use r sc (placeRoot p) (.held q)) else pure q
-  | some m@(.value ..) => heldPlaceOf (← use r sc "" m)
-  | some (.type (.struct s)) => pure (.var (heldStruct s))
-  | some (.type t) => pure (.var (Print.tyText t))
-  | some (.traits _) => pure p
-  | some m => heldPlaceOf (← use r sc (placeRoot p) m)
-  | none => do
-    if let some e ← readPart? r sc p then return ← heldPlaceOf e
-    match p with
-    | .var x => pure (.var x)
-    | .field q k => do
-      let q' ← r.place sc q
-      -- `S.m` may name a method of the struct `S`, as a value that something calls.
-      if let .var s := q' then
-        unless (sc.names.lookup s).any (·.isVariable) do callMethod r (some s) k
-      pure (.field q' k)
-    | .index q i => do
-      if let some (.pack a n texts) ← r.known sc q then
-        return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))
-      if (← r.known sc q) matches some (.type _) then
-        return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
-      let constant ← r.known sc q
-      if let some t ← (if let some (.value _ t) := constant then pure (some t) else typeOf sc (.place q)) then
-        if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
-          let whole ← r.place sc q
-          -- The use of a constant that cannot be made here is the error, whatever is read of it.
-          return if whole matches .deref _ (.call ..) && !sc.static && !madeImplicitly (← get).out t then whole else .index whole (typeValue u)
-      if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
-      let i ← ownIndex r sc (← r.place sc q) i
-      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
-    | .transferred q => pure (.transferred (← r.place sc q))
-    | .deref k e => do
-      let e ← r.expr sc e
-      -- A loop of compile time repeats its body, and each copy has a place of its own.
-      if sc.static || (← get).checking then pure (.deref k e) else heldPlaceOf e
 
 end MojoGrimoire.Comptime

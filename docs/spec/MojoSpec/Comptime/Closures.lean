@@ -20,7 +20,7 @@ one is `notCaptured`. So is a call of itself.
 :::readable MojoGrimoire.Comptime.asFree MojoGrimoire.Comptime.addHeadCopy MojoGrimoire.Comptime.inOrder MojoGrimoire.Comptime.checkedParams MojoGrimoire.Comptime.addHead
 *Rule: where it is checked.* The body is checked where the `def` stands, called or
 not, after the statements before it and before those after it. A function inside
-another may have parameters in brackets, and a `where`, as any function has.
+another may have parameters in brackets, a `where` and decorators, as any function has.
 :::
 
 :::readable MojoGrimoire.Comptime.lambdaBody
@@ -75,7 +75,7 @@ MojoGrimoire.Comptime.inOrder 345434103306666821
 
 MojoGrimoire.Comptime.checkedParams 11249383182772169914
 
-MojoGrimoire.Comptime.addHead 17407877136931276839
+MojoGrimoire.Comptime.addHead 702274902002530120
 
 MojoGrimoire.Comptime.lambdaBody 2541295190414095150
 
@@ -83,7 +83,7 @@ MojoGrimoire.Comptime.declarePlain 13066947931315509708
 
 MojoGrimoire.Comptime.closureInit 18195121895709906784
 
-MojoGrimoire.Comptime.declareClosure 11543881317172345504
+MojoGrimoire.Comptime.declareClosure 5316966690958098139
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 

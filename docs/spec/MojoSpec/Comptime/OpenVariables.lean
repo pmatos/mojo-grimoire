@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.holdsOpen 1682251579162403660
 
 MojoGrimoire.Comptime.completedTy 14062157849477482822
 
-MojoGrimoire.Comptime.openVariable 5502024887506581926
+MojoGrimoire.Comptime.openVariable 11722382631521223671
 
 MojoGrimoire.Comptime.Meaning.written? 4546431754456500310
 

@@ -37,7 +37,7 @@ argument. -/
 def lateBase (prog : Program) (env : TyEnv) (p : Place) (getter : Name := "__getitem__") : Bool :=
   let t := env.placeTy prog p
   t.any (·.isNum) || ((declaredMethod prog t getter).isSome &&
-    (setterFor getter).any fun m => (declaredMethod prog t m).isSome)
+    (setterFor (baseName getter)).any fun m => (declaredMethod prog t m).isSome)
 
 /-- Whether each index in the place `p` is an `Int`, or a key of any type
 that a struct's getter and setter take (`lateBase`), which is saved with its

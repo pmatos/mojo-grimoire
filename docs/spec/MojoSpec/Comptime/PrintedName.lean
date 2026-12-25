@@ -31,7 +31,7 @@ subset.
 :::readable MojoGrimoire.Comptime.withLibraryTypes MojoGrimoire.Comptime.meetsBound
 *Definition: library types as arguments.* `Optional[Int]` or a tuple type as
 the value of a parameter meets the bounds that it meets as the type of a
-variable, by what it holds (`traitParts`).
+variable, by what it holds (`traitParts`). So does the type of an iterator of the library that holds one of these.
 :::
 
 ```pins
@@ -43,8 +43,7 @@ MojoGrimoire.Comptime.libraryTypeText 13524512528593891099
 
 MojoGrimoire.Comptime.writesNoName 469397283117725036
 
-MojoGrimoire.Comptime.withLibraryTypes 15766580019170066824
+MojoGrimoire.Comptime.withLibraryTypes 3613664945581698405
 
 MojoGrimoire.Comptime.meetsBound 7003398108129392771
-
 ```

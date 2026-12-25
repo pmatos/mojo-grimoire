@@ -67,7 +67,7 @@ def operandFor (prog : Program) (prm : Param) (r : Expr × Option Ty) : Expr × 
 /-- Whether a value of the type `u` fits the parameter `p`, also by a
 conversion that its type declares. -/
 def fitsParam (prog : Program) (u : Ty) (p : Param) : Bool :=
-  implicitlyFits u p.ty || (implicitInit? prog u p.ty).isSome
+  implicitlyFits u p.ty || (implicitInit? prog u p.ty).isSome || isLength prog (some u) && lengthFits p.ty
 
 /-- Whether the values `x` and `y` are two functions with no type in common: each
 converts to the type of the other, which names its parameters in another way, or one
@@ -87,6 +87,7 @@ one. Two that have one give their literal a type to which any later function con
 def mergedValues (prog : Program) (expected : Ty) (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
   if expected == .unknown && es.all (·.2.isSome) && (match es with | x :: y :: _ => clashingFunctions prog x y | _ => false) then
     [(.call chainMisfit [], none)] else
+  if let some es := lengthElements? prog es then es else
   let target := es.findSome? fun (_, t) => t.filter fun t =>
     es.any fun (_, u) => u.any fun u => (implicitInit? prog u t).isSome
   match target with

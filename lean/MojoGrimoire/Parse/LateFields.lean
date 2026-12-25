@@ -56,6 +56,13 @@ def TyEnv.partOfLate (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i => env.storedBack prog q && lateBase prog env q (getterOf i)
   | _ => false
 
+/-- Whether the place `p` is an element of a list, an array or a dictionary that a
+subscript read late gives, which nothing can assign to (#2047). -/
+def TyEnv.elementOfLate (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q _ => readsLate prog && env.storedBack prog q &&
+      (inferExpr prog env .unknown (.place q)).2.any fun t => t matches .list _ | .array .. || isDictTy t
+  | _ => false
+
 /-- Whether a value that is assigned to the place `p` is made before `p` is
 located: `p` is changed in a copy (`partOfLate`), or it is a field of a
 subscript read late whose getter returns a reference. -/
