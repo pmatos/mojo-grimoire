@@ -20,12 +20,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether the program has a struct whose subscripts are read late. -/
-def hasLateSubscripts (prog : Program) : Bool :=
-  prog.structs.any fun sd =>
-    ["__getitem__", "__getattr__"].any fun m => (findMethod sd m).isSome &&
-      (setterFor m).any fun n => (findMethod sd n).isSome
-
 /-- Whether the place `p` is a field, at any depth, of a subscript read late. -/
 def TyEnv.lateField (prog : Program) (env : TyEnv) : Place → Bool
   | .field (.index q i) _ => lateBase prog env q (getterOf i)
@@ -66,13 +60,13 @@ def TyEnv.partOfLate (prog : Program) (env : TyEnv) : Place → Bool
 located: `p` is changed in a copy (`partOfLate`), or it is a field of a
 subscript read late whose getter returns a reference. -/
 def TyEnv.locatedLast (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  hasLateSubscripts prog && (env.partOfLate prog p || env.lateField prog p && !env.ofValue prog p)
+  readsLate prog && (env.partOfLate prog p || env.lateField prog p && !env.ofValue prog p)
 
 /-- Whether the place `p` is a subscript that a setter writes, whose index is
 itself read late: after a value that is assigned to `p` is made. -/
 def TyEnv.lateIndex (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
-    hasLateSubscripts prog && (indexValues i).any (fun | .place p => env.lateRead prog p | _ => false) &&
+    readsLate prog && (indexValues i).any (fun | .place p => env.lateRead prog p | _ => false) &&
       setsSubscript prog env (.index q i)
   | _ => false
 
@@ -109,14 +103,14 @@ def TyEnv.inert (prog : Program) (env : TyEnv) (late : Bool := false) : Expr →
 /-- Whether one of the operands `es` is a field of a subscript read late
 (`latePart`), whose getter waits for an operand after it that does something. -/
 def TyEnv.gettersWait (prog : Program) (env : TyEnv) (es : List Expr) : Bool :=
-  hasLateSubscripts prog && es.zipIdx.any fun (e, i) =>
+  readsLate prog && es.zipIdx.any fun (e, i) =>
     env.latePart prog e && (es.drop (i + 1)).any (!env.inert prog (late := true) ·)
 
 /-- Whether the index `i` of the place `p` is evaluated before a getter that
 locates `p` is called: `p` is itself a subscript read late or a field of one,
 and `i` does something. -/
 def TyEnv.indexFirst (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  hasLateSubscripts prog && env.lateRead prog p && !env.inert prog (late := true) i
+  readsLate prog && env.lateRead prog p && !env.inert prog (late := true) i
 
 /-- The parameters that take the operands of the call `e`, when it is the call
 of a function or a method that has a signature. -/
@@ -132,7 +126,7 @@ def TyEnv.operandParams (prog : Program) (env : TyEnv) (e : Expr) : List Param :
 subscript read late. It reads its elements in their order, but such a field
 only after all the others, though its getter is called in its turn. -/
 def TyEnv.mixedElems (prog : Program) (env : TyEnv) (es : List Expr) : Bool :=
-  hasLateSubscripts prog && es.any (env.latePart prog ·) && es.any fun
+  readsLate prog && es.any (env.latePart prog ·) && es.any fun
     | .place p | .transfer p => !env.lateField prog p
     | _ => false
 
@@ -140,7 +134,7 @@ def TyEnv.mixedElems (prog : Program) (env : TyEnv) (es : List Expr) : Bool :=
 calls the getter of a field of a subscript read late: it calls every such
 getter in its turn, and reads the fields once all the others are read. -/
 def TyEnv.mixedTuple (prog : Program) (env : TyEnv) (es : List Expr) : Bool :=
-  hasLateSubscripts prog &&
+  readsLate prog &&
     ((es.dropWhile fun e => match e with | .place p => !env.lateField prog p | _ => true).drop 1).any (!constantArg ·)
 
 /-- Whether the operand `e` is a literal that `mixedElems` tells. -/
@@ -155,7 +149,7 @@ whether it is read in the step in which the getters are called: a copy into a
 operands in their order. -/
 def TyEnv.loadedFirst (prog : Program) (env : TyEnv) (e : Expr) (es : List Expr) (kept : List Bool := []) :
     List Bool :=
-  if !hasLateSubscripts prog then [] else
+  if !readsLate prog then [] else
   let rest := ((es.zipIdx.reverse.dropWhile fun (a, i) => !env.latePart prog a && !kept.getD i false).tail.map
     (·.1)).reverse
   if rest.isEmpty then [] else

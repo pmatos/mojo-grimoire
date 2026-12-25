@@ -116,7 +116,7 @@ MojoGrimoire.Parse.BodyScope.callChanging 2106986815868875476
 
 MojoGrimoire.Parse.BodyScope.readFirst 2255712049013558852
 
-MojoGrimoire.Parse.TyEnv.writesPart 3203279783381958322
+MojoGrimoire.Parse.TyEnv.writesPart 17526501878287774413
 
 MojoGrimoire.Parse.TyEnv.changesPart 10854831465235662624
 

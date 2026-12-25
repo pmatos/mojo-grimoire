@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.hasLateSubscripts MojoGrimoire.Parse.TyEnv.lateRead MojoGrimoire.Parse.TyEnv.lateField MojoGrimoire.Parse.TyEnv.latePart
+:::readable MojoGrimoire.Parse.TyEnv.lateRead MojoGrimoire.Parse.TyEnv.lateField MojoGrimoire.Parse.TyEnv.latePart
 *Definition: a part of a subscript.* When a struct has both `__getitem__` and
 `__setitem__`, `s[i]` is read late, and so is a field `s[i].f`, a field of
 that field, and a subscript `s[i][j]` or `s[i].f[j]` when what it is taken from
@@ -67,8 +67,6 @@ elements as a list does: in `(s[i].n, x, s[j].n)` the first getter is called,
 
 ```pins
 
-MojoGrimoire.Parse.hasLateSubscripts 13002694702968204090
-
 MojoGrimoire.Parse.TyEnv.lateRead 14896469020084520835
 
 MojoGrimoire.Parse.TyEnv.lateField 15796744201110966097
@@ -79,19 +77,19 @@ MojoGrimoire.Parse.TyEnv.inert 9755189429603558866
 
 MojoGrimoire.Parse.TyEnv.settled 15552508609639835373
 
-MojoGrimoire.Parse.TyEnv.gettersWait 13257485607667837035
+MojoGrimoire.Parse.TyEnv.gettersWait 13012657792412885100
 
-MojoGrimoire.Parse.TyEnv.indexFirst 1978558910262470873
+MojoGrimoire.Parse.TyEnv.indexFirst 4235312035210127709
 
 MojoGrimoire.Parse.TyEnv.loadsWait 2229107228906741099
 
-MojoGrimoire.Parse.TyEnv.loadedFirst 15270932424278734251
+MojoGrimoire.Parse.TyEnv.loadedFirst 12857192024323926493
 
 MojoGrimoire.Parse.TyEnv.operandParams 868251582876555509
 
 MojoGrimoire.Parse.TyEnv.mixedLiteral 461476630226881862
 
-MojoGrimoire.Parse.TyEnv.mixedElems 7756161746891416586
+MojoGrimoire.Parse.TyEnv.mixedElems 1427915692410803666
 
 MojoGrimoire.Parse.TyEnv.storedBack 4150742368804377623
 
@@ -99,9 +97,9 @@ MojoGrimoire.Parse.TyEnv.partOfLate 17707236337410462804
 
 MojoGrimoire.Parse.TyEnv.ofValue 9147046678665658204
 
-MojoGrimoire.Parse.TyEnv.locatedLast 7549433570915545726
+MojoGrimoire.Parse.TyEnv.locatedLast 8640047691487234543
 
-MojoGrimoire.Parse.TyEnv.lateIndex 724162516351724778
+MojoGrimoire.Parse.TyEnv.lateIndex 11059329057243589439
 
-MojoGrimoire.Parse.TyEnv.mixedTuple 2952025978067515382
+MojoGrimoire.Parse.TyEnv.mixedTuple 14937317922971119960
 ```
