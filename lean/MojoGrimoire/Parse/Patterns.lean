@@ -132,6 +132,7 @@ a hidden variable, `h` for a tuple, or that store it into a place that exists al
 def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name × List Stmt :=
   match bound with
   | .place (.var x) => (x, [])
+  | .place (.deref x e) => (targetName, storeTarget (if x.startsWith "$ref" && x != "$refNone" then e else .place (.deref x e)))
   | .place p => (targetName, storeTarget (.place p))
   | .call "$elements" ps =>
     let h := nestedName sequenceName h 0

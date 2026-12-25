@@ -214,7 +214,7 @@ def exprText (ctx : Nat) : Expr → String
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == elementsPart then "[" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "]"
-    else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == setCall || f == namedBraces || f == layoutCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
     else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == linkedListCall then "LinkedList(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"

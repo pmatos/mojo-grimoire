@@ -223,6 +223,7 @@ declaration says. -/
 def lastTarget (l : ChainLink) : P (List Stmt) := do
   match l.target with
   | .names kind bound => match unboundStmts kind l.ty unpackDepth bound with
+    | some [] => pure [exprStmt (.call tupleCall [])]
     | some ss => pure ss
     | none => fail (if l.ty matches .struct _ then "outside the subset: a named type of a pattern" else "expected `=` after a pattern")
   | .value e =>
