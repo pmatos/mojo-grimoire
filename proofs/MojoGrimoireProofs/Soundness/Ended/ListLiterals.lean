@@ -69,34 +69,39 @@ theorem elementsStep {n : Nat} (O : OperandOk q n) (st st' : Bool) (args : List 
     refine (ih (o :: made) (o' :: Made) k₂ g m.scope).weaken fun os Os s' S' g ⟨xs, Xs, e, e', ps, m'⟩ => ?_
     exact ⟨o :: xs, o' :: Xs, by simp [e], by simp [e'], .cons rfl rfl (p.move m') ps, m.trans m'⟩
 
-theorem packed_each {prog : Program} (n : Nat) (ev : Evaluators) {vs ws : List Value} (flat : ∀ w ∈ ws, Flat w) (e : Each Eq vs ws) :
-    (vs.mapM fun v => moved prog n ev v.narrow) = Pure.pure (ws.map Value.narrow) := by
+theorem packed_each {prog : Program} [NoCopies prog] (n : Nat) (ev : Evaluators) (t : Option Ty) {vs ws : List Value} (e : Each Eq vs ws) :
+    (vs.mapM fun v => moved prog n ev t v.narrow) = Pure.pure (ws.map Value.narrow) := by
   have : vs = ws := by
     induction e with
     | nil => rfl
-    | cons e _ ih => rw [e, ih fun w hw => flat w (.tail _ hw)]
+    | cons e _ ih => rw [e, ih]
   subst this
-  exact mapM_pure fun v hv => (flat v hv).narrow.moved prog n ev
+  exact mapM_pure fun v _ => moved_still prog n ev t v.narrow
 
 theorem literalStep {n : Nat} (O : OperandOk q n) : LiteralOk q n := by
-  intro env h h' h'' es ls s S t T st st' k k' g sc
+  intro env h h' h'' es ls s S t T u u' st st' k k' g sc
   unfold literalOf operandsReleasing
   refine (elementsStep O st st' es [] [] k g sc).bind fun os Os s' S' g ⟨xs, Xs, e, e', ps, m⟩ => ?_
   simp only [List.reverse_nil, List.nil_append] at e e'
   subst e e'
   have ranks := ps.ranks (rank := Operand.literalRank) fun x o e r => by subst e; cases x <;> simp_all [Operand.rank, Operand.literalRank]
-  unfold literalValue literalValues
+  unfold Interp.literalOf movedElement literalValue literalValues
   simp only [loadFirst_two ranks.1, loadFirst_two ranks.2]
   refine (loadsStep (P := Eq) (P' := Eq) (fun a A g sc p k => ?_) ps g m.scope k').bind
     fun vs Vs s'' S'' g₂ ⟨⟨ws, _, flat, e, E⟩, e', f⟩ => ?_
   · subst a A
-    refine (simLoad g sc p k n).bind fun v w s' S' g ⟨e, f, e', fewer⟩ => ?_
-    subst e
-    simp only [f.moved, ite_self]
-    exact .pure g ⟨⟨v, f, rfl, rfl⟩, e', fewer⟩
+    simp only [moved_still, ite_self, bind_pure]
+    cases n with
+    | zero => exact Sim.fuel
+    | succ n =>
+      refine Sim.succ ?_
+      simp only [evaluators]
+      refine (simLoad g sc p k n).weaken fun v w s' S' g ⟨e, f, e', fewer⟩ => ?_
+      subst e
+      exact ⟨⟨v, f, rfl, rfl⟩, e', fewer⟩
   · subst e'
-    rw [packed_each n _ flat e]
-    simp only [fun N => packed_each (prog := stripProgram q) N (evaluators (stripProgram q) N env) flat E, pure_bind]
+    rw [packed_each n _ _ e]
+    simp only [fun N => packed_each (prog := stripProgram q) N (evaluators (stripProgram q) N env) (u'.map seqElem) E, pure_bind]
     refine .pure g₂ ⟨rfl, ?_, m.trans f.moves⟩
     rw [Value.packed, Flat.list]
     refine ⟨Storage.Counted.ofList _, fun v hv => ?_⟩

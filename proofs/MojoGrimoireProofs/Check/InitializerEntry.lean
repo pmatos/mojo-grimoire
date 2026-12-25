@@ -83,7 +83,7 @@ reach the handler around it. -/
 theorem prepareRefs_quiet (prog : Program) {stmt : Stmt} {s : State} (quiet : s.raising = false)
     (reached : s.phantom = false)     (calls : stmt.refCalls = []) :
     (prepareRefs prog stmt).run s = .ok ((), {s with changes := .empty}) := by
-  have edge : (leaveEdge prog).run s = .ok ((), s) := by
+  have edge : leaveEdge.run s = .ok ((), s) := by
     rw [leaveEdge, StateT.run_bind]
     show (if s.raising = true then _ else pure () : CheckM Unit).run s = _
     rw [quiet]

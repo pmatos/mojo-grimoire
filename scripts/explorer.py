@@ -14,7 +14,7 @@ Usage:
       lean/.lake/build/bin/mojo-grimoire, built with scripts/build-lean.sh;
       the spec is docs/spec/_out/html-multi, rendered with
       scripts/build-spec.sh. --jobs N runs at most N processes at once (4),
-      and queues at most twice as many more.
+      and takes at most 3N requests at once, each a run or a sweep.
 
 It runs arbitrary code. It listens on 127.0.0.1 only. Every API call needs
 the session's token and the explorer's own Host, and the explorer's Origin
@@ -208,11 +208,11 @@ class Explorer:
         raise Refused(404, "no such API")
 
     def post_api(self, path: str, body: dict) -> dict:
-        if path == "/api/run":
-            return self.run(body)
-        if path == "/api/sweep":
-            return self.sweep(body)
-        raise Refused(404, "no such API")
+        answers = {"/api/run": self.run, "/api/sweep": self.sweep}
+        if path not in answers:
+            raise Refused(404, "no such API")
+        with explorer_proc.GATE.request():
+            return answers[path](body)
 
     def static_file(self, path: str) -> Path:
         """The page's file that a path names, under the UI only; the spec

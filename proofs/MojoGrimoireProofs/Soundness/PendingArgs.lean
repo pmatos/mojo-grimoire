@@ -183,7 +183,7 @@ theorem lateOperand_typed {prog : Program} {strict : Prop} {vars : List VarState
     a.asTransfer = a ∧ Interp.lateElem prog env a = none ∧ lateTemp prog env a = none ∧
       lateOperand prog env a = false := by
   have late := lateCall_typed typed
-  cases typed <;> exact ⟨rfl, rfl, rfl, by simp [lateOperand, Expr.dyingAfter?, late, Interp.lateElem]⟩
+  cases typed <;> exact ⟨rfl, rfl, rfl, by simp [lateOperand, Expr.dyingAfter?, Expr.movedApart?, late, Interp.lateElem]⟩
 
 /-- No typed scalar operand is a test that copies it into a `var self`:
 its calls run no code of a struct, or construct one. -/
