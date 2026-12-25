@@ -228,7 +228,7 @@ a name never declared, `a, b = (1, 2)`
 ## Status
 
 The model has tuple types, literals, elements, comparisons, printing and
-unpacking. It agrees on 576 of the 584 probes, all but the ones that
+unpacking. It agrees on 577 of the 584 probes, all but the ones that
 `behind.json` lists, and on 2,200 more random functions, whose
 output the rules here predict, and on 2,000 programs that mix tuples with
 [Optional](../optional/README.md). The rest, by cause:

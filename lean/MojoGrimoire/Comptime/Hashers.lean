@@ -38,7 +38,7 @@ def givenVectors (p : Program) : List VectorTy :=
   let lanes := NumTy.bool :: ((text.splitOn "DType.").drop 1).filterMap fun x =>
     NumTy.ofDType? (x.takeWhile fun c => c.isAlphanum || c == '_').toString
   let lengths := (text.splitOn "]").dropLast.filterMap fun x => (x.takeEndWhile Char.isDigit).toString.toNat?
-  lengths.eraseDups.flatMap fun n => ((lanes ++ lanes.map hashedTy).eraseDups.map (VectorTy.mk · n)).filter fun v =>
+  lengths.eraseDups.flatMap fun n => ((lanes ++ lanes.map Check.hashedTy).eraseDups.map (VectorTy.mk · n)).filter fun v =>
     n > 1 && v.wellFormed
 
 /-- The hidden methods of the hasher `sd`, whose `self` has the type `self`. -/
