@@ -31,7 +31,9 @@ something that is reached calls a method of that name.
 value and a missing `return` are errors in every body of the main file. In
 another file they are errors only in a body that the main file reaches. All
 other errors do not depend on this: a declaration that the program needs has
-them reported, whether it is reached or not.
+them reported, whether it is reached or not. A function also reaches what the
+default values of its parameters call, even if every call gives those
+parameters.
 :::
 
 ```pins

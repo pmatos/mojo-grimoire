@@ -1,25 +1,15 @@
 {
   "note": "Probes of tests/sweep/names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "names/brackets_ct2": 1597,
-    "names/ex_gen_struct": 1597,
-    "names/inherit_cycle_10": 1597,
-    "names/inherit_cycle_11": 1597,
-    "names/inherit_cycle_12": 1597,
-    "names/iter_for": 1597,
-    "names/iter_stored": 1597,
-    "names/lib_name_v": 1597,
-    "names/lib_random_11": 1597,
-    "names/lib_random_15": 1597,
-    "names/lib_random_22": 1597,
-    "names/lib_random_27": 1597,
-    "names/lib_random_35": 1597,
-    "names/lib_random_41": 1597,
-    "names/lib_random_55": 1597,
-    "names/lib_random_59": 1597,
-    "names/own_field_11": 1597,
-    "names/random_3": 1597,
-    "names/with_as": 1597,
-    "names/with_as_shadow": 1597
+    "names/ex_gen_struct": 1918,
+    "names/inherit_cycle_12": 1600,
+    "names/lib_name_v": 1596,
+    "names/lib_random_11": 2079,
+    "names/lib_random_22": 2079,
+    "names/lib_random_59": 2079,
+    "names/optional_self_b4": 1822,
+    "names/optional_self_b5": 1822,
+    "names/with_as": 1821,
+    "names/with_as_shadow": 1821
   }
 }

@@ -118,7 +118,7 @@ def Growth.of (prog : Program) (structs funs : List Bool) (library : List Struct
     funs := ((prog.funs.zip funs).filter (·.2 != .left)).map (·.1) }
   -- The types of the library that the small program names need not be declared again.
   let types := if library.isEmpty then [] else programTuples (namesTuples small)
-  let seen := if types.isEmpty then seen else namesReached all (all.length + 1) seen (hasherName :: types)
+  let seen := if types.isEmpty then seen else namesReached all (all.length + 1) seen (hasherName :: anyHasherName :: types)
   { structs, funs, small, library := library.filter (seen.contains ·.name) }
 
 /-- The program `old`, of which `g` speaks of the first `n` structs and `k`

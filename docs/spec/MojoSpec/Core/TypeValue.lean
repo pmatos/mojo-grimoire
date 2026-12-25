@@ -30,6 +30,22 @@ What a program does with the value is checked by the rules for any other value:
 Only a constant can hold such a value, so `var t = Int` is `typeAsValue`.
 :::
 
+:::readable MojoGrimoire.Core.openTypeName MojoGrimoire.Core.openTypeValue? MojoGrimoire.Core.wholeTypeValue?
+*Rule: the name of a generic type as a value.* `List[Int]` is the name of a type
+like `Int`. `List` alone is a value too, but of a type that is not
+complete. So it fits in fewer places: `List == List` is `invalidType`, where
+`List[Int] == List[Int]` is `True`, and `(List, 1)` is `typeAsValue`.
+A subscript gives a generic type its parameters, so `List[Int][0]`, which has
+them already, is `arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Core.genericMethods MojoGrimoire.Core.libraryMethods
+An operator on the name of a type that has the method, as `List[Int] + 1`, is
+`typeMismatch`, because the name is no value of the type. Where the type lacks the
+method it is `missingMethod`. A `for` over the name of a type of the library with an
+`__iter__` is `noMatchingMethod`.
+:::
+
 :::readable MojoGrimoire.Core.missingIter
 A `for` over a value whose type has no `__iter__` is a call of that missing
 method on the type.
@@ -59,4 +75,14 @@ MojoGrimoire.Core.missingIter 11640734976606794880
 MojoGrimoire.Core.moduleValueName 4860176513622303244
 
 MojoGrimoire.Core.isModuleName 3482403789398034168
+
+MojoGrimoire.Core.openTypeName 1299235673387022454
+
+MojoGrimoire.Core.openTypeValue? 16516564067559415731
+
+MojoGrimoire.Core.wholeTypeValue? 1693484005017389081
+
+MojoGrimoire.Core.genericMethods 16551704705193537450
+
+MojoGrimoire.Core.libraryMethods 9395222255870994992
 ```

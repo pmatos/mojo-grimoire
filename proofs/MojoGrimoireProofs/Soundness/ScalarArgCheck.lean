@@ -139,12 +139,13 @@ theorem markReads (s : Check.State) : CheckReads mark s (fun _ => True) :=
 /-- Checking a variable by reference is reading its place. -/
 theorem scalarCheckVariableRead (prog : Program) (x : Name) :
     checkExprAs prog true (.place (.var x)) = readPlace prog (.var x) := by
-  rw [checkExprAs, indicesOf_var, pure_bind]
-  rfl
+  rw [Check.checkExprAs_placeRef, indicesOf_var, pure_bind]
 
-/-- Checking a variable by value is copying its place. -/
+/-- Checking a variable by value is copying its place, and recording what a copy that is a call
+may change through the pointers in the value. -/
 theorem scalarCheckVariableCopy (prog : Program) (x : Name) :
-    checkExprAs prog false (.place (.var x)) = copyPlace prog (.var x) := by
+    checkExprAs prog false (.place (.var x)) =
+      (do reachWhen prog (.place (.var x)) (← copyPlace prog (.var x)) (copyCalls prog ·)) := by
   rw [checkExprAs, indicesOf_var, pure_bind]
   rfl
 
@@ -228,7 +229,8 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L R : List Na
       obtain ⟨rfl, rfl, init⟩ :=
         checkedVariableAs (s := {s with changes := c}) (mode.changes c) found access scalar ok
       exact ⟨rfl, .var found access scalar init⟩
-    · obtain ⟨rfl, same, init⟩ := Check.RefFacts.checkedAliasVar (s := {s with changes := c}) found alias.1 ok
+    · obtain ⟨rfl, same, init⟩ := Check.RefFacts.checkedAliasVar (s := {s with changes := c}) found alias.1
+        (by rcases scalar with ty | ty <;> rw [ty] <;> rfl) ok
       subst same
       exact ⟨rfl, .refVar found alias.1 scalar (aliasRootInit init)⟩
 

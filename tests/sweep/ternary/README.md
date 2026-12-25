@@ -273,5 +273,3 @@ The model follows this rule. Of the 705 probes here and in
 
 - A variable that the condition uses last dies before the fields that only
   the other branch reads; the model ends those first (`r_3_7`).
-- Not read yet: a type that is a conditional (`tc_type`), and a result that
-  refers to a field, `ref[self.a]` (`pd_rgetter`).

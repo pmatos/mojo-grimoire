@@ -44,7 +44,7 @@ what the marks hold.
 ```pins
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 6589825495107714368
+MojoGrimoire.Core.NestedHead 2822229517523177182
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 
@@ -54,7 +54,7 @@ MojoGrimoire.Core.lambdaSet 8371766395140419458
 
 MojoGrimoire.Core.convOrder 7671469836126933201
 
-MojoGrimoire.Core.kindOrder 7085432479457695518
+MojoGrimoire.Core.kindOrder 10191783239946001260
 
 MojoGrimoire.Core.paramExpr 2961664703795839074
 

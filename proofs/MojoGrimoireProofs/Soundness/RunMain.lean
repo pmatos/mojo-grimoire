@@ -135,7 +135,7 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
   simp only [runMain, runMainIn, Program.indexed_eq, found]
   have safe := (calls ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some {},
     .ofStructs prog.structs prog.decorators, {}⟩ rfl).run rfl ⟨rfl, rfl⟩
-  rw [runThreads_solo rfl rfl (by
+  rw [runThreads_solo rfl rfl rfl (by
     revert safe
     generalize (callFun prog fuel fd []).solo _ = result
     rintro safe ended

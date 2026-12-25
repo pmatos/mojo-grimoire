@@ -74,7 +74,7 @@ origin of `p`. It can change its elements when `p` can change its target. `unsaf
 change its target, `noMatchingMethod` otherwise.
 :::
 
-:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerMethod
+:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerText MojoGrimoire.Check.pointerMethod
 *Definition: the methods.* These are the methods of a pointer to a value of
 type $`T`:
 
@@ -83,6 +83,7 @@ type $`T`:
 - `p - q` and `p.offset_from(q)` give the number of values between two targets;
 - `p.as_imm()` gives a pointer with the same origin that only reads;
 - `p.copy()` gives the same pointer;
+- a hidden method gives the text of the address, for `print(p)` and `String(p)`;
 - `p.unsafe_write(v)`, `p.unsafe_store(v)`, `p.unsafe_load()`,
   `p.unsafe_take_pointee()` and `p.unsafe_deinit_pointee()` write, read and end
   the target;
@@ -125,7 +126,7 @@ MojoGrimoire.Check.pointeeMethod 5916491008820914112
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 2730930544661117533
+MojoGrimoire.Check.pointerMethod 15211334700796082274
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -180,4 +181,6 @@ MojoGrimoire.Check.heldShown 14279511813677129652
 MojoGrimoire.Check.viewHeldSig 1755154761758130295
 
 MojoGrimoire.Check.pointerOnly 11607689418876455170
+
+MojoGrimoire.Check.pointerText 7408285378292199880
 ```

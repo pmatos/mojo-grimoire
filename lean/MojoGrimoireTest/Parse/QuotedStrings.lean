@@ -93,7 +93,7 @@ private def syntaxErr (s : String) (n : Nat) (msg : String) : Bool :=
 
 private def outside (s : String) (n : Nat) : Bool :=
   match parseSubset (mainWith s) with
-  | .error e => e == .outside ⟨n, outsideIterator⟩
+  | .error e => e == .outside ⟨n, outsideStringMember "resize"⟩
   | _ => false
 
 private def rejects (s : String) (e : CheckError) : Bool :=
@@ -104,8 +104,8 @@ private def rejects (s : String) (e : CheckError) : Bool :=
 -- Literals are values anywhere (#238).
 #guard prints (mainWith "var x = 'a'") []
 #guard prints (mainWith "print('\\n'); var x = '''b'''") ["", ""]
-#guard outside "print('''a\nb'''); var x = reversed(range(1))" 3
-#guard outside "print('a\\\nb'); var x = reversed(range(1))" 3
+#guard outside "print('''a\nb'''); var x = String(1).resize(2)" 3
+#guard outside "print('a\\\nb'); var x = String(1).resize(2)" 3
 
 -- A run of adjacent literals is one expression (#1205).
 #guard prints (mainWith r#"print("a" "b")"#) ["ab"]

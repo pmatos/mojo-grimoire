@@ -3,7 +3,7 @@ import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Pointer
 import MojoGrimoire.Interp.String
-import MojoGrimoire.Interp.HashCalls
+import MojoGrimoire.Interp.OwnHashers
 import MojoGrimoire.Interp.NumberCalls
 import MojoGrimoire.Interp.InputCalls
 import MojoGrimoire.Interp.TableCalls
@@ -74,18 +74,45 @@ def numInPlaceResult (op : BinOp) (prepare : EvalM (List Pending))
 
 /-- The call that takes a value into a hasher (#1770): both are loaded, the
 hasher `mut` first, the values last used are released, and the hasher is
-changed in its place. -/
-def hashIntoResult (prepare : EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
+changed in its place. One that the program declares is given the value by its own
+methods, which `call` runs (`giveHasher`, #2056); a number is one that the program
+passes itself if it is `raw`. -/
+def hashIntoResult (call : GetterCall) (raw : Bool) (prepare : EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
     (drop : EvalM Unit) (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   let ps ← prepare
   let args ← load ps
   let [hasher, value] := args | stuck "a hash without a value"
   let some r := hasher.cell | stuck "a hasher without a location"
-  let some v := hashInto (← readRef r) (← shownList (← value.read)) | stuck "a hash of another value"
-  drop
-  writeRef r v
+  let value ← value.read
+  match ← readRef r with
+  | .struct s fs =>
+    if s != hasherName then
+      drop
+      giveHasher call r s raw value
+    else
+      let some v := hashInto (.struct s fs) raw (← shownList value) | stuck "a hash of another value"
+      drop
+      writeRef r v
+  | _ => stuck "a value taken into no hasher"
   finish ps (pure .none) args
   pure (.value .none)
+
+/-- The hash of what a hasher, which is only read, has taken: that of one of the
+library, or what the `finish` of one of the program gives, which `call` runs. -/
+def hashFinishResult (call : GetterCall) (prepare : EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
+    (drop : EvalM Unit) (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
+  let ps ← prepare
+  let args ← load ps
+  let [hasher] := args | stuck "a hash of no hasher"
+  let v ← match ← hasher.read with
+    | .struct s fs => if s != hasherName then givenHash call hasher s (.struct s fs) else
+      match fs with
+      | [(_, .int n)] => pure (.num (.ofInt (.int .uint64) (ofWord (Hasher.mk (wordOf n)).finish)))
+      | _ => stuck "a hasher without a state"
+    | _ => stuck "a hash of no hasher"
+  drop
+  finish ps (pure v) args
+  pure (.value v)
 
 /-- A call that `result` computes from the values of its arguments, which are
 read before the values last used are released. -/
@@ -155,7 +182,8 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
   if let (some c, some sig) := (VectorCall.ofName? f, Check.vectorSig f) then
     return ← computedResult (vectorResult c sig.result) (prepare sig.params args) load drop cleanup
   if let some sig := Check.hashSig f then
-    return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
+    return ← if f == Check.hashFinish then hashFinishResult call (prepare sig.params args) load drop cleanup
+      else if (Check.hashedTy? f).isSome then hashIntoResult call (Check.rawHash f) (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
   if let (some step, some sig) := (atomicStep? f, Check.numberSig f) then
     atomicStep step do

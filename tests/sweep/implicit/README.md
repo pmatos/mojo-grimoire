@@ -145,5 +145,3 @@ still misses under #1753:
 - A misplaced decorator in a struct is a syntax error in the model, where the
   compiler gives an error of the declaration (`copyimpl`, `meth_impl`, `moveimpl`,
   `no_params`, `two_req`).
-- A list literal passed to a struct has another error class
-  (`listlit_arg`).

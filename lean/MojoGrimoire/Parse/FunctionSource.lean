@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.AssertSource
 import MojoGrimoire.Parse.BitSource
 import MojoGrimoire.Parse.MathSource
+import MojoGrimoire.Parse.VectorSource
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.ListSource
 import MojoGrimoire.Parse.SortSource
@@ -284,6 +285,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
+  | "flush", [_] => some "def F(flush: T) -> String:\n    return ''\n"
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
       sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g
@@ -320,6 +322,8 @@ def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
   if g == "hold" then return (← (← libraryText (("F", .struct f) :: ts.zipIdx.map fun (t, i) => (s!"T{i}", t))
     (holdSource ts.length)).funs.head?)
+  if let some (names, source) := vectorSourceOf g ts then
+    return (← (← libraryText (("F", .struct f) :: names) source).funs.head?)
   let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?.map (FunDecl.origins prog)
 

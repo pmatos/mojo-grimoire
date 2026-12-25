@@ -121,14 +121,14 @@ private def rejected : Ran → Bool
     .ok (.finished ["3"])
 #guard withF "raises: Int" "raises" "x" == .ok (.finished ["7"])
 #guard withF "x: Int, raises: Int" "x + raises" "1, 2" == .ok (.finished ["3"])
-#guard withF "raises" "1" "x" == .error 1 "the parameter `raises` has no type"
+#guard withF "raises" "1" "x" == .ok (.rejected ⟨"f", .invalidType .unknown⟩)
 -- A parameter `raises` and the effect `raises` in one declaration.
 #guard runLines ["def f(raises: Int) raises -> Int:", "    return raises",
   "def main() raises:", "    print(f(4))"] == .ok (.finished ["4"])
 
 -- `owned` is not a convention: `owned xs: T` is a parameter `owned` with no
 -- type, where the compiler expects `)`.
-#guard withF "owned xs: Int" "xs" "x" == .error 1 "the parameter `owned` has no type"
+#guard withF "owned xs: Int" "xs" "x" == .error 1 "expected `)`"
 
 -- An `imm` parameter cannot be assigned, as one with no convention cannot.
 #guard rejected (runLines ["def f(imm x: Int) -> Int:", "    x = 2", "    return x",

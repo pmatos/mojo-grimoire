@@ -21,7 +21,7 @@ one that nothing uses after the bodies. In a file that
 the main one imports an unused one is not checked.
 :::
 
-:::readable MojoGrimoire.Comptime.repeatsIn MojoGrimoire.Comptime.withRepeats MojoGrimoire.Comptime.blockNames MojoGrimoire.Comptime.repeatedMember
+:::readable MojoGrimoire.Comptime.repeatsIn MojoGrimoire.Comptime.withRepeats MojoGrimoire.Comptime.blockNames
 *Rule: a constant beside another declaration of its name.* In one block a
 constant and a variable of one name, or two constants, are `duplicate` at the
 second. A parameter counts as declared in the block that is the body of its
@@ -29,8 +29,7 @@ function, but not in the blocks inside it. The variable of a loop counts as
 declared in the block of the loop, and that of a `comptime for` is a constant
 there. The value of a constant is not looked at then, and that of a variable is,
 first. A constant of the file is `duplicate` beside any other declaration of its
-name, or when it is named `std`. Neither a constant nor a parameter in brackets of a struct or a trait may
-share its name with another member.
+name, or when it is named `std`.
 :::
 
 :::readable MojoGrimoire.Comptime.signatureFacts
@@ -44,7 +43,7 @@ of its methods.
 ```pins
 MojoGrimoire.Comptime.visitedType 7720293290628459117
 
-MojoGrimoire.Comptime.declaredStep 14068656509653162421
+MojoGrimoire.Comptime.declaredStep 12151013620677341426
 
 MojoGrimoire.Comptime.declaredBlock 9457157120498138452
 
@@ -57,8 +56,6 @@ MojoGrimoire.Comptime.withRepeats 4755212582118691927
 MojoGrimoire.Comptime.repeatedConstants 13991011957259315855
 
 MojoGrimoire.Comptime.blockNames 10620338399782375815
-
-MojoGrimoire.Comptime.repeatedMember 17324604614517066535
 
 MojoGrimoire.Comptime.signatureFacts 12958379613215613238
 ```

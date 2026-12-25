@@ -75,11 +75,12 @@ theorem readPlace_elem {prog : Program} {s s' : State} {x : Name} {v : VarState}
     cases init
 
 /-- In the type and flow phases, checking the indices of an element `x[i]`
-of a list variable is checking `i` as an index of the list: when that
+of a list variable, whose elements hold no pointer, is checking `i` as an index of the list: when that
 leaves the variable `x` and the phase as they were, the subscript of the
 list and the test of a constant index change nothing more. -/
 theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarState} {u : Ty} {i : Expr}
-    (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u) (phase : s.phase ≠ .inst)
+    (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u) (plain : holdsPointer u = false)
+    (phase : s.phase ≠ .inst)
     (keeps : ∀ mid, (checkIndex prog (some (.list u)) i).run s = .ok ((), mid) →
       visible x mid = visible x s ∧ mid.phase = s.phase)
     (ok : (checkIndices prog (.index (.var x) i)).run s = .ok ((), s')) :
@@ -93,9 +94,7 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
   cases tg
   rw [indicesOf_index, indicesOf_atVar] at ok
   obtain ⟨_, _, lacked, ok⟩ := bind_success ok
-  rw [rejectLackedMember_run] at lacked
-  simp only [found, Option.isNone_some, Bool.false_eq_true, ↓reduceIte] at lacked
-  cases lacked
+  cases (rejectLackedMember_found prog typeSubscript found).symm.trans lacked
   simp only [pure_bind, Bool.not_false, ↓reduceIte] at ok
   obtain ⟨_, s2, typedRun, ok⟩ := bind_success ok
   have typedOk : ((do
@@ -122,6 +121,10 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
   obtain ⟨_, sub, subscripted, tail⟩ := bind_success ok
   obtain rfl : sub = mid := requireUnchanged_readonly prog _ _ _ _ _ subscripted
   suffices s' = sub by rw [this]; exact index
+  have still : reachedElement prog (some (.list u)) (.var x) = pure () :=
+    reachedElement_plain prog (by rintro _ ⟨⟩; exact plain) _
+  rw [still, show (do checkConstantIndex prog (.var x) i (some (.list u)); pure ()) =
+    checkConstantIndex prog (.var x) i (some (.list u)) from bind_pure _] at tail
   unfold checkConstantIndex at tail
   have silent (err : CheckError) : (instRecord (.fail err)).run sub = .ok ((), sub) := by
     have notInst : (sub.phase == .inst) = false := by
@@ -277,9 +280,9 @@ theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Exp
   cases tg
   rw [indicesOf_index, indicesOf_atVar] at indices
   obtain ⟨_, _, lacked, indices⟩ := bind_success indices
-  rw [rejectLackedMember_run] at lacked
-  dsimp only at lacked
-  split at lacked <;> cases lacked
+  obtain ⟨_, bad⟩ | same := rejectLackedMember_cases prog _ x typeSubscript
+  · cases bad.symm.trans lacked
+  cases same.symm.trans lacked
   simp only [pure_bind, Bool.not_false, ↓reduceIte] at indices
   obtain ⟨_, _, typedRun, _⟩ := bind_success indices
   rw [StateT.run_bind, fails] at typedRun
@@ -294,15 +297,16 @@ theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRe
   obtain ⟨_, _, indices, _⟩ := bind_success ok
   exact checkIndices_missing missing indices
 
-/-- A place passed to an owned parameter with nothing after it is checked
-by value against the parameter's type. -/
+/-- A place passed to an owned parameter with nothing after it has its indices
+checked, and is then copied against the parameter's type. -/
 theorem checkArg_ownedPlace (prog : Program) (fit : Fit) (callee x : Name) (t : Ty) (load : ArgLoad) (p : Place)
     (literal : literalOnly callee ⟨.owned, x, t⟩ = false) :
     checkArg prog fit callee ⟨.owned, x, t⟩ load (.place p) none = (do
-      expectArg fit t (← checkExprAs prog false (.place p))
+      checkIndices prog p
+      expectArg fit t (← usePlace prog false p)
       pure (← lateLocs prog (.place p), ← mark)) := by
   have pass : passPlace prog fit callee .owned t p = (do expectArg fit t (← usePlace prog false p)) := rfl
-  rw [checkArg_placeValue _ _ _ _ _ _ _ rfl literal, checkExprAs_place]
+  rw [checkArg_placeValue _ _ _ _ _ _ _ rfl literal]
   simp only [deferMatch?, pass, bind_assoc]
 
 end MojoGrimoire.Check

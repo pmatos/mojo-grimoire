@@ -29,9 +29,30 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .index (.var g) i => some (g, indexArgs i)
   | _ => none
 
+/-- The structs with parameters in brackets that the type or the bounds of the
+parameter `p` name. -/
+def structsOf (source : Program) (p : CtParam) : List Name :=
+  let words (s : Name) := s.splitToList fun c => !(c.isAlphanum || c == '_')
+  ((p.bounds ++ Ty.structNames p.ty).flatMap words).filter fun s => (signature? source s).any (!·.params.isEmpty)
+
+/-- The structs that the parameters of the structs `todo` need, and those need in
+turn, with `seen`, at most `fuel` of them. -/
+def neededStructs (source : Program) : Nat → List Name → List Name → List Name
+  | _, seen, [] => seen
+  | 0, seen, _ => seen
+  | fuel + 1, seen, s :: todo =>
+    let next := (((signature? source s).getD {}).params.flatMap (structsOf source)).filter (!seen.contains ·)
+    neededStructs source fuel (next ++ seen) (next ++ todo)
+
+/-- A struct that the type of the parameter `p` names and whose own parameters
+need that struct, so that nothing can say what it is. -/
+def selfNeeding? (source : Program) (p : CtParam) : Option Name :=
+  (structsOf source p).find? fun s => (neededStructs source (source.structs.length + 1) [] [s]).contains s
+
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
 traits, or else the type of the value that it is. -/
 def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
+  if let some s := selfNeeding? (← get).source p then reject sc (.recursiveStruct s)
   if p.ty != .unknown then return some (← r.ty sc p.ty)
   match p.bounds with
   | [] => pure none
@@ -58,8 +79,9 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
   parts.flatten.mapM (readTrait r sc)
 
 /-- Rejects the type `t` for the parameter `p` when it names what nothing
-declares, or does not meet a bound of `p`. -/
-def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
+declares, or does not meet a bound of `p`. That of an
+argument, for which `inferred` holds, may lack more (`valueLacks`). -/
+def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) (inferred : Bool := false) : M Unit := do
   let st ← get
   if let some x := unknownIn st t then reject sc (.unknownVariable x)
   if leavesOrigin t && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)
@@ -69,8 +91,8 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
     | .struct a => (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
       proved? sc.facts claim == some true
     | _ => true
-  if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
-    reject sc (.typeMismatch (.struct k) t)
+  if let some k := bounds.find? fun k => !(meets st t k && given_ k) || inferred && valueLacks t k then
+    reject sc (lackedTrait k t)
 
 /-- The type that the argument `e` in brackets is, when it names a struct with
 origin parameters and their origins, `V[origin_of(a)]` (#1822). -/
@@ -246,8 +268,8 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
         pure m
       | none, some (.type t), _ =>
         match lost with
-        | none => checkBounds r (own all) p t
-        | some e => if ((checkBounds r (own all) p t).run (← get)) matches .error (.rejected _) then reject sc e
+        | none => checkBounds r (own all) p t true
+        | some e => if ((checkBounds r (own all) p t true).run (← get)) matches .error (.rejected _) then reject sc e
         if let some ks := found.hidden.lookup p.name then
           let source := (← get).source
           if (boundNames source (source.structs.length + 1) p.bounds).any ks.contains ||
@@ -255,7 +277,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
             reject sc (lost.getD (.typeMismatch (.struct p.name) t))
         pure (.type t)
       | none, some (.types x ts _), _ => do
-        ts.forM (checkBounds r sc p)
+        ts.forM (checkBounds r sc p · true)
         pure (.types x ts [])
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
@@ -296,9 +318,10 @@ def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | _ => .arityMismatch g k n
 
 /-- The error of a call of the function `g`, which has no parameters in
-brackets, with `brackets`, by the first of these. -/
-def noBrackets (g : Name) (brackets : List BracketArg) : CheckError :=
-  match brackets.head?.bind (·.1) with
+brackets, with `brackets`, by the first of these, where `several` says whether the
+program has more than one of the name. -/
+def noBrackets (g : Name) (several : Bool) (brackets : List BracketArg) : CheckError :=
+  if several then .noMatchingInit (.struct g) else match brackets.head?.bind (·.1) with
   | some x => .unexpectedKeyword x
   | none => .arityMismatch g 0 brackets.length
 

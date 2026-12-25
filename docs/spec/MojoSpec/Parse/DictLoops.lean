@@ -24,7 +24,7 @@ deque and `d.__reversed__()` of a linked list.
 *Rule: a loop that borrows.* Each round finds the next key in the order in
 which the keys were first stored, among as many as the dictionary had when
 the loop began. A plain loop variable is a reference that cannot change what
-it refers to. With `ref` it can where the dictionary can change. With `var`
+it refers to. With `ref` it can where the dictionary can change, which one that no variable holds cannot. With `var`
 it is an implicit copy, so a pair, which has none, is `implicitCopy`, and so
 is a key or a value whose type has none. The elements of a deque or a linked list come in
 their own order, by the same rule.
@@ -62,7 +62,7 @@ MojoGrimoire.Parse.dictTraversal? 9395119626181700828
 
 MojoGrimoire.Parse.visited? 6921104763930246305
 
-MojoGrimoire.Parse.TyEnv.borrowedDictLoop 5881986208889798935
+MojoGrimoire.Parse.TyEnv.borrowedDictLoop 13369808144031874380
 
 MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
 

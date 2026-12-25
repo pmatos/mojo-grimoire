@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.IterableCost MojoGrimoire.Parse.TyEnv.iterableCost MojoGrimoire.Parse.costSum MojoGrimoire.Parse.TyEnv.iterablesOwned MojoGrimoire.Parse.TyEnv.iterableFor MojoGrimoire.Parse.TyEnv.ownsIterable
+:::readable MojoGrimoire.Parse.IterableCost MojoGrimoire.Parse.backwardRange MojoGrimoire.Parse.TyEnv.iterableCost MojoGrimoire.Parse.costSum MojoGrimoire.Parse.TyEnv.iterablesOwned MojoGrimoire.Parse.TyEnv.productOwned MojoGrimoire.Parse.TyEnv.iterableFor MojoGrimoire.Parse.TyEnv.ownsIterable
 *Rule: read or owned.* `enumerate`, `zip`, `map`, `filter` and the functions of
 `std.itertools` but `count` and `repeat` each have a version that reads all of
 its iterables and one that owns them. A place given to the version that owns
@@ -39,8 +39,9 @@ it walks those of a list.
 - `map` and `filter` take the iterable first, then a function of one
   parameter of the type of its elements, which does not raise. That of
   `filter` gives a `Bool`.
-- `reversed` takes a list, an array or a view whose elements can be copied, or a
-  range of a signed integer type. A list literal is `ambiguousCall`.
+- `reversed` takes a list, an array or a view whose elements can be copied, a
+  dictionary, its `values()` or its `items()`, a deque, or a range. `reversed` of a range of an unsigned integer type
+  without a step, and of a range that already goes backwards, is `violatedConstraint`. A list literal is `ambiguousCall`.
 - `take` and `drop` take an iterable and an `Int`, `take_while` and `drop_while`
   an iterable and a function like that of `filter`, and `cycle` an iterable.
   `product` takes two to four iterables. The version of it that owns takes
@@ -60,7 +61,7 @@ Any other arguments are `noMatchingInit`.
 
 MojoGrimoire.Parse.IterableCost 3124795597654632173
 
-MojoGrimoire.Parse.TyEnv.iterableCost 10830777567033438025
+MojoGrimoire.Parse.TyEnv.iterableCost 4190238795518175203
 
 MojoGrimoire.Parse.costSum 4217569091430569073
 
@@ -70,9 +71,13 @@ MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
 
 MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 4258184813521523528
+MojoGrimoire.Parse.TyEnv.iteratorCall 15868116017038834761
 
 MojoGrimoire.Parse.sequenceType? 13301431750545738326
 
 MojoGrimoire.Parse.walkedEntries 10178921317741470291
+
+MojoGrimoire.Parse.backwardRange 11009343762440767206
+
+MojoGrimoire.Parse.TyEnv.productOwned 15541806397841714959
 ```

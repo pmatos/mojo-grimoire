@@ -118,6 +118,15 @@ def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
   if sd.init.isNone && !sd.fieldwiseInit then return []
   pure (← (callSig prog s).toOption).params
 
+/-- The value that `{e}` makes where a struct with an `@implicit` initializer that has
+parameters in brackets is expected: the one that `e` converts to. -/
+def openCreation? (prog : Program) (exp : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) := do
+  let .struct s := exp | none
+  let sd ← findStruct prog s
+  guard (n == 1 && sd.implicitInits.contains openInitPlace)
+  converted? prog exp (← (elements [.unknown]).head?)
+
 /-- The set literal of the `n` elements that `elements` gives, where the
 type `exp` is expected: a value of that type, made as a call of it is, or a
 set whose elements take one type together. Those that cannot, among them
@@ -130,12 +139,14 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     if env.fitAll prog (List.replicate n u) elements then setValue prog exp u es
     else (.call setCall (es.map Prod.fst), none)
   else if exp.isNum && n == 1 then (elements [exp]).headD (.call setCall [], none)
+  else if let some r := openCreation? prog exp n elements then r
   else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst), some exp)
   else if n == 0 then
     if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
   else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
   else
-    let es := mergedElems (elements (List.replicate n .unknown))
+    let es := (mergedElems (elements (List.replicate n .unknown))).map unsettledElement
+    if es.any (namesSeveral ·.1) then (.list .unknown (es.map Prod.fst), none) else
     let own := (elements []).map fun r => materialized r.1 r.2
     let mixedTuples := (own.head?.join.any isTupleTy) && own.any (some · != own.head?)
     if mixedNumbers es || mixedTuples then (.list .unknown (es.map Prod.fst), none) else
@@ -189,6 +200,8 @@ is expected, if it is one. An argument that a request for memory or a pointer na
 keeps its name (`layoutValue`, `typedArguments`). -/
 def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
+  -- The argument of `hash` has the type that it has by itself.
+  let exp := if exp == .struct "Hashable" then .unknown else exp
   if (keywordName? f).isSome then (elements [exp]).head?.map fun (e, t) => (.call f [e], t)
   else if f == layoutCall then
     if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int)))

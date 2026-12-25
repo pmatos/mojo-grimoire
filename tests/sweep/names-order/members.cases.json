@@ -1,0 +1,12 @@
+{"template": "whole.template", "cases": [
+{"name": "member_field_00", "statements": ["comptime C = S.x\nstruct S:\n    var x: Int\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "member_field_01", "statements": ["comptime C = S.x\ndef g(a: zz):\n    pass\nstruct S:\n    var x: Int\n    var y: Nope\ndef main():\n    pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Nope'"},
+{"name": "member_field_02", "statements": ["comptime C = S.x\ndef g(a: zz):\n    pass\nstruct S:\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "cannot access instance field 'x' without an instance of 'S'"},
+{"name": "member_field_03", "statements": ["def f():\n    _ = S.x\ndef g(a: zz):\n    pass\nstruct S:\n    var x: Int\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "member_field_04", "statements": ["def f():\n    _ = S.x + zz\nstruct S:\n    var x: Int\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "member_field_05", "statements": ["def f():\n    _ = zz + S.x\nstruct S:\n    var x: Int\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "member_field_06", "statements": ["def f():\n    _ = S.x + T.x\nstruct S:\n    var x: Int\nstruct T:\n    var x: Int\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "cannot access instance field 'x' without an instance of 'S'"},
+{"name": "member_field_07", "statements": ["def f():\n    print(S.x)\nstruct S:\n    var x: Int\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "member_field_08", "statements": ["def f():\n    S.x = 1\nstruct S:\n    var x: Int\n    var x: Int\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"},
+{"name": "member_field_09", "statements": ["comptime C = S.m\ndef g(a: zz):\n    pass\nstruct S:\n    var x: Int\n    var x: Int\n    def m(self):\n        pass\ndef main():\n    pass"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'x'"}
+]}

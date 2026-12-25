@@ -84,11 +84,11 @@ def alignment (book : AddressBook) (t : Ty) : Option Nat :=
   (typeLayout book.layouts.get t).map (·.layout.alignment.bytes)
 
 /-- Where the field `f` of the struct `s` starts in it, and the type of what
-lies there. What an optional value may hold lies in it, as one element. -/
+lies there. What an optional value or a `Variant` may hold lies in it, as one element. -/
 def field (book : AddressBook) (s f : Name) : Option (Nat × Ty) := do
   let sd ← book.structs.find? (·.name == heldStruct s)
   let (_, t) ← sd.fields.find? (·.1 == f)
-  if isOptionalName s && f == heldField then return (0, .array (heldBy f t) 1)
+  if isOptionalName s && f == heldField || isVariantName s && f.startsWith heldPrefix then return (0, .array (heldBy f t) 1)
   return (← fieldStart book.layouts.get sd f, t)
 
 /-- The book with an entry for `size` bytes of the type `ty` at `home`, and the

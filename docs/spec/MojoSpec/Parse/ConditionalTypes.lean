@@ -66,6 +66,23 @@ var k = f if c else g  # error
 ```
 :::
 
+:::readable MojoGrimoire.Parse.isFunction MojoGrimoire.Parse.nameable MojoGrimoire.Parse.mergedFunction MojoGrimoire.Parse.functionLiteral? MojoGrimoire.Parse.functionList?
+*Rule: a list of functions.* The type of the elements of `[f, g, h]` grows from the left. The type so far and that of
+the next element give the type of one of the two: either, if they are equal; the one that the other converts to, if only
+one converts; and the one that is not the type of a name, if both do. Two names whose parameters have other names or default
+values give no type, and neither do an instance of a generic function, such as `h[Int]`, and another function. Each element must then convert to the last type. Any other list of functions is a `typeMismatch`:
+
+```
+def f(a: Int): ...
+def f1(a: Int): ...
+def g(b: Int): ...
+
+var l = [f, f1]
+var k: List[def(Int) thin -> None] = [f, g]
+var m = [f, g]  # error
+```
+:::
+
 :::readable MojoGrimoire.Parse.truthTest
 *Definition: the test of a condition.* The condition of a conditional is
 tested as that of an `if` is: a value that is no `Bool` gives the result of
@@ -89,6 +106,11 @@ conditional. With two transfers the conditional is a value.
 condition, first arm, second arm, and the first one without a type gives the
 error. Where the rule above makes it a reference it is the choice between
 the two places. Elsewhere it stays a conditional, with the type of its arms.
+:::
+
+:::readable MojoGrimoire.Parse.misfitArms
+*Rule: arms with nothing in common.* A conditional whose two arms have no common type is a
+`typeMismatch`. When both arms name types, neither is a value, which is `typeAsValue`.
 :::
 
 ```pins
@@ -116,5 +138,17 @@ MojoGrimoire.Parse.TyEnv.conditional 10640868401568340285
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
-MojoGrimoire.Parse.armsTy 15727548989159506491
+MojoGrimoire.Parse.armsTy 3917430377540852146
+
+MojoGrimoire.Parse.isFunction 4523092312222132043
+
+MojoGrimoire.Parse.nameable 16932237558254446856
+
+MojoGrimoire.Parse.mergedFunction 10989792607203610709
+
+MojoGrimoire.Parse.functionLiteral? 17201300883281367655
+
+MojoGrimoire.Parse.functionList? 2164729485574174744
+
+MojoGrimoire.Parse.misfitArms 5030408294630500797
 ```
