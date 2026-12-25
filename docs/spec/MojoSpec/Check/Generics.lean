@@ -106,7 +106,8 @@ an instance.
 :::readable MojoGrimoire.Check.genericDecl MojoGrimoire.Check.genericParams MojoGrimoire.Check.genericMethod
 *Definition: a generic method.* A generic method is named by its struct
 and its name, `S.m`. Its type parameters are inferred from its arguments
-after `self`, and a call `x.m(...)` on a value of the struct calls it.
+after `self`, and a call `x.m(...)` on a value of the struct calls it. An `out`
+parameter is the result of the function, and no argument fills it.
 :::
 
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes

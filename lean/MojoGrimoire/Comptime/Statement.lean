@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.Rounds
+import MojoGrimoire.Comptime.LocalConstants
 import MojoGrimoire.Comptime.ErrorExit
 import MojoGrimoire.Comptime.PartsRead
 import MojoGrimoire.Comptime.Globals
@@ -27,7 +28,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- A condition that is false, but not known to be before the program runs. -/
 def neverTaken : Expr := .binary .eq (.num (.ofInt (.int .int) 0)) (.num (.ofInt (.int .int) 1))
 
-/-- The value of the condition `c` of compile-time code. -/
+/-- The value of the condition `c` of compile-time code. A number or a `Bool` is
+one itself, and of any other value it is what `Bool` gives. -/
 def truth (r : Reader) (sc : Scope) (c : Expr) : M Bool := do
   let sc := { sc with static := true }
   let c' ← r.expr sc c
@@ -35,7 +37,11 @@ def truth (r : Reader) (sc : Scope) (c : Expr) : M Bool := do
   match ← valueOf r sc .unknown c' with
   | .value e _ => match (plainNorm e).truth? with
     | some b => pure b
-    | none => outside "a condition that is no number and no `Bool`"
+    | none => match ← valueOf r sc .bool (.call "Bool" [e]) with
+      | .value b _ => match (plainNorm b).truth? with
+        | some b => pure b
+        | none => outside "a condition that is no number and no `Bool`"
+      | _ => reject sc (.typeMismatch .bool .unknown)
   | _ => reject sc (.typeMismatch .bool .unknown)
 
 /-- An arm of a `comptime if`: the number of its condition, the condition, and
@@ -73,19 +79,6 @@ def chooseArm (r : Reader) (sc : Scope) : List Arm × List Stmt → M (List Stmt
     else
       let (chosen, others) ← chooseArm r sc (arms, last)
       pure (chosen, if known.isSome then others else body :: others)
-
-/-- Whether `e` is no value but a type, or something else that only code of
-compile time names. An error of `e` is found where it is read. -/
-def isNoValue (r : Reader) (sc : Scope) (e : Expr) : M Bool :=
-  let read : M Bool := match e with
-    | .place p => do
-      match ← r.known sc p with
-      | some (.type _) | some (.traits _) | some (.handle _) | some (.question ..) | some (.fieldTypes _) => pure true
-      | some _ => pure false
-      | none => pure ((← typeOrTraits? r sc e).isSome)
-    | .method _ "field_types" [] => do pure (← fieldTypes? r sc e).isSome
-    | _ => pure false
-  caught read fun _ => pure false
 
 /-- Whether `e` is the name of a type that `reflect` gives, a `StaticString`. -/
 def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
@@ -151,10 +144,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       if (← r.known sc q) matches some (.pack ..) then reject sc (.implicitCopy (.struct "VariadicPack"))
     | _ => pure ()
     if let some c := constName? x then
-      let n := (← get).fresh
-      modify fun st => { st with fresh := n + 1 }
-      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (withTypes t (init.getD (.bool false)))
-      return { out := [], scope := { sc with names := ms ++ sc.names } }
+      return { out := [], scope := { sc with names := (← localConstant sc c t init) ++ sc.names } }
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
     let init := init.map (withTypes t)
     let init_ := init
@@ -300,6 +290,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       | some false => pure (.ifElse (.bool true) (← block c' b) [])
       | none => pure (.ifElse c' (← block c' a) (← block c' b))
     let s := match s with
+      -- The rounds of a `comptime for` with no values are no loop.
+      | .ifElse (.call "$else" []) a b =>
+        if a.getLast? matches some (.whileLoop ..) then s else .ifElse (.bool true) (a ++ b) []
       | .ifElse c [] b => .ifElse c [.pass] b
       | s => s
     let s ← withErrorExit r sc s
@@ -320,6 +313,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
         if let some (q, m) ← heldBy? r sc source then
           if m matches .pack .. | .types .. then reject sc (.missingMethod (.struct (placeRoot q)) "__iter__")
         let source ← r.expr sc source
+        if let some s := loopError? source then return { out := [s], scope := sc }
         let head : Stmt := .decl x t none
         let inner := (sc.inside fun rest => .whileLoop (.call f [source]) (head :: rest)).dynamics [x]
         let inner := { inner with next := s :: sc.next }

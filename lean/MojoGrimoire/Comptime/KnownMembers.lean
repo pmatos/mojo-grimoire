@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.DefaultMethods
 import MojoGrimoire.Comptime.Promises
 import MojoGrimoire.Comptime.TypeArguments
+import MojoGrimoire.Comptime.CopiedPlaces
 
 /-!
 What generic code cannot do with a member of a type parameter although it
@@ -115,6 +116,7 @@ value `written`, both as written, where `e` is that value as read. A list of ele
 that lack a bound is of another type than one of those that have it. -/
 def withSeen (r : Reader) (sc : Scope) (x : Name) (t : Ty) (written e : Option Expr) : M Scope := do
   unless (← get).checking do return sc
+  noteDeclared sc x
   let t := match t, written with
     | .unknown, some (.list u _) => u
     | .unknown, some (.listInit u _) => .list u

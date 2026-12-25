@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.DefaultValues
+import MojoGrimoire.Comptime.CopiedPlaces
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
 import MojoGrimoire.Comptime.Reach
@@ -300,6 +301,7 @@ def readTask (r : Reader) (t : Task) : M Unit := do
     current := s!"{owner}.{t.source.name}({types})" }
   let sc : Scope :=
     { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length, seen := seenIn t.source }
+  noteOwn t.slot within
   let (names, ss) ← withPackNames r sc t.source.params t.source.body
   let body ← r.block { sc with names } ss
   modify fun st' => { st' with

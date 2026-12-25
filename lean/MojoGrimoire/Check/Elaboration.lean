@@ -38,7 +38,7 @@ theorem variant_eq (p : Program) (sd : StructDecl) (k : Nat) :
   have earlier : (elabStruct p sd).earlierInits = sd.earlierInits := rfl
   let named (fd : FunDecl) := initName fd.name && fd.name == overloadName "__init__" k
   have found : (elabStruct p sd).methods.find? named =
-      (sd.methods.find? named).map fun fd => elabMoved p fd (init := initName fd.name) := by
+      (sd.methods.find? named).map fun fd => elabMoved p fd (init := initName fd.name) (owner := some sd.name) := by
     simp only [elabStruct, List.find?_map]
     rfl
   have deinit (init : Option FunDecl) :

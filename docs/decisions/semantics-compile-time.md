@@ -43,6 +43,20 @@ of another file is one like any other.
 What the first pass finds known decides a branch in the second, so a
 condition counts as known or not in the same way in both.
 
+## Constants of a block
+
+A block may declare any constant that a file may. One with parameters,
+`comptime M[n: Int] = e`, becomes a constant of the source program under an owner
+that no program can name (`MojoGrimoire.Comptime.addFamily`), and its name in the
+block stands for that one with the names around it. So one piece of code
+gives every constant with parameters its values.
+
+`comptime (a, (b, _)) = e` is read as several constants: one that is the whole
+tuple, one for each part, and one under a name of its own for each `_` and each
+part that is a tuple itself (`MojoGrimoire.Parse.constParts`). The alternative, a
+pattern in the declaration, would have reached every pass that looks a
+constant up by its name.
+
 ## A constant is made last in a call
 
 In `two(C, g())` the constant `C` becomes a value after `g()` has run. The
@@ -111,6 +125,24 @@ hash shows it. A `DType` in brackets stays a name, as before.
 The errors that only compile-time code has are five classes
 ([the classes](conformance-classes-comptime.md)).
 
+## Copies in generic code
+
+The compiler settles copies and moves of generic code once, before it knows the
+types, and so it copies a value of a type parameter at its last use, where the same
+code for a known type moves it (point 8 of
+[generic-structs](../../tests/sweep/generic-structs/README.md)). The functions of
+the program that runs no longer say which types were parameters. So the first
+pass, which reads each declaration with its parameters unknown, notes the
+variables of such types, and the program carries them for each function
+(`MojoGrimoire.Core.Program.copied`). Elaboration treats them as it does a type whose
+copy is a bit copy (`MojoGrimoire.Elab.copiedAt`). A program whose only
+compile-time code is type parameters does not go through these passes. Its
+declarations keep the archetypes of the parameters, which tell the same
+(`MojoGrimoire.Parse.withGenericCopies`).
+
+Rejected: writing `x.copy()` for them in the second pass. Which arguments are
+copied is known only once overloads are chosen, which comes later.
+
 ## Time
 
 The pass asks for the types of many expressions: about 1,500 for one import
@@ -127,7 +159,7 @@ stay the same, and only the new function is inferred.
 - A construct outside the subset is reported at the line of the first
   compile-time code of the file, since a copy has no line of its own.
 - The probes left in the four folders' `behind.json` need other features,
-  such as `min` and `max` (#1824), chained comparisons (#1819) and literals of
-  a `Dict` (#1770).
+  such as constants that hold a `Dict` or a `Set` (#1689) and types as values
+  (#1597).
 - A copy is checked again with all other copies, so the time grows faster than
   the length of a long program.

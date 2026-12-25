@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.PreludeFields
+import MojoGrimoire.Parse.GenericCopies
 import MojoGrimoire.Parse.DefaultInits
 import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Matching
@@ -255,8 +256,9 @@ def inferWithTuples (prog : Program) : Program × Program :=
   neededRounds inferDeclared (withDestructors ((programCallNames prog).contains destructorName) prog) roundLimit
 
 /-- Infers inside every declaration of a program (`inferWithTuples`), and then
-writes out what its calls that never return use (`withNever`). -/
-def inferProgram (prog : Program) : Program := withNever (inferWithTuples prog).2
+writes out what its calls that never return use (`withNever`), and notes what
+its generic functions copy (`withGenericCopies`). -/
+def inferProgram (prog : Program) : Program := withGenericCopies (withNever (inferWithTuples prog).2)
 
 /-- The program `raw`, as parsed, before the origins in its signatures are
 found: the types that a variable hides are marked (`markHidden`) and

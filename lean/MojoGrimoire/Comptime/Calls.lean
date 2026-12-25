@@ -82,7 +82,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   if f.startsWith "$" then
     -- A function of the library under a name that no program can write (#1821).
     requestPlain r f
-    return .call f (← args')
+    return knownChain f (← args')
   match sc.names.lookup f with
   | some .dynamic =>
     if sc.static then return ← erroneous sc (dynamicError f)

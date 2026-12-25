@@ -16,11 +16,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.elabMoved
+:::readable MojoGrimoire.Elab.seenIn MojoGrimoire.Elab.elabMoved
 *Definition: a function made explicit.* A function, a method or an
 initializer is made explicit as *Points of destruction* says, then each
 copy whose source dies as it is made becomes a move, as *Moves at a last
-use* says.
+use* says, but for the places that generic code copies (`Program.copied`).
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit

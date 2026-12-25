@@ -9,12 +9,21 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- The bounds of a `range` with the arguments `args`, some of them given by name,
+in the order of its parameters. -/
+def rangeBounds (sc : Scope) (args : List Expr) : M (List Expr) := do
+  let given := args.map splitKeyword
+  if given.all (·.1.isNone) then return args
+  match bindLibrary (libraryFunction "range") "range" (given.map (·.1)) (given.map (·.2)) fun _ => false with
+  | some (_, bounds, _) => if bounds.length ≤ 3 then return bounds else reject sc (.noMatchingInit (.struct "range"))
+  | none => reject sc (.noMatchingInit (.struct "range"))
+
 /-- The values that a `comptime for` visits, each with its type. -/
 def visited (r : Reader) (sc : Scope) (e : Expr) : M (List Meaning) := do
   let sc := { sc with static := true }
   if let .call "range" args := e then
     if (sc.names.lookup "range").isNone then
-      let ns ← args.mapM fun a => do
+      let ns ← (← rangeBounds sc args).mapM fun a => do
         match ← r.meaning sc .int a with
         | .value e _ => match (plainNorm e).int? with
           | some n => pure n
@@ -25,7 +34,7 @@ def visited (r : Reader) (sc : Scope) (e : Expr) : M (List Meaning) := do
         | [a, b] => pure (a, b, 1)
         | [a, b, s] => pure (a, b, s)
         | _ => reject sc (.arityMismatch "range" 3 ns.length)
-      if s == 0 then outside "a range with the step 0"
+      if s == 0 then return []
       let count := if s > 0 then (b - a + s - 1) / s else (a - b - s - 1) / (-s)
       return (List.range count.toNat).map fun (k : Nat) => .value (typed .int (.int (a + s * (k : Nat)))) .int
   if let some (q, .types ..) ← heldBy? r sc e then reject sc (.missingMethod (.struct (placeRoot q)) "__iter__")

@@ -204,4 +204,54 @@ def main():
     print(N)
 " ["7"]
 
+-- A constant of a block may have parameters, and sees the names around it.
+#guard prints "def f[k: Int]():
+    comptime M[a: Int]: Int where a > 0 = a * k
+    print(M[2])
+def main():
+    f[5]()
+"
+  ["10"]
+#guard rejected "def main():
+    comptime M[a: Int] = a
+    print(M)
+"
+  "notPrintable" "main"
+
+-- Patterns of constants, and a value that does not fit one.
+#guard prints "comptime (a, (b, _)) = (1, (2, 3))
+def main():
+    comptime _ = 4
+    comptime c, d = 5, 6
+    print(a, b, c, d)
+"
+  ["1 2 5 6"]
+#guard rejected "def main():
+    comptime (a, b) = (1, 2, 3)
+"
+  "typeMismatch" "main"
+
+-- A left shift by any count has a value.
+#guard prints "def f(n: Int) -> Int:
+    return 1 << n
+def main():
+    comptime A: Int = 1
+    comptime B = A << 64
+    print(B, 1 << -1)
+"
+  ["0 0"]
+#guard rejected "def main():
+    comptime A: Int = 1
+    comptime B = A >> 64
+    print(B)
+"
+  "failedEvaluation" "main"
+
+-- A constant declared with a type is a key, and a literal is none.
+#guard prints "comptime C: Int = 9
+def main():
+    print({C: i for i in range(3)})
+"
+  ["{9: 2}"]
+
 end MojoGrimoireTest.Comptime.Constants

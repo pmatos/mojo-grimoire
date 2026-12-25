@@ -80,15 +80,21 @@ def writtenByFields (st : State) (x : Name) : Bool :=
   | none => false
 
 /-- The rejection `r` for a method that is not there, as that for its `where`
-when it has one that does not hold. -/
+when it has one that does not hold. An initializer whose condition is false is no
+initializer of the struct. -/
 def lackingWhere (st : State) (r : Rejection) : Rejection :=
   let lacks (x : Name) (ms : List Name) : Rejection :=
     match st.missing.find? fun (y, m, _) => x == y && ms.contains m with
     | some (_, _, e) => { r with error := e }
     | none => r
+  let unmade (x : Name) (m : Name) : Rejection :=
+    let l := lacks x [m]
+    if l.error matches .violatedConstraint .. then { r with error := .noMatchingInit (.struct x) } else l
   match r.error with
   | .missingMethod (.struct x) m | .unknownAttribute x m => lacks x [m]
   | .notCopyable (.struct x) => lacks x ["copy"]
+  | .noMatchingInit (.struct x) => unmade x "copy"
+  | .arityMismatch x _ 0 => unmade x "__init__"
   | .notAList (.struct x) => lacks x ["__getitem__", "__len__", "__setitem__"]
   | .notPrintable (.struct x) =>
     if writtenByFields st x then { r with error := .violatedConstraint (.struct "write_to") "where" } else r
@@ -177,7 +183,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let found ← checkDeclared uncovered source
   if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := (withAnyWriters (withOpened (withDefaults source false))).indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
+    { source := { (withAnyWriters (withOpened (withDefaults source false))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
   let prog := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
   if let some r := usedMark prog st.marks then throw (.rejected r)

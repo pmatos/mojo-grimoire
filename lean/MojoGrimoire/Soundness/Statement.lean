@@ -265,7 +265,7 @@ theorem elabFun_empty (prog : Program) (f : Name) (raises : Core.Raising)
 theorem elabProgram_empty (order : List Decl) (raises : Core.Raising) :
     elabProgram { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order } =
       { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order } := by
-  simp only [elabProgram, elabMoved, List.map, elabFun_empty _ "main" raises ⟨order, rfl⟩]
+  simp only [elabProgram, elabMoved, List.map]
   rfl
 
 /-- The empty main satisfies the soundness statement at every fuel.

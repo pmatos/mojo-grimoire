@@ -70,9 +70,21 @@ def withTraits (sd : StructDecl) (ks : List Name) : StructDecl :=
 /-- The methods that a struct gets from the trait `k` without writing them. -/
 def givenBy (p : Program) (k : Name) : List Name := match k with
   | "Copyable" | "ImplicitlyCopyable" => ["copy"]
+  | "Defaultable" => ["__init__"]
   | "Equatable" => ["__eq__", "__ne__"]
   | k => (p.structs.filter fun tr => tr.trait && tr.name == k).flatMap fun tr =>
       (tr.methods.filter (!tr.requires ·)).map (·.name)
+
+/-- The default methods that the traits `ts` give the struct `sd`, of which only the
+methods `own` are there: each that none of these stands for, which is one with the
+same name and parameters. -/
+def givenDefaults (p : Program) (sd : StructDecl) (own : List FunDecl) (ts : List StructDecl) : List FunDecl :=
+  let sd := { sd with name := "Self" }
+  let same (a b : FunDecl) := a.name == b.name && a.params.length == b.params.length &&
+    (a.params.zip b.params).all fun (x, y) => x.name == "self" && y.name == "self" || typeIn p sd x.ty == typeIn p sd y.ty
+  ts.foldl (init := []) fun taken tr => taken ++ (tr.methods.filter (!tr.requires ·)).filterMap fun fd =>
+    let fd := FunDecl.renameStruct tr.name sd.name fd
+    if (own ++ taken).any (same fd) then none else some fd
 
 /-- The declaration `sd` as that of the struct `x` of the program, whose
 parameters are `params`: with the traits whose condition holds, and with the
@@ -109,8 +121,8 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   if (← get).checking then return done
   -- What the traits give, in place of what is not there.
   let present := (sd.methods.zipIdx.filter fun (_, k) => !dropped.contains k).map (·.1)
-  let (taken, _) := takenMethods { done with name := "Self", methods := present } (conformedTraits source done)
   let ts := conformedTraits source done
+  let taken := givenDefaults source done present ts
   let statics := (taken.filter fun fd => ts.any (·.statics.contains fd.name)).map (sd.nextName ·.name)
   let done := { done with methods := sd.methods ++ taken, statics := sd.statics ++ statics }
   modify fun st => { st with decls := (x, done) :: st.decls }

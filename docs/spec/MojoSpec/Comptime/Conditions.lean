@@ -18,10 +18,11 @@ of the traits that it inherits, but for those that the head names itself. A type
 that has a trait has what it inherits too.
 :::
 
-:::readable MojoGrimoire.Comptime.denied MojoGrimoire.Comptime.withTraits MojoGrimoire.Comptime.givenBy MojoGrimoire.Comptime.conditioned MojoGrimoire.Comptime.instanceDecl?
+:::readable MojoGrimoire.Comptime.denied MojoGrimoire.Comptime.withTraits MojoGrimoire.Comptime.givenBy MojoGrimoire.Comptime.givenDefaults MojoGrimoire.Comptime.conditioned MojoGrimoire.Comptime.instanceDecl?
 *Rule: a struct has what its conditions give it.* For each set of values of its
 parameters, `B[…]` is the struct written out for them. It has the traits whose
-condition is true, and the methods whose `where` is not false:
+condition is true, with the default methods of these beside its own methods with
+other parameters, and the methods whose `where` is not false:
 ```
 @fieldwise_init
 struct Box[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):

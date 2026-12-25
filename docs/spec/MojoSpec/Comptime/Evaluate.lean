@@ -17,11 +17,12 @@ the view's own. It depends on the signatures of the other declarations, not on t
 that come later in the file count as well (`withLaterDefaults`).
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
-indexes out of bounds, that crashes (`crashReport`) or that fails in any other way is
+indexes out of bounds, that crashes (`crashReport`), that shifts by a count outside
+the width of the type or that fails in any other way is
 `failedEvaluation`.
 :::
 

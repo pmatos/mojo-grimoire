@@ -42,7 +42,8 @@ methods of its bounds whose signatures hold compile-time code: it stands among
 the declarations as written, and a method of it is read when something calls
 it, as that of a struct is. Of two methods for the same calls the first is
 there, if they agree; else each call of that name is ambiguous
-(`tests/sweep/trait-inheritance/README.md`). -/
+(`tests/sweep/trait-inheritance/README.md`). One that has some of them already keeps
+those, in their order, before the others. -/
 def writeBounds (sd : StructDecl) : M Unit := do
   let st ← get
   let p := st.source
@@ -62,10 +63,16 @@ def writeBounds (sd : StructDecl) : M Unit := do
   let structs := st.out.structs.map fun s => if s.name == sd.name then { s with methods := s.methods.filter left } else s
   let st := { st with out := { st.out with structs }, missing := sole.map (fun x => (sd.name, x, CheckError.ambiguousCall x)) ++ st.missing }
   if ms.isEmpty then set st; return
-  let (p, own) := takingMethods p { sd with methods := [], conformances := sd.conformances } ms
-  let later := own.methods.zipIdx.filter fun ((_, k) : FunDecl × Nat) => (signature? p (methodKey own k)).isNone
+  let held := p.structs.find? (·.name == sd.name)
+  let start := { held.getD { sd with methods := [] } with conformances := sd.conformances }
+  let new := ms.filter fun (_, fd, sig) => !start.methods.zipIdx.any fun (gd, k) =>
+    sameCall p sd fd gd sig ((signature? p (methodKey start k)).getD {})
+  let (p, own) := takingMethods p start new
+  let later := own.methods.zipIdx.filter fun ((_, k) : FunDecl × Nat) =>
+    k ≥ start.methods.length && (signature? p (methodKey own k)).isNone
+  let noted := if held.isNone then p.structs ++ [own] else p.structs.map fun s => if s.name == own.name then own else s
   set { st with
-    source := { p with structs := p.structs ++ [own] }
+    source := { p with structs := noted }
     structs := (sd.name, sd.name, []) :: st.structs
     instances := (sd.name ++ "[]", sd.name) :: st.instances
     uncalled := later.map (fun ((fd, k) : FunDecl × Nat) => (sd.name, fd.name, k)) ++ st.uncalled }

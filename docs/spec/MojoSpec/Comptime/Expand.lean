@@ -41,7 +41,9 @@ in brackets is outside this semantics.
 subscript that a type lacks only because a condition does not hold is
 `violatedConstraint`, or `unprovenConstraint` where the condition is not known.
 So is printing a struct with parameters that is `Writable` and has a field that
-is not. Where a function or a type asks for the trait, the error is that of any
+is not. An initializer, one that copies or moves included, whose condition is
+false is no initializer of the struct, and the call is `noMatchingInit`. Where a
+function or a type asks for the trait, the error is that of any
 type without it. The errors of the conditions in the head of a struct come after
 those of all types, but for a field that cannot be copied.
 :::

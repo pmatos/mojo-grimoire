@@ -14,7 +14,7 @@ code of the struct do with a `T` is the rule of generic functions
 **A struct with parameters is one ordinary struct for each set of values it
 is used with.** `Box[Int]` behaves as a struct `Box_Int` written out with
 `Int` for `T` would: its copies, moves, deaths, conformances and constants
-are those of the written-out struct. 300 random programs were compared with
+are those of the written-out struct, but for the copies of point 8. 300 random programs were compared with
 their written-out form, and all behaved alike (`random_*`, 50 of them). The
 points below are what the written-out form does not show.
 
@@ -86,15 +86,29 @@ points below are what the written-out form does not show.
      declarations, and that of a tuple has braces twice (`name_struct_value*`,
      `name_tuple_value`). The elements of a list cannot be written
      (`name_list_value`).
+8. **Generic code copies where plain code moves.** Generic code, of a function or
+   of a struct, is settled once for all types. So a variable or a field of `self`
+   whose type is a type parameter, `Z` or `Self.Z`, or a member of one, `X.E`,
+   does not move at its last use (rule 3 of [transfers](../transfers/README.md)): it
+   is copied and dies then, as a bit copy does. That holds for a variable, an
+   assignment, an argument of a `var` parameter, an element of a literal, a
+   `return` and an `out` result (`gc_var`, `gc_assign`, `gc_pass_var`, `gc_list`,
+   `gc_return*`, `gc_out_result`, `gc_self_field`, `gc_member`). A copy that
+   nothing reads is made too (`gc_var`, `gc_chain`). The type may be
+   `ImplicitlyCopyable` by its bound or by a claim (`gc_claim`, `gc_ctif`). `^`
+   moves (`gc_transfer`). What counts is the type as the code declares it: a value
+   of `W[Z]`, or of a plain type in a function with parameters, moves as
+   elsewhere (`gc_wrapped`, `gc_self_whole`, `gc_ctparam_value`, `gc_shadow`).
 
 ## Probes
 
 `random_N` are random programs with the generic structs `Box[T]` and
 `Pair[T, U]`, generic functions over them, and constants of a struct type.
-`name_*` and `pf_*` print names, in one file and in several. `arg_*` write
+`name_*` and `pf_*` print names, in one file and in several. `gc_*` copy values
+in generic code, and their `*_plain` do the same without parameters. `arg_*` write
 types of the library, and names that nothing declares, in the brackets. The
 others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 179 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 230 probes.
