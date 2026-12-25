@@ -58,7 +58,5 @@ MojoGrimoire.Parse.TyEnv.heldCopyOutside 54089943918223532
 
 MojoGrimoire.Parse.TyEnv.pointerLookOutside 3603111633873370800
 
-MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
-
 MojoGrimoire.Parse.iterates 10064015144121257765
 ```
