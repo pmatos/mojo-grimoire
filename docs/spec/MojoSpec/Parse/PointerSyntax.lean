@@ -31,7 +31,8 @@ its target: `MutAnyOrigin` can, `ImmAnyOrigin` only reads.
 *Definition: other names of an origin.* A constant of the file may name such an
 origin, as in `comptime Raw = MutUntrackedOrigin`. The result of a function and the
 type of a view may have the origins `MutUntrackedOrigin` and
-`ImmUntrackedOrigin`.
+`ImmUntrackedOrigin`, or that of values that never die, `StaticConstantOrigin`, which a
+pointer only reads.
 :::
 
 :::readable MojoGrimoire.Parse.pointerCast
@@ -55,8 +56,9 @@ and `Origin[mut=m]`, with a parameter `m: Bool`, is the first.
 
 :::readable MojoGrimoire.Parse.pointerPath MojoGrimoire.Parse.pointerPlaces MojoGrimoire.Parse.pointerOrigin
 *Definition: written origins.* `origin_of()` with no place, and one that names
-only untracked origins, is untracked. An index in an origin must be a constant,
-and its value has no meaning, since all elements have one origin.
+only untracked origins, is untracked. An index in an origin is a number, a variable or a field of one,
+and its value has no meaning, since all elements have one origin. A literal or a type with arguments may stand where an
+origin is expected, and is then rejected.
 :::
 
 :::readable MojoGrimoire.Parse.refPlaces
@@ -127,11 +129,11 @@ MojoGrimoire.Parse.namedOrigin? 18295576585456522020
 
 MojoGrimoire.Parse.originBound? 7183903736984859640
 
-MojoGrimoire.Parse.pointerPath 11257653208464581926
+MojoGrimoire.Parse.pointerPath 3391978014470395518
 
-MojoGrimoire.Parse.pointerPlaces 7610346083448225915
+MojoGrimoire.Parse.pointerPlaces 15269358182451371903
 
-MojoGrimoire.Parse.pointerOrigin 9546908412356065004
+MojoGrimoire.Parse.pointerOrigin 7809584915569818496
 
 MojoGrimoire.Parse.pointerArgs 11899159192229463895
 
@@ -139,7 +141,7 @@ MojoGrimoire.Parse.pointerApplied 17946473749394083565
 
 MojoGrimoire.Parse.originConstants 2985617008820772206
 
-MojoGrimoire.Parse.untrackedName? 14549115127219251831
+MojoGrimoire.Parse.untrackedName? 4602820757689260484
 
 MojoGrimoire.Parse.pointerCast 11143356371588834118
 

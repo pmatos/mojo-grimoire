@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.Raising
 
 /-! Printing types, strings and the conventions of parameters. -/
 
@@ -46,6 +47,7 @@ def originPartText (p : OriginPart) : String :=
   p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
+    | .indexBy path => "[" ++ ".".intercalate path ++ "]"
     | .pointee => "[]"
     | .origin => ".origin"
     | .mut _ => "")
@@ -139,17 +141,19 @@ def tyText : Ty → String
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
       else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ raisedText ps ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change
 the meaning of the following parameter name or type. `before` is how the
 parameter before them takes an argument, if there is one: a `*` stands before
 the first that takes only its name, and a `/` after the last that takes only
-its position, unless none of the list has a name (#1740). -/
+its position, unless none of the list has a name (#1740). The type of the errors is
+none of them (`raisedText`). -/
 def fnParamsText (before : Option ParamKind) : FnParams → String
   | .nil => ""
   | .cons x c t ps =>
+    if x == some raisesName then "" else
     let p := typeFormal x
     let x := typeParamName? x
     let first := match x, t with
@@ -165,13 +169,25 @@ def fnParamsText (before : Option ParamKind) : FnParams → String
     let slash := if p.kind == .positional && next != some .positional &&
       (x.isSome || ps.formals.head?.any fun q => q.kind != .keywords || q.name != "") then ", /" else ""
     let rest := match ps with
-      | .nil => ""
+      | .nil | .cons (some "$raises") .. => ""
       | ps => ", " ++ fnParamsText (some p.kind) ps
     let many := match p.kind with
       | .variadic => "*"
       | .keywords => keywordsMark
       | _ => ""
     star ++ conv ++ many ++ named ++ tyText t ++ default ++ slash ++ rest
+
+/-- The type of the errors that a function type with the parameters `ps` names, after
+`raises` and a space, if it names one. -/
+def raisedText : FnParams → String
+  | .nil => ""
+  | .cons x _ t ps => if x == some raisesName then " " ++ tyText t else raisedText ps
 end
+
+/-- What a function says of its calls, with the type of its errors, if it is
+written. -/
+def raisingText : Raising → String
+  | .error t => " raises " ++ tyText t
+  | r => effectText r.effect
 
 end MojoGrimoire.Print
