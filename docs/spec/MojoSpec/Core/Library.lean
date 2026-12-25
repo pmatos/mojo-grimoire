@@ -187,7 +187,7 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 918309622694730603
+MojoGrimoire.Core.libraryHelpers 13680989880641197035
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 
@@ -294,4 +294,6 @@ MojoGrimoire.Core.randomNames 4558647430156373534
 MojoGrimoire.Core.crashReport 6986266872778612960
 
 MojoGrimoire.Core.iterationFunctions 6323366109861720721
+
+MojoGrimoire.Core.reflectedMethods 12345523177287171409
 ```

@@ -22,7 +22,7 @@ def main():
   the initial count was larger.
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for
-  ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - The iterator that `reversed(r)` or `r.__reversed__()` gives for a range `r`,
   where a variable or a field keeps it
   ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)), and the method
@@ -97,9 +97,6 @@ def main():
   zero divisor, and, as the program runs, a division of the least value of a
   signed type by -1 at the widths that `IntDivision.settled` names. In code
   that never runs it has no effect
-  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
-- A method of a number called by its name, such as `x.__add__(1)` or
-  `x.reduce_max()`
-  ([#1114](https://github.com/pmatos/mojo-grimoire/issues/1114)), and a
-  number made of several values, such as `Int8(1, 2)`
-  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+- A number made of several values, such as `Int8(1, 2)`
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).

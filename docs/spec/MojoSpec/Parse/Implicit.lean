@@ -44,14 +44,13 @@ type: `[C(1), 2]` is a list of `C`. Numbers of lanes have their own rule.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.inferConverted 11141130852314391936
 
 MojoGrimoire.Parse.inferPassed 6824093932739670224
 
-MojoGrimoire.Parse.fitsParam 16804870019157641070
+MojoGrimoire.Parse.fitsParam 12792659099893244828
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 
-MojoGrimoire.Parse.mergedValues 7053043029704096323
+MojoGrimoire.Parse.mergedValues 14293582300822337337
 ```

@@ -112,7 +112,7 @@ MojoGrimoire.Parse.lanesOf 15318466891468980250
 
 MojoGrimoire.Parse.asVector 9545010706799108230
 
-MojoGrimoire.Parse.vectorOperator 9755984951410206019
+MojoGrimoire.Parse.vectorOperator 464445112261099149
 
 MojoGrimoire.Parse.vectorUnary 2119671600382334959
 
@@ -120,7 +120,7 @@ MojoGrimoire.Parse.vectorOf 5205655753159991492
 
 MojoGrimoire.Parse.vectorFilled 18405125786587401016
 
-MojoGrimoire.Parse.vectorToNumber 15035720055268158563
+MojoGrimoire.Parse.vectorToNumber 16043030201506442047
 
 MojoGrimoire.Parse.LaneArg 6801708735286578428
 
@@ -134,9 +134,9 @@ MojoGrimoire.Parse.laneNumber 15287690070938214763
 
 MojoGrimoire.Parse.laneType 10702785889952012171
 
-MojoGrimoire.Parse.vectorMethod 16006237323935668484
+MojoGrimoire.Parse.vectorMethod 4675862555605271809
 
-MojoGrimoire.Parse.vectorMethod.call? 13902214866998527792
+MojoGrimoire.Parse.vectorMethod.call? 10762700690064723386
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
@@ -147,4 +147,8 @@ MojoGrimoire.Parse.bitsFunction 3060602259539412351
 MojoGrimoire.Parse.vectorConversion 7374678174958534343
 
 MojoGrimoire.Parse.pointerHelper 18119539733241650527
+
+MojoGrimoire.Parse.scalarOf 6198561887716569813
+
+MojoGrimoire.Parse.vectorOfAny 7734580324832265516
 ```

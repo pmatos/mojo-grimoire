@@ -61,7 +61,7 @@ only is `noMatchingInit`: `List("abc")` is no list of characters.
 ```pins
 MojoGrimoire.Parse.defaultArray 11367607545699957895
 
-MojoGrimoire.Parse.TyEnv.newList 827616371927073311
+MojoGrimoire.Parse.TyEnv.newList 2945268163670128280
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
@@ -70,4 +70,6 @@ MojoGrimoire.Parse.filledArray 4896424817387315946
 MojoGrimoire.Parse.bindNewList 11062237369858829543
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
+
+MojoGrimoire.Parse.listOfLiteral 7538765212997567451
 ```

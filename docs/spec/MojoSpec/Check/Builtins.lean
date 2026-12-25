@@ -55,7 +55,7 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.iterationMisfit 13558840212062395865
+MojoGrimoire.Check.iterationMisfit 7234894197977700603
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 

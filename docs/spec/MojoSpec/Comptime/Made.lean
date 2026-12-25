@@ -47,5 +47,5 @@ MojoGrimoire.Comptime.onlyMethod 1507217059881899198
 
 MojoGrimoire.Comptime.receiverArg 11710411077846345830
 
-MojoGrimoire.Comptime.madeLast 14285222787017281104
+MojoGrimoire.Comptime.madeLast 13176144419943408715
 ```

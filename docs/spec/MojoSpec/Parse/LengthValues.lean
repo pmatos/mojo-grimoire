@@ -36,4 +36,17 @@ converts to the type of the other, so `[W, k]` is `typeMismatch`.
 :::
 
 ```pins
+MojoGrimoire.Parse.isLength 6237351766857431836
+
+MojoGrimoire.Parse.lengthFits 18118863738200194009
+
+MojoGrimoire.Parse.lengthInt 5140225358253831853
+
+MojoGrimoire.Parse.lengthAs? 1433427354812066280
+
+MojoGrimoire.Parse.lengthOperands 6571852917363839820
+
+MojoGrimoire.Parse.lengthArgs 3342262560431268452
+
+MojoGrimoire.Parse.lengthElements? 5328581051376749853
 ```

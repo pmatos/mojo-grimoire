@@ -111,7 +111,7 @@ misfit of the types first. The test of a struct operand on the right of
 ```pins
 MojoGrimoire.Check.passLeft 11846634414021493201
 
-MojoGrimoire.Check.testOperand 4449918228194486484
+MojoGrimoire.Check.testOperand 4196366635740086027
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

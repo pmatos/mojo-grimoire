@@ -18,4 +18,13 @@ struct with this name has that one alone.
 :::
 
 ```pins
+MojoGrimoire.Core.lengthTy 15525357633319312688
+
+MojoGrimoire.Core.lengthField 6244583458325208627
+
+MojoGrimoire.Core.lengthToInt 5284291106944505836
+
+MojoGrimoire.Core.isLibraryLength 2682338800082982315
+
+MojoGrimoire.Core.lengthOperators 920518273203144670
 ```

@@ -32,4 +32,9 @@ dictionary, and a condition cannot be one. `SIMDLength()` is `noMatchingInit`.
 :::
 
 ```pins
+MojoGrimoire.Parse.lengthSource 14256141672659330313
+
+MojoGrimoire.Parse.usesLength 3953983380837612525
+
+MojoGrimoire.Parse.withLength 90190534623653982
 ```

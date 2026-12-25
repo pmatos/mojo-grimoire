@@ -83,7 +83,7 @@ MojoGrimoire.Check.maskMethods 1760574319312090387
 
 MojoGrimoire.Check.reductions 14272022073462347570
 
-MojoGrimoire.Core.VectorCall.types 6576961824117519210
+MojoGrimoire.Core.VectorCall.types 548155942451921884
 
 MojoGrimoire.Check.vectorSig 7936694817901754369
 

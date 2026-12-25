@@ -4,9 +4,8 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- Of `DType` the static methods, such as `mantissa_width`, and of `SIMD` vectors
-  the functions of `std.math`, and the hash
-  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+- Of `DType` the static methods, such as `mantissa_width`
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the

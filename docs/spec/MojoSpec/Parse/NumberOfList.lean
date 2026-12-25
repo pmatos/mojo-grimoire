@@ -29,4 +29,9 @@ alone, is `typeMismatch`. This rule is for literals with a floating-point litera
 :::
 
 ```pins
+MojoGrimoire.Parse.valueOfList 7266211384607970909
+
+MojoGrimoire.Parse.onlyValue 17655080541997733167
+
+MojoGrimoire.Parse.floatsForBool 11418775780971798361
 ```

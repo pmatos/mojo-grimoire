@@ -91,7 +91,7 @@ memory. Anything but a type in the brackets is
 :::
 
 ```pins
-MojoGrimoire.Parse.argumentFor 6901117877968213286
+MojoGrimoire.Parse.argumentFor 7114658815558099829
 
 MojoGrimoire.Parse.callFor 5274875007899077902
 
@@ -105,7 +105,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
-MojoGrimoire.Parse.TyEnv.fittingCall 2326708322963651381
+MojoGrimoire.Parse.TyEnv.fittingCall 5820137018115159719
 
 MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
 

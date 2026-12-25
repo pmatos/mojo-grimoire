@@ -76,5 +76,5 @@ MojoGrimoire.Parse.sequenceMethodName 4837326607410138203
 
 MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 
-MojoGrimoire.Parse.intIndex 10743970903141799291
+MojoGrimoire.Parse.intIndex 17297394490627193765
 ```

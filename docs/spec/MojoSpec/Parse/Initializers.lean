@@ -77,7 +77,7 @@ MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
 MojoGrimoire.Parse.implicitInit? 9489190089786814721
 
-MojoGrimoire.Parse.converted? 18089168134950302415
+MojoGrimoire.Parse.converted? 7288882252284320246
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 

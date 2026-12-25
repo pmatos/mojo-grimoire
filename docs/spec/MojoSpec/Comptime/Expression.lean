@@ -69,7 +69,7 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 11380519914983409812
+MojoGrimoire.Comptime.use 13725466241461419285
 
 MojoGrimoire.Comptime.callOpen 12901916455756562839
 
@@ -79,11 +79,11 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 3511166491275031691
+MojoGrimoire.Comptime.placeStep 15614901672024546946
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
-MojoGrimoire.Comptime.packPart? 1733393391077709053
+MojoGrimoire.Comptime.packPart? 14139416083291656177
 
 MojoGrimoire.Comptime.bracketChecks 17300495593147591410
 

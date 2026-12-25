@@ -96,7 +96,6 @@ to the name from there.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.TyEnv.anyLoop 4889522519408563542
 
 MojoGrimoire.Parse.iteratorFunctions 4355069358586481974
@@ -127,7 +126,6 @@ MojoGrimoire.Parse.iterated? 13135849711279192345
 
 MojoGrimoire.Parse.TyEnv.steps 11474381191748583135
 
-
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862
 
 MojoGrimoire.Parse.outsideIterator 16406341600821254906
@@ -144,15 +142,13 @@ MojoGrimoire.Parse.TyEnv.bindable 8941681142615342199
 
 MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
-
 MojoGrimoire.Parse.namedElement 15175936285368971068
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 
 MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
 
-MojoGrimoire.Parse.lacksIter 1404098583168371367
+MojoGrimoire.Parse.lacksIter 2459604125069964998
 
 MojoGrimoire.Parse.changingIterator 16719668944225530837
-
 ```

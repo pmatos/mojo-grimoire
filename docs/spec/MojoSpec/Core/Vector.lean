@@ -172,4 +172,8 @@ MojoGrimoire.Core.VectorCall.isOpen 6378823081204499940
 MojoGrimoire.Core.VectorTy.key 3712955121025653120
 
 MojoGrimoire.Core.VectorTy.ofKey? 11478109979262480040
+
+MojoGrimoire.Core.anyLengthPrefix 765564932016897120
+
+MojoGrimoire.Core.anyLengthOf? 5957798262963747134
 ```

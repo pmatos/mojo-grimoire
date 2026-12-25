@@ -1,11 +1,11 @@
 {
   "note": "Probes of tests/sweep/vector-inits/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "vector-inits/al_31": 1813,
-    "vector-inits/al_32": 1813,
-    "vector-inits/br_9": 1813,
-    "vector-inits/bx_10": 1813,
-    "vector-inits/bx_18": 1813,
-    "vector-inits/sb_2": 1813
+    "vector-inits/al_31": 1329,
+    "vector-inits/al_32": 1329,
+    "vector-inits/br_9": 1329,
+    "vector-inits/bx_10": 1329,
+    "vector-inits/bx_18": 2052,
+    "vector-inits/sb_2": 1329
   }
 }

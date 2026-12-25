@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/variadic-overloads/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "variadic-overloads/co_v7": 1917,
     "variadic-overloads/co_w3": 1917,
     "variadic-overloads/gen_ex_plain": 1814,
     "variadic-overloads/gen_iq_1_1": 1917,

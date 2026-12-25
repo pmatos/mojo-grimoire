@@ -148,7 +148,7 @@ past a format's largest value becomes.
 ## The model
 
 The model agrees with 175 of the 184 probes. This folder's own
-`behind.json` lists the other 9 under #1028, which wait on:
+`behind.json` lists the other 9 under #1329, which wait on:
 
 - `abs` and `round` of the special formats (`mf_5`, `mf_6`, `mf_7`), which it lacks;
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and

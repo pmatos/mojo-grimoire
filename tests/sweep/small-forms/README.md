@@ -223,7 +223,6 @@ On decorators it is behind on purpose:
 - `@explicit_destroy` and nested functions, which are outside it;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,
   or on the line of its `def`, which it reports as a syntax error;
-- `False and f(n)`, whose call it counts in rule 5 (`dc_r_and_const`);
 - three orders of errors in rule 4: the second of two methods of one name
   (`dc_o_method_dup`), a struct that a body before it constructs
   (`dc_o_make_before*`), and an unknown origin (`dc_q_fun_conv_known`).

@@ -80,15 +80,15 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 ```pins
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
-MojoGrimoire.Parse.numberConversion 6122780638823083510
+MojoGrimoire.Parse.numberConversion 17032494302344625515
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 11917996415965474433
+MojoGrimoire.Parse.TyEnv.conversion 14884763670116926304
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 15998138164239030778
+MojoGrimoire.Parse.TyEnv.typeMember 14041170103430614283
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
@@ -101,4 +101,6 @@ MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 14006080194925017334
+
+MojoGrimoire.Parse.TyEnv.valueConversion 17270381204053592302
 ```

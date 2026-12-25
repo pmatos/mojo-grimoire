@@ -80,7 +80,6 @@ program cannot write. So `a.join(b).split()[0]` has another type than `a`.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.sizeOf 16672518668857156394
 
 MojoGrimoire.Comptime.numberIn 648962548404121875
@@ -105,9 +104,9 @@ MojoGrimoire.Comptime.vectorCallee 254737003623789731
 
 MojoGrimoire.Comptime.isStaticType 14962170365166208575
 
-MojoGrimoire.Comptime.lengthIn? 16524285353768510964
+MojoGrimoire.Comptime.lengthIn? 13906570575831337502
 
-MojoGrimoire.Comptime.otherDTypes 8156455199652627995
+MojoGrimoire.Comptime.otherDTypes 8387268310930206327
 
 MojoGrimoire.Comptime.knownDType? 9467146482770991335
 
@@ -120,4 +119,12 @@ MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
 MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
+
+MojoGrimoire.Comptime.anyLengthCallee? 14259407947480505709
+
+MojoGrimoire.Comptime.lengthOperation 6984220039229218751
+
+MojoGrimoire.Comptime.resizing 11521442729553084656
+
+MojoGrimoire.Comptime.resizedName 4081057763406315634
 ```

@@ -19,4 +19,7 @@ the vector `v` is expected.
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.bracedNumber 9150716379299138271
+
+MojoGrimoire.Parse.TyEnv.braced 2387812206585815602
 ```

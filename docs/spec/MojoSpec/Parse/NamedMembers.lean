@@ -53,12 +53,11 @@ other operand of an operator.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.TyEnv.namesType? 12916688420832839545
 
 MojoGrimoire.Parse.makesNoNumber 16777628455969942815
 
-MojoGrimoire.Parse.TyEnv.construction 7833813726498940560
+MojoGrimoire.Parse.TyEnv.construction 3514278652900643444
 
 MojoGrimoire.Parse.receiverValue 15844571592625932444
 
@@ -72,11 +71,13 @@ MojoGrimoire.Parse.namedFunction? 1239211265025883903
 
 MojoGrimoire.Parse.writtenNumber 166313804457964830
 
-MojoGrimoire.Parse.TyEnv.numberMethod 12646933526248784976
+MojoGrimoire.Parse.TyEnv.numberMethod 17758181344800635960
 
-MojoGrimoire.Parse.TyEnv.numberUpdate 15618430275570225891
+MojoGrimoire.Parse.TyEnv.numberUpdate 5607535086038743417
 
-MojoGrimoire.Parse.TyEnv.namedMember 7526587712610249040
+MojoGrimoire.Parse.TyEnv.namedMember 11103028750717034581
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
+
+MojoGrimoire.Parse.misfitOf 6329455615440548715
 ```

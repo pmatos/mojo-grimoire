@@ -287,9 +287,8 @@ limitations (#1230).
 Operator syntax takes the same receiver as an explicit call. With
 `def __add__(out r: Int, t: T, k: Int)` and body `r = t.n + k`, both
 `u + 2` and `T.__add__(u, 2)` add two to `u.n`. The operand count
-excludes the result (#215). A separate gap remains in `and` and `or`
-when `__bool__` returns a `Bool` through an `out` parameter, even with
-a receiver named `self` (#1255). The `named_receiver_logic_*`
+excludes the result (#215). `and` and `or` use the `Bool` that `__bool__`
+gives through an `out` parameter as well (#1255). The `named_receiver_logic_*`
 controls cover direct calls, `if`, `while`, `not` and ordinary
 arrow results.
 

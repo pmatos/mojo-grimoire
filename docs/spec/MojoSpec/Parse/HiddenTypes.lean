@@ -150,7 +150,7 @@ MojoGrimoire.Parse.Param.listMarkHidden 11844495401430438614
 
 MojoGrimoire.Parse.FunDecl.markHidden 8396998234201622228
 
-MojoGrimoire.Parse.markHidden 8461374702688177084
+MojoGrimoire.Parse.markHidden 14757168291503332033
 
 MojoGrimoire.Parse.TyEnv.sourceVar 12846938516006676828
 
@@ -207,4 +207,6 @@ MojoGrimoire.Parse.FunDecl.withSelfSignature 10378557691941814302
 MojoGrimoire.Check.badParamOrder 5353927709105295613
 
 MojoGrimoire.Parse.Ty.withSelf 14819159610035077295
+
+MojoGrimoire.Parse.FunDecl.markNames 17981556880048030917
 ```
