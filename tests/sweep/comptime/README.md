@@ -227,14 +227,16 @@ language does not have. The others have theirs in
 | only traits may contain a comptime member without an initializer | `const_no_value` |
 | expected '…' after '…' | `const_expr_noparen` |
 
+They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`,
+with the line of the error.
+
 Four programs with a claim on a constant are left out, as their message has no
 class: a claim in brackets with a second value that is no string, a claim that
 generic code does not prove, and a function as a claim.
 
 ## Status
 
-The four folders hold 1379 probes, 460 of them here, and the rule explains the
-result of each. All are
+The rule explains the result of each probe of the four folders. All are
 recorded at both of the suite's optimization levels, but for the six above.
 The model agrees on all but those in the folders' `behind.json`, nearly all of
 which use a feature that it lacks
