@@ -26,8 +26,7 @@ of these
   `Allocation` that fill it, and the methods of a pointer that gather a vector from
   places apart, `strided_load` and `gather`.
 - A value in the spare room of a list, behind its last element, as in
-  `xs._unsafe_next_uninit_ptr()[] = 9`
-  ([#1219](https://github.com/pmatos/mojo-grimoire/issues/1219)). The specification gives these places addresses
+  `xs._unsafe_next_uninit_ptr()[] = 9`. The specification gives these places addresses
   but no values.
 - A pointer to places of variables in a dictionary or in another collection that is no list, array,
   tuple or optional value.
