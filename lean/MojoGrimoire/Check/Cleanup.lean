@@ -87,7 +87,7 @@ def checkFinally (prog : Program) (sig : FunDecl) (body clause : CheckM Unit) : 
     goWay prog sig clause t .raised edge
   restoreKeeping { s1 with loop := s0.loop, path := none }
   clause
-  modify ({ · with path := s0.path })
+  modify fun s => { (if s.phantom then { phantomOf s with live := s.live } else s) with path := s0.path }
 
 /-- The clauses `tries` around a body whose own clause, the first, only its
 other ways out go to, which leave `ends`: its error edges go to the next one. -/

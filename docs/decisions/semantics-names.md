@@ -92,6 +92,19 @@ The name of several functions becomes the one whose type fits the function type
 expected, in inference. When none is chosen it keeps a mark
 (`ambiguousName`), and the use decides which of the two classes the error has.
 
+## Names declared again in one file
+
+A program that declares a name of the prelude, or gives a block a name that an
+outer one has, needs each use to mean the nearest declaration before it. The
+model already has a pass that does this, for
+programs of several files ([modules](../../tests/sweep/modules/README.md)): it
+gives each declaration a name of its own. So a program of one file that declares a name again goes through
+it as well (`MojoGrimoire.Parse.needsOwnNames`), and a repeated name is found
+there, before inference. Any other program of one file is read as before.
+
+Rejected: that pass for every program. It reads the text one more time, and the
+printed names of a program would then all depend on it.
+
 ## The names of the library
 
 An import of a name that a package lacks is an error, while an import of one

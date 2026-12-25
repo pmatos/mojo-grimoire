@@ -41,17 +41,13 @@ be unrecognized.
   constructs it rejects.
 - A target of a `for` loop that is no name, such as `xs[0]`
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
-- An `else` block after a `for` or `while` loop
-  ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
-- The statement `assert`.
 - Some forms of `with`
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): an
-  `__exit__` for errors that is generic or takes an error of the program's
-  own type in a function declared `raises T`, a static `__enter__` or
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): a
+  body with errors of two types that have none in common, under a generic
   `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
-- A `match` of the running program on a type, a pattern `.c` for a member `c` of
-  the subject's type that is no case, a list pattern on a number, and a struct
-  pattern in an assignment or a `for` loop
+- A member `.c` with no type before it that is no case of an `enum`, in a default
+  value or as an argument of a method, and a struct pattern in an assignment or a
+  `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
   ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the type
@@ -59,9 +55,6 @@ be unrecognized.
   a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Overloaded operators and the other overloaded methods that the
-  language calls by a construct of its own
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, and names in backticks with other characters than
   letters, digits and `_`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
@@ -97,10 +90,8 @@ be unrecognized.
   `Bench.bench_function` of a closure that owns what it captured and takes no
   `Bencher`, and `Bencher.iter` in a function that cannot raise
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
-- Chained comparisons, such as `1 < 2 < 3`
-  ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
-  `zip` and `List(r)` over such a struct, and a loop over a value whose type
+  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
+  `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).

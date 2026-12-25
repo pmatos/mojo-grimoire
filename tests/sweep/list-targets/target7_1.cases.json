@@ -1,0 +1,3 @@
+{"template": "target7.template", "cases": [
+{"name": "jb_noget", "statements": ["def main() raises:\n    var [a, b] = NG()\n    print(\"y\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'NG' value has no attribute '__getitem__'"}
+]}

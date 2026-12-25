@@ -207,14 +207,15 @@ def main():
     Box(\"a\").h()
 " ["own", "any"]
 
--- The language calls these, and only a call by name finds the best fit.
+-- The language calls these, and only a call by name finds the best fit. The `with`
+-- finds the `__exit__` for errors itself (`MojoGrimoireTest.Comptime.ErrorExit`).
 #guard rejected "struct M(Movable):
     def __init__(out self): pass
     def __enter__(self): pass
+    def __enter__[E: Copyable = Int](self, e: E = 1): pass
     def __exit__(self): pass
-    def __exit__[E: Copyable](self, e: E) -> Bool: return True
 def main() raises:
     with M(): print(1)
-" "outside: one of several `__exit__` with parameters in brackets"
+" "outside: one of several `__enter__` with parameters in brackets"
 
 end MojoGrimoireTest.Comptime.Choice
