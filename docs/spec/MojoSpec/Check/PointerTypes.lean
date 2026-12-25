@@ -134,7 +134,7 @@ MojoGrimoire.Core.OriginPart.viewed 13089532790299610602
 
 MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
-MojoGrimoire.Check.loopedOver? 12809744752140924619
+MojoGrimoire.Check.loopedOver? 4800713883809749966
 
 MojoGrimoire.Check.narrowsHeld 11308263947732733152
 

@@ -32,7 +32,7 @@ of. It converts to no other type, and can be neither printed nor tested.
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 4730163786832780446
+MojoGrimoire.Parse.libraryDecl 17674945828334478443
 
 MojoGrimoire.Parse.libraryParts 15601395888095039365
 

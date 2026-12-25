@@ -22,4 +22,8 @@ lanes all have its value.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.spreadLanes 9821643069036104454
+
+MojoGrimoire.Parse.isWhole 16079606206085297187
 ```

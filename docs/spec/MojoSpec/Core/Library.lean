@@ -163,7 +163,7 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 6633027757889466876
+MojoGrimoire.Core.importedOwners 16589940434349871117
 
 MojoGrimoire.Core.holdsAllocation 13309916142330368748
 
@@ -175,9 +175,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 12088384500526080214
+MojoGrimoire.Core.libraryGenerics 17895819058463598910
 
-MojoGrimoire.Core.isLibraryName 9103991093931271329
+MojoGrimoire.Core.isLibraryName 18344866756197357315
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 

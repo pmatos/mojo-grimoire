@@ -72,10 +72,19 @@ module has which name.
 9. **The origin of a declared pointer** (`dm_*`). `var p: Pointer[T, origin_of(a, b)] = …`
    uses every place that the origin names. After `a` has been moved it is
    `partiallyDestroyed`, or `uninitializedUse` when `p[]` is read later.
+10. **`MaybeUninit[T]`** (`mu_*`) is a place for a `T` that knows nothing about whether a value is there. It is as large as a `T`.
+   - `MaybeUninit[T]()` has no value, `MaybeUninit(v)` has `v`, and `MaybeUninit[T].zeroed()` has zero bytes.
+   - The end of the place never destroys the value. Where the end of a `T` runs nothing, the place ends by itself. For any
+     other `T` a place that no call ends (`m^.unsafe_deinit()`, `m^.unsafe_forget()` or `m^.unsafe_assume_init()`) is
+     `missingExplicitDestruction`.
+   - `m.write(v)` is there only where the end of a `T` runs nothing, and `m.copy()` only where a copy of a `T` is one of its
+     bytes, else `violatedConstraint`. In generic code `write` is `unprovenConstraint`.
+   - A place can be moved to another variable only where a move of a `T` is one of its bytes, else `notMovable`.
 
 ## Not recorded
 
 - Reading memory that holds no value yet, or that was given back.
+- A `MaybeUninit[Int]` that is moved or copied: with `-O3` its value is lost, which is likely a compiler bug (#177).
 - A memory request that the machine cannot give.
 
 ## Probes
@@ -84,5 +93,6 @@ module has which name.
   5, and memory of the function that runs (`sa_*`). `owned_1` and `owned_3`: `OwnedPointer`.
   `methods_1`: sizes, the methods of a pointer, and rule 9. `owned_2`: references to the value of an owner,
   and the order in which `p[] = v` ends the old value.
+- `maybe_*`: rule 10.
 - [behind.json](behind.json) lists those that the model does not run: the storage of an
   `Allocation`, `ManagedAllocation`, `Alignment`, and a few errors, such as `dm_moved`, whose class is another one in the model.

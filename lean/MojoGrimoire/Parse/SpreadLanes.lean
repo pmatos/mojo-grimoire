@@ -11,7 +11,7 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether the type `t` is that of an integer. -/
-def isWhole (t : Option Ty) : Bool := t matches some (.num (.int _)) | some .int
+def isWhole (t : Option Ty) : Bool := t matches some (.num (.int _))
 
 /-- The call of the method `m` of the pointer `self`, one of `spreadMoves`, with the inferred arguments `rest`. The
 number of lanes is the argument `width` in brackets, or that of the value or the offsets. An argument of another type

@@ -100,7 +100,7 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
   let kept := root.startsWith condMark && !env.localRefs.contains root
   let free := b == .ref && env.freePlace prog p && !kept
   let pairs := visitedName ++ toString env.vars.length
-  let pair := "$pair" ++ toString env.vars.length
+  let pair := visitedPair ++ toString env.vars.length
   let read := Expr.method (.var pairs) "$element" [position]
   let next := if x == "_" then [Stmt.discard position]
     else if b == .var then [.decl x elem (some (.place place))]

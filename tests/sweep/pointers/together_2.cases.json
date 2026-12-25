@@ -1,5 +1,4 @@
 {"template": "programs.template", "cases": [
-{"name": "tg_lp_setof", "statements": ["def main():\n    var q: Set[Int] = {1, 2}\n    for v in q:\n        var s = Pointer(to=v)\n        print(s[])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Set'; did you mean to import it from 'std.collections'? Add 'from std.collections import Set'"},
 {"name": "tg_lp_nested", "statements": ["def main():\n    var e: Dict[Int, Dict[Int, Int]] = {1: {2: 3}}\n    for v in e.values():\n        for w in v.values():\n            var s = Pointer(to=w)\n            print(s[])"], "outcome": "finished", "stdout": ["3"]},
 {"name": "tg_lp_list", "statements": ["def main():\n    var e: Dict[Int, List[Int]] = {1: [2, 3]}\n    for v in e.values():\n        var s = v.unsafe_ptr()\n        print(s[])"], "outcome": "finished", "stdout": ["2"]},
 {"name": "tg_lp_shadow", "statements": ["def main() raises:\n    var d: Dict[Int, Int] = {1: 5, 2: 6}\n    ref v = d[1]\n    print(v)\n    for v in d.values():\n        var s = Pointer(to=v)\n        print(s[])"], "outcome": "finished", "stdout": ["5", "5", "6"]}

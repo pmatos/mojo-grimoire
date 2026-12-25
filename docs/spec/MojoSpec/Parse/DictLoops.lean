@@ -64,9 +64,9 @@ MojoGrimoire.Parse.dictTraversal? 9395119626181700828
 
 MojoGrimoire.Parse.visited? 6921104763930246305
 
-MojoGrimoire.Parse.TyEnv.borrowedDictLoop 9847381403277530376
+MojoGrimoire.Parse.TyEnv.borrowedDictLoop 567532029483265890
 
-MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
+MojoGrimoire.Parse.TyEnv.dictLoop? 5467018695260992164
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
 

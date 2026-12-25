@@ -61,7 +61,7 @@ def indexError (prog : Program) (look : Name → Option Ty) (parts : List IndexP
       | .result f => match findFun prog f with
         | some fd => fits fd.result
         | none => throw (.unknownVariable f)
-      | .mention path => do let _ ← indexPathType prog look path
+      | .mention path => if path.all Name.isIdentifier then discard (indexPathType prog look path) else pure ()
     match checked with
     | .ok _ => none
     | .error e => some e

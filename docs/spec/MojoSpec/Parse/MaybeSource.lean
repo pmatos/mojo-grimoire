@@ -35,8 +35,19 @@ another name. For any other $`T` a place that ends without a call is `missingExp
 `violatedConstraint`.
 
 `m.copy()` copies the bytes of the place, whether a value is there or not. It exists only when a copy of a $`T` is one of its
-bytes, and is `violatedConstraint` otherwise. No place is copied without a call.
+bytes, and is `violatedConstraint` otherwise. No place is copied without a call. In the same way a place can be moved
+only when a move of a $`T` is one of its bytes. For any other $`T` a transfer of the place to a variable is `notMovable`.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.maybeSource 12058942424361028117
+
+MojoGrimoire.Parse.zeroedMaybeSource 13021563141592390700
+
+MojoGrimoire.Parse.lostMaybeSource 5188215865171903578
+
+MojoGrimoire.Parse.copiedMaybeSource 14320175039659668691
+
+MojoGrimoire.Parse.maybeDecl 1682549638155758990
 ```

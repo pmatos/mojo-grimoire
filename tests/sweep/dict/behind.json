@@ -31,7 +31,6 @@
     "dict/oo_lit_raise_missing": 1770,
     "dict/oo_two_take_T": 1770,
     "dict/ord_missing_store": 1770,
-    "dict/ow_return_ref": 1770,
     "dict/ow_setctor_dict": 1770,
     "dict/rp_opt_dict": 1770,
     "dict/rp_opt_set": 1770,

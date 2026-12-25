@@ -147,7 +147,7 @@ MojoGrimoire.Check.pointeeMethod 5916491008820914112
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 15211334700796082274
+MojoGrimoire.Check.pointerMethod 5373753022053710962
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -171,7 +171,7 @@ MojoGrimoire.Check.castResult 18112774990283240805
 
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
-MojoGrimoire.Check.changesTarget 7617802476960643246
+MojoGrimoire.Check.changesTarget 18130316755445844790
 
 MojoGrimoire.Check.bytePointer 6324585373965334464
 
@@ -206,4 +206,6 @@ MojoGrimoire.Check.pointerOnly 11607689418876455170
 MojoGrimoire.Check.pointerText 7408285378292199880
 
 MojoGrimoire.Check.storagePointers 11168879669073448895
+
+MojoGrimoire.Check.spreadError? 150544964831878595
 ```

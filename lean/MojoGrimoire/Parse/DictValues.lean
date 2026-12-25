@@ -230,6 +230,6 @@ def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → Lis
         | r => r
       (converted? prog t r).getD (otherType t, some t)
     | rs => some (.call (noMatchName (methodCallee (typeName t) "__init__")) (rs.map (borrowedTransfer ·.1)), some t)
-  else setOfType? prog t n typed <|> (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
+  else setOfType? prog t n typed <|> emptyPlace? t n <|> (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
 
 end MojoGrimoire.Parse

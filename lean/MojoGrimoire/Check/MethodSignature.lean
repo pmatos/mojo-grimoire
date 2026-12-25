@@ -2,6 +2,7 @@ import MojoGrimoire.Check.SignatureForm
 import MojoGrimoire.Check.ArrayMembers
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Core.SpreadLanes
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Check.ByteLength
 
@@ -279,14 +280,15 @@ def copySig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
 
 /-- The methods with multiple overloads. A misfit on any of them
-reports that no declaration fits the call. -/
+reports that no declaration fits the call. Of the methods of a pointer, those that move lanes
+with gaps (`spreadMoves`) have one declaration each. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
   t matches .list _ && (m == "pop" || m == "__iter__" || m == "resize" || listMethodName m == "extend") ||
     t matches .list _ | .array .. | .listIter _ (.view _) && getterName m == "__getitem__" ||
     t matches .listIter _ (.view _) &&
       ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||
     (rangeType? t).isSome && m == "__init__" ||
-    t matches .listIter _ (.pointer ..) && !["__add__", "__sub__", "unsafe_free", "$new", "ptr"].contains m
+    t matches .listIter _ (.pointer ..) && !["__add__", "__sub__", "unsafe_free", "$new", "ptr"].contains m && (spreadMove? m).isNone
 
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a

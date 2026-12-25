@@ -50,6 +50,12 @@ sees its inputs in the order of the arguments. An `out` result
 stays in its declared position and takes no operand.
 :::
 
+:::readable MojoGrimoire.Check.unmetLookup
+*Rule: a method that only some element types give.* Such a call for an element type that does not give the method is
+`violatedConstraint`. In generic code nothing says whether a place for a value of the type parameter has `write` or
+`copy`, and the call is `unprovenConstraint`.
+:::
+
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
@@ -213,9 +219,9 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 14856235463349150276
+MojoGrimoire.Check.callSig 902555571874895740
 
-MojoGrimoire.Check.methodSig 2332673825635640172
+MojoGrimoire.Check.methodSig 455982244125419891
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
@@ -244,4 +250,6 @@ MojoGrimoire.Check.validParams 12171187392191892223
 MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Check.keptByTransfer 14634347513381568848
+
+MojoGrimoire.Check.unmetLookup 4484359892689379041
 ```

@@ -69,7 +69,7 @@ MojoGrimoire.Parse.TyEnv.fitAll 18181397456606838831
 
 MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
-MojoGrimoire.Parse.appliedCreation 16163615790856639393
+MojoGrimoire.Parse.appliedCreation 15365293371676138165
 
 MojoGrimoire.Parse.bracesValue 15419027125087469573
 

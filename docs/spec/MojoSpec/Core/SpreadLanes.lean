@@ -29,4 +29,24 @@ mask is a vector of `Bool`. Both have as many lanes as the vector that moves, wh
 :::
 
 ```pins
+
+MojoGrimoire.Core.spreadMoves 10622573888892770821
+
+MojoGrimoire.Core.plainMethod 5675671610986793622
+
+MojoGrimoire.Core.isSpreadMove 3667180460953572606
+
+MojoGrimoire.Core.spreadKeywords 11090772412347279192
+
+MojoGrimoire.Core.pointerKeywords? 1909973526379303308
+
+MojoGrimoire.Core.SpreadMove 761197684748679095
+
+MojoGrimoire.Core.SpreadMove.name 6684374456800164271
+
+MojoGrimoire.Core.spreadMove? 17493139594700628374
+
+MojoGrimoire.Core.SpreadMove.paramTy 4592991569388962494
+
+MojoGrimoire.Core.SpreadMove.writes 10088495839785494984
 ```

@@ -133,7 +133,7 @@ MojoGrimoire.Parse.pointerFrom 15535678932829654230
 
 MojoGrimoire.Parse.viewFrom? 8557826663777107850
 
-MojoGrimoire.Parse.appliedCall 14219239670090167414
+MojoGrimoire.Parse.appliedCall 5183250169756808430
 
 MojoGrimoire.Parse.Term 12320195242334126305
 
@@ -161,7 +161,7 @@ MojoGrimoire.Parse.staticValues 6523938117059805805
 
 MojoGrimoire.Parse.collectionNames 16238285633441767516
 
-MojoGrimoire.Parse.memberTypes 8959211450393929506
+MojoGrimoire.Parse.memberTypes 12658170766523411075
 
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
@@ -169,7 +169,7 @@ MojoGrimoire.Parse.openCollection? 6961974900311022662
 
 MojoGrimoire.Parse.appliedTerm 10786081048943669563
 
-MojoGrimoire.Parse.takesBrackets 6493939739242710510
+MojoGrimoire.Parse.takesBrackets 10363287520221334936
 
 MojoGrimoire.Parse.originCall? 1365861005613769723
 

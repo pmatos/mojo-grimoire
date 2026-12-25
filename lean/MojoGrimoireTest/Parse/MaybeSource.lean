@@ -38,6 +38,10 @@ private def program (lines : List String) : List String :=
 
 #guard prints (program ["var m = MaybeUninit(String(\"a\"))", "m.unsafe_ptr()[] += \"b\"", "print(m^.unsafe_assume_init())"]) ["ab"]
 
+-- One of several initializers makes the value that a constructor of the library is given.
+#guard prints (program ["var a = Array[MaybeUninit[Int], 2](fill=MaybeUninit[Int]())", "a[1].write(3)",
+  "print(a[1].unsafe_assume_init())"]) ["3"]
+
 -- A place never destroys its value, so one whose type has a destructor must be ended by a call.
 #guard rejects (program ["var m = MaybeUninit(String(\"a\"))", "print(m.unsafe_assume_init())"]) (· matches .missingExplicitDestruction ..)
 

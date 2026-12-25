@@ -154,6 +154,10 @@ def entriesField : Name := "$entries"
 /-- What the name of the hidden variable starts with that shows the pairs of a dictionary to a loop over it. -/
 def visitedName : Name := "$pairs"
 
+/-- What the name of the hidden variable starts with that stands for the pair of a dictionary whose key or value
+a loop over it visits. -/
+def visitedPair : Name := "$pair:"
+
 /-- The hidden list that holds the hash table. -/
 def tableField : Name := "$table"
 

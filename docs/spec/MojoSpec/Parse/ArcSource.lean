@@ -61,5 +61,5 @@ MojoGrimoire.Parse.sharedCellDecl 17636787846458538140
 
 MojoGrimoire.Parse.sharedOwnerDecl 15198409053224564780
 
-MojoGrimoire.Parse.sharedConversion 9555856647468864807
+MojoGrimoire.Parse.sharedConversion 14496374483025582537
 ```

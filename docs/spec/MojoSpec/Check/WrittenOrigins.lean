@@ -39,9 +39,13 @@ MojoGrimoire.Check.namesNoPlace 15903649225318924030
 
 MojoGrimoire.Check.noOriginError 11399725429777234026
 
-MojoGrimoire.Check.indexError 7611061682219535965
+MojoGrimoire.Check.indexError 8217188727213467576
 
 MojoGrimoire.Check.indexPathType 2739031823021734439
 
 MojoGrimoire.Check.countedElem 11235468636208158383
+
+MojoGrimoire.Check.subscripted 10526588236525553085
+
+MojoGrimoire.Check.subscriptError 14051199409189404858
 ```

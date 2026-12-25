@@ -69,7 +69,7 @@ MojoGrimoire.Core.literalMethod 8295479410554209327
 
 MojoGrimoire.Core.copyingLookups 12769608295199296786
 
-MojoGrimoire.Core.constrainedLookup 8888530128193964462
+MojoGrimoire.Core.constrainedLookup 4524663180088603382
 
 MojoGrimoire.Core.constrainedMethod 14668859905276595685
 

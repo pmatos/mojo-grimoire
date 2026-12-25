@@ -93,6 +93,15 @@ def failedOperator (f : Name) : Option Name := do
   guard (m.startsWith "$operator" && isNoMatchName m)
   return markedBaseName (m.drop "$operator".length).toString
 
+/-- The error of a call of the method `m` that a value of the type `s` has only for some element types
+(`constrainedLookup`), and not for this one. Generic code knows too little of a type parameter to
+say whether a place for a value of it (`maybeOwner`) has the method (#1822). -/
+def unmetLookup (prog : Program) (s m : Name) : CheckError :=
+  let ofParameter := (dataStruct prog s).any fun sd => sd.fields.any fun
+    | (_, .listIter (.struct u) _) => (dataStruct prog u).any (·.archetype)
+    | _ => false
+  if s.startsWith (maybeOwner ++ "[") && ofParameter then .unprovenConstraint m else .violatedConstraint (.struct s) m
+
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -166,7 +175,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
+      throw (if constrainedLookup (.struct s) m then unmetLookup prog s m
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
@@ -258,7 +267,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
-      if constrainedLookup t m then throw (.violatedConstraint t m)
+      if constrainedLookup t m then throw (unmetLookup prog s m)
       if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (uncopyable t)

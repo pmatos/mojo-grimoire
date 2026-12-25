@@ -61,7 +61,7 @@ def staticValues (args : List Expr) : P (List Expr) := do
 def collectionNames : List Name := ["Deque", "LinkedList", "BinaryHeap", "BitSet"]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
-def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter"] ++ collectionNames
+def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter", maybeOwner] ++ collectionNames
 
 /-- What the arguments `args` make of the type `t`, an application of the
 generic type `g` of deques, linked lists, heaps or sets of small numbers, or
@@ -295,7 +295,7 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
   expectSym "("
   if [some (.ident "copy"), some (.ident "move")].contains (← peek) && (← peek2) == some (.sym "=") then
     return .list t (← args)
-  return .list t (← if [allocationOwner, thinOwner, singleOwner].any (generic == some ·) then args else values)
+  return .list t (← if [allocationOwner, thinOwner, singleOwner, maybeOwner].any (generic == some ·) then args else values)
 
 /-- The value that a call of the type `x` of the library makes where the
 program gives it no arguments in brackets, if such a call is next: `args` reads

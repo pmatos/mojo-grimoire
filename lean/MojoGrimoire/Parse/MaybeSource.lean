@@ -34,7 +34,7 @@ struct Maybe:
         return self._start[]
 
     def unsafe_assume_init(deinit self) -> T:
-        var value = self._start.unsafe_take_pointee()
+        var value = self._start._take()
         self._start._free()
         return value^
 
@@ -53,10 +53,9 @@ struct Maybe:
 def zeroedMaybeSource : String := "
 struct Maybe:
     @staticmethod
-    def zeroed() -> Maybe:
-        var made = Maybe()
+    def zeroed(out made: Maybe):
+        made = Maybe()
         made._start._fill(0, 1)
-        return made^
 "
 
 /-- What a place has whose value ends without a trace: `write` loses the value that was there. -/
@@ -72,10 +71,9 @@ struct Maybe:
 /-- What a place has whose value is copied by its bytes, whether it is there or not. -/
 def copiedMaybeSource : String := "
 struct Maybe:
-    def copy(self) -> Maybe:
-        var made = Maybe()
-        made._start._copy(self._start, 1)
-        return made^
+    def __init__(out self, *, copy: Maybe):
+        self._start = Pointer[T, MutUntrackedOrigin].unsafe_dangling()._new(1)
+        self._start._copy(copy._start, 1)
 "
 
 /-- The struct of the places for a value of the type `t`, named `s`. -/
@@ -84,12 +82,15 @@ def maybeDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
   let parts := (tupleTypes? prog t).getD [t]
   let flag (m : Name) := parts.all fun u => triviallyFlag prog m (prog.structs.length + 20) u == some true
   let lost := flag "__unsafe_is_trivially_deinitable"
+  let copied := flag "__unsafe_is_trivially_copyable"
   let sd ← joined ([maybeSource, zeroedMaybeSource].filterMap read ++ (if lost then (read lostMaybeSource).toList else []) ++
-    (if flag "__unsafe_is_trivially_copyable" then (read copiedMaybeSource).toList else []))
+    (if copied then (read copiedMaybeSource).toList else []))
   let ends := if lost then read lostMaybeSource else none
   pure { sd with
     deinit := ends.bind (·.deinit)
+    copying := if copied then .explicit else .none
     methods := sd.methods.map (FunDecl.origins prog)
-    conformances := ["Movable", if lost then "Deinitable" else "not Deinitable"] }
+    conformances := (if copied then ["Copyable"] else []) ++
+      [if copied || flag "__unsafe_is_trivially_movable" then "Movable" else "not Movable", if lost then "Deinitable" else "not Deinitable"] }
 
 end MojoGrimoire.Parse
