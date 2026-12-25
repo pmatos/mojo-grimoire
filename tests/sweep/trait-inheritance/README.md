@@ -116,7 +116,9 @@ a requirement, is in [traits](../traits/README.md) (#1333).
 parameters", "'where' clauses on trait methods are not supported" and "trait
 method with a return type must not use 'pass'" are about forms that the
 language does not have, as is every message that `at_associatedtype`,
-`at_two_comma` and `at_no_value_no_type` show.
+`at_two_comma` and `at_no_value_no_type` show. All of these but
+`rf_trait_method_where`, which the model accepts, are in
+`tests/parse/comptime.cases.json`, with the line of the error.
 
 Two messages got a class here: `traitConformance` for "trait method
 requirement 'f' has conflicting default implementations in 'P' and 'Q'", since

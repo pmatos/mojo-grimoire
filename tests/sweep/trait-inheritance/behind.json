@@ -4,8 +4,6 @@
     "trait-inheritance/df_ref_result_same": 2057,
     "trait-inheritance/rf_comp_struct_list": 2057,
     "trait-inheritance/rf_default_other_sig": 2057,
-    "trait-inheritance/rf_nested_trait": 2057,
-    "trait-inheritance/rf_trait_method_where": 2057,
-    "trait-inheritance/rf_trait_params": 2057
+    "trait-inheritance/rf_trait_method_where": 2057
   }
 }
