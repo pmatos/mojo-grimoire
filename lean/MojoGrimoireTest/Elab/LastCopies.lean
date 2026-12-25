@@ -7,7 +7,7 @@ Values of a type parameter at their last use (#1333, #1594,
 dies, where a value of any other type moves.
 -/
 
-namespace MojoGrimoireTest.Elab.TypeParameters
+namespace MojoGrimoireTest.Elab.LastCopies
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp MojoGrimoire.Parse
 
@@ -36,4 +36,4 @@ private def outcome (ls : List String) : Option Outcome :=
   "        return a", "def main():", "    print(S[T].g(T(1)).n)"] ==
   some (.finished ["copy 1", "del 1", "101", "del 101"])
 
-end MojoGrimoireTest.Elab.TypeParameters
+end MojoGrimoireTest.Elab.LastCopies
