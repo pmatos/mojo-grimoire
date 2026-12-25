@@ -20,13 +20,10 @@ A struct may declare how its values are copied and moved, with an
 initializer whose parameter after `out self` is keyword-only:
 `__init__(out self, *, copy: Self)` and `__init__(out self, *, deinit move: Self)`.
 
-:::readable MojoGrimoire.Interp.Evaluators MojoGrimoire.Interp.Evaluators.outOfFuel MojoGrimoire.Interp.runInit
+:::readable MojoGrimoire.Interp.runInit
 *Definition: running a copy or a move initializer.* The initializer runs
 as a construction does: `self` starts with no field set, the argument
-follows it, and the value is what `self` holds at the end. The
-evaluation of expressions, operands and calls comes with the fuel left,
-and with none left each of them stops the run with
-$`\mathsf{outOfFuel}`.
+follows it, and the value is what `self` holds at the end.
 :::
 
 :::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.movedElement MojoGrimoire.Interp.literalOf MojoGrimoire.Interp.listFrom
@@ -146,10 +143,6 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 MojoGrimoire.Interp.returnedValue 6400059855666482293
 
 MojoGrimoire.Interp.constructWith 15199109896115788149
-
-MojoGrimoire.Interp.Evaluators 13943641692117090341
-
-MojoGrimoire.Interp.Evaluators.outOfFuel 3056552365601257337
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 

@@ -40,13 +40,6 @@ def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : F
     M FunDecl := do
   withHidden key written (← stub r names fd)
 
-/-- The names in scope at the top of the body of `fd`: its arguments, then
-`names`. The receiver of a closure has no name there, since `self` is that of
-the method around it. -/
-def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
-  let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
-  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, .dynamic)) ++ names
-
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. The type `type_of(e)` of an expression that has no type yet is no
 parameter that a body can be read with. -/

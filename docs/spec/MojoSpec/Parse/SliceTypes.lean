@@ -13,11 +13,11 @@ open MojoSpecSite
 A `Slice` is a value that holds the start, the end and the step of a slice.
 A struct that can be sliced takes one in its `__getitem__`.
 
-:::readable MojoGrimoire.Parse.slicePartTy MojoGrimoire.Parse.sliceTy MojoGrimoire.Parse.sliceDecl
+:::readable MojoGrimoire.Parse.slicePartTy MojoGrimoire.Parse.sliceTy MojoGrimoire.Parse.sliceDecl MojoGrimoire.Parse.declareSlice
 *Definition: the type `Slice`.* A `Slice` has the fields `start`, `end` and
 `step`, each an optional $`\mathsf{Int}`. It is copied implicitly. Two are
 equal when their three parts are. It is written as `Slice(1, 2, None)`, with
-the text of each part.
+the text of each part. A program that uses the type declares it after its own structs.
 :::
 
 :::readable MojoGrimoire.Parse.sliceIndicesName MojoGrimoire.Parse.sliceIndicesSource
@@ -48,6 +48,8 @@ MojoGrimoire.Parse.slicePartTy 16651815833245194820
 MojoGrimoire.Parse.sliceTy 15190849881361980038
 
 MojoGrimoire.Parse.sliceDecl 10686910064615457187
+
+MojoGrimoire.Parse.declareSlice 10000000
 
 MojoGrimoire.Parse.sliceIndicesName 5852329418443373511
 

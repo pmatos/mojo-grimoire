@@ -52,6 +52,7 @@ import MojoSpec.Interp.String
 import MojoSpec.Interp.TextViews
 import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.UnsetElements
+import MojoSpec.Interp.Evaluators
 import MojoSpec.Interp.ListMoves
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.View
@@ -225,6 +226,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Invert "Inverting a struct's test" MojoSpec.Interp.Invert (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Loop "Loops" MojoSpec.Interp.Loop (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Evaluators "What evaluation passes on" MojoSpec.Interp.Evaluators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.StructCall "Method calls and a struct's own copies and moves" MojoSpec.Interp.StructCall (level := 1)}
 

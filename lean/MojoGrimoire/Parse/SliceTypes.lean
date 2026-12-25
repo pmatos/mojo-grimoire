@@ -120,4 +120,11 @@ def sliceDecl : Thunk StructDecl := .mk fun _ =>
       ((fromSource [("Of", .struct s), ("Parts", .struct sliceIndicesName)] [] sliceIndicesSource).map (·.methods)).getD []
     conformances := ["Movable", "Deinitable", "Writable", "Equatable"] }
 
+/-- The program `prog` with the struct `Slice` after its own (`sliceDecl`). -/
+def declareSlice (prog : Program) : Program :=
+  let s := sliceDecl.get
+  { prog with
+    structs := prog.structs ++ [s]
+    order := if prog.order.isEmpty then [] else prog.order ++ [.struct prog.structs.length s.defaultMembers] }
+
 end MojoGrimoire.Parse
