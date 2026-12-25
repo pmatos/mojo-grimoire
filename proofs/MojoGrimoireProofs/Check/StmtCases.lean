@@ -33,6 +33,7 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
       if let .var x := p then
         if declarationTarget prog x then
           if (← findVar x).isNone then rejectDeclaration prog x e
+        else if (← findVar x).isNone && !augmentsSelf x e then checkAlone prog e
       rejectSubscriptTarget prog p
       let value := checkExprAs prog false e false (some p)
       rejectSetterOnly prog p

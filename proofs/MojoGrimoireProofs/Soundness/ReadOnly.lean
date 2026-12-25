@@ -187,7 +187,7 @@ theorem ReadOnly.readRef {r : Ref} {m : Machine} {w : Value} (look : ReadOnly (l
   rw [value]
   cases elements <;> cases w <;> first
     | (simp [Value.initialized] at whole; done)
-    | (simp only [whole, ite_true, Bool.false_and, Bool.and_false, Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_eq_true, ite_false, lift_bind]
+    | (simp only [whole, ite_true, Bool.false_and, Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_eq_true, ite_false, lift_bind]
        first | exact .pure _ _ | exact (ReadOnly.noted _ _ _ _).bind (.pure _ _))
 
 /-- Whether the end of a value changes nothing is read from the machine, and
