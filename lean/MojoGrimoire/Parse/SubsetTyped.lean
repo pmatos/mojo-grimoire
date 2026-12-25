@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.ComprehensionTypes
-import MojoGrimoire.Parse.OutsideExpressions
+import MojoGrimoire.Parse.OutsideStatements
 import MojoGrimoire.Parse.ShownBytes
 
 /-!
@@ -18,51 +18,6 @@ that an operator calls.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-
-/-- Assigning to `q.__init__` or `q.__deinit__` of a list or to a
-method of a range inspects only `q`. Validation rejects an assignment
-to the method itself (`MojoGrimoire.Check.memberTy`). -/
-def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
-  | p@(.field q m) =>
-    let t := env.placeTy sc.prog q
-    if ((m == "__init__" || m == "__deinit__") && (t matches some (.list _))) ||
-        (MojoGrimoire.Check.boundRangeMethod m && (t.bind rangeType?).isSome)
-    then q else p
-  | p => p
-
-/-- A write to a field or an element of an operator's result, which the
-model has no location for (#238). -/
-def outsideOperatorWrite := "a write to a field or element of an operator's result"
-
-/-- Whether the place `p` lies in the result of an operator. -/
-def inOperatorResult : Place → Bool
-  | .deref _ (.binary ..) | .deref _ (.unary ..) | .deref _ (.withDrops (.binary ..) ..) => true
-  | .field p _ | .index p _ | .transferred p => inOperatorResult p
-  | _ => false
-
-/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`).
-The whole result of an operator is no place that a statement can write. -/
-def writeOutside (p : Place) : Option String :=
-  if !(p matches .deref ..) && inOperatorResult p then some outsideOperatorWrite else none
-
-/-- The first construct outside the subset in the inferred statement `st`,
-but in the blocks it holds. -/
-def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
-  | .decl _ (.struct "range") (some e) =>
-    if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
-    else Expr.typedOutside sc env e
-  | .decl _ (.listIter _ (.view _)) none => some outsideLateView
-  | .decl _ t init => pointersOutside t <|> init.bind env.heldCopyOutside <|> init.bind (Expr.typedOutside sc env)
-  | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
-  | .expr e@(.call f (.place p :: _)) =>
-    (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
-  | .expr e | .discard e => env.pointerValueOutside e <|> Expr.typedOutside sc env (resultUnused e)
-  | .assign p e =>
-    writeOutside p <|> env.pointerAssignOutside p e <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
-  | .print args => Expr.listTypedOutside sc env args
-  | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
-  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none
 
 /-- The result of a malformed range call during this walk alone. The
 mark follows copies and aliases without granting the result any fields

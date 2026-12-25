@@ -24,20 +24,17 @@ attribute.
 :::
 
 :::readable MojoGrimoire.Parse.compileTimeMember
-*Definition: compile-time members.* The flags
+*Definition: compile-time members.* These are the members that the type alone
+gives: the constants and the types among the members of a type of the library
+(`MojoGrimoire.Check.memberKind?`), and the three flags
 `__unsafe_is_trivially_movable`, `__unsafe_is_trivially_copyable` and
-`__unsafe_is_trivially_deinitable` say whether moving, copying or destroying
-a value is trivial. A String has all three flags. Lists and arrays have all three flags and the types `T`,
-`IteratorType` and `IteratorOwnedType`. A number and a `Bool` have all
-three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. A
-number also has `min`, `max`, `MIN_FINITE`, `MAX_FINITE`, `dtype`, `DTYPE`, `length`,
-`device_type`, `ParamListType`, `static_value`, `is_static_value`,
-`is_tuple` and `is_value`. A range has all three flags, `Element`,
-`IteratorType`, `ReversedType` and `dtype`. A strided range also
-has `forward`. A struct has the move and destruction flags. It
-has the copy flag when it supports copying. A field or method that
+`__unsafe_is_trivially_deinitable`. A range also has the types `Element`,
+`IteratorType`, `ReversedType` and `dtype`, and a strided range
+`forward`. A struct has the flags for a move and a destruction, and that for a
+copy when it supports copying. A field or method that
 the struct declares keeps its own meaning, even one whose name
-matches a compile-time member.
+matches a compile-time member. Where the value of such a member is not
+defined here (`TyEnv.typeConstant`), its use is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.unmodelledNumberMembers MojoGrimoire.Parse.outsideNumberMember
@@ -63,7 +60,7 @@ generic function whose result has the type of a parameter that takes a view.
 ```pins
 MojoGrimoire.Parse.unmodelledListMembers 2326000563073222412
 
-MojoGrimoire.Parse.compileTimeMember 9383515009974940612
+MojoGrimoire.Parse.compileTimeMember 6303120237236641317
 
 MojoGrimoire.Parse.unmodelledNumberMembers 9089556892213023573
 

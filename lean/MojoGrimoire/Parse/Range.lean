@@ -97,6 +97,13 @@ def foundOnce : Place → Bool
 name. A place whose name starts so is one of a source program. -/
 def typeMemberMark : Name := "$refmember"
 
+/-- Whether the inferred place `p` is one that no assignment changes: what a type
+alone gives, or a method (`MojoGrimoire.Check.fixedMember`). -/
+def TyEnv.unchangeable (prog : Program) (env : TyEnv) : Place → Bool
+  | .deref x _ => x == typeMemberMark
+  | .field q m => (env.placeTy prog q).any (fixedMember prog · m)
+  | _ => false
+
 /-- The place of the value that `typeMember` gives for `p`, if it does: that of
 a temporary, which has no other name. -/
 def TyEnv.memberPlace (prog : Program) (env : TyEnv) (p : Place) : Option InferredPlace := do
@@ -117,18 +124,6 @@ def InferredPlace.read (p : InferredPlace) : Expr :=
   | .index q i => if p.computed then .method q "__getitem__" [i] else .place p.place
   | .deref x e => if x == typeMemberMark then e else .place p.place
   | _ => .place p.place
-
-/-- The annotation `range` on a range value names the overloaded
-function unless the program declares that name itself (#934). -/
-def TyEnv.rangeAnnotation (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
-  builtinRange prog "range" && ((env.leafTy prog e).bind rangeType?).isSome
-
-/-- Passing a range to a parameter annotated with the overloaded name. -/
-def TyEnv.rangeArgOutside (prog : Program) (env : TyEnv) (prm : Option Param)
-    (a : Expr) : Option String := do
-  let some param := prm | none
-  guard (param.ty == .struct "range" && env.rangeAnnotation prog a)
-  return outsideRange
 
 /-- Reversal has a distinct iterator type (#1387). A direct malformed argument of
 `reversed` stays with that operation. Earlier errors of

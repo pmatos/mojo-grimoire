@@ -1,0 +1,7 @@
+{
+  "program": 16247018008905,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownAttribute",
+  "diagnostic": "'Dict[_, _, _]' value has no attribute 'x'"
+}

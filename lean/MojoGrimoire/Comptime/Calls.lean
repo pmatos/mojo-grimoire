@@ -11,6 +11,7 @@ import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.Operators
 import MojoGrimoire.Comptime.CasePatterns
+import MojoGrimoire.Comptime.PatternValues
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -24,6 +25,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
   if f == unpackCall then return .call f (← args.mapM (r.expr sc))
+  if let some e ← patternAnswer? r sc f args then return e
   if let ([.place q], true) := (args, ["len", "repr", "String"].contains f && (sc.names.lookup f).isNone) then
     if let some m@(.pack p n _) ← r.known sc q then
       if f == "String" then return ← (← writtenArgs r sc args).headD (.int 0) |> r.expr sc
@@ -168,9 +170,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     let more ← hiddenArgs (heldStruct x ++ "." ++ m')
     if more.isEmpty then keep sc q
     pure (.method q m' (args ++ more))
-  let known ← match p with
-    | .var x => if (heldParts x).2.isEmpty then r.known sc p else do pure (some (.type (← r.ty sc (.struct x))))
-    | _ => r.known sc p
+  let known ← receiverMeaning r sc p
   match known with
   | some (.type t) => if isLiteralType t then return ← erroneous sc (.unknownAttribute (Print.tyText t) m)
   | _ => pure ()
@@ -264,7 +264,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     | none =>
       if let some part ← openPart? r sc p then return ← partCall r sc part (Print.exprText 0 e)
       if let some k := dtypeName? e then
-        if (← sourceStruct? "DType").isNone then return ← runningDType r (← dtypeMember sc k)
+        if (← sourceStruct? "DType").isNone && !isDTypeMethod k then return ← runningDType r (← dtypeMember sc k)
       let q ← r.place sc p
       keep sc q
       pure (.place q)
@@ -300,9 +300,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
   | .binary op a b =>
+    if compares op then if let some e ← typesCompared? r sc op a b then return e
     if op == .eq || op == .ne then
-      if let some (.type t) ← typeOrTraits? r sc a then
-        if let some (.type u) ← typeOrTraits? r sc b then return ← sameType t u (op == .eq)
       if let some e ← sameDType? r sc a b (op == .eq) then return e
     -- The comparison and the shift of a number of lanes are those of an `Int`.
     let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a

@@ -112,7 +112,7 @@ which gives a pointer to its first element (#1903), and of the other methods `m`
 (`storagePointers`). That of a view of a text
 points to the first byte that it shows, which it may only read (#2086), and that
 of a `StaticString` to a byte that never dies (#1820). Such a method named without a call is
-`unsupportedBoundMethod` (`memberTy`, #1219). -/
+`unsupportedBoundMethod` (`boundMethod?`, #1219). -/
 def elementsPointer (t : Ty) (m : Name := "unsafe_ptr") : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩

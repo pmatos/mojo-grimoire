@@ -171,7 +171,7 @@ recommended; the human chose to model them now.
   would copy the list, and an argument is `arityMismatch`.
 - Neither name is a field, so `xs.__init__ = 1` and `xs.__deinit__ = 1`
   are `immutablePlace`. A bare `xs.__init__` or `xs.__deinit__` with no
-  call is outside the subset (#935).
+  call is an error like that of any method (#935).
 - `byte_length()` takes its list `read` and gives an `Int` (#1218): the
   length times the size of an element, wrapped as `Int` arithmetic is.
   Capacity does not count. The layouts are those of
@@ -179,11 +179,9 @@ recommended; the human chose to model them now.
   holds no element type, so inference names the call with the size,
   `byte_length$8` for a `List[Int]` (`MojoGrimoire.Check.sizedMethodName`),
   as it does for an array's `concat`. A use without a call, such as
-  `var f = xs.byte_length`, is a bound method, which stays outside the
-  subset (#935), and so does a call on a list whose element type has no
-  layout, such as `None` or a string; the model rejects or excludes each
-  such list today. Rejected: `unknownAttribute` for a use without a call,
-  which the pin does not report. `ref r = xs.byte_length()` is
+  `var f = xs.byte_length`, is `unsupportedBoundMethod` (#935). A call on a
+  list whose element type has no layout, such as `None` or a string, is
+  outside the subset. `ref r = xs.byte_length()` is
   `notAReference`, as for `len(xs)`, where the pin reports
   `escapingReference` (#124).
 
@@ -322,7 +320,7 @@ without the human. A pass (`markPreludeFields`) renames the root to
 `&List.a`, which no program can write, and the checker's lookup decodes it,
 so that the error comes in the order of a lookup of `List`.
 
-Which members of `List` are read or called is #1036's question. `List[Int].x`,
+A read or a call of a member of `List` is still a syntax error (#1597). `List[Int].x`,
 `List = 1`, `print(List)` and the attributes with no class are #1246.
 The lists of attributes are in `Check/PreludeAttributes.lean`; probe them
 again when the pin moves.
