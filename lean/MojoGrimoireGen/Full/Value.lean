@@ -134,15 +134,10 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (.binary op a b))),
         (2, do
           let op ← lift (pick [.and, .or] .and)
-          -- A left operand that reads no variable may decide the value alone,
-          -- and then the compiler takes the right one for dead code
-          -- (`tests/sweep/destruction/u_const_and_or`): it goes right.
-          let reads (c : Ctx) := c.busy.length + c.locked.length
-          let before := reads (← get)
-          let a ← genE env .bool d
-          let fixed := reads (← get) == before
-          let b ← genE env .bool d
-          pure (some (if fixed then .binary op b a else .binary op a b))),
+          pure (some (.binary op (← genE env .bool d) (← genE env .bool d)))),
+        (1, do
+          let t ← lift (pick (env.scalars.filter (· != .bool)) .int)
+          pure (some (.call "Bool" [← genE env t d]))),
         (1, do pure (some (.unary .not (← genE env .bool d)))),
         (calls, callOf env .bool d),
         (traits, traitCallOf env .bool d),

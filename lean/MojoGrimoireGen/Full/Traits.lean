@@ -24,13 +24,12 @@ existing value is copied or moved. A call takes any struct of the program
 that meets the bounds, or a type parameter of the function it stands in,
 and names it when there is one, `f[S](…)`, or lets it be inferred.
 
-Three shapes are left out because the model is behind on them
-(`tests/sweep/traits/`): a struct that meets `Movable` or `Deinitable`
-without naming it (`g_implicit_movable`), so that every struct names them;
-a static method that a default calls through `Self` (`a_default_self_static`);
-and more than one type argument written, which is outside the subset. A
-generic function holds no `try`, whose restrictions (`Raising`) are put in
-terms of the fields that a type parameter does not have.
+Two shapes are left out because the model is behind on them
+(`tests/sweep/traits/`): a static method that a default calls through
+`Self` (`a_default_self_static`); and more than one type argument written,
+which is outside the subset. A generic function holds no `try`, whose
+restrictions (`Raising`) are put in terms of the fields that a type
+parameter does not have.
 -/
 
 namespace MojoGrimoireGen.Full
@@ -116,7 +115,9 @@ and to `Writable`, half of the time when each of its fields is written. -/
 def conform (env : Env) (sh : Shape) (si : SInfo) : G SInfo := do
   if env.traits.isEmpty then return si
   let writable ← if si.fields.all (env.writes ·.2) then chance 1 2 else pure false
-  let si := { si with writable, conformances := ["Movable", "Deinitable"] ++ if writable then ["Writable"] else [] }
+  -- A struct meets `Movable` and `Deinitable` whether it names them or not.
+  let named ← ["Movable", "Deinitable"].filterM fun _ => chance 1 2
+  let si := { si with writable, conformances := named ++ if writable then ["Writable"] else [] }
   if ← chance 1 3 then return si
   let some t := env.traits[← below env.traits.length]? | pure si
   let own ← t.methods.filterM fun m => if m.default then chance 1 3 else pure true
