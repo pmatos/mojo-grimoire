@@ -13,8 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Check.hashCall MojoGrimoire.Check.hashBytes MojoGrimoire.Check.hashedTy? MojoGrimoire.Check.hashParams MojoGrimoire.Check.readingSig MojoGrimoire.Check.hashSig
 *Definition: the operations on a hasher.* Three operations hash a value: one
 gives the state in which a hasher starts, one gives the hash from the last state, and one takes
-a number, a `Bool`, a `String` or a view of bytes into a hasher that it is passed `mut`. No
-program can name them.
+a number, a vector, a `Bool`, a `String` or a view of bytes into a hasher that it is passed
+`mut`. No program can name them.
 :::
 
 :::readable MojoGrimoire.Check.hashFunSig
@@ -24,9 +24,9 @@ type conforms to `Hashable`. An argument of another type is a
 :::
 
 ```pins
-MojoGrimoire.Check.hashCall 4460462302526653649
+MojoGrimoire.Check.hashCall 12832655637992505053
 
-MojoGrimoire.Check.hashedTy? 15274373403418924023
+MojoGrimoire.Check.hashedTy? 8214696756278099133
 
 MojoGrimoire.Check.hashParams 5161825196023820545
 

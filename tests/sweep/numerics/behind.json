@@ -12,7 +12,6 @@
     "numerics/nu_next_f16": 2079,
     "numerics/nu_next_inf": 2079,
     "numerics/nu_next_mixed": 2079,
-    "numerics/nu_next_mixed2": 2079,
-    "numerics/nu_simd": 2079
+    "numerics/nu_next_mixed2": 2079
   }
 }

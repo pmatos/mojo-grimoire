@@ -20,7 +20,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 lane, `N` for the number of lanes, and the names that end in `Of` for
 operations on it. -/
 def vectorSource : String := "
-struct V(ImplicitlyCopyable, TrivialRegisterPassable, Equatable, Boolable, Sized, Writable):
+struct V(ImplicitlyCopyable, TrivialRegisterPassable, Equatable, Boolable, Sized, Hashable, Writable):
     var _lanes: Array[T, N]
 
     def __getitem__(self, idx: Int) -> T:
