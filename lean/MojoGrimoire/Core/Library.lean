@@ -38,13 +38,16 @@ def thinOwner : Name := "ThinAllocation"
 /-- The type of the single owner of a value (#1822). -/
 def singleOwner : Name := "OwnedPointer"
 
+/-- The type of a place for a value that may not be there (#1822). -/
+def maybeOwner : Name := "MaybeUninit"
+
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
-share, memory and a request for it, an atomic value, a fixed number of values,
+share, memory and a request for it, a place for a value, an atomic value, a fixed number of values,
 and the collections of #2061, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
-   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1), (maybeOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
    ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)]
 
@@ -64,7 +67,7 @@ def isLibraryName (s : Name) : Bool :=
     s.startsWith "Writer[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
-    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
+    s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" || s.startsWith "MaybeUninit[" ||
     s.startsWith "Variant[" || s.startsWith "StaticTuple[" || s.startsWith "IndexList[" ||
     s.startsWith "Counter[" || s.startsWith "CountTuple[" || s.startsWith "CounterLiteral[" ||
     s.startsWith "Deque[" || s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[" ||
@@ -197,9 +200,9 @@ def assertFunctions : List Name :=
 that its addresses are of. Only a program that imports one has it. -/
 def layoutFunctions : List Name := ["size_of", "align_of"]
 
-/-- The types of `std.memory` that own a value. Only a program that imports
+/-- The types of `std.memory` that own a value, or a place for one. Only a program that imports
 one has it. -/
-def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner]
+def importedOwners : List Name := [sharedOwner, singleOwner, allocationOwner, thinOwner, layoutOwner, maybeOwner]
 
 /-- The functions of `std.memory` that give and take back such memory. Only a
 program that imports one has it. -/

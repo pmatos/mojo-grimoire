@@ -8,6 +8,7 @@ import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.AllocationCalls
 import MojoSpec.Parse.AllocationSource
 import MojoSpec.Parse.ArcSource
+import MojoSpec.Parse.MaybeSource
 import MojoSpec.Parse.OwnerSource
 import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
@@ -53,6 +54,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OwnerSource "Single owners" MojoSpec.Parse.OwnerSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MaybeSource "Places without a value" MojoSpec.Parse.MaybeSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.AllocationSource "Memory of the program's own" MojoSpec.Parse.AllocationSource (level := 1)}
 

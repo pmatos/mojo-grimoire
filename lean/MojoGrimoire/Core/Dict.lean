@@ -132,11 +132,12 @@ def copyingDeques : List Name :=
   ["peek", "peekleft", "__add__", "__iadd__", "__mul__", "__imul__"]
 
 /-- Whether the type `t` is one of dictionaries, of sets or of deques that has
-the method `m` only when what it holds can be copied. -/
+the method `m` only when what it holds can be copied, or one of places for a value
+(`maybeOwner`) that has it only when the value can be lost or copied by its bytes. -/
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
   match t with
   | .struct s => s.startsWith "Dict[" && copyingLookups.contains m || s.startsWith "Set[" && copyingSets.contains m
-    || s.startsWith "Deque[" && copyingDeques.contains m
+    || s.startsWith "Deque[" && copyingDeques.contains m || s.startsWith "MaybeUninit[" && (m == "write" || m == "copy")
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it
