@@ -135,7 +135,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       markStmt
       let binding ← loopKeyword
       let target ← if ← isStored binding then storedTarget (chain n) else pure []
-      let bound ← if target.isEmpty then targetPattern (fun _ => false) n true else pure (.place (.var targetName))
+      let bound ← if target.isEmpty then loopPattern (arith n binaryLevels) (targetPattern (fun _ => false) n true) else pure (.place (.var targetName))
       expectKw "in"
       let source ← expr n
       let (binding, bound) := ownBinding binding bound

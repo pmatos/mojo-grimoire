@@ -31,10 +31,11 @@ A pointer names its index `unsafe_offset`. An attribute that a method answers is
 read in the same way, with its name as the one index.
 :::
 
-:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
+:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices MojoGrimoire.Parse.evaluatedIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
-number or a `range` they are an error of the arguments.
+number or a `range` they are an error of the arguments. None of them takes a slice among
+several indices, and an error in a part of such a slice comes first.
 :::
 
 :::readable MojoGrimoire.Parse.textSubscript
@@ -77,7 +78,7 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 10458569549554172605
 
-MojoGrimoire.Parse.bindIndices 7752533487671136839
+MojoGrimoire.Parse.bindIndices 4668308992739122900
 
 MojoGrimoire.Parse.readIndices 14318962075181354138
 
@@ -87,13 +88,15 @@ MojoGrimoire.Parse.augmentIndices 16735968325278603165
 
 MojoGrimoire.Parse.readAttribute 1809149760689276699
 
-MojoGrimoire.Parse.libraryIndex 8450625834599593216
+MojoGrimoire.Parse.libraryIndex 9896015965819203094
 
-MojoGrimoire.Parse.misfitIndices 15801900129383743100
+MojoGrimoire.Parse.misfitIndices 12314960748473517961
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
 MojoGrimoire.Parse.textSubscript 10889922308319501249
 
 MojoGrimoire.Parse.memberBase 2408073064577526898
+
+MojoGrimoire.Parse.evaluatedIndices 14432769758290386627
 ```

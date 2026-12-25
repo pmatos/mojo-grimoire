@@ -33,7 +33,6 @@ of several errors comes first is on
 | `def f(imm: Int)` | expected argument name | `Conventions.lean`: `withF "imm: Int"` |
 | `def f(mut: Int)`, `def f(out: Int)`, `def f(deinit: Int)` | expected argument name | `Conventions.lean`, the `withF` guard over `["mut", "out", "deinit"]` |
 | `def f(mut ref: Int)`, `def f(var var: Int)` | argument already has a convention specified | `Conventions.lean`, the `withF` guard over both pairs |
-| `def f(raises)` | argument type must be specified | `Conventions.lean`, `withF "raises"` |
 | `def f(_: Int)` | expected argument name | `Conventions.lean`: `withF "_: Int"`, `withF "imm _: Int"`, `withF "mut _: Int"`, `withF "var _: Int"`, `withF "ref _: Int"`, `withF "out _: Int"`, `withF "deinit _: Int"` |
 | `def _() -> Int` | '_' cannot be used as a function name in this context | `Subset.lean`: `"def _() -> Int:"` with `print(_())` or `print(_)` |
 | `struct _(Movable)` | expected struct name | `Subset.lean`: `"struct _(Movable):"` |

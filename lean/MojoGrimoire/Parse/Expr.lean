@@ -61,7 +61,9 @@ def assignRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    if ← acceptSym ":=" then assignRest n (.call assignCall [a, ← valueExpr n]) else pure a
+    if ← acceptSym ":=" then assignRest n (.call assignCall [a, ← valueExpr n])
+    else if (← acceptKw "var") || (← acceptKw "ref") then pure (.call noOperator [a, ← valueExpr n])
+    else pure a
 
 /-- Reads an expression without a `:=` of its own. -/
 def valueExpr (fuel : Nat) : P Expr :=
@@ -248,8 +250,11 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← atIndexName then return ← trailers n (.place (.index p (indices (← argList n [] "]"))))
       let start ← sliceBound n [":", "]"]
       if ← acceptSym ":" then
-        let stop ← sliceBound n [":", "]"]
-        let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
+        let stop ← sliceBound n [":", ",", "]"]
+        let step ← if ← acceptSym ":" then sliceBound n [",", "]"] else pure none
+        if ← acceptSym "," then
+          let rest ← argList n [] "]"
+          return ← trailers n (.place (.index p (indices (sliceIndex start stop step :: rest))))
         expectSym "]"
         trailers n (.expr (sliceCall p start stop step))
       else
@@ -403,7 +408,7 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
     let named := x?.toList.filter (· != valuesMark)
-    let e := argument x? (← if close == "]" && !(named.erase keywordsMark).isEmpty then keywordIndex n else expr n)
+    let e := argument x? (← if close == "]" then keywordIndex n else expr n)
     if ← acceptSym "," then pure (e :: (← argList n (named ++ seen) close))
     else
       expectSym close
@@ -454,8 +459,7 @@ def keywordIndex (fuel : Nat) : P Expr :=
       return e
     let stop ← sliceBound n [":", "]", ","]
     let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
-    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
-    return .call m vs
+    return sliceIndex start stop step
 
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=

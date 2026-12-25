@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.untypedTy MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
 *Definition: parameters.*
 $$`\begin{array}{lcl}
 \mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~{*}^?~\mathit{type})^?~(=~e)^? \\
@@ -28,8 +28,8 @@ mutable parameter `mut`. A parameter cannot be named `_`. The name
 `owned` in `owned xs: T` lacks a type. A method's first input may omit its
 type even when a result comes first. An `out` parameter may omit its type too:
 it is the type of the struct in an initializer and `None` in any other
-function. Omitting the type of a later method input gives
-`invalidType`, even when that input is named `self`.
+function. Any other parameter without a type gives
+`invalidType`, even one that is named `self`.
 A parameter may have a default value
 $`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
 too; the program records the values with the function. The parameters of a
@@ -58,7 +58,7 @@ or end with `*`.
 ```pins
 MojoGrimoire.Parse.conv 14001180501247976811
 
-MojoGrimoire.Parse.params 10728552293786723192
+MojoGrimoire.Parse.params 16971739942157816276
 
 MojoGrimoire.Parse.refConv 15125306067078703035
 
@@ -67,4 +67,6 @@ MojoGrimoire.Parse.originNames 13566624076364807269
 MojoGrimoire.Parse.marker 7921185387501102432
 
 MojoGrimoire.Parse.paramName 15947305709109362317
+
+MojoGrimoire.Parse.untypedTy 18191852386522321155
 ```

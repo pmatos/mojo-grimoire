@@ -40,6 +40,13 @@ evaluated once in each round. A `var` in front of the whole target
 counts as the one after `for` (`ownBinding`).
 :::
 
+:::readable MojoGrimoire.Parse.valuePart MojoGrimoire.Parse.starredName? MojoGrimoire.Parse.inLiteral MojoGrimoire.Parse.loopPattern
+*Rule: any expression as the target of a loop.* Before the `in` of a `for` may stand any
+expression without a comparison. Into one that is no place, as in `for 1 + a in xs`, or an element of a literal, nothing can be
+stored: `immutablePlace`, once the names in it and in $`\mathit{xs}` are found, and before the body. In
+a pattern outside brackets, `*y` reads the variable $`y`.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.namePattern 4965914471183790311
@@ -48,7 +55,7 @@ MojoGrimoire.Parse.boundIn 9488832972277617623
 
 MojoGrimoire.Parse.loopKeyword 8685138237801835804
 
-MojoGrimoire.Parse.loopTarget 8682492669674094604
+MojoGrimoire.Parse.loopTarget 1196603930778768780
 
 MojoGrimoire.Parse.targetPlace 11128785911128732546
 
@@ -57,4 +64,12 @@ MojoGrimoire.Parse.ownBinding 12622066531170457196
 MojoGrimoire.Parse.storeTarget 13548497694716843041
 
 MojoGrimoire.Parse.isField 9090406361014153256
+
+MojoGrimoire.Parse.valuePart 12417921413207433713
+
+MojoGrimoire.Parse.starredName? 6377723497511358229
+
+MojoGrimoire.Parse.loopPattern 4202561389307321503
+
+MojoGrimoire.Parse.inLiteral 15616305301540042558
 ```

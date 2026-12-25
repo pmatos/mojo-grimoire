@@ -159,7 +159,7 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 16533264916578185278
+MojoGrimoire.Parse.trailers 8671506734515371024
 
 MojoGrimoire.Parse.primary 4970160567884743931
 
@@ -177,13 +177,13 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 4514104726805010534
+MojoGrimoire.Parse.argList 10026821001917547142
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 
 MojoGrimoire.Parse.braces 8247059922310483049
 
-MojoGrimoire.Parse.assignRest 11619950056637455950
+MojoGrimoire.Parse.assignRest 10293566989464390896
 
 MojoGrimoire.Parse.valueExpr 10462749370801925516
 
@@ -193,7 +193,7 @@ MojoGrimoire.Parse.compareRest 1853366384269718739
 
 MojoGrimoire.Parse.chainLinks 13120146580984300946
 
-MojoGrimoire.Parse.keywordIndex 16745557508899711649
+MojoGrimoire.Parse.keywordIndex 4086590934739478631
 
 MojoGrimoire.Parse.templateParts 4921022832781723857
 ```

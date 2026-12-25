@@ -66,7 +66,7 @@ def lambdaSet : Name := "$set"
 def convOrder : List Conv := [.read, .mutable, .owned, .ref, .out, .deinit]
 
 /-- The kinds of parameters in brackets, by their numbers in a written head. -/
-def kindOrder : List CtKind := [.either, .keyword, .inferred, .variadic]
+def kindOrder : List CtKind := [.either, .keyword, .inferred, .variadic, .positional]
 
 /-- The parameter `p` as an expression, with its default value. -/
 def paramExpr (ds : List (Name × Expr)) (p : Param) : Expr :=

@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.ComprehensionTypes
 import MojoGrimoire.Parse.OutsideExpressions
 import MojoGrimoire.Parse.ShownBytes
+import MojoGrimoire.Parse.UndeclaredNames
 
 /-!
 The statements of a body that hold a construct outside the subset which only
@@ -135,6 +136,7 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
+  if storage == .unknown && Expr.hasUndeclared sc.prog env source then return env.push x .unknown
   if let some loop := env.viewTupleLoop? sc.prog x source then
     (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
     return loop.inner

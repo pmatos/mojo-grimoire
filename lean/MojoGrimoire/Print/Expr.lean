@@ -207,7 +207,8 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
-    if f == isCall || f == isNotCall || f == inCall || f == notInCall then
+    if f == noOperator then parenIf (ctx > 0) (exprText 0 a ++ " var " ++ exprText 0 b)
+    else if f == isCall || f == isNotCall || f == inCall || f == notInCall then
       let (l, r) := operandPrecs .eq
       parenIf (ctx > binOpPrec .eq)
         (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
@@ -230,6 +231,8 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$ref" [e] => "(ref " ++ exprText 14 e ++ ")"
   -- The part `*p` of a list pattern in a comprehension.
   | .call "$star" [e] => "*" ++ exprText 14 e
+  -- A name after `*` outside a list, and `var` between two operands, which no type has.
+  | .call "$operator" [e] => "*" ++ exprText 14 e
   | .call "$comp" [e] =>
     let (element, clauses) := compText e
     if compMethod e == "append" then "[" ++ element ++ clauses ++ "]" else "{" ++ element ++ clauses ++ "}"
@@ -240,7 +243,7 @@ def exprText (ctx : Nat) : Expr → String
     let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ (if raises then " raises" else "") ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
-  | .call "$type" [.list t []] => tyText t
+  | .call "$type" [.list t []] => if t == untypedTy then "" else tyText t
   | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>

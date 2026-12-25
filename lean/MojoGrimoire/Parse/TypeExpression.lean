@@ -32,7 +32,7 @@ def startsNoType : Tok → Bool
 expression. -/
 def goesOnAfterType : Tok → Bool
   | .sym s => s == "(" || s == "[" || (compOps.lookup s).isSome || (binaryLevels.flatten.lookup s).isSome || (powOps.lookup s).isSome
-  | .ident x => ["if", "and", "or", "is"].contains x
+  | .ident x => ["if", "and", "or", "is", "var", "ref"].contains x
   | _ => false
 
 /-- Reads an expression with `value` and gives the type named by its text. -/

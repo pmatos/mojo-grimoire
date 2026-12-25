@@ -43,6 +43,9 @@ private def body (ls : List String) : Bool := same ("def main():" :: ls.map ("  
   "        g()", "    f()"]
 #guard body ["if True:", "    pass", "else:", "    def f():", "        print(1)"]
 
+-- A parameter without a type is an error of the program, not of its form (#1600).
+#guard body ["def f(x) {}:", "    pass"]
+
 -- `lambda` in its places, with and without types.
 #guard body ["var f = lambda (a: Int) -> Int: a + 1", "print((lambda (a: Int) -> Int: a + 1)(2))"]
 #guard body ["var x = 1", "var f = lambda (a: Int, b: Int = 3) raises {imm x} -> Int: a + b"]
@@ -54,7 +57,6 @@ private def body (ls : List String) : Bool := same ("def main():" :: ls.map ("  
 -- What is no such form.
 #guard errorLine ["def main():", "    def f() {imm x mut y}:", "        pass"] == some 2
 #guard errorLine ["def main():", "    def f() {x: Int}:", "        pass"] == some 2
-#guard errorLine ["def main():", "    def f(x) {}:", "        pass"] == some 2
 #guard errorLine ["def f() {}:", "    pass", "def main():", "    pass"] == some 1
 
 end MojoGrimoireTest.Print.Nested

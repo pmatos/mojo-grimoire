@@ -35,6 +35,13 @@ def sliceCall (p : Place) (start stop step : Option Expr) : Expr :=
   .method p (Slice.name ⟨boundMark start, boundMark stop, if step.isSome then .given else .absent⟩)
     ([start, stop, step].filterMap id)
 
+/-- A slice as one of several indices, or as one given by name: a call whose
+callee is the name of the slice. -/
+def sliceIndex (start stop step : Option Expr) : Expr :=
+  match sliceCall (.var "") start stop step with
+  | .method _ m vs => .call m vs
+  | e => e
+
 /-- The marks of the parts `ps` once the written ones have the types `ts`,
 in order. A step is an `Int` and an `Optional[Int]` does not fit it, and no
 number of another type fits a start or an end. -/

@@ -269,6 +269,7 @@ def declaration (n : Nat) (prog : Program) : P Program := do
     return addStruct prog sd ms (← takeMemberGenerics)
   | some (.ident "fn") => fnRemoved
   | some (.ident "def") =>
+    refuseExpressions all
     let _ ← next
     let fd ← funDecl none n ds
     return addFun prog fd (← get).typeParams

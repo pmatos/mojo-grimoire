@@ -1,4 +1,6 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Parse.RefCalls
+import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Parse.RunsCall
 import MojoGrimoire.Parse.Unpacking
 
@@ -74,6 +76,48 @@ where
       if ← acceptSym "," then return p :: (← elements n)
       return [p]
 
+/-- The callee that marks, as the target of a `for`, an expression that is no
+place, into which nothing can be stored. -/
+def valuePart : Name := "$value"
+
+/-- Whether `*` stands before a name in the pattern `e`, outside a list: the name
+is then read, as that of a variable that exists. -/
+def starredName? : Expr → Option Name
+  | .place (.var x) => (x.dropPrefix? "*").map (·.toString)
+  | .call "$tuple" ps => ps.attach.findSome? fun ⟨p, _⟩ => starredName? p
+  | _ => none
+
+/-- Whether the place `p` lies in a literal in brackets, whose parts no variable holds. -/
+def inLiteral : Place → Bool
+  | .field p _ | .index p _ | .transferred p => inLiteral p
+  | .deref _ e => (e matches .list .unknown _)
+  | .var _ => false
+
+/-- Reads the target of a `for`, up to its `in`: a pattern, or any other
+expression that no comparison is part of, read by `value`. Nothing can be stored into such
+a one, which its type tells only later (`callPlace`). -/
+def loopPattern (value : P Expr) (pattern : P Expr) : P Expr := do
+  let start ← get
+  let place : P Expr := do
+    let e ← value
+    unless ← atKw "in" do fail "expected `in`"
+    match e with
+    | .place p => pure (if inLiteral p then .call valuePart [e] else e)
+    | .call f _ => if f.startsWith "$" then pure (.call valuePart [e]) else pure (.place (← callPlace e))
+    | .method .. | .callValue .. => pure (.place (← callPlace e))
+    | e => pure (.call valuePart [e])
+  match pattern.run start with
+  | .ok (p, st) =>
+    match st.toks.head?.map (·.tok) == some (.ident "in"), starredName? p with
+    | true, some x => do set st; pure (.place (← callPlace (.call noOperator [.place (.var x)])))
+    | true, none => do set st; pure p
+    | false, _ => match place.run start with
+      | .ok (p, st) => do set st; pure p
+      | .error _ => do set st; pure p
+  | .error e => match place.run start with
+    | .ok (p, st) => do set st; pure p
+    | .error _ => throw e
+
 /-- Reads how a `for` binds its names, before them. -/
 def loopKeyword : P LoopBinding := do
   if ← acceptKw "var" then pure .var
@@ -107,6 +151,7 @@ each element, and the statements that take the element apart, a tuple or a seque
 a hidden variable, `h` for a tuple, or that store it into a place that exists already. -/
 def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name × List Stmt :=
   match bound with
+  | .place (.var "Self") => (targetName, storeTarget (.place (.var "Self")))
   | .place (.var x) => (x, [])
   | .place p => (targetName, storeTarget (.place p))
   | .call "$elements" ps =>
@@ -115,6 +160,8 @@ def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name 
     (h, (elementsInto (if b == .var then .var else .ref) unpackDepth h ps).map fun
       | .refDecl x e => if e matches .place (.index _ (.call "$rest" _)) then .decl x .unknown (some e) else .refDecl x e
       | s => s)
+  | .call "$value" [e] =>
+    (targetName, [.discard e, .decl "_" (Check.indexErrorType (.immutablePlace (.var targetName))) none])
   | .call _ ps => (h, unpackInto (if b == .var then .var else .ref) unpackDepth h ps)
   | _ => ("_", [])
 

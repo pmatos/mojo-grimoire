@@ -9,7 +9,10 @@ place, a tuple of targets, or `var` or `ref` with what it declares. A target
 may have a type, `P: T`. A chain is read from the right: `a = b = e` stores
 `e` into `b`, and then the value of `b` into `a`, as `b = e` and `a = b` do.
 So it stands for one statement for each target, the last first. A target
-with an operator has the value `None` for the one before it.
+with an operator has the value `None` for the one before it, and so has an
+element that a setter stores (`chainValue`). The value of `_` is `e` itself, moved, and
+that of a tuple is none that can be used. The indices in the targets are
+evaluated before `e`, the first target's first (`hoistIndices`).
 
 The type of a declaration is that of its variable. The type of a place that
 exists must be a type, and `x: T = e` stands for `_: T` and `x = e`: `x`
@@ -43,19 +46,38 @@ structure ChainLink where
   ty : Ty := .unknown
   op : Option BinOp := none
 
-/-- Whether evaluating an index of the place `p` early or late makes no
-difference: each is a literal. -/
-def fixedIndices : Place → Bool
-  | .var _ => true
-  | .field p _ | .transferred p => fixedIndices p
-  | .index p (.int _) => fixedIndices p
-  | .index .. | .deref .. => false
+/-- Whether the value `e` of an index can be kept in a variable: it is no form
+that only a subscript reads, such as a slice or several indices. -/
+def keepsIndex : Expr → Bool
+  | .call f _ => !f.startsWith "$" && f != "slice" || f == condCall
+  | _ => true
+
+/-- The place `p` with each index that is no literal in a hidden variable, and
+the statements that declare these, after `k` others. -/
+def hoistIndices (k : Nat) : Place → P (Place × List Stmt)
+  | .var x => pure (.var x, [])
+  | .field p f => do let (p, ss) ← hoistIndices k p; pure (.field p f, ss)
+  | .transferred p => do let (p, ss) ← hoistIndices k p; pure (.transferred p, ss)
+  | .index p i => do
+    let (p, ss) ← hoistIndices k p
+    if i matches .int _ | .str _ then return (.index p i, ss)
+    unless keepsIndex i do fail "outside the subset: a computed index in a chain"
+    let x := s!"$index{k + ss.length}"
+    pure (.index p (.place (.var x)), ss ++ [.decl x .unknown (some i)])
+  | .deref x e =>
+    if e matches .call "$operator" _ then pure (.deref x e, []) else fail "outside the subset: a computed index in a chain"
 
 /-- The variable that the place `p` lies in, `_` for the result of a call. -/
 def targetRoot : Place → Name
   | .var x => x
   | .field p _ | .transferred p | .index p _ => targetRoot p
   | .deref .. => "_"
+
+/-- The first name in the pattern `bound`. -/
+def firstName : Expr → Name
+  | .place p => targetRoot p
+  | .call _ (p :: _) => firstName p
+  | _ => "_"
 
 /-- The statement that evaluates to the type `t` and does nothing else. -/
 def typeOnly (t : Ty) : List Stmt := if t == .unknown then [] else [.decl "_" t none]
@@ -76,18 +98,28 @@ def takesContext : Expr → Bool
 `l`. -/
 def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   match l.target, l.op with
-  | .names .ref (.call "$tuple" ps), none => pure (unpackStmts .ref ps .unknown v)
   | .names kind (.call "$elements" ps), none => pure (elementStmts kind ps l.ty v)
   | .value (.call "$elements" ps), none | .value (.list .unknown ps), none =>
     pure (elementStmts .assign (← namedParts unpackDepth ps) l.ty v)
   | .names .ref (.place (.var "_")), none => pure [.discard v]
   | .names .ref (.place (.var x)), none =>
     pure [.refDecl x (if l.ty == .unknown then v else .call typedRefCall [.list l.ty [], v])]
-  | .names .var (.call "$tuple" ps), none => pure (unpackStmts .var ps l.ty v)
+  | .names kind (.call "$tuple" ps), none =>
+    match starredName? (.call tupleCall ps) with
+    | none => pure (unpackStmts kind ps (if kind == .ref then .unknown else l.ty) v)
+    | some x =>
+      -- The first name has no type when the value has another number of parts.
+      let fits := match v with
+        | .call "$tuple" es => es.length == ps.length
+        | _ => true
+      let first := firstName (.call tupleCall ps)
+      pure [if fits || first.startsWith "*" then .discard (.call noOperator [.place (.var x)]) else .decl first .unknown none]
   | .names .var (.place (.var "_")), none =>
     pure [if l.ty == .unknown then .discard v else .decl "_" l.ty (some v)]
   | .names .var (.place (.var x)), none => pure [.decl x l.ty (some v)]
   | .names .var (.place p), none => pure (typeOnly l.ty ++ [.assign p v])
+  -- With an operator the name has no value to start from.
+  | .names _ (.place (.var x)), some op => pure [.decl x l.ty none, .expr (.call (augCallee op) [.place (.var x), v])]
   | .names .., _ => fail "expected `=` after a pattern"
   | .value (.call "$tuple" ps), none =>
     pure (unpackStmts .assign (← namedParts unpackDepth ps) l.ty v)
@@ -105,48 +137,89 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
         pure [.decl typedName l.ty (some v), .assign p (.transfer (.var typedName))]
       else pure (typeOnly l.ty ++ [.assign p v])
 
-/-- The value that the target of the link `l` has for the target before it
-in a chain. A `ref` binds only what is itself bound to a place, `outer`
-says. -/
-def linkValue (l : ChainLink) (outer : Target) : P Expr := do
-  if l.op.isSome then return .place (.var "None")
-  match l.target with
-  | .names kind (.place (.var x)) =>
-    if x == "_" then fail "outside the subset: the value of `_` in a chain"
-    if (outer matches .names .ref _) && kind != .ref then
-      fail "a `ref` to the value of an assignment"
-    pure (.place (.var x))
-  | .value (.place p) =>
-    if p == .var "_" then fail "outside the subset: the value of `_` in a chain"
-    if outer matches .names .ref _ then fail "a `ref` to the value of an assignment"
-    if hasElement p then fail "outside the subset: the value of an element in a chain"
-    pure (.place p)
-  | _ => fail "outside the subset: the value of a pattern in a chain"
+/-- The statements that store the value `v` into the target of the link `l`,
+and the value that the target has for the one before it in the chain, `outer`,
+none when that is one nothing can use. A `ref` binds only what is itself bound
+to a place. -/
+def linkValue (l : ChainLink) (v : Expr) (outer : Target) : P (List Stmt × Option Expr) := do
+  let bindsRef := outer matches .names .ref _
+  let kept : Expr := .transfer (.var typedName)
+  match l.target, l.op with
+  | _, some _ => pure (← storeInto l v, some (.place (.var "None")))
+  | .names .ref (.place (.var "_")), none => pure ([.refDecl typedName v], some (.place (.var typedName)))
+  | .names .var (.place (.var "_")), none | .value (.place (.var "_")), none =>
+    pure ([.decl typedName l.ty (some v)], some (if bindsRef then .int 0 else kept))
+  | .names kind (.place (.var x)), none =>
+    pure (← storeInto l v, some (if bindsRef && kind != .ref then .int 0 else .place (.var x)))
+  | .value (.place p), none =>
+    if !bindsRef && hasElement p && !(outer matches .value (.place _) | .names .var (.place _)) then
+      fail "outside the subset: the value of an element in a chain"
+    let value := if hasElement p then Expr.call storedCall [.place p] else .place p
+    pure (← storeInto l v, some (if bindsRef then .int 0 else value))
+  | _, none => pure (← storeInto l v, none)
 
 /-- The statements that the chain of the targets `ls`, the last first,
-stands for, with the value `v` for its last. A target before the last is
-evaluated before the value and stored into after it, so an index in it must
-be a literal. -/
+stands for, with the value `v` for its last. -/
 def chainStmts : List ChainLink → Expr → P (List Stmt)
   | [], _ => pure []
   | [l], v => storeInto l v
   | l :: k :: ls, v => do
-    if let .value (.place p) := k.target then
-      unless fixedIndices p do fail "outside the subset: a computed index in a chain"
-    let ss ← storeInto l v
-    pure (ss ++ (← chainStmts (k :: ls) (← linkValue l k.target)))
+    let (ss, value) ← linkValue l v k.target
+    match value with
+    | some v => pure (ss ++ (← chainStmts (k :: ls) v))
+    | none => pure (ss ++ [.decl typedName .int none, .discard (.place (.var typedName))] ++ (← chainStmts (k :: ls) v))
+
+/-- The targets `ls` of a chain, the last first, with their indices in
+variables, and the statements that declare these in the order of the text. A
+single target evaluates its own. -/
+def chainIndices (ls : List ChainLink) : P (List ChainLink × List Stmt) := do
+  if ls.length < 2 then return (ls, [])
+  ls.reverse.foldlM (init := ([], [])) fun (done, ss) l => do
+    let .value (.place p) := l.target | return (l :: done, ss)
+    let (p, more) ← hoistIndices ss.length p
+    return ({ l with target := .value (.place p) } :: done, ss ++ more)
+
+/-- The types that the written type `t` of a tuple gives its elements. -/
+def writtenItems? : Ty → Option (List Ty)
+  | .fn ps r _ => if appliedGeneric? r == some "Tuple" then some (ps.toList.map (·.2.2)) else none
+  | _ => none
+
+/-- The statements that declare the names of the pattern `bound` with no value,
+where `t` is the type written after them, `unknown` when there is none. The type
+of a tuple gives each part its own. A pattern in brackets declares nothing. -/
+def declareOnly : Nat → Ty → Expr → List Stmt
+  | _, t, .place (.var x) => [.decl x t none]
+  | n + 1, t, .call "$tuple" ps => match writtenItems? t with
+    | some ts => if ts.length == ps.length then (ts.zip ps).flatMap fun (u, p) => declareOnly n u p
+        else [.decl "_" (Check.indexErrorType (.typeMismatch t .unknown)) none]
+    | none => if t == .unknown then [.decl (firstName (.call tupleCall ps)) .unknown none]
+        else typeOnly t ++ [.decl "_" (Check.indexErrorType (.typeMismatch t .unknown)) none]
+  | _, _, p => [.expr (.place (.var (firstName p)))]
+
+/-- Whether the pattern `bound` binds the name `Self`. -/
+def bindsSelf : Expr → Bool
+  | .place (.var x) => x == "Self"
+  | .call _ [] => false
+  | .call f (p :: ps) => bindsSelf p || bindsSelf (.call f ps)
+  | _ => false
 
 /-- Reads the names that a `var` or a `ref` declares, after it, with the
 type of a `var` or of a `ref` of one name. -/
 def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
   let line := (← get).last
-  let bound ← targetPattern (fun t => t == .sym "=" || t == .sym ":") n
-  let bound := match bound with
-    | .call "$var" [p] => p
-    | p => p
+  let bound ← targetPattern (fun t => [.sym "=", .sym ":", .sym ";", .newline].contains t) n
+  let (kind, bound) := match bound with
+    | .call "$var" [p] => (kind, p)
+    | .call "$ref" [p] => (.ref, p)
+    | p => (kind, p)
+  -- `Self` names a type inside a struct, and nothing elsewhere: no variable has the name.
+  if bindsSelf bound then
+    return { target := .value (.place (.var "Self")), ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
   if kind == .ref then
     let typed ← if bound matches .place (.var _) then acceptSym ":" else pure false
     return { target := .names .ref bound, ty := ← if typed then annotation n else pure .unknown }
+  if let (some x, .place _) := (starredName? bound, bound) then
+    return { target := .value (.call noOperator [.place (.var x)]), ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
   if ← atSym "(" then throw ⟨line, "'var' patterns are only valid on the left side of an assignment"⟩
   return { target := .names .var bound, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
 
@@ -167,8 +240,7 @@ that the function declares: whether another can be stored into, only its
 declaration says. -/
 def lastTarget (l : ChainLink) : P (List Stmt) := do
   match l.target with
-  | .names .var (.place (.var x)) => pure [.decl x l.ty none]
-  | .names .. => fail "expected `=` after a pattern"
+  | .names _ bound => pure (declareOnly unpackDepth l.ty bound)
   | .value e =>
     if l.ty == .unknown then return [exprStmt e]
     match e with
@@ -177,9 +249,8 @@ def lastTarget (l : ChainLink) : P (List Stmt) := do
       let own := st.locals.take (st.locals.length - st.paramCount)
       let root := targetRoot p
       if root == "_" || own.contains root then
-        if hasElement p then fail "outside the subset: a type after an element"
-        pure (typeOnly l.ty)
-      else if st.locals.contains root then fail "outside the subset: a type after a parameter"
+        pure (typeOnly l.ty ++ if hasElement p then [.expr (.call mutableCall [.place p])] else [])
+      else if st.locals.contains root then pure (typeOnly l.ty ++ [.expr (.call mutableCall [.place p])])
       else pure (typeOnly l.ty ++ [.assign p (.place p)])
     | e => pure (typeOnly l.ty ++ [.assign (← callPlace e) (.int 0)])
 
@@ -202,6 +273,7 @@ def assignment : Nat → List ChainLink → P (List Stmt)
     if ls.isEmpty then return ← lastTarget l
     let .value v := l.target | fail "expected `=` after a pattern"
     unless l.ty == .unknown do fail "expected `=` after a type"
-    chainStmts ls v
+    let (ls, ss) ← chainIndices ls
+    pure (ss ++ (← chainStmts ls v))
 
 end MojoGrimoire.Parse
