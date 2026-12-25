@@ -12,6 +12,7 @@ import MojoSpec.Parse.Shadows
 import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
 import MojoSpec.Parse.Numbers
+import MojoSpec.Parse.NumberOfList
 import MojoSpec.Parse.Range
 import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.VectorValues
@@ -152,6 +153,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Shadows "Declarations that shadow a variable" MojoSpec.Parse.Shadows (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Numbers "The types of integer literals" MojoSpec.Parse.Numbers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.NumberOfList "Numbers from list literals" MojoSpec.Parse.NumberOfList (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 1)}
 

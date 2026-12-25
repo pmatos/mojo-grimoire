@@ -53,14 +53,15 @@ one. Neither is `Deinitable`: a program must end it with `dealloc`
 or `unsafe_leak`.
 :::
 
-:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
+:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.reflectedMethods MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
-two elements, and one that exchanges them. The statement `assert c, m` is a
+two elements, and one that exchanges them. The methods of the reflected operators of
+numbers, such as `__rsub__`, are declared so too. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 

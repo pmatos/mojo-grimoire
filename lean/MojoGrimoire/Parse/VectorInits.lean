@@ -23,4 +23,11 @@ def TyEnv.bracedNumber (prog : Program) (env : TyEnv) (f : Name) (exp : Ty)
   let t := typeName exp
   pure ((env.conversion prog t args).getD (.call t (args.get.map (·.1)), some exp))
 
+/-- The value in the braces `f` around `n` arguments, which `elements` infers, where
+the type `exp` is expected: a number or a vector (`TyEnv.bracedNumber`), or what
+`bracesValue` gives. -/
+def TyEnv.braced (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
+    (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
+  env.bracedNumber prog f exp (.mk fun _ => elements []) <|> bracesValue prog env f exp n elements
+
 end MojoGrimoire.Parse

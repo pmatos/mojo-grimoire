@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
-import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.NumberOfList
 import MojoGrimoire.Check.Compare
 import MojoGrimoire.Check.String
 
@@ -123,7 +123,8 @@ walk of the subset to find (#1331). With nothing expected, the elements
 merge to one type (`mergedElems`). Where a view is expected, a literal whose
 elements fit it is a list that lives as long as the view of it (#1225).
 Where a vector is expected, a literal of as many elements as it has lanes
-makes it (#1813). -/
+makes it (#1813). Where a `Bool` is expected, one of float literals fits none of its
+initializers (`floatsForBool`). -/
 def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
     Expr × Option Ty :=
   if let (.unknown, .listIter u (.view a)) := (written, expected) then
@@ -141,7 +142,9 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
   let numExpected := written == .unknown && expected.isNum
   let t := if written == .unknown then openLiteralTy expected else written
   let es := elements (if numExpected then expected else elemExpected t)
-  if intExpected then
+  if written == .unknown && expected == .bool && floatsForBool (es.map (·.1)) then
+    (.call (noMatchName "Bool") (es.map (·.1)), none)
+  else if intExpected then
     match es with
     | [(e, te)] =>
       if te == some .int then (if foldable e || listElement e then .list .int [e] else e, some .int)

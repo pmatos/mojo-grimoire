@@ -57,7 +57,14 @@ inference's and is not bound.
 bound, and those of the statements it holds.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.bindBuiltin MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
+:::readable MojoGrimoire.Parse.lateNames MojoGrimoire.Parse.FunDecl.hidesLate MojoGrimoire.Parse.FunDecl.bindBuiltin
+*Rule: names that a variable hides.* `Byte`, `Codepoint`, `NoneType`,
+`StaticString` and `StringSlice` stay names in a function that has a parameter or
+a variable of that name, as the name of a struct does. The types after the variable
+are then hidden by it, and the name is the builtin type elsewhere.
+:::
+
+:::readable MojoGrimoire.Parse.FunDecl.bindNames MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
 *Definition: binding a program.* Each function's parameter, result, error and
 body types are bound; the field types of each struct, its initializers, its
 destructor's and its methods' types too. A whole program is bound before

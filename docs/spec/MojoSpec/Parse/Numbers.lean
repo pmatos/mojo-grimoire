@@ -82,8 +82,9 @@ a conversion has the type that it names.
 :::
 
 :::readable MojoGrimoire.Parse.intIndex
-*Rule: indices.* An index into a list, an array, a range or a number may be of any
-integer type, and converts to $`\mathsf{Int}`.
+*Rule: indices.* An index into a list, an array or a range may be of any
+integer type, and converts to $`\mathsf{Int}`. That of a number, `x[i]`, is not
+converted: a number of another type than $`\mathsf{Int}` is `typeMismatch` there.
 :::
 
 :::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.FloatFormat.maxFinite)

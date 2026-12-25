@@ -29,7 +29,9 @@ lanes is that of the argument.
    `s_sl13`, `al_18`, `al_20`, `al_37`). `SIMD[t, _]` and `SIMD` alone take it from
    the value (`s_sl14`, `al_19`). `SIMD[length=2](1, 2)` takes the type of the lanes from
    its arguments (`s_sl16`, `al_21` to `al_23`), but `SIMD(1, 2)` and `SIMD(x)` are
-   `noMatchingInit` (`al_24`, `al_25`), while `Scalar(x)` is `x` (`al_26`, `al_27`).
+   `noMatchingInit` (`al_24`, `al_25`), while `Scalar(x)` is `x`, a number, a literal or
+   a `Bool` (`al_26`, `al_27`, `sc_1`, `sc_2`, `sc_7`, `sc_8`). `Scalar()` and `Scalar` of a
+   vector are `noMatchingInit` (`sc_3`, `sc_5`), and of a text `ambiguousCall` (`sc_4`).
 3. **`{a, b}` where the type `T` is expected is `T(a, b)`**, for a number, a `Bool`, a
    `String` and a vector: `{}` is a zero (`br_3`, `br_4`, `br_11`), `{x}` converts `x`
    (`br_7`, `br_10`, `bx_1`, `bx_4`), and an error is that of the call (`br_6`, `bx_2`,
@@ -62,5 +64,5 @@ construction is outside the subset and not recorded.
 
 `SIMD[t](…)` is a hidden call that names `t` (`MojoGrimoire.Core.anyLengthOf?`), and
 the type of its argument gives the rest. The folder's own `behind.json` lists the
-programs that the model does not have: `Scalar(x)`, a name in braces, `None[0:1]`,
+programs that the model does not have: a name in braces, `None[0:1]`,
 the three small float types, and braces for an argument whose type leaves a parameter open.

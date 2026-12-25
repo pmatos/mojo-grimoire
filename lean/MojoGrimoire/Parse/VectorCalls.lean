@@ -94,6 +94,16 @@ def vectorToNumber (t : NumTy) (args : List Operand) : Option Operand := do
   let v ← lanesOf r
   pure (vectorCall { fn := "scalar", self := v, to := ⟨t, 1⟩ } [borrowedTransfer r.1])
 
+/-- The construction `Scalar(x)`, which names no type of number: `x` itself, a number
+or a `Bool`. A text fits several constructors, and any other argument none. -/
+def scalarOf (args : List Operand) : Operand :=
+  let read := args.map (borrowedTransfer <| splitKeyword ·.1 |>.2)
+  match args with
+  | [(e, some t)] =>
+    if (t.isNum || t == .bool) && (splitKeyword e).1.isNone then (e, materialized e t)
+    else (.call (if textTy (some t) then ambiguousName "SIMD.__init__" else noMatchName "SIMD.__init__") read, none)
+  | _ => (.call (noMatchName "SIMD.__init__") read, none)
+
 /-- The construction `SIMD[t](…)`, which `f` names: of a vector, each lane is
 converted, as `v.cast[t]()` does. A literal of a fraction is a `Float64` first,
 so an integer cuts it. Any other number is left to the conversion to `t`, but a `Bool` must fill the lanes of a vector of booleans by its name. No other

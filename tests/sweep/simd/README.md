@@ -233,24 +233,19 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-663 of the 705 probes, and with 1,000 more random programs that the rule
-predicts. This folder's own `behind.json` lists the others under #1813:
+698 of the 705 probes, and with 1,000 more random programs that the rule
+predicts. This folder's own `behind.json` lists the others:
 
-- `Scalar[DType.t](v)` of a vector, which the model reads as
-  `v.cast[DType.t]()` (`cv_*_Scalarb`, `r_bad_890000`). It accepts these
-  wrongly.
 - A lane passed to a `ref` parameter (`e_refparam`): the result of any getter
   has the same gap.
-- `SIMD` with parameters missing or inferred (`c_infer*`, `n_ann_*`), a type of
-  lanes that is a parameter (`n_generic2`, `w_dt*`), `v.dtype` (`p_dtype`,
-  `p_tylen`), and a `DType` in the running program (`dt_arg`, `dt_eq_run`).
-- An unknown name after `DType` (`x_params_dbad`, `x_params_shortbad`), and a list
-  of vectors with a length that is no power of two (`x_len_list_only`).
-- `pack_bits` of a mask whose number of lanes is a parameter (`w_s_pack_un`).
+- `reduce` with a function of the program (`f_reduce`), and `pack_bits` of a
+  mask whose number of lanes is a parameter (`w_s_pack_un`).
+- `repr` of an integer type that has no name of its own, which `pack_bits` gives
+  for two or four lanes (`pb_infer_2`, `pb_infer_w4`).
+- A list of vectors with a length that is no power of two, where no
+  vector is made (`x_len_list_only`).
 - A float out of range cast to an integer in one lane, where only another lane
   is read (`k_nan_int`).
-- Other features inside a probe: `in`, chained comparisons, t-strings, braces
-  for a list, default values, a `for` loop over a value without `__iter__`.
 
 A lane past the end, read or written, is outside the subset, and so is a
 constructor with too few or too many values.

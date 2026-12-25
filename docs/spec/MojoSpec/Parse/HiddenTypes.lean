@@ -121,10 +121,11 @@ missing getter or an invalid type in the last signature is still an
 error at the first lookup. Method bodies play no part in this rule.
 :::
 
-:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden (pin := MojoGrimoire.Parse.Ty.withSelf) (pin := MojoGrimoire.Parse.FunDecl.withSelfSignature)
+:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.FunDecl.markNames MojoGrimoire.Parse.markHidden (pin := MojoGrimoire.Parse.Ty.withSelf) (pin := MojoGrimoire.Parse.FunDecl.withSelfSignature)
 *Definition: marking a program.* Each parameter's type is marked where
 the parameters before it are in scope, and the result and the body where
-every parameter is. The rule applies to functions, methods, destructors
+every parameter is. The other names of builtin types that a variable of the
+function hides are bound then (`lateNames`). The rule applies to functions, methods, destructors
 and initializers, including ones replaced by a later initializer. A
 field starts with no variables in scope. Function types in its type
 can still bind names, including `List` and `Array`. In such a type

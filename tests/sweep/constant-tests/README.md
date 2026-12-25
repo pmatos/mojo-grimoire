@@ -26,5 +26,4 @@ they die.
 
 ## Status
 
-The model agrees on all but two. It takes the body of `while False:` for a use,
-so the value dies at that loop (`d_never_loop_read`, `d_never_loop_unread`).
+The model agrees with every probe.

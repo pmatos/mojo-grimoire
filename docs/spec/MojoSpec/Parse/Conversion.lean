@@ -21,13 +21,13 @@ $`\mathsf{Bool}` by its `__bool__`. The traits `IntableRaising` and
 conformance, does not suffice: no initializer of `Bool` fits, `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.numberConversion (pin := MojoGrimoire.Core.Number.ofInt)
+:::readable MojoGrimoire.Parse.numberConversion (pin := MojoGrimoire.Core.Number.ofInt)
 *Definition: conversion to a number type.* `T(e)` of an integer literal is
 the literal's value as a `T`. A floating-point literal converts so to a
 floating-point type, and is `violatedConstraint` for any other. Of a number or a $`\mathsf{Bool}` it is the
 converted number. Of a struct it converts what `__int__` returns, to an
 integer type or the boolean scalar.
-A list literal of one element converts as that element does.
+A list literal has a rule of its own (`valueOfList`).
 Any other value has no conversion, and the program is rejected.
 :::
 
@@ -36,13 +36,13 @@ Any other value has no conversion, and the program is rejected.
 writes its arguments as often as that does.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
+:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.TyEnv.valueConversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
 zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
 operation on vectors comes first (`vectorConversion`), and `SIMD[t](x)` of one number
 converts it to the type of the lanes (`vectorOfAny`). `Bool(e)` is the truth
-value of a number, a String or a list. Text converts to and from
+value of a number, a String or a list, but not of a list literal (`valueOfList`). Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `String` and `Error` take a text for C as the text it holds (`writtenForeign`).
 `Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` and `OwnedPointer(x)` own it. `NoneType()` is a value of the type of `None`. `hash(x)` has its own rule (`hashConversion`), and so
@@ -80,7 +80,7 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 ```pins
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
-MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
+MojoGrimoire.Parse.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 

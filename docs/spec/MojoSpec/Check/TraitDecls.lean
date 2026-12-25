@@ -42,7 +42,7 @@ once. A cycle of inheritance stops after as many steps as there are
 declarations.
 :::
 
-:::readable MojoGrimoire.Check.convFits MojoGrimoire.Check.methodMarkers MojoGrimoire.Check.keywordsAgree MojoGrimoire.Check.fitsRequirement
+:::readable MojoGrimoire.Check.convFits MojoGrimoire.Check.methodMarkers MojoGrimoire.Check.keywordsAgree MojoGrimoire.Check.withResult MojoGrimoire.Check.fitsRequirement
 *Rule: a method that fits a requirement.* A method of the struct `S` fits
 a requirement of the trait `K` when it has the requirement's name and as
 many parameters, `self` included, each of the requirement's type with `K`
@@ -54,7 +54,8 @@ name there, keyword-only in both (`keywordsAgree`). A parameter `*xs` of one is 
 parameter `*xs` of the other. Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument can stand in for one that
-changes or owns it, never the reverse. A default value does not make an
+changes or owns it, never the reverse. A result that either gives in an `out`
+parameter counts as what it returns. A default value does not make an
 extra parameter optional. `Self` in a struct with origin parameters is
 the type with the struct's own origins, and fits `Self` in the trait.
 :::

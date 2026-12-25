@@ -14,10 +14,10 @@ open MojoSpecSite
 *Definition: the elements of a Boolean initializer.* A literal can reach
 the initializers of `Bool` even though none accepts it. An array literal
 whose elements have a common type can do so when its elements are
-Booleans or integer literal expressions, also inside nested arrays.
-Thus `[b]` with `b: Bool`, `[1 + 1]` and `[[True]]` qualify. An `Int`
-variable in `[x]` and an array variable in `[a]` do not. An integer
-literal expression, or a list literal containing only such expressions
+Booleans or literal expressions of numbers, also inside nested arrays.
+Thus `[b]` with `b: Bool`, `[1 + 1]`, `[1.5]` and `[[True]]` qualify. An `Int`
+variable in `[x]` and an array variable in `[a]` do not. A literal
+expression of a number, or a list literal containing only such expressions
 and list literals down to any depth, is an `initializerLit`.
 :::
 
@@ -29,9 +29,9 @@ Where a literal must initialize a `Bool`, each of its elements must be
 a Boolean or a literal that itself initializes one. If a literal starts
 with an array literal and has further elements, they must have that
 same array type. A leading
-integer literal expression followed only by integer literal expressions
+literal expression of a number followed only by such expressions
 and list literals of them reaches the initializers even with an empty
-literal inside, as in `[1, []]` and `[1, [1], []]`.
+literal inside, as in `[1, []]` and `[1.5, [1], []]`.
 
 No initializer takes these elements. This gives `noMatchingInit` for
 `b == [1]`, `[b, b] < b`, `a == [[True]]` with `a = [True]`, and

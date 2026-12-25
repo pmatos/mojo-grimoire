@@ -10,6 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Parse.listOfLiteral
+*Rule: a list made of a literal.* In `List[T]([e₁, …, eₙ])` nothing is expected of the
+literal: its elements convert to the type that $`e_1` has of its own, a literal
+number that of a variable holding it. That type must be $`T`, so
+`List[Float64]([1.5, 2])` is a list and `List[Float64]([1, 2.5])` is
+`noMatchingInit`. `List([xs.copy(), [3]])` is a list of lists in the same way.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.newList
 *Rule: which constructor a call runs.* A call `List[T](…)` that gives an
 argument by keyword gives all of them so, and their names choose the

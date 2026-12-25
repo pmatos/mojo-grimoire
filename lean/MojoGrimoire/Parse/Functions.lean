@@ -168,6 +168,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   let number := t matches .num (.int _) | .num (.float _)
   match f, rs.length with
   | "min", n | "max", n =>
+    -- A special format lacks these by the constraint by which it lacks `+`.
+    if let ([a, b], .num (.special _)) := (rs, t) then some (.binary .add a.1 b.1, some t) else
     if comparedAndCopied prog t then callFor prog env f (List.replicate n t) rs t else none
   | "abs", 1 =>
     if number then callFor prog env f [t] rs t else do

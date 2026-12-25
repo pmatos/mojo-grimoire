@@ -129,6 +129,18 @@ def F(base: T, exp: T, mod: T) -> T:
     return PowMod(base, exp, mod)
 "
 
+/-- The method `g` of a reflected operator of numbers, such as `__rsub__`, called on a
+receiver that runs before its operand (`MojoGrimoire.Parse.TyEnv.numberMethod`). -/
+def reflectedSource (g : Name) : Option String :=
+  (reflectedOps.find? (·.1 == g)).map fun (_, op) =>
+    s!"\ndef F(value: T, lhs: T) -> T:\n    return lhs {op} value\n"
+where
+  /-- The methods, each with its operator. -/
+  reflectedOps : List (Name × String) :=
+    [("__radd__", "+"), ("__rsub__", "-"), ("__rmul__", "*"), ("__rfloordiv__", "//"), ("__rmod__", "%"),
+     ("__rtruediv__", "/"), ("__rpow__", "**"), ("__rand__", "&"), ("__ror__", "|"), ("__rxor__", "^"),
+     ("__rlshift__", "<<"), ("__rrshift__", ">>")]
+
 /-- What the names in the text of `chr` stand for: the functions of the number
 of a codepoint. -/
 def codepointNames : Ty → List (Name × Ty)
@@ -287,7 +299,8 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
-      sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g
+      sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g <|>
+      reflectedSource g
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, that of the message of an `assert`, the functions

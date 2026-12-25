@@ -21,7 +21,8 @@ number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
 `T(x)` of a number or a `Bool` gives its value wrapped or rounded to `T`,
 and of a literal of a number it is a constant. `T()` is zero, and `NoneType()`
 is `None`. `Bool` of a number is a value too, not a test that the compiler
-knows. A struct that conforms
+knows. A list literal
+of one value converts as the value does (`valueOfList`). A struct that conforms
 to `Intable` is converted by its `__int__`, to `Float64` by its
 `__float__` when it conforms to `Floatable`, and to `Bool` by its
 `__bool__` when it conforms to `Boolable`. No other value converts to a
@@ -45,9 +46,8 @@ def structConversion (prog : Program) (k m : Name) (e : Expr) (t : Option Ty) :
 
 /-- The conversion `T(e)` to the number type `t` of the inferred `e`, whose
 type is `u`. -/
-def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr) (u : Option Ty) :
+def numberConversion (prog : Program) (t : NumTy) (e : Expr) (u : Option Ty) :
     Expr × Option Ty :=
-  let (e, u) := if e matches .list .unknown [_] then env.retype prog (.num t) e else (e, u)
   if let some r := (guard (t == .float .float64)) *> structConversion prog "Floatable" "__float__" e u then r else
   match e, structConversion prog "Intable" "__int__" e u with
   | .int n, _ => (.num (.ofInt t n), some (.num t))
@@ -127,7 +127,7 @@ def TyEnv.errorOfValues (prog : Program) (env : TyEnv) (f : Name) (args : Thunk 
 arguments `args` is, if it is one that the model has. The name is not
 hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
-def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
+def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   if let some r := foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
@@ -144,13 +144,14 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
       hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   if let some r := vectorOfAny f args.get then some r else
+  if f == "Scalar" && builtinName prog f then some (scalarOf args.get) else
   match numberCallee? prog f <|> anyLengthOf? f with
   | some t => if let some r := vectorToNumber t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
     | [(e, u)] =>
       if t == .float .float64 && (textTy u || viewsText u) then
         some (receiverCall u (textFunctionName "atof") e [])
-      else some (env.numberConversion prog t e u)
+      else some (numberConversion prog t e u)
     | _ => none
   | none =>
     if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.call noneCall [], some .noneType) else
@@ -163,7 +164,18 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
       else structConversion prog "Boolable" "__bool__" e u <|> u.map fun t =>
         (.call (noMatchName (if t matches .struct _ then methodCallee "Bool" "__init__" else f)) [e], none)
-    | _ => none
+    | args => some (.call (noMatchName f) (args.map (·.1)), none)
+
+/-- The conversion that the call of `f` is (`TyEnv.valueConversion`), where a
+number type or `Bool` given a list literal converts the one value in it (`valueOfList`). -/
+def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
+    (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
+  let t := if f == "Bool" && builtinName prog f then some .bool else (numberCallee? prog f).map Ty.num
+  match t.map fun t => (t, args.get) with
+  | some (t, [r]) => match valueOfList (env.leafTy prog) f t r with
+    | .ok r => env.valueConversion prog f [r]
+    | .error e => some (e, none)
+  | _ => env.valueConversion prog f args
 
 /-- The number of elements that the type `x` has, written `Array[T, n]`, as
 `Array[T, n].length`. -/

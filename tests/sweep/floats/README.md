@@ -129,8 +129,8 @@ past a format's largest value becomes.
    number from one build to the next (D-0029), so no probe has it.
    `Float4_e2m1fn` converts to and from `Float32` and compares
    (`s_f4_roundtrip`). Neither adds, nor takes `//`
-   or `min`: `violatedConstraint` (`s_e8m0_add`, `s_f4_add`,
-   `s_f4_floordiv`, `s_f4_min`). Printing a `Float4_e2m1fn` is "conversion
+   or `min` or `max`: `violatedConstraint` (`s_e8m0_add`, `s_f4_add`,
+   `s_f4_floordiv`, `s_f4_min`, `mf_1`, `mf_2`). Printing a `Float4_e2m1fn` is "conversion
    from 'f4e2m1fn' to 'f32' is not implemented" (`s_f4_print`,
    `n_use_Float4_e2m1fn`), which the human ruled `unsupportedConversion`
    on 2026-12-16; the model has no such class yet, so the diagnostic has
@@ -147,10 +147,9 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 172 of the 181 probes. This folder's own
-`behind.json` lists the other 9 under #1028, which wait on:
+The model agrees with 175 of the 183 probes. This folder's own
+`behind.json` lists the other 8 under #1028, which wait on:
 
-- `min` of the four-bit format (`s_f4_min`), which it lacks;
 - the two spellings that are syntax errors (`l_form_bare_e`,
   `l_form_hex`): the model leaves them outside the subset;
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and

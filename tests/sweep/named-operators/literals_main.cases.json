@@ -1,0 +1,15 @@
+{"template": "main.template", "cases": [
+{"name": "di_1", "statements": ["print((3).__int__(), (-3).__int__())"], "outcome": "finished", "stdout": ["3 -3"]},
+{"name": "di_2", "statements": ["print((3).__float__(), (2.5).__int__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute '__float__'"},
+{"name": "di_3", "statements": ["print((3).__bool__(), (2.5).__float__())"], "outcome": "finished", "stdout": ["True 2.5"]},
+{"name": "di_4", "statements": ["print((3).__abs__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute '__abs__'"},
+{"name": "di_5", "statements": ["print((2.7).__round__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'FloatLiteral[2.7000000000000002]' value has no attribute '__round__'"},
+{"name": "di_6", "statements": ["print((3).__add__(4))"], "outcome": "finished", "stdout": ["7"]},
+{"name": "di_7", "statements": ["print((3).__divmod__(2))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute '__divmod__'"},
+{"name": "di_8", "statements": ["print((0).__bool__(), (2.5).__bool__())"], "outcome": "finished", "stdout": ["False True"]},
+{"name": "di_9", "statements": ["print((3).__neg__(), (3).__pos__(), (3).__invert__())"], "outcome": "finished", "stdout": ["-3 3 -4"]},
+{"name": "di_10", "statements": ["print((3).__hash__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute '__hash__'"},
+{"name": "di_11", "statements": ["print((3).__ceil__(), (2.5).__floor__(), (2.5).__trunc__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'FloatLiteral[2.5]' value has no attribute '__floor__'"},
+{"name": "di_12", "statements": ["print((3).__str__())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'IntLiteral[3]' value has no attribute '__str__'"},
+{"name": "di_13", "statements": ["var x = (3).__int__()\nvar y: Int8 = 4\nprint(x + 1)\nprint(x + y)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__add__': value passed to 'rhs' cannot be converted from 'Int8' to 'Int'"}
+]}

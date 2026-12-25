@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.bracedNumber
+:::readable MojoGrimoire.Parse.TyEnv.bracedNumber MojoGrimoire.Parse.TyEnv.braced
 *Rule: braces where a number is expected.* Where the type $`T` of a number, of a
 vector, $`\mathsf{Bool}` or $`\mathsf{String}` is expected, `{a, b}` is the call
 $`T(a, b)`. So `{}` is a zero, an empty text or a vector of zeros, `{x}` converts

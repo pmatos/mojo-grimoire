@@ -41,7 +41,7 @@ which tells it from a literal that initializes an expected type (#46). Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
 element's type; an empty literal, or one whose first element is, has none
 (#341). What inference
-cannot find stays `unknown`, which the checker rejects (#123). Nothing is
+cannot find stays `unknown` (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
 `ref`, which borrows `p^`. Calls of values are in `InferFn`. A method call
 whose receiver names a struct and no variable in scope is a call of the function
@@ -81,7 +81,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p
     if let some (e, t) := env.listSlice prog p' t i fun _ => inferExpr prog env .unknown i then ⟨.deref "$refSlice" e, t, false⟩ else
-    env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
+    env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i) t)
   | .transferred p =>
     let q := inferPlace prog env p
     if env.keepsTransferred prog p q && !isCondValue (.transferred p) then q
@@ -127,7 +127,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     match indexGetter prog env q' qt i with
     | some (g, t, _) => (g, t)
     | none =>
-      let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
+      let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i) qt)
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f exp
   | .place p =>
@@ -149,7 +149,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|>
-        env.bracedNumber prog f exp (.mk fun _ => inferList prog env [] args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
+        env.braced prog f exp args.length (inferList prog env · args) then r else
     if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
       (env.identity prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with

@@ -24,7 +24,8 @@ expects does not count.
 *Rule: the types that each function takes.*
 
 - `min` and `max` take one or more values of a type that is `Comparable`
-  and `Copyable`.
+  and `Copyable`. Two numbers of a format that has no `+` are a
+  `violatedConstraint`.
 - `abs` takes a number, or a value of a struct that is `Absable`.
 - `round` takes a number or a vector, and may take an `Int`, the number of digits.
   It also takes a value of a struct that is `Roundable`.

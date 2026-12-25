@@ -18,7 +18,7 @@ of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors. No
 vector has the operator `@`.
 :::
 
-:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber MojoGrimoire.Parse.vectorOfAny
+:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber MojoGrimoire.Parse.scalarOf MojoGrimoire.Parse.vectorOfAny
 *Rule: constructions.* $`\mathsf{SIMD}[t, n](\dots)` takes
 
 - nothing, for zeros;
@@ -31,6 +31,9 @@ vector has the operator `@`.
 Any other arguments are `noMatchingInit`. The meaning of a construction with
 fewer or more values than lanes is not fixed. Where the number of lanes is not
 known yet, any number of values fits.
+
+$`\mathsf{Scalar}(x)`, without a type, is $`x`, a number or a $`\mathsf{Bool}`. A text
+fits several constructors, `ambiguousCall`, and anything else none.
 
 $`\mathsf{SIMD}[t](x)`, without a number of lanes, takes that of its argument: a
 vector gives one of the same length, each lane converted, as `x.cast[t]()` does, and a

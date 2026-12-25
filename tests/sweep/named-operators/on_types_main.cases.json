@@ -1,0 +1,13 @@
+{"template": "main.template", "cases": [
+{"name": "nt_1", "statements": ["print(Int.__add__(5, True))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__add__': value passed to 'rhs' cannot be converted from 'Bool' to 'Int'"},
+{"name": "nt_2", "statements": ["print(Int.__add__(\"a\", 5))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__add__': value passed to 'self' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
+{"name": "nt_3", "statements": ["var x: Int8 = 3\nprint(Int.__add__(x, 5))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__add__': value passed to 'self' cannot be converted from 'Int8' to 'Int'"},
+{"name": "nt_4", "statements": ["print(Float64.__add__(True, 5))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__add__': value passed to 'self' cannot be converted from 'Bool' to 'Float64'"},
+{"name": "nt_5", "statements": ["var x: Int8 = 3\nprint(Int.copy(x))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'copy': value passed to 'self' cannot be converted from 'Int8' to 'Int'"},
+{"name": "nt_6", "statements": ["print(Int.__neg__(True))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__neg__': value passed to 'self' cannot be converted from 'Bool' to 'Int'"},
+{"name": "nt_7", "statements": ["print(Int.__foo__(True))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute '__foo__'"},
+{"name": "nt_8", "statements": ["print(String.upper(3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'upper': value passed to 'self' cannot be converted from 'IntLiteral[3]' to 'String'"},
+{"name": "nt_9", "statements": ["var x = 3\nx.__ipow__(2.0)\nprint(x)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "nt_10", "statements": ["var x: Int8 = 3\nx.__ipow__(2)\nprint(x)"], "outcome": "finished", "stdout": ["9"]},
+{"name": "nt_11", "statements": ["var x: Int8 = 3\nx.__iadd__(2.5)\nprint(x)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"}
+]}
