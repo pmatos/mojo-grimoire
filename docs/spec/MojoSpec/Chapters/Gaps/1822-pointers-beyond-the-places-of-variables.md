@@ -33,13 +33,13 @@ of these
 - Some of the calls that end a reference to an element of a list: `Bool(s)` and `s.copy()` for a
   view `s` of lists, a loop over `reversed` or `enumerate` of a view that no variable holds, and a call that
   is given a parameter `s: Span[List[T], _]` of the function. The specification lets the reference stay valid.
-- A loop over a dictionary, which ends references to its values: after `ref r = d[1]` and `for k in d`, a use of
-  `r` is an error. The specification lets the reference stay valid.
 - A type of a struct that names some of its parameters, some of them origins, and leaves the
   rest open with `...`, as in `V[n=3, ...]`.
 - A view in brackets whose type names a whole variable, as in
   `f[Span[Int, origin_of(xs)]](Span(xs))`, and a variable that holds a view as the
   argument for `mut x: T` with a type parameter `T`.
+- Operators other than the comparisons on lists of pointers, as in `xs + ys`, a list literal of `Span` values, and the
+  hash of a struct with an origin parameter.
 - A list of `StringSpan` values as the argument for `xs: List[T]`, as in
   `f([s[byte=0:2]])`.
 - In a function with a variable whose destruction runs code, an expression that only looks at a
