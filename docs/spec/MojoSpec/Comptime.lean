@@ -38,7 +38,6 @@ import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.OpenCalls
 import MojoSpec.Comptime.OpenGetters
 import MojoSpec.Comptime.ParameterParts
-import MojoSpec.Comptime.ValueSubscripts
 import MojoSpec.Comptime.Updates
 import MojoSpec.Comptime.OwnIndex
 import MojoSpec.Comptime.Hashers
@@ -198,8 +197,6 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.OpenGetters "Subscripts and attributes with parameters in brackets" MojoSpec.Comptime.OpenGetters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.ParameterParts "Subscripts whose index is a parameter in brackets" MojoSpec.Comptime.ParameterParts (level := 1)}
-
-{includeReadable "." MojoGrimoire.Comptime.ValueSubscripts "Subscripts of a constant" MojoSpec.Comptime.ValueSubscripts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Updates "Augmented assignments with parameters in brackets" MojoSpec.Comptime.Updates (level := 1)}
 

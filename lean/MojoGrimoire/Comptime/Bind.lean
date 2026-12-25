@@ -60,7 +60,7 @@ def nameParts (s : Name) : Option (Name × List Suffix) := do
 the arguments of a declaration. A function takes none. -/
 def Meaning.subscripts : Meaning → Bool
   | .value _ .unknown | .value _ (.fn ..) => false
-  | .value .. => true
+  | .value .. | .held _ => true
   | _ => false
 
 /-- The part of the value `x` that the text `x[at=3].n` names, whose suffixes
