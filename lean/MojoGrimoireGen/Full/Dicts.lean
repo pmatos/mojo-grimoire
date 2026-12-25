@@ -14,8 +14,9 @@ values and the pairs. `m[k]` itself stands only where an error may leave,
 since a key may be missing.
 
 Left out, because the model is behind on them (`tests/sweep/dict/`): `find`,
-a reference to a value, `==` with a literal, and keys that are tuples or
-lists.
+a reference to a value, `==` with a literal, keys that are tuples or lists,
+and a literal as an argument when the end of its values shows
+(`la_*`).
 -/
 
 namespace MojoGrimoireGen.Full
@@ -107,6 +108,10 @@ def dictLit (env : Env) (k u : Ty) (value : Ty → GC Expr) : GC Expr := do
   let n ← lift (between 1 3)
   let pairs ← (List.range n).mapM fun _ => do pure [← keyOf env k (typed := true), ← value u]
   pure (.call "$pairs" pairs.flatten)
+
+/-- Whether `t` is a type of dictionaries whose values have an end that may
+show. -/
+def showsEntries (t : Ty) : Bool := (pairTys? t).any (hasParts ·.2)
 
 /-- A dictionary of the type `t`: a literal, an empty one, a copy, a transfer,
 or two joined. -/

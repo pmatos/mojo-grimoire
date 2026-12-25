@@ -46,10 +46,11 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard prints ["var s = String(Error(\"Straße αΣ\"))",
   "print(s, s.byte_length(), s.upper(), s.lower())"] ["Straße αΣ 12 STRASSE ΑΣ straße ασ"]
 
--- The same three type flags are outside the subset for every String receiver (#977).
-#guard outside ["var s = String(12)", "print(s.__unsafe_is_trivially_copyable)"] 2
+-- A String has the three flags of its type, which are constants (#977, #982). A call
+-- of one is outside the subset.
+#guard prints ["var s = String(12)", "print(s.__unsafe_is_trivially_copyable)"] ["False"]
 #guard outside ["var s = String(12)", "s.__unsafe_is_trivially_movable()"] 2
-#guard outside ["var s = String(12)", "s.__unsafe_is_trivially_deinitable = True"] 2
+#guard rejects ["var s = String(12)", "s.__unsafe_is_trivially_deinitable = True"] "immutablePlace"
 #guard rejects ["var s = String(12)", "print(s.__copy_ctor_is_trivial)"] "unknownAttribute"
 
 -- Computed, borrowed and owned values.

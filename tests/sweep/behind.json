@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/, other than those of a folder with its own behind.json, on which the model is behind the compiler, each with the number of its feature's issue (docs/decisions/process-rule-loop.md#the-probe-guard). The change that makes one agree takes it off; a probe joins only in the change that records its result, or in a move of the pin.",
   "behind": {
     "destruction/e_if_test_last": 1592,
-    "destruction/f_br_nested_int": 1592,
     "destruction/i1002": 1592,
     "destruction/i1141_1": 1592,
     "destruction/s_alias": 1592,
@@ -10,7 +9,6 @@
     "destruction/u_print_param": 1592,
     "destruction/un_raising_call": 1594,
     "destruction/un_raising_try": 1594,
-    "error-order/i1276": 1595,
     "error-order/i1479": 1595,
     "error-order/i1515": 1595,
     "error-order/i1537": 1595,

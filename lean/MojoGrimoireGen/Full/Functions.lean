@@ -14,8 +14,7 @@ in `tests/sweep/functions/`). `divmod` and `pow` take the operands that
 
 A comprehension `[e for x in xs if c]` is a value of a list type. It runs
 over what a `for` does, its names are variables of a loop of their own, and
-its condition reads a variable. In the body of a `try` with a handler it
-raises nothing, as a loop there.
+its condition reads a variable.
 
 `enumerate(xs)` ends the references into `xs`, as an `append` does, which the
 model does not know (`en_ends_*` in `tests/sweep/iterators/`), so none is in
@@ -53,7 +52,7 @@ def quotientOf (t : Ty) (value : Ty → GC Expr) : GC (Option Expr) := do
 def libraryStmt (env : Env) (types : List Ty) : GC (Option (List Stmt)) := do
   let c ← get
   let free (t : Ty) := (mutablePlaces env c t).filter fun (p, v) =>
-    passable c v && !gone c v && !v.kept && !v.pinned && !isView v.ty && (p matches .var _ || !(isList t || (heldTy? t).isSome))
+    passable c v && !gone c v && !v.kept && !v.pinned && !isView v.ty && (p matches .var _ || !(v.partsKept && hasParts t || isList t || (heldTy? t).isSome))
   let swapped : GC (Option (List Stmt)) := do
     let some t ← choose? (types.filter fun t => ((free t).map (·.2.name)).eraseDups.length > 1) | pure none
     let some (p, v) ← choose? (free t) | pure none
@@ -138,7 +137,7 @@ def comprehending (env : Env) (value : Ty → GC Expr) (last : GC Expr) : GC (Op
     do pure ((← borrowedWalk env).map (·.1)), iteratorWalk env] | pure none
   let x ← lift (fresh "i")
   let own ← if env.copying w.ty == .implicit then lift (chance 1 3) else pure false
-  modify fun c => { c with depth := c.depth + 1, raises := c.raises && !c.caught, leaving := false }
+  modify fun c => { c with depth := c.depth + 1, leaving := false }
   let names ← match elemTys? w.ty with
     | some ts =>
       if ts.length > 1 && (← lift (chance 2 3)) then ts.mapM fun t => do pure (← lift (fresh "i"), t)
@@ -156,7 +155,7 @@ def comprehending (env : Env) (value : Ty → GC Expr) (last : GC Expr) : GC (Op
     | none => last
   modify fun c =>
     let vars := ((restrict saved.vars c.vars).zip saved.vars).map fun (v, p) => { v with init := p.init, minLen := p.minLen }
-    { c with depth := saved.depth, raises := saved.raises, leaving := saved.leaving, vars }
+    { c with depth := saved.depth, leaving := saved.leaving, vars }
   pure (some (.call "$comp" [.call (if own then "$for var" else "$for") [target, w.source, rest]]))
 
 /-- A comprehension that gives a list of elements of the type `u`. -/

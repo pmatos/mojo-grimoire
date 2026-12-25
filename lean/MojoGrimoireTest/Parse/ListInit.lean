@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of an explicit `xs.__init__(…)` of a list (#1222): it gives a new
@@ -9,13 +8,7 @@ list, as `List[T](…)` does, and leaves `xs` as it is.
 namespace MojoGrimoireTest.Parse.ListInit
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- Parses and runs the program whose lines are `ls`, as the driver does; a
-syntax error, or a construct outside the subset, gives `none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- A struct that prints its value when it is destroyed, a struct that
 cannot be copied, one that holds lists, and functions of lists. -/
@@ -185,13 +178,18 @@ private def gives (arg out : String) : Bool :=
 #guard argRejects "\"a\"" noMethod
 #guard argRejects "[\"a\"]" noMethod
 
+/-- Whether `main`, running `body`, is rejected for an assignment to the member `m`. -/
+private def assignsMember (body : List String) (m : Name) : Bool :=
+  match runLines (inMain body) with
+  | some (.rejected ⟨_, .immutablePlace (.field _ n)⟩) => n == m
+  | _ => false
+
 -- Neither name is a field, so neither may be assigned.
 #guard ["__init__", "__deinit__"].all fun m =>
-  rejects [ints, "xs." ++ m ++ " = 1"] (.immutablePlace (.var m)) &&
-  rejects [ints, "xs." ++ m ++ " = zz"] (.immutablePlace (.var m)) &&
-  rejects ["var xs: List[Int]", "xs." ++ m ++ " = 1"] (.immutablePlace (.var m)) &&
-  rejects ["var xss: List[List[Int]] = [[1]]", "xss[0]." ++ m ++ " = 1"]
-    (.immutablePlace (.var m)) &&
+  assignsMember [ints, "xs." ++ m ++ " = 1"] m &&
+  assignsMember [ints, "xs." ++ m ++ " = zz"] m &&
+  assignsMember ["var xs: List[Int]", "xs." ++ m ++ " = 1"] m &&
+  assignsMember ["var xss: List[List[Int]] = [[1]]", "xss[0]." ++ m ++ " = 1"] m &&
   rejects ["var xss: List[List[Int]] = [[1]]", "xss[True]." ++ m ++ " = 1"]
     (.noMatchingMethod "__getitem__")
 #guard rejects [ints, "xs.__foo__ = 1"] (.unknownAttribute "List" "__foo__")

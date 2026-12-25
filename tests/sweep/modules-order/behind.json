@@ -1,33 +1,6 @@
 {
   "note": "Probes of tests/sweep/modules-order/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "modules-order/dup_bad_vs_dup": 1817,
-    "modules-order/dup_bad_vs_from": 1817,
-    "modules-order/dup_pkg_prelude_sub": 1817,
-    "modules-order/f_syntax_badchar": 1817,
-    "modules-order/f_syntax_indent": 1817,
-    "modules-order/f_syntax_indent2": 1817,
-    "modules-order/f_syntax_named": 1817,
-    "modules-order/f_syntax_other_ct2": 1817,
-    "modules-order/f_syntax_other_imp": 1817,
-    "modules-order/f_syntax_other_imp2": 1817,
-    "modules-order/f_syntax_other_name": 1817,
-    "modules-order/f_syntax_str": 1817,
-    "modules-order/f_top_assign": 1817,
-    "modules-order/f_top_comptimeif": 1817,
-    "modules-order/f_top_if": 1817,
-    "modules-order/f_top_var": 1817,
-    "modules-order/lazy_stmt_top_from": 1817,
-    "modules-order/lazy_syntax_init": 1817,
-    "modules-order/lazy_syntax_top": 1817,
-    "modules-order/load_star_lookup_fn": 1817,
-    "modules-order/load_star_lookup_nested": 1817,
-    "modules-order/load_star_missing_vs_main": 1817,
-    "modules-order/load_star_unneeded": 1817,
-    "modules-order/load_star_unneeded3": 1817,
-    "modules-order/queue_from_pkg_m_init": 1817,
-    "modules-order/queue_import_pkg_not_loaded": 1817,
-    "modules-order/queue_ref_pkg_init": 1817,
-    "modules-order/rounds_file_error_order": 1817
+    "modules-order/dup_pkg_prelude_sub": 1817
   }
 }

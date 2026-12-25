@@ -212,6 +212,8 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (element 
     if let some what := structMismatch prog (patternTy env prog u t) t args then throw what
     fieldMeanings prog env p t element args
   | .call "$case" [.list u [], .str c] => do
+    if let some (e, _) := memberOfDType prog t c then
+      return testing p none (.binary .eq (.place p) e) .some
     if patternTy env prog u t != t then throw (.pattern "a case of another type")
     let (test, _) ← (caseTest prog p t c false : Except CaseFault _)
     pure (testingCase p c test {})

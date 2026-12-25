@@ -59,10 +59,10 @@ receiver is the value `E.a`. It has no name, so the place starts from that
 value.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.rangeAnnotation MojoGrimoire.Parse.TyEnv.rangeArgOutside
-*An overloaded name in a type.* A range value used to initialize a
-variable or parameter whose annotation names the overloaded function
-`range` remains outside the subset.
+:::readable MojoGrimoire.Parse.TyEnv.unchangeable
+*Rule: a destination that nothing changes.* A write to a method, or to what a type
+alone gives, keeps its destination as it is written, and is `immutablePlace` before
+an error in the value: `x.MAX = zz`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.rangeCallOutside MojoGrimoire.Parse.rangeMemberOutside (pin := MojoGrimoire.Check.boundRangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
@@ -86,10 +86,6 @@ MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
 MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
 
-
-MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
-
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
 MojoGrimoire.Parse.TyEnv.rangeCallOutside 14245293175921485503
 
@@ -116,6 +112,8 @@ MojoGrimoire.Parse.sizeOf_name_pos 7187730299064532334
 MojoGrimoire.Parse.sizeOf_expr_pos 18232738722171236386
 
 MojoGrimoire.Parse.typeMemberMark 15771493292600711086
+
+MojoGrimoire.Parse.TyEnv.unchangeable 12018053309920448347
 
 MojoGrimoire.Parse.TyEnv.memberPlace 13658220388536139834
 

@@ -1,0 +1,3 @@
+{"template": "held11.template", "cases": [
+{"name": "ti_ucase", "statements": ["def f[T: AnyType]():\n    comptime match T:\n        case UI.one(x): print(\"a\")\n        case _: print(\"b\")\n\n\ndef main(): f[Int]()"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"}
+]}
