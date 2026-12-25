@@ -14,7 +14,7 @@ open MojoSpecSite
 *Rule: `sqrt`, `floor`, `ceil` and `trunc`.* The result has the type of the
 argument. For a floating-point number it is the exact result rounded once.
 `floor`, `ceil` and `trunc` leave an integer as it is, and `sqrt` of an
-integer is its whole root, rounded down.
+integer is its whole root, rounded down. All four leave a boolean scalar as it is.
 :::
 
 :::readable MojoGrimoire.Parse.sineSource
@@ -60,7 +60,7 @@ $$`|x - y| \le \max(\mathtt{atol}, \mathtt{rtol} \cdot \max(|x|, |y|)).`
 Two NaNs are close when `equal_nan` holds, and a NaN is close to nothing else.
 
 `isnan(x)` holds for a NaN, `isinf(x)` for the infinities, and `isfinite(x)`
-for every other number.
+for every other number. A boolean scalar is finite.
 :::
 
 :::readable MojoGrimoire.Parse.modfSource MojoGrimoire.Parse.frexpSource MojoGrimoire.Parse.ldexpSource
@@ -119,7 +119,7 @@ MojoGrimoire.Parse.alignSource 5901374346689564294
 
 MojoGrimoire.Parse.iscloseSource 11908272823628005464
 
-MojoGrimoire.Parse.kindSource 10924807946277980153
+MojoGrimoire.Parse.kindSource 14914411105616379216
 
 MojoGrimoire.Parse.modfSource 10617982318735422437
 
@@ -141,5 +141,5 @@ MojoGrimoire.Parse.permSource 10837827524067671204
 
 MojoGrimoire.Parse.combSource 6399476793527856147
 
-MojoGrimoire.Parse.mathSource 10174503138855774729
+MojoGrimoire.Parse.mathSource 2319540290240116179
 ```
