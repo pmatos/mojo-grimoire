@@ -10,7 +10,8 @@ does what the same code would do at run time.
 ## Rule
 
 1. **`comptime if`** takes any condition that `if` takes, computed as a
-   constant (`if_*_cond*`). Every branch is checked for types and names, also
+   constant (`if_*_cond*`). It asks a value for its `__bool__`: an empty text is
+   false (`if_text*`), and a list or a tuple has none (`if_list`, `if_tuple`). Every branch is checked for types and names, also
    the one not chosen (`if_dead_type_err`, `if_dead_unknown`). Only the
    chosen one runs and is reached (`if_dead_call_inst`). A branch is a scope
    (`if_scope*`).
@@ -65,8 +66,6 @@ does what the same code would do at run time.
      only; comparisons of integer constants, such as `K > 2`, and `n == n`
      for a parameter `n`; `==`, `!=`, `not` and `&` on `Bool` constants;
      `conforms_to`; `N == Int` where `N` is a constant that holds a type.
-   - Any other value is asked for its `__bool__`: an empty text is false (`if_text*`), and
-     a list or a tuple has none (`if_list`, `if_tuple`).
    - `and`, `or` and a conditional expression are known in `comptime if`
      when the left side is known and either decides or leaves a known right
      side. In a run-time `if` they never are (`known_and`, `known_rt_and`,
