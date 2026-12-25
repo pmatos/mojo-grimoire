@@ -1,13 +1,15 @@
-import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.NamedBraces
 import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Core.Chain
+import MojoGrimoire.Parse.UnsettledArguments
 import MojoGrimoire.Check.Compare
 import MojoGrimoire.Check.String
 
 /-!
-The types that inference expects of literals, and of a literal compared
-with an array or a list (#166, #185).
+The types that inference expects of literals, and of one compared
+with an array or a list (#166).
 
 A literal compared with an array or a list is converted to that operand's
 type, as the checker's `MojoGrimoire.Check.literalFits` decides from the
@@ -16,25 +18,24 @@ expected, so that an operator or a call of a struct in it is a call of
 the method it calls, and finds the fit from the forms of what results,
 as the checker finds it from the same forms (`TyEnv.leafTy`). A literal
 that fits then takes that type: inference gives each literal in it the
-type expected of it (`TyEnv.retype`), as it would have, had it expected
+type expected of it (`TyEnv.retype`), as if it had expected
 that type from the start, without inferring the rest of it again.
 A comparison with a literal that holds a place whose value is not
-implicitly copyable keeps the expectations it had before #166
+implicitly copyable keeps the expectations it had
 (`TyEnv.heldCopy`), as the checker keeps its checks, unless its fit
-decides its order (#338). A literal passed to a `mut` or `ref` parameter
+decides its order. A literal passed to a `mut` or `ref` parameter
 that became an `Int` is put back in a literal, so that it stays a
 temporary (`literalArg`).
 
 Fresh inference and retyping share literal formation (`literalResult`):
 each supplies its own recursive conversion of the elements, while the
-expected element type, literal form and inferred result type are chosen
-here once.
+element type, the form and the result type are chosen here once.
 
 A literal compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
-whose comparison conforms (#166), and beside a literal that has a type
+whose comparison conforms, and beside a literal that has a type
 of its own, such as `List[u]()`, of that type. A comparison with a
 literal that holds a place whose value is not implicitly copyable keeps
 the expectations that the checker's fit gives it
@@ -44,8 +45,7 @@ beside an operand that is no literal, that does not fit keeps no type.
 Beside a literal on the left, whose type is an array, the right one is
 expected to have none either way.
 The right operand of `==` or `!=` whose left operand is a list is
-expected to have the list's type unless it does not fit it, also when its
-fit is not known (#185).
+expected to have the list's type unless it does not fit it.
 -/
 
 namespace MojoGrimoire.Parse
@@ -151,7 +151,7 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
   else if let (true, [(e, te)]) := (numExpected && es.head?.any (·.2 == some expected), es) then
     (if e matches .num _ then e else .list expected [e], te)
   else
-    let es := if t == .unknown then mergedElems es else es
+    let es := if t == .unknown then (mergedElems es).map unsettledElement else es
     let t' := match t, es.head?.bind (·.2) with
       | .unknown, some u => .array (textual u) es.length
       | t, _ => t
@@ -286,13 +286,31 @@ def TyEnv.retypeList (prog : Program) (env : TyEnv) (u : Ty) :
   | e :: es => env.retype prog u e :: env.retypeList prog u es
 end
 
+/-- The argument `e` of `List[u](e)`. A literal whose first element is a `u` has
+elements of that type, so a literal after it, `[x]`, makes one `u` as it does
+where a `u` is expected. -/
+def TyEnv.nestedInList (prog : Program) (env : TyEnv) (u : Ty) (e : Expr) : Expr :=
+  match e with
+  | .list .unknown (x :: es) =>
+    if !(x matches .list ..) && es.any (· matches .list ..) && env.leafTy prog x == some u &&
+        env.literalFit prog (.list u) e == some true then (env.retype prog (.list u) e).1 else e
+  | _ => e
+
+/-- The arguments `as` of a call, the one argument of `List[u](…)` and of `__init__`
+on a list of the elements `init` borrowed (`borrowedTransfer`). -/
+def TyEnv.listSource (prog : Program) (env : TyEnv) (init : Option Ty) (as : List Expr) : List Expr :=
+  match init, as with
+  | some u, [a] => [borrowedTransfer (env.nestedInList prog u a)]
+  | _, as => as
+
 /-- A nested literal passed to the built-in `print` or `String`. The first element
 supplies the type for the others at each depth, even for an empty
 literal (#1158). A misfit stays open. When a conversion to `Bool` is
 undecided, leave a nonempty argument as it was. With an empty literal,
 the context distinguishes an unresolved element from a `Bool`
 initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a value
-named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. -/
+named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. Braces with
+names are no value that can be printed (#1810). -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
   match shownForeign arg with
   | (e@(.place (.field p m)), _) =>
@@ -302,14 +320,17 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Ex
       -- sole operand for own-expression errors, including subscripts.
       .list (.struct "$unresolvedMethod") [.place p]
     else e
-  | (e@(.list .unknown _), some t) =>
+  | (e@(.list .unknown es), some t) =>
+    if es.any namesSeveral then .call chainMisfit [] else
     if !holdsLiteral e then e else
     match env.literalFit prog t e with
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
   -- `.c` has no type to be a member of, and is no value of the pack.
-  | (e, _) => if startsExpected e then .call chainMisfit [] else e
+  | (e, _) => if startsExpected e then .call chainMisfit [] else match e with
+    | .call _ es => if isUntypedBraces e then .call chainMisfit es else e
+    | e => e
 
 /-- The literal `lit`, inferred with no type expected, and its type, once
 it is compared by `op` with an operand of type `t`, on the left when

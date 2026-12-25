@@ -57,8 +57,12 @@ the members of structs, numbers and the library's types.
    `String` is `caseWithoutType` (`form_c18`, `type_b28`, `op_v12`). So are two such operands (`type_b22`, `form_c17`), an operand of
    `and` and `or` (`op_v19`) and that of `-`, `~` and `not` (`form_c32`, `op_v31`, `op_v32`).
 13. What is expected of `a op b` says nothing about its operands (`op_v1`, `op_v2`).
-14. A chain of comparisons gives each operand the type that its neighbour has for it (`op_v34`,
-   `op_v35`), and `x += .a` gives it as `x + .a` does (`op_v30`). A struct without `__iadd__` is
+14. A chain of comparisons compares neighbours. The second operand is evaluated once, before both of its
+   comparisons, so it has no type (`ch_int_middle`, `ch_var_middle`, `ch_first_two`). From the third on, `.b`
+   stands in each of its two comparisons by itself: it takes its type from the other operand there, which
+   may be two types, and it is evaluated twice (`ch_two_types`, `ch_two_calls`). So it may not stand beside
+   another `.c` (`ch_two_members`). The first and the last operand have one neighbour each (`op_v34`, `op_v35`, `ch_ends`).
+   `x += .a` gives `.a` the type that `x + .a` does (`op_v30`). A struct without `__iadd__` is
    `missingMethod` first (`place_d20`).
 
 ## Status

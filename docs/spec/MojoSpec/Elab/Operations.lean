@@ -43,7 +43,8 @@ itself, before the store, even at the top of a statement (`writesBack`);
 what each store reads again lives until it (`backReads`), so such an
 operand is made explicit with what the stores after it read live, and
 destroys what it last uses itself in its own store. A function, a
-method, a construction and a call of a value do so alike. A literal operand is built only once every operand is
+method, a construction and a call of a value do so alike. What a pointer in
+a new struct leads to is used by reference, so it outlives the construction (`elementModes`). A literal operand is built only once every operand is
 evaluated, so its own wrapper keeps live only the places that the later
 operands read at the operation's load (`argLoads`): the places it reads
 and no later load uses die once it is built. Its elements are evaluated
@@ -155,7 +156,7 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabExpr 4660072404855236885
+MojoGrimoire.Elab.elabExpr 7137472744770701014
 
 MojoGrimoire.Elab.elabOps 15102019133508521102
 

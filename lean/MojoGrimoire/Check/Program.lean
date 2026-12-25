@@ -268,7 +268,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   let mut missing : List Rejection := []
   let ordered := orderedMembers sd ms
   for m in ordered do
-    atStruct (if suppliedMethod sd m then checkComparable sd else pure ())
+    atStruct (if suppliedMethod sd m then checkComparable prog sd else pure ())
     if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
     if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
@@ -278,8 +278,9 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   if sd.init.isNone then checkCopying prog sd
   for (_, t) in sd.fields do
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
+  if let some v := optionalCycle prog sd then throw ⟨v, .recursiveStruct v⟩
   atStruct (checkFieldMoves prog sd)
-  atStruct (checkComparable sd)
+  atStruct (checkComparable prog sd)
   pure missing
 
 /-- The bodies of the program `prog` in the order of its declarations in

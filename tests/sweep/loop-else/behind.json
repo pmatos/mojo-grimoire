@@ -7,10 +7,7 @@
     "loop-else/tf_raise_2": 1819,
     "loop-else/tf_raise_not": 1819,
     "loop-else/tf_ref_fn_T_copyvar": 1594,
-    "loop-else/ti_own": 2047,
-    "loop-else/ti_own_var": 2047,
     "loop-else/tp_T": 1594,
-    "loop-else/tp_call_value": 1819,
     "loop-else/tp_enum_place": 1822,
     "loop-else/tp_wrong_len": 1332
   }

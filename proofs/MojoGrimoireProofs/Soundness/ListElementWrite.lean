@@ -64,7 +64,7 @@ theorem assignElemAt {prog : Program} {env : Env} {m : Machine} {x : Name} {v : 
         (fun r store => (∃ j, j < es.length ∧ r = ⟨loc, [.elem j]⟩) ∧ Overwrites env s.store store) := by
     apply elemRefAt lookup root (ext.list slot) fuel
     intro n _
-    exact Gives.exec ⟨_, (ScalarValue.intLit k).valueOf, fun _ => readInt ..⟩
+    exact Gives.exec ⟨_, (ScalarValue.intLit k).valueOf, fun _ _ => readInt ..⟩
   simp only [assignTo, splitPlace, lookup, varBinding, Option.any_some, Bool.false_eq_true, ite_false, pure_bind,
     notScalar, fixIndices, bind_assoc, keep]
   refine index.bind fun w s ⟨isInt, first⟩ => ?_

@@ -122,13 +122,13 @@ MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 
 MojoGrimoire.Parse.elementsOf 4948928353019047182
 
-MojoGrimoire.Parse.BodyScope.giveArm 1250168799972158015
+MojoGrimoire.Parse.BodyScope.giveArm 8002034599662676794
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 
 MojoGrimoire.Parse.BodyScope.armsTy 11723470156956630870
 
-MojoGrimoire.Parse.BodyScope.dropArm 17505009888904474311
+MojoGrimoire.Parse.BodyScope.dropArm 15699344863995992497
 
 MojoGrimoire.Parse.dryRun 4306499214311671483
 

@@ -36,7 +36,7 @@ integer range when `T` is `Int`. Other iterables are outside the subset.
 
 `List` alone is the name of the type, a value of its own, and `List.a` a member of
 that. A type with its parameters, `List[Int]` or `Dict[Int, Int]`, that no call
-follows is a value too (`typeAlone`). A local variable
+follows is a value too (`writtenTypeValue`). A local variable
 named `List` follows the ordinary rules for variables.
 
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
@@ -60,7 +60,7 @@ e & ::= & p \mathrel{:=} e \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
- & \mid & \{(e : e)^*\} \mid \{e^+\} \mid \mathsf{Set}[\mathit{type}](e^*) \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
+ & \mid & \{(e : e)^*\} \mid \{e^+\} \mid \{(x = e)^+\} \mid \mathsf{Set}[\mathit{type}](e^*) \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \mid .c \mid .c(e^*) \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
@@ -159,9 +159,9 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 8671506734515371024
+MojoGrimoire.Parse.trailers 9524881385109020150
 
-MojoGrimoire.Parse.primary 12550008728698310576
+MojoGrimoire.Parse.primary 2747815973472339746
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
@@ -177,11 +177,11 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 10026821001917547142
+MojoGrimoire.Parse.argList 12623708174259226424
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 
-MojoGrimoire.Parse.braces 8247059922310483049
+MojoGrimoire.Parse.braces 13172083477312384724
 
 MojoGrimoire.Parse.assignRest 10293566989464390896
 
@@ -193,7 +193,7 @@ MojoGrimoire.Parse.compareRest 1853366384269718739
 
 MojoGrimoire.Parse.chainLinks 13120146580984300946
 
-MojoGrimoire.Parse.keywordIndex 4086590934739478631
+MojoGrimoire.Parse.keywordIndex 8170389769062339264
 
 MojoGrimoire.Parse.templateParts 4921022832781723857
 ```

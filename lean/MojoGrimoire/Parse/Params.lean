@@ -1,6 +1,5 @@
 import MojoGrimoire.Parse.OriginValues
 import MojoGrimoire.Parse.WriteTo
-import MojoGrimoire.Check.TypeNames
 
 /-!
 The parsing of the parameters of a function: their conventions, their types
@@ -87,10 +86,6 @@ def paramName (c : Conv) : P Name := do
   | _ => modify fun s => { s with paramMarkers := { m with star := some (k + 1) } }
   packName <$> nonDiscardName
 
-/-- What stands for the type of a parameter that is written without one: an error of
-its signature, and not of its form. -/
-def untypedTy : Ty := Check.indexErrorType (.invalidType .unknown)
-
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
 named `self` still needs a type. The `out` parameter of an initializer has the
@@ -98,9 +93,10 @@ type of the struct, and any other the type `None`. A
 parameter not passed `mut` or `out` may have a default value, `x: T = e`,
 which waits in `PState.paramDefaults`; every parameter after one with a
 default has one, but for the keyword-only ones after `*` (`marker`). `value`
-and `type` read an expression and a type; the parameters of a `lambda` may
-be `untyped`. -/
-def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (init : Bool) (untyped := false) :
+and `type` read an expression and a type. Any other parameter with no type is of
+the type `unknown`, which the parameters of a `lambda` get from where it stands, and
+which the checker rejects in a function. -/
+def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (init : Bool) :
     Nat → Bool → P (List Param)
   | 0, _ => fail "too many parameters"
   | n + 1, first => do
@@ -132,10 +128,10 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
       else
       match selfTy with
       | some t =>
-        if receiver || (x == "self" || init) && c == .out || x == "self" && init then pure t
-        else if c == .out then pure Ty.noneType
-        else pure (if init then untypedTy else Ty.unknown)
-      | none => if c == .out then pure Ty.noneType else pure (if untyped then Ty.unknown else untypedTy)
+        if receiver && (packOf? x).isSome then fail "'self' argument must not be variadic"
+        else if receiver || (x == "self" || init) && c == .out || x == "self" && init then pure t
+        else pure (if c == .out then .noneType else .unknown)
+      | none => pure (if c == .out then .noneType else .unknown)
     let p : Param := ⟨c, x, t⟩
     if ← acceptSym "=" then
       if x.startsWith "*" then fail "variadic arguments must not have defaults"
@@ -148,7 +144,7 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
     modify fun s => { s with paramCount := s.paramCount + 1 }
     if ← acceptSym "," then
       if (keywordsOf? x).isSome && !(← atSym ")") then fail "'**' marker must be at end of argument list"
-      pure (p :: (← withLocals [bareName x] (params value type selfTy init untyped n (first && c == .out))))
+      pure (p :: (← withLocals [bareName x] (params value type selfTy init n (first && c == .out))))
     else
       expectSym ")"
       pure [p]

@@ -30,21 +30,24 @@ literal, as in `where (n > 0, "too small")`, or a text after it, `where c else "
 The claims of a constant stand between its type and its `=`.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.ConstPattern MojoGrimoire.Parse.constPatterns MojoGrimoire.Parse.constParts MojoGrimoire.Parse.constPattern MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
-\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type}~(\&~K)^*)^?~(\mathsf{where}~e)^*~(= (e \mid \mathit{type}))^? \\
+\mathit{const} & ::= & \mathsf{comptime}~x~\mathit{tparams}^?~(:\mathit{type}~(\&~K)^*)^?~(\mathsf{where}~e)^*~(= (e \mid \mathit{type}))^? \\
+& \mid & \mathsf{comptime}~\mathit{cpat}~(,~\mathit{cpat})^*~= (e \mid \mathit{type}) \\
+\mathit{cpat} & ::= & x \mid \mathtt{\_} \mid (\mathit{cpat}~(,~\mathit{cpat})^*~,^?) \\
 \mathit{claim} & ::= & \mathsf{comptime~assert}~e~(,~e)^?
 \end{array}`
 The $`\mathit{bound}` is that of a parameter: traits joined by `&`, or a type.
 What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. If that member is a type, its bounds follow the `:`,
 several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant with parameters may claim something of them with
-`where`, as a function does. A constant in a block has a value, and one there with
-parameters is outside the subset.
+`where`, as a function does. A constant in a block has a value.
 Where the type is written, a member of it needs no name for the type:
-`comptime L: InlineLevel = .never`.
-`comptime a, b = e` declares two constants from the parts of one tuple.
+`comptime L: InlineLevel = .never`, also in the arms of a conditional.
+`comptime a, (b, _) = e` declares constants from the parts of one tuple, and `_`
+declares none. A pattern in parentheses, or `_`, has no type and no parameters after
+it, and cannot stand in a struct or a trait.
 A string literal after a constant on its line is the constant's docstring, and so
 is one alone on the line after a constant of the file, a struct or a trait. A
 constant of the file that names an origin of the library, such as
@@ -77,13 +80,11 @@ MojoGrimoire.Parse.ctClaims 14070582922303390594
 
 MojoGrimoire.Parse.addSignature 6130417844818587582
 
-MojoGrimoire.Parse.constValue 4734628409230936368
+MojoGrimoire.Parse.constValue 2755937416957426551
 
-MojoGrimoire.Parse.constNames 1781052118234165197
+MojoGrimoire.Parse.constDecl 17109234022922140101
 
-MojoGrimoire.Parse.constDecl 5483014047592202285
-
-MojoGrimoire.Parse.ctConstant 12993355834115532936
+MojoGrimoire.Parse.ctConstant 9570607429198804478
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
@@ -100,4 +101,12 @@ MojoGrimoire.Parse.handlers 9848611166754325890
 MojoGrimoire.Parse.twoStars 6543026915955548496
 
 MojoGrimoire.Parse.constType 6468045576978324897
+
+MojoGrimoire.Parse.ConstPattern 8733826477108907775
+
+MojoGrimoire.Parse.constPatterns 16184551394515538265
+
+MojoGrimoire.Parse.constParts 14387815948141352046
+
+MojoGrimoire.Parse.constPattern 3698693186609579741
 ```

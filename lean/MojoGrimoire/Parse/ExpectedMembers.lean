@@ -13,7 +13,7 @@ expected of the whole, and `T.a` starts it.
 
 An arm of a conditional takes the type that is expected of the conditional, and
 otherwise that of the other arm (`TyEnv.conditional`). An operand takes the type that
-the other operand's method has for it (`besideTy`). Where nothing gives a type
+the other operand's method has for it (`besideMember`). Where nothing gives a type
 the name has none, `caseWithoutType`.
 -/
 
@@ -70,6 +70,7 @@ def TyEnv.expectedMember (prog : Program) (env : TyEnv) (exp : Ty) (f : Name) (a
     | t, .str c :: args =>
       if f == caseOfExpected false then env.memberOfType prog t c else
       let rest (g : List Param → List Expr) (ps : List Param) := (g (⟨.read, "", .string⟩ :: ps)).tail
+      if let some call := calledCase prog (.var (Print.tyText t)) (some t) c (rest infer) then call else
       match t, constantOfStruct prog t c with
       | _, some (v, u) => valueCall prog (rest infer) v u
       | .struct s, none =>
@@ -79,14 +80,5 @@ def TyEnv.expectedMember (prog : Program) (env : TyEnv) (exp : Ty) (f : Name) (a
         | none => (.method (.var s) c (rest infer []), none)
       | t, none => (.method (.var (Print.tyText t)) c (rest infer []), none)
     | _, _ => (.call CaseFault.untyped.callee [], none)
-
-/-- The types that are expected of the arguments `args` of a call of `f`: of `min` and `max`,
-where one starts with `.name`, the type that another has alone, which `typed` infers. -/
-def besideArgs (prog : Program) (f : Name) (args : List Expr) (typed : Unit → List (Expr × Option Ty)) :
-    List Ty :=
-  if !["min", "max"].contains f || !args.any startsExpected || (findFun prog f).isSome then [] else
-  match (args.zip (typed ())).find? (!startsExpected ·.1) with
-  | some (_, _, some t) => args.map fun _ => t
-  | _ => []
 
 end MojoGrimoire.Parse

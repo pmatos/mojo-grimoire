@@ -51,35 +51,35 @@ def bindStatus (e : Expr) : Expr :=
 
 /-- The methods of `Path` that give what `stat` does. -/
 def pathStatusSource : String := "
-    def stat(self) raises -> stat_result:
-        return stat_result(_fileStatus(\"stat\", self.path, True))
+    def stat(self) raises IOError -> stat_result:
+        return stat_result(_fileStatusTyped(\"stat\", self.path, True))
 
-    def lstat(self) raises -> stat_result:
-        return stat_result(_fileStatus(\"lstat\", self.path, False))
+    def lstat(self) raises IOError -> stat_result:
+        return stat_result(_fileStatusTyped(\"lstat\", self.path, False))
 "
 
 /-- The functions of `std.os`, `std.os.path` and `std.pathlib` on links and on
 the working directory. No file is a terminal. -/
 def linkSources : List (Name × String) := [
   ("stat", "
-def stat(path: Path) raises -> stat_result:
-    return stat_result(_fileStatus(\"stat\", path.path, True))
+def stat(path: Path) raises IOError -> stat_result:
+    return stat_result(_fileStatusTyped(\"stat\", path.path, True))
 "),
   ("lstat", "
-def lstat(path: Path) raises -> stat_result:
-    return stat_result(_fileStatus(\"lstat\", path.path, False))
+def lstat(path: Path) raises IOError -> stat_result:
+    return stat_result(_fileStatusTyped(\"lstat\", path.path, False))
 "),
   ("symlink", "
-def symlink(target: Path, linkpath: Path) raises:
-    _linkMake(target.path, linkpath.path)
+def symlink(target: Path, linkpath: Path) raises IOError:
+    _linkMakeTyped(target.path, linkpath.path)
 "),
   ("link", "
-def link(oldpath: Path, newpath: Path) raises:
-    _nameAdd(oldpath.path, newpath.path)
+def link(oldpath: Path, newpath: Path) raises IOError:
+    _nameAddTyped(oldpath.path, newpath.path)
 "),
   ("chdir", "
-def chdir(path: Path) raises:
-    _directoryChange(path.path)
+def chdir(path: Path) raises IOError:
+    _directoryChangeTyped(path.path)
 "),
   ("isatty", "
 def isatty(fd: Int) -> Bool:

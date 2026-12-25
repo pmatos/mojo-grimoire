@@ -150,7 +150,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
   -- `__new__` has no receiver, so a `self` of it needs a type, as any parameter does.
-  let ps ← params expr annotation (if f == "__new__" then none else selfTy) (f == "__init__") (untyped := false) fuel true
+  let ps ← params expr annotation (if f == "__new__" then none else selfTy) (f == "__init__") fuel true
   let (ps, tps) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers

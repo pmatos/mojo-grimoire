@@ -23,6 +23,39 @@ and its three companion pages, put in two sentences:
    that an expression gives no reference (`notAReference`), in a `ref`
    binding and where a field, subscript or method needs a place.
 
+Nine points follow from the two, each found with the probes below:
+
+- **An assignment to a name.** `z = e`, where nothing declares `z`, and `None = e`
+  report the errors of `e` first, those of the implicit copies inside it too. A
+  place alone, as in `None = c`, is not copied before the name is rejected. Every
+  other name that can't change, such as `len`, `Int` or a function, is
+  `immutablePlace` at once, and so is an augmented assignment (#942, #1512).
+- **An origin.** The origins that a free function names are resolved with its
+  signature, so their errors come before those of a method of any struct, but
+  after those of the fields and initializers of a struct above the function
+  (#1031). A name in an origin that is no parameter is `escapingReference` when
+  something declares it, and `unknownVariable` otherwise (#440).
+- **A number of arguments.** A getter that takes two indices and is given one is
+  `arityMismatch` after the index's own error and before its misfit (#1537).
+- **A member after an index.** In `xs[i].bad[0] = 9` the errors of `i` come before
+  that of `bad` (#1479).
+- **What `print` takes.** The own errors of every argument come before that of one
+  that can't be printed, also those in the index of a number, `print(n, r[zz])`
+  (#1515).
+
+- **An operand that does not fit.** The misfit of an operand comes before the copy that
+  it would need. A struct on the right of a number's operator is a misfit before the left
+  side is copied. `**` has several methods, so its misfit is `noMatchingMethod`, and
+  that of `**=` is `typeMismatch` (`operand_*`).
+- **A literal in a constructor.** The elements of an inner literal in `List[Int]([[zz]])`
+  are typed before the literal is found not to fit (`i1429_*`, `operand_b*`).
+- **A type in a getter's signature.** A type in brackets after the name of a parameter,
+  as in `def __getitem__(self, List: B) -> List[1]`, needs the getter of that
+  parameter's type. Two getters that need each other are `recursiveStruct`
+  (`i1543_*`, `getter_*`).
+- **Fixed names set together.** In `f, x = 1, 2` the values come first, then the
+  names from left to right. In `None /= e` the errors of `e` come first (`fixed_*`).
+
 Before part 2 was applied to references, 1,909 of the 1,994 agreed; after
 it, 1,933, and the conformance suite still agrees on every program
 (15,267, with 53 known disagreements). Part 2 fixed the 24 `__NI`
@@ -32,47 +65,49 @@ initializer sits under a field access, and the examples of #887,
 It replaced the checker's special cases for iterator and range calls
 and for getter results with one check of the whole expression.
 
-Of the 61 programs that still disagree, these belong to this feature:
-
-- `generated/error_*` (26): the first error of a statement whose
-  subscripts call getters that copy their index (#1427). The model
-  reports the getter's type error before the compiler's implicit copy,
-  or the other way round. This is where part 2 meets the late getters of
-  operand order (#1582), and waits for that rule.
-- `order11/decl_review_r02`: a type mismatch that the compiler reports
-  before a duplicate declaration.
-
-The others are other features' gaps: `generated/run_sweep_*` (28) are
-runtime orders of late getters (operand order, #1582);
-`literal/literal_deferred_cleanup_wrapped` is a destruction order
-(#1592); `iterable/iterable_nested_transfer` a transfer (#1594);
-`dlprobe/assign_imm_target_value_UV` a parse gap (#1600); and `p96/a3`,
-`b1` and `c6` use a field of a call's value, outside the subset.
-
 ## Probes
 
-The `iNNNN` programs are the examples of the folded issues, copied as
-they were; none is recorded yet. The recorded probes of this feature
+The `iNNNN.mojo` programs are the examples of the folded issues, copied as
+they were. The cases files hold 285 more, written for the issues that had no whole
+program and for the first five points above: `assigned` and `operands` have one setup each,
+and `whole_*` are whole programs. The other recorded probes of this feature
 are the older folders of the sweep: `pairs/`, `pairs2/`, `nested/`,
 `siblings/`, `singles/`, `order6/` to `order12/`, `samecall*/` and the
 rest ([the sweep's README](../README.md)).
 
+Later probes, 218 more, fitted the points about operands, literals and names set
+together: `operand_*`, `order_*`, `getter_*` and `fixed_*`.
+
+## Status
+
+Steps 1 to 5 of the loop are done. The model agrees with 513 of the 527 probes here and
+with all but five of the `generated/error_*` programs. The others wait for another
+feature, whose issue is beside each in the `behind.json`:
+
+- three `i1429_*`, two `operand_*` and four `generated/error_implicit_copy_*`: a function
+  where a value of another function type is expected, which the compiler rejects late (#937);
+- `getter_a2`, `getter_a8`, `getter_b1` and `getter_b4`: a value that is no constant in the
+  brackets of a getter's type, and `operand_b42`: a literal whose type breaks a rule of the
+  library (#1596);
+- four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
+  index of a list of structs (#1599).
+
 ## Folded issues
 
 - #887, Report a no-match overloaded call bound by ref as noMatchingInit: `i887`
-- #942, Type the whole value of None = e before the name: no whole program; its examples are still to be written as probes
-- #1031, Report a free function's origin error before a later struct's own errors: no whole program; its examples are still to be written as probes
+- #942, Type the whole value of None = e before the name: `i942_*`, `assign_*`
+- #1031, Report a free function's origin error before a later struct's own errors: `i1031_*`, `origin_*`
 - #1135, Report an unknown callee in a ref binding as unknown, not notAReference: `i1135`
 - #1217, Resolve a repeated free function's error at a call before its declarations: `i1217`
 - #1276, Report the fieldwise initializer of a recursive struct before its recursion, as the compiler does: `i1276`
 - #1419, Report a missing Comparable order after every type-phase error: `i1419`
 - #1420, Report an implicit copy inside a setter's index call: `i1420`
-- #1426, Report a late subscript's copy in order inside List[T](…) and Int(…): no whole program; its examples are still to be written as probes
-- #1429, Report the compiler's first error beside a one-element literal: no whole program; its examples are still to be written as probes
+- #1426, Report a late subscript's copy in order inside List[T](…) and Int(…): `i1426_*`
+- #1429, Report the compiler's first error beside a one-element literal: `i1429_*`
 - #1479, Check a nested assignment index before reporting an unknown field: `i1479`
-- #1512, Check the value assigned to an undeclared name before the name: no whole program; its examples are still to be written as probes
+- #1512, Check the value assigned to an undeclared name before the name: `i1512_*`, `assign_*`
 - #1515, Check integer lane and nested index errors before an earlier print misfit: `i1515`
 - #1524, Check a call on an indexed collection element before rejecting its ref binding: `i1524`
 - #1537, Prioritize a missing getter argument over a wrong index type: `i1537`
-- #1543, Establish diagnostic priority for mutually dependent getter annotations: no whole program; its examples are still to be written as probes
+- #1543, Establish diagnostic priority for mutually dependent getter annotations: `i1543_*`
 - #1544, Report a bad argument to a declared function before rejecting its ref binding: `i1544`

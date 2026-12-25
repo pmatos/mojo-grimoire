@@ -184,7 +184,7 @@ MojoGrimoire.Parse.inPlaceStruct 1886211704370168373
 
 MojoGrimoire.Parse.inPlaceThrough 1888544836474958626
 
-MojoGrimoire.Parse.inPlaceCall 9294262041578665690
+MojoGrimoire.Parse.inPlaceCall 3495695606813325179
 
 MojoGrimoire.Parse.refSubscript 10470820088658562183
 
@@ -198,7 +198,7 @@ MojoGrimoire.Parse.writesThrough 11849041177925604552
 
 MojoGrimoire.Parse.saveDestination 14100079108243466380
 
-MojoGrimoire.Parse.genericIndexArg 15788135673309832092
+MojoGrimoire.Parse.genericIndexArg 5120624866204708582
 
 MojoGrimoire.Parse.getterCallsInAll 10112638970504079672
 

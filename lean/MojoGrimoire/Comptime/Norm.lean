@@ -136,7 +136,9 @@ def intOperation (k : IntKind) (op : BinOp) (p q : Poly) : Norm :=
     | some (a, b) => if b == 0 then other else .int kind (.const (wrapTo kind (a.tdiv b)))
     | none => other
   | .shiftLeft => match q.const? with
-    | some n => if polynomial && 0 ≤ n && n < 64 then .int kind (Poly.mul kind p (.const (2 ^ n.toNat))) else other
+    -- A count outside the width leaves no bit.
+    | some n => if !polynomial then other
+      else .int kind (if 0 ≤ n && n < 64 then Poly.mul kind p (.const (2 ^ n.toNat)) else .const 0)
     | none => other
   | .shiftRight => match both with
     | some (a, n) => if 0 ≤ n && n < 64 then .int kind (.const (a.fdiv (2 ^ n.toNat))) else other

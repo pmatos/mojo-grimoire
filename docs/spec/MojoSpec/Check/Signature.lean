@@ -73,7 +73,9 @@ that of the parameter's type, and before those of the next parameter.
 :::readable MojoGrimoire.Check.checkOrigin
 *Rule: declared origins.* The origin of a function that returns a
 reference names only parameters passed as `read`, `mut`, `ref` or
-`var`; any other name is an error of what it means (`originNameError`). A `read` parameter of a type used by value
+`var`. Another name that is declared, such as that of a function or of a type,
+has no memory origin, $`\mathsf{escapingReference}`, and one that nothing
+declares is $`\mathsf{unknownVariable}` (`originNameError`). A `read` parameter of a type used by value
 (`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
 struct, is passed by value and has no memory origin, which is
 $`\mathsf{escapingReference}`: where a body first uses the function,
@@ -229,4 +231,5 @@ MojoGrimoire.Check.namedLookupOperators 12658123239459195130
 MojoGrimoire.Check.resolveArguments 3312537484712263933
 
 MojoGrimoire.Check.refPresent 1479624972516206722
+
 ```

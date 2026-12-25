@@ -175,8 +175,8 @@ words and the order of errors.
     checked and not run, with the names in scope there, moved or
     uninitialized variables included (`ty_type_of_shadow`, `i1509_range`).
 
-11. **Names and literals.** A name in backticks is that name, reserved or
-    not (`id_backtick_plain`). Beyond the words of the
+11. **Names and literals.** Backticks make a name of any text
+    (`id_backtick_*`, `bt_*`, `bq_*`). Beyond the words of the
     [table](../../../docs/decisions/conformance-parse-rejections.md),
     `guard`, `enum` and `union` are reserved, and `type_of`, `origin_of` and
     `conforms_to` need a `(`. `where`, `raises`, `mut`, `out`, `read`,
@@ -309,7 +309,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1338 probes here and 563 in
+Steps 1 to 3 of the loop are done, with 1360 probes here and 563 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -328,7 +328,7 @@ Steps 1 to 3 of the loop are done, with 1338 probes here and 563 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 45 of the probes here, listed in `behind.json`, and
+The model disagrees with 44 of the probes here, listed in `behind.json`, and
 reports another line for 15 of those in `tests/parse/`, marked `excused`.
 The model never copies point 4's dropped text (`sl_*`, `mb_*`, `ma_*_1line_deeper`), which
 D-0024 rules a compiler bug. Others need features that are modelled elsewhere.

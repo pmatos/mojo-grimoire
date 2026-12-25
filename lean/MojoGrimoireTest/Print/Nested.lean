@@ -28,6 +28,14 @@ private def errorLine (ls : List String) : Option Nat :=
 /-- Whether the body `ls` of `main` is read and printed back. -/
 private def body (ls : List String) : Bool := same ("def main():" :: ls.map ("    " ++ ·))
 
+/-- Whether the body `ls` of `main` is read as the body `as` is. -/
+private def readAs (ls as : List String) : Bool :=
+  let main := fun (ls : List String) =>
+    match parseLines ("\n".intercalate ("def main():" :: ls.map ("    " ++ ·)) ++ "\n") with
+    | .ok (p, _) => some p.print
+    | .error _ => none
+  (main ls).isSome && main ls == main as && body as
+
 -- A plain function, with every part of a head.
 #guard body ["def f():", "    print(1)", "f()"]
 #guard body ["def f[n: Int, *, b: Bool = True](x: Int, /, mut y: Int, *, z: Int = 2) raises -> Int where n > 0:",
@@ -54,9 +62,16 @@ private def body (ls : List String) : Bool := same ("def main():" :: ls.map ("  
 -- A function type that is not `thin` is a trait.
 #guard same ["def ap[F: def(Int) raises -> Int & Copyable](f: F):", "    pass", "def main():", "    pass"]
 
+-- A list with an entry that names no variable, and a parameter with no type, are errors of the
+-- types, so the program is read. Such a list is written as one with an entry that is no variable.
+#guard body ["def f(x) {}:", "    pass"]
+#guard readAs ["def f() {imm x mut y}:", "    pass"] ["def f() {imm len()}:", "    pass"]
+#guard readAs ["def f() {x: Int}:", "    pass"] ["def f() {imm len()}:", "    pass"]
+#guard readAs ["def f() {mut x, deinit y}:", "    pass"] ["def f() {imm len()}:", "    pass"]
+
 -- What is no such form.
-#guard errorLine ["def main():", "    def f() {imm x mut y}:", "        pass"] == some 2
-#guard errorLine ["def main():", "    def f() {x: Int}:", "        pass"] == some 2
+#guard errorLine ["def main():", "    def f() {imm x:", "        pass"] == some 2
+#guard errorLine ["def main():", "    def f() {3}:", "        pass"] == some 2
 #guard errorLine ["def f() {}:", "    pass", "def main():", "    pass"] == some 1
 
 end MojoGrimoireTest.Print.Nested

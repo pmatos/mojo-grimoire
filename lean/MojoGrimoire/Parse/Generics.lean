@@ -1,22 +1,24 @@
 import MojoGrimoire.Parse.CallNames
+import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.MethodValues
+import MojoGrimoire.Parse.SystemSource
 import MojoGrimoire.Parse.TraitDefaults
+import MojoGrimoire.Parse.TypeCounts
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Parse.VectorTypes
 
 /-!
-The archetypes and instances of generic functions (#1333).
+Archetypes and instances of generic functions (#1333).
 
 Each type parameter of a generic function stands, in the function's
 declaration, for its archetype (`MojoGrimoire.Check.archetypeName`): a
 declaration with no fields, which conforms to the parameter's bounds
-and has every method they require, inherit or default, as a requirement, `Self` standing for the archetype. The
-operators that `Equatable` and `Comparable` promise are methods of it
-too. Its values copy as they say: implicitly under
+and has every method they require, inherit or default, as a requirement, with the
+operators that `Equatable` and `Comparable` promise. Its values copy as they say: implicitly under
 `ImplicitlyCopyable`, by `.copy()` under `Copyable`, and not at all
-otherwise. The archetypes stand just before their function, so that the
-bounds are checked there, and the function is checked once with them.
+otherwise. The archetypes stand just before their function, whose bounds are
+checked there.
 
 An instance of a generic function, named by its type arguments
 (`MojoGrimoire.Core.instanceName`), is the function's declaration with
@@ -101,37 +103,37 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
-/-- Whether the function `fd` takes any writer. It may do so by a type
+/-- Whether the function `fd` takes any writer or any hasher. It may do so by a type
 parameter, which is then none of its type parameters. -/
-def takesWriter (fd : FunDecl) : Bool := fd.params.any (·.ty == .struct writerName)
+def takesWriter (fd : FunDecl) : Bool := fd.params.any (opensAny ·.ty)
 
 /-- The call `f[a](…)` of a function `f` of the program, with
 type arguments written, as the call of the instance it names
 (`instanceName`), with its type arguments in the order of its type parameters
 (`bindTypeArgs`). A function that takes any writer by a type parameter has no
 instances. With one that reads as a value too, it reads as a call of
-a value of `f` at an index. Empty brackets give a function nothing, and are an error
-of a type without parameters, as any argument there is. -/
-def explicitCall (prog : Program) (e : Expr) : Expr :=
+a value of `f` at an index, which it is where a variable `hides` the function. -/
+def explicitCall (prog : Program) (hides : Name → Bool) (e : Expr) : Expr :=
   let callee (f : Name) (as : List String) : Name :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
     let writes := tps.isEmpty && (findFun prog f).any takesWriter
     if writes || as.all (· == "_") && (tps.isEmpty || !as.isEmpty) then f else instanceName f as
+  let plainOnly (f : Name) : Bool := (prog.generics.lookup f).isNone && prog.funs.countP (·.name == f) > 1
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
-    if (findFun prog f).isNone then e else
+    if (findFun prog f).isNone || plainOnly f || hides f then e else
       .call (callee f (((indices? a).getD [a]).map typeArgText)) args
   | .call f args => match decodeInstance f with
     | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else
-      -- A type of the library under a name of its own, `Path[]`, is no call with empty brackets.
-      if as.any (· != "") || (findStruct prog f).isSome then e
-      else if (Check.preludeFunctions ++ Check.preludeOverloaded).contains g then .call g args
-      else if (findStruct prog g).isSome || Check.preludeTypes.contains g then
-        .callValue .unknown (.place (.index (.var g) (.int 0))) args
-      else e
+      if as.any (· != "") then e else emptyBracketsCall prog f g args
     | none => e
   | e => e
+
+/-- The function `fd` of the program `prog`, with its calls that write type
+arguments read as such (`explicitCall`). -/
+def FunDecl.explicitCalls (prog : Program) (fd : FunDecl) : FunDecl :=
+  FunDecl.mapIn id (explicitCall prog fun x => fd.params.any (·.name == x) || blockDeclares x fd.body) fd
 
 /-- The expression that makes a value of the type `t` with the arguments `args`,
 as `t(…)` written in the program does. -/
@@ -259,13 +261,11 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
       order := prog.order.flatMap fun d => if d == .func j then entries ++ [d] else [d] }
 
 /-- The program `prog` with each call of an instance written with one
-type argument read as such (`explicitCall`) and the archetypes of its
+type argument read as such (`FunDecl.explicitCalls`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
-  let empty := prog.funs.any FunDecl.emptyBrackets || prog.structs.any fun sd =>
-    (sd.init.toList ++ sd.replacedInits ++ sd.methods).any FunDecl.emptyBrackets
-  if prog.generics.isEmpty && !prog.funs.any takesWriter && !empty then prog else
-  let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
+  if prog.generics.isEmpty && !prog.funs.any takesWriter && !callsEmptyBrackets prog then prog else
+  let prog := mapFuns prog (FunDecl.explicitCalls prog)
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 
 /-- The method call `e` in an instance whose type arguments `views` pairs
@@ -297,6 +297,15 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let σ := arch.zip tys
   let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
+
+/-- The default values that a call of `key` with its first `n` inputs given takes for
+the others (`defaultArgs`), where `key` may name an instance: those of the generic function, for
+the types of the instance. -/
+def instanceDefaults (prog : Program) (key : Name) (n : Nat) : List Expr :=
+  match decodeInstance key with
+  | some (g, _) => if (prog.defaults.lookup g).isNone then [] else
+      ((instanceOf prog key).map fun fd => defaultValues prog g ((fd.params.filter (·.conv != .out)).drop n)).getD []
+  | none => defaultArgs prog key n
 
 /-- The names of the functions that the bodies of the program call or that
 write their values (`shownBy`), of the instances of generic methods that they

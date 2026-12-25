@@ -6,25 +6,24 @@ import MojoGrimoire.Parse.PowerInPlace
 /-!
 What a write evaluates once, before its value. An augmented assignment
 `p += e` is read as `p = p + e`, which names `p` twice, while the compiler
-evaluates the indices of `p` once (#1134, #1538). So an index that runs a
+reads the indices of `p` once. So an index that runs a
 call is saved in a variable first (`bindTarget`), and the read and the
 write both use the variable. A call that returns the reference in which the
-target lies is saved in the same way (#83).
+target lies is saved in the same way.
 
 When no index runs a call, each stays where it is, since evaluating it
 again has no effect of its own. So does a constant, and a place that is the
 index of a subscript read late, of an `Int` or of a struct with a getter and
 a setter, which the compiler reads after the value. A subscript read late
 in such an index stays too, so its getter runs twice, with the element's
-getter and with its setter, while the calls in it are saved (#1577, #1582).
+getter and with its setter, while the calls in it are saved (#1582).
 Through a getter and a setter whose element is an `Int`, `p op= e` is
 `p = p op e`, inferred so, with the getter's read of the element then made
 a literal of one `Int`, which is read after the value, and the value
 inferred on its own, so that only the operator of the `Int` applies
 (`lateStore`).
 So does every index of a target with an error, unless a call in the
-target returns a reference, so that the check of the assignment reports the
-same error as without a call.
+target returns a reference, so that the assignment has the same error as without a call.
 -/
 
 namespace MojoGrimoire.Parse
@@ -269,9 +268,10 @@ def inPlaceCall (prog : Program) (env : TyEnv) (s : Name) (op : BinOp) (recv e :
       (fun ps => inferArgsWith prog env ps [e] (env.reusedArgs prog [e] typed.get)) build with
   | some r => r.1
   | none =>
-    let prms := ((declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)).getD
-      (if startsExpected e then [⟨.read, "", .struct s⟩] else [])
-    build m (inferArgs prog env prms [e] ++ defaultArgs prog (methodCallee s m) 2)
+    let prms := (declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)
+    -- A missing method comes before a member with no type.
+    let e := if prms.isNone && lacksType e then .int 0 else e
+    build m (inferArgs prog env (prms.getD []) [e] ++ defaultArgs prog (methodCallee s m) 2)
 
 /-- The inferred `p op= e` through the getter of the struct `s`, whose
 element has the type `t` (`inPlaceStruct`), from the inferred store

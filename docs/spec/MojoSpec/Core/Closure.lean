@@ -41,10 +41,15 @@ the call `$set(x, e)`.
 what the marks hold.
 :::
 
+:::readable MojoGrimoire.Core.familyCall MojoGrimoire.Core.localFamily?
+*Definition: constants with parameters in a block.* `comptime M[n: Int] = e` in a
+block has a head as well, which its value holds.
+:::
+
 ```pins
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 15796676734588682485
+MojoGrimoire.Core.NestedHead 14505510045167167621
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 
@@ -81,6 +86,10 @@ MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 MojoGrimoire.Core.Expr.lambda? 11655918608500524382
 
 MojoGrimoire.Core.NestedHead.places 9753618464128699422
+
+MojoGrimoire.Core.familyCall 14000425633756229554
+
+MojoGrimoire.Core.localFamily? 595779406786681874
 
 MojoGrimoire.Core.raisingExpr 10558385644611123407
 

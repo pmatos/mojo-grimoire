@@ -36,7 +36,8 @@ initializer makes a value as it does.
 :::
 
 :::readable MojoGrimoire.Parse.withoutUnpacks MojoGrimoire.Parse.withoutPrintedUnpacks MojoGrimoire.Parse.unpacksIn MojoGrimoire.Parse.withPacks
-*Rule: `*e` elsewhere.* Outside a function with `*xs` no value can stand in `*e`.
+*Rule: `*e` elsewhere.* Outside a function with `*xs` no value can stand in `*e`. The error of
+such a call is that of a `*e` that the function cannot take, after the errors of the arguments.
 :::
 
 ```pins
@@ -54,7 +55,7 @@ MojoGrimoire.Parse.packGather 5356183225978339611
 
 MojoGrimoire.Parse.packElement 1582926292193824475
 
-MojoGrimoire.Parse.PackDecl.sizes 18071784378237556536
+MojoGrimoire.Parse.PackDecl.sizes 5610728034057614548
 
 MojoGrimoire.Parse.PackDecl.copyName 10514340464600488235
 
@@ -68,7 +69,7 @@ MojoGrimoire.Parse.packDecls 1500710778332488460
 
 MojoGrimoire.Parse.packRounds 6835369067563396610
 
-MojoGrimoire.Parse.withoutUnpacks 11222513366566827521
+MojoGrimoire.Parse.withoutUnpacks 3787801733782138013
 
 MojoGrimoire.Parse.withoutPrintedUnpacks 8825392729221370648
 

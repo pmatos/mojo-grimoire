@@ -21,15 +21,16 @@ value, of its function type. When several functions have the name, it is
 the first whose type converts to the function type expected.
 A function that takes any number of arguments is a value of the struct that
 stands for its type.
-The name of a type, of an origin or of a module is a value of a type of its own.
-The name of an overloaded function of the prelude, such as `range`, is a value only
-where one type is expected, as that of an overloaded function of the program is.
+The name of a type, of an origin or of a module is a value of a type of its own, and `Self`
+is the name of the type of `self`. A name of the prelude that stands for several
+functions, as `len` does, is like one of the program that does. `g[A, B]`, for a
+generic function `g`, is its instance as a value (`instanceValue?`).
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
-:::readable MojoGrimoire.Parse.typeAlone
-*Definition: a type with parameters read as a value.* `List[Int]` alone, with no call
-after it, is a value too, of a type of its own. It can be compared, `List[Int] ==
+:::readable MojoGrimoire.Parse.writtenTypeValue
+*Definition: a type with parameters as a value.* `List[Int]` alone, with no call
+after it, is the value of the name of that type, of a type of its own. It can be compared, `List[Int] ==
 List[Int]`, or left unused, and no variable can hold it. An error in its brackets
 comes first.
 :::
@@ -55,9 +56,9 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 14403480310793702398
+MojoGrimoire.Parse.nameValue 752306416821050972
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 
-MojoGrimoire.Parse.typeAlone 10147793470247223286
+MojoGrimoire.Parse.writtenTypeValue 6683517379920704078
 ```

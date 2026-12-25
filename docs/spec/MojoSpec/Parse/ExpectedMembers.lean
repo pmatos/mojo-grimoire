@@ -32,16 +32,11 @@ rejected with `caseWithoutType`.
 `.a` puts that value where it stands, and runs no initializer of the program.
 :::
 
-:::readable MojoGrimoire.Parse.besideArgs
-*Rule: `.name` in `min` and `max`.* It takes the type of an argument that does not start with a dot:
-`min(x, .MAX)` is `x` for an `x` of the type `Int`.
-:::
-
 ```pins
 
 MojoGrimoire.Parse.TyEnv.memberOfType 286195370626459277
 
-MojoGrimoire.Parse.TyEnv.expectedMember 293710138826242300
+MojoGrimoire.Parse.TyEnv.expectedMember 4882251960499277314
 
 MojoGrimoire.Parse.constantOfStruct 4003274468749085126
 
@@ -49,5 +44,4 @@ MojoGrimoire.Parse.madeValue 552399341521523381
 
 MojoGrimoire.Parse.madeValues 2607097434080529607
 
-MojoGrimoire.Parse.besideArgs 9363538366275340238
 ```

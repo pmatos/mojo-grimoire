@@ -35,9 +35,16 @@ def sliceCall (p : Place) (start stop step : Option Expr) : Expr :=
   .method p (Slice.name ⟨boundMark start, boundMark stop, if step.isSome then .given else .absent⟩)
     ([start, stop, step].filterMap id)
 
-/-- A slice as one of several indices, or as one given by name: a call whose
-callee is the name of the slice. -/
+/-- The callee of the `Slice` that the parts of a written slice make, which
+no variable hides. -/
+def sliceMaker : Name := "$slice"
+
+/-- A slice that is one of several indices, as the `Slice` that it makes (#2047). -/
 def sliceIndex (start stop step : Option Expr) : Expr :=
+  .call sliceMaker ([start, stop, step].map (·.getD (.place (.var "None"))))
+
+/-- A slice that is an index given by keyword: a call whose name is the slice's. -/
+def keywordSlice (start stop step : Option Expr) : Expr :=
   match sliceCall (.var "") start stop step with
   | .method _ m vs => .call m vs
   | e => e

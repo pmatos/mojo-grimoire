@@ -16,12 +16,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.leastFailing MojoGrimoire.Check.resolveBody
+:::readable MojoGrimoire.Check.leastFailing MojoGrimoire.Check.neededBefore MojoGrimoire.Check.resolveBody
 *Rule: a body.* The statements of a body are taken in the order of the text.
 Each has what it needs looked at first, and then its own error. An unknown
 name has its place among the needs of its statement, so in `f(zz, g(1))` the
 unknown `zz` comes before an error in the signature of `g`, and after one in
-the signature of `f`. A name that every program has in scope is never unknown,
+the signature of `f`. A field read from the name of its struct, `S.x`, is an
+unknown name too, but only a look at what `S` holds shows that, so an error there
+comes first. A name that every program has in scope is never unknown,
 so a use of one that this specification does not cover hides no later error.
 :::
 
@@ -72,7 +74,7 @@ the main file goes through all of them before the others.
 ```pins
 MojoGrimoire.Check.leastFailing 17900616034301726914
 
-MojoGrimoire.Check.resolveBody 15021766403159881581
+MojoGrimoire.Check.resolveBody 10329100043147394485
 
 MojoGrimoire.Check.membersByName 3172472220519442196
 
@@ -84,7 +86,7 @@ MojoGrimoire.Check.firstRound 18104609882222590583
 
 MojoGrimoire.Check.secondRound 7423094370428933514
 
-MojoGrimoire.Check.lastRound 468445035735886453
+MojoGrimoire.Check.lastRound 14890872933625116613
 
 MojoGrimoire.Check.resolveProgram 11388474778575999764
 
@@ -99,4 +101,6 @@ MojoGrimoire.Check.runTurns 13593833788481576225
 MojoGrimoire.Check.traitCycle 8853469873068423163
 
 MojoGrimoire.Check.resolveDefaults 14997182852227959567
+
+MojoGrimoire.Check.neededBefore 17142247825755148073
 ```

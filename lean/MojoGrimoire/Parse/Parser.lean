@@ -238,6 +238,10 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
             | some ["ImmUntrackedOrigin"] => .reading
             | _ => access
           return .listIter t (.view access)
+      if s == "__mlir_type" && (← peek) == some (.sym ".") && (← peek2) == some (.ident "index") then
+        let _ ← next
+        let _ ← next
+        return .struct "_MlirIndex"
       if s == "StringSpan" || s == "StringSlice" then return ← textView s fuel
       if let some kind := Check.pointerNames.lookup s then
         if ← acceptSym "[" then

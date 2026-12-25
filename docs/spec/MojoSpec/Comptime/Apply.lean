@@ -52,6 +52,19 @@ has all its arguments, and so its members are known. A type with an argument tha
 is a parameter of the declaration around it has not.
 :::
 
+:::readable MojoGrimoire.Comptime.onlyPlain
+*Rule: several functions for an open type.* A parameter that takes its type from the
+argument takes, of several functions of one name, the one without parameters. If there
+is none, or more than one, the call is `ambiguousCall`.
+:::
+
+:::readable MojoGrimoire.Comptime.valueInType MojoGrimoire.Comptime.noMember MojoGrimoire.Comptime.rejectSeveral
+*Rule: a constant that is no type.* Where a type is expected, a constant that holds a value is
+`valueAsType`. If the value is a function whose signature names the constant, the
+constant needs itself, `recursiveStruct`. A function made by brackets, `f[3]`, has no members. The name
+of a function that is declared several times is `ambiguousCall` where no type is expected.
+:::
+
 ```pins
 MojoGrimoire.Comptime.boundTo 12014441116373052052
 
@@ -59,19 +72,27 @@ MojoGrimoire.Comptime.constantWith 4312194194974337174
 
 MojoGrimoire.Comptime.libraryWith 10572330646489495236
 
-MojoGrimoire.Comptime.functionValue 13921283171638293354
+MojoGrimoire.Comptime.functionValue 1561011295083456674
 
-MojoGrimoire.Comptime.applied 3407793308004742867
+MojoGrimoire.Comptime.applied 12958553207890369681
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.reflected 5628511924513924225
+MojoGrimoire.Comptime.reflected 6194141807528045720
 
 MojoGrimoire.Comptime.openMember 2563034425130855678
 
 MojoGrimoire.Comptime.askedMember 16382533777578838606
 
 MojoGrimoire.Comptime.appliesKnown 825170669434358500
+
+MojoGrimoire.Comptime.onlyPlain 17214937084402210150
+
+MojoGrimoire.Comptime.valueInType 18376605768754975193
+
+MojoGrimoire.Comptime.noMember 8781508317868036910
+
+MojoGrimoire.Comptime.rejectSeveral 11895952563749384444
 ```

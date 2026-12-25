@@ -358,12 +358,12 @@ def BodyScope.twoUses (sc : BodyScope) (second : Bool) (compare : Expr → Expr)
   | e => pure (e, e)
 
 /-- The operand `e` of the comparison `test`, on its `right` or its left. As `.c`, it is
-a member of the type that the other operand has for it (`besideTy`). -/
+a member of the type that the other operand has for it (`besideMember`). -/
 def BodyScope.beside (sc : BodyScope) (test : Expr) (right : Bool) (e : Expr) : LowerM Expr := do
   let env := (← get).env
   match test with
   | .binary op a b => if !startsExpected e then return e else
-    let t := besideTy sc.prog op (!right) e fun _ => (inferExpr sc.prog env .unknown (if right then a else b)).2
+    let t := besideMember sc.prog op (!right) (inferExpr sc.prog env .unknown (if right then a else b)).2 e
     pure (inferExpr sc.prog env t e).1
   | _ => pure e
 

@@ -10,12 +10,16 @@ import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
+import MojoGrimoire.Parse.HasherSource
+import MojoGrimoire.Parse.IndexerSource
+import MojoGrimoire.Parse.MathTraits
+import MojoGrimoire.Parse.SliceKinds
 import MojoGrimoire.Comptime.Expand
 import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
 
 /-!
-The constructs outside the subset that the model covers (#180).
+The constructs outside the subset of the model (#180).
 
 A program outside the subset ends with exit 3, never with a checker error
 class: a class claims that Mojo rejects the program, and the compiler may
@@ -32,7 +36,7 @@ outside the subset:
 - some uses of a function of the program as a value, by the ruling of
   2026-11-30 on #197 (#409), which the ruling of 2026-12-10 on #418
   narrows: its name with `^`, a subscript, a field or a method, tracked
-  by #932 and #933, and the value of a function that has an
+  by #932, and the value of a function that has an
   overload, a `ref` parameter or a reference result (`thinValue`). Its
   bare name is the function as a value, and an assignment's target is
   `immutablePlace` (#431). `List[T](…)` of a function type `T`, with
@@ -46,10 +50,10 @@ outside the subset:
 - `List[…]` or `Array[…]` where the program declares a struct of that name,
   which the compiler rejects because the struct takes no type arguments
   (#452). The naming decision is #452's, which leaves the application
-  unmodelled until its own issue reads it, and the compiler's message
+  unmodelled as it is, and the compiler's message
   "'List' has no free parameters" has no class in the model;
 - a compile-time member of a value, until compile-time parameters are
-  modelled, by the ruling of 2026-12-11 on #977.
+  modelled, by the ruling on #977.
 - a member of `List` or of an array whose types the model lacks
   (#911, #912), found by `MojoGrimoire.Parse.typedOutsideSubset`.
 
@@ -293,7 +297,8 @@ a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a
 must be computed (#1689), or the first line when only parameters in brackets
 are such code (#1814), that of a vector type with such code in its
 brackets, that of a type argument that needs it (`appliedArgumentLine`), or that
-of a type as a subject or of a member with no type (`typeSubjectLine`, `expectedMemberLine`). -/
+of a type as a subject, of `.c` or of braces with names (`typeSubjectLine`, `expectedMemberLine`,
+`namedBracesLine`). -/
 def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
   let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
@@ -303,7 +308,7 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
     (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
-    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|>
+    typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|> namedBracesLine [] .newline toks <|>
     if Comptime.usesComptime prog || passesOrigins prog toks || writesTypeExpression prog toks then some 1 else none
 
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
@@ -313,7 +318,7 @@ def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × 
     Program × List (Declared × List Nat) × List Name :=
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let (whole, bodies) := withInput toks raw bodies
-  let whole := withEllipsisType toks (withDType toks whole)
+  let whole := withEllipsisType toks (withSliceKinds toks (withMathTraits toks (withIndexer toks (withHasher toks (withDType toks whole)))))
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
 /-- The construct outside the subset of the program `p`, which stands for one

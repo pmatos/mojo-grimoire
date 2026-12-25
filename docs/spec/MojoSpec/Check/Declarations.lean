@@ -53,7 +53,9 @@ is `traitConformance` too, a trait with arguments `notAList`, and a value, `stru
 declaration" for it; `_` is one, which Mojo reports as a read of the
 discard pattern. The traits a trait refines follow the same rule, and so
 do the bounds of a type parameter, its archetype's traits, except that a
-type there is a value where a trait is expected, `valueAsType`. The conformances are checked when the struct is
+type there is a value where a trait is expected, `valueAsType`. After other traits, as in
+`P & Int`, it is an operand of `&` that the combination before it has no operator
+for, `missingMethod`. The conformances are checked when the struct is
 resolved, before its fields. The name after `not` follows the same rule, and
 only `Movable` and `Deinitable` can stand there.
 :::
@@ -161,7 +163,7 @@ MojoGrimoire.Check.listsClash 5948642842157557419
 
 MojoGrimoire.Check.checkFileNames 9724492457314177438
 
-MojoGrimoire.Check.checkTraitNames 3032775877204154479
+MojoGrimoire.Check.checkTraitNames 14986681624459151229
 
 MojoGrimoire.Check.listsItself 10202658918117921990
 

@@ -153,24 +153,16 @@ to, and its construction is `noMatchingInit`.
 
 It agrees with every `kind_K_P` probe and with 318 of the 326 prelude
 probes. The members of prelude names follow rule 6 (`Check/NamedValues.lean`,
-`Check/PreludeAttributes.lean`). This folder's own `behind.json` lists 40
+`Check/PreludeAttributes.lean`). This folder's own `behind.json` lists 21
 probes, two of them under other features (`k1216_self`, #1891, and
 `k1220_alloc`, #1822). The rest are:
 
 - the four prelude types that the model has no values of (`AddressSpace`,
   `OriginSet`, `RawFileDescriptor` and `SIMDLength`, 8 probes);
-- a missing member of a generic type other than `List`, which is
-  `unknownVariable`, since the model has no list of what those types have
-  (`m_gen_*`, `m_type_param2`, `m_type_param4`), and a parameter of a type
-  with its brackets (`m_param_of_applied`);
-- origins that are no parameter, which are `invalidOrigin` (`k440_undeclared`,
-  `k440_function`, `k440_struct`);
-- `Self` as the name of a variable outside a struct, which it accepts
-  (`k1000_var`, `k1000_ref`);
-- operands of `+` that fit nothing (`k186_int_*`), such an element behind a getter
-  (`k310_getter_setter_only`) and two constants in brackets (`k1535_const`,
-  `k1535_unknown_sum`);
-- nine of the folded programs below, and those of the review of the spec.
+- a parameter of a type with its brackets (`m_param_of_applied`);
+- an element behind a getter, which has only a setter (`k310_getter_setter_only`), and two
+  constants in brackets (`k1535_const`, `k1535_unknown_sum`);
+- five of the folded programs below, and two of the review of the spec.
 
 ### The folded examples
 
@@ -205,8 +197,7 @@ are not about names of the wrong kind.
 `appendix.cases.json` holds disagreements that a review of the
 specification's Appendix A found on 2026-12-23. Lists and arrays of a struct
 without equality, compared with `==`, are `violatedConstraint` in the
-compiler; the model reports `implicitCopy`, or `typeMismatch` beside an empty
-literal (`eq_*`). A conformance to `List` is `invalidType`, and one of a
+compiler, and now in the model (`eq_*`). A conformance to `List` is `invalidType`, and one of a
 struct to itself `recursiveStruct` (`conforms_*`). A generic function that
 leaves its `out` result unset is `uninitializedAtExit`
 (`out_generic_unset`).

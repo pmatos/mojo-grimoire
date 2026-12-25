@@ -51,6 +51,13 @@ inductive Site where
 The type of `x` is the part `x`, and the result the part with no name. -/
 def defaultPart (x : Name) : Name := x ++ "="
 
+/-- The part of a struct that the conditions of its traits are, among its
+`Site.fields`. -/
+def traitsPart : Name := "$traits"
+
+/-- The part that the `where` of the method `m` is, there too. -/
+def wherePart (m : Name) : Name := "$where " ++ m
+
 /-- The functions that check compile-time code, each with its turn, and those
 that each part of a declaration needs. -/
 structure Checks where
@@ -60,13 +67,15 @@ structure Checks where
 /-- What has been resolved: the structs and traits whose traits are being
 resolved, or, with `true`, are resolved; the structs whose contents are, or are
 being, resolved; the free functions by index whose signature is being resolved, or,
-with `true`, is resolved; the methods, each its struct and index; and the functions that
+with `true`, is resolved; the methods, each its struct and index, and those among them
+whose signature is being resolved (`entered`); and the functions that
 check compile-time code, with `true` when they are done. -/
 structure Resolved where
   traits : List (Name × Bool) := []
   structs : List Name := []
   funs : List (Nat × Bool) := []
   methods : List (Name × Nat) := []
+  entered : List (Name × Nat) := []
   checked : List (Name × Bool) := []
 
 /-- What the resolution knows of the checks of compile-time code: their turns,
@@ -228,8 +237,9 @@ def resolveParts (prog : Program) (contents : Name → ResolveM Unit) (sd : Stru
 
 /-- Resolves what the struct `s` holds, `fuel` structs deep: its traits, its
 parts (`resolveParts`), and then in the same way each struct that lists lead
-to, in the order of `resolveRoot`. The struct counts as resolved meanwhile, so
-its own parts may use it. -/
+to, in the order of `resolveRoot`, and at last what the conditions of its traits
+and of those of its fields ask about. The struct counts as resolved meanwhile, so its own parts may use
+it. -/
 def resolveContentsIn (prog : Program) : Nat → Name → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, s => do
@@ -255,6 +265,8 @@ def resolveContentsIn (prog : Program) : Nat → Name → ResolveM Unit
       if let .error e := outcome then if e.decl == v then throw e
     let _ ← outcome
     later.forM (resolvePart prog contents)
+    for u in ⟨s, 0, false⟩ :: sd.fields.flatMap (usesIn prog ·.2) do
+      runNeeded (.fields u.name) traitsPart
 
 @[inherit_doc resolveContentsIn]
 def resolveContents (prog : Program) (s : Name) : ResolveM Unit :=
@@ -262,7 +274,8 @@ def resolveContents (prog : Program) (s : Name) : ResolveM Unit :=
 
 /-- Resolves the names `us` of a type at `who`: a function's signatures with
 `signature`; a struct's traits, and what it holds when at least `least`
-containers hold it, or never. -/
+containers hold it, or never. With one container fewer, only its traits have to be
+known, those with a condition too: so it is where a parameter is read. -/
 def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name) (least : Option Nat)
     (us : List TypeUse) : ResolveM Unit :=
   for u in us do
@@ -274,7 +287,9 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
         resolveTraits prog x
         throw ⟨who, e⟩
       resolveTraits prog u.name
-      if (if u.inFn then some 1 else least).any (· ≤ u.depth) then resolveContents prog u.name
+      let least := if u.inFn then some 1 else least
+      if least.any (· ≤ u.depth) then resolveContents prog u.name
+      if least.any (· ≤ u.depth + 1) then runNeeded (.fields u.name) traitsPart
     | is =>
       is.forM signature
       laterDecls prog (← get).structs u.name
@@ -290,9 +305,9 @@ def leastDepth (p : Param) : Option Nat :=
   | _ => some 2
 
 /-- Resolves the signature of the `i`-th free function: each parameter in
-turn, then the result. Entering it again before its end is a cycle. The
-names of its origin are resolved with it where a body uses the function
-(`used`), and else with its own body. -/
+turn, then the result, then its origins (#1031). Entering it again before its
+end is a cycle. The conventions of its parameters are checked with it where a
+body uses the function (`used`), and else with its own body. -/
 def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, i => do
@@ -320,8 +335,8 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
     resolveUses prog (resolveFun prog true fuel) fd.name (some 1) (usesIn prog fd.result)
     let structs ← resolveSignature prog (← get).structs { fd with params := [] }
     modify ({ · with structs })
-    if used then
-      own (checkConventions fd.name fd.params)
+    if used then own (checkConventions fd.name fd.params)
+    if used || fd.name != "main" then
       own (checkSignature prog fd)
       own (refsPresent prog fd.name fd)
       own (originNames prog fd (Thunk.pure true) fd.originNames)
@@ -349,23 +364,40 @@ def resolveName (prog : Program) (x : Name) : ResolveM Unit := do
 
 /-- Resolves the signature of the `j`-th method of the struct `sd`, unless it
 is an initializer, which its struct's contents hold. A struct in a list that
-it takes or gives has its contents resolved. -/
-def resolveMethod (prog : Program) (used : Bool) (sd : StructDecl) (j : Nat) : ResolveM Unit := do
+it takes or gives has its contents resolved. A type that calls a getter
+(`gettersIn`) needs the signature of that first, which is a cycle where it is
+entered already. The call goes `fuel` methods deep. -/
+def resolveMethodIn (prog : Program) : Nat → Bool → StructDecl → Nat → ResolveM Unit
+  | 0, _, _, _ => pure ()
+  | fuel + 1, used, sd, j => do
   let some fd := sd.methods[j]? | return
   if initName fd.name || isInstance prog fd.name || (← get).methods.contains (sd.name, j) then return
-  modify fun st => { st with methods := (sd.name, j) :: st.methods }
+  modify fun st => { st with methods := (sd.name, j) :: st.methods, entered := (sd.name, j) :: st.entered }
+  let getters (seen : List Param) (t : Ty) : ResolveM Unit :=
+    (gettersIn prog seen t).forM fun (sd, j) => do
+      if (← get).entered.contains (sd.name, j) then
+        throw ⟨sd.name ++ ".__getitem__", .recursiveStruct "__getitem__"⟩
+      resolveMethodIn prog fuel true sd j
   let who := sd.name ++ "." ++ fd.name
   checkAt who (checkParamOrder fd)
+  runNeeded (.fields sd.name) (wherePart fd.name)
   let wrong (p : Param) := p.conv == .deinit && !isOwn sd.name p.ty
-  for p in fd.params do
+  for (p, k) in fd.params.zipIdx do
+    getters (fd.params.take k) p.ty
     runNeeded (.method sd.name j) p.name
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)
     if wrong p then checkAt who (methodHead prog sd.name fd (Thunk.pure false))
     runNeeded (.method sd.name j) (defaultPart p.name)
+  getters fd.params fd.result
   runNeeded (.method sd.name j) ""
   resolveUses prog (resolveUsed prog) who (some 1) (usesIn prog fd.result)
   let byValue := Thunk.mk fun _ => used || resolvesBefore prog (some sd.name, fd.name)
   checkAt who (methodHead prog sd.name fd byValue)
+  modify fun st => { st with entered := st.entered.erase (sd.name, j) }
+
+@[inherit_doc resolveMethodIn]
+def resolveMethod (prog : Program) : Bool → StructDecl → Nat → ResolveM Unit :=
+  resolveMethodIn prog ((prog.structs.map (·.methods.length)).sum + 1)
 
 /-- Resolves the member `m` of the struct `s`: what the struct holds, then
 the signatures of all methods of that name, those of a type parameter's

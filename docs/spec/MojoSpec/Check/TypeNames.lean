@@ -212,9 +212,9 @@ MojoGrimoire.Check.indexNoMatch 5826600296834221660
 
 MojoGrimoire.Check.indexCall 4792847060540609736
 
-MojoGrimoire.Check.indexCallError 16104203640082131112
+MojoGrimoire.Check.indexCallError 10361738308430586978
 
-MojoGrimoire.Check.indexErrorType 8347667622462280786
+MojoGrimoire.Check.indexErrorType 12798641663839369108
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
@@ -226,7 +226,7 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 3108558227166626063
+MojoGrimoire.Check.nameError 8396129363489182329
 
 MojoGrimoire.Check.annotationErrorIn 2948595048822418330
 

@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Hashers
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -36,6 +37,28 @@ def lateOrder (st : State) (terms : Program) : Program :=
       st.nestedFuns.reverse.filterMap (fun g => terms.order.find? (name · == g)) ++
       terms.order.filter (st.headCopies.contains ∘ name) }
 
+/-- The rejection that comes before `r`, the first one that `check` finds in the
+program `terms`. A function named as a type, in brackets too, or as the target of an
+assignment has its signature and its default values read first (#1595), whose code
+of compile time the functions of which `isCheck` holds check. -/
+def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejection Unit) (terms : Program) (r : Rejection) : Rejection :=
+  let read (g : Name) : Rejection :=
+    let isRead (d : Decl) : Bool := match d with
+      | .func i => (terms.funs[i]?).any (·.name == g)
+      | .struct .. => false
+    if !terms.funs.any (·.name == g) then r else
+    let alone := { terms with
+      funs := terms.funs.map fun fd => if isCheck fd.name then fd else if fd.name == g then { fd with body := stubBody } else
+        { fd with params := [], result := .noneType, body := stubBody }
+      structs := terms.structs.map fun sd => if sd.name == r.decl then { sd with fields := [], init := none } else sd
+      order := terms.order.filter isRead ++ terms.order.filter (!isRead ·) }
+    match check alone with
+    | .error first => if first.decl == g then first else r
+    | .ok () => r
+  match r.error with
+  | .valueAsType g | .immutablePlace (.var g) | .typeMismatch (.struct "AnyType") (.struct g) => read g
+  | _ => r
+
 /-- The closure whose body, the declaration `d`, has an error at the variable
 at `p` that it captures by `var`, a field of the closure, if one does. -/
 def closureOf? (st : State) (d : Name) (p : Place) : Option Name :=
@@ -70,15 +93,21 @@ def writtenByFields (st : State) (x : Name) : Bool :=
   | none => false
 
 /-- The rejection `r` for a method that is not there, as that for its `where`
-when it has one that does not hold. -/
+when it has one that does not hold. An initializer whose condition is false is no
+initializer of the struct. -/
 def lackingWhere (st : State) (r : Rejection) : Rejection :=
   let lacks (x : Name) (ms : List Name) : Rejection :=
     match st.missing.find? fun (y, m, _) => x == y && ms.contains m with
     | some (_, _, e) => { r with error := e }
     | none => r
+  let unmade (x : Name) (m : Name) : Rejection :=
+    let l := lacks x [m]
+    if l.error matches .violatedConstraint .. then { r with error := .noMatchingInit (.struct x) } else l
   match r.error with
   | .missingMethod (.struct x) m | .unknownAttribute x m => lacks x [m]
   | .notCopyable (.struct x) => lacks x ["copy"]
+  | .noMatchingInit (.struct x) => unmade x "copy"
+  | .arityMismatch x _ 0 => unmade x "__init__"
   | .notAList (.struct x) => lacks x ["__getitem__", "__len__", "__setitem__"]
   | .notPrintable (.struct x) =>
     if writtenByFields st x then { r with error := .violatedConstraint (.struct "write_to") "where" } else r
@@ -115,7 +144,8 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     let (again, late) := st.late.partition (·.error matches .duplicate _)
     if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
-    let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
+    let defaults := source.defaults.map fun (key, ds) => (key, ds.map fun (_, e) => Stmt.expr e)
+    let (reached, kept) := flowPart (lateOrder st terms) (st.unchosen ++ defaults)
     let ends := bodyEnds terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
       if declares source ((dotParts w).headD "") then ends.abandonedAt w else none
@@ -128,7 +158,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
           | .ok () => .error { r with error := .immutablePlace p }
           | e => e
         | none => .error r
-      | _ => .error r
+      | _ => .error (signatureFirst (fun f => st.checks.turns.any (·.1 == f)) (fun p => (checks st p).mapError (unmarked st)) terms (unmarked st r))
     | .ok () => .ok ()
   checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
   pure st
@@ -145,29 +175,13 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
     | .error r => some (lackingWhere st (unmarked st r))
     | .ok _ => none
 
-/-- Whether some struct of `p` has a method for the same calls as a default of
-one of its traits, but with another result: a call through the trait takes the
-default then, and any other call is ambiguous. -/
-def hidesDefault (p : Program) : Bool :=
-  let called (m : Name) := timesNamed p.print m > (p.structs.map fun sd => sd.methods.countP (·.name == m)).sum
-  p.structs.any fun sd => !sd.trait && (conformedTraits p sd).any fun tr => tr.methods.zipIdx.any fun (fd, k) =>
-    !tr.requires fd && called fd.name && sd.methods.zipIdx.any fun (gd, j) =>
-      let own := FunDecl.renameStruct tr.name sd.name fd
-      sameCall p sd own gd ((signature? p (methodKey tr k)).getD {}) ((signature? p (methodKey sd j)).getD {}) &&
-        tr.staticAt k == sd.staticAt j && typeIn p sd own.result != typeIn p sd gd.result
-
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
   let source := withNamedTraits (withLiteralTexts (numbered source))
-  for sd in source.structs do
-    -- Which argument such an initializer converts is known only after this pass.
-    if (initSignatures source sd).zipIdx.any fun ((_, sig), i) => sig != {} && sd.implicitInits.contains i then
-      throw (.outside "a conversion by an initializer with parameters in brackets")
   let found ← checkDeclared uncovered source
-  if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := (withAnyWriters (withOpened (withDefaults source false))).indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
+    { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
   let prog := withStrings prog
   if let some r := usedMark prog st.marks then throw (.rejected r)

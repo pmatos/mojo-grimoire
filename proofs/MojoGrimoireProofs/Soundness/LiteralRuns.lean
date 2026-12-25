@@ -120,10 +120,10 @@ theorem literalRuns {prog : Program} {env : Env} (m : Machine) : (e : Expr) → 
       ReadOnly (evalOperand prog fuel env e) m (.val (literalOf x))
   | .int n , x, known => by
     cases known
-    exact wholeRuns (fun fuel depth => readInt prog fuel env n _) fun _ => ⟨rfl, rfl⟩
+    exact wholeRuns (fun fuel depth _ => readInt prog fuel env n _) fun _ => ⟨rfl, rfl⟩
   | .bool b , x, known => by
     cases known
-    exact wholeRuns (fun fuel depth => readBool prog fuel env b _) fun _ => ⟨rfl, rfl⟩
+    exact wholeRuns (fun fuel depth _ => readBool prog fuel env b _) fun _ => ⟨rfl, rfl⟩
   | .unary op a , x, known => by
     obtain ⟨y, inner, found⟩ := Option.bind_eq_some_iff.mp known
     have arg := literalRuns (prog := prog) (env := env) m a y inner

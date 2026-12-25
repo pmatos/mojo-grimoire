@@ -1,0 +1,7 @@
+{"template": "own_top.template", "cases": [
+{"name": "a1_update", "statements": ["def f[H: Defaultable & Hasher & Deinitable](x: Int) -> UInt64:\n    var h = H()\n    h._update_with_simd(x)\n    return 1\n\n\ndef main():\n    print(f[Hs](4))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "a1_plain", "statements": ["def main():\n    var h = Hs()\n    var x = 4\n    x.__hash__(h)\n    print(h.s)"], "outcome": "finished", "stdout": ["s4,"]},
+{"name": "a5_tuple", "statements": ["def main():\n    var h = Hs()\n    (1, True, \"x\").__hash__(h)\n    var t = (1, \"x\")\n    t.__hash__(h)\n    print(h.s)"], "outcome": "finished", "stdout": ["s1,sTrue,b1,s1,b1,"]},
+{"name": "a5_tuple2", "statements": ["def main():\n    print(hash[HasherType=Hs]((1, True)))"], "outcome": "finished", "stdout": ["9"]},
+{"name": "a5_tuple3", "statements": ["def main():\n    print(hash[HasherType=Hs]((1, \"x\")))"], "outcome": "finished", "stdout": ["6"]}
+]}

@@ -34,7 +34,7 @@ private def unknown : Option (String ⊕ Nat) := some (.inl "unknownVariable")
 #guard first ["struct S:", "    def m(self):", "        print(nosuch)", "def main():", "    print(1 +)"] == some (.inr 5)
 
 -- A signature is read at its first use, and a body in its place.
-#guard first ["def main():", "    f(1)", "    print(nosuch)", "def f(a Int):", "    pass"] == some (.inr 4)
+#guard first ["def main():", "    f(1)", "    print(nosuch)", "def f(a: Int b):", "    pass"] == some (.inr 4)
 #guard first ["def main():", "    f()", "    print(nosuch)", "def f():", "    print(1 +)"] == unknown
 
 -- The conditions of a chain are read before its blocks.
@@ -45,7 +45,7 @@ private def unknown : Option (String ⊕ Nat) := some (.inl "unknownVariable")
 #guard first ["struct S:", "    var a: Int 3", "def main():", "    print(nosuch)"] == unknown
 
 -- A signature with a syntax error stays a declaration, so that its uses are none.
-#guard first ["def main():", "    print(nosuch)", "    f(1)", "def f(a Int):", "    pass"] == unknown
+#guard first ["def main():", "    print(nosuch)", "    f(1)", "def f(a: Int b):", "    pass"] == unknown
 #guard first ["def f(s: S):", "    pass", "def main():", "    print(nosuch)", "struct S(:", "    pass"] == some (.inr 5)
 #guard first ["def main():", "    print(g(1))", "fn g(n: Int) -> Int:", "    return n"] == some (.inr 3)
 

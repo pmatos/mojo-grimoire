@@ -210,6 +210,13 @@ there comes after an error in any free function. The model names the body that l
 the callee up as where it was found; the compiler's message points at the
 declaration.
 
+The broad rule only tells whether a program is rejected. Which of its errors is
+the first is found by going through the declarations in their order, where the
+origins of a free function are resolved with its signature, before the methods of
+every struct (`resolveFun`, #1031). A name in an origin that is no parameter is
+`escapingReference` when something declares it, and otherwise `unknownVariable`
+(`strayOrigin`, #440).
+
 At its own place, a function's origin precedes its body and the fields
 of a later struct named by a bare parameter type (#225). The broad rule
 starts from the earlier declarations in `typeOrder`. With `f()`, then

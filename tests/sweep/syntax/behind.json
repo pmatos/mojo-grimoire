@@ -4,7 +4,6 @@
     "syntax/as_e_var_paren2": 1600,
     "syntax/as_move_tuple_vars": 1594,
     "syntax/ce_noeq_paren": 1600,
-    "syntax/co_params": 1814,
     "syntax/df_deco_comptime": 1600,
     "syntax/df_deco_dotted": 1600,
     "syntax/df_deco_local": 937,

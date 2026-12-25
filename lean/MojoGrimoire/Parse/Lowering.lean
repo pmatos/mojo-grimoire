@@ -75,11 +75,12 @@ def BodyScope.armsTy (sc : BodyScope) (env : TyEnv) (exp : Ty) (a b : Expr) : Ty
   let infer := inferExpr sc.prog env .unknown
   if startsExpected a then armBeside exp a b fun _ => infer b else armBeside exp b a fun _ => infer a
 
-/-- Evaluates the arm `e` of a conditional whose arms have no common type, for the
-errors in it. The type `t` is expected of `.c`. -/
-def BodyScope.dropArm (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Unit := do
+/-- Evaluates the arm `e` of a conditional whose arms `a` and `b` have no common type, for
+the errors in it (`discardedArm`). The type `t` is expected of `.c`. -/
+def BodyScope.dropArm (sc : BodyScope) (t : Ty) (a b e : Expr) : LowerM Unit := do
   let env := (← get).env
-  sc.emit (.discard (if startsExpected e then (inferExpr sc.prog env t e).1 else e))
+  sc.emit (if startsExpected e then .discard (inferExpr sc.prog env t e).1 else
+    discardedArm (inferExpr sc.prog env .unknown) a b e)
 
 /-- Whether the inferred arm `e` is a value that a call or an operation
 makes, and not a place, a transfer, a constant or a reference. -/
@@ -90,7 +91,7 @@ def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
 
 /-- Gives the value of the arm `e` of a conditional of the type `t` to
 `put`: at once when it is a place, and otherwise once it is made, or
-converted by an initializer, in a variable of its own, also when it names the variable `target`, which `put`
+converted by an initializer, in a variable of its own (`Expr.given`), also when it names the variable `target`, which `put`
 changes. -/
 def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Name) (t : Ty)
     (e : Expr) : LowerM Unit := do
@@ -103,7 +104,7 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
   if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e' && !converts) then put e
   else
     let h ← hiddenName
-    sc.emit (.decl h t (some e))
+    sc.emit (.decl h t (some e.given))
     put (.transfer (.var h))
 
 /-- What `m` gives, with nothing that it adds kept. -/

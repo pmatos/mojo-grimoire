@@ -23,7 +23,8 @@ statements call and the structs in the types written there, those in the type of
 argument included. A type of the library before a member that the program names
 counts, as in `Atomic[Int].load(p)`, and so does the type that a call of a C function
 gives. A statement that prints calls `print`. A name that stands
-for a value is told apart from one that is called.
+for a value is told apart from one that is called. An instance of a generic function
+counts as both when it is a value.
 :::
 
 :::readable MojoGrimoire.Parse.methodValueMark MojoGrimoire.Parse.destructorName
@@ -32,14 +33,15 @@ name that no program can write. The destructor of a struct is `__deinit__`, and 
 as a member, as in `x^.__deinit__()`, counts as a call of it.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.emptyBrackets
-*Definition: calls with empty brackets.* A function has one when its body calls some `f[](x)`.
+:::readable MojoGrimoire.Parse.FunDecl.emptyBrackets MojoGrimoire.Parse.callsEmptyBrackets
+*Definition: calls with empty brackets.* A function has one when its body calls some `f[](x)`,
+and a program when one of its functions, methods or initializers has.
 :::
 
 ```pins
 MojoGrimoire.Parse.Place.callNames 7887177171513562703
 
-MojoGrimoire.Parse.Expr.callNames 1793938514747079591
+MojoGrimoire.Parse.Expr.callNames 6778790457024166239
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
@@ -58,4 +60,6 @@ MojoGrimoire.Parse.methodValueMark 12260118351819403827
 MojoGrimoire.Parse.destructorName 1184053550795589864
 
 MojoGrimoire.Parse.FunDecl.emptyBrackets 3831800046635808773
+
+MojoGrimoire.Parse.callsEmptyBrackets 10538446319971161947
 ```

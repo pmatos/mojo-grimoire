@@ -1,9 +1,10 @@
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Closure
+import MojoGrimoire.Core.Slice
 
 /-!
 The text of the parts of a head that a `def` in a block and a `lambda` share
-(#937): parameters, capture lists and results.
+(#937): parameters, capture lists and results; and the text of slices.
 -/
 
 namespace MojoGrimoire.Print
@@ -42,5 +43,23 @@ def capturesText (closed : Bool) (cs : List (Expr × String)) : String :=
 `byRef` holds. -/
 def headResultText (os : List Expr) (byRef : Bool) (t : String) : String :=
   " -> " ++ (if byRef then "ref [" ++ ", ".intercalate (os.filterMap Expr.text?) ++ "] " else "") ++ t
+
+/-- The text between the brackets of a slice whose parts are `ps` and
+whose written ones have the texts `args`. -/
+def partTexts : List SlicePart → List String → List String
+  | [], _ => []
+  | .absent :: ps, args => "" :: partTexts ps args
+  | _ :: ps, a :: args => a :: partTexts ps args
+  | _ :: ps, [] => "" :: partTexts ps []
+
+/-- The text of a slice that stands beside other indices, whose parts have the texts
+`ps`, `None` for one that is not written (#2047). -/
+def sliceText (ps : List String) : String :=
+  let shown := ps.map fun p => if p == "None" then "" else p
+  ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
+
+/-- What stands in the brackets after a type of the library that has fewer arguments there than
+parameters (`MojoGrimoire.Parse.countedTerm`). -/
+def shortNames : List (Name × String) := [("Array", "Int"), ("Dict", "Int"), ("DictEntry", "Int"), ("Tuple", "")]
 
 end MojoGrimoire.Print

@@ -71,7 +71,7 @@ def rejectValue (r : Reader) (sc : Scope) (x : Name) : M Unit := do
     for y in argNames (if isTypeExpression x then (writtenExpression? x).getD e else e) do
       if (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
         if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
-    unless ← rejectMarked sc e do reject sc typeArgumentMismatch
+    unless ← rejectMarked sc e do reject sc (.typeMismatch (.struct "AnyType") (.struct x))
   | some (.traits _) => reject sc typeArgumentMismatch
   | _ => pure ()
 

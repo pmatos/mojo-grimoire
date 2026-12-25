@@ -22,8 +22,21 @@ page has the evidence.
   may have overloads or a type parameter (`TyEnv.getterCall`,
   `TyEnv.setterCall`). In a program with compile-time code the pass finds the
   declaration when one has parameters in brackets, and calls its instance
-  (`openPart?`, `partCall`); `a[i] op= v` is then outside the subset. It is
-  left for later with several setters too.
+  (`openPart?`, `partCall`).
+- **`a[i] op= v`** evaluates the indices first and once, then `v`, then calls the
+  getter and the setter. Where one of them has overloads, inference chooses each by its
+  own arguments (`BodyScope.updateMany`), and where one has parameters in brackets, the
+  pass does so (`updateStep`). An operand that a variable may still change is read
+  late (`readsAnyTime`), as in the late place of point 5 of the rule.
+- **`__getitem_param__` and `__getattr_param__`** take the index or the name in
+  brackets. `a[k]` with a known `k` is their call (`parameterPart?`), so such a program
+  goes through the pass.
+- **`Indexer`.** The trait, `index` and `Int(mlir_value=…)` are written in Mojo
+  (`indexerSource`) and added to a program that names them. An index of a type of the
+  program gets a call of `_element_index`, which asks for the machine's index twice, as the
+  library's test of the bounds does (`indexedBy`, `ownIndex`).
+- **`ceil`, `floor`, `trunc`, `round`, `ceildiv` and `divmod`** of a struct are method
+  calls that need the trait (`askedMath?`).
 - **A reference to what a getter gives.** `ref r = a[i]` holds the value in a
   temporary, when the getter returns no reference, and a number has no place to
   refer to: `escapingReference`.
@@ -34,6 +47,5 @@ page has the evidence.
 - **Conditions** need the method `__bool__` alone. One that gives no `Bool` is
   `missingMethod`.
 
-Left for later: a slice beside other indices, `a[] = v` by a setter,
-`__getitem_param__` and `__getattr_param__`, static special methods called on a
-value, `*args` in a setter, and `Indexer`.
+Left for later: static special methods called on a value, `*args` in a setter, and
+a `divmod` whose result is a tuple of `Self`.

@@ -7,7 +7,6 @@
     "syntax-forms/dp_dotted_order": 1600,
     "syntax-forms/fi_async_call": 1600,
     "syntax-forms/fi_async_main": 1600,
-    "syntax-forms/rn_store": 1600,
-    "syntax-forms/sl_dict": 1770
+    "syntax-forms/rn_store": 1600
   }
 }

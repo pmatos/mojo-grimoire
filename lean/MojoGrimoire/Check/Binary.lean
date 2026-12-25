@@ -254,8 +254,8 @@ the operator's method (`checkArg`). Once the left operand of a same-type
 test is checked, a `__bool__` of the wrong number of operands is the
 error, before the left operand's copy (`structMisfit`, #231). The
 compiler passes a place on the right of an operator that it misfits by
-reference, so a rejected cycle that copying it finds gives way to the
-misfit (#1417); an implicit copy does not yet (#186). A left operand that
+reference, so a rejected cycle that copying it finds, and its implicit copy,
+give way to the misfit (#1417). A left operand that
 is a subscript read late waits for the right one's own expression
 (`lateCheck`), but under `and` and `or`, which read it first. -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)

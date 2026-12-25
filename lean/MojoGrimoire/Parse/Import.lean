@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
@@ -36,9 +37,11 @@ def modelled : List (String × List Name) :=
     ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
     ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
     ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
-   ("std.collections.dict", ["Dict", "DictEntry", "StringDict"]),
-   ("std.collections.optional", ["Optional"]),
+   ("std.collections.dict", ["Dict", "DictEntry", "DictKeyError", "EmptyDictError", "StringDict"]),
+   ("std.builtin.builtin_slice", ["Slice", "slice", "ContiguousSlice", "StridedSlice"]),
+   ("std.collections.optional", ["EmptyOptionalError", "Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
+   ("std.io", ["IOError", "IOErrorKind"]),
    ("std.hash", ["Hashable", "Hasher", defaultHasher, "hash"]),
    ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
      opaqueNames.map (·.1)),
@@ -63,7 +66,7 @@ def modelled : List (String × List Name) :=
      "simd_bit_width", "bit_width_of", "is_64bit", "is_32bit"] ++ layoutFunctions),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic", "_RegisterPackType"] ++ adviceFunctions),
    ("std.itertools", iterationFunctions),
-   ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.math", mathFunctions ++ mathConstants.map (·.1) ++ Check.mathTraitNames),
    ("std.algorithm", ["vectorize"]),
    ("std.algorithm.functional", ["vectorize"]),
    ("std.bit", bitFunctions),
@@ -215,6 +218,12 @@ by naming them. `InlineLevel` has a condition of its own (`withBuildImports`), a
 def namedTypes : List Name :=
   ["AddressSpace", "OriginSet", "RawFileDescriptor", "CallingConvention", "SIMDLength"]
 
+/-- The generic types that the lines of a file, whose tokens are `toks`, import and
+whose members it names without their parameters, `Set.x`. -/
+def memberGenerics (toks : List Token) : List Name :=
+  ("Variant" :: Check.collectionGenerics).filter fun x => (importsOf toks).contains x &&
+    (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && b.tok == .sym "."
+
 /-- The program `prog` with the names that a text of the library declares, such
 as those of `std.sys`, `std.reflection` and `smallNames`, that the lines of its
 file, whose tokens are `toks`, import and it does not declare, among those it
@@ -233,7 +242,7 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let named := namedTypes.filter fun x => (toks.zip (toks.drop 1)).any fun (a, b) => b.tok == .ident x && a.tok != .sym "."
   let named := if named.contains "AddressSpace" && !named.contains "SIMDLength" then named ++ ["SIMDLength"] else named
   let everywhere := (if levels then ["InlineLevel"] else []) ++ named ++ everywhere
-  let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames).filter fun x =>
+  let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames ++ memberGenerics toks).filter fun x =>
     (imports.contains x && !prelude.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 

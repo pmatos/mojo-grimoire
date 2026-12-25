@@ -89,6 +89,7 @@ def indexCallError (x : Name) : Option CheckError := do
   | ["origin", n] => pure (.invalidOrigin n)
   | ["escape", n] => pure (.escapingReference n)
   | ["manager", n] => pure (.consumingManager n)
+  | ["type", n] => pure (.typeAsValue n)
   | _ => none
 
 /-- Carry a malformed type from a callee's signature to the point
@@ -125,6 +126,7 @@ def indexErrorType : CheckError → Ty
   | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
   | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
   | .consumingManager s => hiddenTy (indexCall ++ "manager:" ++ s)
+  | .typeAsValue x => hiddenTy (indexCall ++ "type:" ++ x)
   | .invalidType t => indexInvalidType t
   | _ => hiddenTy "$indexType"
 
@@ -266,7 +268,8 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .type => none
     | .trait => if param then some typeArgumentMismatch else none
     | .generic => some (if param then typeArgumentMismatch else .invalidType (.struct s))
-    | .value | .function => some (if param then typeArgumentMismatch else .valueAsType s)
+    | .value => some (if param then typeArgumentMismatch else .valueAsType s)
+    | .function => some (if param then .typeMismatch (.struct "AnyType") (.struct s) else .valueAsType s)
     | .overloaded => some (if param then typeArgumentMismatch else .ambiguousCall s)
     | .dynamic => some (.valueAsType s)
     | .unknown => some <| ((needlessBrackets prog s).map (·.2) <|> memberTypeError? prog param s).getD (.unknownVariable s)

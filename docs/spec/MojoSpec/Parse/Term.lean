@@ -94,13 +94,14 @@ or a `union`, or a type of numbers where a `DType` is expected. A name follows
 the dot.
 :::
 
-:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm
+:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
 types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
 other types, and no initializer fits `StaticTuple(x)`. With brackets, as in
-`Variant[Int, String](x)`, the call makes a value of that type. In `v[List[Int]]` the
-type is the index of a variant.
+`Variant[Int, String](x)`, the call makes a value of that type. A type with
+neither a call nor a member after it stands for itself: in `v[List[Int]]` it is the
+index of a variant, and in `print(List[Int])` a value.
 :::
 
 :::readable MojoGrimoire.Parse.takesBrackets
@@ -115,7 +116,7 @@ tuples that takes such arguments, as in `v.isa[Int]()`.
 :::
 
 :::readable MojoGrimoire.Parse.ownCall? MojoGrimoire.Parse.originCall?
-*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, and
+*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, while `Span[T]` alone in brackets is the type, and
 `V[o](x)` a value of a struct with an origin parameter. In such a struct `Self(x)` has the
 origins of `Self`. `V[o].m(x)` calls a static method of the struct with that origin, and `Self.m(x)` one with the
 origins of `Self`, while `V[_].m(x)` is the same call as `V.m(x)`.
@@ -162,13 +163,15 @@ MojoGrimoire.Parse.memberTypes 8959211450393929506
 
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
-MojoGrimoire.Parse.openCollection? 6961974900311022662
+MojoGrimoire.Parse.openCollection? 5583417582407848113
 
 MojoGrimoire.Parse.appliedTerm 10790853242926188081
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 
-MojoGrimoire.Parse.originCall? 17893461293303164840
+MojoGrimoire.Parse.originCall? 3951051653327629720
+
+MojoGrimoire.Parse.typeAlone? 4666199727724062224
 
 MojoGrimoire.Parse.ownCall? 15156619118631385450
 ```

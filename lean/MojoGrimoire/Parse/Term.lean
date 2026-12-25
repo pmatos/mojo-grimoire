@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Core.StaticTuple
+import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Parser
@@ -34,6 +35,17 @@ outside the subset (`outsideValueCall`). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
   | .expr e => callPlace e
+
+/-- The type that `type` reads, where it stands as a value: neither a call nor a
+member follows it, and no parameter of it is left open. Nothing is read
+otherwise. -/
+def typeAlone? (type : P Ty) : P (Option Ty) := do
+  match (do let t ← type; pure (t, (← atSym "(") || (← atSym "."))).run (← get) with
+  | .ok ((t, false), st) =>
+    if (Ty.structNames t).contains "_" then return none
+    set st
+    return some t
+  | _ => pure none
 
 /-- The arguments `args` of the construction of a variant, whose value may be
 given by its name, `value` (#2059). A name that no initializer has makes one
@@ -232,6 +244,8 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
         | [.ident "mut", .sym "=", .ident b] => if b == "True" then .changing else .reading
         | _ => access
       let t := viewApplied written (← type)
+      -- The type itself, among the arguments of a declaration.
+      if (← atSym "]") || (← atSym ",") then return some (typeValue t)
       expectSym "("
       return some (.call typedSpan (.list t [] :: (← args)))
   if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then
@@ -285,6 +299,10 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
 program gives it no arguments in brackets, if such a call is next: `args` reads
 the arguments of a call, and `values` those that no keyword gives. -/
 def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) := do
+  if importedGenerics.contains x && !(← peek2).any [.sym "(", .sym "[", .sym "."].contains && !(← get).locals.contains x &&
+      (← appliesHere x) then
+    let _ ← next
+    return some (.call (typeValueName (openTypeName x)) [])
   unless (← peek2) == some (.sym "(") do return none
   let read (p : P (List Expr)) : P (List Expr) := do
     let _ ← next

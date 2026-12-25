@@ -59,8 +59,9 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | rangeNext, [.place (.var x)], .unknownVariable _ =>
     checkCursor prog x (f == rangeNext)
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
-  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack | _, _, .invalidType .. | "$chainmisfit", _ :: _, _ =>
     rejectAfter typing err
+  | "$elements", _, .typeMismatch .. => rejectAfter typing err
   | _, _, _ => rejectStringMethod prog f args typing err
 
 /-- The type of the method call `p.m(args)`, once `indices` has checked

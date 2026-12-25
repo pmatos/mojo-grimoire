@@ -1,6 +1,5 @@
 import MojoGrimoire.Parse.WriteBack
 import MojoGrimoire.Parse.ComprehensionKinds
-import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.OwnLoops
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.Lowering
@@ -9,7 +8,7 @@ import MojoGrimoire.Parse.TargetNames
 import MojoGrimoire.Parse.ViewRoots
 
 /-!
-What a conditional expression does, as statements (#1753).
+Conditionals as statements (#1753).
 
 A conditional that is a reference to one of two places is a call
 (`TyEnv.conditional`). Any other is a new value, which the statement that
@@ -22,21 +21,19 @@ branches are `var v = mk(1)` with `h = v^`, and `h = x`, and then
 
 An arm that is a place is given to the variable by the rule of
 transfers: a variable at its last use moves, and any other place is copied.
-An arm that is a value, or that converts, is made and then moved once. The
-value of a `var`, of an assignment or of a `return` is made in the variable,
+Any other arm is made and then moved once. The value of a `var`, of an assignment or of a `return` is made in the variable,
 the place or the result itself, but for an arm that names the variable
 assigned to, which is made elsewhere and then moved in.
 
-The condition and the arm run in the first step of the order of operands,
-in the order of the text. So what the statement evaluates before them, the
+The condition and the arm run in the first step of the order of operands. So what the statement evaluates before them, the
 calls and the indices of the operands on their left, runs before the `if`,
-each in a hidden variable of its own (`hoist`), while the places on their
-left are read once the operation runs, as they always are. A conditional in
+each in a hidden variable (`hoist`), while the places on their
+left are read once the operation runs. One in
 the right operand of `and` or `or` runs only when the left one lets it, and
-one in the condition of a loop before each round.
+one in a loop's condition before each round.
 
-The arguments of a call that converts one of them are evaluated in the same
-way, before the first conversion (`TyEnv.waits`).
+The arguments of a call that converts one are evaluated so,
+before the first conversion (`TyEnv.waits`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -100,8 +97,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.heldValue h
       | none =>
         -- The errors in the parts come first, then that of the arms.
-        sc.choose (sc.dropArm (sc.armsTy env exp a b)) none .noneType c a b
-        sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
+        sc.choose (sc.dropArm (sc.armsTy env exp a b) a b) none .noneType c a b
+        sc.emit (misfitArms (← hiddenName) ([a, b].map (inferExpr sc.prog env .unknown)))
         pure (.call noneCall [])
   | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
   | .call "$chain" (.call f [a, b] :: links) => sc.lowerChain (fun x y => .call f [x, y]) a b links
@@ -253,7 +250,7 @@ def BodyScope.findReceiver (sc : BodyScope) (read : Bool) : Place → LowerM Uni
   termination_by p => sizeOf p + 1
 
 /-- Runs what finding the conditional receiver `a if c else b` runs: the
-condition, and the chosen arm, whose value is made as that of any
+condition, and the chosen arm, whose value is made as any
 conditional. An arm that is a place is read, unless both are found freely or
 `read` holds. -/
 def BodyScope.findChosen (sc : BodyScope) (read : Bool) (c a b : Expr) : LowerM Unit := do
@@ -290,8 +287,9 @@ before is true. One of literals alone has its value at once. -/
 def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a b : Expr) (links : List Expr) :
     LowerM Expr := do
   if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
-  let x ← sc.hoist (← sc.beside (compare a b) false (← sc.lower .unknown a))
-  let (first, last) ← sc.twoUses true (compare x) (← sc.beside (compare x b) true (← sc.lower .unknown b))
+  let x ← if isUntypedMember a && !startsExpected a then pure a else
+    sc.hoist (← sc.beside (compare a b) false (← sc.lower .unknown a))
+  let (first, last) ← sc.twoUses true (compare x) (← sc.lower .unknown b)
   let h ← hiddenName
   sc.emit (.decl h .unknown (some (compare x first)))
   let middle ← sc.keepSecond last
@@ -321,8 +319,11 @@ def BodyScope.lowerLink (sc : BodyScope) (h : Name) (t : Ty) (compare : Expr →
   let outer ← get
   let test := inferCond sc.prog outer.env (.place (.var h))
   set { outer with done := [] }
-  let y ← sc.beside (compare middle b) true (← sc.lower .unknown b)
-  let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses false (compare middle) y
+  -- `.c` takes a type in each of its comparisons.
+  let y ← sc.lower .unknown b
+  let middle ← sc.beside (compare middle y) false middle
+  let (first, last) ← if links.isEmpty || startsExpected y then (·, y) <$> sc.beside (compare middle y) true y
+    else sc.twoUses false (compare middle) y
   let e := compare middle first
   let same := (sc.typeOf (← get).env .unknown e).all (· == t)
   sc.emit (if same then .assign (.var h) e else .discard e)

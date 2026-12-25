@@ -139,7 +139,7 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 /-- The generic types of the library that a file names only once it imports
 them. -/
 def importedGenerics : List Name := ["Set", "DictEntry", "StringDict", "Variant", "StaticTuple", "IndexList", "Counter", "CountTuple", "Deque",
-  "LinkedList", "BinaryHeap", "BitSet", "Atomic"] ++ importedOwners
+  "LinkedList", "BinaryHeap", "BitSet", "Atomic", "DictKeyError", "EmptyOptionalError"] ++ importedOwners
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
@@ -295,8 +295,9 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
     let operation := ((vectorParameters ++ laneMoves).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
       (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
-      -- A type is the index of a variant, but not before the arguments of a call.
-      | .ok (e, st') => !(e matches .call "$type" _ && called st.toks) &&
+      -- A type is the index of a variant, but not before the arguments of a call. What `alloc` has in
+      -- brackets waits for its arguments (`explicitFunction`).
+      | .ok (e, st') => (!(e matches .call "$type" _ && called st.toks) || allocationFunctions.contains x && st.imports.contains x) &&
         st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
     if ordinary || (← atUnitIndex) then return none

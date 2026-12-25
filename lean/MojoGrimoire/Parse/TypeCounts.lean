@@ -81,4 +81,15 @@ def unboundCallee (prog : Program) (f : Name) : Name :=
   if (["Optional", "Dict", "Array", "Span"].contains f || ["Set", "Counter"].contains f && prog.imported.contains f) &&
       (Check.findStruct prog f).isNone && (Check.findFun prog f).isNone then noMatchName f else f
 
+/-- The call `f(args)` of a name of the library or of a struct with empty brackets, `g[]`:
+they give a function nothing, and are an error of a type without parameters, as any
+argument there is. A type of the library under a name of its own, `Path[]`, has none,
+and one that only the library's functions name keeps its hidden name (`hasherName`). -/
+def emptyBracketsCall (prog : Program) (f g : Name) (args : List Expr) : Expr :=
+  if (Check.findStruct prog f).isSome || [hasherName, writerName, neverName].contains f then .call f args
+  else if (Check.preludeFunctions ++ Check.preludeOverloaded).contains g then .call g args
+  else if (Check.findStruct prog g).isSome || Check.preludeTypes.contains g then
+    .callValue .unknown (.place (.index (.var g) (.int 0))) args
+  else .call f args
+
 end MojoGrimoire.Parse

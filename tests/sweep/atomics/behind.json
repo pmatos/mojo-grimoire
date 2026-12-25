@@ -10,7 +10,6 @@
     "atomics/noparam": 1906,
     "atomics/ordbad": 1906,
     "atomics/ordbad2": 1906,
-    "atomics/ordpos": 1906,
     "atomics/ordrmw": 1906,
     "atomics/ordunused": 1906,
     "atomics/ordvals": 1906,

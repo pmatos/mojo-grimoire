@@ -11,6 +11,7 @@ import MojoSpec.Check.PointerUse
 import MojoSpec.Check.PointerCalls
 import MojoSpec.Check.SharedOrigin
 import MojoSpec.Check.OwnedOrigin
+import MojoSpec.Parse.OriginValues
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -28,6 +29,8 @@ chapter (#525).
 The type of a pointer names its origin, the places that it may lead to. This chapter
 says how a signature names origins, how a call finds them, which methods a pointer
 has, and until when it is valid.
+
+{includeReadable "." MojoGrimoire.Parse.OriginValues "Expressions in an origin" MojoSpec.Parse.OriginValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerTypes "Origins in a signature" MojoSpec.Check.PointerTypes (level := 1)}
 

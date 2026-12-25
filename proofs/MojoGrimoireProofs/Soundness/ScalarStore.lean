@@ -142,6 +142,7 @@ theorem writeRoot {m : Machine} {loc old} (slot : m.store[loc]? = some old) (w :
   simp only [show m.book.readOnly = [] from writable.1, List.contains_nil, Bool.false_eq_true, ite_false]
   rw [runStepBind, runStepGet]
   simp only [slot]
+  refine Eq.mpr (congrArg _ (noteAccess_after (m := {m with depth, deferred := []}) (congrArg Threads.races writable.2))) ?_
   exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- Taking a scalar out of a root and putting it back changes nothing. -/

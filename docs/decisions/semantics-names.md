@@ -84,13 +84,25 @@ the use needs. Only a few uses look at the name behind the type: an operator tha
 value of a `var` (`typeAsValue`) and the comparison of two types
 (`typeComparison`).
 
+A generic type without its parameters is written `List[_]` in that name
+(`openTypeName`), and one with them by its text. Such a type fits less than a
+complete one, which the few uses that tell them apart ask with `openTypeValue?`.
+
 The alternative was a new kind of expression for these names. Every step of the
 model would then have needed a case for it, all of them the case of a value with
 no methods.
 
 The name of several functions becomes the one whose type fits the function type
 expected, in inference. When none is chosen it keeps a mark
-(`ambiguousName`), and the use decides which of the two classes the error has.
+(`ambiguousName`), and the use decides which class the error has. An operator and a
+subscript decide it by the methods of the other operand (`Parse/Unsettled`).
+
+A generic function with its type arguments written, `ident[Int]`, becomes a function
+value named like the instance that a call of it runs (`Parse/GenericValues`), so the
+rounds that declare instances find it too. A function type as a type argument is named
+by its text, `gen[def(Int) thin -> Int]`, as the name of an instance is all that later
+steps see (`MojoGrimoire.Check.functionOfKey?` reads it back). The alternative, a table
+of the types beside the names, would need every step that makes a name to fill it.
 
 ## Names declared again in one file
 
@@ -125,25 +137,14 @@ outside the subset.
 A constant or a parameter in brackets that repeats a member of its struct is
 found where a repeated field is. So the pass over compile-time code writes the
 repeated name into the struct as two fields, and the check of fields finds it
-at its moment. In a trait, which has no such moment, it is a check with a turn of
+at its moment. A use that reads the member before that moment asks
+`Comptime.RepeatedNames` itself. In a trait, which has no such moment, it is a check with a turn of
 its own (`Turn.twice`).
 
 ## Known differences
 
-- A constant that is a field declared twice, `comptime C = S.x`, or a use of a
-  struct with parameters in brackets one of which repeats a member, reports the
-  later error first (`twice_ct_use_*`, `twice_use_val_before_p*`).
-
 - Two overloads that differ only in the size of an array, where a constant
   gives the size, are one declaration too many (`duplicate`).
-- Overloaded static methods are one declaration too many as soon as one is
-  called (`duplicate`, `choice_static_1`).
-- A trait whose method has a constant in its signature is not compared with a
-  struct that lacks the method (`constant_trait_size`).
 - A call that gives no value, stored in an `Optional`, is not among the needs.
-- An overloaded function's name as the right operand, or as an element of a tuple
-  or an argument of `max`, is given the other class of `ambiguousCall` and
-  `typeMismatch` or `noMatchingInit` (`fnover_add`, `value_w8`).
-- A call through a type's name of a method of `Int` or `String` is
-  `unknownAttribute` (`value_v3`, `more_19`).
-- A function given to a generic function is `typeMismatch` (`generic_1`).
+- A function of the library that has one declaration, such as `chr`, is no value yet
+  (`library_*`, #934).

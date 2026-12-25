@@ -41,7 +41,7 @@ the declaration, and stands for it among overloads and in traits.
 :::
 
 ```pins
-MojoGrimoire.Parse.keywordsTy 294077024925323669
+MojoGrimoire.Parse.keywordsTy 12544995374715113629
 
 MojoGrimoire.Parse.keywordsParam? 13672637726073136469
 

@@ -264,7 +264,7 @@ private def registerResult (conv : Conv) (os : List OriginPart := ["a"]) : Optio
 #guard registerResult .mutable == some (.escapingReference "sr")
 #guard registerResult .owned == some (.escapingReference "sr")
 #guard registerResult .ref == none
--- A missing name wins here.
+-- A missing name comes first (#440).
 #guard registerResult .read ["a", "missing"] == some (.unknownVariable "missing")
 #guard registerResult .mutable ["a", "missing"] == some (.unknownVariable "missing")
 #guard registerResult .owned ["a", "missing"] == some (.unknownVariable "missing")

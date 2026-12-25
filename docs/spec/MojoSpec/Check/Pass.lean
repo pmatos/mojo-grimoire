@@ -148,7 +148,7 @@ also be a place the function may change, before its type is matched:
 a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`.
 A range subscript passed `mut` gives the same error.
 A place passed `var` or `deinit`
-is copied implicitly, and a function copied so, or passed `read`,
+is copied implicitly, but explicitly in `T(copy=x)`, and a function copied so, or passed `read`,
 converts as any value of its type does. A place passed `mut` or `ref` is
 bound, so its type may differ from the parameter's in the names of the
 parameters of functions in it, at any depth. No argument may be passed
@@ -169,7 +169,8 @@ a `var` parameter, which Mojo reports after the types but before
 such a use. An index that is itself a call returning a reference, with
 releases around it or not, is typed by reference there, so the value it
 points to is not copied. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
-$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. An index that
+$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. When the getter takes another number of arguments,
+that is the error of the call, once the index has none of its own. An index that
 is a function's name converts to the parameter's type as a name does
 (`nameConverts`). Where the subscript is read late (`lateCheck`), neither
 the copy nor a function conversion available only to a name counts. Validation's state is left
@@ -229,9 +230,9 @@ MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
-MojoGrimoire.Check.passPlace 8340558520331332837
+MojoGrimoire.Check.passPlace 12829062311786903544
 
-MojoGrimoire.Check.typeFirst 10626031816269341135
+MojoGrimoire.Check.typeFirst 4489532918288804615
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
@@ -258,4 +259,5 @@ MojoGrimoire.Check.misfitPointer 4802698388143636714
 MojoGrimoire.Check.pointerMismatch 3460942851739720950
 
 MojoGrimoire.Check.placeCopyLast 13029895304681511805
+
 ```

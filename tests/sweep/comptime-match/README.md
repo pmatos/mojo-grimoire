@@ -61,6 +61,5 @@ No program here has it.
 ## Status
 
 Steps 1 to 4 of the loop are done, and the model follows the rule but for what
-`behind.json` lists: a list type after `==` (`cu_generic`, `ti_or`, #1814), a list
-pattern on an `Int` (`hl_notlist`), `.MAX` as a pattern (`rd_intmax`), and the class
-of two errors (`ht_tupct2`, `hx_dupassign2`).
+`behind.json` lists: a list
+pattern on an `Int` (`hl_notlist`), and the class of two errors (`ht_tupct2`, `hx_dupassign2`).

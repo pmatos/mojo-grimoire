@@ -62,7 +62,9 @@ def Expr.callNames : Expr → List Name
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
   | .callValue t c args => Ty.structNames t ++ Expr.callNames c ++ Expr.listCallNames args
   | .withDrops x .. => Expr.callNames x
-  | .funRef f => [if f.startsWith methodValueMark then f else namedValue f]
+  | .funRef f => if f.startsWith methodValueMark then [f] else
+      -- The instance of a generic function is declared for its value too.
+      (if f.endsWith "]" then [f] else []) ++ [namedValue f]
   | _ => []
 
 /-- The names of the functions that the expressions `es` call. -/
@@ -91,5 +93,10 @@ end
 
 /-- Whether the function `fd` calls something with empty brackets, `f[](x)`. -/
 def FunDecl.emptyBrackets (fd : FunDecl) : Bool := (Stmt.blockCallNames fd.body).any (·.endsWith "[]")
+
+/-- Whether a function or a method of the program `prog` does (`FunDecl.emptyBrackets`). -/
+def callsEmptyBrackets (prog : Program) : Bool :=
+  prog.funs.any FunDecl.emptyBrackets || prog.structs.any fun sd =>
+    (sd.init.toList ++ sd.replacedInits ++ sd.methods).any FunDecl.emptyBrackets
 
 end MojoGrimoire.Parse

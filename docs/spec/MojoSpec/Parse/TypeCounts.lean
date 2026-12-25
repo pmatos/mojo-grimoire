@@ -38,6 +38,12 @@ parameters: `Optional()`, `Dict()`, and `Set()` where the file imports it. More 
 `arityMismatch`, and an error in the arguments of the call comes after that.
 :::
 
+:::readable MojoGrimoire.Parse.emptyBracketsCall
+*Rule: empty brackets on a name without parameters.* They give a function of the
+library nothing, so `len[](xs)` is `len(xs)`. A type without parameters takes none,
+not even an empty list of them: `Int[](1)` is `arityMismatch`, as `Int[0](1)` is.
+:::
+
 ```pins
 MojoGrimoire.Parse.dropEmptyBrackets 12529239736556758765
 
@@ -50,4 +56,6 @@ MojoGrimoire.Parse.countedArray? 3747658631282014585
 MojoGrimoire.Parse.listTerm 14079603108276636384
 
 MojoGrimoire.Parse.unboundCallee 10619649295459565892
+
+MojoGrimoire.Parse.emptyBracketsCall 12577675867359718617
 ```

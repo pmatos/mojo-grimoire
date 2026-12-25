@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/error-places/ on which the model is behind the compiler, each with its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "error-places/bound_3": 1596,
     "error-places/ks6": 1596,
     "error-places/listed_11": 1596,
     "error-places/listed_3": 1596,

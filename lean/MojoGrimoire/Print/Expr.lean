@@ -1,8 +1,8 @@
+import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Print.Nested
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Dict
-import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerMethods
 
@@ -105,14 +105,6 @@ def numberText (ctx : Nat) (x : Number) : String :=
   | .special y => call (literalText 0 y.value)
   | _ => call (intText (x.toInt?.getD 0))
 
-/-- The text between the brackets of a slice whose parts are `ps` and
-whose written ones have the texts `args`. -/
-def partTexts : List SlicePart → List String → List String
-  | [], _ => []
-  | .absent :: ps, args => "" :: partTexts ps args
-  | _ :: ps, a :: args => a :: partTexts ps args
-  | _ :: ps, [] => "" :: partTexts ps []
-
 /-- The text of the ordering whose number has the text `k` (#2069). -/
 def orderingText (k : String) : String :=
   "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
@@ -138,10 +130,6 @@ def pairsText (args : List String) : String :=
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
 def misfitNames : List Name := "StaticTuple" :: "IndexList" :: Parse.collectionNames
-
-/-- What stands in the brackets after a type of the library that has fewer arguments there than
-parameters (`MojoGrimoire.Parse.countedTerm`). -/
-def shortNames : List (Name × String) := [("Array", "Int"), ("Dict", "Int"), ("DictEntry", "Int"), ("Tuple", "")]
 
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
@@ -219,6 +207,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
+  | .call "$layout" args | .call "$braces" args => "{" ++ argsText args ++ "}"
   | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
@@ -230,7 +219,7 @@ def exprText (ctx : Nat) : Expr → String
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == elementsPart then "[" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "]"
-    else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == setCall || f == namedBraces || f == layoutCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
     else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == linkedListCall then "LinkedList(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
@@ -239,6 +228,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
     else callText f [exprText 0 a, exprText 0 b]
+  | .call "$slice" [a, b, c] => sliceText [exprText 0 a, exprText 0 b, exprText 0 c]
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   -- A name declared where a value stands, which the checker rejects.
@@ -258,11 +248,12 @@ def exprText (ctx : Nat) : Expr → String
     let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
-  | .call "$type" [.list t []] => if t == untypedTy then "" else tyText t
-  | .call "$layout" args => "{" ++ argsText args ++ "}"
+  | .call "$type" [.list t []] => tyText t
+  | .call "$late" [e] => "var " ++ exprText 0 e
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
+    else if let some t := makerText? f then t ++ argsText args ++ ")"
     else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
     else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
@@ -354,7 +345,11 @@ def compText : Expr → String × String
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)
-  | .call f [x, source, e] =>
+  | .call f [x, source, e] => Id.run do
+    -- A target that finds no place stands where the element would (`storedNowhere`).
+    if let .call "$each" [.list t [target]] := e then
+      if .list t [target] == storedNowhere target then
+        return ("0", " for " ++ exprText 0 target ++ " in " ++ exprText 1 source)
     let (element, clauses) := compText e
     let binding := ((loopBinding? f).map (·.keyword)).getD ""
     (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)

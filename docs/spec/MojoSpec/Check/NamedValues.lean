@@ -17,14 +17,15 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
+:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.namesGeneric MojoGrimoire.Check.namesPreludeTrait MojoGrimoire.Check.importsGeneric MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
 *Definition: names that are no variables.* With no variable of the name in
 scope, a name is that of a type when the program declares such a struct or
 trait, or when it is a type of the prelude that no function of the program
-hides. A generic type without its parameters, such as `List`, is a value like any other
-type: `print(List)` is `notPrintable`. A name that several functions of the program share is overloaded. A
+hides. The same holds for the name of a generic type of the library, `List`, `Optional`, or an imported `Set`,
+and for a trait of the prelude, `Copyable`: `print(List)` is `notPrintable`. A name that several functions of the program share is overloaded. A
 `for` over the name of a type that has `__iter__` is `typeMismatch`, since the
-name is no value of that type, and over any other value without the method
+name is no value of that type (`noMatchingMethod` for a type of the library with
+parameters), and over any other value without the method
 `missingMethod`.
 :::
 
@@ -43,6 +44,8 @@ gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
 none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
 parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
 name of several functions is `ambiguousCall`.
+A function that the file imports from the
+library is like one of the program.
 :::
 
 :::readable MojoGrimoire.Check.lackedPart? MojoGrimoire.Check.lackedCall?
@@ -53,22 +56,36 @@ is checked as a member that $`S` may lack, and one on a type of the library foll
 the rule of a member named on a type.
 :::
 
+:::readable MojoGrimoire.Check.importedMisfit?
+*Rule: a call of an imported function that fits nothing.* A function of the library that is
+declared once takes a fixed number of arguments, `arityMismatch`, and one that is
+declared several times has no form that fits, `noMatchingInit`.
+:::
+
 ```pins
 MojoGrimoire.Check.unlistedGenerics 1206099601833419627
 
-MojoGrimoire.Check.namesType 17122942782024727701
+MojoGrimoire.Check.namesType 1151888783367964666
 
 MojoGrimoire.Check.overloadedFun 6861103713317005701
 
-MojoGrimoire.Check.missingIterError 2596521214693755164
+MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 4459400622302870743
+MojoGrimoire.Check.lackedError? 5260523832189236076
 
 MojoGrimoire.Check.lackedPart? 14991066121651149211
 
-MojoGrimoire.Check.lackedCall? 14700061692897584109
+MojoGrimoire.Check.lackedCall? 2011483609154305016
 
 MojoGrimoire.Check.genericParameters 422736439424383365
+
+MojoGrimoire.Check.namesGeneric 14453350859531303463
+
+MojoGrimoire.Check.namesPreludeTrait 6428332737771826821
+
+MojoGrimoire.Check.importsGeneric 9570863971755608176
+
+MojoGrimoire.Check.importedMisfit? 1206706432904588468
 ```

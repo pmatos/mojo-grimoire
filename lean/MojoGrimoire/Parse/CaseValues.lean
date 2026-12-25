@@ -9,7 +9,8 @@ How a program names a case of an `enum` or a `union` (#1810).
 `E.a` and `E.a(x)` make a value by the static method of the case. An `enum`
 has no parentheses, so there the name alone is the call, and it can be
 reached through a value of the type too. `.a` and `.a(x)` take the type from
-the one that is expected where they stand (`MojoGrimoire.Parse.ExpectedMembers`).
+the one that is expected where they stand (`MojoGrimoire.Parse.ExpectedMembers`);
+`MojoGrimoire.Parse.besideMember` tells which one that is beside an operator.
 -/
 
 namespace MojoGrimoire.Parse
@@ -27,6 +28,17 @@ def caseOfEnum (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option Ty)
   let k ← casesOf? prog t
   guard (!k.union && k.cases.any (·.1 == c))
   pure (.call (methodCallee k.name c) [], some t)
+
+/-- The call `p.m(args)` where `m` is a case of the `enum` that `p` names or that
+the value at `p`, of the type `pt`, has: a call of that case, which is a value.
+`infer` gives the arguments where the parameters it takes are expected. -/
+def calledCase (prog : Program) (p : Place) (pt : Option Ty) (m : Name) (infer : List Param → List Expr) :
+    Option (Expr × Option Ty) := do
+  let t ← pt <|> (match p with | .var x => some (.struct x) | _ => none)
+  let (e, _) ← caseOfEnum prog t m
+  match (findStruct prog (typeName t)).bind (findMethod · "__call__") with
+  | some fd => pure (.method (.deref "$refCase" e) "__call__" (infer (fd.params.drop 1)), some fd.result)
+  | none => pure (.callValue t e (infer []), none)
 
 /-- The value of the library's `DType` that its member `c` is, if `t` is that
 type (`MojoGrimoire.Comptime.runningDType`). -/
@@ -74,30 +86,20 @@ def placeStartedBy (T : Name) : Place → Place
   | .var x => .var x
 end
 
-/-- The type that the operand `e` of `op` is expected to have, when it starts with `.c`,
-beside another of the type `t`: that of the other parameter of the method that the
-operator calls on it, which on the right operand is the `reflected` one. A number and
-the library's types have it for their own type, but no string is added on the right
-of `.c`. Nothing is expected beside `and` and
-`or`, nor where the struct lacks the method or has several of the name. -/
-def besideTy (prog : Program) (op : BinOp) (reflected : Bool) (e : Expr) (t : Unit → Option Ty) : Ty :=
-  if op == .and || op == .or || !startsExpected e then .unknown else
-  let m := if reflected then reflectedMethod op else binaryMethod op
-  match t () with
-  | none => .unknown
-  | some (.str _) | some .string => if reflected && !compares op then .unknown else .string
-  | some (.struct s) => match findStruct prog s with
-    | none => .struct s
-    | some sd => match sd.methods.filter fun fd => fd.name == m || fd.name.startsWith (m ++ "$") with
-      | [fd] => (fd.params[1]?).elim .unknown (·.ty)
-      | [] => if compares op then .struct s else .unknown
-      | _ => .unknown
-  | some t => t
-
 /-- The callee of the question which type is expected of the member `.c` with
 the number that is its argument: a list of that type is the other. The pass for
 compile-time code asks it (`MojoGrimoire.Comptime.withMembers`). -/
 def memberQuestion : Name := "$membertype"
+
+/-- Whether the expression is a member written with no type, `.c`, or braces with names,
+`{x=e}` (#1810). -/
+def isUntypedMember : Expr → Bool
+  | .call f _ => [caseOfExpected true, caseOfExpected false, "$braces", "$askedbraces"].contains f
+  | _ => false
+
+/-- Whether the expression takes its type from where it stands: one that starts with `.c`
+(`startsExpected`), or braces with names. -/
+def lacksType (e : Expr) : Bool := startsExpected e || isUntypedMember e
 
 /-- What the declaration of `a` that stands where a value does means, `var a` or
 `ref a` with the callee `f`: no type is known for the name. -/

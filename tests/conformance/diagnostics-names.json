@@ -9,6 +9,8 @@
     {"pattern": "^invalid call to '__call__': parameter '_Self' has '.*' type, but value has type 'Any(Struct|Trait)\\[.*\\]'$", "class": "typeMismatch"},
     {"pattern": "^types are not subscriptable$", "class": "notAList"},
     {"pattern": "^'self' argument must have type '.*', but actually has type '.*'$", "class": "invalidSelf"},
-    {"pattern": "^'__new__' is not supported on structs; use '__init__' instead$", "class": "invalidSelf"}
+    {"pattern": "^'__new__' is not supported on structs; use '__init__' instead$", "class": "invalidSelf"},
+    {"pattern": "^cannot unpack value of '.*' of \\d+ elements into \\d+ values$", "class": "typeMismatch"},
+    {"pattern": "^expected a tuple type to destructure, got '.*'$", "class": "typeMismatch"}
   ]
 }

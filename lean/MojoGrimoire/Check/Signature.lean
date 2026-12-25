@@ -10,14 +10,14 @@ import MojoGrimoire.Check.ErrorTypes
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
 declaration, a free function's signature or a method's, before any body
-that uses them is checked further.
+that uses them.
 
 Mojo resolves each free function's signature and each struct's
 declaration by first declaration of each name, and each method's with its
 struct's members once the free functions are checked. A body that calls a
 function or a method, by name, by an operator or by a subscript, makes
 Mojo resolve its signature there, and an error in that signature is
-reported at that use, before the rest of the body (#231). A method's lookup resolves its struct's declaration first.
+reported at that use, before the rest of the body. A method's lookup resolves its struct's declaration first.
 -/
 
 namespace MojoGrimoire.Check
@@ -136,8 +136,9 @@ def registerOrigins (prog : Program) (key : Name) (fd : FunDecl) (byValue : Thun
   if os.any (fun o => (refs.lookup o).isNone && fd.params.any fun p => p.name == o && registerOrigin prog p)
     && byValue.get then throw (.escapingReference fd.name)
 
-/-- Rejects a function whose origin is not made of its parameters passed
-`read`, `mut`, `ref` or `var` (`registerOrigins`, #888). A reference of type
+/-- Rejects a function whose origin is not made of its parameters
+(`originNameError`), or of one not passed `read`, `mut`, `ref` or `var`
+(`registerOrigins`, #888). A reference of type
 `None` is declared as any other, and its body rejected (#835).
 When `byValue` holds, a `read` parameter of a type used by value
 (`byValueIn`), such as `Int`, `Bool` or a `TrivialRegisterPassable` struct,

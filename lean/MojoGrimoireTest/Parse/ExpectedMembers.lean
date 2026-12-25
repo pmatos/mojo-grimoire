@@ -87,6 +87,10 @@ private def rejects (ls : List String) (c : String) (before : List String := [])
 #guard rejects ["print(.a == .b)"] "caseWithoutType"
 #guard prints ["var y: UInt8 = 3", "print(.MAX - y, y < .MAX)"] ["252 True"]
 #guard prints ["var x = 3", "print(1 < x < .MAX, .MIN < x < .MAX)"] ["True True"]
+-- The second operand of a chain has no type, and a later one has a type in each comparison.
+#guard rejects ["var x = 1", "print(x < .MAX < 2)"] "caseWithoutType"
+#guard rejects ["var x = 1", "print(1 < x < .MAX < .MAX)"] "caseWithoutType"
+#guard prints ["var x = 1", "print(0 < x < .MAX < 5)"] ["False"]
 #guard prints ["var x: Int8 = -100", "x += .MAX", "print(x)"] ["27"]
 #guard rejects ["var x: L = .b", "x += .a"] "missingMethod"
 #guard rejects ["var s: String = \"a\"", "var y: String = .foo + s"] "caseWithoutType"

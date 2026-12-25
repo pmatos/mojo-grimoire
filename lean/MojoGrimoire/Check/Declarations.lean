@@ -131,17 +131,21 @@ trait's list, both `traitConformance` (#2051). -/
 def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   if let some c := sd.conformances.find? fun c => malformedEntry c || (sd.trait && (optedOut c).isSome) then
     throw (.traitConformance sd.name (entryTrait c))
-  for e in sd.conformances do
+  for (e, i) in sd.conformances.zipIdx do
     let c := entryTrait e
     (listedError? prog sd.name c).forM throw
     match nameKind prog c with
     | .trait => pure ()
     | .type | .generic =>
-      if sd.archetype then throw (.valueAsType c)
+      if sd.archetype then throw <| match sd.conformances.take i with
+        -- `P & Int` asks the combination of the traits before it for an operator.
+        | [] => .valueAsType c
+        | ks => .missingMethod (.struct s!"AnyTrait[{" & ".intercalate ks}]") "__and__"
       if listsItself prog sd.name (prog.structs.length + 1) c then throw (.recursiveStruct sd.name)
       if nameKind prog c == .generic || prog.generics.any (·.1 == c) then throw (.invalidType (.struct c))
       throw (.traitConformance sd.name c)
-    | _ => throw ((nameError prog false c).getD (.unknownVariable c))
+    -- A type of the library may have a trait that the program does not import.
+    | _ => unless isAppliedName sd.name do throw ((nameError prog false c).getD (.unknownVariable c))
 
 /-- Checks the list of traits of the struct or trait `sd`: a trait does not
 inherit itself, `@explicit_destroy` stands where it may

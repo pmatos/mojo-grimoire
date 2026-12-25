@@ -6,6 +6,8 @@ import MojoSpec.Parse.CaseMethods
 import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
 import MojoSpec.Parse.ExpectedMembers
+import MojoSpec.Parse.MemberOperands
+import MojoSpec.Parse.NamedBraces
 import MojoSpec.Parse.ListPatterns
 import MojoSpec.Parse.InferElements
 import MojoSpec.Parse.PatternReads
@@ -50,6 +52,10 @@ is stored as the values of a `union` are.
 {includeReadable "." MojoGrimoire.Parse.CaseValues "Naming a case" MojoSpec.Parse.CaseValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ExpectedMembers "A member of the expected type" MojoSpec.Parse.ExpectedMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MemberOperands "Members beside operators and in calls" MojoSpec.Parse.MemberOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.NamedBraces "Braces with names" MojoSpec.Parse.NamedBraces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListPatterns "The parts of a list pattern" MojoSpec.Parse.ListPatterns (level := 1)}
 

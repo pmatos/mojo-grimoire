@@ -210,7 +210,8 @@ are:
   failure;
 * when the operator does not fit the operands' types, the subscripts read
   late among the elements of a literal on the left are read, the copies of
-  their indices included (`ownA`), before the misfit is reported;
+  their indices included (`ownA`), before the misfit is reported, while a place on the
+  right is not copied then, so its implicit copy is no error;
 * the right operand of an operator whose left operand is an integer
   literal expression (`intLiteral`), but `and` and `or`, is passed as to
   a `read` $`\mathsf{Int}` parameter of a method with several overloads:

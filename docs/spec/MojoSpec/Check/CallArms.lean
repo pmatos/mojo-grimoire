@@ -27,6 +27,7 @@ checks its arguments; a bare `raise` needs a current error. A type of error
 without a handler is `unhandledError`, two types without a common one are
 `noCommonError`, and an error that does not convert to what the function raises
 is a `typeMismatch`.
+A `*e` that the call cannot take is an error once the arguments are typed.
 A library call of `range` gives the range type determined by its
 arguments (`checkRange`). The functions `iter` and `next` on a range
 follow the rules of `checkIteration`. A `for` loop copies the range.
@@ -62,7 +63,7 @@ type names (`settledSig`).
 ```pins
 MojoGrimoire.Check.checkMethodCall 10952027295843773891
 
-MojoGrimoire.Check.builtinCall 7462163354100330373
+MojoGrimoire.Check.builtinCall 7961249420792213582
 
 MojoGrimoire.Check.endsBroken 316704749769568211
 ```

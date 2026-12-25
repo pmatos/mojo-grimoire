@@ -21,14 +21,27 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-/-- Each successful run preserves the variable records and reachability. -/
-abbrev SameVars {α : Type} (act : CheckM α) := Preserves (fun s => (s.vars, s.live)) act
+/-- The variable records of a state, where an error can reach it, and its reachability. A handler that no
+error reaches holds no values (`phantomOf`), so its records are of no interest. -/
+def keptVars (s : State) : Bool × List VarState × Bool := (s.phantom, if s.phantom then [] else s.vars, s.live)
 
-theorem SameVars.vars {α : Type} {act : CheckM α} (kept : SameVars act) : Preserves State.vars act :=
+/-- Each successful run preserves reachability, and the variable records where an error can reach the state. -/
+abbrev SameVars {α : Type} (act : CheckM α) := Preserves keptVars act
+
+theorem keptVars_eq {s t : State} (hs : s.phantom = false) (ht : t.phantom = false) (vars : s.vars = t.vars)
+    (live : s.live = t.live) : keptVars s = keptVars t := by
+  simp only [keptVars, hs, ht, vars, live]
+
+theorem SameVars.phantom {α : Type} {act : CheckM α} (kept : SameVars act) : Preserves State.phantom act :=
   fun s out a ok => congrArg Prod.fst (kept s out a ok)
 
+theorem SameVars.vars {α : Type} {act : CheckM α} (kept : SameVars act) (s out : State) (a : α)
+    (reached : s.phantom = false) (ok : act.run s = .ok (a, out)) : out.vars = s.vars := by
+  have same := congrArg (·.2.1) (kept s out a ok)
+  simpa only [keptVars, (kept.phantom s out a ok).trans reached, reached, Bool.false_eq_true, ite_false] using same
+
 theorem SameVars.live {α : Type} {act : CheckM α} (kept : SameVars act) : Preserves State.live act :=
-  fun s out a ok => congrArg Prod.snd (kept s out a ok)
+  fun s out a ok => congrArg (·.2.2) (kept s out a ok)
 
 /-- A check named once, as a join point that a check is written with, and
 run in several places keeps the variables everywhere it runs once it
