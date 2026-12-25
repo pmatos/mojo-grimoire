@@ -15,10 +15,10 @@ README, and this page adds to it.
    an `Int` list is no `Span[Float64, _]` (`mt_ty_float`).
    - A literal takes the type of the elements: `[7, 8]` fits a
      `Span[Float64, _]`, and `["a"]` a `Span[String, _]`. It converts
-     nothing else: `[True]` for `Int`, `[1, None]` for `Optional[Int]` and
-     `[[1]]` for `List[Int]`, an array of arrays, are `typeMismatch`, and so
-     are an empty literal and one for a `Span[mut=True, Int, _]`
-     (`../views/li_*`).
+     nothing else: `[True]` for `Int` and `[1, None]` for `Optional[Int]` are
+     `typeMismatch`, and so are an empty literal and one for a
+     `Span[mut=True, Int, _]` (`../views/li_*`). A literal of literals makes
+     lists ([viewed-literals](../viewed-literals/README.md)).
    - The list of a literal is made once every argument of the call is
      evaluated, parameter by parameter, and it reads the places among its
      elements then: after `var x = 1`, `f([x], up(x))`, where `up` adds 1 to

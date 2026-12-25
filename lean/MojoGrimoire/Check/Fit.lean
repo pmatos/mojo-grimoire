@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.ViewedLiterals
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.FnTypes

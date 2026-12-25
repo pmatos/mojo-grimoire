@@ -173,5 +173,5 @@ MojoGrimoire.Check.computedElement 5651054008451001870
 
 MojoGrimoire.Elab.shownLast 4010392979976920042
 
-MojoGrimoire.Elab.givenTy 1826950348304326867
+MojoGrimoire.Elab.givenTy 7836069657024674891
 ```

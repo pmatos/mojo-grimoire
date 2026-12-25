@@ -63,15 +63,11 @@ part of its place, located when the place is, so in
 `k[[xs[i]]][inc(i)] += 1` the element is read before `inc` changes `i`.
 :::
 
-:::readable MojoGrimoire.Parse.showable MojoGrimoire.Parse.boundLiteral
+:::readable MojoGrimoire.Parse.boundLiteral
 *Rule: a literal where a view is expected.* A list literal passed to a
 parameter that takes a view, as in `f([1, 2])`, makes a list that lives as
 long as the view, which shows all of its elements. It needs an element, and
-each element must fit (`showable`): it has the type that the view shows, once
-an integer or a floating-point literal has taken a number type, or it is a
-quoted literal where a `String` is shown. Where a list or a struct is shown,
-the element has that type by itself, so `[[1], [2]]`, a literal of arrays,
-shows no lists, and `[1, None]` no optional values. A view that must be able
+each element must fit (`showable`). A view that must be able
 to change its elements takes no literal. Nor does a variable: `var a: Span[Int, _] = [1, 2]`
 and the assignment `a = [1, 2]` are `noMatchingInit` (`boundLiteral`).
 :::
@@ -228,9 +224,7 @@ MojoGrimoire.Parse.elemExpected 15366891041196042481
 
 MojoGrimoire.Parse.foldable 15250810531883105228
 
-MojoGrimoire.Parse.literalResult 15780159645619119737
-
-MojoGrimoire.Parse.showable 709813700482485113
+MojoGrimoire.Parse.literalResult 13936988745632136948
 
 MojoGrimoire.Parse.boundLiteral 6735693844699325527
 

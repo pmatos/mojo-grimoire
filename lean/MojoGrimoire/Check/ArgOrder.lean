@@ -282,7 +282,8 @@ def valueArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (e : 
 
 /-- Runs `x`, the check of the argument `e` of `callee` for `prm`, as
 `lateCheck` does, taking a list literal's element type (`asElement`) and
-requiring a literal type where the callee takes only one (`staticArg`).
+requiring a literal type where the callee takes only one (`staticArg`). A
+literal that `prm` views fits it (`Param.viewsLiteral`).
 Without the checks of copies, a misfit of a value with `prm` counts as an
 error of `x`, so that it comes before the copies of a subscript read late.
 An argument passed `ref` as the index of a late getter is evaluated in
@@ -293,6 +294,7 @@ def lateArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (typin
   lateCheck prog rest typing e do
     let x := withTurn prog callee prm e x
     let t ← staticArg callee prm (← asElement callee e x)
+    let t := if prm.viewsLiteral e then prm.ty else t
     unless (← get).copyChecks || prm.conv matches .mutable | .ref do expectArg fit prm.ty t
     pure t
 

@@ -232,7 +232,7 @@ copy and `M` can only move.
 
 Steps 1 to 3 of the loop are done: 935 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 892 of them. The other 43
+each result. The model has the rule: it agrees on 901 of them. The other 34
 are in the two folders' `behind.json` under #1225. They wait for:
 
 - structs with several getters
@@ -246,8 +246,6 @@ are in the two folders' `behind.json` under #1225. They wait for:
   of its own;
 - a parameter written `ref s: Span[Int, _]`, which takes only a view
   (`li_ref`, `li_ref_list`): the model converts a list for it;
-- a literal passed as a view, an element of which a later argument changes
-  or moves (`li_late*`);
 - a list or a tuple of views;
 - a new value for the element of a `for ref` loop, by an assignment, `+=`, a
   `mut` parameter or a method, which ends every other reference into the list

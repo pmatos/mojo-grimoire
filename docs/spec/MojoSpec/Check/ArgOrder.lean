@@ -166,7 +166,7 @@ MojoGrimoire.Check.elementCallee 2344616767401427606
 
 MojoGrimoire.Check.withoutCopies 14071485727473816382
 
-MojoGrimoire.Check.lateArg 18074573637791981685
+MojoGrimoire.Check.lateArg 6862474037462880243
 
 MojoGrimoire.Check.lateCheck 8032553755557381742
 

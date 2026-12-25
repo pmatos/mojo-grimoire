@@ -173,19 +173,19 @@ type `u`, fits `callee`'s parameter of type `t`, in a call of fit `fit`
 (`expectArg`). One that initializes a `Bool` (`literalInit`) fits no
 initializer of it, `noMatchingInit`, which comes as an implicit copy does,
 after the misfits of every argument (`copyTier`), so only while copies are
-checked. -/
+checked. A list fits a parameter that views it (`viewsList`). -/
 def expectLiteralArg (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (u : Ty) :
     CheckM Unit := do
   if literalInit fit callee t es u then
     if (← get).copyChecks then throw (CheckError.noMatchingInit .bool)
-  else expectArg fit t u
+  else unless viewsList u t do expectArg fit t u
 
-/-- A literal passed to a parameter of a type other than `Bool` fits it
-as any argument does. -/
+/-- A literal passed to a parameter of a type other than `Bool`, and not a
+view of it, fits it as any argument does. -/
 theorem expectLiteralArg_notBool (fit : Fit) (callee : Name) {t : Ty} (ht : t ≠ .bool)
-    (es : List Expr) (u : Ty) : expectLiteralArg fit callee t es u = expectArg fit t u := by
+    (es : List Expr) (u : Ty) (hv : viewsList u t = false) : expectLiteralArg fit callee t es u = expectArg fit t u := by
   have h : (t == .bool) = false := by simpa using ht
-  simp [expectLiteralArg, literalInit, boolInitSite, h]
+  simp [expectLiteralArg, literalInit, boolInitSite, h, hv]
 
 /-- The misfit of a literal of elements `es` that holds an empty literal,
 so has no type of its own, passed to `callee`'s parameter of type `t`, no

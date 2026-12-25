@@ -1,7 +1,6 @@
 import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.ViewConditional
@@ -333,7 +332,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|> env.lateLiteral sc.prog e es <|>
+  | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|>
       env.pointerArgOutside sc.prog params.head? e <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end

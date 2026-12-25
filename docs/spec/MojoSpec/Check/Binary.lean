@@ -144,7 +144,7 @@ element of the same literal, `bs == [[1], [x]]`, both a `typeMismatch`;
 before a later copy and after an earlier one. One inside a call that is
 an argument comes where that call is typed: `h(f([1]), s)` is
 `noMatchingInit`. A literal passed to a parameter of another type fits
-it as any argument does.
+it as any argument does, and a list fits a parameter that views it (`viewsList`).
 :::
 
 :::readable MojoGrimoire.Check.emptyMisfit MojoGrimoire.Check.rejectEmpty
@@ -278,9 +278,9 @@ MojoGrimoire.Check.emptyMisfit 8135632517607049589
 
 MojoGrimoire.Check.rejectEmpty 17029744637026339620
 
-MojoGrimoire.Check.expectLiteralArg 14897776702413965276
+MojoGrimoire.Check.expectLiteralArg 12367635486363165615
 
-MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
+MojoGrimoire.Check.expectLiteralArg_notBool 12455171638792408508
 
 MojoGrimoire.Check.failedOperands 3164771354831352734
 

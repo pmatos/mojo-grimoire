@@ -335,7 +335,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
         let ty ← tryCatch t fun err => do
           unless a matches .list .. && err matches .noMatchingInit _ do throw err
           pure .unknown
-        unless ty == .unknown || a matches .funRef _ && nameConverts ty prm.ty do
+        unless ty == .unknown || viewsList ty prm.ty || a matches .funRef _ && nameConverts ty prm.ty do
           expectArg .call prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then

@@ -64,12 +64,11 @@ passed in registers, and `types`, `whole` and `no_destructor` other types.
 
 ## Left
 
-The model agrees with 277 of the 292 probes. `behind.json` lists the others:
+The model agrees with 278 of the 292 probes. `behind.json` lists the others:
 
 - A type that has a copy or a move initializer and no destructor: the last
   use of its variables is not known, so they are copied where the compiler
   moves them, by `T(copy=x)` and by name (`keep_*`, `t1_l*`,
   `cp_struct_trivial_move`).
-- A `ref` bound to a part of a call's result, whose argument is not moved
-  (`im_ref`), and a copy of a copy that nothing reads (`q_live_unread`).
+- A copy of a copy that nothing reads (`q_live_unread`).
 - `and` of a struct and a `Bool` (`q_and`, #2047).

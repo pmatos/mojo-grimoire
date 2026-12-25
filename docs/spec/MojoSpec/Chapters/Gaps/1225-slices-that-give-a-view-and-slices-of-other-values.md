@@ -19,10 +19,6 @@ a program that holds one of these as outside the subset:
   expression or a view that a function returns, or when a list stands beside a
   variable of a view, which may show that list
   ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
-- A literal passed as a view, an element of which a later argument changes or
-  moves, as in `f([x], g(x))` where `g` takes `mut x`. The list is made once
-  every argument is evaluated, so it holds the changed value
-  ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
 - A list, a tuple or another generic value whose parts are views, and the
   origin of a whole variable, `origin_of(xs)`
   ([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).

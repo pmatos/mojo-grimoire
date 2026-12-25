@@ -216,11 +216,16 @@ def leavesList : List Expr → List Expr
   | e :: es => leaves e ++ leavesList es
 end
 
+/-- The elements of the literal operand `e`, which may fill a hidden variable. -/
+def literalLeaves : Expr → List Expr
+  | .list _ es => leavesList es
+  | .temp _ e => literalLeaves e
+  | _ => []
+
 /-- The slots that the literal operand `e` reads once every operand of its
 operation is evaluated, its elements' places read then. -/
-def literalReads (ctx : Ctx) : Expr → List Place
-  | .list _ es => ((leavesList es).map (loadPlaces ctx)).flatten
-  | _ => []
+def literalReads (ctx : Ctx) (e : Expr) : List Place :=
+  ((literalLeaves e).map (loadPlaces ctx)).flatten
 
 /-- The slots that the operand `e` uses directly, with whether it is passed
 by value `m`. A literal `[e]` of type `Int` uses those of `e`, read by
@@ -293,6 +298,7 @@ own, a literal `[e]` of one `Int`, which is the value of `e`, excepted. -/
 def wrapLiteral : Expr → Bool
   | .list .int [_] => false
   | .list .. => true
+  | .temp _ e => wrapLiteral e
   | _ => false
 
 /-- The values that an operation destroys, given the direct uses of its

@@ -23,6 +23,7 @@ import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Moves
 import MojoSpec.Core.MadeCopies
+import MojoSpec.Core.ViewedLiterals
 import MojoSpec.Core.Unmade
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -112,6 +113,7 @@ import MojoSpec.Parse.FileWrites
 import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.OutsideStatements
 import MojoSpec.Parse.SubsetTyped
+import MojoSpec.Parse.LiteralViews
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
 import MojoSpec.Parse.OverloadCalls
@@ -182,6 +184,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Moves "Moves at a last use, as they are written" MojoSpec.Core.Moves (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.MadeCopies "Values made from another by keyword" MojoSpec.Core.MadeCopies (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ViewedLiterals "Literals that a call views" MojoSpec.Core.ViewedLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Unmade "Values of a variable that dies at once" MojoSpec.Core.Unmade (level := 1)}
 
@@ -361,7 +365,9 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Statements outside the subset by their types" MojoSpec.Parse.SubsetTyped (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals that a later argument changes" MojoSpec.Parse.LateLiterals (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.LiteralViews "Literals where a view is expected" MojoSpec.Parse.LiteralViews (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals passed as views" MojoSpec.Parse.LateLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}
 

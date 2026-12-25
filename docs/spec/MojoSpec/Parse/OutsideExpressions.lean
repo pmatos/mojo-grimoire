@@ -151,7 +151,9 @@ MojoGrimoire.Parse.Place.typedOutside 7068434833257202084
 
 MojoGrimoire.Parse.Expr.typedOutside 10955111955313868925
 
-MojoGrimoire.Parse.Expr.listTypedOutside 219418132476073437
+MojoGrimoire.Parse.Expr.listTypedOutside 0
+
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 0
 
 MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
