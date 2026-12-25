@@ -163,6 +163,9 @@ def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List
   checkPointerAccess prog args
   checkLayout prog construct args
   finishPrint prog args ks
+  let env := scopeOrigins (← get).vars
+  for e in args do
+    if let some t := exprTyAt prog env e then reachThrough prog t e
 
 /-- Both `String` and `print` borrow the values of a writable argument
 pack. All arguments are evaluated before reading their places. -/

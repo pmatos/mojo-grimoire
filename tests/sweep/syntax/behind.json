@@ -62,7 +62,6 @@
     "syntax/fs_import_semi_from": 1600,
     "syntax/fs_raise": 1600,
     "syntax/i1600_lines": 1600,
-    "syntax/id_Self": 1600,
     "syntax/id_enum": 1600,
     "syntax/id_guard": 1600,
     "syntax/id_origin_of": 1600,

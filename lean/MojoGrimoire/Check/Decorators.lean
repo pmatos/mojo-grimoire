@@ -174,10 +174,11 @@ def decoratorsOf (prog : Program) (key : Name) : List Decorator :=
     else []
 
 /-- Whether `x` names something: a declaration of the program or of the
-prelude. In a program of several files every name is taken as one, since
-its declarations have other names there. -/
+prelude. In a program of several files a declaration has the mark of these
+after its name, and the number of its file. -/
 def declaresName (prog : Program) (x : Name) : Bool :=
-  !prog.mark.isEmpty || prog.structs.any (·.name == x) || prog.funs.any (baseName ·.name == x) ||
+  let named (n : Name) : Bool := n == x || !prog.mark.isEmpty && n.startsWith (x ++ prog.mark)
+  prog.structs.any (named ·.name) || prog.funs.any (named <| baseName ·.name) ||
     preludeTraits.contains x || preludeNonTraits.contains x
 
 /-- Checks the decorators of the declaration under `key` that the language

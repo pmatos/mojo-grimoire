@@ -44,17 +44,6 @@ def edgeTo (s : State) (n : Nat) : LoopEdge :=
   let ended := s.vars.take (s.vars.length - n)
   (s.vars.drop (s.vars.length - n), s.stale.filter fun x => !ended.any (·.name == x))
 
-/-- The variable `v` in a handler that no error reaches while others are raised:
-it holds nothing there, unless it is a `read` parameter passed by value. -/
-def phantomState (v : VarState) : VarState :=
-  if v.access == .readOnly && v.ty.byValue then v
-  else { v with uninit := [[]], moved := [], held := [], touched := [], pieces := [] }
-
-/-- The state `s` in a handler that no error reaches while others are raised, or
-that only an error of such a handler reaches: nothing has a value (`phantomState`). -/
-def phantomOf (s : State) : State :=
-  { s with vars := s.vars.map phantomState, live := true, phantom := true }
-
 /-- Leaves by the error edge of the operation that `checkRaises` marked,
 if it can be reached: the edge joins what the edges to the innermost
 clause leave so far; outside every `try` and `finally` it leaves the
@@ -125,10 +114,11 @@ def State.holding (s : State) : State :=
 /-- Restrict reachability without hiding names or suppressing type checks. A
 branch that a test of the type of the current error takes starts from what the
 edges of its types leave, and one that no error takes from none (`phantomOf`,
-#1918). What a statement of such a handler gives a value has it only up to the
-next branch, loop or call that may raise. -/
+#1918). What a statement of such a handler gives a value has it in a branch too, and
+only up to the next point where two ways meet (`joinStates`), a loop or a call that
+may raise. -/
 def State.taking (s : State) (c : Expr) (b : Bool) : State :=
-  if s.phantom then { phantomOf s with live := s.live && canTake c b } else
+  if s.phantom then { s with live := s.live && canTake c b } else
   match c with
   | .call "$catch" ts =>
     let (reached, typed) := s.caught.partition (·.1 == .unknown)
