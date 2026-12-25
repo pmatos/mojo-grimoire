@@ -68,7 +68,7 @@ MojoGrimoire.Check.indexRoot 10106090081869229765
 
 MojoGrimoire.Check.checkIndexExprs 9075445163158507854
 
-MojoGrimoire.Check.declarationTarget 17531570615980519378
+MojoGrimoire.Check.declarationTarget 8947021872086756143
 
 MojoGrimoire.Check.rejectSubscriptTarget 11543417981652651882
 

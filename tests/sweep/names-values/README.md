@@ -92,7 +92,7 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Of the 735 probes here the model agrees with 692, all 210 of the grid among them.
+Of the 747 probes here the model agrees with 703, all 210 of the grid among them.
 The rest are in this folder's `behind.json`. They are, by cause:
 
 - a generic function (`generic_*`), a function (`bound_fn`) or `None` (`bound_none`)
