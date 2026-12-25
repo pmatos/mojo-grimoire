@@ -42,7 +42,7 @@ number of arguments itself.
 *Iterator results.* A variable, function or struct named `iter` or
 `next` hides the corresponding library function. Applied to a range,
 the library's `iter` gives a range of the same type and `next` gives
-an element of that range's scalar type. An integer, a Boolean
+an element of that range's scalar type. A number, a vector, a Boolean
 and `None` fit neither function.
 :::
 

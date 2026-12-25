@@ -222,7 +222,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else
       let value (u : Ty) := let r := inferExpr prog env u e; (t.bind (lengthAs? prog · r)).getD r
       let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (value .unknown)
+        let (a, b) := balanced op (.place p', t) (value (besideCase t e))
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then

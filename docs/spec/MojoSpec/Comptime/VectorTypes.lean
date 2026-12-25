@@ -27,7 +27,7 @@ of `pack_bits` and `bitcast`, and of a declaration with such a parameter.
 It may be computed, as any value of compile time: `Scalar[wide(a)]` for a
 function `wide` that gives a `DType`. A variable of the running program is no
 such value (`valueAsType`), and a name that is no member is `unknownAttribute`.
-The members that name types without a section here, such as `invalid`, are
+The members that name types without a section here, such as `float8_e3m4`, are
 outside the subset, and so are the static methods of `DType`.
 :::
 
@@ -49,10 +49,11 @@ which is an ordinary function. What that type does not have, such as `&` for a
 does not for an `Int`.
 :::
 
-:::readable MojoGrimoire.Comptime.vectorParams MojoGrimoire.Comptime.vectorApplied
+:::readable MojoGrimoire.Comptime.vectorParams MojoGrimoire.Comptime.vectorApplied MojoGrimoire.Comptime.anyLengthCallee?
 *Rule: vector types.* `SIMD[t, n]` takes a type of lanes and a number of them,
 by position or by the names `dtype` and `length`, and `Scalar[t]` the first
-alone. One argument more or less is `arityMismatch`; `_` leaves one open.
+alone. One argument more or less is `arityMismatch`; `_` leaves one open. Only a
+call may lack the number of lanes: `SIMD[t](x)` has as many as $`x`.
 :::
 
 :::readable MojoGrimoire.Comptime.vectorCallee

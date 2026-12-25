@@ -40,7 +40,8 @@ writes its arguments as often as that does.
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
 zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
-operation on vectors comes first (`vectorConversion`). `Bool(e)` is the truth
+operation on vectors comes first (`vectorConversion`), and `SIMD[t](x)` of one number
+converts it to the type of the lanes (`vectorOfAny`). `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `String` and `Error` take a text for C as the text it holds (`writtenForeign`).

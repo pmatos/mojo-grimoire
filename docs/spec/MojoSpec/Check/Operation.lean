@@ -62,7 +62,7 @@ for what comes after its argument (`deferMatch`). A call is an operation
 *Rule: a slice of a value that takes none.* A value whose type has no
 getter for a slice is rejected once the parts of the slice are typed. An
 array has other getters, so the error is `noMatchingMethod` of
-`__getitem__`, and a tuple takes an integer, so the error is
+`__getitem__`, and a tuple, a number and a vector take an integer, so the error is
 `typeMismatch`. Any other value takes no slice, and the error is
 `notAList`.
 :::

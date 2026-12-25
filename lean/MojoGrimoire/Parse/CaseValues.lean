@@ -53,9 +53,10 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
     | _, _ => (.call CaseFault.untyped.callee [], none)
 
 /-- The type that one side `e` of an operator is expected to have, beside
-another of the type `t`: `t` for a case of no written type. -/
+another of the type `t`: `t` for a case of no written type, and for values in
+braces beside a vector. -/
 def besideCase (t : Option Ty) : Expr → Ty
-  | .call f _ => if f == caseOfExpected true || f == caseOfExpected false then t.getD .unknown else .unknown
+  | .call f _ => if f == caseOfExpected true || f == caseOfExpected false || f == setCall && (t.bind Ty.lanes?).isSome then t.getD .unknown else .unknown
   | _ => .unknown
 
 end MojoGrimoire.Parse

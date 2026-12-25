@@ -1,0 +1,22 @@
+import VersoManual
+import MojoGrimoire.Parse.VectorInits
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Numbers and vectors in braces" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.bracedNumber
+*Rule: braces where a number is expected.* Where the type $`T` of a number, of a
+vector, $`\mathsf{Bool}` or $`\mathsf{String}` is expected, `{a, b}` is the call
+$`T(a, b)`. So `{}` is a zero, an empty text or a vector of zeros, `{x}` converts
+$`x`, and what does not fit is the error of the call. In `v + {1, 2}` the type of
+the vector `v` is expected.
+:::
+
+```pins
+```

@@ -21,7 +21,8 @@ whatever `e` holds.
 that is expected where they stand: that of a declared variable, a parameter, a
 result, or the left operand of an operator, whose right operand they are.
 Where no type is expected the program is rejected with `caseWithoutType`, and
-where the type has no such case with `unknownAttribute`.
+where the type has no such case with `unknownAttribute`. Values in braces beside a
+vector are of its type too.
 :::
 
 :::readable MojoGrimoire.Parse.memberOfDType

@@ -38,7 +38,7 @@ the elements take one type together, as those of a list literal do.
 Literals of integers and of other numbers do not, and neither do tuples of
 different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
-`noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
+`noMatchingInit`. `{}` is an empty dictionary or list where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
 is expected. `Set(…)` takes the type of its
 elements from its arguments.

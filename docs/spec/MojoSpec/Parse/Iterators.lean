@@ -60,7 +60,7 @@ A view is one of these: `for ref` goes through the elements that it shows.
 
 :::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
 *Definition: the loops in the subset.* A loop over a value whose type has no
-`__iter__` (`lacksIter`), such as a number, a function or the name of a type, is
+`__iter__` (`lacksIter`), such as a number, a vector, a function or the name of a type, is
 in the subset, and is rejected there as a call of the missing method. An iterator of others as a value,
 held in a variable or given to a function, is outside the subset.
 :::

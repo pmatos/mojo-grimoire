@@ -111,8 +111,8 @@ imports one, because its text says of each such type what it may do.
 :::
 
 :::readable MojoGrimoire.Parse.castNext
-*Definition: the conversion `cast`.* `x.cast[DType.t]()` is a conversion unless
-the program declares a method `cast` of its own.
+*Definition: the conversion `cast`.* `x.cast[DType.t]()` is the conversion
+`SIMD[DType.t](x)` unless the program declares a method `cast` of its own.
 :::
 
 ```pins

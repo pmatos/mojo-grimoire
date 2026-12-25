@@ -31,6 +31,7 @@ import MojoSpec.Parse.SystemSource
 import MojoSpec.Parse.TemporarySource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.VectorSource
+import MojoSpec.Parse.VectorInits
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
@@ -249,6 +250,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VectorInits "Numbers and vectors in braces" MojoSpec.Parse.VectorInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}

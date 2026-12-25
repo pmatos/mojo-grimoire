@@ -37,7 +37,7 @@ is the one of the whole program.
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
-value. A value of a struct stands as its fields. No initializer and no copy
+value, and the call `SIMD[t, n](a, …)` with its lanes for a vector. A value of a struct stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
 

@@ -14,10 +14,11 @@ open MojoSpecSite
 *Rule: operators on vectors.* When one operand of an operator is a vector, the
 other becomes one of its type if it can. The exponent of `**` may stay a number
 or a vector of another type, which a constraint then judges, and so may the base
-of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
+of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors. No
+vector has the operator `@`.
 :::
 
-:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber
+:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber MojoGrimoire.Parse.vectorOfAny
 *Rule: constructions.* $`\mathsf{SIMD}[t, n](\dots)` takes
 
 - nothing, for zeros;
@@ -29,8 +30,15 @@ of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
 
 Any other arguments are `noMatchingInit`. The meaning of a construction with
 fewer or more values than lanes is not fixed. Where the number of lanes is not
-known yet, any number of values fits. `v.cast[DType.t]()` converts each
-lane.
+known yet, any number of values fits.
+
+$`\mathsf{SIMD}[t](x)`, without a number of lanes, takes that of its argument: a
+vector gives one of the same length, each lane converted, as `x.cast[t]()` does, and a
+number gives a number. A literal of a fraction is a $`\mathsf{Float64}` first, so
+`SIMD[DType.int8](1.5)` is 1. Any other arguments than one number or one vector
+are `noMatchingInit`, and a $`\mathsf{Bool}` for a boolean scalar is
+`violatedConstraint`. So is a vector of several lanes for a type that takes one
+number, as in $`\mathsf{Int8}(v)`.
 :::
 
 :::readable MojoGrimoire.Parse.LaneArg MojoGrimoire.Parse.laneArg? MojoGrimoire.Parse.laneArgs? MojoGrimoire.Parse.laneArgAt MojoGrimoire.Parse.laneNumber MojoGrimoire.Parse.laneType
