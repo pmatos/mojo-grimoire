@@ -102,7 +102,8 @@ def Fit.misfit : Fit → CheckError → CheckError
 /-- The fit of a call of the method `m` on a value of the type `t`. -/
 def callFit (t : Ty) (m : Name) : Fit :=
   if overloaded t m then .overload (getterName m)
-  else if m == "__getitem__" && (rangeType? t).isSome then .index else .call
+  else if m == "__getitem__" && (rangeType? t).isSome || m == "__add__" && isPointer t ||
+    m == "unsafe_get" && t matches .listIter _ (.view _) then .index else .call
 
 /-- The misfit of a call of `callee` of fit `fit` with `m` arguments to
 `n` parameters, when they differ. -/
@@ -121,12 +122,12 @@ def lateFnConversion (expected actual : Ty) : Bool :=
   !fnConverts actual expected && nameConverts actual expected
 
 /-- Whether an argument of the type `actual` is an index, where an `Int` is
-expected, of a list, an array or a range, but a number of no integer type. The
+expected, of a list, an array or a range, or the offset of a pointer, but a number of no integer type. The
 compiler takes a number of any type there, and finds that this one is no
 index once it builds the function (#1028). -/
 def numberIndex (fit : Fit) (expected actual : Ty) : Bool :=
   expected == .int && actual.isNum && !(actual matches .num (.int _)) &&
-    fit matches .index | .overload "__getitem__" | .overload "__setitem__"
+    fit matches .index | .overload "__getitem__" | .overload "__setitem__" | .overload "unsafe_offset"
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`converts`), by the error that `fit`

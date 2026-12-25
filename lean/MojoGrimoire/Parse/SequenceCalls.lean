@@ -66,6 +66,12 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
         (.place (.index p (runtimeIndex k (fun n => wrap n < 0))), res)
       else call [i]
     | as => call as
+  -- A view takes an index of any integer type.
+  | some (.listIter _ (.view _)), "unsafe_get", _ => match typed.get with
+    | [(i, t)] =>
+      let k := intIndex .int (unwrapIntLiteral i, t)
+      if env.leafTy prog k == some .int || t matches some (.num (.int _)) then (.place (.index p (runtimeIndex k (fun n => wrap n < 0))), res) else call [i]
+    | as => call (as.map (·.1))
   | some (.array ..), _, some _ => match raw with
     | [.list ..] => call args.get
     | _ => call (typed.get.map (·.1))

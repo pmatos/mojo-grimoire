@@ -135,7 +135,8 @@ and never reused. A reference names the part reached by its path. A read
 of the whole value requires every part to be initialized. A list operation
 that only needs the container, such as locating an index, may inspect it
 without reading all its elements. Reading through an
-alias after the value was moved or destroyed is stuck. Initialization and
+alias after the value was moved or destroyed is stuck, and reading an element that a list
+left without a value is not defined (`resizeUnset`). Initialization and
 scope cleanup may inspect a blank slot. Writing replaces its contents.
 An invalid write to a list's `_len`, including one through an alias,
 fails with an index out of bounds. A reference into the retained prefix
@@ -233,9 +234,9 @@ MojoGrimoire.Interp.alloc 17796966571878691924
 
 MojoGrimoire.Interp.inspectRef 14503181641922980833
 
-MojoGrimoire.Interp.readValue 15278186962442461951
+MojoGrimoire.Interp.readValue 2893684512621514445
 
-MojoGrimoire.Interp.readRef 18164520490268408107
+MojoGrimoire.Interp.readRef 17400836442913388391
 
 MojoGrimoire.Interp.writeRef 11913427139792628977
 

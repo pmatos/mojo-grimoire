@@ -134,7 +134,7 @@ def TyEnv.indexResult (env : TyEnv) (receiver : Option Ty) : Option Ty :=
 /-- Whether a method's index is inferred independently of its
 parameter, so even a singleton literal keeps its own type. -/
 def genericIndexArg (t : Option Ty) (m : Name) : Bool :=
-  m == arrayGetName || (m == "__getitem__" && (t.bind rangeType?).isSome)
+  m == arrayGetName || (m == "__getitem__" && (t.bind rangeType?).isSome) || m == "unsafe_offset" && t.any isPointer
 
 /-- The struct named by the type `t`, and its method `m`, when `t` is a
 struct that declares it. -/

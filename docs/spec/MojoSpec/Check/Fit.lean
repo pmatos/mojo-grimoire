@@ -81,8 +81,8 @@ writer is bound to a place of any type that conforms to `Writer`. A parameter th
 a literal, the fill of a padding method or the argument of a literal's
 `__add__` called by name, gives `typeMismatch` for any argument whose
 type is not a literal's (`literalOnly`, `staticArg`). A number of no
-integer type as the index of a list, an array or a range is `violatedConstraint`,
-found at instantiation (`numberIndex`).
+integer type as the index of a list, an array, a range or a view, or as the offset of a
+pointer, is `violatedConstraint`, found at instantiation (`numberIndex`).
 Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
@@ -205,7 +205,7 @@ MojoGrimoire.Check.staticArg 4945165691095300610
 
 MojoGrimoire.Check.literalOnly 3415578533250083149
 
-MojoGrimoire.Check.numberIndex 3199171644513337103
+MojoGrimoire.Check.numberIndex 12911581181792576524
 
-MojoGrimoire.Check.callFit 6828140034327686438
+MojoGrimoire.Check.callFit 2314261380086323579
 ```

@@ -46,6 +46,7 @@ the call fails.
 | 9 `mmap` | address, size, protection, flags, file, offset | the address |
 | 11 `munmap` | address, size | 0 |
 | 28 `madvise` | address, size, advice | 0 |
+| 39 `getpid` | none | the number of the program |
 | 59 `execve` | path, arguments, variables | none, if it works |
 | 98 `getrusage` | 0, address | 0 |
 | 228 `clock_gettime` | clock, address | 0 |

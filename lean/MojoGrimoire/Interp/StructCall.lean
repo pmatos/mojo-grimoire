@@ -2,6 +2,7 @@ import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.UnsetElements
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
 
@@ -346,12 +347,17 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   if m == viewHeld || m == heldShown then
     let v ← readRef r
     return ← give (← if m == viewHeld then pure (.value v) else do pure (.ref (← alloc v)))
+  let t := placeTy prog env p
+  let move := if ownsInits prog false then some (movedElement prog fuel ev t) else none
+  if m == unsetResize then
+    resizeUnset prog fuel ev.destroy move t r (load [⟨.read, "", .int⟩] args <* dropPre)
+    fin 0 [] (pure .none) []
+    return .value .none
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
-    listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) (if ownsInits prog false then some (movedElement prog fuel ev (placeTy prog env p)) else none)
-      dropPre (fin 0 [] · []) fuel r m args
+    listCall equal t ev.operand (loadResult ev.load ev.getter) ev.destroy
+      (copied prog fuel ev) move dropPre (fin 0 [] · []) fuel r m args
   | .pointer target => do
     let t := placeTy prog env p
     let held := t.bind fun | .listIter u _ => some u | _ => none
@@ -361,7 +367,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
     else
-    let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
+    let some fd := (findStruct prog s).bind (findMethod · m) | unsetMethod s m
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
     let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)

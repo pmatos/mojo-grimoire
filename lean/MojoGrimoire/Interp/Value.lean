@@ -116,9 +116,33 @@ def Value.initializedFields : List (Name × Value) → Bool
   | (_, w) :: fs => w.initialized && Value.initializedFields fs
 end
 
+/-- What stands in memory for a number that only some bytes were written of. -/
+def someBytes : Name := "$bytes"
+
+/-- What stands for an element that was never given a value and whose end would
+do something, such as that of a `String` (#1226). -/
+def unsetName : Name := "$unset"
+
+mutual
+/-- Whether every part of the value `v` can be read or is one that a list was
+told to leave without a value (#1226), which is no part that was taken away. -/
+def Value.settled : Value → Bool
+  | .uninit => false
+  | .struct s fs => s == someBytes || s == unsetName || Value.settledFields fs
+  | .list es _ => es.holes == 0
+  | _ => true
+
+/-- `Value.settled` of each of the fields `fs`. -/
+def Value.settledFields : List (Name × Value) → Bool
+  | [] => true
+  | (_, w) :: fs => w.settled && Value.settledFields fs
+end
+
 /-- A list holds its elements narrowed, and counts those that are not
-complete. A position with no element reads as `uninit`. -/
-instance : Stored Value := { default := .uninit, settle := Value.narrow, hole := fun v => !v.initialized }
+complete, but for the ones that it was told to leave without a value. A position
+with no element reads as `uninit`. -/
+instance : Stored Value :=
+  { default := .uninit, settle := Value.narrow, hole := fun v => !(v.initialized || v.settled) }
 
 /-- An element of a list is smaller than the storage that holds it. -/
 theorem Value.sizeOf_elem {es : Storage Value} {v : Value} (h : v ∈ es.toList) :
@@ -219,9 +243,6 @@ def Value.ofBits (t : Ty) (n : Nat) : Option Value :=
 
 /-- The size of a number or a `Bool` of the type `t`. -/
 def numberSize (t : Ty) : Nat := (numberLayout (numberType t)).size
-
-/-- What stands in memory for a number that only some bytes were written of. -/
-def someBytes : Name := "$bytes"
 
 /-- The bytes of the number of the type `t` that `v` is, the lowest first. Those
 that nothing was written to are missing (#1822). -/

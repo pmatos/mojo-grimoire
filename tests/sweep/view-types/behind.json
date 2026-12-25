@@ -19,6 +19,7 @@
     "view-types/sl_fnname": 1225,
     "view-types/sl_multi": 1225,
     "view-types/sl_range": 1225,
-    "view-types/sl_ref_getter_i": 1225
+    "view-types/sl_ref_getter_i": 1225,
+    "view-types/ug_imm": 1225
   }
 }

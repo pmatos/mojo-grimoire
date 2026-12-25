@@ -22,7 +22,8 @@ when the Lean changes under it.
 overload that takes them. When the function has one form and they do not bind to
 it, the reason is the error; when it has several, no form matches. The names are
 covered where no parameter is left out before one that is given, but for one
-that is 0 then: `xs.index(3, stop=2)` starts at 0.
+that is 0 then: `xs.index(3, stop=2)` starts at 0. The name `unsafe_uninit_length` alone chooses the
+form of `resize` that adds elements without a value.
 :::
 
 :::readable MojoGrimoire.Parse.Filler
@@ -62,7 +63,7 @@ order. `None` as the separator is none, so the text is cut at whitespace.
 ```pins
 MojoGrimoire.Parse.leading 10698552636184227038
 
-MojoGrimoire.Parse.bindLibrary 15594618199745588458
+MojoGrimoire.Parse.bindLibrary 7062904714556896496
 
 MojoGrimoire.Parse.bindText 13070852987243053864
 

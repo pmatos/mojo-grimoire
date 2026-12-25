@@ -198,9 +198,13 @@ def inspectRef (r : Ref) : StepM Value := do
   let some w := v.get r.path | missingPart r
   pure w
 
-/-- Reading a value requires it to be initialized all the way down. -/
+/-- Reading a value requires it to be initialized all the way down. A program
+may read an element that a list left without a value (#1226), and what that gives is not
+defined. -/
 def readValue (v : Value) : StepM Value := do
-  unless v.initialized do stuck "reading an uninitialized or destroyed value"
+  unless v.initialized do
+    if v.settled then throw (.outside "reading an element that holds no value")
+    stuck "reading an uninitialized or destroyed value"
   pure v
 
 /-- Whether `r` lies in memory with a number of places, such as that of
@@ -220,12 +224,13 @@ def goneAt (r : Ref) : StepM Unit := do
   if ← inMemory r then throw (.outside "reading memory that holds no value")
 
 /-- Reads the value reached by `r`. An operation on a list's storage,
-such as locating an index, only needs the list itself to be present. -/
+such as locating an index, only needs the list itself to be present, and one on an
+element that a list left without a value needs only its place. -/
 def readRef (r : Ref) (elements := true) : StepM Value := do
   let v ← inspectRef r
   if v matches .uninit && r.throughBytes then throw (.outside "reading bytes that no number has")
-  if !elements && v matches .list .. then return v
-  unless v.initialized do goneAt r
+  if !elements && (v matches .list .. || !v.initialized && v.settled) then return v
+  unless v.initialized || v.settled do goneAt r
   readValue v
 
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
