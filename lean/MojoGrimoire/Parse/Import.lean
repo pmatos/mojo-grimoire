@@ -207,6 +207,17 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
+/-- Whether an `@inline(e)` among the tokens computes its level: `e` is more than a
+text or the name of a level. -/
+def computesLevel : List Tok → Bool
+  | .sym "@" :: .ident "inline" :: .sym "(" :: rest =>
+    (match rest with
+      | .str _ :: .sym ")" :: _ | .sym "." :: .ident _ :: .sym ")" :: _
+      | .ident "InlineLevel" :: .sym "." :: .ident _ :: .sym ")" :: _ | .sym ")" :: _ => false
+      | _ => true) || computesLevel rest
+  | _ :: rest => computesLevel rest
+  | [] => false
+
 /-- The program `prog` with the names that a text of the library declares, such
 as those of `std.sys`, `std.reflection` and `smallNames`, that the lines of its
 file, whose tokens are `toks`, import and it does not declare, among those it
@@ -219,7 +230,7 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let prelude := ["debug_assert", "breakpoint"]
   let everywhere := prelude.filter fun x =>
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && (b.tok == .sym "(" || b.tok == .sym "[")
-  let given := prog.decorators.any (·.2.any fun d => (d.args.getD []).any (· matches .value _))
+  let given := computesLevel (toks.map (·.tok))
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
   let everywhere := if levels then "InlineLevel" :: everywhere else everywhere

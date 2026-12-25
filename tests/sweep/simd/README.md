@@ -204,6 +204,9 @@ is a value behind a subscript, not a place of its own.
       right type: a literal is an `Int` here (`w_o_infernum*`, `w_flit`). When
       `W` is open after its argument, a later one is too late (`w_l_int_two`,
       `w_ord`, `w_ord3`).
+    - `a.join(b)` and `a.interleave(b)` of two vectors with `W` lanes have `2 * W`
+      lanes, also written `W * 2` (`wl_j1` to `wl_j3`). `p.unsafe_load[width=W]()`
+      and `p.unsafe_store[width=W](v)` take a `W` known at compile time (`wl_l3`).
     - A `SIMDLength` converts to an `Int`, and `W + 1` is a `SIMDLength` but
       `1 + W` an `Int` (`w_o_radd`, `w_o_addk`). It compares, shifts, indexes
       and counts in `range`, and has no text, no truth and no `abs`
@@ -244,9 +247,9 @@ predicts. This folder's own `behind.json` lists the others under #1813:
   `p_tylen`), and a `DType` in the running program (`dt_arg`, `dt_eq_run`).
 - An unknown name after `DType` (`x_params_dbad`, `x_params_shortbad`), and a list
   of vectors with a length that is no power of two (`x_len_list_only`).
-- `join`, `split`, `interleave` and `deinterleave` on a number of lanes that is a
-  parameter (`w_l_mul*`, `w_s_split`), and a `SIMDLength` in a variable or an
-  argument (`w_o_var*`, `w_o_user`). The model says that both are outside its
+- `split` and `deinterleave` on a number of lanes that is a parameter (`w_s_split`), a
+  type written `W * 4` for the lanes of two joins (`wl_j4`), and a `SIMDLength` in a variable or an
+  argument (`w_o_var*`, `w_o_user`). The model says that they are outside its
   subset.
 - The functions of `std.math` (`f_math`, `f_sqrti`, `k_nan_int`), `round` to a
   number of digits (`f_builtin`), and the hash of a vector (`n_hash`).
@@ -295,7 +298,8 @@ These programs are not recorded. They are kept in the project files under
 
 Each `NAME.cases.json` holds the programs of one subject: `construct`,
 `lanes`, `operators`, `compare` (with truth and reductions), `casts` (with
-rule 10) and `nesting` (printing and other constructs). `later` holds what
+rule 10), `open_lanes` (`join` and memory with `W` lanes, `wl_*`) and `nesting`
+(printing and other constructs). `later` holds what
 later rounds asked about any of them. `bits` and `bools` were added with the
 model, for rules 14 and 15. The templates give the shape: a body of `main`,
 one of a `main` that raises or that has the functions of `std.memory`, or a

@@ -50,7 +50,7 @@ argument that it needs is `arityMismatch`.
 :::readable MojoGrimoire.Parse.pointerHelper MojoGrimoire.Parse.pointerLanes
 *Rule: vectors in memory.* For a pointer `p` to a number,
 `p.unsafe_load[width=4]()` reads a vector of four lanes and
-`p.unsafe_store[width=4](v)` writes one. A store takes the width from its value
+`p.unsafe_store[width=4](v)` writes one. The width may be a parameter in brackets. A store takes the width from its value
 when it is not given, and one number fills all the lanes. With two
 arguments, or one for a load, the first is an offset, as for `unsafe_offset`.
 An `alignment`, `volatile`, `invariant` and `non_temporal` change nothing. A pointer to
@@ -93,7 +93,7 @@ the program declares hides the one of its name.
 :::
 
 ```pins
-MojoGrimoire.Parse.pointerLanes 6778776188637834017
+MojoGrimoire.Parse.pointerLanes 158375545881703921
 
 
 MojoGrimoire.Parse.Operand 3802302213847027960

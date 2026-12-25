@@ -129,6 +129,13 @@ def methodText (r : String) (m : Name) (args : List String) : String :=
   | _, some s => slice s ++ " = None"
   | _, _ => r ++ "." ++ m ++ "(" ++ ", ".intercalate args ++ ")"
 
+/-- The name of the operation that `Atomic[T].m(…)` calls, whose method is named
+`m`: the one that a program writes, marked when an ordering stands beside it
+(`orderedForm`). -/
+def operationName (m : Name) : Name :=
+  let written (m : Name) : Name := if m.startsWith "$" then (m.drop 1).toString else m
+  ((orderedForm? m).map (orderedForm <| written ·)).getD (written m)
+
 /-- The text of the dictionary literal whose keys and then whose values have
 the texts `args`. -/
 def pairsText (args : List String) : String :=
@@ -296,7 +303,7 @@ def exprText (ctx : Nat) : Expr → String
     else tyText t ++ "(" ++ methodText (placeText p) m [] ++ ")"
   -- A call of an operation of the type `t` (`Parse.appliedCall`).
   | .list t [.call f args] =>
-    if f.startsWith staticMark then tyText t ++ "." ++ (f.drop staticMark.length).replace "$" "" ++ "(" ++ argsText args ++ ")"
+    if f.startsWith staticMark then methodText (tyText t) (operationName (f.drop staticMark.length).toString) (argTexts args)
     else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
     else if (match t with | .struct s => heldStruct s == f || s == "Self" | _ => false) then
       -- The type of the struct itself, which its own members name `Self`. Brackets that

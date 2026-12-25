@@ -244,12 +244,11 @@ The other 18 are in the `behind.json` of their folder:
   initializer (`cc_copy_last_use`, `cc_copy_later`, `mk_copy_beside_outer`),
   what a discarded closure keeps alive in a loop (`dt_loop_discard`), and a
   list of two functions (`th_list`).
-- 6 are outside the subset or lack a member: a reference as the result to a
+- 5 are outside the subset or lack a member: a reference as the result to a
   variable that is used by value (`rr_mut_x_ret_x`, `rr_ref_x_ret_x`), a
   closure that changes a variable that another captured by `var`, as ruled above
   (`sc_nested_mut_in_var`), an `Error` captured by `var`
-  (`sc_except_default`), a decorator on a nested function (`fk_decorated`), and
-  `ty_t23`.
+  (`sc_except_default`), and `ty_t23`.
 
 Step 5 ran fresh programs of the generator above on the compiler and the
 model: 3,000 functions in 96 programs, and 200 programs that break the rule

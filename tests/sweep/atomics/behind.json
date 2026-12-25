@@ -17,6 +17,8 @@
     "atomics/ordvals": 1906,
     "atomics/scope": 1906,
     "atomics/st_noT": 1906,
+    "atomics/stord_bad_load": 1906,
+    "atomics/stord_cx": 1906,
     "atomics/storeacqrel": 1906
   }
 }

@@ -49,6 +49,13 @@ A number of zero bytes is 0, a Bool is `False`, and a pointer is one to the
 address 0. A list, a String or an `Optional` has no value of zero bytes.
 :::
 
+:::readable MojoGrimoire.Interp.heldIn MojoGrimoire.Interp.checkAround MojoGrimoire.Interp.makePlace
+*Rule: a place in raw memory.* `unsafe_write` of a value that no numbers can show, such as a list or a
+struct with a String, makes a place for it in the memory that the pointer leads into. That memory holds nothing at
+these addresses from then on. When the value of a variable or a list around the place is gone, so is the place.
+Memory from the system is there until the program gives it back.
+:::
+
 :::readable MojoGrimoire.Interp.ownMemory
 *Rule: copies.* A write through the address of an element of a list does not
 change a copy of the list.
@@ -61,7 +68,7 @@ when there is no value of the program: when the address is not that of
 any memory, when the value was moved, destroyed or replaced by a list with other
 memory, or when the value there needs fewer bytes than the wanted type. This holds for a
 write too. `unsafe_write` is an exception: it may write to memory of a list or an array that has room for a
-value and holds none. In memory from `alloc` or `malloc` any write may do so, at any type of
+value and holds none, and it makes a place for a value that the bytes there cannot show. In memory from `alloc` or `malloc` any write may do so, at any type of
 numbers, while a read of what was never written is outside the subset.
 
 Real programs have no defined meaning in these cases, so the end of
@@ -99,5 +106,11 @@ MojoGrimoire.Interp.bufferHome 14564538666360951010
 
 MojoGrimoire.Interp.noValue 5635338432059573114
 
-MojoGrimoire.Interp.placeAt 15537742328273939484
+MojoGrimoire.Interp.placeAt 9047964271983310294
+
+MojoGrimoire.Interp.heldIn 10382374609733437218
+
+MojoGrimoire.Interp.checkAround 241884568354275305
+
+MojoGrimoire.Interp.makePlace 863010470734620003
 ```

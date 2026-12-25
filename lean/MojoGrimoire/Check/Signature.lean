@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Closure
 import MojoGrimoire.Check.Shape
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.FreeFunctions
@@ -184,7 +185,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   refsPresent prog (s ++ "." ++ fd.name) fd
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames
-  decoratorErrors prog .method (s ++ "." ++ fd.name)
+  decoratorErrors prog (if isClosureName s then .function else .method) (s ++ "." ++ fd.name)
   checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
   unknownDecorators prog .method (s ++ "." ++ fd.name)

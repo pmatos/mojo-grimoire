@@ -56,6 +56,7 @@ import MojoSpec.Interp.View
 import MojoSpec.Interp.ViewMethods
 import MojoSpec.Interp.Window
 import MojoSpec.Interp.AddressBook
+import MojoSpec.Interp.PlacedValues
 import MojoSpec.Interp.Address
 import MojoSpec.Interp.PointerTarget
 import MojoSpec.Interp.Reserved
@@ -194,6 +195,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Window "Bytes at another type" MojoSpec.Interp.Window (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.AddressBook "The address book" MojoSpec.Interp.AddressBook (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.PlacedValues "Values put into raw memory" MojoSpec.Interp.PlacedValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Address "From places to addresses and back" MojoSpec.Interp.Address (level := 1)}
 

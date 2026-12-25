@@ -11,10 +11,20 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
+/-- The lines at the depth `d` of the decorators `ds`. -/
+def shownDecorators (d : Nat) (ds : List Decorator) : List String :=
+  (ds.filter (· != unfitBody)).flatMap fun a => line d (decoratorText a)
+
+/-- The lines `ls` of a function with the decorators `ds`, after those of `ds`. The body
+of an `@unavailable` one is `...` when it fits. -/
+def withDecorators (d : Nat) (ds : List Decorator) (ls : List String) : List String :=
+  let dots := ds.any (·.name == "unavailable") && !ds.contains unfitBody
+  shownDecorators d ds ++ if dots then ls.take 1 ++ line (d + 1) "..." else ls
+
 /-- The text of the head of the `def` in a block, up to its `:`. -/
 def nestedText (h : NestedHead) : String :=
   let (slash, star) := match h.toExprs with
-    | [_, _, _, _, slash, star, _, _, _, _, _, _] => (slash, star)
+    | _ :: _ :: _ :: _ :: slash :: star :: _ => (slash, star)
     | _ => (.int (-1), .int (-1))
   let result := if h.result == .noneType && h.origin.isNone then "" else
     headResultText ((h.origin.getD []).map .str) h.origin.isSome (tyText h.result)
@@ -69,7 +79,7 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse (.call "$of" [p]) body _ => line d (caseText p body) ++ blockLines (d + 1) body
   | .ifElse (.call "$guard" [c]) _ b => line d ("guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
   | .ifElse c@(.call "$def" es) a _ => match NestedHead.ofExprs? es with
-    | some h => line d (nestedText h ++ ":") ++ blockLines (d + 1) a
+    | some h => withDecorators d h.decorators (line d (nestedText h ++ ":") ++ blockLines (d + 1) a)
     | none => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a
   | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
@@ -227,14 +237,11 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/
 def decoratorLines (prog : Program) (d : Nat) (key : Name) (i : Nat := 0) : List String :=
-  let ds := (prog.decorators.lookup (overloadName key i)).getD []
-  (ds.filter (· != unfitBody)).flatMap fun a => line d (decoratorText a)
+  shownDecorators d ((prog.decorators.lookup (overloadName key i)).getD [])
 
 /-- The lines `ls` of the function under `key`, the `i`th of its name, after those of
-its decorators. The body of an `@unavailable` one is `...` when it fits. -/
+its decorators. -/
 def decoratedLines (prog : Program) (d : Nat) (key : Name) (i : Nat) (ls : List String) : List String :=
-  let ds := (prog.decorators.lookup (overloadName key i)).getD []
-  let dots := ds.any (·.name == "unavailable") && !ds.contains unfitBody
-  decoratorLines prog d key i ++ if dots then ls.take 1 ++ line (d + 1) "..." else ls
+  withDecorators d ((prog.decorators.lookup (overloadName key i)).getD []) ls
 
 end MojoGrimoire.Print

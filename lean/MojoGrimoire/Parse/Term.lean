@@ -3,6 +3,7 @@ import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Parse.RefCalls
 
@@ -259,6 +260,10 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     return .list t (← args)
   if generic == some "Atomic" && (← acceptSym ".") then
     let m ← memberName
+    if ← orderingNext m then
+      let k ← orderingArgument m
+      expectSym "("
+      return .list t [.call (staticMark ++ orderedForm (pointedForm m)) (.int k :: (← args))]
     expectSym "("
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("
