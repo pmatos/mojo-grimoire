@@ -31,6 +31,7 @@ import MojoSpec.Comptime.Construct
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.OpenCalls
 import MojoSpec.Comptime.OpenGetters
+import MojoSpec.Comptime.Hashers
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
@@ -165,6 +166,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.MadeStructs "Values of structs from compile time" MojoSpec.Comptime.MadeStructs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.OpenGetters "Subscripts and attributes with parameters in brackets" MojoSpec.Comptime.OpenGetters (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Hashers "Hashers of the program for each type of number" MojoSpec.Comptime.Hashers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 

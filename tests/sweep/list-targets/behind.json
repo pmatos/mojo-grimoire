@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/list-targets/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "list-targets/la_custom_star": 1810,
     "list-targets/la_lit": 1810,
     "list-targets/la_starset": 1810,
     "list-targets/la_tuple": 1810,

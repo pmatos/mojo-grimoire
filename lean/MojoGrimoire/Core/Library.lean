@@ -61,7 +61,7 @@ type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
 numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "StringDict[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Writer[" ||
+    s.startsWith "Writer[" || s.startsWith "SomeHasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
     s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
@@ -110,7 +110,7 @@ def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
    "TemporaryDirectory", "ErrNo"].map (appliedName · [])
 
-/-- The name of the type of the hashers that a `__hash__` takes. -/
+/-- The name of the type of the library's hashers, `DefaultHasher`. -/
 def hasherName : Name := "Hasher[]"
 
 /-- The name by which a program imports the type of the library's hashers

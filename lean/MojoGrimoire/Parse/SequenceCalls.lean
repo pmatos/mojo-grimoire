@@ -49,7 +49,7 @@ its arguments once, so nested calls take time linear in their depth. -/
 def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × Option Ty)))
     (pt : Option Ty) (p : Place) (m : Name) (res : Option Ty) (raw : List Expr)
     (args : Thunk (List Expr)) : Expr × Option Ty :=
-  if let some r := hashingCall prog (placeValue p, pt) m typed then r else
+  if let some r := hashingCall prog (placeValue p, pt) m (env.retype prog) typed then r else
   if let some r := env.listMethodCall prog pt p m typed then r else
   let call := fun (as : List Expr) => (Expr.method p m as, res)
   match pt, m, concatLength m with

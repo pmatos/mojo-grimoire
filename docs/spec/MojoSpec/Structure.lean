@@ -71,6 +71,7 @@ import MojoSpec.Parse.WrittenIndex
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
+import MojoSpec.Parse.SliceKinds
 import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.Orderings
 import MojoSpec.Parse.StructSlices
@@ -276,6 +277,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Slices "The syntax of slices" MojoSpec.Parse.Slices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SliceKinds "Contiguous and strided slices" MojoSpec.Parse.SliceKinds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 

@@ -46,11 +46,14 @@ the hasher gives at the end.
    or 0; a `Set` one number, the exclusive or of its elements' hashes
    (`ho_values`, `ho_colls`, `ho_set`, `ho_struct_field`).
    A `Dict` gives one number too, the exclusive or of a number for each entry,
-   which no order changes (`hd_2`, `hd_8`). That of an entry depends on its key
-   and its value, and its rule is not found: it is none of the hashes of the
-   two, of their hashes, or of sums and products of these (`hd_1`, `hd_3`).
-   An empty one gives 0 (`hd_4`). A dictionary whose values have no hash has none
-   (`hd_6`).
+   which no order changes (`hd_2`, `hd_8`). An entry gives its key and then its value
+   to a new hasher of the default kind, also when the dictionary goes to another
+   hasher, and `h` is what that one ends with. The number of the entry is
+   `((h ^ (h << 16)) ^ 89869747) * 3644798167` in 64 bits (`hd_1`, `hd_3`, `a7_*`). An
+   empty one gives 0 (`hd_4`). The entries give their parts in the order in which they
+   were added, as those of a `Set` do (`o3_dict_order_calls`, `a6_set_order`).
+   A dictionary whose values have no hash has none (`hd_6`), nor has a `Counter`
+   or the dictionary of `**kwargs` (`o3_counter`, `o3_stringdict`).
 
 ### Structs as keys
 
@@ -80,9 +83,46 @@ the hasher gives at the end.
 9. **`Hasher` asks for three methods**: `_update_with_simd(mut self, value:
    SIMD[_, _])`, `update(mut self, value: ImmSpan[Byte, _])` and `finish(self)
    -> UInt64`. One that is missing, or that does not fit as `finish(var self)`,
-   is `traitConformance` (`hh_missing`, `ho_missing_*`, `hh_own_var`).
-10. An own hasher works in `x.__hash__(h)` (`ho_values`, `ho_no_default`), in
-    `hash[HasherType=H](x)`, which makes the hasher itself, so that it must be
-    `Defaultable` and named (`ho_fn`; `ho_fn_pos`, `arityMismatch`), and in the type
+   is `traitConformance` (`hh_missing`, `ho_missing_*`, `hh_own_var`,
+   `oh_wrong_simd`, `oh_scalar_simd`, `oh_dtype_simd`, `oh_finish_int`). A method that only reads `self` fits
+   (`oh_read_simd`).
+10. **What it is given.** An integer or a `Bool` runs `_update_with_simd` with a value
+    of its type. A floating-point number that is hashed gives the unsigned integer
+    of its bits, 0 for both zeros (`oh_floats`, `oh2_floats`); one that a program
+    passes to `_update_with_simd` itself stays what it is (`oh_direct`,
+    `oh2_neg_direct`). A text runs `update` once, an empty one too.
+11. An own hasher works in `x.__hash__(h)` (`ho_values`, `ho_no_default`), in
+    `hash[HasherType=H](x)` and `hash[H](x)`, and in the type
     `Dict[K, V, DefaultHashBuilder[H]]` (`ho_dict_literal`; `hh_dict_h`,
-    `typeMismatch` for a hasher in place of its builder).
+    `typeMismatch` for a hasher in place of its builder). `hash` makes the hasher
+    itself, feeds it, calls `finish` and destroys it (`oh2_deaths`), so it must be
+    `Defaultable`, a `Hasher` and `Deinitable` (`oh2_nodefault_fn`,
+    `oh2_nothasher_fn`: `typeMismatch`). Two types in the brackets are
+    `arityMismatch` (`ho_fn_pos`).
+
+### Dictionaries in generic code
+
+12. **Methods that may destroy an entry** need a key and a value that are `Deinitable`.
+    In a function with a type parameter that lacks this bound, `d[k] = v`, `pop`,
+    `update`, `setdefault`, `|`, `|=` and `clear` are `unprovenConstraint` (`dg_*`), and
+    so are `add` and `clear` of a `Set` (`b2_setadd`, `b2_clear`). For a type that is
+    not `Deinitable` they are `violatedConstraint` (`b2_conc*`). Reading, searching,
+    comparing and hashing need nothing more.
+
+## In the model
+
+The model agrees with 249 of the 272 probes and [behind.json](behind.json) lists the
+other 23:
+
+- `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`, `hh_dict_h`,
+  `ho_dict*`);
+- vectors given to a hasher (`oh_vector*`, `oh_calls_hash`), the hash of a `Deque`
+  (`o3_deque`), and loops over a dictionary of a type parameter (`dg_keys`,
+  `dg_items`);
+- a trait that inherits `Hashable` with a `__hash__` of its own
+  (`hc_trait_default`);
+- a list as a key where the key is not copied implicitly (`ky_list_key`, `b1_k`);
+- the class or the order of errors: a method that destroys entries as an operator
+  or after another error (`dg_or`, `dg_ior`, `dg_setitem`, `dg_copy`, `b1_g`, `b2_conc`),
+  a dictionary with values that cannot be copied (`o3_dict_nocopy`), and
+  `oh2_field_hash_nokey`, `o3_dict_method`, `hg_dict_generic`.

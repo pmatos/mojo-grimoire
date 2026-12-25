@@ -17,13 +17,14 @@ hashed as the value that it becomes where nothing gives it a type. `hash[HasherT
 imports `DefaultHasher`. `DefaultHasher()` is a new hasher there.
 :::
 
-:::readable MojoGrimoire.Parse.hashUpdate MojoGrimoire.Parse.fittingHash? MojoGrimoire.Parse.ownHash? MojoGrimoire.Parse.placeValue MojoGrimoire.Parse.hashingCall
+:::readable MojoGrimoire.Parse.hashUpdate MojoGrimoire.Parse.fittingHash? MojoGrimoire.Parse.ownHash? MojoGrimoire.Parse.placeValue MojoGrimoire.Parse.isHasher MojoGrimoire.Parse.hasherCall MojoGrimoire.Parse.hashingCall
 *Rule: `x.__hash__(hasher)`.* The call takes $`x` into the hasher. For a
 struct it calls the `__hash__` of the struct that fits `Hashable`'s. The other types of
 `MojoGrimoire.Parse.hashable` have a `__hash__` of their own, which a string
 literal and the literal of a number do not. `hasher._update_with_simd(x)`
 takes a number, and `hasher.update(b)` the bytes of the view $`b`, as those of a
-string: `hasher.update(s.as_bytes())` does what `s.__hash__(hasher)` does.
+string: `hasher.update(s.as_bytes())` does what `s.__hash__(hasher)` does. When
+the hasher is of a type of the program, these are calls of its own methods.
 :::
 
 :::readable MojoGrimoire.Parse.withHash MojoGrimoire.Parse.hashDefault MojoGrimoire.Parse.hashedField
@@ -36,6 +37,10 @@ program that runs a function which hashes one of its values.
 :::
 
 ```pins
+MojoGrimoire.Parse.isHasher 0
+
+MojoGrimoire.Parse.hasherCall 0
+
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
 MojoGrimoire.Parse.hashConversion 770866708586139666

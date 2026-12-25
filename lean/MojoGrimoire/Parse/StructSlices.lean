@@ -42,13 +42,6 @@ def slicedBy (p : Place) (t : Option Ty) (r : Expr × Option Ty) : Option (Expr 
     | _ => none
   return (.method p heldSlice.name parts, t)
 
-/-- Whether some part of a slice, inferred as one of `ps`, is neither
-omitted, an `Int`, an `Optional[Int]` nor a literal. The error of a slice of
-a struct with such a part has no class yet, so it is outside the subset. -/
-def unfitParts (ps : List (Expr × Option Ty)) : Bool :=
-  ps.any fun (e, t) => !(e matches .list .unknown _) &&
-    t.any fun t => t != .int && t != .noneType && t != slicePartTy
-
 /-- The slice `m` of the place `p` of type `t`, with its written parts
 inferred as `typed`, as the call of the getter of a struct, or the call
 `p.__getitem__(s)` of a list with a `Slice`. -/
@@ -60,7 +53,6 @@ def TyEnv.structSlice (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty)
     return ← slicedBy p t r
   let s ← sliceOf m
   let x ← takesSlice prog t "__getitem__" <|> takesSlice prog t "__setitem__"
-  guard (!unfitParts typed.get)
   let part ← sliceCreation prog sliceMaker
     (Thunk.mk fun _ => sliceArgs (.call noneCall [], some .noneType) s typed.get)
   if (declaredMethod prog t "__getitem__").isNone then return (.place (.index p part.1), none)
@@ -85,8 +77,7 @@ def sliceWrite (prog : Program) (env : TyEnv) (infer : Expr → Expr × Option T
       | some (.struct x) =>
         let has := fun m => (declaredMethod prog (some (.struct x)) m).isSome
         let takes := fun m => (takesSlice prog (some (.struct x)) m).isSome
-        if (has "__getitem__" || has "__setitem__") && !(takes "__getitem__" || takes "__setitem__") ||
-            unfitParts (args.map infer) then none
+        if (has "__getitem__" || has "__setitem__") && !(takes "__getitem__" || takes "__setitem__") then none
         else some (write (.index p (.call sliceMaker (sliceArgs (.place (.var "None")) parts args))))
       | _ => some (.expr (.method p parts.storeName args))
     | _ => none

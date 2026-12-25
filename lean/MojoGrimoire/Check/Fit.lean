@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.FnTypes
@@ -152,7 +153,7 @@ after selection just as for a value (#1413). A literal does not convert
 to the `String` that a reference would need (#238). -/
 def expectBound (prog : Program) (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless sameShape actual expected (bound := true) ||
-      (expected == .struct writerName && conformsTo prog actual "Writer") do
+      (openTrait? expected).any (conformsTo prog actual) do
     if actual matches .str _ then throw (fit.misfit (CheckError.typeMismatch expected actual))
     expectArg fit expected actual
 

@@ -61,6 +61,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "CounterLiteral", [.array k n] => counterLiteralDecl s k n
   | some "CountTuple", [k] => countedDecl prog s k
   | some "Hasher", [] => hasherDecl
+  | some "SomeHasher", [] => some anyHasher
   | some "Writer", [] => some anyWriter
   | some "Atomic", [t] => atomicDecl s t
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
@@ -76,7 +77,7 @@ its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
-  | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
+  | some "ArcPointer", [t] => [anyHasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
   | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName
   | some "StringDict", [v] => dictParts .string v
@@ -88,7 +89,7 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "CounterLiteral", [.array k _] => [appliedName "Counter" [Print.tyText k]]
   | some "CountTuple", [k] => [heldCountName k]
   | some "Atomic", [_] => [hasherName]
-  | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
+  | some "Hasher", [t] => hasherName :: anyHasherName :: (hashPart t).map typeName
   | _, _ => []
 
 end MojoGrimoire.Parse

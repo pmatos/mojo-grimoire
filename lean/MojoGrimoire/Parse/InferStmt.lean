@@ -188,6 +188,14 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
       env.setterCall prog q' qt i (Thunk.mk fun _ => inferList prog env [] given) (inferArgs prog env · given)
+    -- The value must be one that the getter gives, before a setter takes it (#2047).
+    let unread : Option Stmt := do
+      let .call f _ ← several | none
+      let u ← if isNoMatchName f then
+        (inferExpr prog env .unknown (.place (.index q i))).2 else none
+      let (e', t) := inferExpr prog env u e
+      if t.isNone || t == some u then none else some (.decl "_" u (some e'))
+    if let some st := unread then (st, env) else
     if let some call := several then (.expr call, env) else
     match declaredMethod prog qt (getterOf i), declaredMethod prog qt (setterOf i) with
     | some (_, gd), some (s, fd) =>

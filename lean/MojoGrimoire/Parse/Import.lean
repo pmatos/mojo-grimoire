@@ -37,6 +37,7 @@ def modelled : List (String × List Name) :=
     ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
     ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
    ("std.collections.dict", ["Dict", "DictEntry", "StringDict"]),
+   ("std.builtin.builtin_slice", ["Slice", "slice", "ContiguousSlice", "StridedSlice"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
    ("std.hash", ["Hashable", "Hasher", defaultHasher, "hash"]),

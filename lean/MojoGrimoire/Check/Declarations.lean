@@ -107,7 +107,8 @@ def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit 
     match nameKind prog c with
     | .trait => pure ()
     | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)
-    | _ => throw ((nameError prog false c).getD (.unknownVariable c))
+    -- A type of the library may have a trait that the program does not import.
+    | _ => unless isAppliedName sd.name do throw ((nameError prog false c).getD (.unknownVariable c))
 
 /-- Checks the list of traits of the struct or trait `sd`: a trait does not
 inherit itself, `@explicit_destroy` stands where it may

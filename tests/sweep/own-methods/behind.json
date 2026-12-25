@@ -18,19 +18,15 @@
     "own-methods/gi_generic": 2047,
     "own-methods/gi_param_set": 2047,
     "own-methods/gi_set_ov": 2047,
-    "own-methods/gi_set_ov_bad": 2047,
-    "own-methods/gi_slice_bad": 2047,
-    "own-methods/gi_slice_kinds": 2047,
-    "own-methods/gi_slice_kinds2": 2047,
-    "own-methods/gi_slice_none": 2047,
-    "own-methods/gi_slice_str": 2047,
-    "own-methods/gi_slice_two": 2047,
     "own-methods/ix_conf": 2047,
     "own-methods/ix_mlir": 2047,
     "own-methods/ix_range": 2047,
     "own-methods/la_empty_set": 2047,
     "own-methods/la_var_getset": 2047,
     "own-methods/ln_mut": 2047,
-    "own-methods/mt_round": 2047
+    "own-methods/mt_round": 2047,
+    "own-methods/sl_all_three": 2047,
+    "own-methods/sl_contig_make": 2047,
+    "own-methods/sl_strided_only": 2047
   }
 }

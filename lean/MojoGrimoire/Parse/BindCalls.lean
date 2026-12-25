@@ -201,6 +201,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     let p := memberBase prog env (bindPlace prog env p)
     let args := env.numberArgs prog p m (bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
+    if let some (.index q i) := sliceSubscript? prog env p m args then readIndices prog env (bindIndices prog env q [i]) else
     if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
     else if let some e := env.namedMember prog p m args then e
@@ -250,7 +251,7 @@ def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
 
 /-- The statement `st` with the calls in its own expressions bound, but not
 those in the blocks it holds. A call that is bound stays as it is. -/
-def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
+def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTarget prog env st with
   | .decl x t init => .decl x t (init.map (bindGiven prog env))
   | .refDecl x e => .refDecl x (bindExpr prog env e)
   | .assign p e => match p with

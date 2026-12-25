@@ -10,11 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.hashCall MojoGrimoire.Check.hashBytes MojoGrimoire.Check.hashedTy? MojoGrimoire.Check.hashParams MojoGrimoire.Check.readingSig MojoGrimoire.Check.hashSig
+:::readable MojoGrimoire.Check.hashCall MojoGrimoire.Check.hashNumber MojoGrimoire.Check.rawHash MojoGrimoire.Check.hashFinish MojoGrimoire.Check.takeNumber MojoGrimoire.Check.takeBytes MojoGrimoire.Check.takeHash MojoGrimoire.Check.hashBytes MojoGrimoire.Check.hashedTy? MojoGrimoire.Check.hashParams MojoGrimoire.Check.readingSig MojoGrimoire.Check.hashSig
 *Definition: the operations on a hasher.* Three operations hash a value: one
 gives the state in which a hasher starts, one gives the hash from the last state, and one takes
 a number, a `Bool`, a `String` or a view of bytes into a hasher that it is passed `mut`. No
-program can name them.
+program can name them. A fourth reads any hasher and gives its hash. The hasher may be
+one of the program, which then has a hidden method for each type of number, for bytes and
+for its hash.
 :::
 
 :::readable MojoGrimoire.Check.hashFunSig
@@ -24,6 +26,18 @@ type conforms to `Hashable`. An argument of another type is a
 :::
 
 ```pins
+MojoGrimoire.Check.hashNumber 0
+
+MojoGrimoire.Check.rawHash 0
+
+MojoGrimoire.Check.hashFinish 0
+
+MojoGrimoire.Check.takeNumber 0
+
+MojoGrimoire.Check.takeBytes 0
+
+MojoGrimoire.Check.takeHash 0
+
 MojoGrimoire.Check.hashCall 4460462302526653649
 
 MojoGrimoire.Check.hashedTy? 15274373403418924023

@@ -48,10 +48,22 @@ are functions, such as `len(a)`, need a trait as well.
    parameters and versions of the method (`gi_two`, `gi_kw`, `gi_variadic`,
    `gi_ov`, `gi_empty`).
    - `g[(1, 2)]` is one index, a tuple, and `g[1, 2]` two (`gi_tuple`).
-   - A slice may stand beside other indices (`gi_slice_two`). Each part left
-     out is `None` (`gi_slice`). A method that takes a `ContiguousSlice` gets
-     the slices without a step and one that takes a `StridedSlice` the others
-     (`gi_slice_kinds2`).
+   - A slice may stand beside other indices and be given by keyword
+     (`gi_slice_two`, `sl_two`, `sl_kw`, `sl_var`), and `g[a:b,]` is `g[a:b]`
+     (`sl_trailing`). Each part left out is `None` (`gi_slice`). A getter or a
+     setter for slices stands beside those for other indices (`ct_slice_*`).
+   - A method that takes a `ContiguousSlice` gets the slices without a step, or with
+     the step `None`, and one that takes a `StridedSlice` the others
+     (`gi_slice_kinds2`, `ct_plain`, `ct_set`). Of the three types of slices none
+     converts to another (`ct_field`, `ct_conv`), and with a `Slice` beside the two
+     the call is ambiguous (`sl_all_three`). A `StridedSlice` does not show its
+     parts (`sl_contig`).
+   - `s.indices(n)` gives the start, the end and the step for a value of the length
+     `n`: a negative one counts from the end, and one outside the value is the
+     nearest inside it, from 0 to `n`, or from -1 to `n - 1` for a negative step
+     (`si_*`, `sl_contig_indices`).
+   - A slice that fits no parameter is `typeMismatch`, also one with a part that is no
+     number (`gi_slice_none`, `gi_slice_bad`, `sl_bad_*`).
    - `__getitem_param__[i: Int]` takes the index as a parameter, known at
      compile time (`gi_param_set`). `__getitem__[i: Int]` does not
      (`gi_param`).
@@ -151,7 +163,6 @@ Errors that have no class yet:
 | Program | The compiler's first error |
 | --- | --- |
 | a call that fits none of several `__call__` (`ca_ov_none`) | `no matching value in call to '__call__'` |
-| a slice where the index is another type, or a slice of strings (`gi_slice_none`, `gi_slice_bad`) | `cannot be converted from slice literal` |
 | a `__setattr__` alone (`gt_setonly`) | `has '__setattr__' but no '__getattr__' method` |
 | a value with `__call__` as a function (`ca_arg_fn`) | `parameter '_Self' has 'def(Int) -> Int' type` |
 
@@ -159,11 +170,13 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 215 of the 246 probes and [behind.json](behind.json)
-lists the other 31:
+The model agrees with 256 of the 283 probes and [behind.json](behind.json)
+lists the other 27:
 
-- a slice beside another index, `ContiguousSlice` and `StridedSlice`
-  (`gi_slice_*`), and `a[] = v` by a setter (`la_empty_set`);
+- a `Slice` getter beside those of the two other kinds, a list sliced by a
+  `ContiguousSlice`, and a written slice that no getter for the other kind takes
+  (`sl_all_three`, `sl_contig_make`, `sl_strided_only`);
+- `a[] = v` by a setter (`la_empty_set`);
 - `op=` through several setters (`gi_set_ov`), or through a getter with parameters
   in brackets in a program with compile-time code (`ct_getter_in_place`);
 - a static special method called on a value (`ca_static`, `ga_static`), `*` in

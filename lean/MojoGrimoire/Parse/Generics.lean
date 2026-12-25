@@ -101,9 +101,9 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
-/-- Whether the function `fd` takes any writer. It may do so by a type
+/-- Whether the function `fd` takes any writer or any hasher. It may do so by a type
 parameter, which is then none of its type parameters. -/
-def takesWriter (fd : FunDecl) : Bool := fd.params.any (·.ty == .struct writerName)
+def takesWriter (fd : FunDecl) : Bool := fd.params.any (opensAny ·.ty)
 
 /-- The call `f[a](…)` of a function `f` of the program, with
 type arguments written, as the call of the instance it names

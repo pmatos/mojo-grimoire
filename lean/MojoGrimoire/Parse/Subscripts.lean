@@ -1,4 +1,6 @@
+import MojoGrimoire.Parse.EntryNeeds
 import MojoGrimoire.Parse.Keywords
+import MojoGrimoire.Parse.SliceKinds
 
 /-!
 The binding of the indices of a subscript to the parameters of the getter
@@ -49,6 +51,46 @@ the receiver among their parameters. -/
 def indexCallees (prog : Program) (s m : Name) : List Callee :=
   (methodCallees prog s m).map fun c => { c with params := c.params.drop 1, receiver := false }
 
+/-- The parts of the slice named `m`, whose written ones are `args`, as the
+`Slice` that they make. -/
+def slicePart? (m : Name) (args : List Expr) : Option Expr :=
+  (sliceOf m).map fun s => .call sliceMaker (sliceArgs (.place (.var "None")) s args)
+
+/-- The indices `args` of a subscript of the struct `s`, with each slice as the value
+that it is for the getters and the setters of `s` (`ofKind`, #2047). -/
+def slicesFor (prog : Program) (s : Name) (args : List Expr) : List Expr :=
+  if !args.any (fun e => match (splitKeyword e).2 with | .call f _ => f == sliceMaker || (sliceOf f).isSome | _ => false)
+  then args else
+  let ts := ["__getitem__", "__setitem__"].flatMap fun m => (indexCallees prog s m).flatMap (·.params.map (·.1.ty))
+  args.map fun e =>
+    let (x, v) := splitKeyword e
+    let v := ofKind ts (match v with | .call f vs => (slicePart? f vs).getD v | v => v)
+    match x with
+    | some x => keywordArg x v
+    | none => v
+
+/-- The slice `q[a:b:c]` of a struct as a subscript with one index, a `Slice`: one
+that has several getters, or whose getter takes something else (#2047). -/
+def sliceSubscript? (prog : Program) (env : TyEnv) (q : Place) (m : Name) (args : List Expr) : Option Place := do
+  let e ← slicePart? m args
+  let some (.struct s) := (inferBase prog env q).ty | none
+  let t := some (Ty.struct s)
+  let gets := indexCallees prog s "__getitem__"
+  guard ((rangeType? (.struct s)).isNone && !isTupleName s && !isLibraryName s && !gets.isEmpty &&
+    (gets.length > 1 || (takesSlice prog t "__getitem__").isNone))
+  pure (.index q ((slicesFor prog s [e]).headD e))
+
+/-- The assignment or the augmented one `st` to a slice of a struct, as one to a
+subscript with one index (`sliceSubscript?`). -/
+def sliceTarget (prog : Program) (env : TyEnv) (st : Stmt) : Stmt :=
+  let target : Place → Option Place
+    | .deref _ (.method q m args) => sliceSubscript? prog env q m args
+    | _ => none
+  match st with
+  | .assign p e => .assign ((target p).getD p) e
+  | .expr (.call f [.place p, e]) => if (augOps.lookup f).isNone then st else .expr (.call f [.place ((target p).getD p), e])
+  | st => st
+
 /-- The subscript of a value of the type `t` of the standard library, with the
 indices `args`: the one index, or the callee that stands for the reason why
 they do not bind; none when the model does not cover it or `t` is another
@@ -95,6 +137,9 @@ standard library takes one, or nothing takes any; and otherwise of all of
 them (`indices`). An index that does not bind names the reason. -/
 def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Place :=
   if let some p := textSubscript prog env q args then p else
+  let args := match (inferBase prog env q).ty with
+    | some (.struct s) => slicesFor prog s args
+    | _ => args
   let (names, values) := (args.map splitKeyword).unzip
   let kept := Place.index q (indices args)
   match (inferBase prog env q).ty, values with
@@ -180,7 +225,7 @@ def readIndices (prog : Program) (env : TyEnv) (p : Place) : Expr :=
       match bindMethod prog env q "__getitem__" args with
       | .method q g vs => match boundName? g with
         | some g => .call (boundCallee (methodCallee s g)) (.place q :: vs)
-        | none => if g == "__getitem__" then .call (methodCallee s g) (.place q :: vs)
+        | none => if g == "__getitem__" && (methodCallees prog s g).length == 1 then .call (methodCallee s g) (.place q :: vs)
           else .method q g vs
       | e@(.call g _) =>
         -- The model reads no subscript late whose arguments have turns.
@@ -204,6 +249,9 @@ def misfit? (gets sets : List Callee) (names : List (Option Name)) (values : Lis
 /-- The assignment of `e` to the subscript of `q` with the indices `args`,
 all of whose own calls are bound. -/
 def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : Stmt :=
+  let args := match (inferBase prog env q).ty with
+    | some (.struct s) => slicesFor prog s args
+    | _ => args
   let (names, values) := (args.map splitKeyword).unzip
   match (inferBase prog env q).ty with
   | some t =>
@@ -212,6 +260,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
       | _ => .assign (bindIndices prog env q args) e
     else match t with
     | .struct s =>
+      if let some f := unmetEntryMethod? prog t "__setitem__" then .expr (.call f (args ++ [e])) else
       let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
       if gets.isEmpty then .assign (.index q (values.headD e)) e else
       match misfit? gets sets names values e, sets, values with
@@ -239,6 +288,9 @@ be a number. A reference that the getter returns is changed itself. An index
 that does something is evaluated once (`BodyScope.lowerStmt`). -/
 def augmentIndices (prog : Program) (env : TyEnv) (f : Name) (op : BinOp) (q : Place)
     (args : List Expr) (e : Expr) : Stmt :=
+  let args := match (inferBase prog env q).ty with
+    | some (.struct s) => slicesFor prog s args
+    | _ => args
   let (names, values) := (args.map splitKeyword).unzip
   let place := bindIndices prog env q args
   let augmented (p : Place) : Stmt := .expr (.call f [.place p, e])

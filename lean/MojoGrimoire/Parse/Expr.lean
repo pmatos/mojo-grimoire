@@ -248,10 +248,10 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← atIndexName then return ← trailers n (.place (.index p (indices (← argList n [] "]"))))
       let start ← sliceBound n [":", "]"]
       if ← acceptSym ":" then
-        let stop ← sliceBound n [":", "]"]
-        let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
-        expectSym "]"
-        trailers n (.expr (sliceCall p start stop step))
+        let (stop, step) ← sliceRest n
+        let rest ← if ← acceptSym "," then argList n [] "]" else expectSym "]" *> pure []
+        if rest.isEmpty then trailers n (.expr (sliceCall p start stop step))
+        else trailers n (.place (.index p (indices (sliceIndex start stop step :: rest))))
       else
         let some i := start
           | expectSym "]"; return ← trailers n (.expr (.method p "__getitem__" []))
@@ -402,7 +402,7 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
     let named := x?.toList.filter (· != valuesMark)
-    let e := argument x? (← if close == "]" && !(named.erase keywordsMark).isEmpty then keywordIndex n else expr n)
+    let e := argument x? (← if close == "]" then keywordIndex n !(named.erase keywordsMark).isEmpty else expr n)
     if ← acceptSym "," then pure (e :: (← argList n (named ++ seen) close))
     else
       expectSym close
@@ -441,20 +441,23 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
         unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
-/-- Reads an index given by keyword: an expression, or a slice, as a call
-whose name is the slice's (`sliceCall`). -/
-def keywordIndex (fuel : Nat) : P Expr :=
+/-- Reads one of several indices, given by keyword if it is `named`. -/
+def keywordIndex (fuel : Nat) (named : Bool) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    let start ← sliceBound n [":", "]", ","]
-    unless ← acceptSym ":" do
-      let some e := start | fail "expected an index"
-      return e
+    let start ← if ← atSym ":" then pure none else some <$> expr n
+    unless ← acceptSym ":" do return start.getD (.int 0)
+    let (stop, step) ← sliceRest n
+    return if named then keywordSlice start stop step else sliceIndex start stop step
+
+/-- Reads the end and the step of a slice. -/
+def sliceRest (fuel : Nat) : P (Option Expr × Option Expr) :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
     let stop ← sliceBound n [":", "]", ","]
-    let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
-    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
-    return .call m vs
+    return (stop, ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none)
 
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=

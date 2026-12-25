@@ -28,7 +28,6 @@
     "syntax/as_f_list": 1600,
     "syntax/as_move_tuple_vars": 1600,
     "syntax/as_ref_over_var": 1600,
-    "syntax/as_sub_slices": 1600,
     "syntax/as_t_one": 1600,
     "syntax/as_t_var": 1600,
     "syntax/as_type_arr_trail": 1600,

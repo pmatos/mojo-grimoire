@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Hashers
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -177,7 +178,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let found ← checkDeclared uncovered source
   if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := (withAnyWriters (withOpened (withDefaults source false))).indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
+    { source := (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))).indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
   let prog := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
   if let some r := usedMark prog st.marks then throw (.rejected r)

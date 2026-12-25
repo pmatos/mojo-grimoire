@@ -169,13 +169,11 @@ def refPartText (o : OriginPart) : String :=
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
 `deinit` or `read` is written with `imm` to distinguish its name
 from a convention (including the removed `read`). A missing annotation on a later method parameter
-stays absent so that it remains an invalid type. One that takes a hasher takes
-any. One whose reference has an origin of its own, in `refs`, is written
+stays absent so that it remains an invalid type. One whose reference has an origin of its own, in `refs`, is written
 `ref [o] x: T`. -/
 def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
-  let type := if p.ty == .struct hasherName then "Some[Hasher]" else tyText p.ty
   ((refs.lookup p.name).elim (paramConvText p.conv p.name) fun os =>
-    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ type)
+    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- What a function says of its calls, with the type of its errors, if it is
 written. -/

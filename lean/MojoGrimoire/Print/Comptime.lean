@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Print.Expr
 import MojoGrimoire.Core.Foreign
 
@@ -153,7 +154,7 @@ def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List (Lis
       [constText c.name c.sig c.ty c.value c.bounds]
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, that of `DefaultHasher`, and those of the functions and types that it
+its functions or methods takes any hasher, that of `DefaultHasher`, and those of the functions and types that it
 imports and of the names of `std.ffi` that it declares (#1907). -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
@@ -168,7 +169,7 @@ def importLines (prog : Program) : List String :=
     ("std.testing", prog.imported.filter assertFunctions.contains),
     ("std.time", prog.imported.filter clockFunctions.contains), ("std.ffi", foreign ++ prog.imported.filter (foreignTextName :: errorNames).contains),
     ("std.atomic", prog.imported.filter ["Atomic", "Ordering", "fence"].contains)]
-  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
+  (if funs.any (·.params.any (·.ty == .struct anyHasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 
 end MojoGrimoire.Print

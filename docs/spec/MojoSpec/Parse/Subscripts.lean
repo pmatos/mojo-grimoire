@@ -31,6 +31,12 @@ A pointer names its index `unsafe_offset`. An attribute that a method answers is
 read in the same way, with its name as the one index.
 :::
 
+:::readable MojoGrimoire.Parse.slicePart? MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget
+*Rule: slices among the indices.* A slice is an index as any other: it binds to a parameter of
+the getter or the setter, by its position or by its name, and chooses among several of them.
+So a struct may have one `__getitem__` for an `Int` and another for a `Slice`.
+:::
+
 :::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
@@ -71,6 +77,14 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 :::
 
 ```pins
+MojoGrimoire.Parse.slicePart? 0
+
+MojoGrimoire.Parse.slicesFor 0
+
+MojoGrimoire.Parse.sliceSubscript? 0
+
+MojoGrimoire.Parse.sliceTarget 0
+
 MojoGrimoire.Parse.misboundIndices 18067181156709056525
 
 MojoGrimoire.Parse.oneIndex 10970714050377553163

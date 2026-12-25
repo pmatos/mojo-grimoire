@@ -8,6 +8,7 @@
     "match-patterns/p_typed": 1810,
     "match-patterns/p_var_typed": 1810,
     "match-patterns/rest_assign": 1810,
+    "match-patterns/rest_cust2_b": 1810,
     "match-patterns/rest_cust_b": 1810,
     "match-patterns/rest_custu_b": 1810,
     "match-patterns/rest_inner_b": 1810,

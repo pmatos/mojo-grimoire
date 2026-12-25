@@ -113,6 +113,12 @@ def partTexts : List SlicePart → List String → List String
   | _ :: ps, a :: args => a :: partTexts ps args
   | _ :: ps, [] => "" :: partTexts ps []
 
+/-- The text of a slice that stands beside other indices, whose parts have the texts
+`ps`, `None` for one that is not written (#2047). -/
+def sliceText (ps : List String) : String :=
+  let shown := ps.map fun p => if p == "None" then "" else p
+  ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
+
 /-- The text of the ordering whose number has the text `k` (#2069). -/
 def orderingText (k : String) : String :=
   "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
@@ -223,6 +229,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
     else callText f [exprText 0 a, exprText 0 b]
+  | .call "$slice" [a, b, c] => sliceText [exprText 0 a, exprText 0 b, exprText 0 c]
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   -- A name declared where a value stands, which the checker rejects.

@@ -20,6 +20,11 @@ recorded as one. The call takes the written parts, in order, and its name
 records which parts are written.
 :::
 
+:::readable MojoGrimoire.Parse.sliceMaker MojoGrimoire.Parse.sliceIndex MojoGrimoire.Parse.keywordSlice
+*Definition: a slice as one of several indices.* In `p[a:b, i]` and `p[k=a:b]` the slice is
+one argument of the getter, the `Slice` with its parts.
+:::
+
 :::readable MojoGrimoire.Parse.retypeParts MojoGrimoire.Parse.retype MojoGrimoire.Parse.sliceName
 *Definition: the types of the parts.* Once the types of the written parts
 are known, the name of the slice records which of them have the type
@@ -30,6 +35,12 @@ parts that no getter takes, as a list literal is.
 :::
 
 ```pins
+MojoGrimoire.Parse.sliceMaker 0
+
+MojoGrimoire.Parse.sliceIndex 0
+
+MojoGrimoire.Parse.keywordSlice 0
+
 MojoGrimoire.Parse.writtenPart 13054333554901004480
 
 MojoGrimoire.Parse.boundMark 4611781066781454496

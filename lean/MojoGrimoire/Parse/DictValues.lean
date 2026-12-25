@@ -188,6 +188,8 @@ is expected, if it is one. An argument that a request for memory names keeps
 its name (`layoutValue`). -/
 def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
+  -- The argument of `hash` has the type that it has by itself.
+  let exp := if exp == .struct "Hashable" then .unknown else exp
   if (keywordName? f).isSome then (elements [exp]).head?.map fun (e, t) => (.call f [e], t)
   else if f == layoutCall then
     if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int))) else none

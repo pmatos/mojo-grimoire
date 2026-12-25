@@ -291,8 +291,8 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
       (if ts.all (hashable prog) then ["Hashable"] else []) }
 
 /-- The program `prog` with the tuples or the optional values named `s`
-declared after its other declarations, the types of what they hold first; `fuel` bounds how deep
-the types nest. `beside` are declarations that the program will have too, which these types may
+declared after its other declarations, the types of what they hold first; `fuel` bounds how
+types nest. `beside` are declarations that the program will have too, which these types may
 name. -/
 def declareTuple (beside : List StructDecl := []) : Nat → Program → Name → Program
   | 0, prog, _ => prog
@@ -300,13 +300,13 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
     let s := heldStruct s
     if prog.structs.any (·.name == s) then prog else
     if s == sliceTyName then
-      let prog := declareTuple beside fuel prog (optionalName "Int")
+      let prog := [optionalName "Int", sliceIndicesName].foldl (declareTuple beside fuel) prog
       { prog with
         structs := prog.structs ++ [sliceDecl]
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if [hasherName, writerName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
+    match if [hasherName, anyHasherName, writerName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
       else appliedArguments { prog with structs := prog.structs ++ beside } s with
     | none => prog
     | some ts =>

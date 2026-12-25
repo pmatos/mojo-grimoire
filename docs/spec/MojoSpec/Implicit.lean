@@ -18,6 +18,8 @@ import MojoSpec.Parse.VectorValues
 import MojoSpec.Parse.VectorCalls
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
+import MojoSpec.Parse.HasherSource
+import MojoSpec.Parse.EntryNeeds
 import MojoSpec.Parse.AssertSource
 import MojoSpec.Parse.TestingSource
 import MojoSpec.Core.HelperNames
@@ -163,6 +165,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.OptionalValues "Optional values" MojoSpec.Parse.OptionalValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.HasherSource "The trait Hasher and hash with a hasher" MojoSpec.Parse.HasherSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.EntryNeeds "What methods of entries need" MojoSpec.Parse.EntryNeeds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionSource "The functions of the prelude" MojoSpec.Parse.FunctionSource (level := 1)}
 

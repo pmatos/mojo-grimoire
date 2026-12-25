@@ -35,6 +35,11 @@ def dictParts (k v : Ty) : List Name :=
   let entry := appliedName "DictEntry" [Print.tyText k, Print.tyText v]
   [hasherName, entry, optionalName (Print.tyText v), optionalName entry]
 
+/-- The methods of `Dict` that may destroy a key or a value. A dictionary has none of them
+when one of these cannot be destroyed (`unmetEntryMethod?`). -/
+def destroyingDictMethods : List Name :=
+  ["__setitem__", "setdefault", "pop", "clear", "update", "__or__", "__ior__"]
+
 /-- The struct of the dictionaries from `k` to `v`, named `s`. The error of a
 missing key names the type of the keys `held`. -/
 def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) : Option StructDecl := do
@@ -46,15 +51,20 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) : Option Str
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   let equal := copies && v != .noneType && equatable prog v
   let writes := printable prog k && printable prog v
+  let dies := ![k, v].any (lacksBound prog · "Deinitable")
   let sd ← joined ((read dictSource).toList ++ (if copyingOf prog v != .none then (read lookedUpDictSource).toList else []) ++
     (if copies then (read copiedDictSource).toList else []) ++
     (if equal then (read equalDictSource).toList else []) ++
     (if writes then (read writtenDictSource).toList else []))
   pure { sd with
     copying := if copies then .explicit else .none
-    methods := if [k, v].any (lacksBound prog · "Deinitable") then sd.methods.filter (·.name != "clear") else sd.methods
+    methods := if dies then sd.methods else
+      sd.methods.filter fun fd =>
+        !(["$store", "$literal"] ++ destroyingDictMethods).contains fd.name
+    statics := if dies then sd.statics else sd.statics.filter (· != "$literal")
     conformances := ownTraits prog [k, v] ++ ["Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
-      (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
+      (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) ++
+      (if copies && hashable prog v then ["Hashable"] else []) }
 
 /-- The name of the type of a key of the type `k` or its count. -/
 def heldCountName (k : Ty) : Name := appliedName "Variant" [Print.tyText k, "Int"]
@@ -79,7 +89,10 @@ def counterDecl (prog : Program) (s : Name) (k : Ty) (held : String) : Option St
   let read := fromSource σ [("KEY", held)]
   let own ← joined ((read counterSource).toList ++ (if printable prog k then (read writtenCounterSource).toList else []))
   let kept := dict.methods.filter fun fd => !own.methods.any (·.name == fd.name)
-  pure { dict with methods := kept ++ own.methods, statics := dict.statics ++ own.statics }
+  pure { dict with
+    methods := kept ++ own.methods
+    statics := dict.statics ++ own.statics
+    conformances := dict.conformances.filter (· != "Hashable") }
 
 /-- The struct, named `s`, whose static method makes the counter of `n` keys
 of the type `k`, which it copies. -/
@@ -104,7 +117,7 @@ def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := 
   let kept := sd.methods.filter fun fd => fd.name != "$hash" && fd.name != "$literal" &&
     (fd.name.startsWith "$" || keywordDictMethods.contains fd.name)
   pure { sd with methods := kept ++ own.methods, statics := []
-                 conformances := sd.conformances.filter fun k => k != "Boolable" && k != "Equatable" }
+                 conformances := sd.conformances.filter (!["Boolable", "Equatable", "Hashable"].contains ·) }
 
 /-- The struct of the sets of elements of the type `t`, named `s`. The error of
 a missing element names their type `held`. -/

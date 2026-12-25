@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.HeldTypes
 import MojoSpec.Parse.Library
+import MojoSpec.Core.AnyTrait
 import MojoSpec.Core.Hash
 import MojoSpec.Core.HashTable
 import MojoSpec.Parse.HashTypes
@@ -45,6 +46,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.Library "Types written in Mojo" MojoSpec.Parse.Library (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.AnyTrait "Parameters of any writer or hasher" MojoSpec.Core.AnyTrait (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 

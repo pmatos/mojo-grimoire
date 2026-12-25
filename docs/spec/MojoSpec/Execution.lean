@@ -40,6 +40,7 @@ import MojoSpec.Core.ForeignMath
 import MojoSpec.Interp.ForeignMath
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
+import MojoSpec.Interp.OwnHashers
 import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.InputCalls
 import MojoSpec.Interp.VectorCalls
@@ -162,6 +163,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.HashCalls "The hash operations" MojoSpec.Interp.HashCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.OwnHashers "Hashers of the program" MojoSpec.Interp.OwnHashers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.NumberCalls "The functions of numbers" MojoSpec.Interp.NumberCalls (level := 1)}
 
