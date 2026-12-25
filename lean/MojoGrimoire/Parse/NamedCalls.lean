@@ -37,19 +37,22 @@ def TyEnv.copyOf (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty) : Ex
 function whose first argument is the receiver, and its type. `typed` are the
 arguments inferred with no type expected. `infer` infers them for the
 parameters that they are passed to, and `reuse` does so for an overload, which
-`typed` has chosen. -/
+`typed` has chosen. The origins in the name `s`, `V[origin_of(a)]`, are found first. -/
 def TyEnv.namedMethodCall (env : TyEnv) (prog : Program) (sd : StructDecl) (s m : Name)
     (typed : Thunk (List (Expr × Option Ty))) (count : Nat) (reuse infer : List Param → List Expr) :
     Expr × Option Ty :=
+  let s := if (heldParts s).2.isEmpty then s else match resolveOrigins prog env.located (.struct s) with
+    | .struct s => s
+    | _ => s
   match env.overloadCall prog (methodCandidates prog (.struct s) m) m typed false reuse
-      (.call <| methodCallee s ·) with
+      (.call <| Check.namedCallee s ·) with
   | some r => r
   | none =>
   match findMethod sd m with
   | some fd =>
     let sig := funSig fd false
-    (.call (methodCallee s m) (infer sig.params ++ defaultArgs prog (methodCallee s m) count),
+    (.call (Check.namedCallee s m) (infer sig.params ++ defaultArgs prog (methodCallee s m) count),
       some sig.result)
-  | none => (.call (methodCallee s m) (infer []), none)
+  | none => (.call (Check.namedCallee s m) (infer []), none)
 
 end MojoGrimoire.Parse

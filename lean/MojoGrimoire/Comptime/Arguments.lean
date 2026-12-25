@@ -230,6 +230,16 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
     | _, [] => pure ()
   pure bound
 
+/-- What the function types that bound type parameters of `sig` tell of the open
+parameters (#1918): with `[Q: AnyType, F: def() raises Q]` the function type of what
+`F` is, by `known` or by what is found already, tells `Q`. `own` is the scope of
+the parameters. -/
+def throughBounds (r : Reader) (own : Scope) (sig : CtSig) (known : List (Name × Meaning)) (f : Found) : M Found :=
+  sig.params.foldlM (init := f) fun f p => do
+    let some want := calledAs? p | return f
+    let some (.type t) := (known.lookup p.name) <|> (f.got.lookup p.name) | return f
+    (callTypes (← get) t).foldlM (init := f) fun f have_ => matchTy r own 100 want have_ f
+
 /-- The values of the parameters `sig` of the declaration `g`: those that it has
 from `start` on, the arguments in brackets `args`, then what `infer` finds for
 those that are open, then the default values. `lost` is the error when that
@@ -245,18 +255,24 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone && !start.2.contains x
   let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
   let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths }
+  let found ← if found.got.length == found.names.length then pure found else throughBounds r (own bound) sig bound found
   if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []
   for p in sig.params do
     let m ← match bound.lookup p.name, found.got.lookup p.name, p.default with
-      | some m, _, _ => pure m
+      | some m, _, _ => do
+        -- A function type that is written is no function's own, and has no function trait.
+        if (calledAs? p).isSome && args.any fun (x, e) => x.all (· == p.name) && writtenType? e matches some (.fn ..) then
+          if m matches .type (.fn ..) then reject sc (.typeMismatch (.struct p.name) .unknown)
+        pure m
       | none, some (.type t), _ =>
         match lost with
         | none => checkBounds r (own all) p t
         | some e => if ((checkBounds r (own all) p t).run (← get)) matches .error (.rejected _) then reject sc e
         if let some ks := found.hidden.lookup p.name then
           let source := (← get).source
-          if (boundNames source (source.structs.length + 1) p.bounds).any ks.contains then
+          if (boundNames source (source.structs.length + 1) p.bounds).any ks.contains ||
+              (ks.contains heldFunction && (← get).checking && (calledAs? p).isSome) then
             reject sc (lost.getD (.typeMismatch (.struct p.name) t))
         pure (.type t)
       | none, some (.types x ts _), _ => do
@@ -269,7 +285,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
         reject sc (lost.getD (match found.filled.find? (mentions p.name <| Print.tyText ·) with
           | some t => .typeMismatch t .unknown
           | none => .arityMismatch g sig.params.length args.length))
-    all := all ++ [(p.name, asBound p m)]
+    let want ← if m matches .type (.fn ..) then (calledAs? p).mapM (r.ty (own all)) else pure none
+    let held := ((found.hidden.lookup p.name).getD []).contains heldFunction
+    all := all ++ [(p.name, want.elim m (asBound · m held))]
   for c in sig.claims do
     let ps ← if asksForType c || ps.any (Expr.names ·.name c) then ps.mapM fun p => do pure { p with ty := ← r.ty (own all) p.ty } else pure []
     let sc' := (own all).dynamics (ps.map (·.name))

@@ -10,6 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Comptime.receiverMeaning
+*Definition: what stands before the dot.* `V[origin_of(a)]` in `V[origin_of(a)].m(x)` is a type with
+its origins.
+:::
+
 :::readable MojoGrimoire.Comptime.calleeParts MojoGrimoire.Comptime.openCallee MojoGrimoire.Comptime.inferThrough MojoGrimoire.Comptime.callFamily
 *Rule: calling an open declaration.* A call infers what the brackets of its callee
 leave open: `V[_, 2](3)`, or `g(x)` with `comptime g = f[3, _]`. The arguments come
@@ -27,4 +32,6 @@ MojoGrimoire.Comptime.openCallee 7972768601262378897
 MojoGrimoire.Comptime.inferThrough 5588332463026169502
 
 MojoGrimoire.Comptime.callFamily 8553673571320725443
+
+MojoGrimoire.Comptime.receiverMeaning 11666259682274414262
 ```

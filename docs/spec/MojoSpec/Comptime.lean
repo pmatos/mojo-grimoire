@@ -11,6 +11,7 @@ import MojoSpec.Comptime.Promises
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
+import MojoSpec.Comptime.BuiltValues
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
@@ -56,6 +57,7 @@ import MojoSpec.Comptime.PatternValues
 import MojoSpec.Comptime.TypeComparison
 import MojoSpec.Comptime.Grant
 import MojoSpec.Comptime.Decided
+import MojoSpec.Comptime.ExpectedMembers
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.ErrorExit
@@ -77,6 +79,7 @@ import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
 import MojoSpec.Comptime.FunctionTraits
+import MojoSpec.Comptime.FunctionTypes
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Comptime.Globals
 import MojoSpec.Parse.Places
@@ -141,6 +144,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Opened "Types that leave parameters open" MojoSpec.Comptime.Opened (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.BuiltValues "Constants that a call of their type gives" MojoSpec.Comptime.BuiltValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
@@ -231,6 +236,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Decided "Conditions known in every instance" MojoSpec.Comptime.Decided (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.ExpectedMembers "Members of the expected type" MojoSpec.Comptime.ExpectedMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.OpenVariables "Variables whose first value completes their type" MojoSpec.Comptime.OpenVariables (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PartsRead "Fields that a branch reads and sets" MojoSpec.Comptime.PartsRead (level := 1)}
@@ -271,6 +278,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.ValueCalls "Calls of values" MojoSpec.Comptime.ValueCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.FunctionTypes "Function types at compile time" MojoSpec.Comptime.FunctionTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 

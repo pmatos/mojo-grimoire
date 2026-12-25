@@ -184,6 +184,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
     (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
+    if env.namesMember prog q && (inferPlace prog env q).ty.all isTypeValueTy then (.assign (.index q i) (inferExpr prog env .unknown e).1, env) else
     let ⟨q', qt, _⟩ := (inferPlace prog env q).shown
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
@@ -206,6 +207,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>
     if let some s := env.viewNameChange? p then (s, env) else
+    if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := boundLiteral (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e)
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
@@ -215,7 +217,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
       if let some s := env.viewNameChange? p then (s, env) else
+      if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
+      if env.unchangeable prog p' then (.assign p' (inferExpr prog env .unknown e).1, env) else
       let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)

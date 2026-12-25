@@ -67,6 +67,12 @@ def severalNamed? (sc : Scope) (e : Expr) : M (Option Name) := do
   if isAmbiguousName x then return some (markedBaseName x)
   pure (if (← get).source.funs.countP (·.name == x) > 1 && (← typeOf sc e).isNone then some x else none)
 
+/-- Whether the argument `e`, a function, is one that a variable holds, and not one
+by its name. -/
+def holdsFunction (sc : Scope) : Expr → Bool
+  | .place p | .transfer p => (sc.names.lookup (placeRoot p)).any (·.isVariable)
+  | _ => false
+
 /-- What the arguments of a call, which stand in the scope `sc` beside the
 types of the parameters that they fill, tell of the parameters in brackets
 that these types name. -/
@@ -92,6 +98,10 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
         | _, _, u => u
       let before := f
       f ← matchOrConvert r own p u e f
+      -- Each function has a type of its own, so a type parameter takes one function (#1918).
+      if let (.struct x, .fn ..) := (p, u) then
+        if holdsFunction sc e || filled.any fun (p', e') => p' == p && e' != e then
+          f := { f with hidden := (paramName x, [heldFunction]) :: f.hidden }
       if let (.struct x, .method q m _) := (p, e) then
         if (before.got.lookup (paramName x)).isNone then
           if let some (.struct a) ← typeOf sc (.place q) then

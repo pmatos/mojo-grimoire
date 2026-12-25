@@ -165,6 +165,13 @@ def valueInType (sc : Scope) (s : Name) (e : Expr) : M Name := do
   let needs (fd : FunDecl) := fd.name == f && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).contains s
   markedUse sc e (if (← get).source.funs.any needs then .recursiveStruct s else .valueAsType s)
 
+/-- Rejects the value `v`, of which no type is known or expected, when it is the name
+of a function that `source` declares several times. -/
+def rejectSeveral (source : Program) (sc : Scope) (v : Expr) : M Unit := do
+  let .place (.var g) := v | return
+  let f := if isAmbiguousName g then markedBaseName g else g
+  if source.funs.countP (·.name == f) > 1 then reject sc (.ambiguousCall f)
+
 /-- Rejects the member `k` of the value `e` when that is a function that brackets
 made from one of the program. One that is written so has its error where it is used. -/
 def noMember (sc : Scope) (e : Expr) (k : Name) : M Unit := do

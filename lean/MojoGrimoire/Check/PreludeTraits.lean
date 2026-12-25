@@ -1,4 +1,5 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.TypeValue
+import MojoGrimoire.Check.Errors
 
 /-!
 The traits of the prelude: those that each inherits, and those that the types of
@@ -48,5 +49,12 @@ compiler, conforms to. -/
 def staticStringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
    "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+
+/-- The error of the type `t` where one with the trait `k` is asked for. The name
+of a generic type alone gives a parameter no type at all (`typeAsValue`). -/
+def lackedTrait (k : Name) (t : Ty) : CheckError :=
+  match openTypeValue? t with
+  | some x => .typeAsValue x
+  | none => .typeMismatch (.struct k) t
 
 end MojoGrimoire.Check

@@ -99,7 +99,7 @@ MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 
-MojoGrimoire.Check.nameConverts 2555537093984420396
+MojoGrimoire.Check.nameConverts 13230853922549190200
 
 MojoGrimoire.Check.rightParam 17570368184070072286
 

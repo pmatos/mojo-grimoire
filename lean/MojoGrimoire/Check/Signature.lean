@@ -103,6 +103,8 @@ def partsPresent (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
     let _ ← o.steps.foldlM (init := prm.ty) fun t s => match s, t with
       | .field f, t => fieldOf prog t f
       | .element, .list t => pure t
+      | .indexBy path, _ => throw ((indexError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) path).getD
+          (.noMatchingMethod "__getitem__"))
       | .mut _, t => pure t
       | .pointee, .list _ => throw (.noMatchingMethod "__getitem__")
       | _, _ => throw (.escapingReference fd.name)
@@ -266,7 +268,7 @@ def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except
   match calleeMethod f with
   | none => (namedFuns prog (calleeName f)).forM (funResolution prog resolved)
   | some (s, m, _) => match (findStruct prog s).bind (findMethod · m) with
-    | some fd => methodResolution prog resolved s fd
+    | some fd => methodResolution prog resolved (heldStruct s) fd
     | none => pure ()
 
 /-- Whether the callee `f` is the getter or the setter of a subscript. -/
@@ -299,8 +301,11 @@ are typed (`resolvedEarly`) and whose resolution fails
 The receiver of a subscript, which `recv` types, comes before the
 resolution of its getter or its setter, which Mojo looks up on the
 receiver's type: `xs[zz][0]` reports `zz` first (#231). The structs
-resolved in declaration order are the state's (`State.resolved`). -/
+resolved in declaration order are the state's (`State.resolved`). The origins that the callee
+gives its struct, `V[origin_of(a)].make(p)`, come first. -/
 def resolveCallee (prog : Program) (f : Name) (recv : CheckM Unit := pure ()) : CheckM Unit := do
+  if let some (s, _, _) := calleeMethod f then
+    unless (heldParts s).2.isEmpty do rejectOriginNames prog (.struct s)
   if resolvedEarly f && (← findVar f).isNone then
     if let .error err := calleeResolution prog (← get).resolved f then
       (if subscriptCallee f then inTypePhase recv else pure ()) >>= fun _ => throw err

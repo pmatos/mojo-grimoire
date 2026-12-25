@@ -36,15 +36,19 @@ $`S`, or `notCopyable` for `copy`. A member that $`S` has leaves $`S` to be
 looked up, which is `unknownVariable`. The names of the types of the prelude, of
 functions and of modules follow the same rule. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
-none, and `notAList` for a trait or a module. Any member or subscript of the
-name of several functions or methods is `ambiguousCall`. A function that the file imports from the
+none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
+parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
+name of several functions is `ambiguousCall`.
+A function that the file imports from the
 library is like one of the program.
 :::
 
-:::readable MojoGrimoire.Check.importedMisfit?
-*Rule: a call of an imported function that fits nothing.* A function of the library that is
-declared once takes a fixed number of arguments, `arityMismatch`, and one that is
-declared several times has no form that fits, `noMatchingInit`.
+:::readable MojoGrimoire.Check.lackedPart? MojoGrimoire.Check.lackedCall?
+*Rule: a part of a member of a type.* In `Int.clamp.x` the method `clamp` has no
+members, which is `unknownAttribute`, and in `DType.int8[0]` a constant has no
+subscript, which is `notAList`. A call `S.m()` on the name of a struct of the program
+is checked as a member that $`S` may lack, and one on a type of the library follows
+the rule of a member named on a type.
 :::
 
 ```pins
@@ -56,11 +60,13 @@ MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 7531002948818211160
+MojoGrimoire.Check.lackedError? 18341845564260167607
 
 MojoGrimoire.Check.namesGeneric 14453350859531303463
 
 MojoGrimoire.Check.namesPreludeTrait 6428332737771826821
 
-MojoGrimoire.Check.importedMisfit? 1206706432904588468
+MojoGrimoire.Check.lackedPart? 14991066121651149211
+
+MojoGrimoire.Check.lackedCall? 13053138761399635472
 ```

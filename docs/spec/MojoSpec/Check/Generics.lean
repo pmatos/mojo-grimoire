@@ -90,7 +90,7 @@ call. A keyword that no type parameter takes is an error, `unexpectedKeyword`,
 and comes after the errors of the binding of the call's arguments.
 :::
 
-:::readable MojoGrimoire.Check.instanceError MojoGrimoire.Check.instanceError.firstError MojoGrimoire.Check.lackedTrait
+:::readable MojoGrimoire.Check.instanceError MojoGrimoire.Check.instanceError.firstError
 *Rule: an instance that cannot exist.* A call names an instance that cannot
 exist when a type parameter is left unbound, or there are more type
 arguments than parameters (`arityMismatch`); when a type argument is no
@@ -156,7 +156,7 @@ MojoGrimoire.Check.instanceError.firstError 6813906606316170295
 
 MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
-MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
+MojoGrimoire.Check.FnParams.substStructs 4024731155064711247
 
 MojoGrimoire.Check.genericCall 16781937848113504049
 
@@ -174,7 +174,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 11569634489069244170
+MojoGrimoire.Check.bindTypes 4341194865199069132
 
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
@@ -190,5 +190,4 @@ MojoGrimoire.Check.typeNameTy 10883491858235112322
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
 
-MojoGrimoire.Check.lackedTrait 18164061492562926757
 ```

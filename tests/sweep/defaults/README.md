@@ -184,7 +184,7 @@ probes on which the model disagrees, by cause:
 
 - forms and types that it lacks: a `lambda` as the value (`ty_lambda`), `Dict` (`ty_dict*`), `DType` (`mi_enumish`,
   `ge_simd`), views and members of a String (`ty_str*`, `mi_tstr`),
-  `Some[...]` (`ge_some*`, `fv_some`), `ex_iter`, `mi_ct_in_type`;
+  `Some[...]` (`ge_some*`), `ex_iter`, `mi_ct_in_type`;
 - `X()` for a bound that promises an initializer, and the initializer that
   `Defaultable` gives (`tr_init`, `ex_defaultable`);
 - single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`,

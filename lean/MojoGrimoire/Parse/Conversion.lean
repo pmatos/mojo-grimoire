@@ -11,6 +11,7 @@ import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Parse.TextIters
+import MojoGrimoire.Parse.TypeConstants
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Parse.UnsettledArguments
 
@@ -182,7 +183,11 @@ def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr Ã
   let case := match p with
     | .field (.var x) m => caseOfEnum prog ((env.lookup x).getD (.struct x)) m
     | _ => none
-  env.textMember prog p <|> case <|> methodNamed prog (fun x => (env.lookup x).isSome) p <|> match p with
+  env.textMember prog p <|> case <|> env.typeConstant prog p <|> methodNamed prog (fun x => (env.lookup x).isSome) p <|> bound <|>
+    env.typeMemberValue prog p
+where
+  /-- The bound or the length of a type of numbers, and the case of a field. -/
+  bound : Option (Expr Ã— Option Ty) := match p with
   | .field (.var x) m => do
     if m == "length" && (env.lookup x).isNone then
       if let some n := writtenLength prog x then return (.num (.ofInt (.int .int) n), some .int)

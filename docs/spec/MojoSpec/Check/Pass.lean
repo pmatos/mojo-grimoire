@@ -186,7 +186,16 @@ place of another type misfits before it is copied. Each element of a literal is 
 to a `var` parameter of the element type.
 :::
 
+:::readable MojoGrimoire.Check.passedLocs
+*Rule: a reference from a subscript read late.* In `f(d[k], g(d))` the getter runs after `g`. So a change that
+`g` makes ends no reference that `d[k]` gives, and only the operands of the getter must still be readable then.
+Any other argument that is a reference points to its place from its turn on, and a change by
+a later argument may end it (`invalidatedReference`).
+:::
+
 ```pins
+MojoGrimoire.Check.passedLocs 16133040326009562016
+
 MojoGrimoire.Check.Below 16582498270125715131
 
 MojoGrimoire.Check.lift 5963033531978230434
@@ -252,4 +261,8 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
 MojoGrimoire.Check.pointerMismatch 3460942851739720950
+
+MojoGrimoire.Check.readIndex 8737884291039568078
+
+MojoGrimoire.Check.elementParams 17630736040649934497
 ```

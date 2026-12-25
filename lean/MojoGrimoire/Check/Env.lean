@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.HeldCalls
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
@@ -152,7 +153,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       else throw (.noMatchingInit (.struct f))
   | none, some fd => match calleeMethod f with
     | some (s, m, _) =>
-      if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else pure (funSig fd false)
+      if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else namedSignature prog s m (funSig fd false)
     | none => pure (funSig fd false)
   | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
     if isNoMatchName f then
@@ -170,7 +171,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
-    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f <|> importedMisfit? prog f).getD (.unknownVariable f))
+    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f <|> importedMisfit? prog f).getD
+        (if isOriginName f then .missingMethod (.struct f) "__call__" else .unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
@@ -306,7 +308,7 @@ def validTy (prog : Program) : Ty → Bool
 may be declared with (`validTy`). -/
 def validParams (prog : Program) : FnParams → Bool
   | .nil => true
-  | .cons _ _ t ps => validTy prog t && validParams prog ps
+  | .cons x _ t ps => (validTy prog t || x == some raisesName && t == neverType) && validParams prog ps
 end
 
 /-- The type of what a value of type `t` holds through its lists and arrays:

@@ -1,0 +1,6 @@
+{"template": "program.template", "page": "conformance-parse-rejections.md", "rows": {
+
+}, "cases": [
+{"name": "floats_prose_bare_e", "statements": ["def main():\n    print(1e)"], "line": 2, "diagnostic": "expected a digit after the exponent"},
+{"name": "floats_prose_hex", "statements": ["def main():\n    print(0x1p3)"], "line": 2, "diagnostic": "expected ')' in call argument list"}
+]}

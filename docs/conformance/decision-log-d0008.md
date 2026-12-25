@@ -15,9 +15,7 @@ when it came to keep one line for each entry and the fields moved here
 - Date: 2026-11-19
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007); 1.2.0
   (527d069ee11a41ac5320af1f9402db0a66b2b868) aborts the same way
-- Programs: none in the suite; `#guard` tests in
-  `lean/MojoGrimoireTest/Parse/ListRange.lean` pin the cases
-  ([why](#programs)).
+- Programs: four in `tests/conformance/ranges/` ([below](#programs)).
 - Compiler: `List[Int](range(start, end, step))` aborts at run time when
   the range is not empty and `start - end` is ±2^63, such as
   `range(-1, Int.MAX, Int.MAX)` ([detail](#compiler)).
@@ -52,13 +50,14 @@ The explicit length observations use 1.4.0.dev2026121305 (bc7fccf2).
 
 ## Programs
 
-For list construction there is no suite program. The runtime writes the abort on standard
-output, and `scripts/conformance.py` records it as a printed line, with
-the first line of the stack trace, which holds an address and a local
-path, as the failure's detail. So the cases are pinned by `#guard` tests
-in `lean/MojoGrimoireTest/Parse/ListRange.lean`, and the reproducer is
-`print("before")` followed by
-`print(List[Int](range(-1, 9223372036854775807, 9223372036854775807)))`.
+The suite records the construction of a list in
+[`ranges/list_distance_abort`](../../tests/conformance/ranges/list_distance_abort.mojo),
+which is the reproducer, and
+[`ranges/list_distance_abort_narrow`](../../tests/conformance/ranges/list_distance_abort_narrow.mojo),
+for a range of `Int8`. They joined it on 2026-12-25, once
+`scripts/conformance.py` read the runtime's `ABORT:` line as the failure's
+detail (#172). `#guard` tests in `lean/MojoGrimoireTest/Parse/ListRange.lean`
+check more cases.
 
 The suite records the explicit calls in
 [`ranges/length_wide`](../../tests/conformance/ranges/length_wide.mojo)

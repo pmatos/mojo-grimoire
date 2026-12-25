@@ -15,4 +15,6 @@ The specification instantiates `bad` when its name supplies a function
 value. It reports `noMatchingInit` because the list has two elements.
 The compiler reports the same error at `-O0`. At `-O1`, `-O2` and
 `-O3` it accepts the program and prints `1`. The value of `f` is never
-used ([#1184](https://github.com/pmatos/mojo-grimoire/issues/1184)).
+used. By the [ruling](https://github.com/pmatos/mojo-grimoire/issues/1184) the
+difference is a compiler bug, as in D-0014. A name that no variable
+keeps, as in `_ = bad`, instantiates nothing, and both accept it.

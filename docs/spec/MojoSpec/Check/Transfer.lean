@@ -61,7 +61,8 @@ through a reference bound with `ref`, even one that may be changed, nor
 a subscript of a struct that declares `__getitem__`, a call of the getter
 (`subscriptTransfer`). Mojo rejects all of them alike (`transferFromElement`), once the place has a
 type and before anything else; a struct with no getter is no list
-($`\mathsf{notAList}`). The name of a type is no variable, nor is a constant,
+($`\mathsf{notAList}`). So is `x.m^` for a method `m`, whether `x` is a value or a
+type. The name of a type is no variable, nor is a constant,
 such as `3`, `"a"` or `1 < 2` (`transferFromConstant`). Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
@@ -120,7 +121,7 @@ MojoGrimoire.Check.usePlace 16086786302874762867
 
 MojoGrimoire.Check.requireCopyable 12084719305364095369
 
-MojoGrimoire.Check.subscriptTransfer 11123895726164523646
+MojoGrimoire.Check.subscriptTransfer 5690115373076572220
 
 MojoGrimoire.Check.originless 10481888663176306343
 

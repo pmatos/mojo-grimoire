@@ -27,11 +27,12 @@ value.
 *Definition: a method called by the name of its struct.* `S.m(r, …)` calls
 the method $`m` of $`S` as a function, whose first argument is the receiver.
 Its overloads are chosen as those of a function. Arguments left out take the
-default values of the method's parameters.
+default values of the method's parameters. In `V[origin_of(a)].m(…)` the origins of the
+struct are those that the call names.
 :::
 
 ```pins
 MojoGrimoire.Parse.TyEnv.copyOf 7060841839980584504
 
-MojoGrimoire.Parse.TyEnv.namedMethodCall 10584348464366561447
+MojoGrimoire.Parse.TyEnv.namedMethodCall 6755932831920975580
 ```

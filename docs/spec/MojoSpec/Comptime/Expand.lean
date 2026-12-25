@@ -31,9 +31,9 @@ time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
-compile-time code. A `StaticString` is a `String` there, except as a parameter of a
-function with no default values and no other function of its name. A struct with an `@implicit` initializer that has parameters
-in brackets is outside this semantics.
+compile-time code. A `StaticString` keeps its type there and in the check for all values,
+also as a field, a result or an argument that is passed on. A struct with an
+`@implicit` initializer that has parameters in brackets is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
@@ -76,13 +76,13 @@ MojoGrimoire.Comptime.withMovable 15140752837116723855
 
 MojoGrimoire.Comptime.closureError 14480683990864750456
 
-MojoGrimoire.Comptime.withStrings 2785512689537897519
+MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 16024770040780582768
+MojoGrimoire.Comptime.checkDeclared 1605121629471311530
 
 MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
 
-MojoGrimoire.Comptime.expand 13442858085677828491
+MojoGrimoire.Comptime.expand 8205098277290382473
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 

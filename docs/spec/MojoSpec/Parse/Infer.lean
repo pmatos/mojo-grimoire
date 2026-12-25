@@ -73,7 +73,7 @@ nor an element or a place reached through a `ref` binding. A `var`
 parameter returned this way lives until the `return`.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.unlocated MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
+:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.unlocated MojoGrimoire.Parse.withOwners MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
 *Definition: parsing a program.* Inference resolves the collection
 names in a signature (`collectionTypes`) and starts each function from its
 parameters, and each destructor from `self`, with the structs that the
@@ -92,7 +92,7 @@ whose name a variable hides (`markHidden`) and the fields of the type `List`
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
 own (`unshadow`). In that program it finds the origins in the types of each
-signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
+signature (`lowered`, `withOwners`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
 initializer that `Defaultable` derives (`supplyDefaultInits`) and the
@@ -134,9 +134,9 @@ MojoGrimoire.Parse.inferProgram 3436192318865490020
 
 MojoGrimoire.Parse.inferRaw 6168603920247392898
 
-MojoGrimoire.Parse.lowered 441460508494787634
+MojoGrimoire.Parse.lowered 503761073909233859
 
-MojoGrimoire.Parse.loweredFun 17267800005718594317
+MojoGrimoire.Parse.loweredFun 1256702447145522329
 
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
@@ -157,6 +157,7 @@ MojoGrimoire.Parse.inferCases 9207745486848029040
 MojoGrimoire.Parse.BodyScope.inferStmt 3459346805577936194
 
 MojoGrimoire.Parse.loopKept 16753278150689624895
-
 MojoGrimoire.Parse.FunDecl.isInstance 7100509522416097046
+
+MojoGrimoire.Parse.withOwners 14514427951969561772
 ```
