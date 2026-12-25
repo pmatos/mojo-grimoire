@@ -97,6 +97,8 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
   unfold callFun
   simp only [own, own', Bool.false_eq_true, ite_false]
   refine Sim.level (Sim.releasing ?_)
+  refine Sim.bind (registerOk given params g ⟨rfl, rfl, rfl⟩) fun xs Xs s S _ ⟨e₀, e₁, e₂, given⟩ => ?_
+  subst e₀ e₁ e₂
   refine Sim.bind (bindOk given params all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
   subst eq
   have small : ∀ l ∈ mutCells (fd.params.map (·.conv == .mutable)) E, l < s.store.size := fun l hl => by

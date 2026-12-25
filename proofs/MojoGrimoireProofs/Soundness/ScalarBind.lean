@@ -193,8 +193,8 @@ theorem notListParam {prog : Program} {prm : Param}
 /-- Reading a whole struct parameter through its path when binding it
 leaves the store unchanged. -/
 theorem readStructPart {prog : Program} {m : Machine} {r : Ref} {S : Name} {w : Value}
-    (part : partAt m.store r = some w) (typed : WholeValue prog (.struct S) w) :
-    ReadOnly (readRef r false) m w := by
+    {elements : Bool} (part : partAt m.store r = some w) (typed : WholeValue prog (.struct S) w) :
+    ReadOnly (readRef r elements) m w := by
   obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp part
   exact (inspectPart slot inner).readRef typed.initialized _
 
@@ -302,7 +302,8 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
       have kept : ∀ i < state.store.size, last.store[i]? = state.store[i]? := fun i lt => by
         rw [pushed, Array.getElem?_push]; simp [Nat.ne_of_lt lt]
       refine Executes.pure ⟨(cells.grow kept).cons rfl _ v.narrow rfl
-        (by rw [partAt_root, pushed]; simp) (.inl (.scalar here.narrow)) (.inl rfl) fun q c hc over => ?_, ?_, ?_, ?_⟩
+        (by rw [partAt_root, pushed]; simp)
+        (.inl (here.elim (fun h => .scalar h.narrow) fun h => h.2.2.narrow)) (.inl rfl) fun q c hc over => ?_, ?_, ?_, ?_⟩
       · have := restLocs c (List.of_mem_zip hc).2
         exact absurd over.1 (by simp only; omega)
       · rw [pushed]
