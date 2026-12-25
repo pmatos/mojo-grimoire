@@ -1,6 +1,7 @@
 import MojoGrimoireProofs.Soundness.StructValue
 import MojoGrimoireProofs.Soundness.ScalarOrder
 import MojoGrimoireProofs.Soundness.ScalarBind
+import MojoGrimoireProofs.Soundness.Uncopied
 
 /-!
 A construction `S(args)` of a struct `S` that is `@fieldwise_init` and
@@ -214,7 +215,7 @@ theorem evalConstruct {fields : List Ref} {prog : Program} {n : Nat} {env : Env}
     {args : List Expr} {m : Machine} {F : Array Value → Prop} {Q : Ty → Operand → Array Value → Prop}
     (ordinary : Check.OrdinaryCallee S) (structs : PlainStructs prog)
     (found : Check.Declares prog S sd) (noInit : sd.init = none)
-    (len : args.length = sd.fields.length)
+    (len : args.length = sd.fields.length) (bare : ∀ a ∈ args, Uncopied a)
     (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
     (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s')
     (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → ∀ m' : Machine, F m'.store →
@@ -238,7 +239,7 @@ theorem evalConstruct {fields : List Ref} {prog : Program} {n : Nat} {env : Env}
       exact (each a t mem m' f).bind fun o s ⟨q, grown⟩ => Executes.pure ⟨by rw [single t o _ q]; exact q, grown⟩
     · exact each a t mem m' f
   rw [evalCall]
-  simp only [temps, List.filter_nil, lateNone, callEnds, turns, ordinary.struct, found.found, constructWith, noInit,
+  simp only [temps, List.filter_nil, lateNone, callEnds, turns, ordinary.struct, found.found, constructWith, noInit, fieldwiseValue_operand bare,
     fieldsMoved_plain structs, untupled, Bool.false_and, bind_pure, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   apply Executes.nested 1
   refine (fieldwiseRun (destroy prog n) (loadGetter prog n env) found len keepF keepQ each' load frame).bind
