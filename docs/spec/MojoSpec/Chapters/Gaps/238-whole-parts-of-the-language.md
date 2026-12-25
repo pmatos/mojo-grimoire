@@ -72,7 +72,8 @@ be unrecognized.
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - A type of the library's errors whose argument is left out, as in
-  `raise DictKeyError()`
+  `raise DictKeyError()`, and the text of such an error whose argument has an origin,
+  such as that of an empty `Optional` of pointers
   ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
@@ -91,7 +92,7 @@ be unrecognized.
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
 - Of a loop over a struct of the program with an iterator of its own: a
   `__next__` that returns a reference or raises another error than
-  `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
-  `zip` and `List(r)` over such a struct, and a loop over a value whose type
+  `StopIteration`, an `__iter__` whose result has no `__next__`,
+  `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).

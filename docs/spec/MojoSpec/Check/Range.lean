@@ -75,7 +75,7 @@ the same rules as passing the result of a direct call.
 
 The argument of `next` must be a mutable place. Passing a temporary
 such as `iter(r)`, `r[0]` or `print(1)` gives `immutablePlace`. A mutable
-integer, Boolean or value of type `None` gives `typeMismatch`. A lane
+integer, Boolean, list, array, `String` or value of type `None` gives `typeMismatch`. A lane
 of an integer must fit the parameter before it can be written back.
 Thus `next(r[0][0])` gives `typeMismatch` even though the integer
 computed by `r[0]` cannot change. A struct of the program must be such a place
@@ -128,7 +128,7 @@ MojoGrimoire.Check.checkRaises 13548150950006310715
 
 MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.checkIteration 13966133384213219431
+MojoGrimoire.Check.checkIteration 17562961071132990193
 
 MojoGrimoire.Check.passIntElem 10712395266683458033
 

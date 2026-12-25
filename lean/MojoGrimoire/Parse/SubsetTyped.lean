@@ -110,13 +110,13 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
   let source := bindExpr sc.prog env source
   if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
     return loop.inner
-  let raw := source
+  let raw := env.askedSource sc.prog source
   -- The functions that make an iterator of others ask for traits that have no rule here (#2047).
   if let .call f args := raw then
     if iteratorFunctions.contains f && args.any fun a =>
         (inferExpr sc.prog env .unknown a).2.any fun t =>
-          (ownIterable? sc.prog t).isSome && Check.conformsTo sc.prog t "Iterable" then throw .loopHeader
-  let (source, t) := env.loopSource sc.prog source
+          !isIteratorTy t && (collectionElem? sc.prog t).isNone && (ownIterable? sc.prog t).isSome && Check.conformsTo sc.prog t "Iterable" then throw .loopHeader
+  let (source, t) := env.loopSource sc.prog raw
   if (ownIterable? sc.prog (t.getD .unknown)).isSome then
     unless env.ownWalkable sc.prog raw (t.getD .unknown) do throw .loopHeader
     foundWithin (Expr.typedOutside sc env source)

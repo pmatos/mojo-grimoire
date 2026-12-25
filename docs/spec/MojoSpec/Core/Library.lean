@@ -17,6 +17,7 @@ two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` tha
 the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
 take the number of their elements. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 `DictKeyError[K]` and `EmptyOptionalError[T]` are the types of the errors of a missing value.
+The types of iterators name the types of what they hold, one for `zip` any number.
 The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one, which a program may import as `DefaultHasher`, and the type of a parameter that takes
@@ -176,9 +177,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 345497143134857985
+MojoGrimoire.Core.libraryGenerics 13809740661713841989
 
-MojoGrimoire.Core.isLibraryName 14976926964617120971
+MojoGrimoire.Core.isLibraryName 5710987804933195183
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -280,7 +281,7 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 12623007816853997502
+MojoGrimoire.Core.libraryTakes 4615425561596435154
 
 MojoGrimoire.Core.orderings 18274635318381213109
 
