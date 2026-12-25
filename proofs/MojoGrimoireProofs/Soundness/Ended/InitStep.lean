@@ -167,9 +167,11 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
   have body₂ : (initReturns (stripFun fd)).body = stripBlock fd.body := initBody_bare [] bare'
   have origin₁ : (initReturns fd).origin.isSome = false := origin
   have origin₂ : (initReturns (stripFun fd)).origin.isSome = false := origin
-  have other : isGather fd.name = false := by simpa using other
-  have other₁ : isGather (initReturns fd).name = false := other
-  have other₂ : isGather (initReturns (stripFun fd)).name = false := other
+  have other : isGather fd.name = false ∧ isCopyMaker fd.name = false := by simpa using other
+  have other₁ (as : List Arg) : (isGather (initReturns fd).name || givesCopy (initReturns fd) as) = false := by
+    simp [show (initReturns fd).name = fd.name from rfl, other.1, givesCopy_none (fd := initReturns fd) other.2]
+  have other₂ (as : List Arg) : (isGather (initReturns (stripFun fd)).name || givesCopy (initReturns (stripFun fd)) as) = false :=
+    other₁ as
   have head : self = ⟨.out, "self", self.ty⟩ := by cases self; cases conv; cases name; rfl
   unfold callFun
   simp only [other₁, other₂, Bool.false_eq_true, ite_false, registerReceiver (params₁.trans (congrArg (· :: ps) head)),
