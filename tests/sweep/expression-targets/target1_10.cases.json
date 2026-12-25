@@ -29,5 +29,7 @@
 {"name": "pd_20", "statements": ["def main():\n    var (a)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'a' without a contextual type from its initializer"},
 {"name": "pd_21", "statements": ["def main():\n    var ([a, b])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"},
 {"name": "pe_1", "statements": ["def main():\n    var a: Int = 1\n    var (b, c): Tuple[Int, String]\n    b = 1\n    c = \"s\"\n    print(b, c)"], "outcome": "finished", "stdout": ["1 s"]},
-{"name": "pe_2", "statements": ["def main():\n    var (b, (c, d)): Tuple[Int, Tuple[Int, Bool]]\n    d = True\n    print(d)"], "outcome": "finished", "stdout": ["True"]}
+{"name": "pe_2", "statements": ["def main():\n    var (b, (c, d)): Tuple[Int, Tuple[Int, Bool]]\n    d = True\n    print(d)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ref_junk_after", "statements": ["def main():\n    var a = 1\n    ref[a] x = a\n    print(x)"], "outcome": "rejected", "diagnostic": "'ref' patterns are only valid on the left side of an assignment"},
+{"name": "var_next_line", "statements": ["def main():\n    var\n    print(1)"], "outcome": "rejected", "diagnostic": "'var' patterns are only valid on the left side of an assignment"}
 ]}

@@ -99,6 +99,7 @@ def patternText (kind : PatternKind) (ms : List Stmt) (inner : Bool := false) : 
         | .assign p _ => placeText p
         | s => partMark kind s ++ "_"
     if isHeldSequence h then "[" ++ ", ".intercalate (withSkipped h ms parts) ++ "]" else
+    if parts.isEmpty then "()" else
     let text := ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
     if inner then "(" ++ text ++ ")" else text
 
@@ -114,7 +115,10 @@ def patternWord (ms : List Stmt) : String × PatternKind :=
     | .decl x .. => !isUnpacked x && !isHeldSequence x
     | s => !(s matches .expr _)
   let late := bound.any (· matches .assign (.deref _ (.call "$late" _)) _)
-  if bound.any (· matches .assign (.var _) _) then ("", .assign)
+  let early := bound.any fun
+    | .assign (.deref x e) _ => x.startsWith "$ref" && !(e matches .call "$late" _)
+    | s => s matches .assign (.var _) _
+  if early then ("", .assign)
   else if bound.any (· matches .decl ..) then ("var ", .var)
   else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else if late then ("var ", .var) else ("", .assign)
 
