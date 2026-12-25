@@ -63,15 +63,12 @@ evaluated. So `g([S(1)], mk())`, whose parameters are views, destroys the
 list of the literal before the one that `mk` returns.
 :::
 
-:::readable MojoGrimoire.Interp.writerCall MojoGrimoire.Interp.writeValue MojoGrimoire.Interp.destroyerCall MojoGrimoire.Interp.destroyWritten MojoGrimoire.Interp.destroyWith
-*Definition: the text of a struct.* A value of a struct writes the text
-that its writer appends to an empty String, `self` borrowed: its own
-`write_to`, or `Writable`'s default. So a `print` inside `write_to` comes
-out before the line that holds the struct's text. A struct that an
-argument of `print` or `String` makes is a temporary: it is destroyed once
-the text is written, after the line comes out, the last made first. The
-elements of a list or an array write their own texts, in order. Writing
-borrows a value and copies nothing.
+:::readable MojoGrimoire.Interp.destroyerCall MojoGrimoire.Interp.destroyWritten MojoGrimoire.Interp.destroyWith MojoGrimoire.Interp.Written MojoGrimoire.Interp.writtenArgs MojoGrimoire.Interp.writtenTemps MojoGrimoire.Interp.Written.value
+*Definition: the arguments of a write.* The arguments are evaluated in order and
+then read in the rounds above, a place without a copy. A value that an
+argument of `print`, `String` or `write` makes is a temporary: it is destroyed once
+the text is written, after the line comes out, the last made first. A literal is
+made after every argument is evaluated.
 :::
 
 :::readable MojoGrimoire.Interp.writtenParts MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
@@ -79,9 +76,10 @@ borrows a value and copies nothing.
 then reads them in the rounds above, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
 by spaces. The String constructor reads the same writable operands
-with the same timing and joins their text with no separator. It writes
-each argument twice, the first time to find the length of the text, so a
-`print` inside `write_to` comes out twice.
+with the same timing and joins their text with no separator. It writes all
+of them to a counter, to find the length of the text, and then writes them again, so a
+`print` inside `write_to` comes out twice. A text of more than 23 bytes
+is then written to a buffer, not to a `String` (the section on writers).
 $`\_ = e` resolves a place with all its indices. This preserves
 the effects of each index without requiring a reference to a computed
 integer. For any other expression it evaluates $`e` and destroys
@@ -103,7 +101,9 @@ owns.
 literal becomes one here by wrapping to 64 bits; a condition a
 $`\mathsf{Bool}`, and a variable is looked up in scope; anything else is
 stuck. A temporary that the destruction of values names is moved into its hidden
-variable, which must still be blank, and passed as its place (`fillTemp`).
+variable, which must still be blank, and passed as its place (`fillTemp`). The
+condition of a loop fills it anew at each test, and a pointer, which is never
+destroyed, may still be there from the test before.
 :::
 
 
@@ -151,7 +151,20 @@ evaluating an operand, reading one at once, calling a getter or a
 function, destroying values and evaluating `b`.
 :::
 
+:::readable MojoGrimoire.Interp.gathered
+*Definition: `xs` for a parameter `*xs`.* It is a value that holds the location of
+each argument, and a reference to it. The arguments stay where they are.
+:::
+
 ```pins
+MojoGrimoire.Interp.Written 8470012635026874434
+
+MojoGrimoire.Interp.writtenArgs 3631523229910734593
+
+MojoGrimoire.Interp.writtenTemps 17880175170658154806
+
+MojoGrimoire.Interp.Written.value 12968925437488313329
+
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
 MojoGrimoire.Interp.explicitBuiltinCopy 14136170622777912716
@@ -162,7 +175,7 @@ MojoGrimoire.Interp.madeBy 10537991006059979376
 
 MojoGrimoire.Interp.dropMade 11015394109906807040
 
-MojoGrimoire.Interp.declareWith 12640740663924148596
+MojoGrimoire.Interp.declareWith 6750625197386908161
 
 MojoGrimoire.Interp.discardWith 17086231650201002710
 
@@ -174,10 +187,9 @@ MojoGrimoire.Interp.asInt 537558140224353902
 
 MojoGrimoire.Interp.asBool 3138541744479935456
 
-
 MojoGrimoire.Interp.lookupVar 9046589251107712285
 
-MojoGrimoire.Interp.fillTemp 5520031507296554525
+MojoGrimoire.Interp.fillTemp 11426014294557362254
 
 MojoGrimoire.Interp.intElem 14874337496032384127
 
@@ -185,28 +197,21 @@ MojoGrimoire.Interp.testedResult 1940447237642308953
 
 MojoGrimoire.Interp.copiedTest 12183279112445709472
 
-MojoGrimoire.Interp.listMethodOn 14559700727794139173
+MojoGrimoire.Interp.listMethodOn 10411014356890562563
 
-MojoGrimoire.Interp.logicWith 15387509106058995343
-
+MojoGrimoire.Interp.logicWith 6345511243982178346
 
 MojoGrimoire.Interp.tempNumber 17033952621650161466
 
 MojoGrimoire.Interp.fillOrder 13921814464266836030
 
-MojoGrimoire.Interp.readRef 14539357525652201071
-
+MojoGrimoire.Interp.readRef 18164520490268408107
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.writtenParts 8067620836649704569
-
-MojoGrimoire.Interp.writerCall 745714404569803391
-
-MojoGrimoire.Interp.writeValue 3519457358724887305
-
+MojoGrimoire.Interp.writtenParts 11759058764930046970
 
 MojoGrimoire.Interp.destroyerCall 11751669333857090009
 
@@ -215,4 +220,6 @@ MojoGrimoire.Interp.destroyWritten 12201921644101378011
 MojoGrimoire.Interp.destroyWith 8347060745356049753
 
 MojoGrimoire.Interp.CallTemps 3600644257054640845
+
+MojoGrimoire.Interp.gathered 17963607956730554162
 ```

@@ -40,7 +40,7 @@ def problems (seed : Nat) : List String :=
   match runG Full.genProgram seed with
   | none => ["the generator failed"]
   | some raw =>
-    let prog := inferRaw raw
+    let prog := typed raw
     let checks : List (Bool × String) := [
       (raw.roundTrips, "the printer's round trip fails"),
       ((checkProgram prog).isOk, "it is rejected"),
@@ -56,8 +56,10 @@ def problems (seed : Nat) : List String :=
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
-  let failures := seeds.filterMap fun seed =>
-    match problems seed with
+  -- The seeds are checked side by side, since this is one of the longest tests.
+  let checks := seeds.map fun seed => Task.spawn fun _ => (seed, problems seed)
+  let failures := (checks.map Task.get).filterMap fun (seed, broken) =>
+    match broken with
     | [] => none
     | ps =>
       let text := ((runG Full.genProgram seed).map (·.print)).getD ""
@@ -94,6 +96,21 @@ def constructs : List (String × String) := [
   ("a taken value", ".take()"), ("a value or another", ".or_else("),
   ("an optional struct", "Optional[S"),
   ("a conditional expression", " else "), ("a call", "f0("), ("a deferred initialization", "var u"),
+  ("an argument by keyword", "h=h"), ("a field by keyword", "f0="), ("a separator", "sep="), ("an end", "end="),
+  ("parameters that no call names", ", /"), ("parameters that every call names", "*, "),
+  ("a slice", ":]"), ("a view with its type", ": Span["), ("a view that changes its list", "Span[mut=True"),
+  ("elements changed through a view", ".fill("), ("a list extended", ".extend("),
+  ("a test of a length", "if len("),
+  ("the least of some numbers", "min("), ("the greatest of some numbers", "max("),
+  ("a quotient with its rest", "divmod("), ("a test of all elements", "all("), ("a test of any element", "any("),
+  ("a sorted list", "sort("), ("a list from its end", "reversed("), ("counted elements", "enumerate("),
+  ("two lists side by side", "zip("),
+  ("a dictionary", ": Dict["), ("a dictionary literal", "] = {"), ("a value or one instead", ".get("),
+  ("an entry taken out", ".pop("), ("entries added", ".update("), ("two dictionaries joined", " |"),
+  ("a loop over entries", ".items()"), ("a loop over values", ".values()"), ("a key in a dictionary", " in d"),
+  ("a constant of the file", "comptime C0"), ("a constant of a function", "    comptime k"),
+  ("a number in brackets", "[n0: Int"), ("a truth value in brackets", "b0: Bool]"),
+  ("a choice at compile time", "comptime if "), ("a repetition at compile time", "comptime for "),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/
@@ -101,6 +118,11 @@ def unpacks (t : String) : Bool := (t.splitOn "\n").any fun line =>
   match line.splitOn " = " with
   | [names, _] => !names.contains '(' && !names.contains ':' && (names.splitOn ", ").length > 1
   | _ => false
+
+/-- Whether a line of the program holds a list comprehension: a `for` that
+does not begin the line. -/
+def comprehends (t : String) : Bool := (t.splitOn "\n").any fun line =>
+  (line.trimAscii.copy.splitOn " for ").length > 1
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
@@ -112,6 +134,8 @@ open Lean Elab Command in
       ", ".intercalate (rare.map (·.1))
   unless (texts.filter unpacks).length * 20 ≥ texts.length do
     throwError "fewer than one in twenty generated programs take a tuple apart"
+  unless (texts.filter comprehends).length * 20 ≥ texts.length do
+    throwError "fewer than one in twenty generated programs use a list comprehension"
 
 -- In the verbose mode, the programs are still defined.
 #guard (List.range 20).all fun seed =>

@@ -58,24 +58,24 @@ MojoGrimoire.Check.Probe.Node 11729274756574199203
 
 MojoGrimoire.Check.Probe.Marks 3702313091920147818
 
-MojoGrimoire.Check.Probe.Args 11134299649094859892
+MojoGrimoire.Check.Probe.Args 7598943751499786803
 
 MojoGrimoire.Check.Probe.Node.probeLoc 6286004635662847229
 
 MojoGrimoire.Check.Probe.Node.normal 15904214138484454369
 
-MojoGrimoire.Check.Probe.Node.pass 1007104683844331204
+MojoGrimoire.Check.Probe.Node.pass 11254799252804524149
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 
-MojoGrimoire.Check.Probe.Node.cons 7562959065782041048
+MojoGrimoire.Check.Probe.Node.cons 10585988600900039529
 
 
 MojoGrimoire.Check.Probe.Args.finish 6504370744931338091
 
 MojoGrimoire.Check.Probe.Args.finish_eq 16604520706737950064
 
-MojoGrimoire.Check.Probe.Args.call 18305080764655580360
+MojoGrimoire.Check.Probe.Args.call 13774381441601803369
 
 MojoGrimoire.Check.Probe.Args.call_eq 2666198273100094695
 
@@ -85,7 +85,7 @@ MojoGrimoire.Check.Probe.Args.loc_eq 980057891015948704
 
 MojoGrimoire.Check.Probe.Args.node 13528001151042478893
 
-MojoGrimoire.Check.Probe.Node.unary 12075523974231318403
+MojoGrimoire.Check.Probe.Node.unary 13447728635602378813
 
 MojoGrimoire.Check.Probe.Node.binary 14246388851567357345
 

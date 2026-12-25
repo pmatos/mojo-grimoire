@@ -6,7 +6,7 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
 (#1907).
 
 - **A table defines each C function** that a program may call
-  (`MojoGrimoire.Interp.runForeign`), and a program that calls another one is
+  (`MojoGrimoire.Interp.runForeign`, `MojoGrimoire.Interp.memoryFunctions`), and a program that calls another one is
   outside the subset. Rejected: calling the machine's own C library during a
   run, which would make a result depend on the machine, and proofs about a run
   impossible.
@@ -24,6 +24,33 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
 - **Files** are those of [the system of the run](semantics-input.md). A call on
   standard output or error is outside the subset, because what a program prints
   is a list of lines and no file.
+- **A call of the system by the instruction `syscall`** has a table of its own
+  (`MojoGrimoire.Interp.systemCall`), by the numbers of Linux on x86-64
+  ([tests/sweep/system-calls](../../tests/sweep/system-calls/README.md)). The C
+  functions `open`, `read`, `close`, `lseek`, `mmap`, `munmap`, `madvise`,
+  `clock_gettime` and `getrusage` are the same operations with -1 for each error
+  (`orMinusOne`), so files and memory have one meaning for both. A call that the
+  table does not have is outside the subset. Rejected: reading the text of
+  `inlined_assembly` as a program for the processor, of which this one
+  instruction is what programs need.
+- **Such a call is a call of a function value**, as one of a C function is. Its
+  name holds the registers of the arguments (`systemCallName`), which the
+  constraints give. `inlined_assembly` gets this body where its parameters are
+  known (`systemCallBody?`), and with any other text it stays outside the subset
+  once it is reached.
+- **Threads take turns** ([threads](semantics-threads.md)). A lock of
+  `pthread_mutex_*`, or `pthread_self`, while there are several threads is outside
+  the subset.
+- **GMP's numbers and the results of threads lie outside the memory** of the
+  program. A record of GMP holds a word that leads to the number (`hide`), so a
+  program may copy the record as it may in C. Rejected: a table by the address
+  of the record, which a copy would not find.
+- **What depends on the machine has one fixed answer**: the clock advances as
+  [the clock of the library](semantics-input.md) does, `getrusage` reports the
+  addresses in use as memory, and `malloc_trim` gives 0.
+- **A text for C is a pointer** to a type that no source can name
+  (`foreignText`). So its origin, its loans and its end follow the rules of
+  pointers.
 - **`abi("C")` is part of a function's effects** (`Effect`), beside whether it
   raises: no function has both. It changes the type of the function and nothing
   that a run does.

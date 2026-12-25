@@ -1,10 +1,13 @@
+import MojoGrimoire.Core.Chain
+import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
-import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.LateGetters
+import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
@@ -34,8 +37,8 @@ def byValueIn (prog : Program) (t : Ty) : Bool :=
     | _ => false
 
 /-- Whether `p^` leaves the value of type `t` in `p` usable: one used by
-value, and a view, which is copied and never moved (#1225). -/
-def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t
+value, and a view (#1225), but no iterator (#1820). -/
+def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t && !isTextIter t
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
@@ -45,11 +48,12 @@ def typeName : Ty → Name
   | .string => "String"
   | .noneType => "NoneType"
   | .unknown => "unknown"
-  | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
+  | .struct s => (rangeType? (.struct s)).elim (heldStruct s) (·.baseName)
   | .list _ => "List"
-  | .listIter (.struct "$text") (.view _) => "StringSpan"
-  | .listIter _ (.view _) => "Span"
+  | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) => "StringSpan"
+  | t@(.listIter _ (.view _)) => (textIter? t).elim "Span" (·.typeName)
   | .listIter _ (.pointer ..) => "Pointer"
+  | .listIter _ (.held ..) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -77,20 +81,6 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
       turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
 
-/-- Whether a call of `f` is a subscript `p[i]` that Mojo reads late: a
-call of the `__getitem__` of a struct that also declares `__setitem__`,
-whose subscript is a place of its own, read, as a place operand is, once
-every operand of its operation is evaluated, when the getter is called.
-With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191), and as a call whose arguments have
-turns is (`turnedCallee`). A name that does not end in `.__getitem__` is told
-apart without splitting it. -/
-def lateGetter (prog : Program) (f : Name) : Bool :=
-  f.endsWith ".__getitem__" && (calleeTurns f).1.isEmpty && match calleeMethod f with
-  | some (s, "__getitem__", false) =>
-    (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
-  | _ => false
-
 /-- An operator lowered to a function call is still a method call when
 no overload fits. Distinguish that case from the static call `S.m(...)`,
 whose overload resolution reports a function error. -/
@@ -116,7 +106,8 @@ function `unknownVariable` (#126). The built-in `len`, `print`,
 have their own signature (`numInPlaceSig`), and so has the value of an
 element that is `None` (`noneCall`). An operand of `is` that
 is not `None` fits no parameter of the operator (`isCall`), and a type with
-no such operator lacks its method. A tuple literal that still has no type,
+no such operator lacks its method. A chain whose comparisons give no common
+type is a mismatch of types (`chainMisfit`). A tuple literal that still has no type,
 since an element has none, is `noMatchingInit`.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
@@ -130,23 +121,31 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
+  if f == setCall then throw (.noMatchingInit .unknown) else
+  if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
-  if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if f == fromAddress then pure fromAddressSig else
+  if f == noneCall || f == fallsCall || (lackedTrait? f).isSome then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
+  if f == chainMisfit then throw (.typeMismatch .bool .unknown) else
   if let some why := misbinding? f then throw why.error else
+  if let some fault := caseFault? f then throw fault.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   if let some (unproven, m) := unmetMethod? f then
     throw (if unproven then .unprovenConstraint m else .violatedConstraint .unknown m) else
   match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
-    | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
+    | some fd =>
+      let own := fd.params.head?.elim (.struct sd.name) (·.ty)
+      pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
-      if sd.fieldwiseInit then
-        pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
-      else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
+      if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
+      else if sd.fieldwiseInit then
+        pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
+      else if sd.trait || sd.archetype && !sd.conformances.contains "Movable" then throw (.noMatchingInit (.struct f))
       -- Only the initializers that move and copy a value are left.
       else if sd.copying == .none then throw (.arityMismatch f 1 0)
       else throw (.noMatchingInit (.struct f))
@@ -168,6 +167,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
+        else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
     | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD (.unknownVariable f))
 
@@ -175,6 +175,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
 and is chosen separately. -/
 def declaredResult (prog : Program) (f : Name) : Option Ty :=
+  if (typeValue? f).isSome then some (.struct f) else
   match callSig prog f with
   | .ok sig => some sig.result
   | .error _ => if f == "len" then some .int else if f == "String" then some .string else none
@@ -194,14 +195,16 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
-/-- Whether the type `t` implements Equatable. Comparable inherits
-Equatable. A method named `__eq__` alone does not declare either trait. -/
+/-- Whether the type `t` implements Equatable. Comparable and KeyElement
+inherit Equatable. A method named `__eq__` alone does not declare either trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
-    sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
-  | _ => false
+    ["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains
+  | .listIter _ (.pointer ..) => true
+  | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
+  | t => isTextSpan t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
@@ -224,12 +227,16 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t) else
-  if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
+  if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
+  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
+  if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
-      if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
+        throw (.noMatchingMethod m)
+      else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with
@@ -243,59 +250,19 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s m)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if constrainedLookup t m then throw (.violatedConstraint t m)
-      if isLibraryName s && m == "get" then throw (.noMatchingMethod m)
+      if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (uncopyable t)
       pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
   | _ => noMethod
-
-/-- Whether the name `x` is one of the standard library's prelude
-(`preludeNames`) that the program does not hide with a struct or a function
-of its own. Such a struct or function is the declaration that the name
-finds instead, and `declarationTarget` (`MojoGrimoire.Check.Target`)
-reports an assignment to it as `immutablePlace` too (#431). The checker
-also needs that no variable in scope has that name. -/
-def builtinName (prog : Program) (x : Name) : Bool :=
-  preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
-
-/-- Whether a call of `f` is one of the standard library's `range`: `f` is
-`range`, and the program declares no struct and no function of that name
-(#121). The checker also needs that no variable in scope has that name. -/
-def builtinRange (prog : Program) (f : Name) : Bool :=
-  f == "range" && builtinName prog f
-
-/-- A standard iterator function that the program does not declare.
-As with `range`, a local binding can still hide it. -/
-def builtinIteration (prog : Program) (f : Name) : Bool :=
-  (f == "iter" || f == "next") && builtinName prog f
-
-/-- The result of a standard iterator function applied to a range.
-`iter` keeps its type. `next` gives one element. -/
-def iterationResult (f : Name) (t : Ty) : Option Ty := do
-  let r ← rangeType? t
-  let method := if f == "next" then "__next__" else "__iter__"
-  return (← rangeMethod r method 0).result
-
-/-- A scalar or `None` is never an iterator. Other iterables have
-their own rules, such as a list's (#1214). -/
-def iterationMisfit : Ty → Bool
-  | .num _ | .bool | .noneType => true
-  | _ => false
-
-/-- Whether the program declares no struct and no function named `print`,
-so that a call of `print` on a line of its own is the `print` statement,
-unless a variable in scope has that name. A struct or a function of that
-name hides the standard library's `print`, as for `range` (#244). -/
-def builtinPrint (prog : Program) : Bool :=
-  builtinName prog "print"
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
 integer length. Struct fields have their declared types. A view of a text
@@ -304,9 +271,9 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
-    pure ft
+    pure (inHeld prog sd.name t ft)
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)
   | t => throw (.unknownAttribute (typeName t) f)
 
@@ -318,21 +285,21 @@ def fieldNames (prog : Program) : Ty → List Name
 
 mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-a number type, `Bool`, `String`, a struct of the program, a trait (`isTraitName`,
+a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`isTraitName`,
 which no value converts to, and which is no type argument and no field's
-type, #1333), a list or an array of such values but traits,
-or a function type with unnamed parameters before distinct named ones,
-whose parameter types are such types and whose result is
-one or `None` (#418), and whose `abi`, if any, names conventions (#1907). -/
+type, #1333), what a text for C points to (#1907), a list or an array of such
+values but traits, or a function type of such types with unnamed parameters
+before distinct named ones (#418), and a known `abi` (#1907). -/
 def validTy (prog : Program) : Ty → Bool
-  | .num _ | .bool | .string | .str _ => true
-  | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ => true
+  | .num _ | .bool | .string | .str _ | .noneType => true
+  | .struct s =>
+    Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
-      validParams prog ps && (r == .noneType || validTy prog r)
-  | .noneType | .unknown => false
+      validParams prog ps && validTy prog r
+  | .unknown => false
 
 /-- Whether each parameter of a function type has a type that a parameter
 may be declared with (`validTy`). -/
@@ -344,6 +311,7 @@ end
 /-- The type of what a value of type `t` holds through its lists and arrays:
 the element type, through any number of them, or `t` itself. -/
 def elemBase : Ty → Ty
+  | .struct s => .struct (heldStruct s)
   | .list t | .array t _ => elemBase t
   | t => t
 

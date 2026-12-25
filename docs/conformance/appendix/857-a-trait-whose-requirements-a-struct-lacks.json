@@ -1,7 +1,7 @@
 {
-  "program": 87370668534167,
+  "program": 86603723915530,
   "outcome": "rejected",
   "stdout": [],
   "class": "traitConformance",
-  "diagnostic": "'S' does not implement all requirements for 'Absable'"
+  "diagnostic": "'S' does not implement all requirements for 'Indexer'"
 }

@@ -21,7 +21,7 @@ def _root_.MojoGrimoire.Core.OriginPart.shape (p : OriginPart) : Shape :=
   (p.root, p.steps.flatMap fun
     | .field f => [.field f]
     | .element | .index => [.listElem]
-    | .pointee | .origin => [])
+    | .pointee | .origin | .mut _ => [])
 
 /-- The shapes of the places that the pointers in a value of type `t` may
 point to. -/
@@ -29,20 +29,29 @@ def originShapes (t : Ty) : List Shape := (originParts t).map (·.shape)
 
 /-- The targets of the pointers in a value of type `t` whose origin a caller
 gives (`MojoGrimoire.Core.openRoot`), each a variable that holds a value and
-that no name reaches. -/
-def openTargets : Ty → List VarState
-  | .listIter t (.pointer k (.parts ps)) =>
+that no name reaches. A struct with origin parameters has the targets of its
+fields. -/
+def openTargets (prog : Program) : Nat → Ty → List VarState
+  | 0, _ => []
+  | n + 1, .listIter t (.pointer k (.parts ps)) | n + 1, .listIter t (.held k (.parts ps)) =>
     let access : Access := match k with
       | .changing => .mutable
       | .reading => .readOnly
       | _ => .refParam
-    ((ps.filter fun p => isOpenRoot p.root).map fun p => ⟨p.root, t, access, [], [], [[]], [], []⟩) ++ openTargets t
-  | .list t | .array t _ | .listIter t _ => openTargets t
-  | _ => []
+    ((ps.filter fun p => isOpenRoot p.root).map fun p => ⟨p.root, t, access, [], [], [[]], [], []⟩) ++ openTargets prog n t
+  | n + 1, .list t | n + 1, .array t _ | n + 1, .listIter t _ => openTargets prog n t
+  | n + 1, .struct s =>
+    if (heldParts s).2.isEmpty then [] else
+    let below := ((findStruct prog s).elim [] (·.fields)).flatMap fun (f, _) =>
+      ((fieldOf prog (.struct s) f).toOption.map (openTargets prog n)).getD []
+    below.foldl (fun vs v => if vs.any (·.name == v.name) then vs else vs ++ [v]) []
+  | _, _ => []
 
 /-- The targets of the pointers that the parameters of `fd` take, as its body
 finds them (`openTargets`). -/
-def openStates (fd : FunDecl) : List VarState := fd.params.flatMap fun p => openTargets p.ty
+def openStates (prog : Program) (fd : FunDecl) : List VarState :=
+  (fd.params.flatMap fun p => openTargets prog (prog.structs.length + 8) p.ty).foldl
+    (fun vs v => if vs.any (·.name == v.name) then vs else vs ++ [v]) []
 
 /-- Rejects a use of the place `p` of the variable `v` when a change
 invalidated a pointer in it. -/
@@ -51,15 +60,15 @@ def requireFresh (v : VarState) (p : Place) : CheckM Unit := do
 
 /-- Rejects a use of a pointer of type `t` when a place that it may point to
 holds no value: as an uninitialized value when the use `reaches` the target
-or the target was an element of a list, and otherwise as one partly
-destroyed. -/
+or the target was an element of a list or memory that was given away
+(`givenAway`), and otherwise as one partly destroyed. -/
 def requireTargets (t : Ty) (reaches : Bool) : CheckM Unit := do
   for q in originParts t do
     if q.root == consumedRoot then flowThrow (.uninitializedUse q.place)
     if let some w := (← get).vars.find? (·.name == q.root) then
       let path := (splitPlace q.place).2
       unless initialized w.uninit path && !(w.moved ++ w.pieces).any (path.isPrefixOf ·) do
-        flowThrow (if reaches || q.steps.contains .element then .uninitializedUse q.place
+        flowThrow (if reaches || q.steps.contains .element || givenAway w.ty then .uninitializedUse q.place
           else .partiallyDestroyed q.root)
 
 /-- Rejects a use of a pointer of type `t` when a part of a place that it may

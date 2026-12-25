@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: a part of a subscript.* When a struct has both `__getitem__` and
 `__setitem__`, `s[i]` is read late, and so is a field `s[i].f`, a field of
 that field, and a subscript `s[i][j]` or `s[i].f[j]` when what it is taken from
-has both methods too. A literal that has such an element is read late with it.
+has both methods too. An attribute that `__getattr__` and `__setattr__` answer
+is read late in the same way. A literal that has such an element is read late with it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.inert MojoGrimoire.Parse.TyEnv.settled
@@ -23,6 +24,21 @@ the operation that takes it. Nor does a place found without a call, which is rea
 when its value is converted, borrowed or copied. So a conversion of `x` sees
 what a later argument assigned to `x`. A place whose getter is called with the
 operation does nothing before it either.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.storedBack MojoGrimoire.Parse.TyEnv.partOfLate MojoGrimoire.Parse.TyEnv.ofValue
+*Definition: a part that is stored back.* When the getter of a subscript read
+late gives a value, and not a reference, a change of a part of `s[i]` is a
+change of a copy: of a field `s[i].f`, a field of that field, or a subscript
+that is itself read late, `s[i][j]`. The setter then stores the copy, so `s`
+has to be something that can change, and not the value that a call gives.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.locatedLast MojoGrimoire.Parse.TyEnv.lateIndex
+*Definition: a value made before its place is found.* An assignment to a part of
+a subscript read late makes its value before the getter is called, whether the
+getter gives a value or a reference. So does one to `s[t[i].n]`, where the
+setter of `s` takes an index that a getter gives.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.gettersWait MojoGrimoire.Parse.TyEnv.indexFirst
@@ -39,22 +55,29 @@ with no setter does not wait.
 getters, an operation also copies the places given to `var` parameters and
 makes its literals, each in its turn. In `f(x, s[i].n)`, where `f` takes `x` by
 `var`, the copy of `x` comes before the getter. A literal `[x, s[i].n, y]` reads
-`x`, calls the getter, reads `y`, and then reads the field.
+`x`, calls the getter, reads `y`, and then reads the field. The same holds when
+a pointer keeps what a getter gives.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.mixedTuple
+*Definition: getters among the elements of a tuple.* A tuple literal takes its
+elements as a list does: in `(s[i].n, x, s[j].n)` the first getter is called,
+`x` is read, the second getter is called, and then the two fields are read.
 :::
 
 ```pins
 
-MojoGrimoire.Parse.hasLateSubscripts 12296016930639446371
+MojoGrimoire.Parse.hasLateSubscripts 13002694702968204090
 
-MojoGrimoire.Parse.TyEnv.lateRead 8049235814628660706
+MojoGrimoire.Parse.TyEnv.lateRead 14896469020084520835
 
-MojoGrimoire.Parse.TyEnv.lateField 5560277712093730605
+MojoGrimoire.Parse.TyEnv.lateField 15796744201110966097
 
-MojoGrimoire.Parse.TyEnv.latePart 2112947908074654343
+MojoGrimoire.Parse.TyEnv.latePart 13472037097780270624
 
-MojoGrimoire.Parse.TyEnv.inert 2158518869120304717
+MojoGrimoire.Parse.TyEnv.inert 9755189429603558866
 
-MojoGrimoire.Parse.TyEnv.settled 1522288971195099183
+MojoGrimoire.Parse.TyEnv.settled 15552508609639835373
 
 MojoGrimoire.Parse.TyEnv.gettersWait 13257485607667837035
 
@@ -62,11 +85,23 @@ MojoGrimoire.Parse.TyEnv.indexFirst 1978558910262470873
 
 MojoGrimoire.Parse.TyEnv.loadsWait 2229107228906741099
 
-MojoGrimoire.Parse.TyEnv.loadedFirst 2142176385226668979
+MojoGrimoire.Parse.TyEnv.loadedFirst 15270932424278734251
 
 MojoGrimoire.Parse.TyEnv.operandParams 868251582876555509
 
 MojoGrimoire.Parse.TyEnv.mixedLiteral 461476630226881862
 
 MojoGrimoire.Parse.TyEnv.mixedElems 7756161746891416586
+
+MojoGrimoire.Parse.TyEnv.storedBack 4150742368804377623
+
+MojoGrimoire.Parse.TyEnv.partOfLate 17707236337410462804
+
+MojoGrimoire.Parse.TyEnv.ofValue 9147046678665658204
+
+MojoGrimoire.Parse.TyEnv.locatedLast 7549433570915545726
+
+MojoGrimoire.Parse.TyEnv.lateIndex 724162516351724778
+
+MojoGrimoire.Parse.TyEnv.mixedTuple 2952025978067515382
 ```

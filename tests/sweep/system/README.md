@@ -62,6 +62,9 @@ variables, and the clock moves on by a fixed step at each reading and by the
 length of each `sleep`. Both are choices of the model and not part of the
 rule, which allows any others.
 
+`prefetch` is a function that takes a pointer to a number and has an empty
+body. Its options are not in the model.
+
 ## Not recorded
 
 - `getenv` or a clock at compile time, "function instantiation failed", with

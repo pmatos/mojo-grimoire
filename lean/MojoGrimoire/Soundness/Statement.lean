@@ -11,12 +11,13 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 
 /-- A permitted outcome of running an accepted program. The program can
-finish, propagate an unhandled error, or encounter a resource or bounds
-error or a negative exponent. -/
+finish, end itself with a code other than 0, propagate an unhandled error,
+encounter a resource or bounds error or a negative exponent, or stop at an
+operation outside the subset, for which the model gives no result. -/
 def Allowed : Outcome → Prop
-  | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _
-  | .failed .negativePower _ => True
-  | .rejected _ | .outside .. | .failed (.stuck _) _ => False
+  | .finished _ | .outside .. | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _
+  | .failed .negativePower _ | .failed (.exited _) _ => True
+  | .rejected _ | .failed (.stuck _) _ | .failed (.noValueAt ..) _ => False
 
 /-- Soundness on a fragment. Each accepted program in it has a permitted
 outcome for every amount of fuel at the driver's default depth. -/
@@ -223,6 +224,50 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
   subst fd
   exact ⟨by simp [scalarFun, scalar], blockFree_nil structs _⟩
 
+/-- An empty function ends with nothing, or its fuel ends first. One by which
+the library reads several places at once has a body of its own. -/
+theorem run_empty (prog : Program) (f : Name) (raises : Core.Raising) (fuel : Nat)
+    (trivial : Thunk (List Name)) (system : Option System) (book : AddressBook)
+    (ordinary : isGather f = false) :
+    let m : Machine := ⟨#[], #[], maxDepth, trivial, none, [], system, book, {}⟩
+    let result := ((callFun prog fuel ⟨f, [], .noneType, [], none, raises⟩ []).run m).1
+    result = .error (.error .outOfFuel) ∨ result = .ok (.value .none) := by
+  match fuel with
+  | 0 => exact .inl rfl
+  | 1 | 2 => simp only [callFun, ordinary]; exact .inl rfl
+  | _ + 3 => simp only [callFun, ordinary]; exact .inr rfl
+
+/-- An empty function never pauses. -/
+theorem empty_alone (prog : Program) (f : Name) (raises : Core.Raising) (fuel : Nat)
+    (trivial : Thunk (List Name)) (system : Option System) (book : AddressBook) (ordinary : isGather f = false)
+    (m' : Machine) (rest : Machine → Part Signal Machine Result) :
+    let main : EvalM Result := callFun prog fuel ⟨f, [], .noneType, [], none, raises⟩ []
+    main ⟨#[], #[], maxDepth, trivial, none, [], system, book, {}⟩ ≠ .paused m' rest := by
+  match fuel with
+  | 0 => exact fun h => by cases h
+  | 1 | 2 | _ + 3 => simp only [callFun, ordinary]; exact fun h => by cases h
+
+/-- An outcome is permitted when a run ends as that of an empty function. -/
+theorem allowed_of_empty {result : Except Signal Result} (output : List String)
+    (ended : result = .error (.error .outOfFuel) ∨ result = .ok (.value .none)) :
+    Allowed (runMainIn.outcome result output) := by
+  rcases ended with rfl | rfl <;> trivial
+
+/-- An empty function of a program is elaborated to itself. -/
+theorem elabFun_empty (prog : Program) (f : Name) (raises : Core.Raising)
+    (h : ∃ order, prog = { structs := [], funs := [⟨f, [], .noneType, [], none, raises⟩], order }) :
+    elabFun prog ⟨f, [], .noneType, [], none, raises⟩ = ⟨f, [], .noneType, [], none, raises⟩ := by
+  obtain ⟨order, h⟩ := h
+  subst h
+  rfl
+
+/-- The program of an empty main is elaborated to itself. -/
+theorem elabProgram_empty (order : List Decl) (raises : Core.Raising) :
+    elabProgram { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order } =
+      { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order } := by
+  simp only [elabProgram, elabMoved, List.map, elabFun_empty _ "main" raises ⟨order, rfl⟩]
+  rfl
+
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>
@@ -230,12 +275,12 @@ theorem soundEmptyMain : SoundOn (fun p =>
   intro prog mem _ fuel
   obtain ⟨order, raises, h⟩ := mem
   subst prog
-  cases fuel with
-  | zero => trivial
-  | succ fuel =>
-    cases fuel with
-    | zero => trivial
-    | succ fuel =>
-      cases fuel <;> trivial
+  let prog : Program := { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order }
+  have ended := run_empty prog.indexed "main" raises fuel (Thunk.mk fun _ => trivialStructs []) (some {})
+    (.ofStructs [] prog.indexed.decorators) (by decide)
+  dsimp only at ended
+  rw [← runThreads_alone _ fuel _ _ rfl rfl (empty_alone _ "main" raises fuel _ _ _ (by decide))] at ended
+  rw [elabProgram_empty]
+  exact allowed_of_empty _ ended
 
 end MojoGrimoire.Soundness

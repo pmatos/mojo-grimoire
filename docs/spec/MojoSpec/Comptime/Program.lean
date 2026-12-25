@@ -15,51 +15,63 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.unresolvedRepeat MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
-type with traits as its bounds, a type parameter of a static method, an
-argument declared `Some[K]`, or a statement of compile time, or when it imports
-a question about the build. Any other program stays as it is.
+type with traits as its bounds, a type with cases and parameters, a type parameter of a method, or of one
+of several functions of a name (`resolvedName`), an argument of an open type or declared
+`Some[K]`, a statement of compile time,
+or a default value that is computed (`computedDefault`), when a struct conforms
+to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
+build or a name of `helperNames`, whose text has such parameters, has a value
+of `DType`, or names a small function or type of the library. So does one with a trait that has a default method, an initializer or a
+method whose types hold a part of `Self`, and one where two traits of a type have
+a method of one name. Any other program stays as it is.
 :::
 
-:::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
-*Rule: parameters that a signature leaves out.* `def f(b: Box)`, where `Box`
-has parameters, is a function with parameters of its own, one for each of
-`Box`, which only the argument gives. So is `def f(x: Some[K])`, with one type
-parameter that `K` bounds. No call can give such a parameter in brackets.
+:::readable MojoGrimoire.Comptime.withLiteralTexts
+*Definition: a parameter that is a literal.* A parameter `s: StringLiteral` in
+brackets takes a string literal. Inside, it is used as a `StaticString` is.
 :::
 
-:::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached
+:::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withAnyWriters MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached MojoGrimoire.Comptime.withNamedTraits
 *Definition: the program that runs.* The program that runs holds `main` and
 the instances that are reached from it, then each exported function and method
 and the instances that are reached from those. A struct has the methods that its traits
-give it, besides its own.
+give it, besides its own (`withDefaults`). A function that writes to a parameter whose type is a type
+parameter with the bound `Writer` counts the bytes of its values before it writes
+them, whatever writer it is called with, as one that takes `Some[Writer]` does.
+:::
+
+:::readable MojoGrimoire.Comptime.usedMark
+*Rule: errors of a default value at a call.* Some errors of a default value are
+errors only of a call that uses it, such as a value that does not have the type
+that the call gives its parameter (`defaultValue`). The function that holds the
+first such call has the error.
 :::
 
 ```pins
+MojoGrimoire.Comptime.reader 3891391236152894682
 
-MojoGrimoire.Comptime.reader 7597429976786301951
+MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.takesSome 9081133294777348782
+MojoGrimoire.Comptime.usesComptime 1002335638078540222
 
-MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
+MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
 
-MojoGrimoire.Comptime.usesComptime 14576884289343984345
+MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
-MojoGrimoire.Comptime.openedParams 16511776607644890313
+MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.openedDecls 7991054143555436664
-
-MojoGrimoire.Comptime.withOpened 7705889926425360763
-
-MojoGrimoire.Comptime.plainTrait 16035422874630850979
-
-MojoGrimoire.Comptime.withDefaults 10610853811171309571
-
-MojoGrimoire.Comptime.reached 3683011106456992640
+MojoGrimoire.Comptime.reached 13493301305235596367
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
+
+MojoGrimoire.Comptime.usedMark 12832077460282324239
+
+MojoGrimoire.Comptime.iterationTraits 1344058461706497540
+
+MojoGrimoire.Comptime.withNamedTraits 17270814532250547483
 ```

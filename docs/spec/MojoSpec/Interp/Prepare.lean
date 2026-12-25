@@ -33,10 +33,11 @@ the same transfer rule.
 The receiver is copied for `var self` or `deinit self` when it is
 not transferred, loaded if it is passed by value, and otherwise borrowed.
 A transferred receiver that is the whole value of a call is moved out of
-the temporary that holds it.
+the temporary that holds it. A field written `p^^` moves into a temporary in
+the turn of a copy.
 :::
 
-:::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.storeInto MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
+:::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
 *Definition: loading a pending operand.* An element of an
 $`\mathsf{Int}` read late reads its base, its index, destroys the values due before
 its getter reads, reads the element at that index of its base, which
@@ -56,8 +57,7 @@ last uses dies then, before the base is stored back in its turn
 (`storeElem`). A getter with no setter passes the reference it returns. A
 call that stores a temporary back so destroys what it last uses before
 the store, even at the top of a statement, whether it calls a function, a
-method, an initializer or a value (`backsIn`, `writesBack`). A store into a place writes the new value, then
-destroys the old one (`storeInto`). A pending
+method, an initializer or a value (`backsIn`, `writesBack`). A store into a place (`storeMoved`) comes after it. A pending
 argument gives, once loaded, its value, the reference or the temporary
 that its getter returns, a temporary that holds the value of a literal or
 of a borrowed operand, or the value moved out of a transferred place.
@@ -67,7 +67,7 @@ of a borrowed operand, or the value moved out of a transferred place.
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned or `deinit` argument, a place is
 located, a late getter stays pending, and a transfer `p^` waits as
-`move p`, and so does a variable moved out at its last use. Any other argument yields its result directly in the argument
+`move p`, and so does a variable or field moved out at its last use. Any other argument yields its result directly in the argument
 evaluator's frame. A returned reference becomes a located operand, and a
 value becomes an immediate operand. Both stay marked for copying at the
 usual load point. Such an argument is copied, or its transfer moved, when
@@ -122,13 +122,13 @@ are supplied by the caller.
 :::
 
 ```pins
-MojoGrimoire.Interp.receiverPending 18427682121061718663
+MojoGrimoire.Interp.receiverPending 2784048197820675503
 
 MojoGrimoire.Interp.methodParams 5032657929539045284
 
 MojoGrimoire.Interp.callParams 7971685435398899019
 
-MojoGrimoire.Interp.inPlace 13240140922705823277
+MojoGrimoire.Interp.inPlace 14053584931231716120
 
 MojoGrimoire.Interp.prepareArg 8427922011750252445
 
@@ -136,16 +136,15 @@ MojoGrimoire.Interp.intElemAt 10387609849182503073
 
 MojoGrimoire.Interp.intElemArg 9641680782645851569
 
-MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
+MojoGrimoire.Interp.intElemArg_eq_pure 1650041052929366074
 
-MojoGrimoire.Interp.intElemArg_var 13850770513778929785
+MojoGrimoire.Interp.intElemArg_var 3451439324855071166
 
 MojoGrimoire.Interp.seqMethodCall 16196400562437158018
 
 MojoGrimoire.Interp.readMethodArg 11011145523863656878
 
 MojoGrimoire.Interp.seqMethodValue 6323349726827326630
-
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 
@@ -161,8 +160,6 @@ MojoGrimoire.Interp.baseResult 10261201773000080295
 
 MojoGrimoire.Interp.intElemBase 18288791227179459990
 
-MojoGrimoire.Interp.storeInto 1909373442435728555
-
 MojoGrimoire.Interp.loadMutLate 336207130815765251
 
 MojoGrimoire.Interp.storeElem 6544797898220029807
@@ -171,5 +168,5 @@ MojoGrimoire.Interp.writesBack 4413474292020949594
 
 MojoGrimoire.Interp.backsIn 10549459628679171743
 
-MojoGrimoire.Interp.prepareCallArg 10870159081342945611
+MojoGrimoire.Interp.prepareCallArg 10240503403693325155
 ```

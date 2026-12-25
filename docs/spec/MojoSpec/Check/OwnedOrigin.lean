@@ -76,10 +76,18 @@ is rejected. An expression with no call at its head, after removing
 any releases, identifies no consumed argument this way.
 :::
 
+:::readable MojoGrimoire.Check.passOn MojoGrimoire.Core.Param.passOn
+*Definition: mutability through a parameter.* A reference that a callee
+returns through a `mut` or `var` parameter may be changed; through a `ref`
+parameter, when its argument may be; through a `read` parameter, never.
+A reference to a part that a name of a pattern may not change is an immutable
+one, whatever the argument is.
+:::
+
 ```pins
 MojoGrimoire.Check.receiverByCopy 13707396083365222328
 
-MojoGrimoire.Check.consumedTemp 5425244776382253924
+MojoGrimoire.Check.consumedTemp 38944346946411222
 
 MojoGrimoire.Check.bindOrigins 11037604077250517808
 
@@ -87,23 +95,28 @@ MojoGrimoire.Check.deadCall_of_core 7156438942945082738
 
 MojoGrimoire.Check.deadValue 472672731158735009
 
-MojoGrimoire.Check.Signature.liveRef_parts 2315213379628565475
+MojoGrimoire.Check.Signature.liveRef_parts 6846343782695225643
 
-MojoGrimoire.Check.Signature.ownedOrigin_none 1563442148761376880
+MojoGrimoire.Check.Signature.ownedOrigin_none 12909734282841126883
 
 MojoGrimoire.Check.callCore 6574801341720775734
 
 MojoGrimoire.Check.deadCall 16020807631172702596
 
-MojoGrimoire.Check.copiedReceiver 12316303786186664898
+MojoGrimoire.Check.copiedReceiver 10206376051503809380
 
-MojoGrimoire.Check.deadUse 16135124691601747031
+MojoGrimoire.Check.deadUse 8207943141911696844
 
-MojoGrimoire.Check.ownedTemp 10724719759649281734
+MojoGrimoire.Check.ownedTemp 5382479256789491775
 
 MojoGrimoire.Check.ownedArgs 14976899705537223071
 
 MojoGrimoire.Check.Signature.liveRef 7112218624945838055
 
-MojoGrimoire.Check.Signature.ownedOrigin 2173099425480872869
+MojoGrimoire.Check.Signature.ownedOrigin 2791527908286122988
+
+MojoGrimoire.Check.passOn 9943099988669365418
+
+MojoGrimoire.Core.Param.passOn 220915526375173191
+
 ```

@@ -31,38 +31,32 @@ and say how it is copied: `ImplicitlyCopyable` implicitly, as
 `TrivialRegisterPassable`, which implies it; `Copyable` explicitly; and
 otherwise not at all. A struct's body may stand on the line of its `:`. A
 string literal alone on the first line of a struct's body is the struct's
-docstring, and one alone on the line after a field is the field's; every
+docstring, and one alone on the line after a field or a case belongs to it; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
-\mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
-\mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
-\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{...} \mid \mathsf{case}~c~((\mathit{type}^*))^?~(\mathsf{newline}~\mathit{string})^?
 \end{array}`
 
 The type of a field can itself be a function type. Its parameter
 names are in scope in later parameter types and in its result,
-including in subscripts. Neither a struct nor a field may be named
+including in subscripts. An `enum` or a `union` is written as a struct is,
+with its keyword, and only it has cases. Neither a struct nor a field may be named
 `_`, `None` or
 `__is_run_in_comptime_interpreter` (`nonDiscardName`). A struct's
 conformances are recorded in the order written. They say how
 its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct pass by value. Other prelude traits, such as
-`Movable`, leave these properties unchanged. An unknown trait name
-fails resolution. Empty parentheses after
-the name declare no conformances. Each entry in the comma list may join
-names with `&`, and the list may end with a comma. For example,
-`S((Movable & Copyable),)` declares the same traits in the same order as
-`S(Movable, Copyable)`. The method `__init__` is the
+`Movable`, leave these properties unchanged.
+The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
 and the bodies of `__deinit__` and of `__del__`, the destructor's older
 name, are the destructor's; every other function is a method. The
@@ -87,61 +81,60 @@ at file scope is reported before it (`fileScopeError`). A docstring alone on the
 of the `:` is also the whole body unless the next line is deeper. The members
 that are none, or have no name, are syntax errors before all others of the
 declaration (`checkMembers`). A string
-literal alone on the line after a field, when no
-`;` ends the field, is the field's docstring, and a `;` that starts the
-line after it continues the field's line (`simpleMember`). Every other
+literal alone on the line after a field or a case, when no
+`;` ends that member, is its docstring, and a `;` that starts the
+line after it continues the member's line (`memberDocstring`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
-"bare expressions must not appear within structs".
-A field whose type names the places that a pointer may point to is outside the
-subset.
+"bare expressions must not appear within structs". A field whose type names
+the places that a pointer may point to is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.plainSig MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
-sequence of structs, traits, functions and constants,
-in any order, with imports among them (`importLine`), which the program's
-order of declarations records, each
+sequence of structs, types with cases, traits, functions and constants,
+in any order, with imports among them (`importLine`), after the docstring of
+the file if it has one. A line of `pass`, `break`, `continue` or `...` alone
+between them is skipped. The program's
+order of declarations records them, each
 struct with the order of its members. Any declaration but an
-import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
+import may have decorators before it (`decorators`). A `pass` or a `...` may stand among them and
+declares nothing. A function declared with `fn` is a syntax error
 (`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
 included, with its struct, the line of its `def` and whether it declares
 `raises`. The identities of calls that supply places start afresh
 in each function body.
-The builtin type names
+A name that stands alone after `except` is a type if it names a struct of the
+library or of the program (`structNames`), and otherwise the variable that
+holds the error. The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`). A generic function's type parameters are recorded
 with it (`addFun`), those of a later function of its name apart from those of
-the first, and a
-generic method's with its struct, as `S.m` (`addStruct`), unless a method
-of its name comes first. The default values of parameters and the decorators
+the first (`plainSig`), and a
+generic method's with its struct, as `S.m` (`addStruct`), in the same way. The default values of parameters and the decorators
 are recorded with the program once its last declaration is read (`decls`), and
-so are the questions about the build that it imports (`withBuildImports`).
+so are the questions about the build that it imports (`withBuildImports`). Before
+all this, the uses of a test suite are read (`suiteTokens`), and each call of `vectorize` becomes the loops that it stands for
+(`vectorizeTokens`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
-its parentheses are the ones it refines, and its body, which may start with
-a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
+its parentheses are the ones it refines, without conditions. Its body may be
+`pass` on the line of the `:`. Otherwise the body, which may start with
+a docstring, holds methods, compile-time constants, `pass`, `...` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-MojoGrimoire.Parse.traitComposition 8742463182203813731
 
-MojoGrimoire.Parse.conformances 18291440700138064277
+MojoGrimoire.Parse.members 12678608295878726598
 
-MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
-
-MojoGrimoire.Parse.memberEnd 7473701068562182479
-
-MojoGrimoire.Parse.members 4367553790453592543
-
-MojoGrimoire.Parse.structDecl 14709403339239492978
+MojoGrimoire.Parse.structDecl 4610114152769686281
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
@@ -151,27 +144,25 @@ MojoGrimoire.Parse.docstringOnly 15762128179189233087
 
 MojoGrimoire.Parse.addStruct 17789646104589206210
 
-MojoGrimoire.Parse.addFun 12292532358679489644
+MojoGrimoire.Parse.addFun 1718885969809196420
 
-MojoGrimoire.Parse.decls 14219772949679264680
+MojoGrimoire.Parse.decls 15021043174184405593
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 5294644293693787098
+MojoGrimoire.Parse.parseTokens 8931837279863089793
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 14619401292165936261
+MojoGrimoire.Parse.traitMembers 3237304491319624308
 
-MojoGrimoire.Parse.lineMembers 12774654031615810044
-
-MojoGrimoire.Parse.traitMembers 12918240146424708840
-
-MojoGrimoire.Parse.traitDecl 13512818512799772332
+MojoGrimoire.Parse.traitDecl 18336371821959157730
 
 MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
-MojoGrimoire.Parse.declaration 13619222205550511740
+MojoGrimoire.Parse.declaration 10005630920768053728
+
+MojoGrimoire.Parse.plainSig 7042137521594667599
 ```

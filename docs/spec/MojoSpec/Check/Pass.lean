@@ -49,14 +49,16 @@ value converts (`fnConverts`), or a quoted literal to `String`.
 *Rule: a pointer that does not convert.* Where a variable, a place or a result
 takes a pointer that does not convert to its type, the error is
 `typeMismatch`, or, when only the origins differ and the expected pointer can
-only read, `unprovenConstraint`.
+only read, `unprovenConstraint`. The same holds for two tuples whose types differ only in origins.
 :::
 
 :::readable MojoGrimoire.Check.checkTemp
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
-A cell that takes the pointer a call gives has the origin of that pointer.
+A cell that takes the pointer a call gives, or a struct that holds one, has the origin of that value.
+A pointer is never destroyed, so the condition of a loop may fill its cell
+again.
 :::
 
 :::readable MojoGrimoire.Check.lateErrors
@@ -72,16 +74,6 @@ that `checkRange` can report the errors of all the arguments in its order.
 type, flow, instantiation. A constant index's error is the
 instantiation phase's, and a use of an uninitialized or invalidated
 value the flow phase's.
-:::
-
-:::readable MojoGrimoire.Check.calleeBody MojoGrimoire.Check.instCall MojoGrimoire.Check.destructorOf MojoGrimoire.Check.dropCall
-*Definition: calls that instantiate.* A call of $`f` instantiates the
-function $`f`, the `__init__` that the struct $`f` declares, or the method
-that $`f` names. Destroying a value of a struct calls the destructor it
-declares, `__deinit__` or its older name `__del__`, or else the destructor
-that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
-(`InstEvent`), and the order of the bodies follows them
-(`MojoGrimoire.Check.checkInst`).
 :::
 
 :::readable MojoGrimoire.Check.refResult
@@ -194,21 +186,13 @@ MojoGrimoire.Check.lift 5963033531978230434
 
 MojoGrimoire.Check.expect 7955286609129940618
 
-MojoGrimoire.Check.checkTemp 154396926766614910
+MojoGrimoire.Check.checkTemp 8523828345929296166
 
 MojoGrimoire.Check.lateErrors 15336877659919807914
 
 MojoGrimoire.Check.Phase.rank 2765978436114575379
 
 MojoGrimoire.Check.CheckError.phase 10392051006755454586
-
-MojoGrimoire.Check.calleeBody 11644191655522312546
-
-MojoGrimoire.Check.instCall 188125971797689179
-
-MojoGrimoire.Check.destructorOf 12049069016528788376
-
-MojoGrimoire.Check.dropCall 7354439259909656252
 
 MojoGrimoire.Check.refResult 7784420140306524249
 
@@ -234,9 +218,9 @@ MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
-MojoGrimoire.Check.passPlace 8731769629705123049
+MojoGrimoire.Check.passPlace 8340558520331332837
 
-MojoGrimoire.Check.typeFirst 10940925193381157454
+MojoGrimoire.Check.typeFirst 10626031816269341135
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
@@ -260,6 +244,5 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
-MojoGrimoire.Check.pointerMismatch 8764981985643965570
-
+MojoGrimoire.Check.pointerMismatch 3460942851739720950
 ```

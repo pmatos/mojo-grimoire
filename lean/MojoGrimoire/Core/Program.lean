@@ -1,15 +1,18 @@
+import Std.Data.HashMap
+import Std.Data.HashSet
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
+import MojoGrimoire.Core.Getters
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Pack
+import MojoGrimoire.Core.Raising
+import MojoGrimoire.Core.Pattern
 
 /-!
 The declarations of the core calculus: functions, structs and programs.
 
 A struct declares its fields, whether its values can be copied, and its
-lifecycle methods. Every struct can be moved: Mojo synthesizes a move
-initializer for a struct that declares no conformance, and the core
-calculus has no immovable struct. Copy and move initializers are always
-the synthesized ones.
+lifecycle methods. One that declares no conformance can be moved.
 -/
 
 namespace MojoGrimoire.Core
@@ -21,25 +24,38 @@ structure Param where
   ty : Ty
   deriving BEq
 
+/-- The markers `m` of the parameters `ps` that stand in the text: a parameter
+`*xs` has no other `*` beside it, though those after it take only their names. -/
+def Markers.written (m : Markers) (ps : List Param) : Markers :=
+  if ps.any fun p => (packOf? p.name).isSome then { m with star := none } else m
+
 /-- A function: its name, parameters, result type, body and origin. A
 function that returns nothing has the result type `noneType`. A function
 whose `origin` is `some os` returns a reference into the values of its
 parameters named `os`, Mojo's `-> ref [a, b] T`; one whose origin is `none`
 returns a value. An ordinary instance method takes its receiver as
-its first input. An initializer starts with `out self`. `effect` says whether
-it is declared `raises` or `abi("C")`, which the type of the function used as
-a value records (#418, #1907). -/
+its first input. An initializer starts with `out self`. `raises` says
+whether it is declared `raises`, and with which type of error, or `abi("C")`,
+which the type of the function used as a value records (#418, #1907, #1918). -/
 structure FunDecl where
   name : Name
   params : List Param
   result : Ty
   body : List Stmt
-  origin : Option (List Name) := none
-  effect : Effect := .plain
+  origin : Option (List OriginPart) := none
+  raises : Raising := .none
   deriving BEq
 
-/-- Whether the function is declared `raises`. -/
-def FunDecl.raises (fd : FunDecl) : Bool := fd.effect == .mayRaise
+/-- The parameters whose values the reference that the function returns may
+point into. -/
+def FunDecl.originNames (fd : FunDecl) : List Name :=
+  (originRoots (fd.origin.getD [])).filter (!isOpenRoot ·)
+
+/-- The type of the errors that the function raises, if it raises any. -/
+def FunDecl.error (fd : FunDecl) : Ty := fd.raises.type
+
+/-- What the type of the function used as a value says of its calls. -/
+def FunDecl.effect (fd : FunDecl) : Effect := fd.raises.effect
 
 /-- The `out` parameter that is the function's result, if it has one: the
 parameter of convention `out` other than `self`. A
@@ -71,7 +87,8 @@ initializer that `@fieldwise_init` synthesizes (#449).
 then uses its values by value, as it does an `Int`'s (#217).
 `conformances` holds the traits the struct declares, in the order written,
 which a source program records; the checker rejects one that is not a
-trait of the prelude or of the program (#435).
+trait of the prelude or of the program (#435), and in the same order those
+that it opts out of, `not Deinitable` (`MojoGrimoire.Core.optedOut`, #2051).
 A trait of the program is a declaration of this shape too, with `trait`
 set: its `conformances` are the traits it inherits, its methods its
 requirements and defaults, and `required` names the methods whose body is
@@ -83,8 +100,9 @@ with `archetype` set: its `conformances` are the parameter's bounds and
 its methods all those its bounds require, inherit or default, every one
 `required`, so that it stands for any type that meets the bounds and has
 only what they promise. `statics` names the methods declared
-`@staticmethod`, which take no receiver: a call names them through the
-struct, `S.m(...)`, or through a type parameter. `implicitInits` gives the
+`@staticmethod`, which take no receiver, the later ones of a name by their
+`overloadName`: a call names them through the
+struct, `S.m(...)`, a type parameter, or a value. `implicitInits` gives the
 initializers declared `@implicit`, which a conversion calls, by their
 positions among the written ones, and the position after them for the one
 that `@fieldwise_init("implicit")` synthesizes. -/
@@ -173,6 +191,29 @@ inductive Decl where
   | struct (i : Nat) (members : List Member)
   deriving BEq, Repr
 
+/-- Tables that find the declarations of the lists `structs` and `funs` by
+their names, with the names that several functions have, and what the names of
+methods as callees stand for (`calleeMethod`). Each table says what a search
+of the lists says, and is made when it is first used. -/
+structure Index where
+  structs : List StructDecl
+  funs : List FunDecl
+  structAt : Thunk (Std.HashMap Name StructDecl)
+  funAt : Thunk (Std.HashMap Name FunDecl)
+  repeated : Thunk (Std.HashSet Name)
+  methodAt : Thunk (Std.HashMap Name (Option (Name × Name × Bool)))
+  copyInits : Bool
+  moveInits : Bool
+  structAt_eq (s : Name) : structAt.get[s]? = structs.find? (·.name == s)
+  funAt_eq (f : Name) : funAt.get[f]? = funs.find? (·.name == f)
+  repeated_eq (f : Name) : repeated.get.contains f = decide (1 < (funs.filter (·.name == f)).length)
+  methodAt_eq (f : Name) : ∀ m ∈ methodAt.get[f]?, calleeMethod f = m
+  copyInits_eq : copyInits = structs.any (·.copyInit.isSome)
+  moveInits_eq : moveInits = structs.any (·.moveInit.isSome)
+
+/-- All values of `Squash` are equal. -/
+instance {α : Type} : BEq (Squash α) := ⟨fun _ _ => true⟩
+
 /-- A program: its structs and its functions. It runs by calling `main`.
 The parser also records the order of its declarations in the source,
 `order`, since the compiler reports some errors in that order (#96), and
@@ -195,13 +236,15 @@ traits (#1814). `decorators` holds the decorators of a function or a method,
 under the name that `defaults` uses, and of a struct or a trait under its
 name, but for `@fieldwise_init`, `@staticmethod` and `@implicit`, which the
 struct records (#1819). `imported` are the names of the library that the files
-import and that no program has otherwise (#1824). -/
+import and that no program has otherwise (#1824). `cases` says which of the
+structs stand for an `enum` or a `union`, and names their cases (#1810). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
   order : List Decl := []
   generics : List (Name × List (Name × List Name)) := []
   defaults : List (Name × List (Name × Expr)) := []
+  index : Squash (Option Index) := Squash.mk none
   markers : List (Name × Markers) := []
   mark : String := ""
   modules : List String := []
@@ -210,6 +253,7 @@ structure Program where
   constants : List CtConst := []
   decorators : List (Name × List Decorator) := []
   imported : List Name := []
+  cases : List CaseType := []
   deriving BEq
 
 /-- The name `n` of a declaration as its file writes it, without the number
@@ -339,7 +383,7 @@ def passedInRegisters (sd : StructDecl) : Bool :=
 inherits this property from its elements. A String and a list each own
 their allocation. -/
 def trivialType (trivial : List Name) : Ty → Bool
-  | .num _ | .bool | .fn .. | .noneType => true
+  | .num _ | .bool | .fn .. | .noneType | .listIter _ (.pointer ..) => true
   | .struct s => trivial.contains s
   | .array t _ => trivialType trivial t
   | _ => false
@@ -360,5 +404,14 @@ where
 /-- The destructor of the struct `s`, whose body is `body`, as a function. -/
 def deinitDecl (s : Name) (body : List Stmt) : FunDecl :=
   ⟨"__deinit__", [⟨.deinit, "self", .struct s⟩], .noneType, body, none, false⟩
+
+/-- Whether several functions of the program have the name `f`. -/
+def repeats (prog : Program) (f : Name) : Bool :=
+  decide (1 < (prog.funs.filter (·.name == f)).length)
+
+/-- Whether a struct of the program declares a copy initializer, with `copy`,
+or a move initializer. -/
+def declaresInit (prog : Program) (copy : Bool) : Bool :=
+  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
 
 end MojoGrimoire.Core

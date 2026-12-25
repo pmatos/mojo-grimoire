@@ -99,8 +99,6 @@ statement.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
-A value that a statement destroys follows the rule of values that may not
-be destroyed (`checkAbandoned`).
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
   a name and that names no struct the program does not declare, before
@@ -112,10 +110,20 @@ be destroyed (`checkAbandoned`).
   $`t` (`checkInitValue`) when $`t` is declared, a call by reference,
   and anything else as an argument's own expression. Any other conversion
   to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
-  that its own error, such as an unknown field, is reported, as Mojo does;
+  that its own error, such as an unknown field, is reported, as Mojo does.
+  A struct with an origin parameter that neither $`t` nor $`e` gives is
+  `noMatchingInit`;
+  When $`t` holds a pointer, the declaration uses every place that the
+  origin in $`t` names (`requireTargets`): after `a` has been moved,
+  `var p: Pointer[T, origin_of(a, h.x)] = Pointer(to=h.x)` is rejected.
+  A pointer in a temporary that no program names may have a type that no
+  program can write;
+  When $`t` is the type of the name of a type or of a module, the declaration is
+  `typeAsValue` before anything else;
 * The implicit declaration at the start of each `for` iteration
   binds a range counter or an element taken from a consumed list with
-  `iteration` access. A borrowed traversal binds an immutable reference.
+  `iteration` access. A value that a case takes out of a `union` or an
+  `Optional` is a variable like any other. A borrowed traversal binds an immutable reference.
   Moving a stored borrowed iterator into another variable ends the
   old binding but keeps the same list as the new binding's origin.
   Assignment can replace the snapshot only with one of the same direction
@@ -130,7 +138,9 @@ be destroyed (`checkAbandoned`).
 * $`\mathsf{ref}~x = e` binds $`x` to a reference, as the next section
   says. A binding through a consumed temporary retains its uninitialized
   origin. The name $`x` may not hide a variable in scope either, and the own
-  expression of $`e` is typed before that is reported (`valueOwn`);
+  expression of $`e` is typed before that is reported (`valueOwn`). A
+  $`\mathsf{ref}` in a pattern, as in $`\mathsf{ref}~a, b = t`, gives
+  references that only read, even when $`t` may change (`patternPart`);
 * $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
   $`x` is a struct or a function of the program, or a name of the
   standard library's prelude that the program does not hide, and no
@@ -247,7 +257,8 @@ be destroyed (`checkAbandoned`).
   Before replacement or destruction, `checkPartEnd` checks whether a
   struct would end partly built.
 That the old value may not end is a check of the flow phase's last
-stage, `ends`.
+stage, `ends`, and so is that no way reaches the end of the block of a `guard`
+(`guardFallsThrough`).
 A standalone call that returns a reference through a `var` origin
 does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
@@ -263,18 +274,17 @@ MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
-MojoGrimoire.Check.checkDeclInput 8399501925616797347
+MojoGrimoire.Check.checkDeclInput 14825670047017851772
 
-MojoGrimoire.Check.checkDecl 1916243768484243097
+MojoGrimoire.Check.checkDecl 13569045349200666409
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 185417831217421211
-
+MojoGrimoire.Check.checkAssign 17076686875390570411
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 11563172797656911204
+MojoGrimoire.Check.checkSimple 684380813432440531
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

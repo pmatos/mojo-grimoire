@@ -77,16 +77,15 @@ def locating (sig : Signature) : Signature := { sig with origin := none }
 /-- Validate a reference at the point where a postfix needs the
 location. A failure to resolve the receiver or arguments comes from
 the call itself, just as at a binding. The result is fresh even if
-an earlier operand or loop iteration changed a list it points into.
+an earlier operand, a loop iteration or the call itself changed a list it
+points into, and so is a pointer that the call returns.
 Other references to that list stay invalid. A literal, an operator's
 result or any other call that returns a value is held in a temporary,
 whose members are named like a place's (#238, #1599). -/
 def checkDeref (prog : Program) (key : Name) (e : Expr) (check : CheckM Ty) : CheckM Unit := do
-  if (e matches .str _ | .binary ..) || (← searchReceiver prog e) || !(← refCall prog e) then
-    discard check
-    return
-  let _ ← check
-  unless (← locOf prog e).isSome do throw (CheckError.notAPlace (calleeOf e))
+  let value := (e matches .str _ | .binary ..) || (← searchReceiver prog e) || !(← refCall prog e)
+  discard check
+  unless value || (← locOf prog e).isSome do throw (CheckError.notAPlace (calleeOf e))
   modify fun s => { s with stale := s.stale.erase key }
 
 /-- Whether the place `p` is a part of a value that a call returns, held

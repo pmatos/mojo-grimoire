@@ -49,7 +49,7 @@ $`x` in scope, and under $`x` when none is. Declaring $`x` in the
 innermost block keeps the name of a variable $`x` that block already
 declares; when only an enclosing block declares one, $`x` takes the next
 name $`x\$\mathtt{shadow}k`; otherwise it keeps $`x`. The hidden
-variable of each tuple that a pattern takes apart is a new one.
+variable of each tuple or sequence that a pattern takes apart is a new one.
 :::
 
 :::readable MojoGrimoire.Parse.Place.unshadow MojoGrimoire.Parse.Expr.unshadow MojoGrimoire.Parse.Expr.listUnshadow MojoGrimoire.Parse.Scopes.originTy
@@ -64,7 +64,9 @@ variable that an origin in a type names. Fields and methods keep their names.
 variables declared before it are in scope. $`\mathsf{var}~x : t = e`
 renames $`e` before it declares $`x`, as $`\mathsf{ref}~x = e` does, and
 $`\mathsf{var}~\_` declares nothing. `print` is a call of the variable
-named `print` when one that shadows another is in scope. The blocks of
+named `print` when one that shadows another is in scope. The body of an initializer
+whose new value has a name of its own is renamed in the same way, but its variables
+keep their names (`receiverFirst`). The blocks of
 `if`, `else` and `while` are renamed in a scope of their own, which ends
 with them. Their condition is renamed in the enclosing scope. A
 `for` also evaluates its bounds in the enclosing scope. Each counter
@@ -88,7 +90,7 @@ MojoGrimoire.Parse.Scopes.find? 14761417084567470056
 
 MojoGrimoire.Parse.Scopes.resolve 8010973383506837084
 
-MojoGrimoire.Parse.Scopes.declare 2356540397657632219
+MojoGrimoire.Parse.Scopes.declare 10694092317441340522
 
 MojoGrimoire.Parse.Place.unshadow 397290505026681528
 
@@ -96,11 +98,11 @@ MojoGrimoire.Parse.Expr.unshadow 16592561982606381161
 
 MojoGrimoire.Parse.Expr.listUnshadow 17364863388056254886
 
-MojoGrimoire.Parse.Stmt.unshadow 7510746547150631988
+MojoGrimoire.Parse.Stmt.unshadow 10012636603217803248
 
-MojoGrimoire.Parse.Stmt.blockUnshadow 13686609018086244873
+MojoGrimoire.Parse.Stmt.blockUnshadow 17821071464568484037
 
-MojoGrimoire.Parse.bodyUnshadow 5808732190224349572
+MojoGrimoire.Parse.bodyUnshadow 13743179817009996716
 
 MojoGrimoire.Parse.FunDecl.unshadow 12117507977117786072
 

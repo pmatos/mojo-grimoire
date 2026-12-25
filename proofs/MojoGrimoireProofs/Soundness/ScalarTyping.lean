@@ -186,14 +186,17 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (scalar : ∀ t ∈ types, t = .int ∨ t = .bool) :
       ScalarTypedAs prog strict vars (.call "print" args) .noneType
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (notCons : NotConstruct prog a)
-      (checked : unaryTy op ta = .ok t) : ScalarTypedAs prog strict vars (.unary op a) t
+      (plain : noCast op = true) (checked : unaryTy op ta = .ok t) :
+      ScalarTypedAs prog strict vars (.unary op a) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
       (right : ScalarTypedAs prog strict vars b tb) (leftCons : NotConstruct prog a)
-      (rightCons : NotConstruct prog b)
+      (rightCons : NotConstruct prog b) (notMat : op ≠ .matMul)
       (checked : binaryTy op ta tb = .ok t) : ScalarTypedAs prog strict vars (.binary op a b) t
+  | short {op a b t} (left : ScalarTypedAs prog strict vars a t) (leftCons : NotConstruct prog a)
+      (decided : shortCircuit op a = true) : ScalarTypedAs prog strict vars (.binary op a b) t
   | field {p x v u} (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
       (param : ((v.access = .readOnly ∨ v.access = .mutable) ∨
-        v.access = .constructing ∧ initialized v.uninit (splitPlace p).2 = true) ∧
+        v.access = .constructing ∧ (strict → initialized v.uninit (splitPlace p).2 = true)) ∧
         ∃ S, v.ty = .struct S) (notVar : ∀ y, p ≠ .var y)
       (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
       ScalarTypedAs prog strict vars (.place p) u
@@ -231,9 +234,11 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | lenList free builtin unbound found access list init =>
     exact .lenList free builtin unbound found access list fun _ => init h
   | print free builtin unbound arity _ scalar ih => exact .print free builtin unbound arity ih scalar
-  | unary _ notCons checked ih => exact .unary ih notCons checked
-  | binary _ _ lc rc checked ih1 ih2 => exact .binary ih1 ih2 lc rc checked
-  | field found root param notVar typed scalar => exact .field found root param notVar typed scalar
+  | unary _ notCons plain checked ih => exact .unary ih notCons plain checked
+  | binary _ _ lc rc notMat checked ih1 ih2 => exact .binary ih1 ih2 lc rc notMat checked
+  | short _ lc decided ih => exact .short ih lc decided
+  | field found root param notVar typed scalar =>
+    exact .field found root ⟨param.1.imp_right fun r => ⟨r.1, fun _ => r.2 h⟩, param.2⟩ notVar typed scalar
   | construct found cons noInit unbound arity _ ih => exact .construct found cons noInit unbound arity ih
   | initializer found cons init eligible unbound arity _ places exclusive changeable ih =>
     exact .initializer found cons init eligible unbound arity ih places exclusive changeable
@@ -264,9 +269,34 @@ theorem binaryTy_scalar {op : BinOp} {ta tb t : Ty} (a : ValueTy ta) (b : ValueT
   rcases a with rfl | rfl | rfl <;> rcases b with rfl | rfl | rfl <;> cases op <;>
     first | (simp; done) | cases checked | simp [binaryTy] at checked
 
+/-- A unary operator other than a conversion gives a scalar of a scalar. -/
+theorem unaryTy_result {op : UnOp} {ta t : Ty} (plain : noCast op = true) (scalar : ta = .int ∨ ta = .bool)
+    (checked : unaryTy op ta = .ok t) : t = .int ∨ t = .bool := by
+  rcases scalar with rfl | rfl <;> cases op <;> first | (cases plain; done) | (cases checked; decide) | (cases checked; done)
+
 /-- A binary operator on scalars gives a scalar. -/
 theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .bool)
     (b : tb = .int ∨ tb = .bool) (checked : binaryTy op ta tb = .ok t) : t = .int ∨ t = .bool := by
   rcases a with rfl | rfl <;> rcases b with rfl | rfl <;> cases op <;> first | (cases checked; decide) | cases checked
+
+/-- Every derivation of an expression that is no construction gives a
+value type. -/
+theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t)
+    (notCons : NotConstruct prog e) : ValueTy t := by
+  induction h with
+  | int => exact .inl rfl
+  | bool => exact .inr (.inl rfl)
+  | var _ _ t _ | refVar _ _ t _ | elem _ _ _ t _ _ => rcases t with h | h <;> simp [ValueTy, h]
+  | call _ _ result => exact result
+  | len | lenList => exact .inl rfl
+  | print _ _ _ _ => exact .inr (.inr rfl)
+  | unary arg nc plain checked ih =>
+    rcases unaryTy_result plain (unaryTy_scalar (ih nc) checked) checked with h | h <;> simp [ValueTy, h]
+  | binary left right lc rc _ checked ha hb =>
+    obtain ⟨sa, sb⟩ := binaryTy_scalar (ha lc) (hb rc) checked
+    rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]
+  | short _ lc _ ih => exact ih lc
+  | field _ _ _ _ _ scalar => rcases scalar with h | h <;> simp [ValueTy, h]
+  | construct _ cons | initializer _ cons => exact absurd (notCons _ _ rfl) (by simp [cons])
 
 end MojoGrimoire.Soundness

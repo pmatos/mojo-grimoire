@@ -1,0 +1,13 @@
+{"template": "moveonly_set.template", "cases": [
+{"name": "kms2_ne", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(d != e)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__ne__': violated constraint"},
+{"name": "kms2_lt", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(d < e)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__lt__': violated constraint"},
+{"name": "kms2_ge", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(d >= e)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__ge__': violated constraint"},
+{"name": "kms2_gt", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(d > e)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__gt__': violated constraint"},
+{"name": "kms2_sub", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(d.issubset(e))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'issubset': violated constraint"},
+{"name": "kms2_sup", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(d.issuperset(e))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'issuperset': violated constraint"},
+{"name": "kms2_dis", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(d.isdisjoint(e))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'isdisjoint': violated constraint"},
+{"name": "kms2_hash", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nprint(hash(d))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'hash': value passed to 'hashable' cannot be converted from 'Set[KM]' to 'T', argument type 'Set[KM]' does not conform to trait 'Hashable'"},
+{"name": "kms2_update", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nd.update(e)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'update': violated constraint"},
+{"name": "kms2_diffupdate", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\nd.difference_update(e)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'difference_update': violated constraint"},
+{"name": "kms2_insert", "statements": ["var d = Set[KM]()\nvar e = Set[KM]()\n_ = d.insert(KM(1))\nprint(len(d))"], "outcome": "finished", "stdout": ["newk 1", "delk 1", "1"]}
+]}

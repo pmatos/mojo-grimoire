@@ -85,9 +85,9 @@ even when the final slot is empty. Writing a whole value of the path's
 type keeps the surrounding value suitable for initialization. -/
 theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
     (typed : FieldPath prog t path u)
-    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
+    (distinct : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false → (sd.fields.map Prod.fst).Nodup) :
     ∀ {v w}, InitializerValue prog t v → WholeValue prog u w →
-      ∃ v', v.set path w = some v' ∧ InitializerValue prog t v' := by
+      ∃ v', v.put path w = some v' ∧ InitializerValue prog t v' := by
   induction typed with
   | nil =>
     intro v w _ whole
@@ -104,12 +104,37 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
       cases found.unique found'
       obtain ⟨old, updated, lookup, updatedField, updatedFields⟩ :=
         InitializerFields.modify (fun _ field => ih field whole) fields
-          declared (distinct sd found.mem)
+          (declaredTy_some.mp declared).1 (distinct sd found.mem (found.name ▸ found.2))
       refine ⟨_, ?_, .struct found updatedFields⟩
-      simp only [Value.set, lookup]
-      change (old.set rest w).bind _ = _
+      simp only [Value.put, lookup]
+      change (old.put rest w).bind _ = _
       rw [updatedField]
       rfl
+
+/-- Filling a declared slot of an initializer takes a safe interpreter
+step, preserves the type of the cell under construction, and spares all
+parts outside the reference being written. -/
+theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t u : Ty}
+    {v w : Value} (building : InitializerValue prog t v) (whole : WholeValue prog u w)
+    (slot : m.store[r.loc]? = some v) (path : FieldPath prog t r.path u)
+    (distinct : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false → (sd.fields.map Prod.fst).Nodup) :
+    Executes (writeRef r w) m (fun _ store =>
+      partAt store r = some w ∧
+        (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
+          Spares [r] m.store store) := by
+  obtain ⟨v', set, result⟩ := InitializerValue.setField path distinct building whole
+  have lt := (getElem?_eq_some_iff.mp slot).choose
+  intro depth writable
+  rw [runLift, writeRun (m := {m with depth, deferred := []}) slot set writable]
+  refine ⟨⟨rfl, rfl, writable⟩, ?_, ⟨v', by simp [lt], result⟩, by simp, fun q _ old away => ?_⟩
+  · simp [partAt, lt, get_set w r.path path.only set]
+  · obtain ⟨c, cell, inner⟩ := Option.bind_eq_some_iff.mp old
+    by_cases same : r.loc = q.loc
+    · have paths := (away r (.head _)).resolve_left (fun ne => ne same)
+      rw [← same, slot] at cell
+      cases cell
+      simp [partAt, ← same, lt, get_set_apart w r.path q.path path.only paths set, inner]
+    · simp [partAt, Array.getElem?_setIfInBounds_ne same, cell, inner]
 
 /-- Making the blank of the type `t` leaves the store as it is and gives
 a blank value of the receiver's shape. -/
@@ -152,10 +177,12 @@ theorem blankOfInitializer {prog : Program}
       exact Executes.pure ⟨.emptyStruct lookup fields, rfl, rfl⟩
     | cons hd tl =>
       simp only [List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte]
+      simp only [lift_bind, lift_mapM, lift_pure]
       apply Executes.bind (initializeBlankFields _ (fuel := fuel) (prog := prog) (fun f t mem =>
         blankOfInitializer known fuel t (fun name eq => known sd lookup.mem f name
           (by simpa only [fields, eq] using mem))) m)
       intro fs _ result
+      rw [heldStruct_own lookup.2]
       have nonempty : fs.isEmpty = false := by cases result.1; rfl
       refine Executes.pure ⟨.struct lookup ?_, ?_, result.2.2⟩
       · simpa only [fields] using result.1
@@ -180,6 +207,7 @@ theorem emptyStructInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {
       InitializerValue prog (.struct sd.name) v ∧
         v.empty = !sd.fields.isEmpty ∧ store = m.store) := by
   unfold emptyStruct
+  simp only [lift_bind, lift_mapM, lift_pure]
   apply Executes.bind (initializeBlankFields sd.fields (fuel := fuel) (prog := prog) (fun f t mem =>
     blankOfInitializer known fuel t (fun name eq => known sd found.mem f name
       (by simpa only [eq] using mem))) m)
@@ -203,6 +231,27 @@ theorem allocateInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m :
   rw [state]
   exact ⟨rfl, Spares.push m.store v, v, by simp, typed, empty⟩
 
+/-- The allocated blank receiver of a program of plain structs has the declared
+field layout and its own fresh cell. -/
+theorem allocateInitializer_of_check {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
+    (structs : PlainStructs prog) (found : Check.Declares prog sd.name sd) :
+    Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
+      r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
+        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
+          v.empty = !sd.fields.isEmpty) :=
+  allocateInitializer found fun _ member _ _ field => structs.declaredField member field
+
+/-- Filling a declared receiver field in an accepted program writes exactly
+that part and preserves the receiver's type under construction. -/
+theorem InitializerValue.writeField_of_check {prog : Program} {m : Machine} {r : Ref} {t u : Ty}
+    {v w : Value} (ok : checkProgram prog = .ok ()) (building : InitializerValue prog t v)
+    (whole : WholeValue prog u w) (slot : m.store[r.loc]? = some v) (path : FieldPath prog t r.path u) :
+    Executes (writeRef r w) m (fun _ store =>
+      partAt store r = some w ∧
+        (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
+          Spares [r] m.store store) :=
+  building.writeField whole slot path (acceptedFieldsDistinct ok)
+
 /-- After binding the other parameters, an `out self` parameter binds the
 same reference as a non-owned receiver. Binding it needs no initialized
 value and adds no change to the store. -/
@@ -217,5 +266,24 @@ theorem bindOutReceiver {prog : Program} {fuel : Nat} {s : Name} {r : Ref} {para
   apply tail.bind
   intro rest next bound
   exact Executes.pure ⟨rest, rfl, bound⟩
+
+mutual
+/-- Clearing a nested struct retains the slots for its fields. A struct
+with no fields becomes a single uninitialized leaf. -/
+theorem InitializerValue.blank {prog : Program} : {t : Ty} → {v : Value} → InitializerValue prog t v →
+    InitializerValue prog t v.blank
+  | _, _, .uninit leaf => .uninit leaf
+  | _, _, .emptyStruct found empty => .emptyStruct found empty
+  | _, _, .scalar typed => by cases typed <;> exact .uninit (by simp)
+  | _, _, .struct (fs := []) found fields => by
+    exact .emptyStruct found (by simpa using fields.names.symm)
+  | _, _, .struct (fs := _ :: _) found fields => .struct found (InitializerFields.blank fields)
+
+/-- A cleared field list has the same declared names and types. -/
+theorem InitializerFields.blank {prog : Program} : {ds : List (Name × Ty)} → {fs : List (Name × Value)} →
+    InitializerFields prog ds fs → InitializerFields prog ds (Value.blankFields fs)
+  | _, _, .nil => .nil
+  | _, _, .cons head tail => .cons (InitializerValue.blank head) (InitializerFields.blank tail)
+end
 
 end MojoGrimoire.Soundness

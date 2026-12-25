@@ -10,37 +10,55 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.widen MojoGrimoire.Comptime.withFacts MojoGrimoire.Comptime.conditionClaim
-*Rule: claims in branches.* In the branch that `comptime if c` chooses, `c`
-is known to hold, and in the other its opposite. After `comptime assert c`, `c`
-is known. Where `conforms_to(T, K)` is known, `T` has what `K` promises.
-:::
-
-:::readable MojoGrimoire.Comptime.errorStmt MojoGrimoire.Comptime.inOtherFile MojoGrimoire.Comptime.visitedType MojoGrimoire.Comptime.declaredStep MojoGrimoire.Comptime.declaredBlock
+:::readable MojoGrimoire.Comptime.repeatedConstants MojoGrimoire.Comptime.inOtherFile MojoGrimoire.Comptime.visitedType MojoGrimoire.Comptime.declaredStep MojoGrimoire.Comptime.declaredBlock
 *Rule: compile-time statements in a declaration.* A body is checked once, for
 all values of its parameters. Both branches of a `comptime if` must be valid,
 unless its condition is known, and each may be the one that runs. A
 `comptime for` may run any number of rounds, and the variable of the loop has an
 unknown value. A `comptime assert` whose condition is known to be false ends the
-path. A constant that a body declares is checked where it stands. In a file that
-the main one imports it is checked only where something uses it.
+path. A constant that a body declares is checked where it is first used, and
+one that nothing uses after the bodies. In a file that
+the main one imports an unused one is not checked.
+:::
+
+:::readable MojoGrimoire.Comptime.repeatsIn MojoGrimoire.Comptime.withRepeats MojoGrimoire.Comptime.blockNames MojoGrimoire.Comptime.repeatedMember
+*Rule: a constant beside another declaration of its name.* In one block a
+constant and a variable of one name, or two constants, are `duplicate` at the
+second. A parameter counts as declared in the block that is the body of its
+function, but not in the blocks inside it. The variable of a loop counts as
+declared in the block of the loop, and that of a `comptime for` is a constant
+there. The value of a constant is not looked at then, and that of a variable is,
+first. A constant of the file is `duplicate` beside any other declaration of its
+name, or when it is named `std`. Neither a constant nor a parameter in brackets of a struct or a trait may
+share its name with another member.
+:::
+
+:::readable MojoGrimoire.Comptime.signatureFacts
+*Rule: claims in a signature.* The types of a signature may need the claims
+that the `where` after it makes: the result of
+`def f[n: Int]() -> S[n] where n > 0` may be an `S[n]` that needs `n > 0`.
+Those of a struct are known in the types of its fields and in the signatures
+of its methods.
 :::
 
 ```pins
+MojoGrimoire.Comptime.visitedType 7720293290628459117
 
-MojoGrimoire.Comptime.widen 8705453441604879001
+MojoGrimoire.Comptime.declaredStep 14068656509653162421
 
-MojoGrimoire.Comptime.withFacts 16323363837926962858
-
-MojoGrimoire.Comptime.conditionClaim 428247077656817201
-
-MojoGrimoire.Comptime.errorStmt 1357262150539369039
-
-MojoGrimoire.Comptime.visitedType 14615814120556870511
-
-MojoGrimoire.Comptime.declaredStep 10680884531203741620
-
-MojoGrimoire.Comptime.declaredBlock 3236336531403964958
+MojoGrimoire.Comptime.declaredBlock 4876043132512411784
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
+
+MojoGrimoire.Comptime.repeatsIn 1211533811515556018
+
+MojoGrimoire.Comptime.withRepeats 4755212582118691927
+
+MojoGrimoire.Comptime.repeatedConstants 13991011957259315855
+
+MojoGrimoire.Comptime.blockNames 10620338399782375815
+
+MojoGrimoire.Comptime.repeatedMember 17324604614517066535
+
+MojoGrimoire.Comptime.signatureFacts 12958379613215613238
 ```

@@ -1,0 +1,3 @@
+{"template": "set8.template", "cases": [
+{"name": "lb_cond", "statements": ["var [a, b] = [1, 2] if flag(True) else [3, 4, 5]\nprint(a, b)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Array[Int, Int(2)]' is not compatible with value of type 'Array[Int, Int(3)]'"}
+]}

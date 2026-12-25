@@ -26,10 +26,10 @@ old list one by one, in the order of their new slots.
 :::readable MojoGrimoire.Interp.tableResult
 *Definition: the value of a table operation.* Each operation is one of those
 defined for hash tables in `MojoGrimoire.Core.HashTable`, on the table that the list stands for.
+The empty string is part of every string.
 :::
 
 ```pins
-
 MojoGrimoire.Interp.encodeTable 12441669878353236635
 
 MojoGrimoire.Interp.decodeSlots 6329084886728183914
@@ -42,5 +42,5 @@ MojoGrimoire.Interp.slotAt 15167727253545818437
 
 MojoGrimoire.Interp.movesOf 3542057661591690779
 
-MojoGrimoire.Interp.tableResult 8954466287276199547
+MojoGrimoire.Interp.tableResult 13524581423384741807
 ```

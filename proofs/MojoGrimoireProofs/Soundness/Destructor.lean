@@ -116,6 +116,58 @@ theorem destroyElems {act : Value → EvalM Unit} (es : Storage Value) (m : Mach
   rw [whole]
   exact all _ _ m
 
+/-- Ending the elements of a list is safe when destroying each is, also where
+the end of the first stands for all. -/
+theorem destroyEnds {act : Value → EvalM Unit} (es : Storage Value) (m : Machine)
+    (each : ∀ e ∈ es.toList, ∀ s : Machine, Executes (act e) s (fun _ store => Spares [] s.store store)) :
+    Executes (endElements act es) m (fun _ store => Spares [] m.store store) := by
+  unfold endElements
+  split
+  · next quick =>
+    simp only [Bool.and_eq_true, Bool.not_eq_true', Storage.isEmpty, beq_eq_false_iff_ne] at quick
+    refine each _ ?_ m
+    rw [Storage.toList_eq]
+    exact List.mem_map.mpr ⟨0, List.mem_range.mpr (Nat.pos_of_ne_zero quick.1.2), rfl⟩
+  · exact destroyElems es m each
+
+/-- Destroying a complete value is safe at a fuel when every destructor is
+safe with less, and changes no part of the store, whatever the destructors
+it runs print and allocate. -/
+theorem destroyComplete {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) :
+    ∀ (fuel : Nat), SafeDestructors prog W fuel → ∀ {t : Ty} {v : Value}, W t v →
+      Destroys (destroy prog fuel) v := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro _ t v whole
+    exact ⟨initialized_present (rel.initialized whole), fun s => by rw [destroy]; exact Executes.out _ _⟩
+  | succ n ih =>
+    intro safe t v whole
+    have present := initialized_present (rel.initialized whole)
+    refine ⟨present, fun m => ?_⟩
+    have inner {u w} (h : W u w) := ih (safe.mono (Nat.le_succ n)) h
+    simp only [destroy, present, Bool.false_eq_true, ite_false]
+    refine Executes.nested 3 ?_
+    cases v with
+    | struct s' fs =>
+      obtain ⟨rfl, sd, found, -, -⟩ := rel.fields whole
+      simp only [rel.initialized whole, Check.dataStruct_found found.found, Bool.true_or, ite_true]
+      cases deinit : sd.deinit with
+      | none =>
+        exact destroyValues (act := fun x => do unless x.2.empty do destroy prog n x.2) fs m fun x mem => by
+          obtain ⟨_, h⟩ := rel.each whole x mem
+          simp only [initialized_present (rel.initialized h), Bool.false_eq_true, ite_false]
+          exact (inner h).2
+      | some body =>
+        refine Executes.bind (q := fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push (.struct s' fs))
+          (fun _ writable => ⟨⟨rfl, rfl, writable⟩, rfl, rfl⟩) ?_
+        rintro _ state ⟨rfl, pushed⟩
+        have body := safe s' sd body found deinit n (Nat.lt_succ_self n) state m.store.size _
+          (by rw [pushed]; exact Array.getElem?_push_size) whole
+        exact body.bind fun _ _ h => Executes.pure (Spares.fresh (pushed ▸ h))
+    | list es cap => exact destroyEnds es m fun e mem => let ⟨_, h⟩ := rel.elems whole e mem; (inner h).2
+    | _ => exact Executes.pure (Spares.refl _ _)
+
 /-- Whole fields carry the declared names in order and pair each value
 with its declared type. -/
 theorem WholeFields.layout {prog : Program} : {ds : List (Name × Ty)} → {fs : List (Name × Value)} →
@@ -149,6 +201,34 @@ theorem WholeValue.wholes (prog : Program) : Wholes prog (WholeValue prog) where
     intro t es cap whole
     cases whole with
     | scalar typed => cases typed
+
+/-- Destroying a whole value preserves the existing store when destructors
+are safe at smaller fuel. The destructor can allocate private temporary cells. -/
+theorem WholeValue.destroys {prog : Program} {t : Ty} {v : Value}
+    (whole : WholeValue prog t v) (fuel : Nat) (destructors : SafeDestructors prog (WholeValue prog) fuel) :
+    Destroys (destroy prog fuel) v :=
+  destroyComplete (WholeValue.wholes prog) fuel destructors whole
+
+/-- Dropping a whole value clears its place and spares every part of the
+store apart from that place. -/
+theorem WholeValue.destroyRef {prog : Program} {t : Ty} {v : Value} {m : Machine} {r : Ref}
+    (whole : WholeValue prog t v) (only : FieldsOnly r.path) (part : partAt m.store r = some v) (fuel : Nat)
+    (destructors : SafeDestructors prog (WholeValue prog) fuel) (ifPresent : Bool) :
+    Executes (Interp.destroyRef r (destroy prog fuel) ifPresent) m
+      (fun _ store => Cleared [r] m.store store) :=
+  destroyDue ⟨only, v, part, .inl (whole.destroys fuel destructors)⟩
+
+/-- Destroying a temporary preserves the original caller store, even when
+the call or destructor allocates more cells. -/
+theorem WholeValue.destroyTemporary {prog : Program} {t : Ty} {v : Value}
+    {original : Array Value} {m : Machine} {r : Ref} (whole : WholeValue prog t v)
+    (only : FieldsOnly r.path) (part : partAt m.store r = some v) (caller : Spares [] original m.store)
+    (temporary : original.size ≤ r.loc) (fuel : Nat)
+    (destructors : SafeDestructors prog (WholeValue prog) fuel) :
+    Executes (Interp.destroyRef r (destroy prog fuel) false) m
+      (fun _ store => Cleared [r] m.store store ∧ Spares [] original store) := by
+  refine (whole.destroyRef only part fuel destructors false).weaken fun _ _ cleared => ⟨cleared, ?_⟩
+  exact caller.afterFresh cleared.spares (by simpa using temporary)
 
 /-- The place `self.f` in a destructor names the field `f` of `self`'s cell. -/
 theorem selfField_located (prog : Program) (s : Name) (loc : Nat) (f : Name) (fuel : Nat) (m : Machine) :
@@ -186,11 +266,11 @@ theorem lookup_declared {W : Ty → Value → Prop} {f : Name} {u : Ty} : ∀ (f
 type. -/
 theorem Wholes.field {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) {s f : Name} {u : Ty}
     {sd : StructDecl} {v : Value} (found : Check.Declares prog s sd) (whole : W (.struct s) v)
-    (declared : Check.declaredTy sd f = some u) : ∃ w, v.get [.field f] = some w ∧ W u w := by
+    (declared : Check.declaredTy sd f = some u) : ∃ w, v.part [.field f] = some w ∧ W u w := by
   obtain ⟨fs, rfl⟩ := rel.struct whole
   obtain ⟨-, sd', found', names, typed⟩ := rel.fields whole
   cases found.unique found'
-  obtain ⟨w, look, field⟩ := lookup_declared fs sd.fields names typed declared
-  exact ⟨w, by simp [Value.get, look], field⟩
+  obtain ⟨w, look, field⟩ := lookup_declared fs sd.fields names typed (Check.declaredTy_some.mp declared).1
+  exact ⟨w, by simp [Value.part, look], field⟩
 
 end MojoGrimoire.Soundness

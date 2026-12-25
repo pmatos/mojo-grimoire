@@ -22,7 +22,7 @@ construction or $`p \mathrel{+}= e` calls.
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
-or of a quoted literal that are not specified yet, such as `split` or `splitlines`, when called, or when they are not methods, such as
+or of a quoted literal that are not specified yet, such as `append` or `reserve_bytes`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
 (`unmodelledFileMember`). A bare `__init__` or `__deinit__` on a list
@@ -32,9 +32,7 @@ has a layout. Only then does the name carry the element size
 (`sizedMethodName`). Other uses of this name on a list are outside the subset.
 The inferred receiver type tells them apart from a struct's own field
 or method of the same name. When inference gives no receiver type,
-the member stays in the subset. A struct's static method called through
-a value, `x.m(…)`, is outside the subset: Mojo evaluates `x` and then
-calls the method without it.
+the member stays in the subset.
 :::
 
 :::readable MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
@@ -54,14 +52,40 @@ annotation such as `List[Int]` denote a subscript. Its index is checked.
 *Views outside the subset.* A variable that holds a view and is declared
 with no initial value is outside the subset, since nothing in its
 declaration tells which elements it may show. So is a conditional expression
-one of whose values is a view.
+one of whose values is a view, unless it is known what both arms show
+(`TyEnv.knownViews`).
 :::
 
-:::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
-*Pointers outside the subset.* A pointer in a tuple or in an optional value is
-outside the subset. So is a pointer with an origin of any value, such as
-`MutAnyOrigin`, in a function with a variable whose destruction runs code: each
-use of such a pointer keeps every variable in scope alive.
+:::readable MojoGrimoire.Parse.foreignTextMembers MojoGrimoire.Parse.outsideForeignText MojoGrimoire.Parse.foreignTaken MojoGrimoire.Parse.TypedScope.foreignTextOutside
+*Definition: texts for C.* A program may keep a text for C, use it where a rule
+says what it gives, and pass it to a function that takes one. Any other use of it is
+outside the subset, such as one of its methods named without a call.
+:::
+
+:::readable MojoGrimoire.Parse.staticOutside
+*A static tuple with holes.* A `StaticTuple` made from nothing, or from
+another number of values than it has elements, is outside the subset: some
+of its elements hold no value.
+:::
+
+:::readable MojoGrimoire.Parse.viewListOutside MojoGrimoire.Parse.holdsViews MojoGrimoire.Parse.outsideViewList MojoGrimoire.Parse.outsideViewListCopy
+*Excluded lists of views.* A list of views comes from `split`, `splitlines`, `List` of an iterator
+or a comprehension. A copy or a transfer of such a list, its methods, such as `append` and
+`pop`, and a list literal of views as the argument of a function are outside the subset.
+:::
+
+:::readable MojoGrimoire.Parse.hiddenView MojoGrimoire.Parse.TyEnv.takesIterator
+*Views in other values.* A dictionary, or another value that holds a view and is no list, tuple or optional
+value, is outside the subset, unless the view is a text for C. So is an iterator over a text as an argument of a function that has
+no rule for it.
+:::
+
+:::readable MojoGrimoire.Parse.outsideTemplate MojoGrimoire.Parse.TypedScope.heldTemplate
+A t-string refers to the variables in its holes. A list, a tuple or an
+Optional that holds a t-string with a hole other than a literal is outside the
+subset, since the variable can change or die while the t-string is held. As an
+argument of a call, only one whose hole holds a struct, or shares a
+variable with another argument, is outside.
 :::
 
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside)
@@ -82,40 +106,44 @@ An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
 :::
 
-:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.outsideValueTransfer MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
+:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
 *Rule: a field of a call that gives a value.* A field, element or method
 can be taken from what any call gives. A call that returns a reference
 gives a place. A call that returns a value, a construction, an operator or
 a copy gives a value, held in a temporary whose members are places. A
-successful `List.index` search supplies fresh storage too. Three accesses
+successful `List.index` search supplies fresh storage too. Two accesses
 on a value stay outside the subset: one on what `len`, `range`, `iter`,
-`next` or a function value gives, or on a copy of a range; a `for ref`
-loop over a member of a value; and a transfer `^` out of a member of a
-value. A string literal is a value of its own and none of these. For
+`next` or a function value gives, or on a copy of a range, and a `for ref`
+loop over a member of a value. A string literal is a value of its own and none of these. For
 a chain of methods each result supplies the receiver type for the next
 method. A call that does not resolve, such as one with the wrong number of
 arguments or of a method that the receiver lacks, is rejected. The rule
 applies to a call used as a place, whatever names a program declares.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.viewList
+*Excluded changes of a list of views.* Nothing in the subset changes a list of views or copies one: no method that does so,
+and no assignment to an element.
+:::
+
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 15671929553244060021
+MojoGrimoire.Parse.TypedScope.memberOutside 13987013681674515380
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
 MojoGrimoire.Parse.TypedScope.sliceOutside 8378910655570589739
 
-MojoGrimoire.Parse.refBindingOutside 16101844093419346974
+MojoGrimoire.Parse.refBindingOutside 17204575910583615866
 
 MojoGrimoire.Parse.TyEnv.collectionIndex 5820417421014299265
 
 MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
-MojoGrimoire.Parse.collectionApplication 8334072010343926445
+MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 9000395264427960367
+MojoGrimoire.Parse.primary 15664188292314631134
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -123,11 +151,11 @@ MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
 MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
+MojoGrimoire.Parse.Place.typedOutside 3991064468430965701
 
-MojoGrimoire.Parse.Expr.typedOutside 15849991894757889782
+MojoGrimoire.Parse.Expr.typedOutside 12287507421448296996
 
-MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
+MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
@@ -135,30 +163,41 @@ MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
 MojoGrimoire.Parse.outsideBuiltinValue 12097942976663507171
 
-MojoGrimoire.Parse.TypedScope.boundValue 13480870822943418461
+MojoGrimoire.Parse.TypedScope.boundValue 17800334811616685913
 
-MojoGrimoire.Parse.TyEnv.valueRooted 7343415635417103289
+MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
 MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
-MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
+MojoGrimoire.Parse.TypedScope.methodOutside 4854740270056626001
 
-MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
+MojoGrimoire.Parse.inferSimpleStmt 1761455629384433441
 
-MojoGrimoire.Parse.inferSimpleStmt 13567840921210196440
+MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 
-MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
+MojoGrimoire.Parse.outsideForeignText 1066798363809315425
 
-MojoGrimoire.Parse.hidesPointer 4320144244768026347
+MojoGrimoire.Parse.foreignTaken 2209396998078946760
 
-MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
+MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
 
-MojoGrimoire.Parse.pointsAnywhere 6008277531887022620
+MojoGrimoire.Parse.viewListOutside 11408787597220223918
 
-MojoGrimoire.Parse.endShows 5150095364245875905
+MojoGrimoire.Parse.holdsViews 7002583954608872122
 
-MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
+MojoGrimoire.Parse.outsideViewList 1239325242473434725
 
-MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
+MojoGrimoire.Parse.outsideViewListCopy 331845555367959175
 
+MojoGrimoire.Parse.outsideTemplate 3814240925946094434
+
+MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
+
+MojoGrimoire.Parse.staticOutside 7632616465781930213
+
+MojoGrimoire.Parse.hiddenView 5307533265143909418
+
+MojoGrimoire.Parse.TyEnv.takesIterator 12612300741895710895
+
+MojoGrimoire.Parse.TyEnv.viewList 5988034476714359447
 ```

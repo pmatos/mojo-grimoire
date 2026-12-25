@@ -98,10 +98,17 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
       | some e => valueOwn prog e
       | none => pure ()
     typedFirst own (throw (CheckError.duplicate x))
-  unless declarableTy prog t do
+  -- What elaboration holds a pointer in may have a type that no program can write.
+  unless declarableTy prog t || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
-  if let some e := init then checkInitValue prog t e (checkExpr prog e)
+  if let some e := init then
+    checkInitValue prog t e (checkExpr prog e)
+    -- The type of a pointer names places, each of which the declaration uses. The
+    -- explicit form may end one of them in the initializer, after that use.
+    if holdsPointer t && !(e matches .withDrops ..) then requireTargets t false
+  -- No argument of the initializer gives an origin parameter of the struct.
+  if t matches .struct _ && leavesOrigin t then throw (.noMatchingInit t)
 
 /-- Checks the typed discard `_: t = e`, also written `var _: t = e`, or
 `_: t` with no value, which binds nothing (#401, #756). The type is checked
@@ -119,21 +126,30 @@ def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
     checkInitValue prog t e (checkExprAs prog true e)
 
 /-- Checks the declaration of the variable `x`, of the type `t`, with an
-optional initializer, and introduces its slot. A value from `$rangeNext` or `$takeFirst`
-is the binding of one iteration of a `for` (#1029). -/
+optional initializer, and introduces its slot. A value from `$rangeNext`, or from
+`$takeFirst` of a list that is no field of a `union` (`isHeldField`),
+is the binding of one iteration of a `for` (#1029), and the current error may be
+missing (`State.holding`, #1918). The name of a type is no value of a variable
+(`typeAsValue`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
+  if isTypeValueTy t then throw (.typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
   let access := match init with
     | some (.call rangeNext _) | some (.withDrops (.call rangeNext _) _ _ _) => Access.iteration
-    | some (.method _ "$takeFirst" _) | some (.withDrops (.method _ "$takeFirst" _) _ _ _) =>
-      .iteration
+    | some (.method p "$takeFirst" _) | some (.withDrops (.method p "$takeFirst" _) _ _ _) =>
+      match p with
+      | .field _ f => if isHeldField f then .owned else .iteration
+      | _ => .iteration
     | _ => .owned
   let access ← match init with
     | some e => if iteratorArray t then iteratorArrayAccess t e else pure access
     | none => pure access
-  modify fun s => { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
+  let caught := init matches some (.call "$caught" _)
+  modify fun s =>
+    let s := { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
+    if caught then s.holding else s
 
 /-- Whether `e` is a list literal whose element type is not known yet: a
 value that no initializer of a struct takes. -/
@@ -144,9 +160,7 @@ def listUnknown : Expr → Bool
 /-- Checks the assignment of the value `e` to the place `p`. An
 initializer's `return e` is checked as the assignment of `e` to its
 `self` (#437): the compiler converts the value to the struct's type and
-destroys the old `self`, so the same place and value checks apply. The
-old value of a whole variable must be one that may be destroyed
-(`checkAbandoned`). -/
+destroys the old `self`, so the same place and value checks apply. -/
 def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .var x := p then
     if declarationTarget prog x then
@@ -213,7 +227,6 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     let _ ← readPlace prog p
     set s
     return
-  if path.isEmpty then checkAbandoned prog v
   checkPartEnd prog v path
   let uninit := initPart prog v.uninit v.ty path
   let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
@@ -229,18 +242,24 @@ and origin a `return` is checked against, when it holds no block: an `if`
 and a loop are checked by `MojoGrimoire.Check.checkStmt`. An expression
 statement that returns a reference through one bound to a temporary
 (`tempOrigin`) is `notAPlace`, as the binding was before #80: elaboration
-would destroy its value twice (#379). The result of a call that an
-expression statement, `_ = e` or `print` drops must be one that may be destroyed
-(`requireDeinitable`, #1333). -/
+would destroy its value twice (#379). A `ref` in a pattern gives a reference that
+only reads, whatever the tuple is (`patternPart`, #1600). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
   | .decl x t init => if x == "_" then checkDiscardDecl prog t init else checkDecl prog x t init
   | .refDecl x e => do
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
-    let (t, origins, m) ← refTarget prog sig.name e
+    -- A value is no place that a loop can assign to.
+    let (t, origins, m) ← if x.startsWith placeName then
+      try refTarget prog sig.name e catch
+        | .escapingReference _ | .notAReference | .notAList (.struct _) => throw (.immutablePlace (.var x))
+        | error => throw error
+      else refTarget prog sig.name e
     if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
-    bindReference prog x e t origins m
+    if let .method q g [] := e then
+      if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
+    bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
     | .place p => do
@@ -248,28 +267,25 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let _ ← placeTy prog p
       locateReads prog p
     | .transfer p => do
-      requireOwnOrigin prog p
+      requireOwnOrigin prog p (typePlace prog p)
       checkIndices prog p
-      discard (requireTransferable prog p)
+      unless ← fieldOfValue prog p do discard (requireTransferable prog p)
     | e => do
       checkSetter prog e
       let dead := (← deadCall prog e).isSome
-      let t ← if dead then locateResult prog e else checkExprAs prog false e
+      let _ ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
-      if e matches .call .. then requireDeinitable prog t "(expression temporary)"
+  | .discard (.call "$falls" []) => flowThrowAt .ends .guardFallsThrough
   | .discard e => do
-    let t ← checkExprAs prog true e
+    let _ ← checkExprAs prog true e
     deadValue prog e
-    if e matches .call .. then requireDeinitable prog t "(expression temporary)"
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
-    operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog) *> checkPointerAccess prog args)
-      (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
+    operation (deferMatch? (some fun _ => pure ())
+        ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
+      (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
       (finishText prog false args)
     recordPrint
-    for a in args do
-      if a matches .call .. then
-        if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)"
   | .ret value => do
     match value, sig.origin with
     | none, os => do

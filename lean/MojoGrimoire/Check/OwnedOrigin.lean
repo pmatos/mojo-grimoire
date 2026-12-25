@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Places
+import MojoGrimoire.Core.Conditional
 
 /-!
 A reference returned through a `var` parameter that the callee's origin
@@ -17,12 +18,12 @@ open MojoGrimoire.Core
 /-- Whether the origin of the signature `sig` names a parameter passed
 `var`, its receiver included. -/
 def Signature.ownedOrigin (sig : Signature) : Bool :=
-  sig.allParams.any fun prm => prm.conv == .owned && (sig.origin.getD []).contains prm.name
+  sig.allParams.any fun prm => prm.conv == .owned && sig.originNames.contains prm.name
 
 /-- A signature with no origin names no parameter passed `var` in it. -/
 theorem Signature.ownedOrigin_none {sig : Signature} (none : sig.origin = Option.none) :
     sig.ownedOrigin = false := by
-  simp [Signature.ownedOrigin, none]
+  simp [Signature.ownedOrigin, Signature.originNames, originRoots, none]
 
 /-- Whether a call of signature `sig` returns a reference that stays live
 once it returns: its origin names no parameter passed `var`. -/
@@ -49,20 +50,20 @@ def ownedArgs (os : List Name) : List Param → List Expr → List (Option Place
 temporary to a parameter passed `var` that its origin names. The
 temporary ends at the return, before any use of the result (#1043). -/
 def ownedTemp (sig : Signature) (args : List Expr) : Bool :=
-  (ownedArgs (sig.origin.getD []) sig.params args).any (·.isNone)
+  (ownedArgs sig.originNames sig.params args).any (·.isNone)
 
 /-- The error of a use of the reference that a call of signature `sig`
 with the arguments `args` returns, when its origin names a parameter
 passed `var`: the place that the first such argument transfers is
 uninitialized, and so is a temporary. -/
 def deadUse (sig : Signature) (args : List Expr) : CheckError :=
-  .uninitializedUse (((ownedArgs (sig.origin.getD []) sig.params args).findSome? id).getD
+  .uninitializedUse (((ownedArgs sig.originNames sig.params args).findSome? id).getD
     (.var "(expression temporary)"))
 
 /-- Rejects a call whose receiver, passed `var` to a `self` that the
 origin of `sig` names, is a copy, which is a temporary (`deadUse`). -/
 def copiedReceiver (sig : Signature) (self : Param) (args : List Expr) : CheckM Unit :=
-  if self.conv == .owned && (sig.origin.getD []).contains self.name then flowThrow (deadUse sig args)
+  if self.conv == .owned && sig.originNames.contains self.name then flowThrow (deadUse sig args)
   else pure ()
 
 /-- A `var self` takes a copy unless the receiver is transferred.
@@ -80,7 +81,7 @@ def consumedTemp (prog : Program) : Expr → CheckM Bool
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
     pure (sig.any fun sig => ownedTemp sig args || sig.self.any fun self =>
-      (sig.origin.getD []).contains self.name && receiverByCopy p self)
+      sig.originNames.contains self.name && receiverByCopy p self)
   | .withDrops e _ _ _ => consumedTemp prog e
   | _ => pure false
 
@@ -131,5 +132,19 @@ theorem deadCall_of_core (prog : Program) : (e : Expr) → callCore e = false �
   | .int _, _ | .num _, _ | .bool _, _ | .str _, _ | .place _, _ | .transfer _, _
   | .copy _, _ => rfl
   | .unary .., _ | .binary .., _ | .list .., _ | .listInit .., _ | .temp .., _ => rfl
+
+/-- Whether a reference that a callee returns through a parameter of
+convention `c` may be changed, when its argument `m` may be: a `mut` or
+`var` parameter gives a mutable reference, a `ref` parameter one as mutable
+as its argument, and a `read` parameter an immutable one. -/
+def passOn (c : Conv) (m : Bool) : Bool :=
+  match c with
+  | .mutable | .owned => true
+  | .ref => m
+  | _ => false
+
+/-- `passOn` for the parameter `prm` (`fixedParam`). -/
+def _root_.MojoGrimoire.Core.Param.passOn (prm : Param) (m : Bool) : Bool :=
+  Check.passOn prm.conv m && prm.name != fixedParam
 
 end MojoGrimoire.Check

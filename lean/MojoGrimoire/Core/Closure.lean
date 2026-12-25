@@ -48,6 +48,9 @@ structure NestedHead where
   result : Ty := .noneType
   deriving BEq
 
+/-- The origin of the reference that a call returns, as a function has it. -/
+def NestedHead.places (h : NestedHead) : Option (List OriginPart) := h.origin.map (·.map ({ root := · }))
+
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
 def nestedCall : Name := "$def"
@@ -139,9 +142,5 @@ one. -/
 def Expr.lambda? : Expr → Option (NestedHead × Expr)
   | .call "$lambda" (body :: es) => (NestedHead.ofExprs? es).map (·, body)
   | _ => none
-
-/-- The name of the trait of the values that a call takes as the function type
-`t` says. -/
-def isFunctionTrait (k : Name) : Bool := k.startsWith "def("
 
 end MojoGrimoire.Core

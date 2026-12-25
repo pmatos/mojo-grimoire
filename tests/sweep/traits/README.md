@@ -215,7 +215,8 @@ Points 10 to 13, on `Sized`, `Some[K]` and more calls, are in
 
 ## Out of scope
 
-`comptime` parameters, associated types and generic structs
+`comptime` parameters, [associated types](../associated-types/README.md) and
+generic structs
 ([generic-structs](../generic-structs/README.md)). A trait's `var` is probed
 only as the rejection it is.
 
@@ -288,7 +289,7 @@ struct that conforms to `Writable`:
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong: 8 of the 318 recorded probes, each under the issue that
+gets wrong: 6 of the 447 recorded probes, each under the issue that
 covers it. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
@@ -304,12 +305,9 @@ A `Writer` parameter is a `String` (the subset's only `Writer`), and
 `print` writes a `Writable` struct with its own `write_to` or the
 default (points 2 to 5 of "Printing a struct"). Left behind are:
 
-- two found by generated programs (#1793), under #1600: a default calls
-  `Self.st(3)` (`a_default_self_static`), and `self: K` in a requirement is
+- one found by generated programs (#1793), under #1600: `self: K` in a requirement is
   `invalidSelf` (`a_self_typed_trait`);
 - a range as the argument of a type parameter (`sz_bound_range`), under #1814;
-- the static method called through a value (`r_static_through_*`),
-  under #781;
 - the default values the subset leaves out: a call or a string literal
   (`d_default_evaluated_once`, `d_default_string`) and a trait's
   (`d_default_trait_and_struct`), under #1689.

@@ -42,12 +42,18 @@ literals does not fit `join`, though a variable holding the same lists
 does: its elements have no type of their own yet.
 :::
 
-:::readable MojoGrimoire.Parse.ownText MojoGrimoire.Parse.textMethod MojoGrimoire.Parse.textIndex
+:::readable MojoGrimoire.Parse.iterMember? MojoGrimoire.Parse.ownText MojoGrimoire.Parse.textMethod MojoGrimoire.Parse.textIndex
 *Rule: a view as the receiver.* A view of a text takes the methods of a `String` that only
 read it, `isnewline` and `is_codepoint_boundary`. A method that gives a view gives a
 `StaticString` when the text is a literal or a `StaticString`. `format` writes a copy of
 each view among its arguments. A subscript must name its unit, so `v[0]` has no
-matching getter.
+matching getter. An iterator over a text has methods of its own.
+:::
+
+:::readable MojoGrimoire.Parse.splitForm MojoGrimoire.Parse.unkeptPieces
+*Rule: the parts of a text.* `split` with no argument cuts at whitespace, and one argument by
+position is the separator. A statement that is only such a call keeps no reference
+to the text.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.stringConversion (pin := MojoGrimoire.Parse.TyEnv.printArg)
@@ -55,7 +61,7 @@ A declaration or local binding can hide a prelude name. When the
 prelude constructor is selected, `String` borrows each writable
 argument. For a String or a quoted literal `s`, the prelude conversions
 `Int(s)` and `Bool(s)` use `s.__int__()` and `s.__bool__()`
-respectively.
+respectively. For a pointer `p`, `Int(p)` is the address of its target.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.stringTemporary (pin := MojoGrimoire.Parse.TyEnv.refResult)
@@ -65,14 +71,28 @@ after `ref t = s.upper()`, appending to `t` leaves `s` unchanged.
 A place or a returned reference keeps its location instead.
 :::
 
+:::readable MojoGrimoire.Parse.plainFormat
+*Definition: a plain format.* `format` writes a text for C as its bytes. A format
+that asks for a `repr`, or that is no literal, is outside the subset with such an
+argument.
+:::
+
 ```pins
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
-MojoGrimoire.Parse.TyEnv.stringGetter 10505408647887756865
+MojoGrimoire.Parse.TyEnv.stringGetter 2138197802421958949
 
-MojoGrimoire.Parse.TyEnv.stringConversion 9303416295335783096
+MojoGrimoire.Parse.affixBounds 12044741882129001921
 
-MojoGrimoire.Parse.TyEnv.printArg 1478943294341118926
+MojoGrimoire.Parse.stringCall 11573717096956884925
+
+MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
+
+MojoGrimoire.Check.StringOp.signature 5735482396127963972
+
+MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
+
+MojoGrimoire.Parse.TyEnv.printArg 11599126602210760044
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
@@ -80,29 +100,29 @@ MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
 MojoGrimoire.Parse.textWriterFits 8512877916854697347
 
-MojoGrimoire.Parse.textWriterName 18029001224744978848
+MojoGrimoire.Parse.textWriterName 16983214593945552698
 
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
-MojoGrimoire.Check.printable 16385775086804750166
+MojoGrimoire.Check.printable 16998723516152850837
 
-MojoGrimoire.Parse.ownText 16354362893032578946
+MojoGrimoire.Parse.ownText 8815707698918341388
 
-MojoGrimoire.Parse.textMethod 17567133191349493601
+MojoGrimoire.Parse.textMethod 8922224582979393661
 
 MojoGrimoire.Parse.textIndex 374252786072820358
-
-MojoGrimoire.Parse.affixBounds 12044741882129001921
 
 MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.stringCall 1997994303100815553
+MojoGrimoire.Parse.receiverCall 6709749504235512294
 
-MojoGrimoire.Parse.receiverCall 511532578749119613
+MojoGrimoire.Parse.plainFormat 4384138569538637216
 
-MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
+MojoGrimoire.Parse.splitForm 10232673772560209756
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Parse.unkeptPieces 4896707316742348180
+
+MojoGrimoire.Parse.iterMember? 9743175927360161762
 ```

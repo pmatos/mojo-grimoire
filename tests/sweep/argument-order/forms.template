@@ -1,0 +1,144 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        print("conv", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("cdel", self.n)
+
+
+def mk(n: Int) -> T:
+    return T(n)
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def two(x: Tuple[T, T], y: Tuple[T, T]):
+    print("two", x[0].n, x[1].n, y[0].n, y[1].n)
+
+
+def vt(var x: T, y: Tuple[T, T]):
+    print("vt", x.n, y[0].n, y[1].n)
+
+
+def cv(c: C, var x: T, d: C):
+    print("cv", c.n, x.n, d.n)
+
+
+def ovo(var x: T, var o: Optional[T]):
+    print("ovo", x.n, o.value().n)
+
+
+struct K:
+    var n: Int
+
+    def __init__(out self):
+        self.n = 0
+
+    def m(self, var x: T, c: C):
+        print("m", x.n, c.n)
+
+    def __add__(self, c: C) -> Int:
+        return c.n
+
+
+def vi(var x: T, y: Tuple[T, Int]):
+    print("vi", x.n, y[0].n, y[1])
+
+
+def vs(var x: T, y: Tuple[T, String]):
+    print("vs", x.n, y[0].n, y[1])
+
+
+def vq(var x: T, y: Tuple[Tuple[T, T], T]):
+    print("vq", x.n, y[0][0].n, y[1].n)
+
+
+def vtv(var x: T, var y: Tuple[T, T]):
+    print("vtv", x.n, y[0].n, y[1].n)
+
+
+def va(var x: T, y: Array[T, 2]):
+    print("va", x.n, y[0].n)
+
+
+def vto(var x: T, y: Optional[Tuple[T, T]]):
+    print("vto", x.n, y.value()[0].n)
+
+
+def vlo(var x: T, y: List[Optional[T]]):
+    print("vlo", x.n, y[0].value().n)
+
+
+struct H(Movable):
+    var t: T
+    var u: T
+
+    def __init__(out self):
+        self.t = T(5)
+        self.u = T(6)
+
+
+@fieldwise_init
+struct P(Movable):
+    var a: T
+    var b: T
+
+
+def pq(p: P, var x: T):
+    print("pq", p.a.n, x.n)
+
+
+def rt(x: T) -> Tuple[T, Tuple[T, T]]:
+    var l = T(8)
+    var m = T(9)
+    return (l, (m, x))
+
+
+def ovn(var x: T, o: Optional[T], var y: T):
+    print("ovn", x.n, y.n)
+
+
+def cvt(c: C, var x: T, y: Tuple[T, T], d: C):
+    print("cvt", c.n, x.n, y[0].n, d.n)
+
+
+def main():
+    var a = T(1)
+    var b = T(2)
+    var c = T(3)
+    var d = T(4)
+    var h = H()
+    var xs: List[T] = [a.copy(), b.copy()]
+    var n = 3
+    var s = String("s")
+    var k = K()
+    print("go", k.n)
+#each
+    $body
+#end

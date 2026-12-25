@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.OperatorNames
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
@@ -26,6 +27,9 @@ def unnamed (xs : List Name) : List Formal := xs.map fun x => ⟨x, .positional,
 supplies its value, so the expression here stands for none. -/
 def optional (x : Name) : Formal := ⟨x, .regular, some (.bool false)⟩
 
+/-- A parameter of the name `x` that a call may leave out, and that is 0 then. -/
+def optionalStart (x : Name) : Formal := ⟨x, .regular, some (.int 0)⟩
+
 /-- The name of the parameter of a form of `resize` that leaves new elements
 with no value, which the model does not cover. -/
 def uninitLength : Name := "unsafe_uninit_length"
@@ -45,7 +49,7 @@ def formNamed (x : Name) : List Formal := [⟨x, .keyword, none⟩]
 
 /-- The parameters of the function `f` of `std.math`, by which it is called. -/
 def mathParameters : Name → List (List Formal)
-  | "sqrt" | "modf" | "frexp" => [required ["x"]]
+  | "sqrt" | "modf" | "frexp" | "exp" | "log" | "sin" | "cos" => [required ["x"]]
   | "floor" | "ceil" | "trunc" => [required ["value"]]
   | "isnan" | "isinf" | "isfinite" => [required ["val"]]
   | "copysign" => [required ["magnitude", "sign"]]
@@ -71,11 +75,47 @@ def assertParameters : Name → List (List Formal)
     [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["rtol", "atol", "equal_nan"]]
   | _ => []
 
-/-- The parameters of the function `f` of `std.bit`. -/
-def bitParameters (f : Name) : List (List Formal) :=
+/-- The parameters of the function `f` of `std.bit`, `std.os` or
+`std.time`. -/
+def systemParameters (f : Name) : List (List Formal) :=
   match f with
+  | "getenv" => [required ["name"] ++ [optional "default"]]
+  | "setenv" => [required ["name", "value"] ++ [optional "overwrite"]]
+  | "unsetenv" => [required ["name"]]
+  | "sleep" => [required ["sec"], required ["sec"]]
   | "rotate_bits_left" | "rotate_bits_right" => [required ["x"]]
-  | f => if bitFunctions.contains f then [required ["val"]] else []
+  | f => if bitFunctions.contains f then [required ["val"]]
+    else if clockFunctions.contains f then [[]] else []
+
+/-- The parameters of the function `f` that walks what it is given. The version
+that reads its argument and the one that takes it have the same names, and the
+model has names for `start` alone of what only a keyword reaches. -/
+def iteratorParameters : Name → List (List Formal)
+  | "enumerate" => List.replicate 2 (required ["iterable"] ++ keywordOnly ["start"])
+  | "map" | "filter" => List.replicate 2 (required ["iterable", "function"])
+  | "reversed" => List.replicate 2 (required ["value"])
+  | "zip" => List.replicate 2 (unnamed ["iterable"])
+  | "iter" => List.replicate 2 (required ["iterable"])
+  | "next" => [required ["iterator"]]
+  | _ => []
+
+/-- Parameters named `xs` that only a keyword reaches, and that a call must
+give. -/
+def requiredNames (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
+
+/-- The parameters of the function `f` of `std.itertools`. All but `count` and
+`repeat` have a form that reads what they walk and one that owns it, with the
+same names. -/
+def iterationParameters : Name → List (List Formal)
+  | "count" => [[optional "start", optional "step"]]
+  | "repeat" => [required ["element"] ++ [⟨"times", .keyword, none⟩]]
+  | "take" | "drop" => List.replicate 2 (required ["iterable", "count"])
+  | "take_while" | "drop_while" => List.replicate 2 (required ["iterable", "predicate"])
+  | "cycle" => List.replicate 2 (required ["iterable"])
+  | "product" =>
+    let names := ["iterable_a", "iterable_b", "iterable_c", "iterable_d"]
+    [2, 3, 4].map fun n => required (names.take n)
+  | _ => []
 
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
@@ -92,12 +132,28 @@ def libraryFunction : Name → List (List Formal)
   | "round" => [required ["number"], required ["number", "ndigits"]]
   | "divmod" => [required ["numerator", "denominator"]]
   | "pow" => [required ["base", "exp"], required ["base", "exp", "mod"]]
+  | "deinit" => [required ["value"]]
   | "swap" => [required ["lhs", "rhs"]]
   | "any" | "all" => [formNamed "iterable", formNamed "value"]
   | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])
   | "repr" => List.replicate 2 (required ["value"])
+  | "exit" => [[], required ["code"]]
+  | "prefetch" => [required ["addr"]]
+  | "unsafe_memcpy" | "unsafe_memmove" => [requiredNames ["dest", "src", "count"]]
+  | "unsafe_memset" => [required ["ptr", "value", "count"]]
+  | "unsafe_memset_zero" => [required ["ptr", "count"]]
+  | "unsafe_memcmp" => [required ["s1", "s2", "count"]]
+  | "unsafe_destroy_n" => [required ["pointer", "count"]]
+  | "forget_deinit" => [required ["value"]]
+  | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [requiredNames ["dest", "src", "count", inBrackets "overlapping"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
-  | f => mathParameters f ++ assertParameters f ++ bitParameters f
+  | "Span" => List.replicate 2 (required ["unsafe_ptr", "length"])
+  | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iteratorParameters f ++ iterationParameters f
+
+/-- Whether every call of the function `f` on blocks of memory gives an argument by
+its name. -/
+def namesArguments (f : Name) : Bool :=
+  blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)
@@ -109,7 +165,7 @@ def listParameters : Name → List (List Formal)
   | "__mul__" | "__imul__" => [required ["x"]]
   | "deinit_with" => [unnamed ["deinit_func"]]
   | "count" => [required ["value"]]
-  | "index" | "try_index" => [required ["value"] ++ [optional "start", optional "stop"]]
+  | "index" | "try_index" => [required ["value"] ++ [optionalStart "start", optional "stop"]]
   | "pop" => [[], required ["i"]]
   | "extend" => [required ["other"], required ["elements"], required ["value"]]
   | "reserve" => [required ["capacity"]]
@@ -146,9 +202,10 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   match m with
   | "count" | "__contains__" => [required ["substr"]]
   | "find" | "rfind" => [required ["substr"] ++ [optional "start"]]
-  | "startswith" => [required ["prefix"] ++ [optional "start", optional "end"]]
-  | "endswith" => [required ["suffix"] ++ [optional "start", optional "end"]]
+  | "startswith" => [required ["prefix"] ++ [optionalStart "start", optional "end"]]
+  | "endswith" => [required ["suffix"] ++ [optionalStart "start", optional "end"]]
   | "strip" | "lstrip" | "rstrip" => [[], required ["chars"]]
+  | "splitlines" => if literal then [] else [[optional "keepends"]]
   | "replace" => [required ["old", "new"]]
   | "join" => [required ["elems"]]
   | "ascii_rjust" | "ascii_ljust" | "ascii_center" => [required ["width"] ++ [optional "fillchar"]]
@@ -162,6 +219,23 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   | "removesuffix" => [unnamed ["suffix"]]
   | _ => []
 
+/-- The overloads of the method `m` of a number, or of a Boolean when `truth`,
+each by its parameters: those of the operators, the other way round and in place
+too, and of the functions that ask for one. -/
+def numberParameters (truth : Bool) (m : Name) : List (List Formal) :=
+  let operators := [BinOp.add, .sub, .mul, .floorDiv, .mod, .div, .pow, .bitAnd, .bitOr, .bitXor, .shiftLeft, .shiftRight]
+  let comparisons := [BinOp.eq, .ne, .lt, .le, .gt, .ge]
+  let inPlace (op : BinOp) : Name := "__i" ++ ((binaryMethod op).drop 2).toString
+  if m == "__pow__" then List.replicate 2 (required ["exp"])
+  else if m == "__rpow__" then [required ["base"]]
+  else if (operators ++ comparisons).any (binaryMethod · == m) || operators.any (inPlace · == m) || m == "__rfloordiv__" then
+    [required ["rhs"]]
+  else if operators.any (reflectedMethod · == m) then [required [if truth then "lhs" else "value"]]
+  else match m with
+    | "__divmod__" => [required ["denominator"]]
+    | "__round__" => [[], required ["ndigits"]]
+    | _ => []
+
 /-- The overloads of the method `m` on a value of the type `t` of the
 standard library, each by its parameters; none when the model does not
 name them. -/
@@ -173,6 +247,8 @@ def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   | .listIter _ (.view _) => viewParameters m
   | .string | .struct "StaticString[]" => textParameters false m
   | .str _ => textParameters true m
+  | .bool => numberParameters true m
+  | .int | .num _ => numberParameters false m
   | _ => []
 
 /-- The overloads of the getter of a subscript of a value of the type `t` of
@@ -184,11 +260,17 @@ def libraryGetter (t : Ty) : List (List Formal) :=
   | .num _ => [required ["idx"]]
   | t => if (rangeType? t).isSome then [required ["idx"]] else []
 
+/-- The methods of a list that an array lacks. -/
+def listOnly : List Name :=
+  ["append", "byte_length", "clear", "count", "extend", "index", "insert", "pop", "reserve", "resize", "reverse",
+   "shrink", "swap_elements", "try_index", "unsafe_set"]
+
 /-- Whether the type `t` of the standard library is known to have no member
 `m`, whatever the arguments of a call of it. -/
 def lacksMember (t : Ty) (m : Name) : Bool :=
   match t with
   | .list _ => !listAttributes.contains m
+  | .array .. => listOnly.contains m
   | .string => !stringHasMember m
   | .str _ => !literalHasMember m
   | _ => false

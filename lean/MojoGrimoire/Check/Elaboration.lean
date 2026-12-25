@@ -20,7 +20,7 @@ operations in these terms, and instantiation uses the drops already present.
 A variable moved out at its last use is read as the transfer it is
 (`unmoveProgram`, #1594). -/
 def checkElaborated (ir : ElaboratedProgram) : Except Rejection Unit :=
-  checkWithBodies (unmoveProgram ir.core) (Thunk.pure (unmoveProgram ir.core))
+  checkTiers (unmoveProgram ir.core) (Thunk.pure (unmoveProgram ir.core)) false
 
 /-- The typed source entry returns the same verdict as the source checker,
 and the exact single elaboration on success. -/
@@ -64,6 +64,7 @@ theorem findStruct_eq (p : Program) (s : Name) :
     simp only [elabProgram, List.find?_map]
     rfl
   simp only [findStruct, found]
+  generalize heldStruct s = s
   cases p.structs.find? (·.name == s) with
   | some sd => rfl
   | none =>
@@ -85,7 +86,8 @@ theorem equatable_eq (p : Program) (t : Ty) :
   induction t using Ty.ind with
   | struct s => simp only [equatable, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp only [equatable, ih]
-  | num _ | bool | str | string | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
+  | listIter _ l ih => cases l <;> simp only [equatable, ih]
+  | num _ | bool | str | string | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves both nested comparisons and list iteration errors. -/
 theorem equalityEvents_eq (p : Program) (m : Name) (t : Ty) :
@@ -134,16 +136,27 @@ theorem checkInstBodies_elaborateSource (p : SourceProgram) (strict : Bool) :
     DeclPreservation.derivedEqualities_eq]
   rfl
 
+/-- A program without values that must be destroyed by a call is checked alike
+whatever explicit bodies stand by for them. -/
+theorem checkTiers_edged (p : Program) (bodies edged edged' : Thunk Program) (e : anyExplicit p = false) :
+    checkTiers p bodies false edged = checkTiers p bodies false edged' := by
+  have same : abandonedAtBody p edged = abandonedAtBody p edged' := by simp [abandonedAtBody, e]
+  unfold checkTiers
+  rw [same]
+
 /-- When elaboration preserves all terms, checking the explicit result gives
 the same verdict as checking source. Fragments can establish this by proving
-that none of their values require inserted ownership operations. -/
-theorem checkElaborated_of_fixed (p : SourceProgram) (h : (elaborateSource p).core = p.core) :
+that none of their values require inserted ownership operations. A program
+with values that must be destroyed by a call is checked further on its source
+(`anyExplicit`, #2051). -/
+theorem checkElaborated_of_fixed (p : SourceProgram) (h : (elaborateSource p).core = p.core)
+    (e : anyExplicit p.core = false) :
     checkElaborated (elaborateSource p) = checkProgram p.core := by
   change elabProgram p.core = p.core at h
-  change checkWithBodies (unmoveProgram (elabProgram p.core))
-      (Thunk.pure (unmoveProgram (elabProgram p.core))) =
-    checkWithBodies p.core (Thunk.mk fun _ => elabProgram p.core)
+  change checkTiers (unmoveProgram (elabProgram p.core))
+      (Thunk.pure (unmoveProgram (elabProgram p.core))) false =
+    checkTiers p.core (Thunk.mk fun _ => elabProgram p.core) false (Thunk.mk fun _ => edgedProgram p.core)
   rw [h, unmoveProgram_source]
-  rfl
+  exact checkTiers_edged p.core _ _ _ e
 
 end MojoGrimoire.Check

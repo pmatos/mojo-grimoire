@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Check.PointerPlaces
@@ -38,23 +39,46 @@ def TyEnv.locate (prog : Program) (env : TyEnv) : Stmt → TyEnv
     | none => env
   | _ => env
 
+/-- The type `t` that a literal with the elements `es` is expected to have, where
+it is that of a parameter with an origin parameter of the callee: the elements
+say then what the origin is. -/
+def TyEnv.elementOrigins (prog : Program) (env : TyEnv) (t : Ty) (es : List Expr) : Ty :=
+  let plain := mapOrigins fun _ _ => (.inferred, .open)
+  match t, elemTyAt prog env.located es with
+  | .list u, some v =>
+    if (originParts u).any (isOpenRoot ·.root) && plain u == plain v then .list v else t
+  | _, _ => t
+
 /-- The inferred `r`, with the origins that its type names found from what it
 is made of. A type written before its arguments, `Pointer[T, o](to=p)`, and
 one written with no origin, take it from the place. -/
 def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   if !r.2.any holdsPointer then r else
   let e := match r.1 with
+    | .list t@(.list _) es => .list (env.elementOrigins prog (resolveOrigins prog env.located t) es) es
     | .list t [e] =>
       let t := resolveOrigins prog env.located t
-      .list (if leavesOrigin t then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]
+      .list (if leavesOrigin t || t matches .listIter .unknown _ then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]
     | .list t es => .list (resolveOrigins prog env.located t) es
     | .listInit t es => .listInit (resolveOrigins prog env.located t) es
     | e => e
   (e, (exprTyAt prog env.located e).orElse fun _ => r.2)
 
-/-- `MojoGrimoire.Parse.given`, and the origins in the type of the result. -/
+/-- `MojoGrimoire.Parse.given`, and the origins in the type of the result. A view
+whose type names its origin is read as a view (`shownView`), and one of a type
+that names it is made where such a type is expected. -/
 def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
-  env.settle prog (MojoGrimoire.Parse.given exp r)
+  let r := match r.1 with
+    | .method _ "$hold" _ => r
+    | _ => MojoGrimoire.Parse.given exp (shownView r)
+  env.settle prog r
+
+/-- The inferred `r` as what a tuple or an optional value holds: a view is one
+whose type names its origin. -/
+def TyEnv.heldElement (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r.2 with
+  | some (.listIter u (.view _)) => env.givenAs prog (.listIter u (.held .inferred .open)) r
+  | _ => env.settle prog r
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
@@ -62,18 +86,21 @@ def pointerMade : Expr → Expr
   | .place p => .method p pointerMaker []
   | e => .method (.deref "$refPointer" e) pointerMaker []
 
-/-- The value that the place `p` is a part of, when no variable holds it: one
-that a call gives, or a literal. -/
-def madeRoot? : Place → Option Expr
-  | .deref x e => if x.startsWith "$ref" then some e else none
-  | .field p _ | .index p _ | .transferred p => madeRoot? p
-  | .var _ => none
+/-- The view that `args` make, `unsafe_ptr=p, length=n`: of the `n` values from
+the target of the pointer `p` on (#1903). -/
+def viewMade? (args : List Expr) : Option Expr :=
+  match args.map splitKeyword with
+  | [(some "unsafe_ptr", p), (some "length", n)] =>
+    some (.method (match p with | .place p => p | e => .deref "$refPointer" e) spanMethod [n])
+  | _ => none
 
 /-- The call of the name `f` with `args` when it makes a pointer: `f` is a
-pointer type of the library, which `hidden` tells that no declaration and no
+pointer type of the library, or `Span`, which `hidden` tells that no declaration and no
 variable hides, and the argument `to` gives the place. -/
 def pointerCreation? (f : Name) (hidden : Bool) (args : List Expr) : Option Expr := do
   guard (!hidden)
+  if f == "Span" then return ← viewMade? args
+  if f == foreignTextName then return foreignTextMade args
   let kind ← pointerNames.lookup f
   let made : Expr := match args.map splitKeyword with
     | [(some "to", e)] => pointerMade e
@@ -82,11 +109,18 @@ def pointerCreation? (f : Name) (hidden : Bool) (args : List Expr) : Option Expr
   return .list (.listIter .unknown (.pointer kind .open)) [made]
 
 /-- The arguments `args` of the type `t` before them, `t(…)`: those of a
-pointer type are the pointer that they make. -/
+pointer type are the pointer that they make, of a place or of an address. An
+address does not tell the origin, so `t` must. -/
 def typedArguments (t : Ty) (args : List Expr) : List Expr :=
-  if !isPointer t then args else
+  let made := match args with
+    | [.call f _] => f == fromAddress
+    | [.method _ m []] => castMethods.contains m
+    | _ => false
+  if !namesPlaces t || made then args else
   match args.map splitKeyword with
   | [(some "to", e)] => [pointerMade e]
+  | [(some "unsafe_from_address", e)] =>
+    [.call (if leavesOrigin t then noMatchName "Pointer" else fromAddress) [e]]
   | es => [.call (noMatchName "Pointer") (es.map (·.2))]
 
 /-- The place `p[i]` of the pointer `p` to a value of type `t`. -/
@@ -98,7 +132,7 @@ difference. -/
 def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
     Option (Expr × Option Ty) := do
   let t ← a.2
-  guard (isPointer t)
+  guard (namesPlaces t)
   guard (compares op || op == .add || op == .sub)
   let p := match a.1 with
     | .place p => p
@@ -107,7 +141,7 @@ def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Ex
   let e := Expr.method p m [b.1]
   let sig ← (methodSig prog t m 1).toOption
   -- Only a pointer is taken from a pointer.
-  if op == .sub && !b.2.any isPointer then return (e, none)
+  if op == .sub && !b.2.any namesPlaces then return (e, none)
   return env.settle prog (e, some sig.result)
 
 end MojoGrimoire.Parse

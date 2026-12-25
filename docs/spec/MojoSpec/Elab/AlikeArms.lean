@@ -35,8 +35,8 @@ error, a `return`, and a way that goes on after a cleanup reach the same
 slots.
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn_same MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr
-*Theorem.* A `return`, and any statement with no block in it, has the same
+:::readable MojoGrimoire.Elab.elabReturn_same MojoGrimoire.Elab.elabAssign_same MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr
+*Theorem.* A `return`, an assignment, and any other statement with no block in it, has the same
 explicit form for agreeing destinations and for any order of the slots live
 after it.
 :::
@@ -65,11 +65,11 @@ MojoGrimoire.Elab.SameExits.noArm 3571043564263242364
 
 MojoGrimoire.Elab.SameExits.yesArm 4294140510549810300
 
-MojoGrimoire.Elab.withExits_atLoop 17126293352408174394
+MojoGrimoire.Elab.withExits_atLoop 14424908973682773951
 
-MojoGrimoire.Elab.withExits_noArm 10550118412690999654
+MojoGrimoire.Elab.withExits_noArm 1954913520059399426
 
-MojoGrimoire.Elab.withExits_yesArm 10533374403646144072
+MojoGrimoire.Elab.withExits_yesArm 16727312138235528079
 
 MojoGrimoire.Elab.withExits_env 15942753250859515480
 
@@ -86,6 +86,8 @@ MojoGrimoire.Elab.atReturn_same 6947933847982893535
 MojoGrimoire.Elab.armExits_same 12498834426811003092
 
 MojoGrimoire.Elab.elabReturn_same 11217925530174668204
+
+MojoGrimoire.Elab.elabAssign_same 1154852614815898966
 
 MojoGrimoire.Elab.simple_out_exits 7114153958160179012
 

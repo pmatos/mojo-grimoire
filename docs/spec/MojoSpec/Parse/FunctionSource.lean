@@ -25,10 +25,10 @@ own is destroyed. So the first of equal values wins, and among three or more
 numbers a NaN stays when it comes first and is skipped otherwise.
 :::
 
-:::readable MojoGrimoire.Parse.absSource MojoGrimoire.Parse.unsignedAbsSource MojoGrimoire.Parse.structAbsSource
+:::readable MojoGrimoire.Parse.absSource MojoGrimoire.Parse.unsignedAbsSource MojoGrimoire.Parse.structMethodSource
 *Rule: `abs`.* The magnitude of a number has the number's type, so the least
 integer of a type with a sign is its own `abs`. For a struct, `abs(x)` is
-`x.__abs__()`.
+`x.__abs__()`, and `round(x)` is `x.__round__()`.
 :::
 
 :::readable MojoGrimoire.Parse.roundFloatSource MojoGrimoire.Parse.roundIntSource
@@ -72,19 +72,52 @@ number is its own truth value.
 `0x`, `0b` or `0o`, then the digits of its magnitude in the base 16, 2 or 8.
 :::
 
+:::readable MojoGrimoire.Parse.uncheckedSource
+*Rule: `assert`.* `assert c, m` evaluates the `Bool` $`c` and the message
+$`m`, and does nothing with them: a program runs with its asserts off. So
+`assert False` ends no path.
+:::
+
 :::readable MojoGrimoire.Parse.chrSource MojoGrimoire.Parse.codepointNames
 *Rule: `chr`.* `chr(n)` is the text of the codepoint with the number $`n`. For a number
 that names no codepoint the program ends at run time.
 :::
 
-:::readable MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
+:::readable MojoGrimoire.Parse.holdSource
+*Holding values.* The values of the holes of a t-string that a variable holds
+are kept together: none of them dies before the last use of the t-string. A
+function of all these values, which only borrows them and does nothing, gives this use.
+:::
+
+:::readable MojoGrimoire.Parse.exitSource
+*Rule: `exit(code)`.* The program ends at once with the code `Int(code)`. The
+rest of the text is there for its type alone, and never runs.
+:::
+
+:::readable MojoGrimoire.Parse.prefetchSource
+*Rule: `prefetch(p)`.* It does nothing that a program can see. It is a use of
+the pointer $`p`, so the target lives until then, and it does not read what is
+behind $`p`.
+:::
+
+:::readable MojoGrimoire.Parse.blockSource? MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
 *Definition: the declarations of a function.* A program declares each of
 these functions once for each list of types that it calls it with, and the
-types of the arguments choose the text.
+types of the arguments choose the text. The functions on memory have these:
+
+- `unsafe_memcpy` and `unsafe_memmove` copy memory, `unsafe_memset` and
+  `unsafe_memset_zero` fill it, and `unsafe_memcmp` compares it;
+- `unsafe_destroy_n` destroys `count` values, the first one first;
+- `unsafe_uninit_move_n` and `unsafe_uninit_copy_n` move or copy values one by one to
+  places that hold none, from the first, or from the last when the two overlap and the
+  destination comes later;
+- `p.swap_pointees(q)` moves the value of $`p` out, moves that of $`q` there, and then moves
+  the first to $`q`;
+- `forget_deinit(v^)` ends a variable and runs no destructor.
 :::
 
 ```pins
-
+MojoGrimoire.Parse.structMethodSource 10346399228744555661
 MojoGrimoire.Parse.chosenSource 9553497476654679987
 
 MojoGrimoire.Parse.chosenBoolSource 12271746440169155701
@@ -96,8 +129,6 @@ MojoGrimoire.Parse.scanSource 4690197610915948976
 MojoGrimoire.Parse.absSource 12588228214878088044
 
 MojoGrimoire.Parse.unsignedAbsSource 7173576492774116978
-
-MojoGrimoire.Parse.structAbsSource 6379063845004184094
 
 MojoGrimoire.Parse.roundFloatSource 12007556319110194457
 
@@ -119,13 +150,23 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 10765754785142306232
+MojoGrimoire.Parse.functionSource 5588105396634637812
 
-MojoGrimoire.Parse.functionNames 12837748731298485139
+MojoGrimoire.Parse.functionNames 12918740780902136247
 
-MojoGrimoire.Parse.functionDecl 14552440622700752402
+MojoGrimoire.Parse.functionDecl 17070713328172306295
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
 MojoGrimoire.Parse.codepointNames 16754841639015635
+
+MojoGrimoire.Parse.exitSource 1237611985396900545
+
+MojoGrimoire.Parse.prefetchSource 16832423821685109866
+
+MojoGrimoire.Parse.uncheckedSource 18007074825993123061
+
+MojoGrimoire.Parse.holdSource 2195033726228239033
+
+MojoGrimoire.Parse.blockSource? 12920676881849052684
 ```

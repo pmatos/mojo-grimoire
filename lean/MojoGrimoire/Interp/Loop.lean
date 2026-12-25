@@ -45,11 +45,32 @@ def iterate {α : Type} (act : EvalM α) : EvalM Bool := do
 
 /-- One test of a loop in the scope `env`: when `test` gives `True`, runs
 `body`, an iteration, and then `next`, the loop's next test, unless a
-`break` left the body; otherwise the loop ends in `env`. -/
-def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := do
-  if ← asBool (← test) then
-    if ← iterate body then next else pure env
-  else pure env
+`break` left the body; otherwise the loop ends in `env`. It is compiled into
+the loop itself, so that the next test takes the place of this one on the
+native stack, and a loop of any length runs. -/
+@[inline] def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := fun m =>
+  let round : EvalM Bool := do if ← asBool (← test) then iterate body else pure false
+  match round m with
+  | .done again m => if again then next m else .done env m
+  | .stopped e m => .stopped e m
+  | .paused m rest => (Part.paused m rest).bind fun again => if again then next else pure env
+
+/-- One test of a loop, as the steps that it does in turn. -/
+theorem loopTest_eq (env : Env) (test : EvalM Value) (body next : EvalM Env) :
+    loopTest env test body next = (do
+      if ← asBool (← test) then
+        if ← iterate body then next else pure env
+      else pure env) := by
+  have round : loopTest env test body next = (do
+      let again ← (do if ← asBool (← test) then iterate body else pure false)
+      if again then next else pure env) := by
+    funext m
+    simp only [loopTest, bind, Pausing.bind]
+    split <;> simp_all <;> split <;> rfl
+  rw [round]
+  simp only [bind_assoc]
+  congr 1; funext v; congr 1; funext go
+  cases go <;> simp
 
 /-- Enter a protected scope. The sentinel separates the locals a
 transfer leaves behind from the bindings the next clause can still see.
@@ -116,11 +137,14 @@ def unwindOrder (env : Env) : Env × Env :=
   let locals := scope.takeWhile (·.1 != frameMark.1)
   (locals.reverse, scope.drop (locals.length + 1) ++ results)
 
+/-- The operation of `e`, without the places that die around it. -/
+def innermost : Expr → Expr
+  | .withDrops e .. => innermost e
+  | e => e
+
 /-- The call at the top of the statement `s`, if one is. -/
 def topCall : Stmt → Option Expr
-  | .expr e | .discard e | .decl _ _ (some e) | .assign _ e => match e with
-    | .withDrops e .. => some e
-    | e => some e
+  | .expr e | .discard e | .decl _ _ (some e) | .assign _ e => some (innermost e)
   | _ => none
 
 /-- The places that the statements at the start of `rest` destroy. -/
@@ -141,16 +165,16 @@ def unwindStep (env : Env) (release : Env → EvalM Unit) (destroy : Value → E
     (s : Stmt) (rest : List Stmt) (step : EvalM Env) : EvalM Env := do
   let d := (← get).depth
   tryCatch step fun
-    | sig@(.raised _) | sig@(.returned _) => do
+    | sig@(.raised ..) | sig@(.returned _) => do
       modify ({ · with depth := d })
       let top := (← get).raisedAt
       modify ({ · with raisedAt := none })
-      if sig matches .raised _ && top.isSome && top == topCall s then
+      if sig matches .raised .. && top.isSome && top == topCall s then
         drop (← ((leadingDrops rest).filter (some · != filled s)).filterM (diesRaised env))
       let (locals, params) := unwindOrder env
       params.reverse.forM fun b => do
         release [b]
-        if sig matches .raised _ then leaveRaised destroy b
+        if sig matches .raised .. then leaveRaised destroy b
       let later := (← get).deferred
       modify ({ · with deferred := [] })
       later.forM destroy
@@ -169,7 +193,7 @@ def returnStmt (refs : Bool) (ref : Expr → EvalM Ref) (ret : Expr → EvalM Re
 
 /-- The way out of a body that the signal `s` takes, if a cleanup runs on it. -/
 def Signal.way? : Signal → Option Way
-  | .raised _ => some .raised
+  | .raised .. => some .raised
   | .returned _ => some .returned
   | .exited k => some (.exit k)
   | _ => none
@@ -213,10 +237,19 @@ entry depth, preserving stores and output. -/
 def runHandler (env : Env) (body : EvalM Env) (handler : Env → EvalM Env)
     (rest : Option Signal → EvalM Unit) : EvalM Unit := do
   match ← completion body with
-  | some (.raised msg) =>
-    let r ← alloc (.error msg)
-    discard (handler (("$exception", ⟨r, false, .struct "Error", false, none⟩) :: env))
+  | some (.raised v t) =>
+    let r ← alloc v
+    discard (handler (("$exception", ⟨r, false, t, false, none⟩) :: env))
   | pending => rest pending
+
+/-- Runs `body`, a case of a `match`, and `rest`, the cases after it, only
+when the case fails (`LoopExit.nextCase`, #1810). -/
+def runCases (body rest : EvalM Env) : EvalM Unit := do
+  let d := (← get).depth
+  let failed ← tryCatch (do discard body; pure false) fun
+    | .exited .nextCase => do modify ({ · with depth := d }); pure true
+    | s => throw s
+  if failed then discard rest
 
 /-- A guarded statement has two scoped blocks just like a conditional.
 The private head identifies how control passes between them. -/
@@ -233,6 +266,7 @@ def runBranches (env : Env) (test : Expr → EvalM Value)
       | [.ifElse (.call "$leaving" []) body cleanup] => (body, fun pending => runCleanup env pending run cleanup)
       | _ => (a, completed [])
     runHandler env (run (protectedEnv env) body) (fun inner => run inner b) rest
+  | .call "$cases" [] => runCases (nested 1 (run env a)) (nested 1 (run env b))
   | _ =>
     let blk := if ← asBool (← test c) then a else b
     discard (nested 1 (run env blk))

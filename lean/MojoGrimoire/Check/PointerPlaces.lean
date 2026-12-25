@@ -42,13 +42,24 @@ def Located.element (l : Located) : Option Located :=
   | .list t => some (l.below .element t)
   | .array t _ => some { l with ty := t }
   | .listIter t (.pointer k o) => some ⟨t, o, k⟩
+  | .listIter t (.held k o) => some ⟨heldViewTy t, o, k⟩
   | .listIter t _ => some { l with ty := t }
   | _ => none
 
+/-- What a view of the type `t` of the place `l` shows: its elements, or the bytes
+of a text. A view of a text as a text has the origin of the text itself, and so
+have the iterators over it (#1820). -/
+def Located.shown (l : Located) (t : Ty) : Located :=
+  if l.ty == .string && !(isTextSpan t || isTextIter t) then l.below .element (.num (.int .uint8)) else l.element.getD l
+
+/-- The place `l`, or, for an owner that shares its value with nothing (`ownsAlone`),
+the element of it that the owner's methods lead to. -/
+def Located.owned (l : Located) : Located := if ownsAlone l.ty then l.below .element l.ty else l
+
 /-- The value that the place `l` holds when it is an optional value
-(`referent`), and `l` itself for any other type. -/
+(`referent`), and `l.owned` for any other type. -/
 def Located.held (prog : Program) (l : Located) : Located :=
-  if !isOptionalTy l.ty then l else
+  if !isOptionalTy l.ty then l.owned else
   ((do
     let t ← (fieldOf prog l.ty heldField).toOption
     (l.below (.field heldField) t).element) : Option Located).getD l
@@ -68,12 +79,54 @@ def passedKind (c : Conv) (l : Option Located) : PointerKind :=
   | .read => .reading
 
 /-- The reference that a call of the signature `sig` gives, whose origin names
-the parameters `os`, when it passes `passed`. -/
-def referred (sig : Signature) (os : List Name) (passed : List PassedOrigin) : Option Located :=
+the parts `os` of the parameters, or what the pointers passed for them point to,
+when it passes `passed`. -/
+def referred (sig : Signature) (os : List OriginPart) (passed : List PassedOrigin) : Option Located :=
   let t := substOrigins sig.allParams passed sig.result
-  match passed.filter (os.contains ·.name) with
-  | [] => none
-  | a :: as => some (as.foldl (fun l a => l.join ⟨t, .of a.places, a.kind⟩) ⟨t, .of a.places, a.kind⟩)
+  let opened := passed.flatMap fun a =>
+    ((sig.allParams.find? (·.name == a.name)).map fun p => bindOpen p.ty a.ty).getD []
+  let located (o : OriginPart) : Option Located := do
+    let (ps, k) ← match opened.lookup o.root, passed.find? (·.name == o.root) with
+      | some (q, k), _ => some (q.places, k)
+      | none, some a => some (a.places, a.kind)
+      | none, none => none
+    return ⟨t, .of (ps.map fun q => { q with steps := q.steps ++ o.bare.steps }),
+      if o.canChange? == some false then .reading else k⟩
+  match os.filterMap located with
+  | [] => if (originRoots os).any untrackedResults.contains then
+      some ⟨t, .untracked, if readsUntracked (originRoots os) then .reading else .changing⟩ else none
+  | l :: ls =>
+    let l := ls.foldl .join l
+    some (if (originRoots os).contains sharedOrigin then { l with kind := .changing } else l)
+
+/-- The view of the type `t` that an operation on the text `a` gives: of the bytes of
+a `String`, or of what a view shows, and of memory that never ends when no
+place holds the text, which a literal does not need. A view of a `String`
+may only read. -/
+def _root_.MojoGrimoire.Check.PassedOrigin.viewed (a : PassedOrigin) (t : Ty) : Located :=
+  let origin : PointerOrigin := if a.places.isEmpty then .static
+    else .of (if isView a.ty then a.places else a.places.map fun p => { p with steps := p.steps ++ [.element] })
+  ⟨t, origin, .reading⟩
+
+/-- The type of the part of a value of the type `t` to which `steps` lead. -/
+def partAt (prog : Program) (t : Ty) : List OriginStep → Option Ty
+  | [] => some t
+  | .field f :: steps => do partAt prog (← (fieldOf prog t f).toOption) steps
+  | .element :: steps => match t with
+    | .list u | .array u _ => partAt prog u steps
+    | _ => none
+  | _ => none
+
+/-- The receiver `l` of a method with a result of the type `t`. Where `t` is that of a
+pointer, or of a view whose type names its origin, and `l` is a view of a text, a part that
+is a `String` stands for its bytes (#1822). -/
+def Located.givenTo (prog : Program) (env : OriginEnv) (l : Located) (t : Ty) : Located :=
+  let l := l.owned
+  if !(isTextSpan l.ty && t matches .listIter _ (.held ..) | .listIter _ (.pointer ..)) then l else
+  { l with origin := match l.origin with
+    | .parts ps => .parts (ps.map fun q =>
+        if ((env q.root).bind fun v => partAt prog v.ty q.steps) == some .string then { q with steps := q.steps ++ [.element] } else q)
+    | o => o }
 
 mutual
 /-- The place `p`, if its type is known. -/
@@ -83,7 +136,13 @@ def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
     let l ← placeAt prog env p
     let t ← (fieldOf prog l.ty f).toOption
     return l.below (.field f) t
-  | .index p _ => do (← placeAt prog env p).element
+  | .index p i => do
+    let l ← placeAt prog env p
+    -- The name of a `for ref` over a list has the origin of the list.
+    match l.ty with
+    | .list t => if (loopedOver? (.index p i)).isSome then return { l with ty := t }
+    | _ => pure ()
+    l.element
   | .transferred p => placeAt prog env p
   | .deref x e => env x <|> exprAt prog env e <|> do
     let t ← exprTyAt prog env e
@@ -98,14 +157,19 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let sig ← (callSig prog f).toOption
     let os ← sig.origin
     let passed := passedArgs prog env sig.params args
-    referred sig os passed
+    if (stringOp f).isSome && isView sig.result then return ← passed.head?.map (·.viewed sig.result)
+    let l ← referred sig os passed
+    -- A view of the bytes of a text shows them, as one of a list shows its elements.
+    let whole := passed.any fun a => (originRoots os).contains a.name && a.ty == .string
+    return if isView sig.result && whole && !(isTextSpan sig.result || isTextIter sig.result) then l.below .element sig.result else l
   | .method p m args => do
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption
     let os ← sig.origin
-    if isPointer l.ty && pointeeMethod m then return ← l.element
+    if isPointer l.ty && pointeeMethod m then return { (← l.element) with ty := sig.result }
     if isIterator sig.result then
-      return { (if isView sig.result && !isIterator l.ty then l.element.getD l else l) with ty := sig.result }
+      let shown := if isView sig.result && !isIterator l.ty then l.shown sig.result else l
+      return { shown with ty := sig.result, kind := if sig.result matches .listIter _ (.view .reading) then .reading else shown.kind }
     let self ← sig.self
     let given := l.held prog
     let passed := ⟨self.name, l.ty, given.origin.places, passedKind self.conv (some l)⟩ ::
@@ -125,7 +189,7 @@ def exprTyAt (prog : Program) (env : OriginEnv) : Expr → Option Ty
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption
     let self ← sig.self
-    return substOrigins sig.allParams (⟨self.name, l.ty, l.origin.places, passedKind self.conv (some l)⟩ ::
+    return substOrigins sig.allParams (⟨self.name, l.ty, (l.givenTo prog env sig.result).origin.places, passedKind self.conv (some l)⟩ ::
       passedArgs prog env sig.params args) sig.result
   | .int _ => some .int
   | .num x => some (.num x.ty)
@@ -172,7 +236,7 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     (args : List Expr) : Signature :=
   if !(holdsPointer sig.result || sig.params.any (holdsPointer ·.ty)) then sig else
   let recv := match sig.self, self.bind (placeAt prog env) with
-    | some s, some l => [⟨s.name, l.ty, l.origin.places, passedKind s.conv (some l)⟩]
+    | some s, some l => [⟨s.name, l.ty, (l.givenTo prog env sig.result).origin.places, passedKind s.conv (some l)⟩]
     | _, _ => []
   let passed := recv ++ passedArgs prog env sig.params args
   let subst := substOrigins sig.allParams passed
@@ -185,7 +249,9 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
   (env p.root).bind fun l => p.steps.foldlM (init := l) fun l s => match s with
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
     | .index => l.element
-    | .pointee | .origin => if isPointer l.ty then l.element else none
+    | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
+    | .pointee => if isPointer l.ty then l.element else none
+    | .mut can => some { l with kind := if can then l.kind else .reading }
     | .element => match l.ty with
       | .list t => some (l.below s t)
       | _ => none

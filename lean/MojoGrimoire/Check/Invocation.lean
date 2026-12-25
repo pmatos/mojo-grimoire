@@ -1,8 +1,10 @@
+import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Check.PointerUse
 
 /-!
 Shared checks at a call site, after resolving its name. A call may
@@ -20,7 +22,9 @@ equality of texts, the conversion from bytes, every comparison of a view, and th
 that gives a view. -/
 def textFit (f : Name) : Fit :=
   match stringOp f with
-  | some (.text (.decode _)) => .init .string
+  | some (.text (.decode _)) | some (.text .decodeLossy) => .init .string
+  | some (.view (.decode _)) => .init textSpan
+  | some (.pieces (.split ..) _) => .overload "split"
   | some (.view op) => (op.overloaded.map Fit.overload).getD .call
   | some op@(.compare c) =>
     if op.overloaded && literalOperatorCall f || c matches .eq | .ne && !stringLiteralCall f ||
@@ -34,7 +38,8 @@ order. The late getters among the arguments wait for the call
 and so may a String's `format`, though a literal's does not.
 Like any other call, it checks its arguments first. The own errors of
 arguments that have turns come before any misfit, as they are written
-(`misfitsInTurn`). -/
+(`misfitsInTurn`). A conditional that is a reference to one of two places
+(`pickName`) borrows only the one that it chooses, so the two may overlap. -/
 def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (typing : CheckM Unit) (locations : CheckM (List PassedLoc))
     (check : Fit → CheckM (List (List Place × Nat)))
@@ -45,8 +50,9 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (vectorFault f).forM instThrow
     finish marks
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
-    else textFit f
-  let locs ← locations
+    else if f == fromAddress then .init .unknown
+    else boundFit prog f sig.params (textFit f)
+  let locs ← if (pickArg? f).isSome then pure [] else locations
   if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
     let s ← get
     typing
@@ -66,14 +72,36 @@ def checkTextPosition (f : Name) (args : List Expr) : CheckM Unit := do
   let some k := constInt i | return
   if k < 0 then instRecord (.fail (.negativeIndex (.index (.var "") i)))
 
+/-- Instantiates what writes a value of the type `t`: the loop over a list,
+whose elements must be copyable (`writesUncopyable`), and the writers of its
+structs (`writtenStructs`). -/
+def checkWriters (prog : Program) (t : Ty) : CheckM Unit := do
+  if writesUncopyable prog t then instThrow (.violatedConstraint t "Copyable")
+  for s in writtenStructs prog t do instRecord (.call (methodCallee s writeMethod))
+
+/-- Instantiates what a `format` or a `join` of a text, the operation `f`,
+writes with (#2056): `format` has the text that `print` writes and the one
+that `repr` gives of each of its arguments, whichever its template asks
+for. -/
+def checkTextWriters (prog : Program) (f : Name) : CheckM Unit := do
+  match stringOp f with
+  | some (.join t) => checkWriters prog t
+  | some (.format ts) =>
+    for t in ts do checkWriters prog t
+    for g in shownBy f do if (findFun prog g).isSome then instRecord (.call g)
+  | _ => pure ()
+
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
-the number of arguments (`formatTemplate`). Any other callee names the
+the number of arguments (`formatTemplate`), and so is a part of a value that
+lacks a trait (`lacking`). Any other callee names the
 origins of its arguments in its result (`settledSig`, #1822). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
   checkTextPosition f args
+  if let some k := lackedTrait? f then instThrow (.violatedConstraint .unknown k)
+  checkTextWriters prog f
   unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then
@@ -90,13 +118,6 @@ def noneValue : Expr → CheckM Bool
   | .call f [] => pure (f == noneCall)
   | .place (.var "None") => do pure !((← get).vars.any (·.name == "None"))
   | _ => pure false
-
-/-- Instantiates what writes a value of the type `t`: the loop over a list,
-whose elements must be copyable (`writesUncopyable`), and the writers of its
-structs (`writtenStructs`). -/
-def checkWriters (prog : Program) (t : Ty) : CheckM Unit := do
-  if writesUncopyable prog t then instThrow (.violatedConstraint t "Copyable")
-  for s in writtenStructs prog t do instRecord (.call (methodCallee s writeMethod))
 
 /-- A non-writable value fails String construction at the initializer.
 For `print`, the same value lacks the required writing operation. -/
@@ -121,11 +142,25 @@ def checkLayout (prog : Program) (construct : Bool) (args : List Expr) : CheckM 
       | true, _ => throw (.noMatchingInit .string)
       | false, t => throw (.typeMismatch .string (t.getD .unknown))
 
+/-- Rejects two operands among `es` that reach one place, one of them by a
+pointer that may change it: `print(p, p)` passes two, and so does
+`print(p, a)` for a pointer `p` to `a` (#1822). -/
+def checkPointerAccess (prog : Program) (es : List Expr) : CheckM Unit := do
+  let env := scopeOrigins (← get).vars
+  let held := es.map fun e => ((exprTyAt prog env e).map pointedParts).getD []
+  if held.all (·.isEmpty) then return
+  let reached := (es.zip held).flatMap fun (e, ps) =>
+    ((exprAt prog env e).map (·.origin.places)).getD [] |>.map ((PointerKind.reading, ·)) |>.append ps
+  checkExclusive (← reached.mapM fun (k, p) => do
+    pure { conv := if k == .changing then .mutable else .read, place := p.place, places := [p.place],
+           shapes := [← placeShape prog p.place] })
+
 /-- Checks what `print`, or `String` when `construct`, does once its
 arguments `args` are evaluated, given the changes `ks` recorded when each
 was (`finishPrint`). -/
 def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List Nat) :
     CheckM Unit := do
+  checkPointerAccess prog args
   checkLayout prog construct args
   finishPrint prog args ks
 
@@ -136,6 +171,31 @@ def checkWriting (prog : Program) (f : Name) (args : List Expr)
   operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
   if f == "print" then recordPrint
   pure (if f == "String" then .string else .noneType)
+
+/-- Checks a write of the values `args` to the writer `w` by the callee `f`
+(`writesText`), given `typing` and `check`, which check the values as those of
+`checkWriting`. The writer is taken `mut`, so nothing that is written may be a
+part of it (#2056), but `x.write_to(w)` copies an `x` that is passed by value. `write` of a String has two overloads, and one that takes
+none of the values is no matching method. -/
+def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typing : CheckM Unit)
+    (check : CheckM (List Nat)) : CheckM Ty := do
+  let direct := f == stringWrite && (← operandTy.argumentTy prog w) == some .string
+  let fit := if direct then Fit.overload "write" else .call
+  let check := do
+    let ks ← tryCatch check fun e => throw (if e matches .notPrintable _ then fit.misfit e else e)
+    match w with
+    | .place p | .withDrops (.place p) .. => requireMutableArg prog p fit
+    | _ => throw (fit.misfit (temporaryPassedMut f))
+    let taken (e : Expr) : CheckM Ty := do
+      if f == stringWritePart then pure ((← operandTy.argumentTy prog e).getD .unknown) else pure .unknown
+    let params := ⟨.mutable, "self", .struct writerName⟩ :: (← args.mapM taken).map (⟨.read, "value", ·⟩)
+    checkExclusive (← locationArgs prog params (w :: args))
+    pure ks
+  let r ← checkWriting prog f args typing check
+  match w with
+  | .place p | .withDrops (.place p) .. => changePlace prog p
+  | _ => pure ()
+  pure r
 
 /-- A valid integer subscript is still ambiguous without a unit. A
 non-integer argument does not fit the getter in the first place. -/
@@ -160,7 +220,7 @@ def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty)
     CheckM Unit := do
   if t matches .string | .str _ then rejectAfter (discard typing) (← stringIndexError prog i)
   else if isTupleTy t then rejectAfter (discard typing) (← tupleIndexError prog i)
-  else discard (lift (indexedOf t))
+  else discard (lift (elementOf prog t))
 
 /-- The String methods without a valid signature. Resolve the names
 of the receiver and arguments before deciding which positional access

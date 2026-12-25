@@ -24,6 +24,8 @@ chains of two to five operands, of which 25 are recorded (`r_*`).
      `y_in_third`).
    - Parentheses end a chain: `(a == b) == c` compares a `Bool` with `c`
      (`c_paren_l`, `c_paren_r`).
+   - `not` as the right operand of a comparison takes the comparisons after it:
+     `a == not b < c` is `a == (not b < c)` (`n_lt_not`, `n_lt_not2`).
 2. **One comparison at a time.** Each comparison is an operation of its own,
    by the five steps of operand order. In `a < b < c < d`, `a` and `b` are
    evaluated and compared, then `c` is evaluated and compared with `b`, then
@@ -39,6 +41,13 @@ chains of two to five operands, of which 25 are recorded (`r_*`).
      (`implicitCopy`, `c_moveonly_var`, `c_list_eq`);
    - `b^` is neither moved nor copied (`c_owner_move`, `c_moveonly_varmove`,
      `d_cond_move_mid`).
+
+   A comparison may take its right operand `var`. It then copies a place, for
+   each comparison that reads it (`v_places`, `b_places`), but a call's result,
+   or `b^`, moves into the first comparison, and the second one is an
+   `uninitializedUse` (`v_temp`, `v_moveb`, `g_varother`), also for a type that
+   cannot be copied (`m_temps`, `m_moves`). The last operand is read once, so it
+   may be any of them (`v_movelast`).
 
    So a change that a later operand makes to it is not seen:
    `1 < n < inc(n)` compares the old `n` (`q_int_change_b`), and it may
@@ -64,12 +73,21 @@ chains of two to five operands, of which 25 are recorded (`r_*`).
    type: a number literal in the middle keeps its literal type and converts
    for each neighbour (`g_lit_mid_two_types2`, `q_mixed_u8`). The exception
    is a list literal as the second operand, which becomes an array and then
-   does not compare with a list (`g_listlit_mid`), while the same literal
-   later does (`q_list_c2`).
+   does not compare with a list (`typeMismatch`, `g_listlit_mid`, `l_mid`,
+   `l_first_two`), while the same literal later does (`q_list_c2`). An array
+   compares with it (`l_mid_arr`), and `[]` has no type there (`l_empty`).
 8. **Which error is first.** The pairs from left to right, each with its
    operands, the copy of the second operand before the third is looked at
    (`y_err_copy_vs_type`), then the types of the results
    (`y_err_resulttype_vs_unknown`).
+
+9. **When compiled.** A chain in which every comparison is one of literals is a
+   constant, as each of them is, so an `if` on it has one path
+   (`ct_dead_ret`, `k_false_last`, `k_floats`). With any other operand it is none,
+   even when an earlier comparison is false (`k_f_then_call`, `k_var_first`).
+   In a `where`, a `comptime if` and a `comptime assert` a chain claims what
+   `and` makes of its comparisons: `0 < n < 5` proves `0 < n`, `5 > n > 0` and
+   `0 < n and n < 5`, and each of these pairs proves it (`ct_w_*`, `ct_i_*`).
 
 `a is b` is `a.__is__(b)`, and `a is not b` is `a.__isnot__(b)`, a method of
 its own rather than the negation of the first (`missingMethod` without it,
@@ -93,7 +111,7 @@ against it, and have draft reports or one of someone else's (#177):
   (`q_raise_second`), and so is `and` (`q_raise_and`).
 - After the first comparison, `is not x` is read as `is (not x)`
   (`n_isnot_second_bool`, `n_opt_isnot`), and `not in` is a syntax error
-  (`n_notin_second`). As the first operator both work (`n_isnot_chain`).
+  (`d_notin` in `tests/parse`). As the first operator both work (`n_isnot_chain`).
 
 All of them are the same at every optimization level, so the model follows the
 compiler, as for the other behaviours that only look wrong.
@@ -106,17 +124,21 @@ compared and destroyed. `e` prints its argument and returns it, `mk` makes a
 the forms alone, `d_*`, `h_*` and `o_*` the places and the order of deaths,
 `f_*` and `q_*` getters and longer chains, `g_*` types and results, `n_*`
 `is not` and `not in`, `s_*` literals, and `y_*` the order of errors and other
-uses. `is_*` are `is` and `is not` alone.
-
-## Rejections with no class
-
-| Diagnostic | Probe |
-| --- | --- |
-| comparison result types of chained comparison must match | `g_int_bool_res` |
-| chained comparison operator does not currently support memory-only return types | `c_nonbool` |
-| unexpected token in expression | `n_notin_second` |
+uses. `is_*` are `is` and `is not` alone. `v_*`, `w_*` and `b_*` take the right
+operand, `self` or both `var`, `m_*` and `mw_*` do so for a type that only moves,
+`r_places` and those named alike borrow both, and `l_*` have a list literal. `k_*` are chains known when compiled,
+and `ct_*` those of compile-time code.
 
 ## Status
 
-The model reads no chain and no `is`: `behind.json` lists the probes on which
-it is behind. Next is step 4, the model.
+The model follows the rule, and gives the predicted lines for 2,000 of 2,000
+more random chains. `behind.json` lists the probes on which it is behind, for
+what it lacks elsewhere:
+
+- `__getattr__` (`f_attr_get`, `q_attr_getset`);
+- a comparison that takes `self` as `var` moves a variable into it when its right
+  operand is an element or a `ref`, also outside a chain (`b_elem`, `b_ref`,
+  `w_elem`, `w_ref`).
+
+Three syntax errors of a later `not in` are in `tests/parse/small_forms.cases.json`,
+with the line that the compiler reports.

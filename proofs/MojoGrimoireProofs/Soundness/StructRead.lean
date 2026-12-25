@@ -15,11 +15,28 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- The variable a place of fields starts from, and the path of its fields:
-`x.f.g` gives `x` and `[f, g]`. Any other place gives none. -/
+`x.f.g` gives `x` and `[f, g]`. Any other place gives none, and so does a
+place that goes through an element of a tuple, `x[0]`. -/
 def fieldSteps : Place → Option (Name × List Step)
   | .var x => some (x, [])
-  | .field q f => (fieldSteps q).map fun (x, steps) => (x, steps ++ [.field f])
+  | .field q f => if isElementField f then none else (fieldSteps q).map fun (x, steps) => (x, steps ++ [.field f])
   | _ => none
+
+/-- A path to a field is a path to the place it is in and one step more. -/
+theorem fieldSteps_field {q : Place} {f : Name} {r : Name × List Step} (h : fieldSteps (.field q f) = some r) :
+    ∃ a, fieldSteps q = some a ∧ (a.1, a.2 ++ [.field f]) = r := by
+  simp only [fieldSteps] at h
+  split at h
+  · cases h
+  · exact Option.map_eq_some_iff.mp h
+
+/-- No field of a path is an element of a tuple. -/
+theorem fieldSteps_named {q : Place} {f : Name} {r : Name × List Step} (h : fieldSteps (.field q f) = some r) :
+    isElementField f = false := by
+  simp only [fieldSteps] at h
+  split at h
+  · cases h
+  · exact Bool.eq_false_iff.mpr ‹_›
 
 /-- A path of fields that leads somewhere splits at any of its steps. -/
 theorem FieldPath.split {prog : Program} {t u : Ty} {before after : List Step}
@@ -46,7 +63,7 @@ theorem interpTy_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     cases path
     rfl
   | .field q f, steps, u, h, path => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at h
+    replace h := fieldSteps_field h
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := h
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, rfl⟩ := eq
@@ -55,7 +72,7 @@ theorem interpTy_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     | field found declared tail =>
       cases tail
       simp [Interp.placeTy, interpTy_fields lookup q inner _ hq first,
-        fieldOf_found found.found (fieldTy_declared declared), Except.toOption]
+        fieldOf_found found.found (fieldTy_declared declared) (declaredTy_some.mp declared).2, Except.toOption]
   | .index .., _, _, h, _ | .transferred _, _, _, h, _ | .deref .., _, _, h, _ => by simp [fieldSteps] at h
 
 /-- One step of evaluating a place of fields: it gives a reference to its
@@ -71,7 +88,7 @@ theorem fieldsPart {prog : Program} {env : Env} {x : Name} {b : Binding} (lookup
     simp only [List.append_nil, placePart, lookupVar, lookup]
     exact ReadOnly.pure _ _
   | .field q f, steps, _, n, path, h => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at h
+    replace h := fieldSteps_field h
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := h
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, rfl⟩ := eq
@@ -111,6 +128,50 @@ theorem placeRef_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     simp only [placeRef]
     exact ReadOnly.nested 1 ((fieldsPart lookup m p steps u n path h).bind (ReadOnly.pure _ m))
 
+mutual
+/-- A whole value has no list, so a copy of it with memory of its own is the
+value itself. -/
+theorem WholeValue.apart_self {prog : Program} {t : Ty} {v : Value} :
+    WholeValue prog t v → ∀ n, v.apart n = v
+  | .scalar typed, n => by cases typed <;> cases n <;> rfl
+  | .struct _ fields, 0 => rfl
+  | .struct _ fields, n + 1 => by rw [Value.apart, fields.apart_self n]
+
+theorem WholeFields.apart_self {prog : Program} {ds : List (Name × Ty)} {fs : List (Name × Value)} :
+    WholeFields prog ds fs → ∀ n, (fs.map fun (f, w) => (f, Value.apart n w)) = fs
+  | .nil, _ => rfl
+  | .cons head tail, n => by
+    rw [List.map_cons, tail.apart_self n]
+    simp only [head.apart_self n]
+end
+
+/-- Without a copy initializer, copying a whole value gives the value. -/
+theorem copiedWhole {prog : Program} {t : Ty} {w : Value} (structs : ∀ sd ∈ prog.structs, sd.copyInit = none)
+    (whole : WholeValue prog t w) (fuel : Nat) (ev : Evaluators) (m : Machine) :
+    ReadOnly (copied prog fuel ev w) m w := by
+  have none : ownsInits prog true = false := by
+    simp only [ownsInits, declaresInit, ite_true, List.any_eq_false]
+    intro sd mem
+    simp [structs sd mem]
+  unfold copied
+  rw [none]
+  intro depth
+  left
+  simp only [Bool.false_eq_true, ite_false]
+  unfold ownMemory
+  rw [runReadBind, runGet]
+  simp only [whole.apart_self, ite_self]
+  rfl
+
+/-- A scalar has no memory of its own that a copy would need anew. -/
+theorem ownScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (m : Machine) : ReadOnly (ownMemory w) m w := by
+  intro depth
+  left
+  unfold ownMemory
+  rw [runReadBind, runGet]
+  simp only [show w.apart partDepth = w by cases typed <;> rfl, ite_self]
+  rfl
+
 /-- The copy of a scalar is the scalar, whatever copy initializers the
 program declares. -/
 theorem copiedScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (prog : Program) (fuel : Nat) (ev : Evaluators)
@@ -118,14 +179,14 @@ theorem copiedScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (prog : Prog
   unfold copied
   split
   · cases fuel <;> cases typed <;> exact ReadOnly.pure _ _
-  · exact ReadOnly.pure _ _
+  · exact ownScalar typed m
 
 /-- Reading a scalar at a field path needs the value of that
 field only. The rest of the struct may be under construction. -/
 theorem fieldValue {prog : Program} {env : Env} {x : Name} {b : Binding} {p : Place}
     {steps : List Step} {t u : Ty} {m : Machine} {c w : Value} (lookup : env.lookup x = some b)
     (held : partAt m.store b.ref = some c) (typed : FieldPath prog b.ty steps t) (path : fieldSteps p = some (x, steps))
-    (part : c.get steps = some w) (sw : ScalarValue u w)
+    (part : c.part steps = some w) (sw : ScalarValue u w)
     (fuel : Nat) : Gives (evalExpr prog fuel env (.place p)) m (ScalarValue u) := by
   obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp held
   cases fuel with
@@ -133,7 +194,7 @@ theorem fieldValue {prog : Program} {env : Env} {x : Name} {b : Binding} {p : Pl
   | succ n =>
     refine ⟨w, sw, ReadOnly.nested 1 ((fieldsResult lookup m p steps n typed path).bind ?_)⟩
     have read := readPart (r := {b.ref with path := b.ref.path ++ steps}) slot
-      (by simp [Value.get_append, inner, part]) sw
+      (by simp [Value.part_append, inner, part]) sw
     exact read.bind (copiedScalar sw prog n _ m)
 
 mutual
@@ -165,16 +226,18 @@ theorem destroyFields {prog : Program} (noDeinit : NoDeinit prog) : {ds : List (
 end
 
 /-- Destroying the temporary in the cell `loc`, which holds a whole value
-of a program none of whose structs has a destructor, leaves its blank in
-the cell and changes nothing else. -/
+of a program none of whose structs has a destructor, empties that cell, or
+leaves the value there (`keepsBytes`), and changes nothing else. -/
 theorem destroyTemp {prog : Program} (noDeinit : NoDeinit prog) {t : Ty} {m : Machine} {loc : Nat}
     {v : Value} (slot : m.store[loc]? = some v) (whole : WholeValue prog t v) (fuel : Nat) :
     Executes (destroyRef ⟨loc, []⟩ (destroy prog fuel)) m
-      (fun _ store => store = m.store.set! loc v.blank) := by
+      (fun _ store => ∃ w, (w = v ∨ w = v.blank) ∧ store = m.store.set! loc w) := by
   unfold destroyRef
   refine (inspectRoot slot).bindExec ?_
-  simp only [Bool.false_and, Bool.false_eq_true, ite_false]
-  refine (writeRoot slot v.blank).bind fun _ s stored => ?_
-  exact (destroyWhole noDeinit whole fuel s).executes.weaken fun _ _ ⟨_, same⟩ => same ▸ stored
+  simp only [Ref.throughBytes, List.any_nil, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false]
+  refine Executes.unlessKept ?_ ((writeRoot slot v.blank).bind fun _ s stored => ?_)
+  · rintro -
+    exact ⟨v, .inl rfl, by obtain ⟨lt, eq⟩ := getElem?_eq_some_iff.mp slot; simp [Array.setIfInBounds, lt, ← eq]⟩
+  exact (destroyWhole noDeinit whole fuel s).executes.weaken fun _ _ ⟨_, same⟩ => ⟨_, .inr rfl, same ▸ stored⟩
 
 end MojoGrimoire.Soundness

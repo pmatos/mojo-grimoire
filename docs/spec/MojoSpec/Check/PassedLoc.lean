@@ -13,7 +13,7 @@ open MojoSpecSite
 A call that changes a place must be the only one that reaches it: no other
 argument of the call may lead to the same place.
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.passedPlace MojoGrimoire.Check.pointerLocs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.passedPlace MojoGrimoire.Check.pointerLocs MojoGrimoire.Check.pointedLocs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other, where every element of a
 list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
@@ -40,7 +40,8 @@ list passed `ref` beside a reference to one of its elements passed by
 `read`. A reference with several origins passed by `read` is immutable
 too: `first(pick(a, b, True), b)` is accepted. An element passed `mut`
 beside its list passed by `ref` or `read` clashes, as their places
-overlap. The diagnostic names the place passed, or the first origin of a
+overlap. All that the cases of one `union` hold counts as one place. The
+diagnostic names the place passed, or the first origin of a
 call returning a reference.
 A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
 also counts as $`p` passed mutably.
@@ -48,6 +49,9 @@ The pointers among the arguments count with their targets, whatever holds the
 pointers (`pointerLocs`). A target counts as passed `mut` when the pointer and
 the type of the parameter let the call change it. So `f(p, q)` is rejected when
 $`p` and $`q` may point to one variable and can change it.
+What a pointer that a call gives points to must stay valid until the operation
+that takes the pointer starts (`pointedLocs`): `f(Pointer(to=xs[0]), grow(xs))`
+is rejected when `grow` appends to `xs`.
 A view passed to a parameter passes the elements that it shows, `mut` when
 it can change them, whatever the convention of the parameter.
 :::
@@ -65,11 +69,13 @@ MojoGrimoire.Check.passedPlace 3385198060159772795
 
 MojoGrimoire.Check.shapesOverlap 7776769054144881637
 
-MojoGrimoire.Check.clashes 17686033342858633147
+MojoGrimoire.Check.clashes 1074855191798644204
 
 MojoGrimoire.Check.checkExclusive 1201852846908256652
 
 MojoGrimoire.Check.checkExclusive.go 3690402328114632980
 
-MojoGrimoire.Check.pointerLocs 919168525101465638
+MojoGrimoire.Check.pointerLocs 9908964582017261978
+
+MojoGrimoire.Check.pointedLocs 14480693922979632026
 ```

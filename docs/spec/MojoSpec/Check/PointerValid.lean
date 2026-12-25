@@ -31,7 +31,8 @@ even `p == p`.
 - A change of a list invalidates the pointers to its elements. A later use of
   one is `invalidatedReference`.
 - A pointer whose target was moved away is `uninitializedUse` when the use may
-  reach the target, or when the target was an element of a list. Otherwise,
+  reach the target, or when the target was an element of a list or memory that
+  was given away. Otherwise,
   as in a copy of the pointer, it is `partiallyDestroyed`.
 
 A pointer that is given a new target is valid again.
@@ -51,17 +52,17 @@ expected, as in `Pointer[Int, x]`, is `valueAsType`.
 :::
 
 ```pins
-MojoGrimoire.Core.OriginPart.shape 1116600131225694102
+MojoGrimoire.Core.OriginPart.shape 6848258549898030710
 
 MojoGrimoire.Check.originShapes 13554539721301911640
 
-MojoGrimoire.Check.openTargets 9928426420306786301
+MojoGrimoire.Check.openTargets 11474390461986921506
 
-MojoGrimoire.Check.openStates 1247646645255577752
+MojoGrimoire.Check.openStates 12250543975056026626
 
 MojoGrimoire.Check.requireFresh 5211141056693598404
 
-MojoGrimoire.Check.requireTargets 5894101360673073364
+MojoGrimoire.Check.requireTargets 732101671093384988
 
 MojoGrimoire.Check.requirePointers 10691934638915890735
 

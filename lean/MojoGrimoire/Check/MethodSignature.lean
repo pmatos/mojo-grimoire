@@ -18,12 +18,21 @@ open MojoGrimoire.Core
 
 /-- Whether the element type `u` is one that the model's comparison of two
 sequences covers: `Int`, `Bool`, `String`, `None`, a thin function type or a
-sequence of such. `None` and functions fail the comparison constraint. An
-element type that holds a struct is the next part of #166. -/
+sequence of such. `None` and functions fail the comparison constraint. -/
 def seqElem : Ty → Bool
   | .num _ | .bool | .string | .noneType | .fn .. => true
   | .list u | .array u _ => seqElem u
   | _ => false
+
+/-- Whether the elements of the type `t` of a list or an array, or what they
+hold when they are lists or arrays too, are views of a text, whose own `__ne__`
+compares them (#1820). -/
+def holdsCompared : Ty → Bool
+  | .list u | .array u _ => holdsCompared u || isTextSpan u
+  | _ => false
+
+/-- Whether the method `m` compares two lists, and whether for equality. -/
+def listEquality? (m : Name) : Option Bool := [("__eq__", true), ("__ne__", false)].lookup m
 
 /-- The signature of the slice `s` of a value of type `self` that holds
 elements of type `t` (#1225): it takes each written part as an `Int`, or as
@@ -151,12 +160,15 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "_annotate_increase", _ => some ⟨some read, [⟨.read, "n", .int⟩], .noneType, none, false⟩
   | "_annotate_shrink", _ => some ⟨some read, [⟨.read, "old_size", .int⟩], .noneType, none, false⟩
   | "reserve", _ => some ⟨some self, [⟨.read, "capacity", .int⟩], .noneType, none, false⟩
-  | "__iter__", _ | "__reversed__", _ =>
-    some ⟨some read, [], .listIter t (if m == "__reversed__" then .backward else .forward), some ["self"], false⟩
+  | "__iter__", _ | "__reversed__", _ | "$iterate", _ | "$reverse", _ =>
+    let order := if ["__reversed__", "$reverse"].contains m then .backward else .forward
+    some ⟨some read, [], .listIter t order, some ["self"], false⟩
   | "$intoIter", _ =>
     some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
   | "$takeFirst", _ => some ⟨some self, [], t, none, false⟩
-  | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "$take", _ => some ⟨some self, [⟨.read, "i", .int⟩], t, none, false⟩
+  | "$put", _ => some ⟨some self, [⟨.read, "i", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "$build", _ | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "extend", _ => some ⟨some self, [⟨.owned, "other", .list t⟩], .noneType, none, false⟩
   | "extend$view", _ =>
     some ⟨some self, [⟨.read, "other", .listIter t (.view .inferred)⟩], .noneType, none, false⟩
@@ -244,6 +256,7 @@ def arrayMethod (t : Ty) (k : Nat) (m : Name) : Option Signature :=
   else if m == "$reverse" then some ⟨some self, [], .listIter t .backward, some ["self"], false⟩
   else if m == "$intoIter" then
     some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
+  else if m == "$takeFirst" then some ⟨some { self with conv := .mutable }, [], t, none, false⟩
   else match concatLength m, m, listMethod t m 1 with
   | some j, _, _ => some ⟨some ⟨.owned, "self", .array t k⟩, [⟨.owned, "rhs", .array t j⟩],
       .array t (k + j), none, false⟩
@@ -268,13 +281,15 @@ def overloaded (t : Ty) (m : Name) : Bool :=
     t matches .listIter _ (.view _) &&
       ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||
     (rangeType? t).isSome && m == "__init__" ||
-    t matches .listIter _ (.pointer ..) && m != "__add__" && m != "__sub__"
+    t matches .listIter _ (.pointer ..) && !["__add__", "__sub__", "unsafe_free", "$new", "ptr"].contains m
 
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a
 list `__eq__` and `__ne__`, when its element type is one that the model
-covers (`seqElem`). A list has no order, so it lacks the others. -/
+covers (`seqElem`). A list has no order, so it lacks the others. Elements that
+compare themselves give both `__eq__` and `__ne__` (`holdsCompared`). -/
 def seqMethod (t : Ty) (m : Name) : Bool :=
+  (listEquality? m).isSome && holdsCompared t ||
   match t with
   | .array u _ => m ∈ ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"] && seqElem u
   | .list u => (m == "__eq__" || m == "__ne__") && seqElem u

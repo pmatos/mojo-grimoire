@@ -40,10 +40,16 @@ in the signature. This includes initializer and destructor signatures.
 An unnamed parameter after a named one gives `invalidType`.
 :::
 
+:::readable MojoGrimoire.Check.validParam
+*Rule: the type of a parameter.* A parameter may have any type that names a
+value, and an `out` parameter may have the type `None` too: its function gives
+`None` as its result, once the body has assigned it.
+:::
+
 :::readable MojoGrimoire.Check.memberParam MojoGrimoire.Check.memberParams
 *Rule: a member's parameters.* Each parameter must have a declarable
 type. If it is passed `deinit`, that type must be the enclosing struct
-itself, or the error is `invalidSelf`. Methods and destructors check
+itself, or the error is `invalidSelf`, as it is for `deinit *xs`. Methods and destructors check
 these two requirements before checking the name for repetition, one
 parameter at a time. Thus an unknown type on the first parameter
 precedes a repeated name on a later one.
@@ -69,11 +75,12 @@ and takes the other parameters of a free function.
 :::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
 *Rule: destructors.* A destructor, `__deinit__` or its older name
 `__del__`, has one parameter, of the struct's type, passed `deinit` or
-`var`, and no result, not even a reference to $`\mathsf{None}`. Its parameter may be named anything.
+`var`, and no result, not even a reference to $`\mathsf{None}`. It does not
+raise. Its parameter may be named anything.
 The parameter rules above apply before the arity and result checks. A missing
 `self` is `invalidSelf`, as is one of another type or another convention;
-a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
-result). Its decorators come last (`allDecorators`). A struct declares one destructor: a second declaration is
+a second parameter is `arityMismatch`, and a result or `raises` is
+$`\mathtt{invalidReturn}`. Its decorators come last (`allDecorators`). A struct declares one destructor: a second declaration is
 `duplicate`.
 :::
 
@@ -86,19 +93,21 @@ MojoGrimoire.Check.checkConventions 6960344558851238152
 
 MojoGrimoire.Check.checkParamOrder 9849725628267514875
 
-MojoGrimoire.Check.memberParam 11740767501413871920
+MojoGrimoire.Check.memberParam 2399248387841431005
 
 MojoGrimoire.Check.memberParams 7867842345021935132
 
-MojoGrimoire.Check.checkMethodShape 11658358209148731761
+MojoGrimoire.Check.checkMethodShape 6481429350933897997
 
-MojoGrimoire.Check.initReceiver 15103821502661715632
+MojoGrimoire.Check.initReceiver 10112853571120012962
 
-MojoGrimoire.Check.checkInitShape 2317310234717007575
+MojoGrimoire.Check.checkInitShape 5521017619598634577
 
-MojoGrimoire.Check.checkDeinitShape 335667691198235750
+MojoGrimoire.Check.checkDeinitShape 13945268945844279180
 
 MojoGrimoire.Check.checkDeinitDecls 16763203160419936426
 
 MojoGrimoire.Check.checkOuts 336975423373605488
+
+MojoGrimoire.Check.validParam 7565834137390431964
 ```

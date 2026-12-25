@@ -37,7 +37,16 @@ def settled (f : Name) (xs : List Name) (rs : List (Expr × Option Ty)) : Option
     | [_, _, _] => front ++ closeness
     | _ => front)
   | "perm" => some (if front.length == 1 then front ++ [(.int (-1), some .int)] else front)
+  | "getenv" => some (if front.length == 1 then front ++ [(.str "", some (.str ""))] else front)
+  | "setenv" => some (if front.length == 2 then front ++ [(.bool true, some .bool)] else front)
   | "rotate_bits_left" | "rotate_bits_right" => some (if named.isEmpty then front.take 1 else rs)
+  | "count" => some (match front with
+    | [] => [value "start" (.int 0, some .int), value "step" (.int 1, some .int)]
+    | [start] => [start, value "step" (.int 1, some .int)]
+    | _ => front)
+  -- Without its name, the number of copies is one argument too many.
+  | "repeat" => some (if named.isEmpty then front ++ [(.bool false, some .bool), (.bool false, some .bool)] else rs)
+  | "exit" => some (if rs.isEmpty then [(.int 0, some .int)] else rs)
   | "sort" => some (front ++ [value "stable" (.bool false, some .bool)])
   | _ => some front
 

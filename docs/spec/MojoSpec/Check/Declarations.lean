@@ -20,23 +20,25 @@ The checks of declarations made as they are resolved, before any body:
 names that must be distinct, a function's signature, and a struct's
 conformances, fields and initializers.
 
-:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFieldNames
+:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFileNames MojoGrimoire.Check.checkFieldNames
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats: a struct's fields have distinct names, and no method of a struct
+repeats. In a file no struct has the name of another struct or of a function,
+and no declaration is named `std`, the name that every file has for the
+standard library (`checkFileNames`). A struct's fields have distinct names, and no method of a struct
 has the name of one of its fields (`checkFieldNames`). The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
 
 :::readable MojoGrimoire.Check.checkSignature
 *Rule: signatures.* A function's parameters have distinct names and
-declarable types, and its result type is declarable or $`\mathsf{None}`;
+declarable types (`validParam`), and its result type is declarable or $`\mathsf{None}`;
 a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
 So is an origin in one of these types that names neither a parameter nor an
 origin parameter.
 :::
 
-:::readable MojoGrimoire.Check.checkConformances
+:::readable MojoGrimoire.Check.checkTraitNames
 *Rule: a struct's conformances.* Each trait a struct declares is a trait
 of the prelude (`preludeTraits`) or of the program. The first one, in the
 order written, that is not is `traitConformance` when it names a type, a
@@ -48,7 +50,21 @@ declaration" for it; `_` is one, which Mojo reports as a read of the
 discard pattern. The traits a trait refines follow the same rule, and so
 do the bounds of a type parameter, its archetype's traits, except that a
 type there is a value where a trait is expected, `valueAsType`. The conformances are checked when the struct is
-resolved, before its fields.
+resolved, before its fields. The name after `not` follows the same rule, and
+only `Movable` and `Deinitable` can stand there.
+:::
+
+:::readable MojoGrimoire.Check.checkExplicitDestroy MojoGrimoire.Check.listsClash MojoGrimoire.Check.checkConformances
+*Rule: opting out of a trait.* Every struct is `Movable` and `Deinitable`,
+unless its list says `not Movable` or `not Deinitable`. An entry may give a
+message for the errors about it, `not Deinitable else "close it"`. A list may
+not opt out of a trait twice, nor out of one that it names or that a trait it
+names inherits: `struct S(Copyable, not Movable)` is `traitConformance`.
+
+`@explicit_destroy("close it")` gives the message in place of the entry. It
+needs one string and, on a struct, an entry `not Deinitable` that has no
+message of its own, or it is `invalidDecorator`. This is checked before the
+names in the list, and a trait that inherits itself, `recursiveStruct`, before that.
 :::
 
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.paramStruct
@@ -81,7 +97,8 @@ repeat one signature when their parameters but the `out` ones match in
 order, in type and in the kind of their convention, which takes `read`
 and `mut` as one and `var` and `deinit` as one (`initSignature`,
 `overloadKind`), and in the name of each parameter that only its name
-gives an argument; that is `duplicate`, at the second. Other names, and
+gives an argument, and both or neither take any number of arguments at the
+same place; that is `duplicate`, at the second. Other names, and
 the results, make no difference. So `(out self, n: Int)` and
 `(out self, *, n: Int)` are two initializers, and `(out self, m: Int)`
 repeats the first. The decorators of an initializer are checked last
@@ -106,9 +123,9 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 2781114944930507817
+MojoGrimoire.Check.checkSignature 3062886810471839391
 
-MojoGrimoire.Check.checkConformances 9570565090500803075
+MojoGrimoire.Check.checkConformances 9495136074977550438
 
 MojoGrimoire.Check.containerStruct 14167890282955224465
 
@@ -120,7 +137,7 @@ MojoGrimoire.Check.DeclChecks 2546371346932652264
 
 MojoGrimoire.Check.overloadKind 3920820879573277029
 
-MojoGrimoire.Check.initSignature 5549474464335377192
+MojoGrimoire.Check.initSignature 12504770562704062118
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
@@ -133,4 +150,12 @@ MojoGrimoire.Check.checkDelCount 830814645139354052
 MojoGrimoire.Check.checkFieldDecls 9864320033050152003
 
 MojoGrimoire.Check.checkCopyField 290818496782107430
+
+MojoGrimoire.Check.checkExplicitDestroy 1660528268926245623
+
+MojoGrimoire.Check.listsClash 5948642842157557419
+
+MojoGrimoire.Check.checkFileNames 9724492457314177438
+
+MojoGrimoire.Check.checkTraitNames 2621590369881936501
 ```

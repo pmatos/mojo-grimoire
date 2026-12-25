@@ -67,6 +67,25 @@ private def partly : List String :=
     "    def __init__(out self):", "        self.p = P()"]) ["print(1)"] == some (.finished ["1"])
 #guard (rejection partly ["print(hash(P()))"]).isSome
 
+#guard runMain (partly ++ ["def never():", "    print(hash(P()))"]) ["print(1)"] ==
+  some (.finished ["1"])
+
+-- A program makes a hasher of its own by `DefaultHasher()`. `update` takes the
+-- bytes of a text as the hash of the text does, and `finish` only reads.
+private def hasher : List String := ["from std.hash import DefaultHasher"]
+#guard runMain hasher ["var h = DefaultHasher()", "h.update(\"ab\".as_bytes())",
+    "print(h.finish() == hash(\"ab\"), h.finish() == hash(\"ab\"))"] ==
+  some (.finished ["True True"])
+#guard runMain hasher ["var h = DefaultHasher()", "var n = 1", "n.__hash__(h)",
+    "h._update_with_simd(2)", "print(h^.finish() == hash((1, 2)))"] == some (.finished ["True"])
+#guard runMain hasher ["print(hash[HasherType=DefaultHasher](1) == hash(1))"] ==
+  some (.finished ["True"])
+#guard (rejection hasher ["var h = DefaultHasher()", "h.update(\"ab\")"]) matches some (.typeMismatch ..)
+#guard (rejection hasher ["var h = DefaultHasher()", "var g = h.copy()"]) matches some (.notCopyable ..)
+#guard (rejection hasher ["var h = DefaultHasher()", "(3).__hash__(h)"]) matches
+  some (.unknownAttribute ..)
+#guard (rejection [] ["var h = DefaultHasher()"]) matches some (.unknownVariable ..)
+
 -- `hash` takes one value of a type that conforms to `Hashable`.
 #guard (rejection unhashable ["print(hash(Q(1)))"]) matches some (.typeMismatch ..)
 #guard (rejection [] ["print(hash(1, 2))"]) matches some (.arityMismatch ..)

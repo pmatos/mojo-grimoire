@@ -73,6 +73,14 @@ and an element with no move initializer of its own moves its fields
      a value made for the call die once the list is done (`ct_pos_move`,
      `ct_pos_temp`, `ct_pos_lit`). The capacity is the length
      (`ct_pos_cap`).
+   - `List(e)` finds `T` from the elements of `e`, and `iterable=e` is the
+     same (`it_keyword`). `e` may also be an `Optional`, which has one
+     element or none (`it_opt*`), the keys, values or items of a dictionary
+     (`it_dict*`, `it_items`), and what `reversed` or `iter` gives (`it_rev*`,
+     `it_iter`). A dictionary gives its keys (`it_dict`). The elements are not
+     converted: `List[UInt8](range(3))` is `noMatchingInit`
+     (`it_typed_other`), and so are text, a number, `enumerate` and `zip`
+     (`it_string`, `it_int`, `it_enumerate`, `it_zip`).
    - `List[T](copy=ys)` is a copy of `ys` with its capacity, and
      `List[T](move=ys^)` is `ys`. At the last use of `ys`, or with a value
      made for the call, `copy=` takes the list itself and copies nothing
@@ -154,7 +162,7 @@ records one.
 - `mv_`, `mb_`, `me_`, `md_`: moves in each method. `t_`, `pop_`,
   `resize_`, `rs_`: `insert`, `pop` and `resize`.
 - `af_`, `ac_`, `ak_`: the array with `fill`, with constants, and its other
-  keywords. `la_`, `lx_`, `ld_`, `lo_`: literals.
+  keywords. `it_`: `List` of any iterable. `la_`, `lx_`, `ld_`, `lo_`: literals.
 - `ti`, `dw`: `try_index` and `deinit_with`.
 - `ax_`, `lj_`, `vw_`: lists in fields, tuples and loops, forms taken from
   a large program, and the methods of a view that change a list.
@@ -167,17 +175,13 @@ The programs on which the model is behind are in `behind.json`. By cause:
   does not have (`ct_un*`, `rs_un*`, `me_resize_un*`).
 - `List[T](copy=ys)` takes the list at the last use of `ys`, and the model
   copies it (`ct_copy_last`, `ci_inf_copy`, `mc_kwcopy`, `cc_copy_*`).
-- `Array[T, n](copy=xs)`, `(move=xs^)` and `(uninitialized=True)` are not in
-  the model (`ak_copy`, `ak_move`, `ac_copy`, `af_uninit`).
-- In `ci_call`, `ci_call_rev`, `mc_temp`, `mc_lit`, `mc_fill` and `af_owner` a result
-  that nothing uses dies before the values made for its call, for every
-  function (#1592).
-- A `for` over a literal moves the elements once more (`lx_forlit`), and a
-  literal is not compared with a list, indexed or put in a tuple when its
-  elements are structs (`lx_eq`, `lx_idx`, `lx_tuple`).
-- `List(range(n))` and `fill=None` for optional elements find no type
-  (`ci_inf_range`, `ci_inf_none`).
-- The others need a feature of their own: `in`, `write_to`, a dictionary, a
-  function that prints as a value, `==` of lists in a generic function
-  (`oa_gen_eq_C`), or a method called on a value that no variable holds
-  (`dw_temp`).
+- `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`).
+- A `for` over a literal moves the elements once more (`lx_forlit`).
+- `List` of what `iter` gives (`it_iter`), and of a dictionary's keys or
+  values, or an `Optional`, whose elements show their copies
+  (`it_dict_copies`, `it_values_copies`, `it_opt_copies`).
+- `List` of `enumerate`, `zip` or `map` stops the model, which should reject
+  it (`it_enumerate`, `it_zip`, `it_map`), and `it_generic` and `it_two_args`
+  are rejected with another class.
+- The others need a feature of their own: `in`, `write_to`, a dictionary or a
+  function that prints as a value.

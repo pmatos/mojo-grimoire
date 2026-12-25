@@ -41,16 +41,19 @@ structure CtParam where
   default : Option Expr := none
   deriving BEq
 
-/-- The parameters in brackets of a declaration, and the claims after its
-`where`. -/
+/-- The parameters in brackets of a declaration, the claims after its
+`where`, and, for a struct, the traits that it conforms to only under a
+condition, `K where c`, each with that condition (#1945). -/
 structure CtSig where
   params : List CtParam := []
   claims : List Expr := []
+  conditions : List (Name × Expr) := []
   deriving BEq
 
 /-- A constant, `comptime N[…]: T = e`, declared in the file or as a member
 of the struct or trait `owner`, after `before` other declarations or
-members. A trait may leave out the value. The constants of
+members. A trait may leave out the value. Several traits joined by `&` after
+the `:` are its `bounds` (#2057). The constants of
 `comptime a, b = e` have the name `a, b` together. -/
 structure CtConst where
   owner : Option Name
@@ -59,6 +62,7 @@ structure CtConst where
   ty : Ty
   value : Option Expr
   before : Nat
+  bounds : List Name := []
   deriving BEq
 
 /-- The name under which a program keeps the signature of the function or
@@ -83,6 +87,10 @@ def ctAssertCall : Name := "$ctassert"
 /-- The callee of `comptime (e)`, whose argument is `e`. -/
 def ctValueCall : Name := "$ct"
 
+/-- The callee of `.uint32`, a member of the type that is expected where it
+stands, whose argument is the name of the member. -/
+def expectedMember : Name := "$expected"
+
 /-- The callee that holds a type where a value is expected, such as
 `List[Int]` in `comptime L = List[Int]`: its argument is an empty list
 literal of that type. -/
@@ -90,6 +98,16 @@ def typeCall : Name := "$type"
 
 /-- The type `t` as the value of a constant or an argument in brackets. -/
 def typeValue (t : Ty) : Expr := .call typeCall [.list t []]
+
+/-- The struct whose one value marks the initializer that makes a constant from
+the values of its fields. No program can name it. -/
+def madeMark : Name := "Made__"
+
+/-- Whether the expression `e` makes the value of a constant of a struct from
+its fields (`madeMark`). -/
+def madeConstant : Expr → Bool
+  | .call _ (.call m [] :: _) => m == madeMark
+  | _ => false
 
 /-- The name of the constant that a declaration in a block declares, if it
 declares one. -/

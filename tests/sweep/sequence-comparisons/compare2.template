@@ -1,0 +1,160 @@
+from std.testing import assert_equal
+
+
+struct S(Comparable, Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def __eq__(self, o: Self) -> Bool:
+        print("eq", self.n, o.n)
+        return self.n % 10 == o.n % 10
+
+    def __lt__(self, o: Self) -> Bool:
+        print("lt", self.n, o.n)
+        return self.n % 10 < o.n % 10
+
+
+struct N(Equatable, Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, o: Self) -> Bool:
+        print("eq", self.n, o.n)
+        return self.n == o.n
+
+    def __ne__(self, o: Self) -> Bool:
+        print("ne", self.n, o.n)
+        return self.n != o.n
+
+
+struct A(Comparable, Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, o: Self) -> Bool:
+        print("eq", self.n, o.n)
+        return self.n == o.n
+
+    def __ne__(self, o: Self) -> Bool:
+        print("ne", self.n, o.n)
+        return self.n != o.n
+
+    def __lt__(self, o: Self) -> Bool:
+        print("lt", self.n, o.n)
+        return self.n < o.n
+
+    def __le__(self, o: Self) -> Bool:
+        print("le", self.n, o.n)
+        return self.n <= o.n
+
+    def __gt__(self, o: Self) -> Bool:
+        print("gt", self.n, o.n)
+        return self.n > o.n
+
+    def __ge__(self, o: Self) -> Bool:
+        print("ge", self.n, o.n)
+        return self.n >= o.n
+
+
+@fieldwise_init
+struct P(Equatable, Copyable):
+    var a: Int
+    var s: String
+
+
+struct M(Equatable, Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, o: Self) -> Bool:
+        print("eq", self.n, o.n)
+        return self.n == o.n
+
+
+@fieldwise_init
+struct H(Copyable, Equatable):
+    var x: List[S]
+
+
+def same[T: Equatable & Copyable](x: List[T], y: List[T]) -> Bool:
+    return x == y
+
+
+def samex[T: Equatable & Copyable](x: List[T], y: List[T]) -> Bool:
+    return x != y
+
+
+struct Z(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+struct R(Equatable, Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, o: Self) -> Bool:
+        return self.n == o.n
+
+    def __ne__(self, o: Self) -> Bool:
+        print("ne", self.n)
+        return False
+
+
+def asame[T: Equatable & Copyable](x: Array[T, 2], y: Array[T, 2]) -> Bool:
+    return x == y
+
+
+def alt[T: Comparable & Copyable](x: Array[T, 2], y: Array[T, 2]) -> Bool:
+    return x < y
+
+
+def ix(i: Int) -> Int:
+    print("ix", i)
+    return i
+
+
+def eqr() -> Bool:
+    var x = mk(1, 2)
+    var y = mk(1, 3)
+    return x == y
+
+
+def ns(n: Int) -> S:
+    print("ns", n)
+    return S(n)
+
+
+def mk(a: Int, b: Int) -> List[S]:
+    var r = List[S]()
+    r.append(S(a))
+    r.append(S(b))
+    print("mk")
+    return r^
+
+
+#each
+$body
+#end

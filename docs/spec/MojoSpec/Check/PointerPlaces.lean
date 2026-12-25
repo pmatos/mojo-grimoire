@@ -14,13 +14,14 @@ The type of a pointer names the place that it is made of. So the type of
 `Pointer(to=x)` depends on the variables in scope, and that of a call on its
 arguments.
 
-:::readable MojoGrimoire.Check.Located MojoGrimoire.Check.OriginEnv MojoGrimoire.Check.Located.below MojoGrimoire.Check.Located.element MojoGrimoire.Check.Located.held MojoGrimoire.Check.isIterator MojoGrimoire.Check.Located.join
+:::readable MojoGrimoire.Check.Located MojoGrimoire.Check.OriginEnv MojoGrimoire.Check.Located.below MojoGrimoire.Check.Located.element MojoGrimoire.Check.Located.shown MojoGrimoire.Check.Located.owned MojoGrimoire.Check.Located.held MojoGrimoire.Check.isIterator MojoGrimoire.Check.Located.join
 *Definition: a place and its parts.* A place has a type and an origin, and it
 can change or not. A field, and an element of a list, add a step to the origin.
 An element of an array has the origin of the array, and the target of a pointer
 has the origin of the pointer. An element that a view shows has the origin of
 the view, and one that a loop gives has the origin of the list. What an optional
-value holds is an element of it.
+value holds is an element of it, and so is what an `OwnedPointer` owns. A view of the
+bytes of a String shows elements of the String.
 :::
 
 :::readable MojoGrimoire.Check.placeAt MojoGrimoire.Check.exprAt MojoGrimoire.Check.exprTyAt MojoGrimoire.Check.elemTyAt MojoGrimoire.Check.passedArgs
@@ -30,14 +31,24 @@ reference gives the places that the arguments named by its origin have. A
 literal or another value that no variable holds is a place of its own, which a
 pointer can only read. A literal of several pointers has elements of one type,
 whose origin has the places of all. The arguments of a call are matched with its
-parameters in order, each with its origin.
+parameters in order, each with its origin. A view of a text shows its bytes, as one of a list
+shows its elements.
+:::
+
+:::readable MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
+*Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
+text as its origin, and can only read them. A part of a view has the origin of
+that view. The same holds for a pointer to the bytes that a view of a text shows. A view of a literal has the static origin, which never ends.
 :::
 
 :::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
 *Rule: what a call passes.* A parameter passed `mut`, and a `var` parameter,
 can be changed through a pointer to it. A `read` parameter can only be read.
 A pointer to a `ref` parameter can do what the caller can do. A value that the
-call takes over is gone when the call ends.
+call takes over is gone when the call ends. A reference with the origin
+`ref [a.x]` is into the field `x` of what is passed for `a`, and one with the
+origin of a pointer parameter is into what the pointer points to. One with an
+untracked origin names no place, whatever is passed.
 :::
 
 :::readable MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
@@ -55,19 +66,20 @@ MojoGrimoire.Check.OriginEnv 11596591183919807194
 
 MojoGrimoire.Check.Located.below 14509759448455072853
 
-MojoGrimoire.Check.Located.element 7018652031977837166
+MojoGrimoire.Check.Located.element 4538183386072834139
 
-MojoGrimoire.Check.Located.held 8305290703680477088
+MojoGrimoire.Check.Located.held 8401701068392790915
 
 MojoGrimoire.Check.isIterator 678780413462419971
 
 MojoGrimoire.Check.Located.join 2515578781658185622
 
-MojoGrimoire.Check.placeAt 5578149218713190068
+MojoGrimoire.Check.placeAt 214915262205749410
 
-MojoGrimoire.Check.exprAt 12824874964434650233
+MojoGrimoire.Check.exprAt 10649710072806754832
 
-MojoGrimoire.Check.exprTyAt 5563009709775108027
+
+MojoGrimoire.Check.exprTyAt 5691054926684282337
 
 MojoGrimoire.Check.elemTyAt 12184528933862307497
 
@@ -75,11 +87,22 @@ MojoGrimoire.Check.passedKind 9882600311808043552
 
 MojoGrimoire.Check.passedArgs 8782072872706991326
 
-MojoGrimoire.Check.referred 1055517743495970012
+MojoGrimoire.Check.referred 4586702209141078026
 
-MojoGrimoire.Check.Signature.settled 10011707921833589196
 
-MojoGrimoire.Core.OriginPart.resolve 8075644071648562804
+MojoGrimoire.Check.Signature.settled 10656749491851507859
+
+MojoGrimoire.Core.OriginPart.resolve 1445811518806512667
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
+
+MojoGrimoire.Check.Located.shown 10758710648833049995
+
+MojoGrimoire.Check.Located.owned 8355683315601536628
+
+MojoGrimoire.Check.PassedOrigin.viewed 11045625731139599760
+
+MojoGrimoire.Check.partAt 10238747113167944497
+
+MojoGrimoire.Check.Located.givenTo 7063966435239946915
 ```

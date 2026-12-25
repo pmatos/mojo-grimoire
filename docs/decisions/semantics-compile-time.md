@@ -48,6 +48,7 @@ condition counts as known or not in the same way in both.
 In `two(C, g())` the constant `C` becomes a value after `g()` has run. The
 expansion writes such a call with its arguments in the order they are made and
 gives their turns, as for [keyword arguments](semantics-keyword-arguments.md).
+[Default values](semantics-default-values.md) are made at the same time.
 
 ## The name that a struct writes
 
@@ -63,8 +64,47 @@ such as a list, a program that would write it is outside the subset.
 ## A parameter declared `Some[K]`
 
 A function with a parameter `x: Some[K]` goes through `expand` as one with a
-type parameter that only the argument gives. `Some[Writer]` stays a `String`,
-as before.
+type parameter that only the argument gives. `Some[Writer]` does not
+([writers](semantics-writers.md)).
+
+## Types with open parameters
+
+`P[3, _]` is a declaration with fewer parameters open, so that is what the
+expansion makes of it (`Meaning.family`): the name, the values that brackets
+have given so far, and the parameters that take their default values. More
+brackets add to it, and it becomes a type when nothing is open.
+
+As the type of an argument, each open parameter becomes one of the function,
+under a name that no program can write (`MojoGrimoire.Comptime.withOpened`). This
+is a change of the source program before anything is checked, so inference,
+overloads and the check of the body treat it as `def f[b: Int, //](x: P[3, b])`.
+The alternative, a type with holes that each pass knows, would have touched every
+pass that compares types. A function inside another changes in the same way, when
+expansion comes to it: only there is it known what the constants of the block are.
+
+The type of a variable is completed from its first value in the expansion. Only
+a bare `List`, `Array`, `SIMD` or `Scalar` stays with inference
+(`MojoGrimoire.Parse.bareDecl`), which did that before, also in programs without
+compile-time code. The library's generic types are a table of names with their
+parameters and bounds (`MojoGrimoire.Comptime.openLibrary`): a new collection needs
+a line there. The rule is in
+[tests/sweep/open-types](../../tests/sweep/open-types/README.md).
+
+## Code generic over number types
+
+In `def f[dt: DType](x: Scalar[dt])` the first pass needs a type for `x`. It is
+a number type of its own, `IntKind.param`, one for each value of `DType` that is
+not known, `Scalar[wide(dt)]` included. So the checks and the inference of
+numbers work on it as they are, and each says where such a type differs: it
+takes literals with a fraction, and has every operation that some number type
+has. The alternative was a struct that only its bounds describe, as for a type
+parameter `T: K`, which would repeat each rule of the numbers. No value of such
+a type is ever made, since the second pass has a known type in each copy.
+
+In the running program `DType` is a struct written in Mojo
+(`MojoGrimoire.Parse.dtypeSource`), added to a program that uses it as a type
+or a value. Its one field holds the number that the compiler keeps, because the
+hash shows it. A `DType` in brackets stays a name, as before.
 
 ## Classes of error
 

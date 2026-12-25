@@ -1,18 +1,15 @@
+import MojoGrimoire.Core.Unmade
 import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.Invert
-import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Assign
-import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Thunk
 import MojoGrimoire.Interp.StructCall
 
 /-!
 The big-step evaluation of elaborated programs.
 
-A method callee `S.m` takes its receiver first (#191); `and`/`or`
-give the deciding operand, and `not`/`truth` destroy a temporary once
-tested (`testedResult`, #187). Evaluation order and fuel:
-`semantics-interpreter.md`.
+A method callee `S.m` takes its receiver first (#191). `and`/`or`
+give the deciding operand, and `not`/`truth` destroy a tested temporary. See `semantics-interpreter.md`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -34,7 +31,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
         let r ← alloc v
         let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false, some .deinit⟩)] body
       | none => fs.forM fun (_, w) => unless w.empty do destroy prog n w
-    | .list es _ => es.forM (destroy prog n)
+    | .list es _ => endElements (destroy prog n) es
     | _ => pure ()
 
 /-- Runs a body from `env`; `refs` gives a reference, and a `return` its levels. -/
@@ -51,7 +48,7 @@ def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List
       | .returned r => do modify ({ · with depth := d }); pure r
       | e => throw e
 
-/-- Destroys each owned remainder in `env`, in order. -/
+/-- Destroys what `env` still owns, in order. -/
 def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -102,11 +99,10 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       let (x, y) ← loadPair (loadGetter prog n env) (loadOperand prog n env)
         (a matches .list .. | .withDrops (.list ..) ..) x y
       binary op x y fun _ => constantExpr e
-    | .list .int [e] | .list (.listIter ..) [e] => evalExpr prog n env e
+    | .list .int [e] | .list (.listIter ..) [e] | .list (.struct _) [e] => evalExpr prog n env e
     | .list t es => do
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
-      literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os
-    | .listInit _ [a] => listFrom prog n (evaluators prog n env) a
+      literalOf prog n (evaluators prog n env) (literalTy prog env (.list t es)) os
     | .funRef f => pure (.fn f)
     | e => do match ← evalResult prog n env e (standing := standing) with
       | .ref r => copied prog n (evaluators prog n env) (← readRef r)
@@ -120,7 +116,10 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .call .. | .method .. | .callValue .. => evalCall prog n env e [] [] [] discard
+    | .listInit t [a] => .value <$> listFrom prog n (evaluators prog n env) a (some t) discard
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
+    | .withDrops (.withDrops e [] [] []) pre early@(_ :: _) [] =>
+      endHeld (evaluators prog n env) (evalResult prog n env e) pre early
     | .withDrops e pre early post => do
       let e := explicitBuiltinCopy prog env e
       if let .binary op a b := e then if op == .and || op == .or then
@@ -131,16 +130,22 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
           let locate (p : Place) : EvalM (EvalM Value) := do
             let r ← placeResult prog n env p
             pure (do copied prog n (evaluators prog n env) (← r.read))
-          evalReleased (evalExpr prog n env · standing) locate (dropAll prog n env) e pre early post
+          let eval e := match e with
+            | .listInit t [a] => listFrom prog n (evaluators prog n env) a (some t) discard
+            | e => evalExpr prog n env e standing
+          evalReleased eval locate (dropAll prog n env)
+            (if discard then some (destroy prog n) else none) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
-/-- Destroys the values in the places `ps`. -/
+/-- Destroys the values in `ps`. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
+  | n + 1 => nested 1 <| ps.forM fun p => do
+    let r ← placeRef prog n env p
+    unless ← nothingAt prog r do destroyRef r (destroy prog n)
 
-/-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
+/-- The operand `e`, located or evaluated as `Operand` says. A `standing` literal is built
 (`standingOperand`), and an element of an `Int` read (`lateElem`). -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Operand :=
@@ -154,17 +159,18 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
     | none => match e.asTransfer with
     | .place p => do pure (.ofResult (← placeResult prog n env p))
     | .list .int [e] => do standingOperand standing (loadOperand prog n env) (← evalOperand prog n env e)
-    | .transfer p => do pure (.moved (← placeRef prog n env p) e.movedVar?.isSome)
-    | e => match lateCall prog e with
+    | .transfer p => do pure (.moved (← placeRef prog n env p) e.moved?.isSome)
+    | e => if let some p := e.movedApart? then return .apart (← placeRef prog n env p) (placeTy prog env p) else match lateCall prog e with
       | some (f, args, pre, early, post) => do
         let some fd := findCallee prog f | stuck s!"unknown function {f}"
         pure (.getter fd (← evalArgs prog n env fd.params args [] f) pre early post)
       | none =>
         let literal es drops := do
           let os ← operandsReleasing (evalOperand prog n env · standing) es
-          standingOperand standing (loadOperand prog n env) (.literal os drops)
+          standingOperand standing (loadOperand prog n env) (.literal os (literalTy prog env e) drops)
         match e with
-        | .list (.listIter ..) _ | .withDrops (.list (.listIter ..) _) .. | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
+        | .list (.listIter ..) _ | .withDrops (.list (.listIter ..) _) .. | .withDrops (.list .int _) ..
+        | .list (.struct _) _ | .withDrops (.list (.struct _) _) .. => do pure (.ofResult (← evalResult prog n env e))
         | .withDrops (.withDrops a [] [] d) [] [] (_ :: _) => evalOperand prog n env a >>= lastCopy (dropAll prog n env) d
         | .list _ es => literal es []
         | .withDrops (.list _ es) pre early post => literal es (pre ++ early ++ post)
@@ -177,14 +183,15 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
   | n + 1 => nested 1 <| match o with
     | .loc r => do copied prog n (evaluators prog n env) (← readRef r)
     | .val v => pure v
-    | .literal os drops => literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os <* dropAll prog n env drops
+    | .literal os t drops => literalOf prog n (evaluators prog n env) t os <* dropAll prog n env drops
     | .moved r _ => take r
+    | .apart r t => do moved prog n (evaluators prog n env) t (← take r)
     | .last r drops => loadOperand prog n env (.loc r) <* dropAll prog n env drops
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
     | .intElem b i pre early post => loadElem (loadOperand prog n env) (dropAll prog n env) b i pre early post
 
-/-- Calls the getter `fd` of a late subscript, releasing its drops, also if it raises. -/
+/-- Calls the getter `fd` of a late subscript and releases its drops. -/
 def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : List Pending)
     (pre early post : List Place) : EvalM Result :=
   match fuel with
@@ -198,7 +205,7 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
     dropAll prog n env post
     pure r
 
-/-- The arguments of a call read (`loadPending`). -/
+/-- The arguments of a call, read. -/
 def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
     (turns : List Nat := []) : EvalM (List Arg) :=
   match fuel with
@@ -213,7 +220,7 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
     loadArgWith env (loadOperand prog n env) (loadGetter prog n env) (dropAll prog n env)
       (placeRef prog n env) p
 
-/-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as `logicWith` says. -/
+/-- `a and b`, or `a or b` when `isOr` (`logicWith`). -/
 def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Expr)
     (pre post : List Place) : EvalM Value :=
   match fuel with
@@ -223,7 +230,7 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
       (callFun prog n · ·) (destroy prog n) (dropAll prog n env) (evalExpr prog n env) isOr a b
       pre post
 
-/-- The arguments `args` of `callee` for `params` (`prepareCallArg`), in reverse order in `acc`; each spends a unit. -/
+/-- The arguments `args` for `prms` (`prepareCallArg`), in reverse order in `acc`. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
     (args : List Expr) (acc : List Pending := []) (callee : Name := "") : EvalM (List Pending) :=
   match fuel with
@@ -239,8 +246,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- The functions of evaluation that a method call and the copy and move
-initializers use (`Evaluators`). -/
+/-- What calls, copies and moves evaluate with. -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
@@ -249,17 +255,17 @@ def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
       (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
       (evalListArg prog n env ·)⟩
 
-/-- Calls `fd` with `args`, then `fin` on its result and arguments; if its
-body raises, `raised` on the arguments, then the temporaries of
-subscripts read late passed `mut` die (`releasingBacks`). -/
+/-- Calls `fd` with `args`, then `fin` on its result and arguments, or `raised`
+if it raises; then the temporaries of late subscripts die (`releasingBacks`). -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ())
     (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| releasingBacks (destroy prog n) args do
+  | n + 1 => nested 1 <| if isGather fd.name then gathered fd args fin else releasingBacks (destroy prog n) args do
     let bound ← bindParams prog n fd.params args
-    let r ← outResult prog fd bound (← releasing (raised args) (runBody prog n fd.origin.isSome bound fd.body))
+    let r ← outResult prog fd bound (← releasing (raised args)
+      (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args
     pure r.narrow
 
@@ -285,11 +291,12 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let as ← loadArgs prog n env ps (operandTurns f)
         dropAll prog n env pre
         callTurned (callFun prog n · · · ·) f 0 fd as (fun r => fin 0 ps (pure r.owned)) (raised 0 ps)
-      | none, none, "print", args | none, none, "String", args | none, none, "$String$write", args =>
-        writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
       | none, none, _, _ =>
-        builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)
-          (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
+        if f == "print" || f == "String" || writesText f then
+          writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
+        else
+          builtinResult prog n get env f args (evalRef prog n env) (evalListArg prog n env · false)
+            (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
     | .method p m args => methodCallWith prog env n (evaluators prog n env) ends (dropAll prog n env pre) p m args
     | .callValue t c args =>
       callValueWith prog (evalArgs prog n env) (loadArgs prog n env)
@@ -325,29 +332,26 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     EvalM Env :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| if let some (_, e, s) := s.unmade? then
-      execBlock prog n refs env [.discard e, s] else match s with
+  | n + 1 => nested 1 <| if let some (_, r, s) := s.unmade? then
+      execBlock prog n refs env [r, s] else match s with
     | .pass => pure env
     | .decl x t init =>
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
-      else declareWith (fun e => do movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true))
+      else declareWith (fun e => do bound prog n (evaluators prog n env) env x e (← evalExpr prog n env e true))
         (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true, none⟩) :: env)
     | .assign p e => do
-      assignTo prog env (placeRef prog n env) (evalOperand prog n env)
-        (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
-        (loadGetter prog n env) (fun v r => do
-          storeInto (destroy prog n) v r
-          if takesValue e then writeRef r (← moved prog n (evaluators prog n env) (← take r))) p e
+      if assignsSelf p e then storeSelf prog n (evaluators prog n env) env p
+      else
+        assignTo prog env (placeRef prog n env) (evalOperand prog n env)
+          (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
+          (loadGetter prog n env) (storeMoved prog n (evaluators prog n env) env p e) p e
       pure env
     | .expr e => match e with
       | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env
       | e => do destroy prog n (← evalResult prog n env e true).owned; pure env
-    | .discard e => do
-      discardWith (placeResult prog n env) (evalResult prog n env) (destroy prog n) e
-      pure env
-    | .print args => printStmt (evalOperand prog n env) (loadOperand prog n env) env args
-      (loadGetter prog n env)
+    | .discard e => discardWith (placeResult prog n env) (evalResult prog n env) (destroy prog n) e *> pure env
+    | .print args => printStmt (evalOperand prog n env) (loadOperand prog n env) env args (loadGetter prog n env)
     | .ifElse c a b => runBranches env (evalExpr prog n env) (execBlock prog n refs) c a b
     | .whileLoop c body => nested 1 do
       -- The first iteration's fuel is spent.

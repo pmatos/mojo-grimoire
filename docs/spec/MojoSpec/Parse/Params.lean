@@ -10,12 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
 *Definition: parameters.*
 $$`\begin{array}{lcl}
-\mathit{param} & ::= & \mathit{conv}^?~x~(:~\mathit{type})^?~(=~e)^? \\
-\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit}
+\mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~{*}^?~\mathit{type})^?~(=~e)^? \\
+\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref}~([\mathit{origin}^+])^? \mid \mathsf{out} \mid \mathsf{deinit}
 \end{array}`
+
+In `*a: *Ts`, the arguments for `*a` have the types that `*Ts` stands for; only a
+parameter that takes any number of arguments has such a type.
 
 `imm` is $`\mathsf{read}`, as is a parameter without a convention, and
 `var` is $`\mathsf{owned}`. At the start of a parameter `read` is a
@@ -23,13 +26,26 @@ syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
 after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
 mutable parameter `mut`. A parameter cannot be named `_`. The name
 `owned` in `owned xs: T` lacks a type. A method's first input may omit its
-type even when a result comes first. The same holds for `out self` in
-an initializer. Omitting the type of a later method input gives
+type even when a result comes first. An `out` parameter may omit its type too:
+it is the type of the struct in an initializer and `None` in any other
+function. Omitting the type of a later method input gives
 `invalidType`, even when that input is named `self`.
-A parameter passed `imm` or `var` may have a default value
-$`= e`, and every parameter after one that has a default value has one
+A parameter may have a default value
+$`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
 too; the program records the values with the function. The parameters of a
 `lambda` may leave out their types.
+`*xs: T` takes any number of arguments. A list of parameters has one `*` at most,
+alone or before a name, and only keyword arguments fill the parameters after it.
+`*xs` has no default value, is not `self`, and is `imm`, `mut` or `var`: `ref *xs`
+and `out *xs` are syntax errors. `var **k: T` takes the arguments given by other names.
+It is the last parameter and `var`, and has no default value.
+:::
+
+:::readable MojoGrimoire.Parse.refConv
+*Rule: a reference with an origin.* In `ref [o] a: T` the origin says which
+places a call may pass for `a`. The parameter is passed as `ref a: T` is, or as
+`mut a: T` when $`o` is a parameter `[o: MutOrigin]`. The origin `_` says
+nothing.
 :::
 
 :::readable MojoGrimoire.Parse.marker
@@ -40,12 +56,15 @@ or end with `*`.
 :::
 
 ```pins
+MojoGrimoire.Parse.conv 14001180501247976811
 
-MojoGrimoire.Parse.conv 12668797923672966700
+MojoGrimoire.Parse.params 10728552293786723192
 
-MojoGrimoire.Parse.params 4653109947532968040
+MojoGrimoire.Parse.refConv 15125306067078703035
 
-MojoGrimoire.Parse.originNames 1063137056581222404
+MojoGrimoire.Parse.originNames 13566624076364807269
 
 MojoGrimoire.Parse.marker 7921185387501102432
+
+MojoGrimoire.Parse.paramName 15947305709109362317
 ```

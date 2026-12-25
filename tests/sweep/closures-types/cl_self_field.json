@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "invalidCapture",
   "diagnostic": "capture lists expect references to variables"
 }

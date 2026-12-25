@@ -39,17 +39,25 @@ or of a `return` is an expression, or a tuple written without parentheses,
 $`e, e` or $`e,`.
 :::
 
-:::readable MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
-*Definition: assigning to parts.* In $`p_1, \ldots, p_n = e`, with neither
+:::readable MojoGrimoire.Parse.elseBlock
+*Definition: an `if` alone after `else:`.* It is not an `elif`, since its test
+belongs to the `else` block (`MojoGrimoire.Core.isElif`), so a `pass` follows
+it there. In `elif` the test is a block of its own.
+:::
+
+:::readable MojoGrimoire.Parse.starsPart MojoGrimoire.Parse.startsElements MojoGrimoire.Parse.targetPattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
+*Definition: assigning to parts.* What a statement binds is a pattern whose
+parts may be places that exist already. In $`p_1, \ldots, p_n = e`, with neither
 `var` nor `ref`, each part is a place, a call that returns a reference
-included. An augmented operator there applies to the tuple, which has none.
+included. A line that starts with `[` is such a pattern only when `=` or a comma
+follows the `]` that closes it, and an `=` stands on the line. So is a tuple before
+an `=` when a list in it has a part `*p` (`starsPart`). An augmented operator there applies to the tuple, which has none.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.exprStmt 6053811045838364170
 
-MojoGrimoire.Parse.compoundKeywords 2628919264049023271
+MojoGrimoire.Parse.compoundKeywords 13057723694664159816
 
 MojoGrimoire.Parse.ownLine 7586372047551696283
 
@@ -63,12 +71,19 @@ MojoGrimoire.Parse.docstringOnly 15762128179189233087
 
 MojoGrimoire.Parse.exprs 9921235279921015098
 
-MojoGrimoire.Parse.exprsRest 14722041429088770193
+MojoGrimoire.Parse.exprsRest 7185271855475213826
 
-MojoGrimoire.Parse.namedParts 2465389705654050976
+MojoGrimoire.Parse.namedParts 4337103160776162966
 
 MojoGrimoire.Parse.markParts 6673509662565716501
 
+MojoGrimoire.Parse.elseBlock 3735160091627707633
+
 MojoGrimoire.Parse.atEnd 5584173104322144393
 
+MojoGrimoire.Parse.targetPattern 8375607516369076436
+
+MojoGrimoire.Parse.startsElements 16673405166524954099
+
+MojoGrimoire.Parse.starsPart 7498235047349131862
 ```

@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Loops over dictionaries" =>
+#doc (Manual) "Loops over dictionaries, sets and deques" =>
 
 :::moduleDocs
 :::
@@ -14,7 +14,10 @@ open MojoSpecSite
 *Definition: what a loop visits.* A loop over $`d` or `d.keys()` visits the
 keys, one over `d.values()` the values, and one over `d.items()` the pairs,
 whose parts are `key` and `value`. `reversed` of any of them goes backwards.
-`d.take_items()` moves the pairs out of $`d`.
+`d.take_items()` moves the pairs out of $`d`. A loop over a set visits its
+elements, and does not go backwards. A loop over a counter visits what one over a dictionary does.
+One over a deque or a linked list visits the elements in order, and backwards for `reversed(d)` of a
+deque and `d.__reversed__()` of a linked list.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.borrowedDictLoop
@@ -23,11 +26,12 @@ which the keys were first stored, among as many as the dictionary had when
 the loop began. A plain loop variable is a reference that cannot change what
 it refers to. With `ref` it can where the dictionary can change. With `var`
 it is an implicit copy, so a pair, which has none, is `implicitCopy`, and so
-is a key or a value whose type has none.
+is a key or a value whose type has none. The elements of a deque or a linked list come in
+their own order, by the same rule.
 :::
 
-:::readable MojoGrimoire.Parse.callRoot? MojoGrimoire.Parse.foundOnce MojoGrimoire.Parse.TyEnv.holdPlace
-*Rule: the dictionary is found once.* What the loop visits is evaluated once,
+:::readable MojoGrimoire.Parse.callRoot? MojoGrimoire.Parse.TyEnv.holdPlace
+*Rule: the dictionary or the set is found once.* What the loop visits is evaluated once,
 before the first round. A loop over `xs[f()].values()` calls $`f` once, and
 one over `xs[i]` stays on the same dictionary when $`i` changes. When a call
 gives the value that the dictionary lies in, as in `make().d.items()`, that
@@ -36,8 +40,10 @@ change an element of it, and `take_items` is `immutablePlace`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.dictLoop?
-*Rule: a loop that owns.* A loop over `d^`, or over a dictionary that a call
-gives, moves each key out before its round and destroys the value. The key
+*Rule: a loop that owns.* A loop over the transfer `s^` of a set moves each element out before its
+round. So does one over a transferred deque or linked list. A loop over `d^`, or over a dictionary that a call
+gives, moves each key out before its round and destroys the value. The dictionary of a
+`**k` keeps all its pairs until such a loop ends, and `reversed` does not take its keys. The key
 dies when its round ends, and the pairs that are left die when the loop is
 left. `for e in d.take_items()` moves out whole pairs in the same way, and
 those that are left stay in $`d`. Other traversals of a dictionary that a
@@ -46,7 +52,6 @@ dictionary whose pairs cannot be copied is a `violatedConstraint`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.DictPart 14727901286082798699
 
 MojoGrimoire.Parse.DictPart.ofMethod? 4327060682991840916
@@ -55,15 +60,13 @@ MojoGrimoire.Parse.DictTraversal 13278305611962870651
 
 MojoGrimoire.Parse.dictTraversal? 9395119626181700828
 
-MojoGrimoire.Parse.visited? 4527166010000369940
+MojoGrimoire.Parse.visited? 6921104763930246305
 
-MojoGrimoire.Parse.TyEnv.borrowedDictLoop 8843726238131124125
+MojoGrimoire.Parse.TyEnv.borrowedDictLoop 5881986208889798935
 
-MojoGrimoire.Parse.TyEnv.dictLoop? 2330396555465198252
+MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
-
-MojoGrimoire.Parse.foundOnce 3170126890652523442
 
 MojoGrimoire.Parse.TyEnv.holdPlace 4716332413989904678
 ```

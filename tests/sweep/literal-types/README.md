@@ -127,20 +127,8 @@ itself and `w_var_K` a variable holding it. Their class is always
 
 ## The model
 
-The model agrees with 115 of the 146 probes. This folder's own
-`behind.json` lists the other 31 under #1598, which wait on:
-
-- expressions that the model does not read: the conditional expression
-  (`c_ternary_*`, `m_ternary_*`, `w_*_ternary_*`), `in` and chained
-  comparisons (`l_lit_in`, `o_compare_*`), and dictionaries and sets
-  (`m_dict_values`, `m_set_mixed`, `w_*_dict`, `w_*_set`);
-- an index into a literal (`l_lit_index`), and an array type of a written
-  size (`a_array_merge_size`);
-- a list literal to the right of `+` and `+=` (`l_*add_lit`,
-  `l_*add_int_lit`, `l_*add_float_lit`), #1428;
-- a `Bool` literal beside a typed number or a call `Bool(x)` in `and` or
-  `or` (`o_or_*`), found by generating programs (#1793);
-- `i138` and `i1255`.
+The model agrees with 144 of the 146 probes. This folder's own
+`behind.json` lists the other 2 under #1598: `i138` and `i1255`.
 
 ## Programs left out
 

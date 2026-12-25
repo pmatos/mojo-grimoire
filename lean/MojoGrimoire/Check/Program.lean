@@ -1,8 +1,10 @@
 import MojoGrimoire.Check.LoopReplay
 import MojoGrimoire.Check.Declarations
+import MojoGrimoire.Check.Evaluated
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Traits
+import MojoGrimoire.Core.StaticMethods
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -58,31 +60,34 @@ where
   register-passable origin gives the same error, so two such origins
   must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
-    unless (fd.origin.getD []).all (fun o => fd.params.any (·.name == o)) do
+    unless fd.originNames.all (fun o => untrackedResults.contains o || fd.params.any (·.name == o)) do
       throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, with the test of an `Int` or a
-list when `folds` does (`State.folds`), and from the structs that the
+the flow phase up to the stage `stage`, from the structs that the
 declarations resolve in their order (`resolved`, `State.resolved`), which
 a caller that checks many bodies finds once (#880).
 When the body has a
 `break` or a `continue` outside any loop that can be reached, it gives
 that error (`notInLoop`, #276); otherwise, when it can reach its end and
 the function returns a result, it gives the missing return. The flow phase
-reports either before its other errors (`checkFlow`). Otherwise the state
+reports either before its other errors (`checkFlow`). The type phase then checks the
+body at `place` of a function that the compiler evaluates itself (`checkEvaluated`).
+An `@unavailable` function has no body to check. Otherwise the state
 at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (folds : Bool := false) (owner : Option (Option Name) := none)
-    (resolved : List Name := resolvedInOrder prog) :
+    (owner : Option (Option Name) := none)
+    (resolved : List Name := resolvedInOrder prog) (place : Name := fd.name) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
+    (owner.join.elim fd.name (· ++ "." ++ fd.name))
+  if isUnavailable prog place then return (none, [])
   let start : State :=
-    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
-      stage, folds, resolved, raises := fd.raises }
+    { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase,
+      stage, resolved, raises := fd.raises.written }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
@@ -90,6 +95,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       if fd.result != Ty.noneType || fd.origin.isSome then return some (CheckError.missingReturn fd.name)
       checkExit prog
       return none).run start
+  if phase == .type then checkEvaluated prog place fd missing.isSome
   pure (missing, s.events)
 
 /-- Checks a function. An instance of a generic function is not checked
@@ -116,6 +122,7 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
     Except CheckError BodyResult := do
   methodSignature prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
   checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
+    (place := methodCallee s fd.name)
 
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/
@@ -123,7 +130,7 @@ def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
     (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkInitShape s fd
-  checkBody prog strict phase stage fd (resolved := resolved)
+  checkBody prog strict phase stage fd (resolved := resolved) (place := methodCallee s fd.name)
 
 /-- The member `m` of the struct `sd` that has a body, with where it is
 and its check in a phase, up to a stage: its initializer, its destructor,
@@ -139,12 +146,13 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
       (sd.name ++ ".__init__", fun ph st => checkInit prog strict ph st sd.name fd resolved)
   | .deinit => sd.deinit.map fun body =>
       (sd.name ++ ".__deinit__", fun ph st =>
-        checkBody prog strict ph st (deinitDecl sd.name body) (resolved := resolved))
+        checkBody prog strict ph st (ownDeinit prog sd.name body) (resolved := resolved))
   | .method j => sd.methods[j]?.map fun fd =>
       if isInstance prog fd.name then (sd.name ++ "." ++ fd.name, fun _ _ => pure (none, []))
-      else if (sd.trait || sd.archetype) && sd.required.contains fd.name then
+      else if (sd.trait || sd.archetype) && sd.requires fd then
         (sd.name ++ "." ++ fd.name, fun _ _ => do
-          methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
+          if initName fd.name then checkInitShape sd.name fd
+          else methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
           pure (none, []))
       else if initName fd.name then
         (sd.name ++ "." ++ fd.name, fun ph st => checkInit prog strict ph st sd.name fd resolved)
@@ -153,16 +161,16 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 
 /-- Checks that every field of the struct `sd` can be copied as `sd`
 declares its values are: at all for `Copyable`, implicitly for
-`ImplicitlyCopyable`. The first field that cannot is the error, since the
+`ImplicitlyCopyable`, unless `sd` has a copy initializer of its own. The first field that cannot is the error, since the
 compiler cannot synthesize the copy initializer from it (#164). A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
 struct on the cycle that the compiler names (`copyCycle`). -/
 def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
-  for (f, t) in sd.fields do
+  for (f, t) in if sd.copyInit.isNone then sd.fields else [] do
     let copies := copyingOf prog (heldBy f t)
-    let ok := match sd.copying with
+    let ok := sd.copyInit.isSome || match sd.copying with
       | .none => true
       | .explicit => copies != Copying.none
       | .implicit => copies == Copying.implicit
@@ -208,7 +216,8 @@ def orderedMembers (sd : StructDecl) (ms : List Member) : List Member :=
 
 /-- The name of the method `m` of the struct `sd` when a method of that name
 stands before it among the visited members `ms`, so that it redefines it;
-none for a field, an initializer or a destructor, and for the first
+none for a field, an initializer or a destructor, which may stand among the
+methods too when the program names it (#2051), and for the first
 declaration of its name. A malformed repeat resolves its own
 signature before any redefinition, so a bad type precedes a wrong
 operand count, and both precede a redefinition (#215, #1128). -/
@@ -216,9 +225,9 @@ def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Na
   match m with
   | .field _ | .init | .deinit => none
   | .method j =>
-    if sd.methods[j]?.any (repeatMisfit sd.name) then none else
+    if sd.methods[j]?.any (repeatMisfit sd.name · (sd.staticAt j)) then none else
     match memberName sd m with
-    | none => none
+    | none | some "__deinit__" => none
     | some n =>
       if (ms.takeWhile (· != m)).any (fun m' => memberName sd m' == some n) then some n
       else none
@@ -240,7 +249,8 @@ last member, located at the struct on it that the compiler names
 (`deinitCycle`), even when `sd` is not on it (#1394), and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6), and then a cycle through a struct that declares `__deinit__`, which
-the search for trivial moves finds (`cycleThrough`, #1401). A Comparable
+the search for trivial moves finds (`cycleThrough`, #1401), and then a field
+that a move of the struct cannot move (`checkFieldMoves`, #2051). A Comparable
 struct with no supplied comparison has its strict order checked last. -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
     (resolved : List Name := resolvedInOrder prog) :
@@ -261,6 +271,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   if sd.init.isNone then checkCopying prog sd
   for (_, t) in sd.fields do
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
+  atStruct (checkFieldMoves prog sd)
   atStruct (checkComparable sd)
   pure missing
 
@@ -287,18 +298,23 @@ interleaved (`declBodies`). In a body, a use and what the body leaves at
 a return come in the order of the body, before a value that may not end
 (`Stage`, #159): a body is checked through every stage, and when that
 finds a value that may not end, again up to the stage of uses, whose
-error comes first. A missing `main` comes after every error of the flow
+error comes first. Between the two comes a value that must be destroyed by a
+call and is not, which `abandoned` gives for the body (`abandonedValue`,
+#2051). A missing `main` comes after every error of the flow
 phase. -/
-def checkFlow (prog : Program) (strict : Bool) (missing : List Rejection) :
-    Except Rejection Unit := do
+def checkFlow (prog : Program) (strict : Bool) (missing : List Rejection)
+    (abandoned : Name → Option Name := fun _ => none) : Except Rejection Unit := do
   let bodies := declBodies prog strict .flow
   for (w, _) in bodies do
     if let some r := missing.find? (·.decl == w) then throw r
   for (w, check) in bodies do
-    if let .error e := check .ends then
+    let checked := check .ends
+    if let .error e := checked then
       if e matches .partiallyDestroyed _ then
         let _ ← (check .uses).mapError (⟨w, ·⟩)
-      throw ⟨w, e⟩
+      else throw ⟨w, e⟩
+    if let some x := abandoned w then throw ⟨w, .missingExplicitDestruction x⟩
+    let _ ← checked.mapError (⟨w, ·⟩)
   if (findFun prog "main").isNone then throw ⟨"", .noMain⟩
 
 end MojoGrimoire.Check

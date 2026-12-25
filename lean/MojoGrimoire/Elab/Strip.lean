@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Unmade
 import MojoGrimoire.Elab.ElaborateTree
 import MojoGrimoire.Elab.OperationTransfers
 import MojoGrimoire.Elab.EraseCopy
@@ -70,7 +71,9 @@ def stripStmt : Stmt → List Stmt
   | .refDecl x e => [.refDecl x (stripExpr e)]
   | .assign p e => [.assign (stripPlace p) (stripExpr e)]
   | .expr e => [.expr (stripExpr e)]
-  | .discard e => [.discard (stripExpr e)]
+  | .discard e => match stripExpr e with
+    | .place (.var x) => if isTempName x then [] else [.discard (.place (.var x))]
+    | e => [.discard e]
   | .print args => [.print (stripExprs args)]
   | .ret value => [.ret (value.map stripExpr)]
 
@@ -248,7 +251,7 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
   unfold elabReturn
   simp only
   split <;> simp only [apply_ite stripExpr] <;>
-    simp [unmadeOf, last, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
+    simp [unmadeOf, movedOf, last, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
 
 /-- Destroying the old value an assignment replaces in place only inserts
 drops. -/
@@ -265,6 +268,12 @@ theorem stripExpr_beforeStore (o : Bool) (e : Expr) (ds : List Place) :
   cases ds <;> simp only [beforeStore] <;> repeat' split
   all_goals simp [stripExpr]
 
+/-- Destroying a replaced field once an operation is done only inserts a
+drop. -/
+theorem stripExpr_dropsLast (ps : List Place) (e : Expr) : stripExpr (dropsLast ps e) = stripExpr e := by
+  unfold dropsLast
+  split <;> simp [stripExpr]
+
 /-- Moving an operation's drops to its store only moves drops. -/
 theorem stripExpr_clearEarly (e : Expr) : stripExpr (clearEarly e) = stripExpr e := by
   cases e <;> simp [clearEarly, stripExpr]
@@ -277,8 +286,9 @@ theorem stripExpr_ite_clearEarly (c : Prop) [Decidable c] (e : Expr) :
 /-- Elaborating an assignment only inserts drops. -/
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
-  simp only [elabAssign]
-  split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
+  simp only [elabAssign, elabAssignWith]
+  split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_dropsLast,
+    stripExpr_buildInPlace,
     stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
 
 /-- What `takeWhile` keeps satisfies its test. -/

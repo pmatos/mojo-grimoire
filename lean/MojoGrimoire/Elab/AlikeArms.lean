@@ -58,9 +58,10 @@ def SameExits (sl : Slots) (x : Exits) : Prop := AlikeExits sl.exits x
 theorem SameExits.atLoop {sl : Slots} {x : Exits} (h : SameExits sl x)
     {a a' c c' : List Place} (ha : SameMembers a a') (hc : SameMembers c c') :
     SameExits (sl.atLoop a c) (({sl with exits := x} : Slots).atLoop a' c').exits := by
-  rintro (⟨_ | _⟩ | _ | _ | _)
+  rintro (⟨_ | _ | _⟩ | _ | _ | _)
   · exact ha
   · exact hc
+  · exact h (.exit .nextCase)
   · exact h .raised
   · exact h .returned
   · exact h .around
@@ -81,13 +82,22 @@ theorem SameExits.yesArm {sl : Slots} {x : Exits} (h : SameExits sl x) (c : Expr
   split
   · exact hd
   · split
-    · rintro (⟨_ | _⟩ | _ | _ | _)
+    · rintro (⟨_ | _ | _⟩ | _ | _ | _)
       · exact h (.exit .breakLoop)
       · exact h (.exit .continueLoop)
+      · exact h (.exit .nextCase)
       · exact hd .raised
       · exact h .returned
       · exact hd .around
-    · exact h
+    · split
+      · rintro (⟨_ | _ | _⟩ | _ | _ | _)
+        · exact h (.exit .breakLoop)
+        · exact h (.exit .continueLoop)
+        · exact hd (.exit .nextCase)
+        · exact h .raised
+        · exact h .returned
+        · exact h .around
+      · exact h
 
 theorem withExits_noArm (ctx : Ctx) (x : Exits) (c : Expr) :
     Ctx.withExits {ctx with sl := ctx.sl.noArm c} x = {ctx.withExits x with sl := (ctx.withExits x).sl.noArm c} := by
@@ -100,7 +110,9 @@ theorem withExits_yesArm (ctx : Ctx) (x : Exits) (c : Expr) (y z : Exits) :
   · rfl
   split
   · rfl
-  · split <;> rfl
+  · split
+    · rfl
+    · split <;> rfl
 
 /-- Every destination may list its live slots in another order. -/
 theorem liveStmt_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
@@ -173,13 +185,38 @@ theorem elabReturn_same (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) :
     simp only [elabReturn, unread, valueOf_exits, elabExpr_exits, opKeep_exits, withExits_sl, moves_exits, keeps]
     rw [expr]
 
+/-- Where a way goes on to from a cleanup keeps the same members for agreeing destinations. -/
+theorem wayDest_same {sl : Slots} {x : Exits} (he : SameExits sl x) (w : Way) :
+    SameMembers (sl.wayDest w) (({sl with exits := x} : Slots).wayDest w) := by
+  have on : ({sl with exits := x} : Slots).wayOn w = sl.wayOn w := rfl
+  unfold Slots.wayDest
+  rw [on]
+  cases sl.wayOn w with
+  | some v => exact he v
+  | none => exact SameMembers.refl _
+
+/-- Where an error goes keeps the same members for agreeing destinations. -/
+theorem raiseDest_same {sl : Slots} {x : Exits} (he : SameExits sl x) :
+    SameMembers sl.raiseDest ({sl with exits := x} : Slots).raiseDest := wayDest_same he .raised
+
+/-- An assignment depends on which slots are live where an error goes, not on
+their order. -/
+theorem elabAssign_same (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (p : Place) (e : Expr)
+    (after : List Place) : elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by
+  have old : oldKept (ctx.withExits x) p e = oldKept ctx p e := by
+    have reads (l : List Place) : l.any (ctx.withExits x).sl.raiseDest.contains = l.any ctx.sl.raiseDest.contains := by
+      congr 1; funext d; exact (raiseDest_same he d).symm
+    simp only [oldKept, reads]
+    rfl
+  simp only [elabAssign, elabAssignWith_exits, old]
+
 /-- A statement with no nested block emits the same statements when the
 destinations agree. -/
 theorem simple_out_exits (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (s : Stmt)
     (hs : match s with | .ifElse .. | .whileLoop .. => False | _ => True) (A : List Place) :
     (elabStmtLive (ctx.withExits x) s A).2 = (elabStmtLive ctx s A).2 := by
   cases s <;> try exact hs.elim
-  all_goals simp only [elabStmtLive, elabReturn_same ctx he, valueOf_exits, elabExpr_exits, elabAssign_exits,
+  all_goals simp only [elabStmtLive, elabReturn_same ctx he, valueOf_exits, bound_exits, elabExpr_exits, elabAssign_same ctx he,
     elabPrintArgs_exits, consumedIn_exits, consumedList_exits, partlyMoved_exits, keptSlots_exits,
     withExits_sl, dying_exits] <;> try rfl
 
@@ -195,9 +232,9 @@ theorem simple_out_congr (ctx : Ctx) (s : Stmt)
     cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr _ _ _ h]) <;>
       rw [dying_congr _ _ _ h, retained_congr _ _ h]
   case assign p e => exact elabAssign_congr ctx p e h
-  case refDecl _ e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
-  case expr e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
-  case discard e => rw [elabExpr_congr ctx false e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case refDecl _ e => rw [elabExpr_congr ctx.bound true e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case expr e => rw [elabExpr_congr ctx _ e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case discard e => rw [elabExpr_congr ctx _ e h, dying_congr _ _ _ h, retained_congr _ _ h]
   case print args => rw [elabPrintArgs_congr ctx args h, dying_congr _ _ _ h, retained_congr _ _ h]
 
 theorem heldBy_armParts (sl : Slots) (x : Exits) (c : Expr) (d D : List Place) :
@@ -208,20 +245,6 @@ theorem edgesLive_armParts (sl : Slots) (x : Exits) (c : Expr) (l r : List Place
 
 theorem withExits_env (ctx : Ctx) (x : Exits) :
     (ctx.withExits x).env = ctx.env := rfl
-
-/-- Where a way goes on to from a cleanup keeps the same members for agreeing destinations. -/
-theorem wayDest_same {sl : Slots} {x : Exits} (he : SameExits sl x) (w : Way) :
-    SameMembers (sl.wayDest w) (({sl with exits := x} : Slots).wayDest w) := by
-  have on : ({sl with exits := x} : Slots).wayOn w = sl.wayOn w := rfl
-  unfold Slots.wayDest
-  rw [on]
-  cases sl.wayOn w with
-  | some v => exact he v
-  | none => exact SameMembers.refl _
-
-/-- Where an error goes keeps the same members for agreeing destinations. -/
-theorem raiseDest_same {sl : Slots} {x : Exits} (he : SameExits sl x) :
-    SameMembers sl.raiseDest ({sl with exits := x} : Slots).raiseDest := wayDest_same he .raised
 
 /-- Two elaborations of a block that depend only on which slots are live
 after it, and agree. -/
@@ -235,17 +258,26 @@ theorem armExits_same {sl : Slots} {x : Exits} (he : SameExits sl x) (c : Expr) 
     AlikeExits (sl.armExits c no A) (({sl with exits := x} : Slots).armExits c no' A') := by
   unfold Slots.armExits
   split
-  · rintro (⟨_ | _⟩ | _ | _ | _) <;> exact hn _ _ (wayDest_same he _)
+  · rintro (⟨_ | _ | _⟩ | _ | _ | _) <;> exact hn _ _ (wayDest_same he _)
   split
-  · rintro (⟨_ | _⟩ | _ | _ | _) <;> first | exact hn _ _ (wayDest_same he _) | exact he .raised
+  · rintro (⟨_ | _ | _⟩ | _ | _ | _) <;> first | exact hn _ _ (wayDest_same he _) | exact he .raised
   · split
-    · rintro (⟨_ | _⟩ | _ | _ | _)
+    · rintro (⟨_ | _ | _⟩ | _ | _ | _)
       · exact he (.exit .breakLoop)
       · exact he (.exit .continueLoop)
+      · exact he (.exit .nextCase)
       · exact hn _ _ h
       · exact he .returned
       · exact raiseDest_same he
-    · exact he
+    · split
+      · rintro (⟨_ | _ | _⟩ | _ | _ | _)
+        · exact he (.exit .breakLoop)
+        · exact he (.exit .continueLoop)
+        · exact hn _ _ h
+        · exact he .raised
+        · exact he .returned
+        · exact he .around
+      · exact he
 
 /-- What is live once a condition is read agrees when the two ways do. -/
 theorem edgesLive_same (sl : Slots) {l l' r r' : List Place} (hl : SameMembers l l')

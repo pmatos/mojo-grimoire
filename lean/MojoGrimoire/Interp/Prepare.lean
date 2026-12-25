@@ -61,13 +61,6 @@ def storeElem (load : Operand → EvalM Value) (store : Value → Ref → EvalM 
     mid
     store w r
 
-/-- Stores the value `v` into `r`, then destroys with `destroy` the value
-that `r` held, if any. -/
-def storeInto (destroy : Value → EvalM Unit) (v : Value) (r : Ref) : EvalM Unit := do
-  let old ← inspectRef r
-  writeRef r v.narrow
-  unless old.empty do destroy old
-
 /-- A reference already has a location. A computed result passed on
 as a place needs storage of its own. -/
 def Result.location : Result → EvalM Ref
@@ -124,7 +117,7 @@ def inPlace (fd : FunDecl) (ps : List Param) (args : List Expr) : List Param :=
   match fd.origin with
   | none => ps
   | some os => (ps.zip args).map fun (prm, a) =>
-    if prm.conv == .owned && os.contains prm.name && a matches .transfer _ then { prm with conv := .ref }
+    if prm.conv == .owned && (originRoots os).contains prm.name && a matches .transfer _ then { prm with conv := .ref }
     else prm
 
 /-- The parameters of a call of the function `fd` that take its arguments
@@ -143,10 +136,12 @@ def methodParams (fd : FunDecl) (args : List Expr) : Option (Param × List Param
 `self` is moved, out of the hidden variable that holds it when `q` is the
 value of a call, or taken in place when `fd`'s origin names a `var` `self`
 (`inPlace`); any other receiver is copied to those, and is borrowed
-otherwise, but loaded when it is used by value. -/
+otherwise, but loaded when it is used by value. `q^^` moves into a temporary
+first (`Core.takenReceiver`). -/
 def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (r : Ref) : Pending :=
   match consumedReceiver self.conv p with
-  | some q => if self.conv == .owned && (fd.origin.getD []).contains self.name then .arg (.place r)
+  | some (.transferred _) => .copy (.apart r (some self.ty))
+  | some q => if self.conv == .owned && fd.originNames.contains self.name then .arg (.place r)
     else .move (match q with | .deref _ (.temp x _) => .var x | q => q)
   | none => if self.conv == .owned || self.conv == .deinit then .copy (.loc r)
     else if passedByValue prog self then .load (.loc r) else .arg (.place r)
@@ -321,7 +316,8 @@ the arguments after it are evaluated; one that returns a reference gives
 that reference. If its preparation raises,
 what the arguments before it made, `made`, the last one first, dies
 (`dropPendingArg`) once the parameters have died (`defer`); with no argument before it,
-nothing needs to die. Only a setter, or an argument passed `ref`, is
+nothing needs to die. A variable or a field given at its last use to a `var` parameter that stands for `*xs`, or in a
+call through a value, is moved into a place that the call makes (`standing`). Only a setter, or an argument passed `ref`, is
 taken in its turn (`takenInTurn`), so no other looks its callee up. -/
 def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
     (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (operand : Expr → EvalM Operand)
@@ -330,6 +326,8 @@ def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Exp
     EvalM Pending :=
   let setter := setterCallee callee
   let prepare : EvalM Pending := do
+    if let (true, some p) := (prm.conv == .owned && standsForPack prm.name, a.moved?) then
+      return .copy (.apart (← locate p) (some prm.ty))
     let arg ← prepareArg prog env locate (assignedOperand setter rest eval operand)
       result copyResult prm a >>= intElemArg prog env prm a
     if (setter || prm.conv == .ref) && (argTurn prog callee (some prm) a).called then

@@ -16,22 +16,6 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-/-- A literal of a list type whose elements are plain. -/
-def plainLiteral : Expr → Bool
-  | .list (.list _) es => plainArgs es
-  | _ => false
-
-/-- An initializer that is plain or a literal of plain elements. -/
-def plainInit : Option Expr → Bool
-  | none => true
-  | some e => plainExpr e || plainLiteral e
-
-theorem plainExpr_wrongIntLiteral {e : Expr} (plain : plainExpr e = true) : wrongIntLiteral e = none := by
-  cases e <;> first | rfl | simp [plainExpr] at plain
-
-theorem plainExpr_listUnknown {e : Expr} (plain : plainExpr e = true) : listUnknown e = false := by
-  cases e <;> first | rfl | simp [plainExpr] at plain
-
 theorem listLiteral_vars (prog : Program) {u : Ty} {es : List Expr} (plain : plainArgs es = true)
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     SameVars (checkExprAs prog asRef (.list (.list u) es) late target arg) := by

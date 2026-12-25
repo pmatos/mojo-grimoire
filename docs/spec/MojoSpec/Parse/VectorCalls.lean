@@ -28,7 +28,8 @@ of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
 - a $`\mathsf{Bool}` or a boolean scalar with the name `fill`, for a mask.
 
 Any other arguments are `noMatchingInit`. The meaning of a construction with
-fewer or more values than lanes is not fixed. `v.cast[DType.t]()` converts each
+fewer or more values than lanes is not fixed. Where the number of lanes is not
+known yet, any number of values fits. `v.cast[DType.t]()` converts each
 lane.
 :::
 
@@ -44,6 +45,27 @@ the one that it names.
 An argument of a method becomes a vector as the operand of an operator does. A
 literal that `insert` puts in a vector stays a literal. A method without an
 argument that it needs is `arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.pointerHelper MojoGrimoire.Parse.pointerLanes
+*Rule: vectors in memory.* For a pointer `p` to a number,
+`p.unsafe_load[width=4]()` reads a vector of four lanes and
+`p.unsafe_store[width=4](v)` writes one. A store takes the width from its value
+when it is not given, and one number fills all the lanes. With two
+arguments, or one for a load, the first is an offset, as for `unsafe_offset`.
+An `alignment`, `volatile`, `invariant` and `non_temporal` change nothing. A pointer to
+anything else than a number, even to a `Bool`, has neither method, and a value of another width or type does not fit:
+`noMatchingMethod`.
+
+The other methods of a pointer to a $`T` that stand for calls (`pointerHelper`) are these:
+
+- `p.write(v)` stores $`v`, for a $`T` with trivial destruction, `violatedConstraint`
+  otherwise;
+- `p.unsafe_write(copy=x)` stores a copy of $`x`, and `p.unsafe_write(init_with=f)` what
+  `f()` gives;
+- `p.unsafe_write_move_from(q)` moves the value of $`q` to $`p`, and
+  `p.swap_pointees(q)` exchanges the two;
+- `p.unsafe_deinit_pointee_with(f)` gives the value to `f`, with no move.
 :::
 
 :::readable MojoGrimoire.Parse.vectorFunction
@@ -71,6 +93,8 @@ the program declares hides the one of its name.
 :::
 
 ```pins
+MojoGrimoire.Parse.pointerLanes 6778776188637834017
+
 
 MojoGrimoire.Parse.Operand 3802302213847027960
 
@@ -82,7 +106,7 @@ MojoGrimoire.Parse.vectorOperator 9755984951410206019
 
 MojoGrimoire.Parse.vectorUnary 2119671600382334959
 
-MojoGrimoire.Parse.vectorOf 8933178982413400727
+MojoGrimoire.Parse.vectorOf 5205655753159991492
 
 MojoGrimoire.Parse.vectorFilled 18405125786587401016
 
@@ -90,7 +114,7 @@ MojoGrimoire.Parse.vectorToNumber 15035720055268158563
 
 MojoGrimoire.Parse.LaneArg 6801708735286578428
 
-MojoGrimoire.Parse.laneArg? 4335558047731010837
+MojoGrimoire.Parse.laneArg? 15121099841850193431
 
 MojoGrimoire.Parse.laneArgs? 18391777008806289616
 
@@ -111,4 +135,6 @@ MojoGrimoire.Parse.vectorFunction 2128529101058690866
 MojoGrimoire.Parse.bitsFunction 3060602259539412351
 
 MojoGrimoire.Parse.vectorConversion 5906546159139973129
+
+MojoGrimoire.Parse.pointerHelper 18119539733241650527
 ```

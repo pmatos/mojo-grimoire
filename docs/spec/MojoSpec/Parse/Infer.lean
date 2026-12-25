@@ -24,7 +24,7 @@ no block are the section before.
 A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.testedLoop
+:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferHandlers MojoGrimoire.Parse.inferCases MojoGrimoire.Parse.testedLoop MojoGrimoire.Parse.BodyScope.inferStmt
 *Definition: statements and blocks.*
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
@@ -40,16 +40,27 @@ loops in scope have distinct cursors.
 A loop over a list or an array instead binds the source once and uses its
 element type. Forward iteration takes ownership when given a new list or
 a transfer. Iteration over a place or a reversed view borrows it. A loop over
-a dictionary is the one of `dictLoop?`. The
+a dictionary is the one of `dictLoop?`, and one over a struct of the program is
+the one of its own iterator. The
 statements that take a tuple apart are inferred as the section on the types
-of unpacking says, each in the scope of the ones before it.
+of unpacking says, each in the scope of the ones before it. Those that take a
+pattern become the statements that the chapter on pattern matching gives, and
+the block of a case is inferred where its names stand for known parts.
 A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it. A statement that holds a
 conditional expression comes after the statements that make its value. Those
 of a loop's condition run before each round: the loop is then one without
 end, whose body starts with them and leaves the loop when the condition does
-not hold. A `with` is replaced by what it stands for once its manager is
-inferred, and its body once the target has its type.
+not hold. The body of a `try` is inferred before its handlers, since the types of
+errors that it raises give each handler's variable its type (`handledTry`). A
+`with` is replaced by what it stands for once its manager is inferred, and its
+body once the target has its type.
+:::
+
+:::readable MojoGrimoire.Parse.loopKept
+*Rule: places in the pattern of a loop.* In `for xs[f()], b in ps`, each round finds the
+places before any part of the element is assigned, as `xs[f()], b = e` does before
+`e`.
 :::
 
 :::readable MojoGrimoire.Parse.borrowReturned MojoGrimoire.Parse.borrowReturnedIn
@@ -84,49 +95,61 @@ own (`unshadow`). In that program it finds the origins in the types of each
 signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
+initializer that `Defaultable` derives (`supplyDefaultInits`) and the
 default bodies of the traits it declares, and each trait its parents'
 methods (`supplyTraitMethods`), supplies comparison
-methods from the declared traits (`supplyComparisons`) and infers inside
+methods from the declared traits (`supplyComparisons`), replaces each function
+that takes any number of arguments by its copies (`withPacks`, `withKeywords`) and infers inside
 every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
 declared after the others (`inferInstances`) and each type of tuples that
-the program uses declared after those (`inferWithTuples`), and each transfer that a
-call borrows written as a borrowed place (`borrowProgram`).
+the program uses declared after those (`inferWithTuples`), with a method for
+each destructor when some body names one (`withDestructors`), and each transfer that a
+call borrows written as a borrowed place (`borrowProgram`). What a call that
+never returns uses is written out last (`withNever`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
+MojoGrimoire.Parse.FunDecl.inferStart 13840157502979250910
 
-MojoGrimoire.Parse.inferBlock 889847060136699671
+MojoGrimoire.Parse.inferBlock 14222884383399042191
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
 
-MojoGrimoire.Parse.inferFun 8499057330695752215
+MojoGrimoire.Parse.inferFun 942712822048125985
 
 MojoGrimoire.Parse.inferStruct 1130725438402214616
 
-MojoGrimoire.Parse.inferProgram 11033903488176167484
+MojoGrimoire.Parse.inferProgram 3436192318865490020
 
-MojoGrimoire.Parse.inferRaw 604279422163108156
+MojoGrimoire.Parse.inferRaw 6168603920247392898
+
+MojoGrimoire.Parse.lowered 441460508494787634
+
+MojoGrimoire.Parse.loweredFun 9385242901757771509
 
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
-MojoGrimoire.Parse.lowered 16750777477956912390
-
-MojoGrimoire.Parse.loweredFun 3120456867071426152
-
 MojoGrimoire.Parse.parse 12017452527819454013
 
-MojoGrimoire.Parse.supplied 13069366332078488350
+MojoGrimoire.Parse.supplied 12686551972514329629
 
-MojoGrimoire.Parse.inferDeclared 4788995530908262526
+MojoGrimoire.Parse.inferDeclared 17515592532569200966
 
-MojoGrimoire.Parse.inferWithTuples 12762439976120020325
+MojoGrimoire.Parse.inferWithTuples 2421543642703986318
 
 MojoGrimoire.Parse.testedLoop 6407391156893366924
+
+MojoGrimoire.Parse.inferHandlers 3847062977018956429
+
+MojoGrimoire.Parse.inferCases 9207745486848029040
+
+MojoGrimoire.Parse.BodyScope.inferStmt 3459346805577936194
+
+MojoGrimoire.Parse.loopKept 16753278150689624895
 ```

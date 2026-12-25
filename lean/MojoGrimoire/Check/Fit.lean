@@ -55,6 +55,7 @@ inductive Fit where
   | index
   | init (t : Ty)
   | overload (m : Name)
+  | bound
 
 mutual
 /-- Whether a collection argument reaches conversion in an `extend`
@@ -88,7 +89,11 @@ def extendConversion (m : Name) (expected actual : Ty) : Bool :=
 /-- The error that a call of fit `fit` reports for the misfit `e`. -/
 def Fit.misfit : Fit → CheckError → CheckError
   | .call, e | .index, e => e
+  | .bound, .immutablePlace _ => .typeMismatch .unknown .unknown
+  | .bound, e => e
   | .init (.struct s), _ => .noMatchingInit (.struct (baseName s))
+  -- What an optional value holds is converted before its initializer takes it.
+  | .init (.list (.listIter _ (.held ..))), .typeMismatch t u => .typeMismatch t u
   | .init t, _ => .noMatchingInit t
   | .overload m, .typeMismatch t u =>
     if extendConversion m t u then .typeMismatch t u else .noMatchingMethod (listMethodName m)
@@ -145,8 +150,9 @@ compiler binds with no conversion (#1398). Otherwise, only a widening
 that would fit a function name can reach candidate selection. It fails
 after selection just as for a value (#1413). A literal does not convert
 to the `String` that a reference would need (#238). -/
-def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless sameShape actual expected (bound := true) do
+def expectBound (prog : Program) (fit : Fit) (expected actual : Ty) : CheckM Unit :=
+  unless sameShape actual expected (bound := true) ||
+      (expected == .struct writerName && conformsTo prog actual "Writer") do
     if actual matches .str _ then throw (fit.misfit (CheckError.typeMismatch expected actual))
     expectArg fit expected actual
 

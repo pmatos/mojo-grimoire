@@ -25,16 +25,6 @@ def borrowedLoc (prog : Program) (e : Expr) : CheckM (Option PassedLoc) := do
       places := if shapes.isEmpty then o :: os else shapes.map fun _ => o
       shapes := shapes.map some })
 
-/-- Rejects two operands among `es` that hold pointers to one place, one of
-which may change it: `print(p, p)` passes two (#1822). -/
-def checkPointerAccess (prog : Program) (es : List Expr) : CheckM Unit := do
-  let env := scopeOrigins (← get).vars
-  let held := es.flatMap fun e => ((exprTyAt prog env e).map pointedParts).getD []
-  if held.length < 2 then return
-  checkExclusive (← held.mapM fun (k, p) => do
-    pure { conv := if k == .changing then .mutable else .read, place := p.place, places := [p.place],
-           shapes := [← placeShape prog p.place] })
-
 /-- Rejects two operands among `es`, one of them a view that can change what
 the other one reads. -/
 def checkViewAccess (prog : Program) (es : List Expr) : CheckM Unit := do
@@ -53,8 +43,8 @@ def assignView (prog : Program) (v : VarState) (e : Expr) : CheckM Unit := do
   expect v.ty t
   let some (_, m) ← locOf prog e | throw (.typeMismatch v.ty t)
   let new ← viewShapes prog e (← refShapes prog e)
-  unless new.map (fun s => (s.1, inPlace s.2)) == old.map (fun s => (s.1, inPlace s.2)) &&
-      (m || !changes) do
+  let shown (shapes : List Shape) := (shapes.map fun s => (s.1, inPlace s.2)).eraseDups
+  unless shown new == shown old && (m || !changes) do
     throw (.typeMismatch v.ty t)
   setVar { v with uninit := [], moved := [] }
   modify fun s => { s with stale := s.stale.erase v.name }

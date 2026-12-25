@@ -10,17 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.structText MojoGrimoire.Parse.reprHead
-*Rule: the names of tuples, optional values and structs.* An optional value
-is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
-inside the name of another type it is `Tuple[<unprintable>, {}]`. A struct of
-the program has its own name, with the values of its parameters if it has any:
-`Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
-starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
-of the file `main.mojo`.
+:::readable MojoGrimoire.Parse.reprHead
+*Definition: the head of a representation.* It is the name of the type, as the
+section on the declarations of tuple types gives it.
 :::
 
-:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
+:::readable MojoGrimoire.Parse.reprBody MojoGrimoire.Parse.writeTexts MojoGrimoire.Parse.reprRowSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprVariantSource MojoGrimoire.Parse.reprTableSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.headPieces MojoGrimoire.Parse.reprWriterSource
 *Rule: `repr`.*
 
 - A number, a `Bool` or a text is written as `{!r}` writes it: `Int(1)`,
@@ -33,49 +28,85 @@ of the file `main.mojo`.
   printed: `SIMD[DType.int32, 2](1, 2)`. A type of vectors has its name
   everywhere.
 - An optional value is the name of its type, then in parentheses the
-  representation of what it holds, or `None`.
+  representation of what it holds, or `None`. A variant is written so too, with
+  the names of all its types.
+- A dictionary is the name of its type, then `({`, each key and its value by
+  their representations with `: ` between them, in the order in which the
+  dictionary walks them, and `})`. A set has its elements in place of the pairs.
 - A tuple is the name of its type, then in parentheses the representations
   of its elements, with a comma after the only one of a tuple of one.
 - A struct that declares `Writable` with a method `write_repr_to` is what
   that method writes. Any other is its name, then in parentheses each field
   as its name, `=` and its representation, even when the struct has a
-  `write_to` of its own.
+  `write_to` of its own. A field that cannot be written makes that
+  `violatedConstraint`, once a function that the program runs needs it.
+
+A writer gets such a text in pieces. The name of a type that has others in it is
+one piece for each part, and an empty piece stands on either side of its
+arguments, or on either side of the first one when a number or a word such as `Hasher`
+follows it. An empty piece also stands on either side of the elements of a tuple and of a static tuple, inside the
+parentheses. For the elements of a list, an array or a set a `String` is none, as when
+they are printed.
+:::
+
+:::readable MojoGrimoire.Parse.reprCounterSource
+*Rule: `repr` of the other collections.* `repr` of a counter is the name of its type, then in parentheses its pairs
+in braces, the greatest count first. A deque and a linked list are represented as a list is, and a `BitSet[n]` by the text that
+`print` writes, in parentheses after the name.
 :::
 
 :::readable MojoGrimoire.Parse.reprSource MojoGrimoire.Parse.reprDecl MojoGrimoire.Parse.representable MojoGrimoire.Parse.unnamedRepr
-*Definition: the declarations of `repr`.* A program declares `repr` once for
-each type of a value that it calls it with, and for the types of the parts of
-such a value. The value is only read. A value with a part whose type has no
+*Definition: the declarations of `repr`.* `repr(x)` writes to a new `String`. What
+writes is a function of its own, which `x.write_repr_to(w)` calls too, and
+`format` for a field with `!r`. A program declares both once for
+each type of a value that it needs them for, and the second for the types of the
+parts of such a value. The value is only read. That of a `StaticString` or a view of a text is that of its text. A value with a part whose type has no
 name above has no representation here.
 :::
 
+:::readable MojoGrimoire.Parse.packHead
+*Definition: the type of a parameter `*xs`.* `repr(xs)` starts with
+`VariadicList[T]`, where `T` is the name that `repr` gives the type of an element.
+:::
+
+:::readable MojoGrimoire.Parse.reprCasesSource
+*Rule: types with cases.* `repr` of a value of an `enum` is the text that
+`print` writes, such as `E.a`. That of a `union` has the representations of
+what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
+:::
+
 ```pins
-
-MojoGrimoire.Parse.structText 9538877472698534004
-
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
-MojoGrimoire.Parse.reprPlainSource 994987555569418357
+MojoGrimoire.Parse.reprOptionalSource 5202298635905287148
 
-MojoGrimoire.Parse.reprErrorSource 14104076043101766696
+MojoGrimoire.Parse.reprPartsSource 11034237139576233084
 
-MojoGrimoire.Parse.reprListSource 2931451704033071916
+MojoGrimoire.Parse.reprSource 9888651788516257516
 
-MojoGrimoire.Parse.reprOptionalSource 11670524263971118703
+MojoGrimoire.Parse.reprDecl 6239063345037525013
 
-MojoGrimoire.Parse.reprPartsSource 12601811385039099886
-
-MojoGrimoire.Parse.reprOwnSource 9946395123558087716
-
-MojoGrimoire.Parse.reprSource 6827066896709052770
-
-MojoGrimoire.Parse.reprDecl 2648634728270350728
-
-MojoGrimoire.Parse.representable 15460287233251110117
+MojoGrimoire.Parse.representable 15369720328692569571
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 
-MojoGrimoire.Parse.reprVectorSource 37854401401453033
+MojoGrimoire.Parse.reprBody 296416153133533420
 
-MojoGrimoire.Parse.reprStaticSource 4459629514084798443
+MojoGrimoire.Parse.writeTexts 17698053063746576333
+
+MojoGrimoire.Parse.reprRowSource 4042749113359313855
+
+MojoGrimoire.Parse.headPieces 2083345439961942975
+
+MojoGrimoire.Parse.reprWriterSource 10858002106014255524
+
+MojoGrimoire.Parse.packHead 15315667468061630206
+
+MojoGrimoire.Parse.reprCasesSource 1840819143072528342
+
+MojoGrimoire.Parse.reprTableSource 9032148616892765006
+
+MojoGrimoire.Parse.reprVariantSource 15571227800382290895
+
+MojoGrimoire.Parse.reprCounterSource 11520284656010430523
 ```

@@ -42,14 +42,15 @@ def literalTruth? (e : Expr) : Option Bool := (literalNumber? e).map (·.toBool)
 an array of the elements that the view shows (#1225). -/
 def viewable (t exp : Ty) : Bool :=
   match t, exp with
-  | .list u, .listIter v (.view _) | .array u _, .listIter v (.view _) => u == v
+  | .list u, .listIter v (.view _) | .array u _, .listIter v (.view _)
+  | .list u, .listIter v (.held ..) | .array u _, .listIter v (.held ..) => u == v
   | _, _ => false
 
 /-- Whether an argument passed to `prm`, a `mut` or a `ref` parameter, stays
 the place that it names. A view is converted to first, whatever its origin
 says (#1225). -/
 def _root_.MojoGrimoire.Core.Param.keepsPlace (prm : Param) : Bool :=
-  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.view _))
+  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.view _) | .listIter _ (.held ..))
 
 /-- The method that the slice `r[:]` calls. -/
 def wholeSlice : Name := Slice.name ⟨.absent, .absent, .absent⟩
@@ -60,7 +61,7 @@ expected. -/
 def wholeView (r : Expr) : Expr :=
   match r with
   | .place p => .method p wholeSlice []
-  | .call .. | .method .. => .method (.deref "$refWhole" r) wholeSlice []
+  | .call .. | .method .. | .list (.list _) _ => .method (.deref "$refWhole" r) wholeSlice []
   | e => e
 
 /-- Whether a view compares with, or copies, the operand `e` of type `t` as
@@ -88,6 +89,19 @@ def laneGiven (t : NumTy) (r : Expr × Option Ty) : Expr × Option Ty :=
   | .bool, (e, some .bool) => (.unary (.cast .bool) e, some (.num .bool))
   | _, _ => r
 
+/-- The view `r` as one whose type names its origin. -/
+def heldView (r : Expr) : Expr :=
+  match r with
+  | .place p => .method p viewHeld []
+  | e => .method (.deref "$refHeld" e) viewHeld []
+
+/-- The inferred `r` as a view, when its type names its origin. -/
+def shownView (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r with
+  | (e, some (.listIter u (.held ..))) =>
+    (.method (match e with | .place p => p | e => .deref "$refHeld" e) heldShown [], some (heldViewTy u))
+  | r => r
+
 /-- The inferred expression `r`, with its type, where the type `exp` is
 expected: a text becomes one of another type (`givenText`), a list or an array a view of it (`wholeView`), a literal of a number becomes a number of that type, a
 `Bool` a boolean scalar, and a number fills the lanes of a vector
@@ -99,6 +113,10 @@ def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   match exp, r with
   | .listIter u (.view _), (e, some t) =>
     if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
+  | .listIter u (.held k o), (e, some t) =>
+    let held (e : Expr) := (heldView e, some (Ty.listIter u (.held k o)))
+    if let some (e, _) := givenText (heldViewTy u) (e, some t) then held e
+    else if viewable t exp && !(e matches .list ..) then held (wholeView e) else if isView t then held e else r
   | .int, (.num (.literal _), _) => laneGiven (.int .int) r
   | .int, _ => r
   | .struct _, (.list .unknown es, some (.array u _)) =>
@@ -205,9 +223,9 @@ def intIndex (exp : Ty) (r : Expr × Option Ty) : Expr :=
   else r.1
 
 /-- The number type that a call of `f` converts to, by a name of the
-prelude or by the parameters of `SIMD`. -/
+prelude, by the parameters of `SIMD`, or as the parameter that it is. -/
 def numberCallee? (prog : Program) (f : Name) : Option NumTy :=
-  if f.contains '[' then NumTy.all.find? (·.simdName == f)
+  if let some (.param i) := IntKind.ofName? f then some (.int (.param i)) else if f.contains '[' then NumTy.all.find? fun t => t.simdName == f || t.name == f
   else (NumTy.ofPrelude? f).filter fun _ => builtinName prog f
 
 /-- The bound that the member `m` of the number type `t` is: its least

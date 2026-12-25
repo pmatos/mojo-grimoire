@@ -32,7 +32,7 @@ where
     | .bool _ => pure (some .bool)
     | .str s => pure (some (.str s))
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
-    | .callValue (.fn _ t _) _ _ => pure (if inArgument then some t else none)
+    | .callValue (.fn _ t effect) _ _ => pure (if inArgument || effect == .abiC then some t else none)
     | .call f args => do
       if (← findVar f).isSome then pure none
       else if inArgument && f == "print" && builtinPrint prog then pure (some .noneType)
@@ -63,7 +63,7 @@ where
       let u := (← formTy inArgument e).map textual
       pure (if ← sameTy inArgument u es then u.map (.array · (es.length + 1)) else none)
     | .list .int [_] => pure (some .int)
-    | .list t@(.list _) _ | .list t@(.array ..) _ | .list t@(.listIter ..) _ => pure (some t)
+    | .list t@(.list _) _ | .list t@(.array ..) _ | .list t@(.listIter ..) _ | .list t@(.struct _) _ => pure (some t)
     | .listInit u _ => pure (some (.list u))
     | .withDrops e _ _ _ => formTy inArgument e
     | _ => pure none

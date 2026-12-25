@@ -43,8 +43,13 @@ struct V(ImplicitlyCopyable, TrivialRegisterPassable, Equatable, Boolable, Sized
     def __contains__(self, value: T) -> Bool:
         return HasOf(self, value)
 
-    def write_to(self, mut writer: String):
-        writer.write(TextOf(self))
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(\"[\")
+        for i in range(N):
+            if i > 0:
+                writer._writeOne(\", \")
+            writer._writeOne(self[i])
+        writer._writeOne(\"]\")
 "
 
 /-- The struct of the vectors `v`. -/
@@ -52,13 +57,14 @@ def vectorDecl (v : VectorTy) : Option StructDecl :=
   let call (x fn : Name) : Name × Ty := (x, .struct ({ fn, self := v } : VectorCall).name)
   fromSource
     [("V", .struct v.name), ("T", .num v.lane), call "LaneOf" "lane", call "StoreOf" "store",
-      call "TruthOf" "__bool__", call "EqualOf" "__eq__", call "DifferentOf" "__ne__", call "HasOf" "__contains__",
-      call "TextOf" "text"]
+      call "TruthOf" "__bool__", call "EqualOf" "__eq__", call "DifferentOf" "__ne__", call "HasOf" "__contains__"]
     [("N", toString v.length)] vectorSource
 
 /-- The types of vectors that the operation on them that `f` names gives or
-takes, and those of tuples that it gives. -/
+takes, and those of tuples that it gives, or that the method `f` of a pointer
+moves (`laneMove?`). -/
 def vectorStructs (f : Name) : List Name :=
+  if let some (_, v) := laneMove? f then [v.name] else
   ((vectorSig f).map fun sig => (sig.result :: sig.params.map (·.ty)).filterMap fun
     | .struct s => some s
     | _ => none).getD []

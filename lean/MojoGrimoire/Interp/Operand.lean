@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Moves
 import MojoGrimoire.Interp.Operators
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Places
@@ -61,16 +62,18 @@ values in `pre` once the index is read and those in `early` then `post`
 once the element is; a literal `literal os`,
 whose elements `os` are evaluated but which is built only when the
 operand is read; a place that a transfer moves, `moved r named`, `named`
-when `r` is a variable moved at its last use; or a place, `last r drops`, whose copy is the last use of `drops`, which die right
+when `r` is a variable or field moved at its last use; a field that moves into
+a temporary first, `apart r ty` with its type (`Core.movedApart`); or a place, `last r drops`, whose copy is the last use of `drops`, which die right
 after it (`Core.dyingAfter`). -/
 inductive Operand where
   | loc (r : Ref)
   | val (v : Value)
   | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
   | intElem (base : Operand) (index : Operand) (pre early post : List Place)
-  | literal (os : List Operand) (drops : List Place)
+  | literal (os : List Operand) (ty : Option Ty) (drops : List Place)
   | moved (r : Ref) (named : Bool)
   | last (r : Ref) (drops : List Place)
+  | apart (r : Ref) (ty : Option Ty)
 
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
@@ -100,7 +103,7 @@ subscript read late passed `mut`, whose second read destroys them
 def Operand.undropped : Operand → Operand
   | .getter fd args _ _ _ => .getter fd (Pending.undroppedAll args) [] [] []
   | .intElem base i _ _ _ => .intElem base.undropped i.undropped [] [] []
-  | .literal os _ => .literal (Operand.undroppedAll os) []
+  | .literal os t _ => .literal (Operand.undroppedAll os) t []
   | .last r _ => .loc r
   | o => o
 
@@ -149,6 +152,11 @@ def Operand.ofResult : Result → Operand
   | .ref r => .loc r
   | .value v => .val v
 
+/-- The parameter `p` of a function that is called through a value. Like one that stands for `*xs`
+(`standsForPack`), a `var` parameter takes a variable given at its last use by a move into a place that
+the call makes, which runs its move initializer. An argument that `**k` takes has no such place. -/
+def standing (p : Param) : Param := if p.name.contains '=' then p else { p with name := p.name ++ "*" }
+
 /-- When the element `o` of a literal is read once the literal is built:
 the elements in source order, `2`, as `Operand.rank` ranks a plain
 operand, a variable moved at its last use among them, and a place that a
@@ -172,13 +180,14 @@ field of `MojoGrimoire.Check.copiedField`, is read: a place is copied as a subsc
 called, `1`, in operand order (#1148), and any other as `Operand.rank`
 says. -/
 def Operand.copyRank : Operand → Nat
-  | .loc _ | .last .. => 1
+  | .loc _ | .last .. | .apart .. => 1
   | o => o.rank
 
 /-- When the pending argument `p` is read among its call's: a copy into a
 `var` parameter, a subscript read late and a literal, `1`, in operand
 order, then any other, a subscript read late passed `mut` among them, and
-last a transfer, which moves once every argument is read. -/
+last a transfer, which moves once every argument is read. What moves into a
+parameter in its turn (`Operand.apart`) does so among the copies. -/
 def Pending.rank : Pending → Nat
   | .copy o => o.copyRank
   | .load o | .temp o | .literal o _ => o.rank
@@ -186,9 +195,11 @@ def Pending.rank : Pending → Nat
   | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
-construction is read: like an argument, which the field copies if
-`MojoGrimoire.Check.copiedField` holds. -/
-def fieldRank (prog : Program) (trivial : Thunk (List Name)) (o : Operand) (t : Ty) : Nat :=
+construction of the struct `s` is read: like an argument, which the field
+copies if `MojoGrimoire.Check.copiedField` holds. In a tuple, a variable moved
+at its last use is read in its turn among the copies. -/
+def fieldRank (prog : Program) (trivial : Thunk (List Name)) (s : Name) (o : Operand) (t : Ty) : Nat :=
+  if isTupleName s && o matches .moved _ true then 1 else
   if copiedField prog trivial t then o.copyRank else o.rank
 
 /-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo calls the
@@ -259,6 +270,12 @@ def literalValue (move : Value → EvalM Value) (load : Operand → EvalM Value)
     if o matches .moved _ true then move v else pure v) os
   pure (.packed (← vs.mapM fun v => move v.narrow))
 
+/-- The operand of the hidden list of an optional value: a variable at its last
+use moves into it once, as into a `var` parameter. -/
+def Operand.held : Operand → Operand
+  | .literal os t drops => .literal (os.map fun | .moved r _ => .moved r false | o => o) t drops
+  | o => o
+
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`), wrapped or not
 with the hidden variable that its getter fills. -/
@@ -275,9 +292,8 @@ whose getter is `f`, passed `mut` (`Pending.mutLate`, #1582): none when the
 getter returns a reference through a `mut` or `ref` `self`, which may change
 and is passed as it is. -/
 def lateSetter (prog : Program) (f : Name) : Option FunDecl := do
-  let (s, _, _) ← calleeMethod f
   if refElement prog f then none
-  findCallee prog (methodCallee s "__setitem__")
+  findCallee prog (← pairedMethod prog setterFor f)
 
 /-- The base, the index and the drops of the operand `e` when it is an
 element of an `Int`, `q[i]`, that elaboration marks as read late, with what
@@ -293,10 +309,11 @@ def lateElem (prog : Program) (env : Env) :
   | _ => none
 
 /-- Whether the operand `e` is read late: a subscript whose getter is called
-then (`lateCall`), an element of an `Int` (`lateElem`), or a part copied
-right before the variable that holds it dies (`Core.dyingAfter`). -/
+then (`lateCall`), an element of an `Int` (`lateElem`), a part copied
+right before the variable that holds it dies (`Core.dyingAfter`), or a field
+that moves into a temporary (`Core.movedApart`). -/
 def lateOperand (prog : Program) (env : Env) (e : Expr) : Bool :=
-  e.dyingAfter?.isSome || (lateCall prog e).isSome || (lateElem prog env e).isSome
+  e.dyingAfter?.isSome || e.movedApart?.isSome || (lateCall prog e).isSome || (lateElem prog env e).isSome
 
 /-- The located operand `o`, whose copy is the last use of `drops`
 (`Core.dyingAfter`): they die once it is copied, or now for a value. -/
@@ -320,7 +337,7 @@ once the body returns. -/
 def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM Env
   | prm :: prms, args => do
     if prm.conv == .out && prm.name != "self" then
-      let cell ← alloc (← blankOf prog fuel prm.ty)
+      let cell ← allocAs prm.ty (← blankOf prog fuel prm.ty)
       let rest ← bindParams prog fuel prms args
       pure ((prm.name, ⟨cell, false, prm.ty, false, prm.conv⟩) :: rest)
     else match args with
@@ -331,8 +348,10 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
           | .place r => do
             unless prm.conv == .out do discard (readRef r (elements := false))
             pure ⟨r, prm.conv == .owned, prm.ty, false, prm.conv⟩
-          | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false, prm.conv⟩
-          | .temp r | .tempWith r _ _ => pure ⟨r, false, prm.ty, false, prm.conv⟩
+          | .value v => do pure ⟨← allocAs prm.ty v.narrow, prm.conv == .owned, prm.ty, false, prm.conv⟩
+          | .temp r | .tempWith r _ _ => do
+            noteArray r.loc prm.ty
+            pure ⟨r, false, prm.ty, false, prm.conv⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []
 

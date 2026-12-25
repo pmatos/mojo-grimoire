@@ -1,0 +1,10 @@
+@fieldwise_init
+struct Pt(ImplicitlyCopyable):
+    var x: Int
+    var y: Int
+
+
+def main():
+#each
+    $body
+#end

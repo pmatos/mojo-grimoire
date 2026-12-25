@@ -81,7 +81,7 @@ end
 replaced by `b`'s in its parameters, its result and its body. -/
 def FunDecl.renameStruct (a b : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := Ty.renameStruct a b p.ty },
-            result := Ty.renameStruct a b fd.result,
+            result := Ty.renameStruct a b fd.result, raises := fd.raises.map (Ty.renameStruct a b),
             body := Stmt.blockRenameStruct a b fd.body }
 
 /-- The methods that `sd` takes from the traits `ts`: each method of a
@@ -91,30 +91,38 @@ taken; a trait takes the requirements too, which stay required. -/
 def takenMethods (sd : StructDecl) (ts : List StructDecl) : List FunDecl × List Name :=
   ts.foldl (fun (acc : List FunDecl × List Name) t =>
     t.methods.foldl (fun (acc : List FunDecl × List Name) fd =>
-      let required := t.required.contains fd.name
+      let required := t.requires fd
       if sd.methods.any (·.name == fd.name) || acc.1.any (·.name == fd.name) then acc
       else if required && !sd.trait then acc
       else (acc.1 ++ [FunDecl.renameStruct t.name sd.name fd],
             if required then acc.2 ++ [fd.name] else acc.2)) acc) ([], [])
 
+/-- Whether `sd` is trivially register-passable once the traits `ts` it conforms
+to are counted: a trait that inherits `TrivialRegisterPassable` makes it so, as
+declaring it does. -/
+def inheritsTrivial (sd : StructDecl) (ts : List StructDecl) : Bool :=
+  sd.registerPassable || ts.any (·.conformances.contains "TrivialRegisterPassable")
+
 /-- How the values of `sd` are copied once the traits `ts` it conforms to
 are counted: a trait that inherits `ImplicitlyCopyable` or `Copyable`
-makes them copyable so, as declaring it does. -/
+makes them copyable so, as declaring it does, and so does one that inherits
+`TrivialRegisterPassable`. -/
 def inheritedCopying (sd : StructDecl) (ts : List StructDecl) : Copying :=
   let names := ts.flatMap (·.conformances)
-  if sd.copying == .implicit || names.contains "ImplicitlyCopyable" then .implicit
+  if sd.copying == .implicit || inheritsTrivial sd ts || names.contains "ImplicitlyCopyable" then .implicit
   else if sd.copying == .explicit || names.contains "Copyable" then .explicit
   else sd.copying
 
 /-- The declaration `sd` with the methods it takes from its traits
 (`takenMethods`) after its own, outside the order of its members, each
 static when its trait's is, and copied as those traits say
-(`inheritedCopying`). -/
+(`inheritedCopying`, `inheritsTrivial`). -/
 def StructDecl.withTraitMethods (prog : Program) (sd : StructDecl) : StructDecl :=
   let ts := conformedTraits prog sd
   let (methods, required) := takenMethods sd ts
   { sd with methods := sd.methods ++ methods, required := sd.required ++ required,
             copying := inheritedCopying sd ts,
+            registerPassable := inheritsTrivial sd ts,
             statics := sd.statics ++ (methods.map (·.name)).filter fun m => ts.any (·.statics.contains m) }
 
 /-- The decorators of the methods that the declaration `sd` takes from its
@@ -126,13 +134,14 @@ def takenDecorators (prog : Program) (sd : StructDecl) : List (Name × List Deco
     (ts.findSome? fun t => prog.decorators.lookup (t.name ++ "." ++ fd.name)).map (sd.name ++ "." ++ fd.name, ·)
 
 /-- The program `prog` with the methods that each of its structs and traits
-takes from the traits it conforms to or inherits, and their decorators, then the writers of the
+takes from the traits it conforms to or inherits, and their decorators, then the methods that
+compare the values of a type with cases (`withCaseEquality`), the writers of the
 structs that declare `Writable` (`withWriters`) and the `__hash__` of those
 that declare `Hashable` (`withHash`). -/
 def supplyTraitMethods (prog : Program) : Program :=
   let taken := { prog with
     structs := prog.structs.map (StructDecl.withTraitMethods prog)
     decorators := prog.decorators ++ prog.structs.flatMap (takenDecorators prog) }
-  { taken with structs := taken.structs.map fun sd => withHash taken (withWriters taken sd) }
+  { taken with structs := taken.structs.map fun sd => withHash taken (withWriters taken (withCaseEquality taken sd)) }
 
 end MojoGrimoire.Parse

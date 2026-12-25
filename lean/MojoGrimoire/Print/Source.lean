@@ -1,5 +1,8 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Print.Function
 import MojoGrimoire.Print.Printable
+import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Core.StaticMethods
 
 /-!
 The printer: from a program of the core calculus, as the parser reads it,
@@ -31,7 +34,7 @@ lie:
 
 The printer puts parentheses only where the grammar needs them, by the
 precedence of `MojoGrimoire.Parse.expr`, loosest first: `or`, `and`, `not`,
-comparisons, which do not chain, `+` and `-`, `*`, `//` and `%`,
+comparisons, two of which in a row are a chain, `+` and `-`, `*`, `//` and `%`,
 unary `-` and `~`, and the postfix forms. An operator’s operand `p^` is
 parenthesized, since `p^` before an operand is XOR. A statement that
 begins with `-` or `not` is parenthesized too, as is a string literal
@@ -52,10 +55,12 @@ def copyingText : Copying → String
   | .implicit => "(ImplicitlyCopyable)"
 
 /-- The conformances of the struct `sd`: the traits it declares, in their
-order, or, for a struct that records none, the one its copying and
+order, and then those that hold under a condition, `conditions`; or, for a
+struct that records none, the one its copying and
 `TrivialRegisterPassable` give. -/
-def conformanceText (sd : StructDecl) : String :=
-  if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+def conformanceText (sd : StructDecl) (conditions : List (Name × Expr) := []) : String :=
+  let names := sd.conformances ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
+  if !names.isEmpty then "(" ++ ", ".intercalate names ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The default values and the markers of the parameters of the declaration
@@ -68,6 +73,17 @@ def paramExtras (prog : Program) (key : Name) (i : Nat) : List (Name × Expr) ×
 of the `i`th. -/
 def earlierNamed (ds : List FunDecl) (i : Nat) : Nat :=
   (ds.take i).countP fun fd => some fd.name == ds[i]?.map (·.name)
+
+/-- The cases of the type named `s`, if it has any. -/
+def casesOf (prog : Program) (s : Name) : List (Name × Bool) :=
+  ((prog.cases.find? (·.name == s)).map (·.cases)).getD []
+
+/-- The text of the case that the static method `fd` of `sd` makes. -/
+def caseDeclText (prog : Program) (sd : StructDecl) (fd : FunDecl) : String :=
+  let parens := ((casesOf prog sd.name).lookup fd.name).getD false
+  let values := fd.params.zipIdx.map fun (p, i) =>
+    (if p.name == payloadName (i + 1) then "" else p.name ++ ": ") ++ tyText p.ty
+  "case " ++ fd.name ++ (if parens then "(" ++ ", ".intercalate values ++ ")" else "")
 
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
@@ -84,33 +100,77 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .init => (sd.earlierInits ++ sd.init.toList).zipIdx.flatMap fun (fd, i) =>
       (if sd.implicitInits.contains i then line 1 "@implicit" else []) ++
-        decoratorLines prog 1 (sd.name ++ ".__init__") i ++
-        funLines 1 fd (signatureOf prog (signatureKey sd.name "__init__" i))
-          (paramExtras prog (sd.name ++ ".__init__") i)
+        decoratedLines prog 1 (sd.name ++ ".__init__") i
+          (funLines 1 fd (signatureOf prog (signatureKey sd.name "__init__" i))
+            (paramExtras prog (sd.name ++ ".__init__") i))
   | .deinit => match sd.deinit with
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.zipIdx.flatMap fun (fd, i) =>
-        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
+        decoratedLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i)
+          (funLines 1 fd (signatureOf prog (signatureKey sd.name "__deinit__" i)))
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
+      if isMakerBody fd.body then line 1 (caseDeclText prog sd fd) else
       let earlier := earlierNamed sd.methods i
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
-      -- Of the methods of one name, some may be static: those without `self`.
-      let mixed := (sd.statics.filter (· == fd.name)).length < (sd.methods.filter (·.name == fd.name)).length
-      (if sd.statics.contains fd.name && !(mixed && fd.params.head?.any (·.name == "self")) then line 1 "@staticmethod" else []) ++
-      decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
-      if sd.trait && sd.required.contains fd.name then
-        (funLines 1 fd sig ds).take 1 ++ line 2 "..."
-      else funLines 1 fd sig ds
+      (if sd.staticAt i && !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
+      decoratedLines prog 1 (sd.name ++ "." ++ fd.name) earlier
+        -- A default method may have the name of a requirement, whose body is empty.
+        (if sd.trait && sd.requires fd then
+          (funLines 1 fd sig ds).take 1 ++ line 2 "..."
+        else funLines 1 fd sig ds)
     | none => []
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names of `std.sys` and `std.reflection` that `prog`
+imports, one text for each module that declares them, and of each of its names
+of `smallNames` but the two functions that every file has. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint"].contains x
+  ((used.map questionModule).eraseDups.map fun m =>
+    [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
+    (if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []) ++
+    small.map fun (x, m) => [s!"from {m} import {x}"]
+
+/-- The imports of the names that `prog` imports of `std.itertools`, of test
+suites and of the functions that hold a value back, each as one text. -/
+def helperImports (prog : Program) : List (List String) :=
+  [("std.itertools", iterationFunctions), ("std.testing.suite", suiteNames), ("std.testing", ["assert_raises"]),
+    ("std.benchmark", heldBackFunctions ++ benchmarkNames)].filterMap fun (m, names) =>
+      let used := prog.imported.filter names.contains
+      if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
+
+/-- Whether the text `s` has the name of the generic type `g` with no brackets
+after it, which leaves its parameters open, and no call. A blank after such a name marks one
+that is not imported (`MojoGrimoire.Parse.withUnknownTypes`). -/
+def namedAlone (g : Name) (s : String) : Bool :=
+  let word (c : Char) := c.isAlphanum || c == '_'
+  let parts := s.splitOn g
+  (parts.zip (parts.drop 1)).any fun (before, after) =>
+    !(before.toList.getLast?.any fun c => word c || c == '.') && !(after.toList.head?.any fun c => word c || c == '[' || c == '(') &&
+      (!after.startsWith " " || after.startsWith " =")
+
+/-- The texts `decls` of the declarations of the program `prog`, after the
+imports of `helperImports` and of the generic types of the library that they
+use: apply, or call as the callee beside its name. A type that the program
+declares needs none. -/
+def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
+  let decls := helperImports prog ++ decls
+  let text := "\n".intercalate decls.flatten
+  let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
+    | .call c args => .call (if c == f then "" else c) args
+    | e => e) != prog
+  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
+    ("StringDict", "$StringDict", "std.collections"),
+    ("Variant", "$Variant", "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
+    ("IndexList", "$IndexList", "std.utils"),
+    ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
+    ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter")].filter
+    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || namedAlone g text || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
+  used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
@@ -119,26 +179,41 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let implicit := sd.implicitInits.contains (sd.earlierInits.length + sd.init.toList.length)
   let header := (if implicit then ["@fieldwise_init(\"implicit\")"]
       else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
-    [(if sd.trait then "trait " else "struct ") ++ sd.name ++ bracketsText sig ++
+    [(if sd.trait then "trait " else match prog.cases.find? (·.name == sd.name) with
+        | some t => if t.union then "union " else "enum "
+        | none => "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
-       else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
-  let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
+        else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
+  let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatten.flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
+
+/-- The struct `sd`, whose members name the type of a value of it by `Self`: with
+the struct's name, the origins alone would leave its other parameters open. -/
+def selfNamed (prog : Program) (sd : StructDecl) : StructDecl :=
+  let os := structOrigins prog sd.name
+  if os.isEmpty then sd else
+  let own := heldName sd.name <| os.map fun p =>
+    let o := openRoot ("Self." ++ p.name)
+    ((originBound? ("Self." ++ p.name) p.bounds).getD .inferred, .parts [⟨o, []⟩])
+  let named := FunDecl.mapIn (Ty.renameStruct own "Self") id
+  { sd with init := sd.init.map named, methods := sd.methods.map named, replacedInits := sd.replacedInits.map named }
 
 /-- The text of a program: its imports and its declarations in the order of
 `Program.declOrder`, a blank line between two, and a line break at the end. A
 constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let prog := withOriginParams prog
+  let prog := { prog with structs := prog.structs.map (selfNamed prog) }
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
       let earlier := earlierNamed prog.funs i
-      decoratorLines prog 0 fd.name earlier ++ funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
+      decoratedLines prog 0 fd.name earlier
+        (funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier))
     | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
   let order := prog.declOrder
-  let decls := buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
-    (constTexts prog none order.length order.length).map (line 0)
+  let decls := withGenericImports prog <| buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (·.flatMap (line 0)) ++ [text d]) ++
+    (constTexts prog none order.length order.length).map (·.flatMap (line 0))
   "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 /-- A struct with a destructor body and no recorded declaration gets the

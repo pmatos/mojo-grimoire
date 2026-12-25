@@ -13,7 +13,7 @@ open MojoSpecSite
 A stored `String` owns its text. A method can read a named String, one
 reached through a reference or a value supplied by an earlier call.
 
-:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.stringWrite MojoGrimoire.Check.textMulInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
+:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.textMulInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
 The operations `copy`, `upper`, `lower`, `byte_length`, `startswith` and
 `endswith` act on the receiver. Its `__int__` and `__bool__` supply
 conversions. Addition calls `__add__` and an in-place addition calls
@@ -26,14 +26,12 @@ and `__ge__`. `count`, `count_codepoints`, `isupper`, `islower` and
 `is_ascii_digit` count and test the text, `__mul__` repeats it,
 `ascii_rjust`, `ascii_ljust` and `ascii_center` pad it, on the right,
 the left or both sides, and `replace` replaces one text in it with
-another. `join` writes the elements of a list or an array with the
+another. `append` adds a character, and `reserve_bytes` makes room (`TextChange`). `join` writes the elements of a list or an array with the
 text between them, and `format` writes its arguments into the text,
 its template (`formatTemplate`). Further operations only read the text
 (`TextOp`). `w.write(a, b, …)` on a String `w` appends the
-text of each argument, as `print` writes it, with nothing between them:
-it checks its destination first, as an in-place operator does, so a `w`
-that is not mutable is `immutablePlace`, and an argument that cannot be
-written is `notPrintable`.
+text of each argument, as `print` writes it, with nothing between them. It is one
+of the operations that write to a writer, which have a section of their own.
 :::
 
 :::readable MojoGrimoire.Check.materialized
@@ -42,7 +40,7 @@ initializes is a `String`, unless the literal is copied explicitly, as in
 `var c = "ab".copy()`, which keeps the literal's type.
 :::
 
-:::readable MojoGrimoire.Check.textArgCode MojoGrimoire.Check.decodeTextArg MojoGrimoire.Check.textArgOfCode MojoGrimoire.Check.textWriterMethod MojoGrimoire.Check.textWriterOp MojoGrimoire.Check.textWriterBase
+:::readable MojoGrimoire.Check.textWriterMethod MojoGrimoire.Check.textWriterOp MojoGrimoire.Check.textWriterBase
 *Writers of text.* `join` and `format` take arguments of any type that
 can be written, so their operation depends on the types of the
 arguments of each call. Their types are named in the callee, as
@@ -53,9 +51,14 @@ whose arguments do not fit keeps the bare name, and is rejected
 (`rejectStringMethod`).
 :::
 
+:::readable MojoGrimoire.Check.textPointers
+Two methods of a String give a pointer to its first byte: `unsafe_ptr` and
+`unsafe_ptr_mut`. A third, `as_c_string_span`, gives a text for a C function. The section on the methods of a pointer describes them.
+:::
+
 :::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
 String declares further members that this specification does not define yet,
-such as `split` and `splitlines`. A call of one is
+such as `resize`. A call of one is
 outside the subset. A name that String does not declare at all is
 `unknownAttribute`.
 :::
@@ -102,7 +105,7 @@ that is a text. An operation that gives a view borrows its first operand from th
 
 :::readable MojoGrimoire.Check.StringOp.signature MojoGrimoire.Check.StringOp.literalParam MojoGrimoire.Check.StringOp.raises MojoGrimoire.Check.missingInPlace
 The receiver is borrowed for reading, except for `__iadd__`, which
-requires a mutable place. Both additions borrow the second String.
+requires a mutable place, as `append` and `reserve_bytes` do. Both additions borrow the second String.
 `__add__` returns a new String and `__iadd__` returns `None`. A
 comparison borrows its second String and gives a `Bool`.
 
@@ -129,9 +132,9 @@ declares, so it is `missingMethod` (`missingInPlace`). A named call of
 :::
 
 ```pins
-MojoGrimoire.Check.StringOp 17679620144474999540
+MojoGrimoire.Check.StringOp 18278943619699518825
 
-MojoGrimoire.Check.StringOp.ofMethod 6088962014780201873
+MojoGrimoire.Check.StringOp.ofMethod 344701599592417578
 
 MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 
@@ -141,21 +144,21 @@ MojoGrimoire.Check.stringMethod 6520670438830774077
 
 MojoGrimoire.Check.stringOp 14455946402195214492
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Check.stringInPlace 654483890710416237
 
-MojoGrimoire.Check.inPlaceCall 1784333262541732157
+MojoGrimoire.Check.inPlaceCall 1473225297724777786
 
-MojoGrimoire.Check.unmodelledStringMembers 2572014429610982227
+MojoGrimoire.Check.unmodelledStringMembers 12521882864190920334
 
-MojoGrimoire.Check.stringHasMember 14621706808317054599
+MojoGrimoire.Check.stringHasMember 8766850790232919229
 
-MojoGrimoire.Check.unmodelledLiteralMembers 10244967834796722643
+MojoGrimoire.Check.unmodelledLiteralMembers 14367134208553746032
 
 MojoGrimoire.Check.literalHasMember 12072450954295628939
 
-MojoGrimoire.Check.literalModelled 7915712731384578248
+MojoGrimoire.Check.literalModelled 3915221391953406759
 
 MojoGrimoire.Check.StringOp.overloaded 18107611017957020586
 
@@ -177,8 +180,6 @@ MojoGrimoire.Check.literalOperatorCallee 15884106264197478811
 
 MojoGrimoire.Check.literalOperatorCall 15859388727565204465
 
-MojoGrimoire.Check.stringWrite 9020056917034788589
-
 MojoGrimoire.Check.stringValueMembers 9897062685012808858
 
 MojoGrimoire.Check.overloadedStringMembers 11267608484881912457
@@ -191,12 +192,6 @@ MojoGrimoire.Check.boundTextMember 13558559255040200597
 
 MojoGrimoire.Check.textMemberOutside 18126470309738998218
 
-MojoGrimoire.Check.textArgCode 12677637624911206756
-
-MojoGrimoire.Check.decodeTextArg 553816827200337940
-
-MojoGrimoire.Check.textArgOfCode 17247321650841896181
-
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
 MojoGrimoire.Check.textWriterOp 7131223555019785736
@@ -205,7 +200,9 @@ MojoGrimoire.Check.textWriterBase 7328643720266627251
 
 MojoGrimoire.Check.materialized 6346968065090968292
 
-MojoGrimoire.Check.StringOp.raises 17114573043357768444
+MojoGrimoire.Check.StringOp.raises 320333974229737460
+
+MojoGrimoire.Check.textPointers 5538217608082740932
 
 MojoGrimoire.Check.stringSig 7499543613815255578
 

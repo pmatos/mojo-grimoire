@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.PointerUse
 
 /-!
@@ -57,13 +58,37 @@ parameter `prm`, name: every place in the origin of each, which the call may
 change when neither the pointer nor the parameter's type only reads it
 (`pointerConv`, #1822). -/
 def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedLoc) := do
-  let some (_, declared, wanted) := pointerTy? prm.ty | return []
+  if !holdsPointer prm.ty then return []
   let env := scopeOrigins (← get).vars
-  let some (_, kind, given) := (exprTyAt prog env a).bind pointerTy? | return []
-  let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted
-  let p :: ps := o.places.map (·.place) | return []
-  let places := p :: ps
-  pure [{ conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }]
+  let some t := exprTyAt prog env a | return []
+  let held : List (HeldOrigin × HeldOrigin) := match prm.ty, t with
+    | .listIter _ (.pointer l b), .listIter _ (.pointer k a)
+    | .listIter _ (.held l b), .listIter _ (.held k a) => [((l, b), (k, a))]
+    | .struct s, .struct u => (heldParts s).2.zip (heldParts u).2
+    | _, _ => []
+  held.filterMapM fun ((declared, wanted), (kind, given)) => do
+    let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted
+    let p :: ps := o.places.map (·.place) | return none
+    -- The library's own comparisons take two values with the same origins.
+    if o.places.all (isHeldSlot ·.root) then return none
+    let places := p :: ps
+    return some { conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }
+
+/-- The places that the pointers in the value of the operand `e` may point to,
+a call, which must stay valid until its operation starts (#1822). -/
+def pointedLocs (prog : Program) (e : Expr) : CheckM (List Place) := do
+  let t ← match e with
+    | .call f _ | .withDrops (.call f _) _ _ _ => pure ((callSig prog f).toOption.map (·.result))
+    | .method p m args | .withDrops (.method p m args) _ _ _ => tryCatch (do
+        pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))) fun _ => pure none
+    | _ => pure none
+  let t ← settledResult prog e t
+  let ps := (t.map originParts).getD []
+  ((ps.filter fun q => !isOpenRoot q.root && q.root != consumedRoot).map (·.place)).mapM fun q => do
+    match q with
+    -- The content of a text, which a view shows, is no place that a program can read.
+    | .index p _ => pure (if !t.any namesPlaces && (← placeTy prog p) == .string then p else q)
+    | q => pure q
 
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
 or a part of it. Every element of a list or an array is one step of the
@@ -76,11 +101,13 @@ def shapesOverlap (a b : Shape) : Bool :=
 /-- Whether the place `a`, of shape `sa`, passed mutably, clashes with the
 place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or
 `overlaps` when a shape is not known). An element passed `mut` beside its
-list passed immutably clashes too. -/
+list passed immutably clashes too, and so do two parts of what the cases of
+one `union` hold. -/
 def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) : Bool :=
-  match sa, sb with
-  | some x, some y => shapesOverlap x y
-  | _, _ => overlaps a b
+  match caseHolder? a, caseHolder? b, sa, sb with
+  | some p, some q, _, _ => overlaps p q
+  | _, _, some x, some y => shapesOverlap x y
+  | _, _, _, _ => overlaps a b
 
 /-- A location passed `mut` must be disjoint from every other location
 passed to the same call (`clashes`). A location passed by any other

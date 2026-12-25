@@ -29,24 +29,26 @@ and with none left each of them stops the run with
 $`\mathsf{outOfFuel}`.
 :::
 
-:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.listFrom
+:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.movedElement MojoGrimoire.Interp.literalOf MojoGrimoire.Interp.listFrom
 *Rule: copying and moving a value.* A copy of a struct that declares a
 copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
 initializer runs it, with `move` taking the value moved, so that its
 destructor does not run. A struct with no initializer of its own copies
-or moves each field in turn, and a list copies each element, so that a
-field or an element with an initializer of its own runs it. In a
+or moves each field in turn, what an `Optional`, a variant or a `union` holds included, and
+a list copies each element, so that a field or an element with an initializer of
+its own runs it. An array holds its elements itself, so a move of one moves each
+value in it. A list moves as a whole, and nothing in it moves. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
 A view is copied as it is. A list made from the elements of another value
 holds copies of them, made in their order: each is copied, then moved
 three times on its way into the list, before the next one is copied. The
 other value is only borrowed. If the call makes it, it is destroyed once
-the list is done.
+the list is done, and after the list itself when nothing uses the list.
 :::
 
-:::readable MojoGrimoire.Interp.takesValue MojoGrimoire.Interp.movedFrom MojoGrimoire.Interp.fieldsMoved
+:::readable MojoGrimoire.Interp.takesValue MojoGrimoire.Interp.movedFrom MojoGrimoire.Interp.bound MojoGrimoire.Interp.fieldsMoved
 *Rule: where a value moves.* A value taken out of a place, by `p^` or by
 a variable's last use, moves into the variable that a declaration binds,
 the place that an assignment writes and the result of `return`. A value
@@ -54,16 +56,51 @@ that a call or a construction makes goes there with no move. A `var`
 parameter takes its argument where it is, with no move. Each field of a fieldwise construction
 moves into the struct, after the places that die at the construction,
 from the parameter that took it. A `for` over a list it owns moves each
-element out of the list into the loop's variable.
+element out of the list into the loop's variable. A case of a `match` moves each
+part that it takes, but not the whole value, which only gets another name. A
+pattern in `[…]` takes a variable where it is: `[a, b] = xs^` does not move `xs`.
+:::
+
+:::readable MojoGrimoire.Interp.refersAtTop MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
+*Rule: what an assignment does to its value.* $`p = e` finds $`p` once, before
+it evaluates $`e`. It then destroys the old value of $`p`, if there still is
+one, and $`p` holds the value of $`e`. A value that $`e` makes is built in
+$`p`, with no move, when nothing else needed $`p` until then. It is built apart
+and moves into $`p`, after everything that the statement destroys before the
+store, in these cases:
+
+- $`p` held its old value while the operation at the top of $`e` ran, as in
+  `a = f(a)`, in `a = f(a^)`, and for every element of a list, or other
+  values die between that operation and the store (`heldAtTop`);
+- that operation is a call that may raise (`raisesAtTop`), so that $`p` is
+  written only when there is a value for it. The call of `__next__` that a loop
+  makes for its next element is none of these (`isNextElement`).
+
+A call that returns a reference makes no value (`refersAtTop`): the copy of
+what it refers to is made once the call is done. So neither case holds for it
+unless the old value of $`p` outlives the copy, because the reference may
+refer to it. A copy that only copies bits (`bitCopied`) is made in $`p` even
+then, and never moves.
+
+What only an error of an operation still needed dies once the operation has
+its result, before that result is stored (`endHeld`). A path may have moved
+such a value away or never made it: then nothing dies.
+
+A value that $`e` takes out of a place always moves. In `a = a`, `a = a^`,
+`h.k = h.k` and `h.k = h.k^` nothing is copied or destroyed: the value moves
+out of its place and back (`assignsSelf`, `storeSelf`).
 :::
 
 :::readable MojoGrimoire.Interp.constructWith
 *Definition: a construction.* A struct with `__init__` is built in a
 location holding the struct with blank fields, passed as `out self`
-before the arguments; a struct with no initializer, such as a
-`@fieldwise_init` one, is built from its arguments, each field then moved
+before the arguments. The value then moves out of that location, and an address
+of a list that `__init__` kept leads to the list where it goes. A struct with
+no initializer, such as a `@fieldwise_init` one, is built from its arguments, each field then moved
 into place. The arguments are read in the order of the parameters
-(`calleeTurns`), and the places that die before the call die after that.
+(`calleeTurns`), and the places that die before the call die after that. A
+tuple takes a variable at its last use as a list literal does: the value moves
+out of the variable, and then into the tuple.
 :::
 
 :::readable MojoGrimoire.Interp.returnedValue
@@ -80,9 +117,11 @@ struct's fields compares them; any other method of a struct is called
 with its receiver located and its arguments loaded, after the places
 that die before the call. What the call made is released when the method
 returns, and when it raises. The two steps of `sort` move one element of a
-list or an array where it is, by its move initializer, and exchange two
+list, an array or what a view shows where it is, by its move initializer, and exchange two
 elements, whose moves are steps of their own. An element that a loop made
-itself gets its name with no move.
+itself gets its name with no move. `unsafe_ptr()` gives a pointer to the
+first element of a list, an array or a view, or to the first byte of a String,
+which `as_c_string_span()` gives as a text for a C function.
 
 A method takes its receiver from the first input, skipping a leading
 result. It gets that input by reference, or a copy for a `var self` and,
@@ -104,9 +143,9 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 :::
 
 ```pins
-MojoGrimoire.Interp.returnedValue 13161800933990519744
+MojoGrimoire.Interp.returnedValue 6400059855666482293
 
-MojoGrimoire.Interp.constructWith 5725929931068599329
+MojoGrimoire.Interp.constructWith 15199109896115788149
 
 MojoGrimoire.Interp.Evaluators 13943641692117090341
 
@@ -114,26 +153,41 @@ MojoGrimoire.Interp.Evaluators.outOfFuel 3056552365601257337
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 
-MojoGrimoire.Interp.copyValue 17475176193215827803
+MojoGrimoire.Interp.copyValue 5999401902853916537
 
-MojoGrimoire.Interp.moveValue 14462987494940658028
+MojoGrimoire.Interp.moveValue 13168633190810084479
 
+MojoGrimoire.Interp.ownsInits 7287737793131614972
 
-MojoGrimoire.Interp.ownsInits 12209250645464173319
+MojoGrimoire.Interp.copied 9297705843824337253
 
-MojoGrimoire.Interp.copied 12001803358986319875
-
-MojoGrimoire.Interp.moved 8318165709871160556
+MojoGrimoire.Interp.moved 10185995154757997881
 
 MojoGrimoire.Interp.takesValue 13612540029528511093
 
-MojoGrimoire.Interp.movedFrom 18386239328582754712
+MojoGrimoire.Interp.movedFrom 7547423013609794865
 
-MojoGrimoire.Interp.fieldsMoved 10649689848483075032
+MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 70930431564272413
+MojoGrimoire.Interp.methodCallWith 15739656961951991810
 
+MojoGrimoire.Interp.heldAtTop 8383093634292865755
 
-MojoGrimoire.Interp.listFrom 328513674043462736
+MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
+MojoGrimoire.Interp.storeMoved 6533987509830739437
+
+MojoGrimoire.Interp.storeSelf 6033724966122723984
+
+MojoGrimoire.Interp.listFrom 219676791120516256
+
+MojoGrimoire.Interp.movedElement 13628736097365009839
+
+MojoGrimoire.Interp.literalOf 12492027251311778131
+
+MojoGrimoire.Interp.bound 1035815154708659123
+
+MojoGrimoire.Interp.endHeld 12911813657951304750
+
+MojoGrimoire.Interp.refersAtTop 7079829167466537655
 ```

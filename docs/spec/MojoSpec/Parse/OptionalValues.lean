@@ -26,17 +26,18 @@ argument is. `Optional[T]()` and `Optional[T](None)` are empty, and
 *Rule: an empty dictionary.* `Dict[K, V]()` calls the initializer that the type declares.
 :::
 
-:::readable MojoGrimoire.Parse.bareOptional MojoGrimoire.Parse.optionalConversion
+:::readable MojoGrimoire.Parse.bareOptional MojoGrimoire.Parse.optionalConversion MojoGrimoire.Parse.atomicConversion
 *Rule: a type found from the value.* `Optional(x)`, and a variable declared
 with the type `Optional` alone, hold a value of the type that $`x` has with
-nothing expected of it.
+nothing expected of it. So does `Atomic(x)`, in a file that imports `Atomic`.
 :::
 
-:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.identity MojoGrimoire.Parse.identityCall
+:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.sameValue MojoGrimoire.Parse.identity
 *Rule: tests for `None`.* `o is None`, `o == None` and `None == o` hold when
 $`o` is empty, and `o is not None`, `o != None` and `None != o` when it is
 full. This needs no comparison of what $`o` holds. `None is o` is rejected:
-`is` belongs to the optional value on its left.
+`is` belongs to the optional value on its left. Between two shared owners, `a is b`
+holds when both own the same value.
 :::
 
 :::readable MojoGrimoire.Parse.besideOptional MojoGrimoire.Parse.optionalComparison
@@ -53,12 +54,13 @@ $`T` beside it optional ones of that type.
 :::
 
 ```pins
+MojoGrimoire.Parse.sameValue 11273778020656137154
 
 MojoGrimoire.Parse.inferWrapped 17306480104824226624
 
-MojoGrimoire.Parse.optionalCreation 18326746642165719115
+MojoGrimoire.Parse.optionalCreation 9877321236180873709
 
-MojoGrimoire.Parse.bareOptional 7515041167769319560
+MojoGrimoire.Parse.bareOptional 17511888990531132424
 
 MojoGrimoire.Parse.optionalConversion 13445593034167137432
 
@@ -68,9 +70,8 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
-MojoGrimoire.Parse.identity 9566693919987873397
+MojoGrimoire.Parse.identity 1108534981681695587
 
-MojoGrimoire.Parse.identityCall 13452467606469266262
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 
@@ -79,4 +80,6 @@ MojoGrimoire.Parse.optionalComparison 6029173483268922224
 MojoGrimoire.Parse.mergedOptionals 8812449621984855420
 
 MojoGrimoire.Parse.libraryInit 765010192496331134
+
+MojoGrimoire.Parse.atomicConversion 1914860747532478170
 ```

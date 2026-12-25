@@ -19,18 +19,19 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The syntax of decorators, which stand before a function, a method, a struct, a
 trait, a constant or a field.
 
-:::readable MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.outsideDecorators MojoGrimoire.Parse.decorators
+:::readable MojoGrimoire.Parse.argNames MojoGrimoire.Parse.argInt MojoGrimoire.Parse.argEnds MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.levelArgs MojoGrimoire.Parse.decorators
 *Definition: decorators.*
 
 $$`\begin{array}{lcl}
-\mathit{decorator} & ::= & @x~(\,(\,(\mathit{arg}~(,~\mathit{arg})^*~,^?)^?\,)\,)^?~\mathsf{newline} \\
-\mathit{arg} & ::= & \mathit{string} \mid \mathsf{-}^?n \mid .x \mid \mathsf{InlineLevel}.x \mid k = (\mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid x)
+\mathit{decorator} & ::= & @x~(.x)^?~(\,(\,(\mathit{arg}~(,~\mathit{arg})^*~,^?)^?\,)\,)^?~\mathsf{newline} \\
+\mathit{arg} & ::= & \mathit{string} \mid .x \mid \mathsf{InlineLevel}.x \mid k = (\mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid x) \mid e \mid k = e
 \end{array}`
 
 Each decorator is on a line of its own, and blank lines and comments may stand
-between two. Four forms are outside the subset: `@always_inline("builtin")`,
-which also limits what the function's body may do, `@explicit_destroy`,
-`@unavailable` and `@stable`.
+between two. An expression $`e` that integers and integer constants make up counts as
+its value, and any other by the names in it. In `@inline(e)` its value at
+compile time is a level: `@inline(LEVEL)`, or `@inline(.never if DEBUG else .always)`. A name with a `.` has arguments, and
+stands for its first part.
 :::
 
 :::readable MojoGrimoire.Parse.takeDecorator MojoGrimoire.Parse.MethodDecorators MojoGrimoire.Parse.methodDecorators
@@ -40,8 +41,9 @@ any order.
 :::
 
 :::readable MojoGrimoire.Parse.valueDecorators
-*Rule: constants and fields.* A constant may have `@doc_hidden`, and
-`@deprecated` with a reason. A field may have `@doc_hidden` alone. The error of
+*Rule: constants and fields.* A constant may have `@doc_hidden`, `@deprecated`,
+`@stable` and `@unavailable`, whose rules are checked later (`constantDecorators`).
+A field may have `@doc_hidden` alone. The error of
 another decorator, `@staticmethod` and `@implicit` among them, is on the
 decorator's own line.
 :::
@@ -54,13 +56,11 @@ and a syntax error inside the struct comes before it.
 
 ```pins
 
-MojoGrimoire.Parse.decoratorArg 4345292855594552999
+MojoGrimoire.Parse.decoratorArg 5175433635054980280
 
-MojoGrimoire.Parse.decoratorArgs 28262462946758720
+MojoGrimoire.Parse.decoratorArgs 16026052137392105641
 
-MojoGrimoire.Parse.outsideDecorators 9890381243154268275
-
-MojoGrimoire.Parse.decorators 14802171883946322630
+MojoGrimoire.Parse.decorators 6499170050058415506
 
 MojoGrimoire.Parse.takeDecorator 13348595560306549417
 
@@ -68,7 +68,15 @@ MojoGrimoire.Parse.MethodDecorators 14825716978381100334
 
 MojoGrimoire.Parse.methodDecorators 10952658583372850753
 
-MojoGrimoire.Parse.valueDecorators 15941125953060469838
+MojoGrimoire.Parse.valueDecorators 9023379135337457668
 
 MojoGrimoire.Parse.checkFieldwise 8830124463674157101
+
+MojoGrimoire.Parse.argNames 15278838302136185077
+
+MojoGrimoire.Parse.argInt 13857569303279939489
+
+MojoGrimoire.Parse.argEnds 8318146617462139718
+
+MojoGrimoire.Parse.levelArgs 864809717345497033
 ```

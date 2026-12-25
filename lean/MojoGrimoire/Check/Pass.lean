@@ -1,27 +1,29 @@
+import MojoGrimoire.Check.InstCalls
 import MojoGrimoire.Check.SetterIndex
 import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
 import MojoGrimoire.Check.LoadOrder
+import MojoGrimoire.Check.LibraryForeign
 
 /-!
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
 lifting the program's tables into the checker, comparing types, the
-result of a call that returns a reference, and passing a place to a parameter, which reads it by its convention: `read`
-and `ref` pass the location, which must be initialized, `mut` also needs a
-place the function may change, and `var` copies it implicitly
+result of a call that returns a reference, and passing a place to a parameter by its convention: `read`
+and `ref` pass the location, which must be initialized, `mut` needs one
+the function may change, and `var` copies it
 (`MojoGrimoire.Check.Transfer`). A misfit is reported as the call's fit
 says (`MojoGrimoire.Check.Fit`). Each error has its phase
 (`CheckError.phase`). An error of the instantiation phase, in an argument
-of `range`, may be recorded instead of thrown (`lateErrors`), so that the
-errors report in the compiler's order of passes (#121). What a call types before it reads its first argument is in
+of `range`, may be recorded instead of thrown (`lateErrors`), to keep the
+compiler's order of passes (#121). What a call types before its first argument is in
 `typeFirst`. A place passed as an argument is passed by its parameter's
 convention (`passPlace`), and so is a call that returns a reference and
 is a located operand (`locOf`), passed to a `read`, `mut` or `ref`
-parameter or to `len`: it is not copied, and it stands for its origins.
+parameter or to `len`: it is not copied.
 A place through the element of an `Int` passed `mut` or
-`ref` is passed as the temporary the compiler passes (`passIntElem`), and
+`ref` is passed as a temporary (`passIntElem`), and
 a `mut` one is rejected when a change of the call's own arguments
-invalidated the `Int` it points into (`recheckIntElemArgs`, #222). A
+ended the `Int` it points into (`recheckIntElemArgs`, #222). A
 module outside the mutual block of the checker of expressions is given
 the checks of the expressions inside the ones it checks as `Below` says.
 -/
@@ -66,9 +68,9 @@ def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   let v ← lookup x
   unless isTempName x && v.access == .owned do throw (CheckError.immutablePlace (.var x))
   -- The pointer that a call gives points to what the call was passed.
-  let v := if isPointer v.ty && isPointer t then { v with ty := t } else v
+  let v := if samePointers v.ty t then { v with ty := t } else v
   expect v.ty t
-  unless v.held.isEmpty do flowThrow (CheckError.duplicate x)
+  unless v.held.isEmpty || isPointer t do flowThrow (CheckError.duplicate x)
   setVar { v with uninit := [], moved := [], held := [[]], touched := [], pieces := [] }
   pure t
 
@@ -151,37 +153,6 @@ copy after its misfit, such as of a place or of a literal's element
 def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
-
-/-- The body that a call of `f` instantiates, if it has one: the function
-`f`, the `__init__` that a construction `f` calls, or the method that
-`f` names (`methodCallee`). -/
-def calleeBody (prog : Program) (f : Name) : Option Name :=
-  let f := calleeName f
-  if (findFun prog f).isSome then some f
-  else if let some sd := calleeStruct prog f then sd.init.map fun fd => methodCallee sd.name fd.name
-  else (calleeMethod f).map fun (s, m, _) => methodCallee s m
-
-/-- Records the call of the body `f` instantiates (`calleeBody`), in the
-instantiation phase. -/
-def instCall (prog : Program) (f : Name) : CheckM Unit := do
-  unless (← get).phase == .inst do return
-  if let some b := calleeBody prog f then instRecord (.call b)
-
-/-- The destructor that destroying a value of type `t` calls: the
-`__deinit__` that its struct declares, or else the one that the compiler
-synthesizes, `__del__`, which destroys its fields; for a list or an array,
-its elements'. -/
-def destructorOf (prog : Program) : Ty → Option Name
-  | .struct s => some (methodCallee s
-      (if ((findStruct prog s).bind (·.deinit)).isSome then "__deinit__" else "__del__"))
-  | .list u | .listIter u .consuming | .array u _ => destructorOf prog u
-  | _ => none
-
-/-- Records the call of the destructor that destroying the value in `p`
-makes (`destructorOf`), in the instantiation phase. -/
-def dropCall (prog : Program) (p : Place) : CheckM Unit := do
-  unless (← get).phase == .inst do return
-  if let some d := destructorOf prog (← placeTy prog p) then instRecord (.call d)
 
 /-- Checks a range element or an integer lane `k[i]` passed to a `mut`
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.
@@ -302,11 +273,11 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     CheckM Unit := do
   match c with
   | .read => expectArg fit t (← readPassed prog callee p)
-  | .ref => expectBound fit t (← readPassed prog callee p)
+  | .ref => expectBound prog fit t (← readPassed prog callee p)
   | .mutable => do
     let u ← readPassed prog callee p
     requireMutableArg prog p fit
-    expectBound fit t u
+    expectBound prog fit t u
   | .owned | .deinit => expectArg fit t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 
@@ -351,7 +322,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
     CheckM Unit := do
   let s0 ← get
   if inPlaceCall f then inTypePhase recv
-  else if let (some (_, "__getitem__", false), .ok sig) := (calleeMethod f, callSig prog f) then
+  else if let (some _, .ok sig) := (pairedCallee setterFor f, callSig prog f) then
     try inTypePhase do
       for (prm, a, t) in sig.params.drop 1 |>.zip rest do
         let ty ← tryCatch t fun err => do

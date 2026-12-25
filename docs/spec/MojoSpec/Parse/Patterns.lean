@@ -10,32 +10,51 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-`var`, `ref` and `for` bind one name, or the parts of a tuple.
+`var`, `ref` and `for` bind one name, the parts of a tuple or the elements of a sequence.
 
-:::readable MojoGrimoire.Parse.namePattern MojoGrimoire.Parse.boundIn
+:::readable MojoGrimoire.Parse.namePattern MojoGrimoire.Parse.targetPlace MojoGrimoire.Parse.boundIn
 *Definition: patterns.*
 $$`\begin{array}{lcl}
 \mathit{pattern} & ::= & \mathit{part}~(,~\mathit{part})^*~,^? \\
-\mathit{part} & ::= & x \mid (\,\mathit{pattern}\,)
+\mathit{part} & ::= & (\mathsf{var} \mid \mathsf{ref})^?~(p \mid (\,\mathit{pattern}\,) \mid \mathtt{[}\,\mathit{elements}^?\,\mathtt{]}) \\
+\mathit{elements} & ::= & {*}^?~\mathit{part}~(,~{*}^?~\mathit{part})^*~,^?
 \end{array}`
-A pattern of a single name without a comma is that name. Any other names the
-parts of a tuple, and the statement or the loop that holds it stands for
+A pattern of a single name without a comma is that name. One in brackets names
+the elements of a sequence, where at most one part has a `*`. Any other names the
+parts of a tuple. The statement or the loop that holds such a pattern stands for
 several statements, all at its line. A `for` allows no comma after the last
-part, except inside parentheses.
+part, except inside parentheses. A part is a name or a place that exists
+already, such as `s.a` or `xs[0]` (`targetPlace`). A place that a call finds is
+outside the subset, except in a `for`.
 :::
 
-:::readable MojoGrimoire.Parse.loopKeyword MojoGrimoire.Parse.loopTarget
+:::readable MojoGrimoire.Parse.loopKeyword MojoGrimoire.Parse.ownBinding MojoGrimoire.Parse.loopTarget MojoGrimoire.Parse.storeTarget MojoGrimoire.Parse.isField
 *Definition: the target of a loop.* A `for` binds its target as it is written
-after `for`, `for var` or `for ref`. The target of a tuple's parts is a hidden
-variable that holds the tuple, and one statement for each part.
+after `for`, `for var` or `for ref`. The target of the parts of a tuple or of a
+sequence is a hidden variable that holds it, and one statement for each part. The target
+that is a place, as in `for s.a in xs`, is a hidden variable too, and a
+statement that stores it into the place, which starts the body. Unless the place is a
+field of a variable, each round first finds it, as the declaration `ref r = p` does
+with a hidden $`r`, and then assigns to $`r`. So the indices in $`p` are
+evaluated once in each round. A `var` in front of the whole target
+counts as the one after `for` (`ownBinding`).
 :::
 
 ```pins
-MojoGrimoire.Parse.namePattern 14738819433745163933
+
+MojoGrimoire.Parse.namePattern 4965914471183790311
 
 MojoGrimoire.Parse.boundIn 9488832972277617623
 
 MojoGrimoire.Parse.loopKeyword 8685138237801835804
 
-MojoGrimoire.Parse.loopTarget 15564130356019611959
+MojoGrimoire.Parse.loopTarget 8682492669674094604
+
+MojoGrimoire.Parse.targetPlace 11128785911128732546
+
+MojoGrimoire.Parse.ownBinding 12622066531170457196
+
+MojoGrimoire.Parse.storeTarget 13548497694716843041
+
+MojoGrimoire.Parse.isField 9090406361014153256
 ```

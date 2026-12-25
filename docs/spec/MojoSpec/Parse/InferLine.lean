@@ -19,44 +19,57 @@ Slice* says, then any other write.
 :::readable MojoGrimoire.Parse.BodyScope
 *Definition: the scope of a body.* The statements of a function are read
 with its program, the type that it returns and its `out` parameter, if that
-is its result.
+is its result. The scope says too whether the targets of an unpacking
+assignment keep the values of their indices already.
 :::
 
-:::readable MojoGrimoire.Parse.bindPointed MojoGrimoire.Parse.bindTargets MojoGrimoire.Parse.bindWrites
+:::readable MojoGrimoire.Parse.offsetTarget MojoGrimoire.Parse.heldTarget MojoGrimoire.Parse.bindPointed MojoGrimoire.Parse.bindTargets MojoGrimoire.Parse.bindWrites
 *Rule: a destination in its block.* The values that a write saves before
 it runs, as *Destinations of writes* says, are declared in order in the
 block of the write, each in scope for the next and for the write. The
 element that `p op= e` reads through a getter, to write it through a
 setter, is read after the value (`lateStore`). The target of a pointer is found
-first, once (`bindPointed`): `q()[].n += 1` calls `q` once. A value that is
-saved too is made after them.
+first, once (`bindPointed`): `q()[].n += 1` calls `q` once. The offset in
+`p[unsafe_offset=i] = e` is read before `e` in the same way (`offsetTarget`), so
+an `e` that changes `i` still writes where the pointer led before. The view
+`v.s` in `v.s[i] = e` is read first too (`heldTarget`). A value that
+is saved too is made after them.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.returned
+:::readable MojoGrimoire.Parse.returnedHeld MojoGrimoire.Parse.BodyScope.returned
 *Rule: a returned value.* In a function whose result is an `out` parameter,
 `return e` initializes the parameter with `e` and then exits. A bare name in
 a `return` that spells the parameter is rejected, even when a variable of an
-inner block shadows it.
+inner block shadows it. A returned view with an origin parameter in its type
+is the view itself, and a function may return a reference to it, `ref [x] T`.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.inferLine
 *Definition: a statement without a block.* A statement that takes a tuple
 apart and one that writes stand for several statements, each in the scope of
-those before it. Any other stands for itself.
+those before it. A place alone stands for what runs to name it, as the
+section on statements that only name a place says. One that gives a variable
+`f(e^*)^` stands for the lines of the section on transfers of whole values. Any other stands for itself.
 :::
 
 ```pins
-MojoGrimoire.Parse.bindPointed 5630906928204008083
+MojoGrimoire.Parse.inferWrites 3792576760452086928
 
-MojoGrimoire.Parse.inferWrites 3151589341881937885
+MojoGrimoire.Parse.offsetTarget 1420825432373076744
 
-MojoGrimoire.Parse.BodyScope 16237397474548308021
+MojoGrimoire.Parse.bindPointed 5621462085377953616
+
+MojoGrimoire.Parse.BodyScope 2867947178542042326
 
 MojoGrimoire.Parse.bindTargets 5628596798465479353
 
-MojoGrimoire.Parse.BodyScope.returned 3612152368030214977
+MojoGrimoire.Parse.BodyScope.returned 2008637586353391402
 
-MojoGrimoire.Parse.BodyScope.inferLine 10994571980036277118
+MojoGrimoire.Parse.BodyScope.inferLine 7284766561639089595
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
+
+MojoGrimoire.Parse.heldTarget 12058213061792990458
+
+MojoGrimoire.Parse.returnedHeld 11792163656913186714
 ```

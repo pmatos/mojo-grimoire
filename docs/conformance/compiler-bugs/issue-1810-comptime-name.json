@@ -1,0 +1,39 @@
+{
+  "issue": 1810,
+  "title": "A name that `comptime match` binds to a struct's parameter can't be used",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct S[n: Int]:\n    @staticmethod\n    def f():\n        comptime match Self.n:\n            case k:\n                print(k)\n\n\ndef main():\n    S[3].f()\n",
+  "compiler": "rejects the program, at the default level and with -O0: unqualified access to struct parameter 'k'; use 'Self.k' instead",
+  "fixed": "proposed, not ruled: prints `3`, as it does when the parameter is the function's own",
+  "model": "prints `3`, as the rule says; no probe records it",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A name that `comptime match` binds to a struct's parameter can't be used\n\n### Bug description\n\nIn a method of a struct with parameters, a `comptime match` or `comptime if case` over `Self.n` can bind the value to a name. Any use of that name is rejected, with a message that takes the name itself for a parameter of the struct:\n\n```\nerror: unqualified access to struct parameter 'k'; use 'Self.k' instead\n```\n\nThere is no `Self.k`. The same happens with `case _ as k` and with a type parameter, `comptime match Self.T: case U`.\n\nThese work: the same pattern over a function's own parameter, `comptime k = Self.n`, a `match` that runs with the program, and a name for a part of a tuple, `comptime match (Self.n, 1): case (k, _)`.\n\n### Steps to reproduce\n\n```mojo\nstruct S[n: Int]:\n    @staticmethod\n    def f():\n        comptime match Self.n:\n            case k:\n                print(k)\n\n\ndef main():\n    S[3].f()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program prints `3`.\n\n### Actual behavior\n\n```\nrepro.mojo:6:23: error: unqualified access to struct parameter 'k'; use 'Self.k' instead\n                print(k)\n                      ^\n                      Self.k\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7842"
+    ],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: of modular/modular's issues on `comptime match`, none reports this. The nearest is modular/modular#7842, open, where a case inside another loses what a `where` says of a type; its message and cause are others."
+  },
+  "notes": [
+    "2026-12-24: the human's rule of 2026-12-22 has likely compiler bugs that threads find reported under #177. So this has a draft and no decision-log entry. Found by the probes of `comptime match` (#1810)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "the message above, at the default level and with -O0; no newer nightly was run"
+  }
+}

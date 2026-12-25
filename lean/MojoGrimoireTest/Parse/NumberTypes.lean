@@ -88,6 +88,15 @@ private def overloads (a b call : String) : List String :=
 -- A struct of the program takes the name of a number type.
 #guard ["Int8", "Byte"].all fun n => ran ["@fieldwise_init", s!"struct {n}:", "    var a: Bool", "def main():",
   s!"    var b: {n} = {n}(True)", "    print(b.a)"] == some (.finished ["True"])
+#guard ["UInt8", "Byte"].all fun n => ran ["@fieldwise_init", s!"struct {n}(Copyable):", "    var a: Int",
+  s!"def f(data: Span[{n}, _]) -> Int:", "    return data[0].a",
+  s!"def g(p: Pointer[{n}, _]) -> Int:", "    return p[].a",
+  "def main():", s!"    var xs = [{n}(7)]", "    print(f(xs), g(Pointer(to=xs[0])))"] == some (.finished ["7 7"])
+
+-- `Byte` is `UInt8` as the element type of a view and as the target of a pointer.
+#guard ran ["def f(data: Span[Byte, _]) -> Int:", "    return len(data)",
+  "def g(p: Pointer[Byte, _]) -> Byte:", "    return p[]",
+  "def main():", "    var xs: List[UInt8] = [4, 5]", "    print(f(xs), g(Pointer(to=xs[1])))"] == some (.finished ["2 5"])
 
 -- A struct's method for each new operator, reflected and in place.
 #guard ran ["@fieldwise_init", "struct S(ImplicitlyCopyable):", "    var n: Int",

@@ -136,7 +136,8 @@ own checks pass, but a subscript read late, which is a temporary that its
 setter stores back (`lateMutArg`), unless it is built in its turn into a
 value of its own (`argTurn`): with the getter of `mx` taking its index
 `ref` and its setter `mut`, `mx[m[ys]] = 1` is rejected. A transfer `q^` is checked as a transfer of `q`, and
-passed `mut` it is a value that cannot change. As $`q` moves last, it must
+passed `mut` it is a value that cannot change, also where $`q` is a field of
+what a call gives. As $`q` moves last, it must
 still be initialized once every operand is checked: in `s[k^] += 1`, where
 the getter takes its key `var`, the getter uses $`k` up, and the setter's
 transfer of it is a use of an uninitialized value. Where the parameter takes
@@ -181,9 +182,9 @@ MojoGrimoire.Check.resultArg 11532856226306515431
 
 MojoGrimoire.Check.valueArg 16815613488020204733
 
-MojoGrimoire.Check.passExprArg 5612927555286003058
+MojoGrimoire.Check.passExprArg 9259007080525201954
 
-MojoGrimoire.Check.passTransferArg 9093184732159305847
+MojoGrimoire.Check.passTransferArg 14089963989806505051
 
 MojoGrimoire.Check.unindexed 2168672732103228774
 
@@ -193,7 +194,7 @@ MojoGrimoire.Check.copiesRef 4422925285859447451
 
 MojoGrimoire.Check.asElement 6363803633197681639
 
-MojoGrimoire.Check.lateMutArg 564767579352349130
+MojoGrimoire.Check.lateMutArg 7533819709819732968
 
 MojoGrimoire.Check.storedGetter 7280458199902601687
 

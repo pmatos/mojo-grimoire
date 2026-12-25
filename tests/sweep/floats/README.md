@@ -147,11 +147,10 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 170 of the 181 probes. This folder's own
-`behind.json` lists the other 11 under #1028, which wait on:
+The model agrees with 172 of the 181 probes. This folder's own
+`behind.json` lists the other 9 under #1028, which wait on:
 
 - `min` of the four-bit format (`s_f4_min`), which it lacks;
-- conditional expressions (`k_ternary`, `k_ternary_var`);
 - the two spellings that are syntax errors (`l_form_bare_e`,
   `l_form_hex`): the model leaves them outside the subset;
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and

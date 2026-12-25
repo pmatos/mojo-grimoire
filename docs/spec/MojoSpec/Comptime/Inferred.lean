@@ -1,0 +1,41 @@
+import VersoManual
+import MojoGrimoire.Comptime.Inferred
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "What arguments tell of parameters: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.inferFrom
+*Rule: arguments tell parameters.* The arguments of a call are taken in order, each
+with the type of the parameter that it fills, and each tells what its type tells.
+For `*a: *Ts`, each argument gives `*Ts` one more type.
+:::
+
+:::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
+*Rule: conversion to an open type.* An argument whose own type tells nothing may
+convert, when that determines all that is open: `3` to an `Optional`, `[1, 2]` to
+a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, and any value by an `@implicit` initializer of the struct.
+:::
+
+:::readable MojoGrimoire.Comptime.inferDefaults
+*Rule: inference from default values.* A parameter in brackets that neither the
+brackets nor the arguments of the call fix takes what the type of a default
+value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
+`f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
+names the parameter, such as `X()`, tells nothing of it.
+:::
+
+```pins
+MojoGrimoire.Comptime.matchConverted 18300958310086966932
+
+MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
+
+MojoGrimoire.Comptime.inferFrom 16696828286936368092
+
+MojoGrimoire.Comptime.inferDefaults 8297682441976373095
+```

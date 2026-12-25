@@ -1,0 +1,111 @@
+import MojoGrimoire.Parse.InferUnpack
+import MojoGrimoire.Parse.ListPatterns
+import MojoGrimoire.Parse.RunsCall
+
+/-!
+What it means to take a sequence apart, from its type (#1810).
+
+`var [a, *b] = e`, `[a, *b] = e` and `for [a, *b] in xs` are read as a hidden
+variable for the sequence, the test of its length, and one statement for each
+part (`MojoGrimoire.Parse.elementsInto`). A place is held by reference, and any
+other value in the hidden variable itself, which dies after the last element is
+read. The test of the length raises an error when it fails, so such a statement
+stands only where an error may go. Each element is what a subscript gives, in the
+order of the text: a variable takes a copy, a `ref` and the name of a `for` refer
+to it and may not change it, and what `*` takes is a view, or what the getter of
+a struct makes of a slice.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The error that a pattern raises for a sequence of another length. -/
+def lengthError : Expr := .call "Error" [.str "list pattern does not match value length"]
+
+/-- The type of the elements of a value of the type `t` that a statement takes
+apart. A number is a vector of one lane, and so a sequence of itself. -/
+def takenElement? (prog : Program) : Ty → Option Ty
+  | .int => some .int
+  | .num t => some (.num t)
+  | t => sequenceElement? prog t
+
+/-- What `e` names of a sequence that is taken apart (`itemPart`, `restItems`),
+once the type of the sequence is known, with that of the elements where `e` is
+one of them. -/
+def TyEnv.sequencePart (env : TyEnv) : Expr → Option (Expr × Option Ty)
+  | .place (.index (.var h) (.call "$item" [.int (.ofNat i), .int (.ofNat n), .int star])) => do
+    let t ← env.lookup h
+    let star := match star with
+      | .ofNat k => some k
+      | .negSucc _ => none
+    let p := patternElement (.var h) t star n i
+    pure (.place p, some t)
+  | .place (.index (.var h) (.call "$rest" [.int (.ofNat before), .int (.ofNat after)])) => do
+    let t ← env.lookup h
+    let stop := if after == 0 then lengthOf (.var h) t else .binary .sub (lengthOf (.var h) t) (.int after)
+    pure (Rest.value (.var h) ⟨before, stop⟩, none)
+  | _ => none
+
+/-- The statement `s` with what it takes from a sequence as an expression of its
+own, or the declaration of the hidden variable for a sequence as a reference,
+where its value is a place. -/
+def TyEnv.takeElement (env : TyEnv) (prog : Program) (s : Stmt) : Stmt :=
+  let part (e : Expr) (put : Expr → Stmt) : Stmt := ((env.sequencePart e).map fun r => put r.1).getD s
+  match s with
+  | .decl x t (some e) =>
+    if (env.sequencePart e).isSome then part e (if x == "_" then .discard else takeWhole x t)
+    else if isHeldSequence x then takeWhole x t e else s
+  | .refDecl x e =>
+    let u := (env.sequencePart e).bind (·.2) |>.bind (takenElement? prog)
+    part e fun e => .refDecl x (u.elim e (fixedPlace · e))
+  | .assign p e =>
+    let e' := part e fun e => .assign p e
+    -- No variable can take the view that `*` gives: its type names the sequence.
+    if e matches .place (.index _ (.call "$rest" _)) && isViewOf env e then
+      .decl (sequenceName ++ "!") .noneType (some (.place p)) else e'
+  | .discard e => part e .discard
+  | s => s
+where
+  /-- Whether `e` is what `*` takes from a sequence whose slices are views. -/
+  isViewOf (env : TyEnv) : Expr → Bool
+    | .place (.index (.var h) _) => (env.lookup h).any (· matches .list _ | .array .. | .listIter ..)
+    | _ => false
+  /-- The declaration of `x` with the value `e`, by reference where `x` is the
+  hidden variable for a sequence and `e` a place. -/
+  takeWhole (x : Name) (t : Ty) (e : Expr) : Stmt :=
+    if !isHeldSequence x then .decl x t (some e) else
+    -- An element of a tuple that is a value of its own moves out of it.
+    if (unpackPart? e).any fun (h, _) => (env.lookup h).isNone then .decl x t (some e) else
+    let (e', u) := inferExpr prog env .unknown e
+    if (t == .unknown || some t == u) && (readsPlace prog env e || env.refResult prog e') then .refDecl x e
+    else .decl x t (some e)
+
+/-- What reads the element that the statement `s` stores, and what stores it,
+where the element comes from the getter of a struct and its place runs a call:
+the getter runs first (`takeElement`). -/
+def TyEnv.readElement (env : TyEnv) : Stmt → Option (Stmt × Stmt)
+  | .assign p e@(.place (.index (.var h) _)) =>
+    if isHeldSequence h && placeRunsCall p && (env.lookup h).any (· matches .struct _) then
+      let x := h ++ "=" ++ toString env.vars.length
+      some (.decl x .unknown (some e), .assign p (.transfer (.var x)))
+    else none
+  | _ => none
+
+/-- What the test of the length of a sequence stands for, where `s` is one
+(`lengthTest`): it raises an error, or the pattern does not fit the type at
+all. -/
+def TyEnv.testLength (env : TyEnv) (prog : Program) (result : Ty) (s : Stmt) : Option (List Stmt × TyEnv) :=
+  match s with
+  | .expr (.call "$length" [.place h, .int n, .bool more]) =>
+    let t := (env.placeTy prog h).getD .unknown
+    if t == .unknown then some ([], env)
+    else if (takenElement? prog t).isNone then
+      some ([.expr (.call (CaseFault.pattern "a list pattern for a value that is no sequence").callee [])], env)
+    else
+      let length := if t matches .int | .num _ then .int 1 else lengthOf h t
+      let test := inferCond prog env (.binary (if more then .lt else .ne) length (.int n))
+      some ([.ifElse test [(inferSimpleStmt prog result env (.expr (.call "$raise" [lengthError]))).1] []], env)
+  | _ => none
+
+end MojoGrimoire.Parse

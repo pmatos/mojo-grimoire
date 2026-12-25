@@ -20,38 +20,68 @@ name of its own. All are checked in the order of the file, before any member
 that follows the first of them.
 :::
 
+:::readable MojoGrimoire.Parse.initCopy MojoGrimoire.Parse.keysNumber
+*Definition: the names of copies.* An initializer with `*xs` has a copy for each
+number of arguments in use, and one with `**k` a copy for each list of names, which stands
+for a number. The names of the copies follow those of the
+initializers that the struct declares.
+:::
+
 :::readable MojoGrimoire.Parse.initCandidates
 *Rule for construction.* A call of the struct name chooses among the
 initializers as a call of an overloaded function chooses among its
 declarations, by the parameters after `out self`. A distinct initializer from
 `@fieldwise_init` takes part after the written ones. It takes one parameter
 for each field in order, `imm` for types passed by value and `var` for the
-others. All give the same struct type. A tie is an ambiguous call of
+others. All give the same struct type. The hidden initializer of an `enum`
+or a `union`, which takes the number of the case, takes no part. A tie is an ambiguous call of
 `__init__`. For example, with an `Int` field and an explicit `ref Int`
 parameter, an `Int` variable selects the synthesized initializer. With a
 `List[Int]` field and a `ref List[Int]` parameter, a list variable selects
 the explicit initializer and a transfer selects the synthesized one.
 :::
 
-:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted?
+:::readable MojoGrimoire.Parse.derivesInit MojoGrimoire.Parse.underivedInit?
+*Definition: who gets an initializer from `Defaultable`.* A struct of the
+program that conforms to `Defaultable`, declares no initializer without
+parameters, and has none from `@fieldwise_init` either, as one without fields
+does. When the type of one of its fields is not `Defaultable`, nothing can make
+that field, and the construction $`S()` is an error, `violatedConstraint`.
+:::
+
+:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
 parameter of the type `T` itself, and nothing else then. A literal has its
 default type here, so `1` converts through an `Int` and not through a
 `Float64`. The conversion of `e` is the construction `S(e)`, with the default
 values of any other parameter. A transfer `e` that the parameter only borrows
-moves nothing.
+moves nothing. Any value that can be written converts to the library's `Error`,
+which takes its text.
+A variant holds a value only of exactly one of its types. A value of any other
+type is an error of the instance (`otherType`). The name of a type converts to
+no struct. A list of indices converts a
+tuple and a list literal (`indexListFrom`).
 :::
 
 ```pins
-
 MojoGrimoire.Parse.renameInits 5730559540645086259
 
 MojoGrimoire.Parse.withInits 8509172062395326244
 
-MojoGrimoire.Parse.initCandidates 3757511054482220317
+MojoGrimoire.Parse.initCandidates 6681629709942993250
+
+MojoGrimoire.Parse.derivesInit 7093665985431544500
+
+MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
 MojoGrimoire.Parse.implicitInit? 9489190089786814721
 
-MojoGrimoire.Parse.converted? 7692318317070629439
+MojoGrimoire.Parse.converted? 18089168134950302415
+
+MojoGrimoire.Parse.textArg 5409782508753643892
+
+MojoGrimoire.Parse.initCopy 8046195105342403489
+
+MojoGrimoire.Parse.keysNumber 13007446537995749286
 ```

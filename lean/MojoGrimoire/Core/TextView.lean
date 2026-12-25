@@ -24,6 +24,18 @@ def isTextSpan : Ty → Bool
   | .listIter (.struct "$text") (.view _) => true
   | _ => false
 
+/-- The type of a view of elements of type `t`, once it is read from one whose type
+names its origin: a view of a text only reads. -/
+def heldViewTy (t : Ty) : Ty := if t == .struct "$text" then textSpan else .listIter t (.view .inferred)
+
+/-- The type `t` with each view whose origin is left open as one with no origin
+in its type. -/
+def plainViews : Ty → Ty
+  | .listIter t (.held _ .open) => heldViewTy t
+  | .list t => .list (plainViews t)
+  | .array t n => .array (plainViews t) n
+  | t => t
+
 /-- The name of the struct that `StaticString` is, which no program can
 write. -/
 def staticName : Name := "StaticString[]"
@@ -33,6 +45,12 @@ def staticText : Ty := .struct staticName
 
 /-- The field of a `StaticString` that holds its text. -/
 def staticField : Name := "$text"
+
+/-- The name of the struct that `Codepoint` is, which no program can write. -/
+def codepointName : Name := "Codepoint[]"
+
+/-- The type `Codepoint`, a number that Unicode gives a character. -/
+def codepointTy : Ty := .struct codepointName
 
 /-- The type of the views of the bytes of a text, `Span[UInt8, _]`. -/
 def byteSpan : Ty := .listIter (.num (.int .uint8)) (.view .inferred)

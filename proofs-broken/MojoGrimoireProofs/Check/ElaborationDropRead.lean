@@ -33,11 +33,6 @@ theorem follows_placeTy (p : Program) {s lowered : State} (same : Same s lowered
     rw [← placeTy_wraps p h]
     exact ⟨rfl,preserves_place p mid lowered mid q t same.fwd run⟩
 
-theorem use_readonly (p : Program) (asRef : Bool) (q : Place) : ReadOnly (usePlace p asRef q) := by
-  cases asRef
-  · exact (read_readonly p q).bind fun t => (readonly_implicit p t).bind fun _ => Preserves.pure t
-  · exact read_readonly p q
-
 theorem follows_use (p : Program) (asRef : Bool) {s lowered : State} (same : Same s lowered) (quiet : Silent lowered)
     {q q' : Place} (h : stripPlace q = stripPlace q') :
     Follows Eq (usePlace p asRef q) (usePlace p asRef q') s lowered :=

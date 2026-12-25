@@ -1,5 +1,8 @@
+import MojoGrimoire.Parse.CallNames
+import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Parse.VectorTypes
 
 /-!
@@ -7,11 +10,10 @@ The archetypes and instances of generic functions (#1333).
 
 Each type parameter of a generic function stands, in the function's
 declaration, for its archetype (`MojoGrimoire.Check.archetypeName`): a
-declaration with no fields and no initializer, which conforms to the
-parameter's bounds and has every method they require, inherit or
-default, each as a requirement, `Self` standing for the archetype. The
+declaration with no fields, which conforms to the parameter's bounds
+and has every method they require, inherit or default, as a requirement, `Self` standing for the archetype. The
 operators that `Equatable` and `Comparable` promise are methods of it
-too. Its values are copied as its bounds say: implicitly under
+too. Its values copy as they say: implicitly under
 `ImplicitlyCopyable`, by `.copy()` under `Copyable`, and not at all
 otherwise. The archetypes stand just before their function, so that the
 bounds are checked there, and the function is checked once with them.
@@ -19,8 +21,7 @@ bounds are checked there, and the function is checked once with them.
 An instance of a generic function, named by its type arguments
 (`MojoGrimoire.Core.instanceName`), is the function's declaration with
 each archetype replaced by its type argument, in the types and in the
-calls it holds. A call of a method there keeps the names that the
-archetype's parameters have (`markVia`).
+calls it holds. A call of a method there keeps the archetype's names (`markVia`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -89,7 +90,7 @@ end
 its result and its body, and `ex` to its body's expressions. -/
 def FunDecl.mapIn (ty : Ty → Ty) (ex : Expr → Expr) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := ty p.ty },
-            result := ty fd.result, body := Stmt.blockMapIn ty ex fd.body }
+            result := ty fd.result, raises := fd.raises.map ty, body := Stmt.blockMapIn ty ex fd.body }
 
 /-- The program `prog` with `f` applied to each function and each method,
 initializer and destructor of its structs. -/
@@ -100,16 +101,22 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
+/-- Whether the function `fd` takes any writer. It may do so by a type
+parameter, which is then none of its type parameters. -/
+def takesWriter (fd : FunDecl) : Bool := fd.params.any (·.ty == .struct writerName)
+
 /-- The call `f[a](…)` of a function `f` of the program, with
 type arguments written, as the call of the instance it names
 (`instanceName`), with its type arguments in the order of its type parameters
-(`bindTypeArgs`). With one that reads as a value too, it reads as a call of
+(`bindTypeArgs`). A function that takes any writer by a type parameter has no
+instances. With one that reads as a value too, it reads as a call of
 a value of `f` at an index. -/
 def explicitCall (prog : Program) (e : Expr) : Expr :=
   let callee (f : Name) (as : List String) : Name :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
-    if !as.isEmpty && as.all (· == "_") then f else instanceName f as
+    let writes := tps.isEmpty && (findFun prog f).any takesWriter
+    if writes || !as.isEmpty && as.all (· == "_") then f else instanceName f as
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
     if (findFun prog f).isNone then e else
@@ -119,16 +126,42 @@ def explicitCall (prog : Program) (e : Expr) : Expr :=
     | none => e
   | e => e
 
+/-- The expression that makes a value of the type `t` with the arguments `args`,
+as `t(…)` written in the program does. -/
+def construct (t : Ty) (args : List Expr) : Expr :=
+  match t with
+  | .struct s => if s == staticName then .call "StaticString" args else
+      if isTupleName s || isOptionalName s then .list t args
+      else if s == heldStruct s then .call s args else .list t [.call (heldStruct s) args]
+  | .list u => if args.isEmpty then .list t [] else .listInit u args
+  | .bool => .call "Bool" args
+  | .string => .call "String" args
+  | .noneType => .call "NoneType" args
+  | .num .bool => .call NumTy.bool.name args
+  | .num k => .call k.name args
+  | .listIter _ (.pointer ..) => .list t args
+  | .array .. => .call (Print.tyText t) args
+  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
+
 /-- The names of the types and calls in a declaration with the type
-names `σ` replaced: the construction of a type, the type arguments of
-an instance's name and the type that a static call `T.m(…)` names. -/
-def renameCall (σ : List (Name × String)) : Expr → Expr
+names `σ` replaced: the type arguments of
+an instance's name, the type that a static call `T.m(…)` names, and the types
+that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). The
+construction of a type is the call that `made` gives for its name. -/
+def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr → Expr) := fun _ => none) :
+    Expr → Expr
   | .call f args =>
-    match σ.lookup f, decodeInstance f with
-    | some g, _ => .call g args
+    match (made f <|> (σ.lookup f).map .call), decodeInstance f with
+    | some make, _ => make args
     | none, some (g, as) => .call (instanceName g (as.map (renameTypes σ [] ·.toList))) args
     | none, none => .call f args
-  | .method (.var t) m args => .method (.var ((σ.lookup t).getD t)) m args
+  | .method p m args =>
+    let p := match p with
+      | .var t => .var ((σ.lookup t).getD t)
+      | p => p
+    let g := (m.takeWhile (· != '[')).toString
+    .method p (if isVariantMethod m && m != g then g ++ renameTypes σ [] (m.drop g.length).toString.toList else m) args
+  | .place (.var t) => .place (.var ((σ.lookup t).getD t))
   | e => e
 
 /-- The methods that the archetype `a` with the bounds `bs` has: each
@@ -148,20 +181,27 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   let compare (m : Name) : FunDecl :=
     ⟨m, [⟨.read, "self", .struct a⟩, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
   let ops := (if names.contains "Equatable" || names.contains "Comparable" then ["__eq__", "__ne__"] else []) ++
-    (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else [])
+    (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else []) ++
+    (if names.contains "Identifiable" then ["__isnot__"] else [])
   fromTraits ++ (ops.map compare ++ names.filterMap (preludeRequirement a)).filter fun fd =>
     !fromTraits.any (·.name == fd.name)
 
 /-- The archetype of the type parameter `t` of the generic function `g`,
-with the bounds `bs`, whose static methods are its traits'. -/
+with the bounds `bs`, whose static methods are its traits'. `Defaultable`
+gives it an initializer that takes nothing, and `TrivialRegisterPassable` a
+copy without a call. -/
 def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let a := archetypeName g t
-  let names := boundNames prog (prog.structs.length + 1) bs
+  let names := (boundNames prog (prog.structs.length + 1) bs).flatMap fun k => k :: preludeParents k
   let ms := boundMethods prog a bs
-  { name := a, fields := [], fieldwiseInit := false, init := none, deinit := none,
-    copying := if names.contains "ImplicitlyCopyable" then .implicit
+  { name := a, fields := [], fieldwiseInit := false, deinit := none
+    init := if !names.contains "Defaultable" then none else
+      some ⟨"__init__", [⟨.out, "self", .struct a⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩
+    copying := if names.contains "ImplicitlyCopyable" || names.contains "TrivialRegisterPassable" then .implicit
       else if names.contains "Copyable" then .explicit else .none,
-    methods := ms, conformances := bs, archetype := true, required := ms.map (·.name),
+    -- What it inherits shows only in the initializer that moves a value.
+    methods := ms, conformances := if names.contains "Movable" then (bs ++ ["Movable"]).eraseDups else bs,
+    archetype := true, required := ms.map (·.name), registerPassable := names.contains "TrivialRegisterPassable",
     statics := (prog.structs.filter fun sd => sd.trait && names.contains sd.name).flatMap (·.statics) }
 
 /-- The markers of the methods of the archetype `a`, each those of the
@@ -171,11 +211,17 @@ def boundMarkers (prog : Program) (a : StructDecl) : List (Name × Markers) :=
     ((conformedTraits prog a).find? fun t => t.methods.any (·.name == fd.name)).bind fun t =>
       (prog.markers.lookup (t.name ++ "." ++ fd.name)).map (a.name ++ "." ++ fd.name, ·)
 
+/-- The expression `e` with `w.write(…)` the method of a writer of any type
+(`writeAll`) for each `w` among `ws`. -/
+def writesToAny (ws : List Name) : Expr → Expr
+  | .method (.var w) "write" args => .method (.var w) (if ws.contains w then writeAll else "write") args
+  | e => e
+
 /-- The program `prog` with the archetypes of the generic function `g`,
 whose type parameters are `tps`, before `g` in the order of the
 declarations, and with each parameter replaced by its archetype in `g`'s
-declaration; for a generic method `S.m`, before the struct `S`, in the
-method `m`. -/
+declaration, where a writer of such a type is one of any (`writesToAny`); for a
+generic method `S.m`, before the struct `S`, in the method `m`. -/
 def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)) : Program :=
   let σ := tps.map fun (t, _) => (t, archetypeName g t)
   let ty := Ty.substStructs (σ.map fun (t, a) => (t, .struct a))
@@ -183,7 +229,10 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
   let n := prog.structs.length
   let entries := (List.range arch.length).zip arch |>.map fun (i, sd) =>
     Decl.struct (n + i) ((List.range sd.methods.length).map .method)
-  let mapped (fd : FunDecl) := FunDecl.mapIn ty (renameCall σ) fd
+  let writers := (tps.filter (·.2.contains "Writer")).map (Ty.struct ·.1)
+  let mapped (fd : FunDecl) :=
+    let ws := (fd.params.filter (writers.contains ·.ty)).map (·.name)
+    FunDecl.mapIn ty (writesToAny ws ∘ renameCall σ) fd
   let prog := { prog with markers := prog.markers ++ arch.flatMap (boundMarkers prog) }
   match g.splitOn "." with
   | [s, m] =>
@@ -206,19 +255,22 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
 type argument read as such (`explicitCall`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
-  if prog.generics.isEmpty then prog else
+  if prog.generics.isEmpty && !prog.funs.any takesWriter then prog else
   let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 
 /-- The method call `e` in an instance whose type arguments `views` pairs
 with their archetypes, marked with these (`viaMethod`) when the names of
 the archetype's parameters matter: the call gives one, or the method of a
-type argument has a parameter that takes its name alone. -/
+type argument has a parameter that takes its name alone; or when a type
+argument has both a static method of that name and another. -/
 def markVia (prog : Program) (views : List (Name × Name)) : Expr → Expr
   | .method p m args =>
     let alone := prog.markers.any fun (key, mk) => mk.star.isSome &&
       views.any fun (s, _) => baseName key == s ++ "." ++ m
-    if alone || args.any (fun e => (splitKeyword e).1.isSome) then .method p (viaMethod views m) args
+    let mixed := prog.structs.any fun sd => sd.statics.any (baseName · == m) && views.any (·.1 == sd.name) &&
+      (sd.methods.countP (baseName ·.name == m)) > 1
+    if alone || mixed || args.any (fun e => (splitKeyword e).1.isSome) then .method p (viaMethod views m) args
     else .method p m args
   | e => e
 
@@ -234,74 +286,34 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let tys ← args.mapM fun a => (typeArgTy prog a).toOption
   let arch := tps.map (archetypeName g ·.1)
   let σ := arch.zip tys
-  let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args)
+  let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
 
-mutual
-/-- The names of the structs in the type `t`. -/
-def Ty.structNames : Ty → List Name
-  | .struct s => [s]
-  | .list t | .listIter t _ | .array t _ => Ty.structNames t
-  | .fn ps r _ => FnParams.structNames ps ++ Ty.structNames r
-  | _ => []
-
-/-- The names of the structs in the types of the parameters `ps`. -/
-def FnParams.structNames : FnParams → List Name
-  | .nil => []
-  | .cons _ _ t ps => Ty.structNames t ++ FnParams.structNames ps
-end
-
-mutual
-/-- The names of the functions that the place `p` calls, and of the structs
-in the types written there. -/
-def Place.callNames : Place → List Name
-  | .var _ => []
-  | .field p _ | .transferred p => Place.callNames p
-  | .index p i => Place.callNames p ++ Expr.callNames i
-  | .deref _ e => Expr.callNames e
-
-/-- The names of the functions that the expression `e` calls. -/
-def Expr.callNames : Expr → List Name
-  | .place p | .transfer p | .copy p => Place.callNames p
-  | .call f args => f :: Expr.listCallNames args
-  | .method p m args => m :: Place.callNames p ++ Expr.listCallNames args
-  | .unary _ x | .temp _ x => Expr.callNames x
-  | .binary _ x y => Expr.callNames x ++ Expr.callNames y
-  | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
-  | .callValue _ c args => Expr.callNames c ++ Expr.listCallNames args
-  | .withDrops x .. => Expr.callNames x
-  | _ => []
-
-/-- The names of the functions that the expressions `es` call. -/
-def Expr.listCallNames : List Expr → List Name
-  | [] => []
-  | e :: es => Expr.callNames e ++ Expr.listCallNames es
-end
-
-mutual
-/-- The names of the functions that the statement `st` calls. -/
-def Stmt.callNames : Stmt → List Name
-  | .decl _ t init => Ty.structNames t ++ (init.map Expr.callNames).getD []
-  | .refDecl _ e | .expr e | .discard e => Expr.callNames e
-  | .assign p e => Place.callNames p ++ Expr.callNames e
-  | .print args => Expr.listCallNames args
-  | .ifElse c x y => Expr.callNames c ++ Stmt.blockCallNames x ++ Stmt.blockCallNames y
-  | .whileLoop c body => Expr.callNames c ++ Stmt.blockCallNames body
-  | .ret value => (value.map Expr.callNames).getD []
-  | _ => []
-
-/-- The names of the functions that the statements `body` call. -/
-def Stmt.blockCallNames : List Stmt → List Name
-  | [] => []
-  | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
-end
-
-/-- The names of the functions that the bodies of the program call, and of
-the types of vectors that one of these is an operation on. -/
+/-- The names of the functions that the bodies of the program call or that
+write their values (`shownBy`), of the instances of generic methods that they
+call as functions (`methodCallee`), and of the types of vectors that one of
+these is an operation on. -/
 def programCallNames (prog : Program) : List Name :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  (bodies.flatMap Stmt.blockCallNames).flatMap fun f => calleeName f :: vectorStructs (calleeName f)
+  (bodies.flatMap Stmt.blockCallNames).flatMap fun f =>
+    let instance? := ((calleeMethod f).map (·.2.1)).filter (·.endsWith "]")
+    calleeName f :: instance?.toList ++ vectorStructs (calleeName f) ++ shownBy f
+
+/-- The program `prog` with the functions `funs` declared after its other
+declarations, and each of `methods` after the other members of the struct that
+it names. -/
+def Program.adding (prog : Program) (methods : List (Name × FunDecl)) (funs : List FunDecl) : Program :=
+  let of (sd : StructDecl) := (methods.filter (·.1 == sd.name)).map (·.2)
+  { prog with
+    structs := prog.structs.map fun (sd : StructDecl) => { sd with methods := sd.methods ++ of sd }
+    funs := prog.funs ++ funs
+    order := if prog.order.isEmpty then [] else
+      (prog.order.map fun (d : Decl) => match d with
+        | .struct i ms => match prog.structs[i]? with
+          | some sd => Decl.struct i (ms ++ (List.range (of sd).length).map (Member.method <| sd.methods.length + ·))
+          | none => d
+        | d => d) ++ (List.range funs.length).map (Decl.func <| prog.funs.length + ·) }
 
 /-- The program `prog` with the instances `insts` declared after its other
 declarations: an instance of a generic method `S.m`, named `S.m[…]`, as
@@ -309,22 +321,7 @@ a method of the struct `S`, after its other members. -/
 def withInstances (prog : Program) (insts : List FunDecl) : Program :=
   let (methods, funs) := insts.partition fun fd =>
     (decodeInstance fd.name).any (·.1.contains '.')
-  let ownerOf (fd : FunDecl) := (fd.name.splitOn ".").headD ""
-  let withMethods : Program := { prog with
-    structs := prog.structs.map fun (sd : StructDecl) =>
-      { sd with methods := sd.methods ++ methods.filter (ownerOf · == sd.name) }
-    order := prog.order.map fun (d : Decl) => match d with
-      | .struct i ms => match prog.structs[i]? with
-        | some sd =>
-          let k := (methods.filter (ownerOf · == sd.name)).length
-          Decl.struct i (ms ++ (List.range k).map (Member.method <| sd.methods.length + ·))
-        | none => d
-      | d => d }
-  let prog := withMethods
-  { prog with
-    funs := prog.funs ++ funs
-    order := if prog.order.isEmpty then [] else
-      prog.order ++ (List.range funs.length).map (Decl.func <| prog.funs.length + ·) }
+  Program.adding prog (methods.map fun fd => ((fd.name.splitOn ".").headD "", fd)) funs
 
 /-- Infers the program `base`, whose archetypes stand in its generic
 functions (`withArchetypes`), with `infer`, with the instances `insts`

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Parse.IteratorSteps
 import MojoGrimoire.Parse.Loops
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.TupleTypes
 
 /-!
@@ -27,7 +28,7 @@ def iteratorCallee (f : Name) : Name := "$iterator " ++ f
 /-- The iterator function whose call has the callee `f`, if it is one
 (`iteratorCallee`). -/
 def iteratorCallee? (f : Name) : Option Name :=
-  ("reversed" :: iteratorFunctions).find? (iteratorCallee · == f)
+  ("reversed" :: iteratorFunctions ++ iterationFunctions).find? (iteratorCallee · == f)
 
 /-- The type of an iterator that gives elements of the type `t`, and owns what
 it walks when `owns` holds. No program can write it. -/
@@ -51,8 +52,8 @@ def keptArgument : Name := "$kept"
 /-- What stands for a place that an iterator takes to own. -/
 def givenArgument : Name := "$given"
 
-/-- What stands for `reversed` of a list or an array that no place holds. It
-lives until the loop ends, which walks it by reference. -/
+/-- What stands for `reversed` of a list or an array that no place holds, which
+lives until the loop ends and is walked by reference, or of a view. -/
 def reversedArgument : Name := "$reversedValue"
 
 /-- The method that walks a list or an array of the type `t` from the end. -/
@@ -61,41 +62,19 @@ def reversingMethod (t : Ty) : Name := if t matches .array .. then "$reverse" el
 /-- The argument `a` of an iterator function, with its type `t`. -/
 def typedArgument (t : Ty) (a : Expr) : Expr := .callValue t a []
 
-/-- The steps by which a loop takes one element from an iterator: `setup`
-before the loop, then in each round `more`, whether the first list below has
-another element, `take`, and then the expression `got`, which makes the
-element, of the type `elem`: a copy, a value moved out, or a new tuple.
-`env` has the names of the setup, and `names` are those that
-`take` declares. -/
-structure Steps where
-  setup : List Stmt
-  more : Expr
-  take : List Stmt
-  got : Expr
-  elem : Ty
-  env : TyEnv
-  names : List (Name × Ty)
-
-/-- The steps `s` with the element made and kept in a new variable, from
-which it moves on. -/
-def Steps.held (s : Steps) : Steps :=
-  let x := "$got" ++ toString (s.env.vars.length + s.names.length)
-  { s with take := s.take ++ [.decl x s.elem (some s.got)], got := .transfer (.var x), names := (x, s.elem) :: s.names }
-
-/-- The steps `s` with the element made and then moved `n` times. The use of
-it after that moves it once more. -/
-def Steps.moved (s : Steps) (n : Nat) : Steps := n.fold (init := s.held) fun _ _ s => s.held
-
-/-- What `containerLoop` says, also over `reversed` of a value that no place
-holds, which a variable of its own then keeps. -/
+/-- What `containerLoop` says, also over `reversed` of a view, and of a value that
+no place holds, which a variable of its own then keeps. -/
 def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
   match source with
   | .call f [.callValue u a []] =>
-    if f == reversedArgument then
+    if f == reversedArgument && u matches .listIter .. then
+      env.listLoop x (match u with | .listIter e _ => e | u => u) u (iteratorOrigin true a) b
+        (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog a) (mirrored := true)
+    else if f == reversedArgument then
       let kept := "$iterable" ++ toString env.vars.length
       let loop := (env.push kept u).containerLoop prog x (.method (.var kept) (reversingMethod u) []) t false b
-      { loop with setup := .decl kept u (some a) :: loop.setup }
+      { loop with setup := (if isView u then .refDecl kept a else .decl kept u (some a)) :: loop.setup }
     else env.containerLoop prog x source t (env.refResult prog source) b
   | _ => env.containerLoop prog x source t (env.refResult prog source) b
 
@@ -125,6 +104,13 @@ def iterated? (prog : Program) (t : Ty) : Option Ty :=
   | .list u | .array u _ | .listIter u _ => some u
   | t => (rangeType? t).map (·.elem) <|> (iteratorElement? prog t).map (·.2)
 
+/-- The statement `s` that makes the iterator of a list, where the list is one
+that may change, as it is for `enumerate`: that changes all of it. -/
+def changingIterator : Stmt → Stmt
+  | .refDecl x (.method p "__iter__" []) => .refDecl x (.method p "$iterate" [])
+  | .refDecl x (.method p "__reversed__" []) => .refDecl x (.method p "$reverse" [])
+  | s => s
+
 /-- The steps that take an element out of the iterable `e` of the type `t`,
 `fuel` iterators deep at most, where `used` are the names that the round has
 declared already. -/
@@ -135,12 +121,18 @@ def TyEnv.steps (prog : Program) : Nat → TyEnv → List (Name × Ty) → Expr 
     let .call f args := e | return env.leafSteps prog used e t elem
     let some g := iteratorCallee? f | return env.leafSteps prog used e t elem
     let typed (a : Expr) : Option (Expr × Ty) := match a with
+      -- An iterator that walks one of `repeat` also moves or copies the value
+      -- that it holds, which shows for a type of the program.
+      | .callValue u (.call f args) [] =>
+        if f == iteratorCallee "repeat" && iterated? prog u matches some (.struct _) then none
+        else some (.call f args, u)
       | .callValue u a [] => some (a, u)
       | _ => none
     match g, args with
     | "enumerate", [a, start] => do
       let (a, u) ← typed a
       let s := (← env.steps prog fuel used a u).moved 1
+      let s := if a matches .call .. then s else { s with setup := if isView u then s.setup else s.setup.map changingIterator }
       let count := "$count" ++ toString s.env.vars.length
       let n := "$got" ++ toString (s.env.vars.length + 1 + s.names.length)
       pure { s with
@@ -199,6 +191,36 @@ def TyEnv.steps (prog : Program) : Nat → TyEnv → List (Name × Ty) → Expr 
         setup := s.setup ++ [.decl fnName f (some fn)]
         take := s.take ++ [.ifElse (.callValue f (.place (.var fnName)) [.place p]) [] [.loopExit .continueLoop]]
         env := s.env.push fnName f }
+    | "take", [a, n] => do
+      let (a, u) ← typed a
+      pure ((← env.steps prog fuel used a u).taking n)
+    | "drop", [a, n] => do
+      let (a, u) ← typed a
+      pure ((← env.steps prog fuel used a u).dropping n used.isEmpty)
+    | "take_while", [a, .callValue f fn []] => do
+      let (a, u) ← typed a
+      (← env.steps prog fuel used a u).takingWhile f fn used.isEmpty
+    | "drop_while", [a, .callValue f fn []] => do
+      guard used.isEmpty
+      let (a, u) ← typed a
+      (← env.steps prog fuel used a u).droppingWhile f fn
+    | "count", [start, step] => pure (countingSteps env used start step)
+    | "repeat", [x, n] => do
+      let (x, u) ← typed x
+      pure (repeatingSteps env used x n u)
+    | "cycle", [a] => do
+      let (a, u) ← typed a
+      (← env.steps prog fuel used a u).cycling used.isEmpty
+    | "product", args => do
+      let .struct tuple := elem | none
+      let makers : List StepMaker := args.map fun a env used => do
+        let (a, u) ← typed a
+        env.steps prog fuel used a u
+      let owns := match args.head? >>= typed with
+        | some (.place _, _) | none => false
+        | some (.call g _, u) => if g == keptArgument then false else (iteratorElement? prog u).all (·.1)
+        | some _ => true
+      productOf used.isEmpty owns makers tuple env used
     | _, _ => none
 
 /-- The iterables and functions that the loop over `e` starts from, `fuel`
@@ -222,52 +244,82 @@ def iteratorOutside (f : Name) : Option String :=
 
 /-- The places that the argument `e` of the type `t` of an iterator function
 refers to, `fuel` iterators deep at most, each with its type and whether the
-argument may change it. A view may, and so may what `enumerate` and `reversed`
-make of a place (`changes`); the other functions only read one. -/
+argument may change it. A view may, and so may what `enumerate`, `cycle`,
+`product` and `reversed` make of a place (`changes`); the other functions only
+read one. -/
 def TyEnv.heldPlaces (env : TyEnv) (prog : Program) (changes : Bool) : Nat → Expr → Ty → List (Place × Ty × Bool)
   | fuel + 1, .call f args, _ =>
     match iteratorCallee? f with
     | some g => args.flatMap fun
-      | .callValue t a [] => env.heldPlaces prog (g == "enumerate") fuel a t
+      | .callValue t a [] => env.heldPlaces prog (["enumerate", "cycle", "product"].contains g) fuel a t
       | _ => []
     | none => []
   | _, .place p, t => [(p, t, changes || isView t)]
   | _, .method p _ _, _ => ((env.leafTy prog (.place p)).map (p, ·, true)).toList
   | _, _, _ => []
 
-/-- The place that two arguments of one `zip` in `e` refer to, at least one of
-which may change it, with its type; `fuel` bounds how deep `e` is read. The
-compiler rejects such a call (`argumentExclusivity`). -/
+/-- The place that two arguments of one `zip` or `product` in `e` refer to, at
+least one of which may change it, with its type; `fuel` bounds how deep `e` is
+read. The compiler rejects such a call (`argumentExclusivity`). -/
 def TyEnv.sharedPlace? (env : TyEnv) (prog : Program) : Nat → Expr → Option (Place × Ty)
   | fuel + 1, .call f args =>
     let inner := args.findSome? fun
       | .callValue _ a [] => env.sharedPlace? prog fuel a
       | _ => none
-    if inner.isSome || f != iteratorCallee "zip" then inner else
+    if inner.isSome || !["zip", "product"].any (iteratorCallee · == f) then inner else
     let held := args.zipIdx.flatMap fun
       | (.callValue t a [], i) => (env.heldPlaces prog false 64 a t).map (i, ·)
       | _ => []
+    -- `product` walks a place itself as one that may change, which only other
+    -- arguments that are places may share.
+    let plain (i : Nat) := args[i]?.any (· matches .callValue _ (.place _) [])
     held.findSome? fun (i, p, t, changes) =>
-      if changes && !env.fixed.contains (splitPlace p).1 && held.any (fun (j, q, _) => i != j && overlaps p q) then
+      let clashes (j : Nat) := changes || (f == iteratorCallee "product" && plain i && !plain j)
+      if !env.fixed.contains (splitPlace p).1 && held.any (fun (j, q, _) => i != j && clashes j && overlaps p q) then
         some (p, t) else none
   | _, _ => none
+
+/-- Whether a value of the type `t` has no method `__iter__`: the name of a
+type, a function, a number, `None`, or a value of a struct of the program without one
+(#1597). A library type is left to the walks that know its methods. -/
+def lacksIter (prog : Program) : Ty → Bool
+  | .num _ | .bool | .noneType | .fn .. => true
+  | .struct s => (typeValue? s).isSome ||
+    s.all (fun c => c.isAlphanum || c == '_') && !preludeTypes.contains s &&
+      (findStruct prog s).any fun sd => !sd.trait && !sd.archetype && (findMethod sd "__iter__").isNone
+  | _ => false
 
 /-- Whether a loop over `source` of the type `t` is one that the model covers,
 or fails because no declaration, or more than one, takes the call. -/
 def TyEnv.walkable (env : TyEnv) (prog : Program) (source : Expr) (t : Ty) : Bool :=
-  (t matches .list _ | .array .. | .listIter ..) || (rangeType? t).isSome ||
+  (t matches .list _ | .array .. | .listIter ..) || (rangeType? t).isSome || lacksIter prog t || source matches .funRef _ ||
     (env.steps prog 64 [] source t).isSome || match source with
-    | .call f _ => (iteratorFunctions ++ ["reversed"]).contains (markedBaseName f)
+    | .call f _ =>
+      let imported := iterationFunctions.filter prog.imported.contains
+      let plain := (givenNames f).2
+      (iteratorFunctions ++ imported ++ ["reversed"]).contains (markedBaseName f) ||
+        (if imported.contains plain then plain == "count" || plain == "repeat"
+         else iterationFunctions.contains plain && !prog.funs.any (·.name == plain))
     | _ => false
+
+/-- Whether a loop with the binding `b` over the iterable `source`, of
+type `t`, is one the model covers (#1594): `for var` and `for ref` over a
+range, `for var` over a list, and `for ref` over a list the loop borrows,
+a place or a reference result. -/
+def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
+    (t : Ty) : Bool :=
+  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. | .listIter _ (.view _) &&
+    (b == .var || isView t || source matches .place _ || env.refResult prog source)
 
 /-- Whether a loop over `source` of the type `t` may bind its names as `b`
 says: those over an iterator that another makes own what they get. A `for ref`
 over `reversed` of a list changes the list, and one over `reversed` of a range
 binds a number of its own. -/
 def TyEnv.bindable (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr) (t : Ty) : Bool :=
-  if (iteratorElement? prog t).isNone && env.coveredBinding prog b source t then true else match iteratorElement? prog t, source with
+  if lacksIter prog t || (iteratorElement? prog t).isNone && env.coveredBinding prog b source t then true else match iteratorElement? prog t, source with
     | some (_, u), .call f _ => b == .plain && !(u matches .list _ | .listIter ..) || b == .var || f == iteratorCallee "reversed"
     | _, .method _ m [] => ["__reversed__", "$reverse"].contains m
+    | _, .call f [.callValue u _ []] => f == reversedArgument && u matches .listIter .. || b == .var
     | _, _ => b == .var && t matches .listIter ..
 
 /-- The statements that give the element `e` of the type `t`, which the loop
@@ -279,14 +331,29 @@ def namedElement (h : Name) (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : L
       .decl x t (some (.method (.transferred (.var h)) "$takeFirst" []))]
   else ownElement h b x t e
 
+/-- The loop `loop`, whose plain name `x` no assignment changes when it stands
+for a view or for a value that a text was cut into (#1820). -/
+def ForLoop.plain (loop : ForLoop) (h x : Name) : ForLoop :=
+  match loop.next with
+  | [.decl y t (some e@(.method _ "$element" _))] => { loop with next := namedElement h .plain y t e }
+  | _ =>
+    if (loop.inner.lookup x).any isView then { loop with inner := { loop.inner with loopViews := x :: loop.inner.loopViews } }
+    else loop
+
 /-- What a `for` does before each round and to find its next element, as
 `containerLoop` says, also over an iterator that another makes: the loop then
 owns what each round takes. Before one over a place that two arguments share
-(`TyEnv.sharedPlace?`) stands a call that no program may make either. -/
+(`TyEnv.sharedPlace?`) stands a call that no program may make either, and
+before one over a value with no `__iter__` the call of that method. -/
 def TyEnv.anyLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
-  match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
-  | none => env.valueLoop prog x source t b
+  if lacksIter prog t || source matches .funRef _ then
+    let loop := env.valueLoop prog x source t b
+    { loop with setup := [.expr (.call (missingIter (Print.tyText t)) [source])] }
+  else match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
+  | none =>
+    let loop := env.valueLoop prog x source t b
+    if b == .plain && x != "_" then loop.plain env.elementName x else loop
   | some s =>
     let inner := s.names.reverse.foldl (init := s.env) fun env (y, u) => env.push y u
     let clash := (env.sharedPlace? prog 64 source).toList.map fun (p, t) =>

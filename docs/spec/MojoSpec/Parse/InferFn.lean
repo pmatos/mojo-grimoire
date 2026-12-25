@@ -17,7 +17,11 @@ calls.
 *Definition: a name read as a value.* A name that a variable in scope
 holds is that variable. The name of a function of the program that no
 variable in scope hides, written with no call, is the function as a
-value, of its function type.
+value, of its function type. When several functions have the name, it is
+the first whose type converts to the function type expected.
+A function that takes any number of arguments is a value of the struct that
+stands for its type.
+The name of a type or of a module is a value of a type of its own.
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
@@ -38,11 +42,11 @@ the value has a function type or declares `__call__`.
 :::
 
 ```pins
+MojoGrimoire.Parse.foreignType 13576433977547817031
+
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 12767202625695286790
+MojoGrimoire.Parse.nameValue 950315318081250850
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
-
-MojoGrimoire.Parse.foreignType 13576433977547817031
 ```

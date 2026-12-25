@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.WriteTo
 
 /-!
@@ -21,7 +22,7 @@ def conv : P (Option Conv) := do
   | some (.ident "mut"), _ => let _ ← next; pure (some .mutable)
   | some (.ident "out"), _ => let _ ← next; pure (some .out)
   | some (.ident "deinit"), _ => let _ ← next; pure (some .deinit)
-  | some (.ident k), some (.ident _) =>
+  | some (.ident k), some (.ident _) | some (.ident k), some (.sym "*") | some (.ident k), some (.sym "**") =>
     let c? : Option Conv := match k with
       | "var" => some .owned
       | "ref" => some .ref
@@ -29,6 +30,22 @@ def conv : P (Option Conv) := do
     if c?.isSome then let _ ← next
     pure c?
   | _, _ => pure none
+
+/-- Reads the convention of a parameter (`conv`), `read` when none is written,
+and for `ref [o]` the places of the origin `o` (#1822). A `ref` whose origin may
+be changed, `[o: MutOrigin]`, is passed as `mut` is. The origin `_` says
+nothing. -/
+def refConv (fuel : Nat) : P (Conv × List OriginPart) := do
+  unless (← atKw "ref") && (← peek2) == some (.sym "[") do return ((← conv).getD .read, [])
+  let _ ← next
+  let _ ← next
+  if (← atKw "_") && (← peek2) == some (.sym "]") then
+    let _ ← next
+    let _ ← next
+    return (.ref, [])
+  let os ← refPlaces [] fuel
+  if os.any (untrackedResults.contains ·.root) then fail "a parameter with an origin of the library"
+  pure (if os.all (·.canChange? == some true) then .mutable else .ref, os)
 
 /-- Reads the marker `/` or `*` that stands where a parameter may start, if
 one does, and the comma after it, and records it (`PState.paramMarkers`,
@@ -51,10 +68,29 @@ def marker : P Unit := do
     if ← atSym ")" then fail "'*' marker is not allowed at end of argument list"
     modify fun s => { s with paramMarkers := { s.paramMarkers with star := some k } }
 
+/-- Reads the name of a parameter of the convention `c`. After a `*` it is one
+that takes any number of arguments, and gets a name that says so (`packName`,
+#1917). It counts as the `*` marker too: a parameter list has one of them at
+most, and those after it take only their names. Its convention is `imm`, `mut`
+or `var`. After `**` it takes the arguments given by other names, and is `var`. -/
+def paramName (c : Conv) : P Name := do
+  if ← acceptSym keywordsMark then
+    unless c == .owned do fail "variadic keyword arguments only support the 'var' convention"
+    return keywordsMark ++ (← nonDiscardName)
+  unless ← acceptSym "*" do return ← nonDiscardName
+  let { paramMarkers := m, paramCount := k, .. } ← get
+  if m.star.isSome then fail "cannot have two '*' markers in the same argument list"
+  match c with
+  | .out => fail "'out' convention must not be variadic"
+  | .ref => fail "variadic isn't supported with this convention"
+  | _ => modify fun s => { s with paramMarkers := { m with star := some (k + 1) } }
+  packName <$> nonDiscardName
+
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
-named `self` still needs a type. An initializer keeps its `out self`. A
-parameter passed `imm` or `var` may have a default value, `x: T = e`,
+named `self` still needs a type. The `out` parameter of an initializer has the
+type of the struct, and any other the type `None`. A
+parameter not passed `mut` or `out` may have a default value, `x: T = e`,
 which waits in `PState.paramDefaults`; every parameter after one with a
 default has one, but for the keyword-only ones after `*` (`marker`). `value`
 and `type` read an expression and a type; the parameters of a `lambda` may
@@ -66,41 +102,54 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
     marker
     if (← atSym "/") || (← atSym "*") then marker
     if ← acceptSym ")" then return []
-    let c := (← conv).getD .read
-    let x ← nonDiscardName
+    let (c, os) ← refConv n
+    let x ← paramName c
+    unless os.isEmpty do
+      modify fun s => { s with paramMarkers := { s.paramMarkers with refs := s.paramMarkers.refs ++ [(x, os)] } }
     let receiver := first && !init && c != .out
+    if selfTy.isSome && first && packOf? x == some "self" then fail "'self' argument must not be variadic"
     let t ← if ← acceptSym ":" then do
+        if ← acceptSym "*" then
+          if (packOf? x).isNone then fail "variadic unpacking with '*' requires a variadic argument"
+          let .struct s ← type n | fail "expected the name of types after `*`"
+          pure (packTy s) else
         match ← someType with
         | some t => pure t
         | none => type n
       else
       match selfTy with
       | some t =>
-        if receiver || (x == "self" && (init || c == .out)) then pure t
-        else if !init && c != .out then pure Ty.unknown
+        if receiver || (x == "self" || init) && c == .out || x == "self" && init then pure t
+        else if c == .out then pure Ty.noneType
+        else if !init then pure Ty.unknown
         else fail s!"the parameter `{x}` has no type"
-      | none => if untyped then pure Ty.unknown else fail s!"the parameter `{x}` has no type"
+      | none => if c == .out then pure Ty.noneType else if untyped then pure Ty.unknown else fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
     if ← acceptSym "=" then
-      unless c == .read || c == .owned do fail "only `imm` and `var` parameters may have defaults"
+      if x.startsWith "*" then fail "variadic arguments must not have defaults"
+      if c == .mutable || c == .out then fail "'mut' and 'out' arguments must not have defaults"
       let e ← value n
       modify fun s => { s with paramDefaults := s.paramDefaults ++ [(x, e)] }
-    else unless (← get).paramDefaults.isEmpty || (← get).paramMarkers.star.isSome || c == .out do
+    else unless (← get).paramDefaults.isEmpty || (← get).paramMarkers.star.isSome || c == .out ||
+        (keywordsOf? x).isSome do
       fail "required positional argument follows optional positional argument"
     modify fun s => { s with paramCount := s.paramCount + 1 }
     if ← acceptSym "," then
-      pure (p :: (← withLocals [x] (params value type selfTy init untyped n (first && c == .out))))
+      if (keywordsOf? x).isSome && !(← atSym ")") then fail "'**' marker must be at end of argument list"
+      pure (p :: (← withLocals [bareName x] (params value type selfTy init untyped n (first && c == .out))))
     else
       expectSym ")"
       pure [p]
 
 /-- Reads the names of an origin, `[a, b]`, after its `[`. The origin of a
 view `s`, among the names `views`, is written `s.origin`: `s` itself is the
-place of the view, which the model does not follow (#1225). -/
+place of the view, which the model does not follow (#1225). An origin that names
+no variable stands under one of `untrackedResults`. -/
 def originNames (views : List Name) : Nat → P (List Name)
   | 0 => fail "an origin too long"
   | n + 1 => do
     let x ← name
+    let x := (← untrackedName? x).getD x
     if views.contains x then
       expectSym "."
       expectKw "origin"

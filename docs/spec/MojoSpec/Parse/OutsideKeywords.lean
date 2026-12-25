@@ -42,20 +42,21 @@ is no use of it.
 
 :::readable MojoGrimoire.Parse.indicesOutside
 *Limit: several indices.* A subscript with several indices or a keyword is not
-covered where it is a place: a field of it, a reference to it, or an augmented
-assignment whose indices have effects.
+covered where a member of it is used or a `mut` parameter takes it, if its keywords
+have effects in another order than that of the parameters.
 :::
 
 ```pins
+MojoGrimoire.Parse.resultUnused 14011089129997185233
+
+MojoGrimoire.Parse.foreignOutside 8402103634051297619
+
 MojoGrimoire.Parse.outsideKeyword 8959849993281521316
 
 MojoGrimoire.Parse.functionValueOutside 839045195643722116
 
 MojoGrimoire.Parse.turnsOutside 16684007284834167248
 
-MojoGrimoire.Parse.indicesOutside 14397153796154368182
+MojoGrimoire.Parse.indicesOutside 11825930170938093724
 
-MojoGrimoire.Parse.foreignOutside 14648047046722609099
-
-MojoGrimoire.Parse.resultUnused 14011089129997185233
 ```

@@ -37,6 +37,14 @@ def FnParams.renameStruct (a b : Name) : FnParams → FnParams
   | .cons x c t ps => .cons x c (Ty.renameStruct a b t) (FnParams.renameStruct a b ps)
 end
 
+/-- Whether the method `fd` of the trait or type parameter `sd` is one that a
+struct must have. A trait may have requirements and defaults of one name, which
+`required` then holds once for each requirement; the body of a requirement is
+that of `...`, a lone `pass`. -/
+def StructDecl.requires (sd : StructDecl) (fd : FunDecl) : Bool :=
+  sd.required.contains fd.name &&
+    (sd.archetype || sd.methods.countP (·.name == fd.name) ≤ sd.required.count fd.name || fd.body == [.pass])
+
 end MojoGrimoire.Core
 
 namespace MojoGrimoire.Check
@@ -84,16 +92,45 @@ def keywordsAgree (m n : Markers) (ps qs : List Param) : Bool :=
 of the trait `k`. -/
 def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
   let ty (t : Ty) := Ty.renameStruct k s t
+  -- `Self` in a struct with origin parameters names them (#1822).
+  let own (t : Ty) := if isOwn s t then .struct s else t
   baseName fd.name == req.name && fd.params.length == req.params.length &&
-    (req.params.zip fd.params).all (fun (r, p) => ty r.ty == p.ty && convFits r.conv p.conv) &&
-    ty req.result == fd.result && (!fd.raises || req.raises) &&
+    (req.params.zip fd.params).all (fun (r, p) => ty r.ty == own p.ty && convFits r.conv p.conv) &&
+    ty req.result == own fd.result && (!fd.raises || req.raises && ty req.error == fd.error) &&
     (fd.effect == .abiC) == (req.effect == .abiC) &&
+    (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
-/-- What a prelude trait of one method requires of the type `a`: `Sized` a
-`__len__` that reads the value and gives an `Int`. -/
+/-- What a prelude trait of one method requires of the type `a`, a method that
+reads the value: `Sized` a `__len__` that gives an `Int`, and so on for the
+method of each other trait, which may raise under a `Raising` one (#2047).
+`Absable` and `Roundable` ask for another value of `a`. `Roundable` also
+requires a `__round__` that takes the number of digits, which is not checked.
+`Writer` requires a `write_string` that takes a view of a text (#2056). -/
 def preludeRequirement (a k : Name) : Option FunDecl :=
-  if k == "Sized" then some ⟨"__len__", [⟨.read, "self", .struct a⟩], .int, [], none, false⟩ else none
+  let self : Param := ⟨.read, "self", .struct a⟩
+  let gives (m : Name) (t : Ty) (raises : Bool := false) : Option FunDecl :=
+    some ⟨m, [self], t, [], none, raises⟩
+  match k with
+  | "Sized" => gives "__len__" .int
+  | "SizedRaising" => gives "__len__" .int true
+  | "Boolable" => gives "__bool__" .bool
+  | "Intable" => gives "__int__" .int
+  | "IntableRaising" => gives "__int__" .int true
+  | "Floatable" => gives "__float__" (.num (.float .float64))
+  | "FloatableRaising" => gives "__float__" (.num (.float .float64)) true
+  | "Absable" => gives "__abs__" (.struct a)
+  | "Roundable" => gives "__round__" (.struct a)
+  | "Identifiable" => some ⟨"__is__", [self, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
+  | "Writer" => some ⟨"write_string", [⟨.mutable, "self", .struct a⟩, ⟨.read, "string", textSpan⟩], .noneType, [], none, false⟩
+  | _ => none
+
+/-- The initializers of the struct `sd`, by which it meets a requirement for
+one: those it declares, and the one that takes a value for each field, if it
+asks for that. -/
+def ownInits (sd : StructDecl) : List FunDecl :=
+  (if sd.fieldwiseInit then [⟨"__init__", ⟨.out, "self", .struct sd.name⟩ :: sd.fields.map fun (f, t) => ⟨.read, f, t⟩,
+    .noneType, [], none, false⟩] else []) ++ sd.earlierInits ++ sd.init.toList
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
@@ -102,20 +139,21 @@ other by a method that is not static. The traits come in the order `conformedTra
 requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
-    (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
-      fitsRequirement prog k sd.name req fd && !sd.statics.contains (baseName fd.name)
+    !prog.structs.any (·.name == k) && (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
+      fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name
   prelude <|> (conformedTraits prog sd).findSome? fun t =>
-    let reqs := t.methods.filter fun fd => t.required.contains fd.name
-    if reqs.all (fun req => sd.methods.any fun fd => fitsRequirement prog t.name sd.name req fd &&
-        t.statics.contains req.name == sd.statics.contains (baseName fd.name)) then none
+    let reqs := t.methods.filter t.requires
+    if reqs.all (fun req => (sd.methods ++ ownInits sd).any fun fd => fitsRequirement prog t.name sd.name req fd &&
+        t.statics.contains req.name == sd.statics.contains fd.name) then none
     else some t.name
 
 /-- Rejects the first struct of the program, in the order of the
 declarations, that does not meet a requirement of a trait it conforms to
-(`unmetTrait`), as `traitConformance`, at the struct (#1333). -/
+(`unmetTrait`), as `traitConformance`, at the struct (#1333). A type parameter
+meets those of its bounds. -/
 def checkTraitRequirements (prog : Program) : Except Rejection Unit :=
   for sd in prog.structs do
-    if sd.trait then continue
+    if sd.trait || sd.archetype then continue
     if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
 
 end MojoGrimoire.Check

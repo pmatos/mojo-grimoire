@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Soundness.ListValue
 import MojoGrimoireProofs.Soundness.LoadFirst
+import MojoGrimoireProofs.Soundness.StructRead
 
 /-!
 Values that a declaration, an assignment or a list literal takes as the
@@ -24,6 +25,7 @@ def NoLiteral (e : Expr) : Prop := ∀ t es, e ≠ .list t es
 theorem PlainValue.unmade {e : Expr} (plain : PlainValue e) (y : Name) : e.unmade? y = none := by
   unfold Expr.unmade?
   split
+  · exact absurd rfl (plain.kept _ _ _ _)
   · exact absurd rfl (plain.kept _ _ _ _)
   · rfl
 
@@ -92,6 +94,7 @@ theorem standing_same (prog : Program) (env : Env) : ∀ (n : Nat) (e : Expr),
       cases e with
       | withDrops op pre early post => exact absurd rfl (kept _ _ _ _)
       | list t es => exact absurd rfl (single _ _)
+      | listInit t es => rcases es with _ | ⟨_, _ | _⟩ <;> first | with_reducible rfl | simp only [again] | rfl
       | _ => first | with_reducible rfl | simp only [again] | rfl
 
 /-- A value that is no literal is evaluated the same way where a literal
@@ -113,5 +116,72 @@ theorem movedScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (prog : Progr
 theorem PlainValue.moved {e : Expr} (plain : PlainValue e) (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) :
     movedFrom prog fuel ev e v = pure v := by
   simp [movedFrom, plain.takes]
+
+/-- Stores the value `v` into `r`, then destroys with `destroy` the value
+that `r` held, if any, unless its end runs nothing in memory with addresses. -/
+def storeInto (destroy : Value → EvalM Unit) (v : Value) (r : Ref) : EvalM Unit := do
+  let old ← inspectRef r
+  writeRef r v.narrow
+  unless old.empty || (← keepsBytes r old) do destroy old
+
+/-- No struct of a program of plain structs declares a move initializer. -/
+theorem noMoves {prog : Program} (structs : PlainStructs prog) : ownsInits prog false = false := by
+  simp only [ownsInits, declaresInit, Bool.false_eq_true, ite_false, List.any_eq_false]
+  intro sd mem
+  simp [(structs.noInits sd mem).2]
+
+/-- Without a move initializer, a value that an assignment stores stays as it
+is. -/
+theorem storeMoved_plain {prog : Program} (structs : PlainStructs prog) (n : Nat) (ev : Evaluators) (env : Env)
+    (p : Place) (e : Expr) : storeMoved prog n ev env p e = storeInto ev.destroy := by
+  funext v r
+  simp [storeMoved, storeInto, noMoves structs]
+
+/-- Without a move initializer, `p = p` takes the value out of `r` and puts it
+back. -/
+theorem storeSelf_plain {prog : Program} (structs : PlainStructs prog) (n : Nat) (ev : Evaluators) (r : Ref) :
+    storeSelf prog n ev r = (do writeRef r (← take r)) := by
+  simp [storeSelf, moved, noMoves structs]
+
+/-- A value that the program writes is assigned to itself only as a variable
+or a field. -/
+theorem PlainValue.self {e : Expr} (plain : PlainValue e) {p : Place} (self : assignsSelf p e = true) :
+    e = .place p ∧ splitPlace.indexed p = false := by
+  unfold assignsSelf at self
+  split at self
+  · exact absurd rfl (plain.kept _ _ _ _)
+  · simp only [Bool.and_eq_true, Bool.not_eq_true'] at self
+    exact ⟨by rw [(Place.beq_iff _ _).mp self.1], self.2⟩
+  · have := plain.takes
+    simp [takesValue, Expr.asTransfer] at this
+  · cases self
+
+/-- The evaluators destroy a value as `destroy` does at some fuel. -/
+theorem evaluators_destroy (prog : Program) (n : Nat) (env : Env) :
+    ∃ k, (evaluators prog n env).destroy = destroy prog k := by
+  cases n with
+  | zero => exact ⟨0, by funext v; simp [evaluators, Evaluators.outOfFuel, destroy]⟩
+  | succ n => exact ⟨n, by simp [evaluators]⟩
+
+/-- An assignment of a value that the program writes, other than of a place
+to itself, evaluates it and stores it. -/
+theorem execStmt_assign {prog : Program} {n : Nat} {refs : Bool} {env : Env} {p : Place} {e : Expr} (plain : PlainValue e)
+    (structs : PlainStructs prog) (other : assignsSelf p e = false) :
+    ∃ k, execStmt prog (n + 1) refs env (.assign p e) =
+      nested 1 (assignTo prog env (placeRef prog n env) (evalOperand prog n env) (loadOperand prog n env)
+        (evalExpr prog n env) (evalExpr prog n env · true) (loadGetter prog n env) (storeInto (destroy prog k)) p e >>=
+          fun _ => pure env) := by
+  obtain ⟨k, same⟩ := evaluators_destroy prog n env
+  refine ⟨k, ?_⟩
+  rw [execStmt, plain.assign p]
+  simp only [other, storeMoved_plain structs, same, Bool.false_eq_true, ite_false]
+
+/-- An assignment of a place to itself takes its value out and puts it back. -/
+theorem execStmt_self {prog : Program} {n : Nat} {refs : Bool} {env : Env} {p : Place} {e : Expr} (plain : PlainValue e)
+    (structs : PlainStructs prog) (self : assignsSelf p e = true) :
+    execStmt prog (n + 1) refs env (.assign p e) =
+      nested 1 (placeRef prog n env p >>= fun r => (do writeRef r (← take r)) >>= fun _ => pure env) := by
+  rw [execStmt, plain.assign p]
+  simp only [self, storeSelf_plain structs, ite_true]
 
 end MojoGrimoire.Soundness

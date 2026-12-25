@@ -35,16 +35,17 @@ private def runLines (ls : List String) : Option Outcome :=
   | .error _ => none
 
 /-- A member of a String that the model lacks. -/
-private def reserveMember : String := outsideStringMember "reserve_bytes"
+private def reserveMember : String := outsideStringMember "resize"
 
-/-- The function `f` used as a value, which the walk without types finds. -/
+/-- The function `f`, which has a `ref` parameter, used as a value, which the
+walk without types finds. -/
 private def fValue : String := outsideFunValue "f"
 
 /-- A struct and a function, on lines 1 to 5, then `main`, on line 6,
 whose body is `body`, from line 7. -/
 private def inMain (body : List String) : List String :=
   ["@fieldwise_init", "struct P(Copyable):", "    var x: Int",
-   "def f(x: Int) -> Int:", "    return x",
+   "def f(ref x: Int) -> Int:", "    return x",
    "def main():"] ++ body.map ("    " ++ ·)
 
 -- The line is where the statement that holds the construct starts: in an
@@ -62,16 +63,16 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["if True: var r = reversed(range(1))"]) 7 outsideIterator
 #guard outside (inMain ["print(1,", "  reversed(range(1)))"]) 7 outsideIterator
 -- The same lines for a construct that needs no types.
-#guard outside (inMain ["if True:", "    pass", "elif f.x:", "    pass"]) 9 fValue
+#guard outside (inMain ["if True:", "    pass", "elif f:", "    pass"]) 9 fValue
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
-  "    print(f.x)"]) 12 fValue
-#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(f.x)"]) 10 fValue
-#guard outside (inMain ["print(1,", "  f.x)"]) 7 fValue
+  "    print(f)"]) 12 fValue
+#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(f)"]) 10 fValue
+#guard outside (inMain ["print(1,", "  f)"]) 7 fValue
 -- Of the two walks, the first construct in the file wins, and a loop
 -- header comes before a construct that needs no types on its line.
-#guard outside (inMain ["print(f.x)", "print(reversed(range(1)))"]) 7 fValue
-#guard outside (inMain ["print(reversed(range(1)))", "print(f.x)"]) 7 outsideIterator
-#guard outside (inMain ["for i in \"ab\": print(f.x)"]) 7 outsideFor
+#guard outside (inMain ["print(f)", "print(reversed(range(1)))"]) 7 fValue
+#guard outside (inMain ["print(reversed(range(1)))", "print(f)"]) 7 outsideIterator
+#guard outside (inMain ["for i in Optional(1): print(f)"]) 7 outsideFor
 
 -- The first construct in the order of the file is reported: in a method
 -- before `main`, or in a destructor that a struct declares before its
@@ -79,19 +80,19 @@ private def inMain (body : List String) : List String :=
 #guard outside ["struct S(Movable):", "    var n: Int", "    def k(self) -> Int:",
   "        var r: range = range(1)", "    def m(self) -> Int:",
   "        return reversed(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).reserve_bytes(2)", "def main():", "    print(String(1).reserve_bytes(2))"] 4 outsideRange
+  "        self.n = String(1).resize(2)", "def main():", "    print(String(1).resize(2))"] 4 outsideRange
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(String(1).reserve_bytes(2))",
+  "    def __deinit__(deinit self):", "        print(String(1).resize(2))",
   "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 reserveMember
 -- A length in those positions leaves the other as the first exclusion.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
   "        return len(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).reserve_bytes(2)", "def main():", "    print(reversed(range(1)))"] 6 reserveMember
+  "        self.n = String(1).resize(2)", "def main():", "    print(reversed(range(1)))"] 6 reserveMember
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(String(1).reserve_bytes(2))",
+  "    def __deinit__(deinit self):", "        print(String(1).resize(2))",
   "    def __init__(out self):", "        self.n = len(range(1))"] 6 reserveMember
-#guard outside ["def f() -> Int:", "    return 1", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(f.x)",
+#guard outside ["def f(ref x: Int) -> Int:", "    return 1", "struct S(Movable):", "    var n: Int",
+  "    def __deinit__(deinit self):", "        print(f)",
   "    def __init__(out self):", "        self.n = reversed(range(1))", "def main():", "    pass"]
   6 fValue
 -- Whatever other error the program has, before the construct or after it.

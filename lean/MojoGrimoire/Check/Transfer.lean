@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ConstantOperand
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Operators
@@ -70,23 +71,59 @@ bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
 
+/-- The error of a transfer out of the place `p`, which has no origin of its
+own (`noOwnOrigin`): a constant is known at compile time (#2056). -/
+def originless (p : Place) : CheckError :=
+  if constantPlace p then .transferFromConstant p else .transferFromElement p
+
+/-- Whether the call `e` gives a value, no reference: its signature is known
+and has no origin. -/
+def givesValue (prog : Program) : Expr → CheckM Bool
+  | .call f _ => pure (callSig prog f matches .ok ⟨_, _, _, none, _⟩)
+  | .method p m args => do
+    pure (methodSig prog (← placeTy prog p) m args.length matches .ok ⟨_, _, _, none, _⟩)
+  | .withDrops e _ _ _ | .temp _ e => givesValue prog e
+  | _ => pure false
+
+/-- Whether `p` is a field, at any depth, of a value that a call gives, but no
+element of a tuple. Such a value is held in a temporary that dies whole
+(#1599): `p^` where a value is borrowed only borrows the field, and where one
+is taken it would leave the temporary in part (`requireTransferable`). The
+look leaves the state as it was: the use of `p` types it again. -/
+def fieldOfValue (prog : Program) : Place → CheckM Bool
+  | .field p _ => do
+    let s ← get
+    let t ← placeTy prog p
+    set s
+    if isTupleTy t then return false
+    match p with
+    | .deref _ e => givesValue prog e
+    | p => fieldOfValue prog p
+  | _ => pure false
+
 /-- The error of `p^` once typing `p` fails with `e`. A subscript of a
 struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
 the struct is no list (`notAList`). The name of a type is no variable, but
-stands for what is known at compile time (`transferFromConstant`, #1814). -/
+stands for what is known at compile time (`transferFromConstant`, #1814), and
+that of a function is a value with no origin. -/
 def subscriptTransfer (prog : Program) (p : Place) : CheckError → CheckError
   | .notAList (.struct s) =>
     if p matches .index .. && hasMethod prog (.struct s) "__getitem__" then .transferFromElement p
     else .notAList (.struct s)
   | .unknownVariable x =>
-    if p == .var x && ((findStruct prog x).isSome || preludeTypes.contains x) then .transferFromConstant p else .unknownVariable x
+    if p != .var x then .unknownVariable x
+    else if namesType prog x then .transferFromConstant p
+    else if (findFun prog x).isSome then .transferFromElement p else .unknownVariable x
   | e => e
 
 /-- Rejects `p^` inside a place whose own value is not moved, when the value
 in `p` is not used by value and no transfer could take it: it has no origin
-of its own, or the function may not change its variable. -/
+of its own, or the function may not change its variable. A constant is in no
+place (`constantPlace`). -/
 def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
+  if constantPlace p then throw (CheckError.transferFromConstant p)
+  if ← fieldOfValue prog p then return
   unless byValueIn prog (← placeTy prog p) do
     if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
     unless (← lookup (splitPlace p).1).access.canEnd do
@@ -95,17 +132,24 @@ def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
 /-- Rejects unless the value in the place `p` may be transferred out, and
 gives its type. It must have an origin of its own (`noOwnOrigin`), checked
 before anything else, be initialized, and the function must own it, or
-hold it `mut`: a `read` or `ref` parameter cannot give its value away.
-A value of a type parameter moves only under a bound that gives
-`Movable` (`lacksBound`); else it is `notMovable` (#1333). -/
+hold it `mut`: a `read` or `ref` parameter cannot give its value away. -/
 def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
-  if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  if ← fieldOfValue prog p then
+    flowThrowAt .ends (.partiallyDestroyed (splitPlace p).1)
+    return t
+  if ← noOwnOrigin p then throw (originless p)
   let t ← readPlace prog p
   unless (← lookup (splitPlace p).1).access.canEnd do
     throw (CheckError.transferFromBorrowed p)
   pure t
+
+/-- Rejects `p^` as the value of a new place, `notMovable`, when its type lacks
+`Movable` (`lacksBound`, #1333, #2051). A call takes such a value where it
+stands, as its argument or its receiver. -/
+def requireStorable (prog : Program) (p : Place) : CheckM Unit := do
+  let t ← placeTy prog p
+  if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
 
 /-- A move from a whole owner touches the moved field as well as that
 owner. Record the field now, before joining branches: another branch may
@@ -146,5 +190,18 @@ def transferPlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← requireTransferable prog p
   markMoved prog p
   pure t
+
+/-- Rejects `p^` when the value in `p` has no origin of its own
+(`noOwnOrigin`), as the compiler does once it has typed `p`, by `typed`
+(#85, #119): before it looks at what is initialized or invalidated, at a
+constant index, or at the parameter `p^` is passed to, or a struct's getter
+(`subscriptTransfer`). The look leaves the state as it was: `checkIndices`
+types `p` again, and with it the temporaries that `p` makes. -/
+def requireOwnOrigin (prog : Program) (p : Place) (typed : CheckM Unit) : CheckM Unit := do
+  let s ← get
+  tryCatch typed (throw <| subscriptTransfer prog p ·)
+  unless ← fieldOfValue prog p do
+    if ← noOwnOrigin p then throw (originless p)
+  set s
 
 end MojoGrimoire.Check

@@ -1,4 +1,6 @@
 import MojoGrimoireProofs.Soundness.StructRead
+import MojoGrimoireProofs.Soundness.StructPlaces
+import MojoGrimoireProofs.Check.LocationReads
 import MojoGrimoireProofs.Soundness.CheckerReads
 import MojoGrimoireProofs.Soundness.ScalarCheck
 import MojoGrimoireProofs.Check.PlaceCases
@@ -14,25 +16,37 @@ path of fields leads to (`FieldPath`), so the run reads a value of it.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- The type that the place of fields `p` has when its variable has the
-type `t`: each field is looked up in the struct of the type before it. -/
-def typeOfPath (prog : Program) (t : Ty) : Place → Option Ty
-  | .var _ => some t
-  | .field q f => match typeOfPath prog t q with
-    | some (.struct s) => (prog.structs.find? (·.name == s)).bind (declaredTy · f)
-    | _ => none
-  | _ => none
-
 /-- A field has a type only as a declared field of a struct. -/
-theorem typeOfPath_field {prog : Program} {t u : Ty} {q : Place} {f : Name}
-    (h : typeOfPath prog t (.field q f) = some u) :
-    ∃ s sd, typeOfPath prog t q = some (.struct s) ∧ Declares prog s sd ∧ declaredTy sd f = some u := by
-  simp only [typeOfPath] at h
+theorem pathTy_field {prog : Program} {t u : Ty} {q : Place} {f : Name}
+    (h : pathTy prog t (.field q f) = some u) :
+    ∃ s sd, pathTy prog t q = some (.struct s) ∧ Declares prog s sd ∧ declaredTy sd f = some u ∧
+      ownMembers s = false ∧ isElementField f = false := by
+  simp only [pathTy] at h
   split at h
   · next s typed =>
-    obtain ⟨sd, found, declared⟩ := Option.bind_eq_some_iff.mp h
-    exact ⟨s, sd, typed, found, declared⟩
+    split at h
+    · cases h
+    · next plain =>
+      obtain ⟨sd, found, declared⟩ := Option.bind_eq_some_iff.mp h
+      simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at plain
+      exact ⟨s, sd, typed, ⟨found, ends_of_own plain.1⟩, declared, plain⟩
   · cases h
+
+/-- A declared field of a struct with no members of its own is a member of
+its declared type. -/
+theorem memberTy_declared {prog : Program} {s f : Name} {sd : StructDecl} {u : Ty} (found : Declares prog s sd)
+    (declared : declaredTy sd f = some u) (own : ownMembers s = false) :
+    memberTy prog f (.struct s) = .ok u := by
+  simp only [ownMembers, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at own
+  replace own := own.1.1
+  have field := Check.fieldOf_found found.found (Check.fieldTy_declared declared) (declaredTy_some.mp declared).2
+  unfold memberTy
+  split
+  · next eq => cases eq
+  · next eq => cases eq
+  · next eq => cases eq
+  · next eq => cases eq; exact absurd own.1.2 (by decide)
+  · simp [isOptionalTy, isView, own.1.1, own.2, field]
 
 /-- A path of fields followed by one more field. -/
 theorem FieldPath.snoc {prog : Program} {t mid u : Ty} {steps : List Step} {f : Name}
@@ -46,32 +60,110 @@ theorem FieldPath.snoc {prog : Program} {t mid u : Ty} {steps : List Step} {f : 
 fields leads to. -/
 theorem fieldPath_of_typeOf {prog : Program} {t : Ty} {x : Name} :
     ∀ (p : Place) (steps : List Step) (u : Ty), fieldSteps p = some (x, steps) →
-      typeOfPath prog t p = some u → FieldPath prog t steps u
+      pathTy prog t p = some u → FieldPath prog t steps u
   | .var _, steps, u, path, typed => by
     simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
-    simp only [typeOfPath, Option.some.injEq] at typed
+    simp only [pathTy, Option.some.injEq] at typed
     obtain ⟨-, rfl⟩ := path
     subst typed
     exact .nil
   | .field q f, steps, u, path, typed => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at path
+    replace path := fieldSteps_field path
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, rfl⟩ := eq
-    obtain ⟨s, sd, before, found, declared⟩ := typeOfPath_field typed
+    obtain ⟨s, sd, before, found, declared, -⟩ := pathTy_field typed
     exact (fieldPath_of_typeOf q inner _ hq before).snoc (.field found declared .nil)
   | .index .., _, _, path, _ | .transferred _, _, _, path, _ | .deref .., _, _, path, _ => by simp [fieldSteps] at path
+
+/-- The variable a place of fields starts from is the one the checker
+splits it at. -/
+theorem splitPlace_fields {x : Name} : ∀ {p : Place} {steps : List Step},
+    fieldSteps p = some (x, steps) → (splitPlace p).1 = x ∧ splitPlace.indexed p = false
+  | .var _, _, path => by
+    simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
+    rw [Check.splitPlace_var, Check.indexed_var]
+    exact ⟨path.1, rfl⟩
+  | .field q f, _, path => by
+    have named := fieldSteps_named path
+    replace path := fieldSteps_field path
+    obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
+    simp only [Prod.mk.injEq] at eq
+    obtain ⟨rfl, -⟩ := eq
+    obtain ⟨split, flat⟩ := splitPlace_fields hq
+    rw [Check.splitPlace_field, Check.indexed_field _ _ named, flat]
+    exact ⟨split, rfl⟩
+  | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
+
+/-- A place of fields has no indices to check. -/
+theorem indicesOf_fields (prog : Program) (typed : Bool) {x : Name} : ∀ {p : Place} {steps : List Step},
+    fieldSteps p = some (x, steps) → indicesOf prog typed p = pure ()
+  | .var _, _, _ => by rw [Check.indicesOf_atVar]
+  | .field q f, _, path => by
+    have named := fieldSteps_named path
+    replace path := fieldSteps_field path
+    obtain ⟨⟨y, inner⟩, hq, -⟩ := path
+    rw [Check.indicesOf_atField _ _ _ _ named]
+    exact indicesOf_fields prog typed hq
+  | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- A place of fields goes through no getter. -/
 theorem throughGetter_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : List Step},
     fieldSteps p = some (x, steps) → throughGetter prog p = pure false
   | .var _, _, _ => rfl
   | .field q f, _, path => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at path
+    have named := fieldSteps_named path
+    replace path := fieldSteps_field path
     obtain ⟨⟨y, inner⟩, hq, -⟩ := path
     rw [throughGetter]
     exact throughGetter_fields prog hq
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
+
+/-- The checker types a place of fields of a variable it finds by its
+path of fields, and changes nothing. -/
+theorem placeTy_fields {prog : Program} {s : Check.State} {x : Name} {v : VarState}
+    (found : s.vars.find? (·.name == x) = some v) :
+    ∀ (p : Place) (steps : List Step) (u : Ty), fieldSteps p = some (x, steps) →
+      pathTy prog v.ty p = some u → (Check.placeTy prog p).run s = .ok (u, s)
+  | .var _, steps, u, path, typed => by
+    simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
+    obtain ⟨rfl, -⟩ := path
+    simp only [pathTy, Option.some.injEq] at typed
+    subst typed
+    exact ScalarCheck.typeOf_var found
+  | .field q f, steps, u, path, typed => by
+    replace path := fieldSteps_field path
+    obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
+    simp only [Prod.mk.injEq] at eq
+    obtain ⟨rfl, -⟩ := eq
+    obtain ⟨k, sd, before, declares, declared, own, -⟩ := pathTy_field typed
+    have member : (rejectLackedMember prog q f).run s = .ok ((), s) := by
+      rw [rejectLackedMember_run]
+      cases q with
+      | var z =>
+        simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at hq
+        simp [hq.1, found]
+      | _ => rfl
+    rw [Check.placeTy_field, ScalarCheck.bindOk _ member, ScalarCheck.bindOk _ (placeTy_fields found q inner _ hq before),
+      memberTy_declared declares declared own]
+    rfl
+  | .index .., _, _, path, _ | .transferred _, _, _, path, _ => by simp [fieldSteps] at path
+
+/-- A check of the flow phase either rejects or changes nothing. -/
+theorem flowThrowReads (err : CheckError) (s : Check.State) :
+    CheckReads (flowThrow err) s (fun _ => True) := by
+  intro c a s' ok
+  rw [Check.flowThrow_run] at ok
+  split at ok <;> cases ok
+  exact ⟨rfl, trivial⟩
+
+/-- Requiring a place initialized either rejects or changes nothing. -/
+theorem requireInitReads (v : VarState) (p : Place) (s : Check.State) :
+    CheckReads (requireInit v p) s (fun _ => True) := by
+  rw [Check.requireInit_eq]
+  split
+  · exact CheckReads.pure _ trivial
+  · exact flowThrowReads _ s
 
 /-- A check that succeeds from every state with the frame of `s` and any
 changes recorded, keeping that state, reads `s`. -/
@@ -83,12 +175,68 @@ theorem CheckReads.ofRun {α : Type} {x : CheckM α} {s : Check.State} {a : α} 
   cases ok
   exact ⟨rfl, h⟩
 
+/-- Reading a place of fields of a variable that is no reference bound
+with `ref` changes nothing, and success gives the type the path of fields
+leads to. -/
+theorem readPlaceFields {prog : Program} {s : Check.State} {x : Name} {v : VarState} {p : Place}
+    {steps : List Step} {t : Ty} (found : s.vars.find? (·.name == x) = some v)
+    (notAlias : ∀ os m o i, v.access ≠ .alias os m o i) (single : ∀ os, v.access ≠ .iteratorArray os) (path : fieldSteps p = some (x, steps))
+    (typed : pathTy prog v.ty p = some t) :
+    CheckReads (readPlace prog p) s (fun u => u = t) := by
+  have found' : ∀ c, ({s with changes := c} : Check.State).vars.find? (·.name == x) = some v :=
+    fun _ => found
+  rw [Check.readPlace_eq]
+  apply CheckReads.bind (CheckReads.ofRun (fun c => placeTy_fields (found' c) p steps t path typed) rfl)
+  rintro _ rfl
+  refine CheckReads.bind (P := fun _ => True) (fun c a s' ok => ?_) fun _ _ => CheckReads.pure _ rfl
+  exact requireInitReads v p s c a s' (Check.requireReadable_init (s := {s with changes := c})
+    (by rw [(splitPlace_fields path).1]; exact found) notAlias single ok)
+
+/-- Copying a scalar read from a place of fields of a variable that is no
+reference bound with `ref` changes nothing, and success gives the type
+the path of fields leads to. -/
+theorem copyPlaceFields {prog : Program} {s : Check.State} {x : Name} {v : VarState} {p : Place}
+    {steps : List Step} {t : Ty} (found : s.vars.find? (·.name == x) = some v)
+    (notAlias : ∀ os m o i, v.access ≠ .alias os m o i) (single : ∀ os, v.access ≠ .iteratorArray os) (path : fieldSteps p = some (x, steps))
+    (typed : pathTy prog v.ty p = some t) (scalar : t = .int ∨ t = .bool) :
+    CheckReads (copyPlace prog p) s (fun u => u = t) := by
+  rw [Check.copyPlace_eq]
+  apply CheckReads.bind (readPlaceFields found notAlias single path typed)
+  rintro _ rfl
+  apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => ScalarCheck.implicitScalar scalar) trivial)
+  intro _ _
+  exact CheckReads.pure _ rfl
+
+/-- Checking the indices of a place of fields changes nothing. -/
+theorem checkIndicesFields (prog : Program) (s : Check.State) {p : Place} {x : Name} {steps : List Step}
+    (path : fieldSteps p = some (x, steps)) : CheckReads (checkIndices prog p) s (fun _ => True) := by
+  rw [Check.checkIndices_eq, throughGetter_fields prog path]
+  simp only [pure_bind, indicesOf_fields prog _ path]
+  exact CheckReads.pure s trivial
+
+/-- Looking up a variable only reads the state. -/
+theorem lookupReads (x : Name) (s : Check.State) : CheckReads (Check.lookup x) s (fun _ => True) := by
+  intro c a s' ok
+  rw [Check.lookup_run] at ok
+  split at ok <;> cases ok
+  exact ⟨rfl, trivial⟩
+
 /-- Finding a variable only reads the state. -/
 theorem findVarReads (x : Name) (s : Check.State) : CheckReads (findVar x) s (fun _ => True) := by
   intro c a s' ok
   rw [Check.findVar_run] at ok
   cases ok
   exact ⟨rfl, trivial⟩
+
+/-- Typing any place only reads the state. -/
+theorem placeTyReads (prog : Program) (s : Check.State) (p : Place) :
+    CheckReads (Check.placeTy prog p) s (fun _ => True) :=
+  CheckReads.ofReadOnly (CallInput.type_readonly prog p) s
+
+/-- Finding the shape of any place only reads the state. -/
+theorem shapeOfReads (prog : Program) (s : Check.State) (p : Place) :
+    CheckReads (Check.shapeOf prog p) s (fun _ => True) :=
+  CheckReads.ofReadOnly (CallInput.shape_readonly prog p) s
 
 /-- Each check of a list that only reads the state, run in turn, only
 reads it. -/
@@ -100,5 +248,16 @@ theorem CheckReads.mapM {α β : Type} {s : Check.State} (f : α → CheckM β)
     rw [List.mapM_cons]
     exact CheckReads.bind (each x) fun _ _ =>
       CheckReads.bind (CheckReads.mapM f each rest) fun _ _ => CheckReads.pure _ trivial
+
+/-- Requiring that no change since the `k`th invalidated a place only
+reads the state. -/
+theorem requireUnchangedReads (prog : Program) (p : Place) (k : Nat) (s : Check.State) :
+    CheckReads (requireUnchanged prog p k) s (fun _ => True) :=
+  CheckReads.ofReadOnly (Check.requireUnchanged_readonly prog p k) s
+
+/-- Reading any place only reads the state. -/
+theorem readPlaceReads (prog : Program) (p : Place) (s : Check.State) :
+    CheckReads (readPlace prog p) s (fun _ => True) :=
+  CheckReads.ofReadOnly (TypeCleanup.read_readonly prog p) s
 
 end MojoGrimoire.Soundness

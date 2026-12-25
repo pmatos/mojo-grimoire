@@ -59,7 +59,7 @@ condition itself has a type and before a read or copy of its value.
 Other conditions stay as inference gives them.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferSimpleStmt (pin := MojoGrimoire.Parse.TyEnv.stringTemporary) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Check.bindsSourceName)
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.askedVariable MojoGrimoire.Parse.inferSimpleStmt (pin := MojoGrimoire.Parse.TyEnv.stringTemporary) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Check.bindsSourceName)
 *Definition: statements.* A written type resolves its collection
 names in the scope before the declaration (`collectionType`).
 `var x = e` declares $`x` with the type of $`e`,
@@ -76,6 +76,8 @@ type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
 subscript of a user struct there is not read through its getter.
+`ref x = s[i]` binds what the `__getitem__` of the struct of $`s` gives: its
+reference, or a temporary that holds its value.
 A range subscript gives an element without a memory origin. The name
 of a function of the program there is the function as a value, which has no
 location to bind.
@@ -117,9 +119,8 @@ A `ref` bound to an explicit copy of a range or to `iter(r)` names a
 fresh variable, even for a range in an array. A direct binding of
 `r.__iter__()` stays a reference binding. The element given by `next(r)`
 or `r.__next__()` also gets its own mutable storage in a `ref`
-binding. A `ref` bound to a subscript of a struct whose getter returns
-a reference, and that has no setter, binds the reference the getter
-returns. Any other value, such as an explicit copy or the result of a
+binding. A `ref` bound to a subscript of a struct binds what the getter
+gives, a reference or a value of its own, which no setter stores back. Any other value, such as an explicit copy or the result of a
 call, gets its own storage as the section on references bound to values
 says (`valueTemporary`). A reference binding
 hides an outer name even if it has no inferred type. In an annotation
@@ -128,8 +129,9 @@ storage, as with a copied range or the result of a list search.
 The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}`, a `String` or a list.
 A variable declared with the type `Optional` alone holds a value of the type
-that its initial value has, and one declared with the type `SIMD` alone has the
-type of its initial value.
+that its initial value has. So does one declared with another type without its
+parameters (`bareDecl`), and `ref x: T = e` needs $`T` to be the type of $`e`
+(`misfitRef`).
 An augmented assignment to a vector assigns the result of the operator.
 A declaration whose value is a view gives the variable the type of the
 view, and binds it to what the view shows.
@@ -137,23 +139,31 @@ A written pointer type that leaves its origin open takes that of the initial
 value. The places that a `ref` binding names are kept for the pointers made of it.
 :::
 
-```pins
+:::readable MojoGrimoire.Parse.TyEnv.viewNameChange?
+*Rule: the name of a loop over views.* `for c in s.split()` gives $`c` a view in each round. An assignment to
+$`c` in the body is `immutablePlace`, whatever its value is. `for var c` makes a variable that can change.
+:::
 
+```pins
 MojoGrimoire.Parse.writtenSetter 15701984256655071155
 
 MojoGrimoire.Parse.inferPrint 9505285367010519178
 
 MojoGrimoire.Parse.inferCond 13009120242761653497
 
-MojoGrimoire.Parse.inferTarget 17015891652558678423
+MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 13567840921210196440
+MojoGrimoire.Parse.inferSimpleStmt 1761455629384433441
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
+
+MojoGrimoire.Parse.askedVariable 211798190777868617
+
+MojoGrimoire.Parse.TyEnv.viewNameChange? 3925273076549725082
 ```

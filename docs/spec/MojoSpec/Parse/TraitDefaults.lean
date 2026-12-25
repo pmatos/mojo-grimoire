@@ -23,7 +23,7 @@ the methods of the traits it inherits.
 :::readable MojoGrimoire.Parse.Place.renameStruct MojoGrimoire.Parse.Expr.renameStruct MojoGrimoire.Parse.Expr.listRenameStruct MojoGrimoire.Parse.Stmt.renameStruct MojoGrimoire.Parse.Stmt.blockRenameStruct MojoGrimoire.Parse.FunDecl.renameStruct
 *Definition: a method of a trait, as a method of another declaration.*
 The trait's type is replaced by the other's in the method's parameters,
-its result and every type its body writes.
+its result, its error and every type its body writes.
 :::
 
 :::readable MojoGrimoire.Parse.takenMethods
@@ -39,9 +39,11 @@ may call them.
 keeps its decorators.
 :::
 
-:::readable MojoGrimoire.Parse.inheritedCopying
+:::readable MojoGrimoire.Parse.inheritsTrivial MojoGrimoire.Parse.inheritedCopying
 *Rule: copying through a trait.* A struct whose trait inherits
-`ImplicitlyCopyable` or `Copyable` is copied so, as if it declared it.
+`ImplicitlyCopyable` or `Copyable` is copied so, as if it declared it. One whose
+trait inherits `TrivialRegisterPassable` has all rules of that trait: it is copied
+implicitly, each field must be such a type too, and it declares no `__deinit__`.
 :::
 
 :::readable MojoGrimoire.Parse.StructDecl.withTraitMethods MojoGrimoire.Parse.supplyTraitMethods
@@ -49,7 +51,8 @@ keeps its decorators.
 the program has the methods it takes after its own. They are not members
 written in its body: a default is checked once, where its trait stands,
 with the trait as the type of `self`, and runs on every struct that takes
-it. A static default stays static. Each struct that declares `Writable`
+it. A static default stays static. An `enum`, and a `union` that declares
+`Equatable`, then has its `==` (`withCaseEquality`). Each struct that declares `Writable`
 then has its writers (`withWriters`), and each that declares `Hashable` its
 `__hash__` (`withHash`).
 :::
@@ -65,15 +68,17 @@ MojoGrimoire.Parse.Stmt.renameStruct 8069337004947798853
 
 MojoGrimoire.Parse.Stmt.blockRenameStruct 6510505268625417058
 
-MojoGrimoire.Parse.FunDecl.renameStruct 1716799462858481879
+MojoGrimoire.Parse.FunDecl.renameStruct 7703946206069030717
 
-MojoGrimoire.Parse.takenMethods 3403037869373391869
+MojoGrimoire.Parse.takenMethods 14607264953241692091
 
-MojoGrimoire.Parse.inheritedCopying 12491247853581480453
+MojoGrimoire.Parse.inheritedCopying 9163637675302565884
 
-MojoGrimoire.Parse.StructDecl.withTraitMethods 12254823465665833465
+MojoGrimoire.Parse.StructDecl.withTraitMethods 11183910935246857277
 
-MojoGrimoire.Parse.supplyTraitMethods 9622802711950882054
+MojoGrimoire.Parse.supplyTraitMethods 14359371622066934857
 
 MojoGrimoire.Parse.takenDecorators 6599089514566585586
+
+MojoGrimoire.Parse.inheritsTrivial 7136917026550487242
 ```

@@ -23,7 +23,7 @@ is a tuple whose elements are types. It is a value, and no type.
 :::readable MojoGrimoire.Core.tupleName MojoGrimoire.Core.isTupleName MojoGrimoire.Core.isTupleTy
 *Definition: a type of tuples.* `Tuple[A, B]` is a type like that of a
 struct, and its name is its text. Two such types are equal when their
-elements have the same types in the same order. `Tuple[]` is the type of
+elements have the same types in the same order, with the same origins. `Tuple[]` is the type of
 the empty tuple.
 :::
 
@@ -41,11 +41,19 @@ a call of a constructor without a type. An element may be `None`, the
 only value of its type.
 :::
 
-:::readable MojoGrimoire.Core.unpackName MojoGrimoire.Core.isUnpacked MojoGrimoire.Core.ownedUnpack MojoGrimoire.Core.movesApart
+:::readable MojoGrimoire.Core.unpackName MojoGrimoire.Core.sequenceName MojoGrimoire.Core.isHeldSequence MojoGrimoire.Core.nestedName MojoGrimoire.Core.isUnpacked MojoGrimoire.Core.ownedUnpack MojoGrimoire.Core.movesApart
 *Definition: a tuple taken apart.* `var a, b = e`, `a, b = e` and
 `for a, b in xs` hold the tuple in a hidden variable. When it is a value of
-its own, its elements move out of it one by one, each a part of its own as a
-field of a struct is, and the variable ends with those that are left.
+its own, its elements move out of it one by one, each a part of its own as a field of a struct is, and the variable ends with those that are left. So
+do the parts of a value that a case of a `match` takes apart. `[a, *b] = e` holds
+the sequence in a hidden variable in the same way, and its elements stay in it.
+:::
+
+:::readable MojoGrimoire.Core.takenMark MojoGrimoire.Core.takenWhole MojoGrimoire.Core.takenName MojoGrimoire.Core.isTakenWhole
+*Definition: a value that a case takes apart.* The value stands in a hidden
+variable, to which it did not move, since it is the same value under another
+name. Each part that no name of the pattern stands for moves to a hidden
+variable of its own.
 :::
 
 ```pins
@@ -59,7 +67,7 @@ MojoGrimoire.Core.tupleOfTypes 17860348157884729970
 
 MojoGrimoire.Core.tupleName 9175518025401473589
 
-MojoGrimoire.Core.isTupleName 4835807927546459557
+MojoGrimoire.Core.isTupleName 510021590527845314
 
 MojoGrimoire.Core.isTupleTy 6653099017909906342
 
@@ -77,5 +85,19 @@ MojoGrimoire.Core.isUnpacked 10752636523120787783
 
 MojoGrimoire.Core.ownedUnpack 2043224306037202270
 
-MojoGrimoire.Core.movesApart 4735358393555026851
+MojoGrimoire.Core.movesApart 5163541155338508541
+
+MojoGrimoire.Core.takenMark 6018479414750180505
+
+MojoGrimoire.Core.takenWhole 13735830036691417655
+
+MojoGrimoire.Core.takenName 11857506510593078539
+
+MojoGrimoire.Core.isTakenWhole 13377126732778433271
+
+MojoGrimoire.Core.sequenceName 7798263401632031660
+
+MojoGrimoire.Core.isHeldSequence 15040219940942788433
+
+MojoGrimoire.Core.nestedName 7563225151889119389
 ```

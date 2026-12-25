@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Check.Compare
@@ -291,7 +292,8 @@ undecided, leave a nonempty argument as it was. With an empty literal,
 the context distinguishes an unresolved element from a `Bool`
 initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a list or
 of a String named without a call leaves the pack unresolved too. -/
-def TyEnv.printArg (prog : Program) (env : TyEnv) : Expr × Option Ty → Expr
+def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
+  match shownForeign arg with
   | (e@(.place (.field p m)), _) =>
     let t : Option Ty := if let .deref _ (.str s) := p then some (.str s) else env.placeTy prog p
     if boundListMethod m && (t matches some (.list _)) ||
@@ -354,7 +356,7 @@ getter's: a literal stays one when it is passed `mut` or `ref`
 (`literalArg`). -/
 def indexArg (prm : Option Param) (i i' : Expr) : Expr :=
   match prm with
-  | some p => if i matches .list .. then literalArg p i' else i'
+  | some p => if i matches .list .unknown _ then literalArg p i' else i'
   | none => i'
 
 /-- The arguments `args` of a list method, written `raw`, where one that

@@ -21,16 +21,16 @@ Inference follows the program's declarations: the types of the
 parameters, of the variables declared so far, of the fields of each
 struct, and the signature of each call and method call. A variable takes the
 type of its initial value, `None` for a call that returns nothing,
-unless it declares one. A literal takes the type expected where it
-stands: the declared type of its variable, the type of the place it is
+unless it declares one. A literal takes the type expected
+there: the declared type of its variable, the type of the place it is
 assigned to, the function's result when it is returned, the parameter it
 is passed to, or the element type of the literal or list that holds it.
 A literal `[e]` of one `Int` element where an `Int` is expected is an
 `Int`, the value of `e`, as Mojo's `SIMD` initializer from a list literal
 makes it, read as the operand `e` is: a place in it once every operand of
 the operation is evaluated. So inference puts `e` there, unless `e` is made only of
-literals and operators: that literal stays, typed `Int`, since Mojo does
-not compute an index that holds it when it compiles the program. Passed
+literals and operators: that literal stays, typed `Int`, since Mojo
+computes no index that holds it at compile time. Passed
 `mut` or `ref`, the literal is a temporary, so it stays too
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
@@ -118,7 +118,7 @@ a field of one, which keeps its value. It also holds before a field or a method.
 For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 `x^.nope` is rejected: `Int` has no such field.
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferBase MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferBase MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList MojoGrimoire.Parse.indexGetter (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
@@ -130,7 +130,7 @@ arguments and gives a stored String. A conversion of that value by
 A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list, array or range, or a number's own type for its
-element, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
+element, and $`p\,\hat{}` the type of $`p`. A case `.c` has the type expected there. A literal has its own type, and
 `p.copy()` the type of $`p`. An integer literal takes a number type expected
 of it (`given`). The signs keep a number's type, and a
 binary operator has the type given in *Choosing a binary operation*.
@@ -142,7 +142,7 @@ that method's result type. A struct's `not x` inverts the result of
 The name of a function of the program that no variable hides, with no
 call, is the function as a value, of its function type, and a call of a
 variable, a field or any other expression of a function type is a call of
-that value, as the section "Inference of function values" says. An
+that value ("Inference of function values"). An
 argument passed `mut` or `ref` that is a place is not read, but a
 function's name there is still the function as a value, and a subscript
 of a struct that declares `__getitem__` passed `mut` is a call of its
@@ -154,7 +154,7 @@ initializer or method names the declaration that fits
 its arguments best and has its result. For a method, the choice
 uses the resolved receiver's type and mutability, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
-inferred once, for the choice and for the declaration chosen
+inferred once, for the choice and what it chooses
 (`inferArgsWith`). A call of a generic function or method runs the
 instance its arguments' types name (`genericCall`). Defaults fill left-out arguments
 (`defaultArgs`). A call `p.__getitem__(i)` of a list's getter with one
@@ -162,7 +162,7 @@ argument is the subscript `p[i]`, also as the base of another
 subscript. So are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
-argument. A call of `extend` on a list takes its overload name from the
+argument. `extend` on a list takes its overload name from the
 argument’s type (`sequenceMethodName`, `listSubscript`). A call of `byte_length`
 on a list is named with the size of its element type
 (`MojoGrimoire.Check.sizedMethodName`). A call of a struct that cannot be built
@@ -204,8 +204,8 @@ unknown attribute of the struct's name. An operator, a
 subscript read as a value and a call whose operand is a struct that
 has the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
-`__getitem__`, its index expected to have the type of the getter's
-parameter; an
+the `__getitem__` that fits best (`TyEnv.getterCall`), its index expected to have the type of the getter's
+parameter (`indexGetter`); an
 operand that is a literal is inferred as an argument of the method's
 other parameter, as `inferArg` passes it (`literalArg`), so that one
 passed `mut` or `ref` stays a temporary. The elements of an open literal
@@ -281,19 +281,19 @@ MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
 
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.inferPlace 9907198461361244594
+MojoGrimoire.Parse.inferPlace 10030239558057478076
 
-MojoGrimoire.Parse.inferExpr 575792163600843821
+MojoGrimoire.Parse.inferExpr 1358909916134408924
 
 MojoGrimoire.Parse.literalResult 15780159645619119737
 
 MojoGrimoire.Parse.inferArgs 9662830012869568668
 
-MojoGrimoire.Parse.inferArg 1170520916402679668
+MojoGrimoire.Parse.inferArg 16523110934652199327
 
 MojoGrimoire.Parse.inferLenArgs 6584396952503481550
 
@@ -305,23 +305,25 @@ MojoGrimoire.Parse.inferArgsWith 3788003327926189668
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
-MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
+MojoGrimoire.Parse.TyEnv.mutableAt 6241384702569640131
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
+MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
-MojoGrimoire.Parse.TyEnv.stringConversion 9303416295335783096
+MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
-MojoGrimoire.Parse.TyEnv.binary 18311487742603514727
+MojoGrimoire.Parse.TyEnv.binary 15258343017678605176
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
-MojoGrimoire.Parse.getterSubscript 11985858839109925788
+MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 3884483838022162880
+MojoGrimoire.Parse.inferOwn 17342732123001394312
 
-MojoGrimoire.Parse.inferBase 14921306669373274883
+MojoGrimoire.Parse.inferBase 2539385982984178505
+
+MojoGrimoire.Parse.indexGetter 16887289348298532951
 ```

@@ -25,7 +25,7 @@ method of that name that raises, or when it is `index` of a list, the next
 element of an iterator or the exchange of two elements. A call of a function
 value may raise when its type says so. A condition may raise when some
 struct declares a `__bool__` that raises, a subscript when one declares such a
-`__getitem__` or `__setitem__`, and an operator when one declares any other
+`__getitem__`, `__setitem__`, `__getattr__` or `__setattr__`, and an operator when one declares any other
 such special method. `__enter__` and `__exit__` do not count, since only a
 `with` calls them. An expression, place, statement or block may raise when
 one of its parts may.
@@ -63,7 +63,7 @@ MojoGrimoire.Elab.spareFor_congr 14313079684200060745
 
 MojoGrimoire.Elab.spareFor 9208608381405880779
 
-MojoGrimoire.Elab.callRaises 5268838740966247866
+MojoGrimoire.Elab.callRaises 15301574871439957508
 
 MojoGrimoire.Elab.methodRaises 12292351784269685681
 
@@ -81,9 +81,9 @@ MojoGrimoire.Elab.isDrop 111388403712458260
 
 MojoGrimoire.Elab.conditionRaises 193440230610996674
 
-MojoGrimoire.Elab.subscriptRaises 2400783679778536304
+MojoGrimoire.Elab.subscriptRaises 6542881036104320607
 
-MojoGrimoire.Elab.operatorRaises 8864858856711279133
+MojoGrimoire.Elab.operatorRaises 4802590954866382211
 
 MojoGrimoire.Elab.dropOf 1325903504683265944
 ```

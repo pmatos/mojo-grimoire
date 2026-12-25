@@ -52,19 +52,20 @@ that name, or `x` itself when none is in scope. -/
 def Scopes.resolve (sc : Scopes) (x : Name) : Name := (sc.find? x).getD x
 
 /-- Declares `x` in the innermost block of `sc`, the `k`th shadowing
-declaration of the body unless it is the first: the name it stands under,
+declaration of the body unless it is the first, for which `fresh` makes a name: the
+name it stands under,
 the scopes after it and the next `k`. A name the block already declares
 keeps that declaration's name, a redefinition, but the hidden variable of
-each pattern is a new one (`isUnpacked`); one that only an
+each pattern is a new one (`isUnpacked`, `isHeldSequence`); one that only an
 enclosing block declares takes a new one (`shadowName`). -/
-def Scopes.declare (sc : Scopes) (k : Nat) (x : Name) : Name × Scopes × Nat :=
+def Scopes.declare (sc : Scopes) (k : Nat) (x : Name) (fresh : Name → Nat → Name) : Name × Scopes × Nat :=
   match sc with
   | [] => (x, [[(x, x)]], k)
   | block :: outer =>
-    if isUnpacked x then (shadowName x k, ((x, shadowName x k) :: block) :: outer, k + 1) else
+    if isUnpacked x || isHeldSequence x then (fresh x k, ((x, fresh x k) :: block) :: outer, k + 1) else
     match block.lookup x, Scopes.find? outer x with
     | some n, _ => (n, ((x, n) :: block) :: outer, k)
-    | none, some _ => (shadowName x k, ((x, shadowName x k) :: block) :: outer, k + 1)
+    | none, some _ => (fresh x k, ((x, fresh x k) :: block) :: outer, k + 1)
     | none, none => (x, ((x, x) :: block) :: outer, k)
 
 /-- The type `t` with each variable that an origin in it names under the
@@ -122,16 +123,17 @@ initializer, and a `ref`'s target, see the scopes before it. `print` is
 the call of the variable that a shadowing `print` stands for. The blocks
 of `if`, `while` and `for` are scopes of their own. A counter always
 gets a name of its own. Otherwise an owned variable of the same name
-in a disjoint scope could schedule destruction of the counter (#1029). -/
-def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
+in a disjoint scope could schedule destruction of the counter (#1029). `fresh` makes
+the new names. -/
+def Stmt.unshadow (sc : Scopes) (k : Nat) (fresh : Name → Nat → Name) : Stmt → Stmt × Scopes × Nat
   | .pass => (.pass, sc, k)
   | .loopExit kind => (.loopExit kind, sc, k)
   | .decl "_" t init => (.decl "_" (sc.originTy t) (init.map (Expr.unshadow sc)), sc, k)
   | .decl x t init =>
-    let (n, sc', k') := sc.declare k x
+    let (n, sc', k') := sc.declare k x fresh
     (.decl n (sc.originTy t) (init.map (Expr.unshadow sc)), sc', k')
   | .refDecl x e =>
-    let (n, sc', k') := sc.declare k x
+    let (n, sc', k') := sc.declare k x fresh
     (.refDecl n (Expr.unshadow sc e), sc', k')
   | .assign p e => (.assign (Place.unshadow sc p) (Expr.unshadow sc e), sc, k)
   | .expr e => (.expr (Expr.unshadow sc e), sc, k)
@@ -141,21 +143,21 @@ def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
     let f := sc.resolve "print"
     (if f == "print" then .print args' else .expr (.call f args'), sc, k)
   | .ifElse c a b =>
-    let (a', k₁) := Stmt.blockUnshadow ([] :: sc) k a
-    let (b', k₂) := Stmt.blockUnshadow ([] :: sc) k₁ b
+    let (a', k₁) := Stmt.blockUnshadow ([] :: sc) k fresh a
+    let (b', k₂) := Stmt.blockUnshadow ([] :: sc) k₁ fresh b
     (.ifElse (Expr.unshadow sc c) a' b', sc, k₂)
   | .whileLoop c@(.call f _) whole@(.decl x t none :: body) =>
     if (loopBinding? f).isNone then
-      let (body', k') := Stmt.blockUnshadow ([] :: sc) k whole
+      let (body', k') := Stmt.blockUnshadow ([] :: sc) k fresh whole
       (.whileLoop (Expr.unshadow sc c) body', sc, k')
     else
     let (y, inner, k) := if x == "_" then (x, [], k) else
-      let y := shadowName x k
+      let y := fresh x k
       (y, [(x, y)], k + 1)
-    let (body', k') := Stmt.blockUnshadow (inner :: sc) k body
+    let (body', k') := Stmt.blockUnshadow (inner :: sc) k fresh body
     (.whileLoop (Expr.unshadow sc c) (.decl y t none :: body'), sc, k')
   | .whileLoop c body =>
-    let (body', k') := Stmt.blockUnshadow ([] :: sc) k body
+    let (body', k') := Stmt.blockUnshadow ([] :: sc) k fresh body
     (.whileLoop (Expr.unshadow sc c) body', sc, k')
   | .ret value => (.ret (value.map (Expr.unshadow sc)), sc, k)
   | .drop p => (.drop (Place.unshadow sc p), sc, k)
@@ -164,18 +166,18 @@ def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
 /-- The statements `b` with their variables renamed, each where the
 variables declared before it are in scope too, and the next `k` after
 them. -/
-def Stmt.blockUnshadow (sc : Scopes) (k : Nat) : List Stmt → List Stmt × Nat
+def Stmt.blockUnshadow (sc : Scopes) (k : Nat) (fresh : Name → Nat → Name) : List Stmt → List Stmt × Nat
   | [] => ([], k)
   | st :: rest =>
-    let (st', sc', k') := Stmt.unshadow sc k st
-    let (rest', k'') := Stmt.blockUnshadow sc' k' rest
+    let (st', sc', k') := Stmt.unshadow sc k fresh st
+    let (rest', k'') := Stmt.blockUnshadow sc' k' fresh rest
     (st' :: rest', k'')
 end
 
 /-- The body `body` with its variables renamed, where the parameters
 `params` are in scope in its top block. -/
 def bodyUnshadow (params : List Name) (body : List Stmt) : List Stmt :=
-  (Stmt.blockUnshadow [params.map fun x => (x, x)] 0 body).1
+  (Stmt.blockUnshadow [params.map fun x => (x, x)] 0 shadowName body).1
 
 /-- The function `fd` with its body's variables renamed. -/
 def FunDecl.unshadow (fd : FunDecl) : FunDecl :=

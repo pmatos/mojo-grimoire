@@ -11,8 +11,7 @@ Where a variable ends, at the end of its block or when the function
 returns, the parts it still holds are destroyed. The compiler destroys a
 struct whole, so a variable may not end with a field moved out and not
 assigned again while it still holds a part, nor partly built on some path,
-with a field never assigned while it holds another, as the human ruled
-(R, D-0003). A variable that holds nothing may end, unless a field was
+with a field never assigned while it holds another (D-0003). A variable that holds nothing may end, unless a field was
 moved out of a part held whole (#51). The `self` of `__deinit__`, and a
 `deinit` parameter of another method (#842), is the exception: its own
 fields may stay moved out, since it is being destroyed field by field. When a function returns, its `mut` parameters and the
@@ -91,35 +90,25 @@ def cannotEnd (prog : Program) (t : Ty) (us ms hs ts ps : List Path) (start : Na
     ts.any (fun c => fields.any (c.isPrefixOf ·)) ||
     partlyBuilt prog t us hs ps start
 
-/-- Rejects the value named `name`, of the type `t`, where it would be
-destroyed, when `t` is a type parameter whose bound does not give
-`Deinitable` (`lacksBound`): `missingExplicitDestruction`, an error of the
-flow phase (#1333). -/
-def requireDeinitable (prog : Program) (t : Ty) (name : Name) : CheckM Unit :=
-  if lacksBound prog t "Deinitable" then
-    flowThrowAt .ends (CheckError.missingExplicitDestruction name)
-  else pure ()
-
-/-- Rejects the owned variable `v` where its value would be destroyed, when
-it holds one (`requireDeinitable`). -/
-def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
-  if v.access == .owned && initialized v.uninit [] then requireDeinitable prog v.ty v.name
-  else pure ()
-
 /-- Rejects a variable that cannot end in its present state. Each direct
-field of destructor `self` may end independently. An owned value of a type
-parameter must be one that may be destroyed (`checkAbandoned`). A tuple
-taken apart ends with the elements left in it (`movesApart`). -/
+field of destructor `self` may end independently. A tuple
+taken apart ends with the elements left (`movesApart`). -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
   if !movesApart v.name && cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
-  checkAbandoned prog v
+
+/-- Whether the type `t` is a struct whose values are passed in registers
+(`passedInRegisters`): its `__init__` returns `self`, so a part of it with no
+value is a use of one. -/
+def inRegisters (prog : Program) : Ty → Bool
+  | .struct s => (findStruct prog s).any passedInRegisters
+  | _ => false
 
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
-and every variable must be allowed to end, checked after, as the compiler
-reports a parameter left uninitialized first: the `mut` parameters in
+and every variable must be allowed to end. A parameter left uninitialized is
+reported first: the `mut` parameters in
 their order, then the `self` of `__init__`. The caller uses a `mut`
 parameter whole, so the compiler reports one that is itself built field by
 field as a use of it. -/
@@ -127,7 +116,8 @@ def checkExit (prog : Program) : CheckM Unit := flowCheck do
   let vars := (← get).vars
   let params := vars.reverse.filter (·.access == .mutable) ++ vars.filter (·.access == .constructing)
   for v in params do
-    if (v.access == .constructing && v.name != "self" && v.uninit == [[]]) ||
+    if (v.access == .constructing && !v.uninit.isEmpty && inRegisters prog v.ty) ||
+        (v.access == .constructing && v.name != "self" && v.uninit == [[]]) ||
         (v.uninit.isEmpty && v.pieces == [[]]) then
       throw (CheckError.uninitializedUse (.var v.name))
     if !v.uninit.isEmpty || !v.pieces.isEmpty then
@@ -202,24 +192,16 @@ def joinMay (v w : VarState) : VarState :=
 
 /-- The state after two branches that started from the same state: a part
 is uninitialized, a field moved out, or a reference invalidated, when either
-branch leaves it so. A branch that cannot reach its end does not count. -/
+branch leaves it so. A branch that cannot reach its end does not count, nor does
+a handler that no error reaches (`State.phantom`). -/
 def joinStates (a b : State) : State :=
-  if !a.live then b
-  else if !b.live then a
+  if !a.live || a.phantom && b.live then b
+  else if !b.live || b.phantom && a.live then a
   else { a with
          vars := List.zipWith (fun v w =>
              { joinMay v w with uninit := joinUninit v.uninit w.uninit })
            a.vars b.vars,
          stale := union a.stale b.stale }
-
-/-- Rejects, where two branches `a` and `b` that both reach their end
-join, an owned variable that holds its value on one of them only: the
-join destroys it on the other (`checkAbandoned`). -/
-def checkJoinEnds (prog : Program) (a b : State) : CheckM Unit := do
-  if a.live && b.live then
-    for (v, w) in List.zip a.vars b.vars do
-      if initialized v.uninit [] != initialized w.uninit [] then
-        checkAbandoned prog (if initialized v.uninit [] then v else w)
 
 /-- Rejects a loop that, from the state `before` its condition, ends its
 body in the state `after` with a part uninitialized that was initialized
@@ -227,7 +209,7 @@ before, or with a part moved out that was initialized and not moved out
 before: the next iteration would use it uninitialized. A part uninitialized before the loop
 may be assigned and moved out in each iteration. -/
 def checkLoop (before after : State) : CheckM Unit := flowCheck do
-  if after.live then
+  if after.live && !after.phantom then
     for (v, w) in List.zip before.vars after.vars do
       let fresh := w.uninit.filter (fun u => !v.uninit.any (·.isPrefixOf u)) ++
         w.moved.filter fun m => !v.moved.contains m && !v.uninit.any (·.isPrefixOf m)
@@ -247,16 +229,18 @@ def joinWithEdge (s : State) : Option LoopEdge → State
   | none => s
   | some (vs, st) => joinStates s { s with vars := vs, stale := st, live := true }
 
-/-- Checks the `break` or `continue` statement `k`. Inside a loop, the
+/-- Checks the jump `k`, a `break` or a `continue` for the most part. Inside a loop, the
 variables of the scopes it leaves end there, and what it leaves joins what
 the loop's other statements of its kind leave: a `break` for the loop's
 exit, a `continue` for its next test. The point after it cannot be
 reached. Outside any loop it changes nothing: the point after it can
-still be reached, and the function's body reports it (`exitOutside`). -/
+still be reached, and the function's body reports it (`exitOutside`). The
+failure of a case leaves it for the cases after it in the same way. -/
 def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
   let s ← get
   if !s.live then return
-  match s.loop with
+  if s.phantom then return ← set { s with live := false }
+  match if k == .nextCase then s.next else s.loop with
   | none => pure ()
   | some n =>
     let ended := s.vars.take (s.vars.length - n)
@@ -267,6 +251,7 @@ def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
     match k with
     | .breakLoop => set { s with breaks := some (joinEdge s.breaks edge), live := false }
     | .continueLoop => set { s with continues := some (joinEdge s.continues edge), live := false }
+    | .nextCase => set { s with failures := some (joinEdge s.failures edge), live := false }
 
 mutual
 /-- Whether the statement `s` holds a `break` or a `continue` of the loop
@@ -317,10 +302,13 @@ end
 
 mutual
 /-- The first reachable exit outside a loop and, if there is none,
-whether the statement always leaves the block. Inside a loop only a reachable break can leave
+whether the statement always leaves the block. The failure of a case goes on
+with the cases after it, so only the end of one of them can reach the
+statement after a `match`. Inside a loop only a reachable break can leave
 the loop. A continue ends its path just as a return does. -/
 def stmtExitFrom (s : Stmt) (inside : Bool) : Option LoopExit × Bool :=
   match s with
+  | .loopExit .nextCase => (none, true)
   | .loopExit k => if inside && k == .continueLoop then (none, true) else (some k, false)
   | .ret _ => (none, true)
   | .ifElse c yes no =>

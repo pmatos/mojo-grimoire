@@ -64,6 +64,13 @@ getter raises, the values made for the fields are destroyed as those of a
 call are.
 :::
 
+:::readable MojoGrimoire.Interp.leavingAs
+*Rule: an error that leaves a function.* Once the variables of the function have
+died, an error of another type than the function raises is converted, by the
+conversion of the two types. The new error goes to the caller and the old one
+dies.
+:::
+
 ```pins
 MojoGrimoire.Interp.dropPendingArgs 7319063216859860385
 
@@ -75,10 +82,10 @@ MojoGrimoire.Interp.operandsReleasing.go 15269864062941140948
 
 MojoGrimoire.Interp.operandsReleasing 729799413357057851
 
-MojoGrimoire.Interp.searchTemps 9322945005235262982
+MojoGrimoire.Interp.searchTemps 15504678078409695365
 
 
-MojoGrimoire.Interp.loadOrRelease 6367564837237220902
+MojoGrimoire.Interp.loadOrRelease 7273585832661063100
 
 MojoGrimoire.Interp.dropArg 14872504226718240669
 
@@ -86,15 +93,17 @@ MojoGrimoire.Interp.dropPendingArg 959844728522638284
 
 MojoGrimoire.Interp.loadPending 15976027425466305675
 
-MojoGrimoire.Interp.fieldwiseValue 10376580771290472710
+MojoGrimoire.Interp.fieldwiseValue 13067183610455053340
 
 MojoGrimoire.Interp.dropOnRaise 10060379186764213230
 
-MojoGrimoire.Interp.releasing 9995228269969989463
+MojoGrimoire.Interp.releasing 13017083573842991659
 
 MojoGrimoire.Interp.dropBack 5711213064110865889
 
 MojoGrimoire.Interp.releasingBacks 17025133808872230240
 
 MojoGrimoire.Interp.writeBacks 11254644653345494047
+
+MojoGrimoire.Interp.leavingAs 8520459017682315356
 ```

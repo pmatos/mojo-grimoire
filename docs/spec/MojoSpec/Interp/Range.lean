@@ -65,7 +65,7 @@ the receiver unchanged. The strided form accepts a fourth argument
 giving `idx`. Calling `__deinit__` on a range leaves its value intact.
 :::
 
-:::readable MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition MojoGrimoire.Interp.writeIdx MojoGrimoire.Interp.floatRangeHasNext (pin := MojoGrimoire.Core.FloatRange.count?) (pin := MojoGrimoire.Core.FloatRange.element) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
+:::readable MojoGrimoire.Interp.noneLeft MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition MojoGrimoire.Interp.writeIdx MojoGrimoire.Interp.floatRangeHasNext (pin := MojoGrimoire.Core.FloatRange.count?) (pin := MojoGrimoire.Core.FloatRange.element) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
 *Taking one element.* Both `next(r)` and `r.__next__()` raise
 `StopIteration` if the range is empty, leaving the fields unchanged.
 The position is `curr` in the one-argument form and `start` in the
@@ -87,6 +87,16 @@ position `idx` and adds one to `idx`, so `start` never changes. An element
 is available while `idx` is less than the number of elements that the
 current fields give. A number of elements above `Int.MAX`, or none, is
 outside the subset.
+:::
+
+:::readable MojoGrimoire.Interp.rangeList (pin := MojoGrimoire.Core.IntRange.foldr) (pin := MojoGrimoire.Core.IntBounds.fits) (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Interp.integerValue)
+*Definition: a range's list.* The list holds the elements of the range
+in order, one value wrapped to the integer type of the elements for each
+position starting at zero. For example, an integer from $`-2^{63}` through $`2^{63}-1` fits in `Int` unchanged.
+When both bounds fit, every element between them fits as well.
+The fuel $`f` left at the call bounds the list's length. A range of
+more than $`f` elements stops the run with `outOfFuel` before the
+list is built.
 :::
 
 :::readable MojoGrimoire.Interp.RangeState MojoGrimoire.Interp.rangeProgression MojoGrimoire.Interp.rangeState MojoGrimoire.Interp.listSource (pin := MojoGrimoire.Interp.Value.fromIterable) (pin := MojoGrimoire.Interp.rangeList) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntRange.foldr)
@@ -117,10 +127,9 @@ MojoGrimoire.Interp.writePosition 5237825300598352927
 
 MojoGrimoire.Interp.readCursor 14359296742855638920
 
+MojoGrimoire.Interp.advanceRange 3949150942939899021
 
-MojoGrimoire.Interp.advanceRange 3441793750697807845
-
-MojoGrimoire.Interp.rangeList 18330911243531873092
+MojoGrimoire.Interp.rangeList 9076256450522438015
 
 MojoGrimoire.Interp.Value.fromIterable 15386847418171825076
 
@@ -128,8 +137,7 @@ MojoGrimoire.Interp.rangeValue 14855310512167989527
 
 MojoGrimoire.Interp.rangeIndex 6667656632736425071
 
-MojoGrimoire.Interp.rangeCall 12946095687513579011
-
+MojoGrimoire.Interp.rangeCall 4695334130908937855
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
@@ -138,7 +146,6 @@ MojoGrimoire.Core.IntRange.length 8908310461363323702
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
 MojoGrimoire.Interp.listSource 4284698888772420725
-
 
 MojoGrimoire.Core.IntKind.rangeIndex 10370749487470959199
 
@@ -166,7 +173,6 @@ MojoGrimoire.Interp.asFloat 1135458796927453564
 
 MojoGrimoire.Interp.rangeOf 9090091810722550609
 
-
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
 MojoGrimoire.Interp.writeIdx 1656748759008456016
@@ -182,4 +188,6 @@ MojoGrimoire.Interp.RangeState 12603291138682910143
 MojoGrimoire.Interp.rangeState 12023782327815882788
 
 MojoGrimoire.Core.FloatRange.index 11257594788495636286
+
+MojoGrimoire.Interp.noneLeft 14501281883473178861
 ```

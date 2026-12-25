@@ -150,7 +150,7 @@ def lateMutArg (prog : Program) (fit : Fit) (t : Ty) (e : Expr) (check : CheckM 
   unless lateGetter prog g do return none
   let u ← check
   if refElement prog g then deferMatch? rest (pure ()) (requireMutableArg prog q fit)
-  deferMatch? rest (pure ()) (expectBound fit t u)
+  deferMatch? rest (pure ()) (expectBound prog fit t u)
   pure (some (← lateLocs prog e, ← mark))
 
 /-- Whether `callee` is the one that the elements of a literal are checked
@@ -324,7 +324,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog callee (some prm) e == .late) then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
     deferMatch? rest (pure ())
-      (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
+      (if prm.conv matches .mutable | .ref then expectBound prog fit prm.ty t else expectArg fit prm.ty t)
     pure (← viewedLocs prog e os, ← mark)
   | none =>
     if prm.conv == .mutable then
@@ -340,12 +340,12 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
 /-- Checks the transfer `p^`, an argument passed to the parameter `prm`,
 given `origin` and `indices`, the checks of the own origin of `p` and of
 its indices: as a transfer of `p`, and passed `mut` as a value that cannot
-change. Its match waits as `deferMatch?` says, when `rest` checks what
-comes after it: a convention that takes no value and a `mut` parameter
-come before `p` is checked, and wait for its own checks. `p` is read again
-once every operand is checked, as Mojo moves it last: a later operand that
-uses it up, such as a getter that takes the same key `var`, leaves it
-uninitialized (#1582). -/
+change, as is a field of a value that a call gives (`fieldOfValue`). Its
+match waits as `deferMatch?` says, when `rest` checks what comes after it: a
+convention that takes no value and a `mut` parameter come before `p` is
+checked, and wait for its own checks. `p` is read again once every operand is
+checked, as Mojo moves it last: a later operand that uses it up, such as a
+getter that takes the same key `var`, leaves it uninitialized (#1582). -/
 def passTransferArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p : Place)
     (origin indices : CheckM Unit) (rest : Option (CheckError → CheckM Unit)) :
     CheckM (List Place × Nat) := do
@@ -354,7 +354,8 @@ def passTransferArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (
     deferMatch? rest own (throw (CheckError.invalidConvention callee))
   if prm.conv == .mutable then do
     origin
-    unless ← placeMutable p do deferMatch? rest own (throw (CheckError.transferFromBorrowed p))
+    unless (← fieldOfValue prog p) || (← placeMutable p) do
+      deferMatch? rest own (throw (CheckError.transferFromBorrowed p))
     deferMatch? rest own (throw (fit.misfit (temporaryPassedMut callee)))
   origin
   indices

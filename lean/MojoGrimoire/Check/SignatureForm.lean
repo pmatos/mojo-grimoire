@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Check.Errors
 
 /-!
@@ -10,11 +11,12 @@ open MojoGrimoire.Core
 
 /-- The error of a call whose arguments do not bind (`Misbinding`): a wrong
 number of arguments, for a missing or an extra one, or a keyword that fills
-no parameter. The number of arguments may be right for the first. -/
+no parameter, or `*e` where it cannot stand. The number of arguments may be right for the first. -/
 def _root_.MojoGrimoire.Core.Misbinding.error : Misbinding → CheckError
   | .missing x => .arityMismatch x 1 0
   | .extra => .arityMismatch "" 0 1
   | .unexpected x => .unexpectedKeyword x
+  | .unpack => .badUnpack
 
 /-- What a call needs to know of what it calls, Mojo's signature: the
 parameter that takes the receiver of a method, `none` for a function or a
@@ -26,23 +28,27 @@ structure Signature where
   self : Option Param
   params : List Param
   result : Ty
-  origin : Option (List Name)
+  origin : Option (List OriginPart)
   generic : Bool
 
 /-- The parameters of a signature, its receiver's first. -/
 def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
-/-- Whether a value of type `t` is a view (#1225). -/
+/-- The parameters that the reference a call returns may point into. -/
+def Signature.originNames (sig : Signature) : List Name := originRoots (sig.origin.getD [])
+
+/-- Whether a value of type `t` is a view (#1225), or a list of views of a
+text, which holds references to the same place as each of them (#1820). -/
 def isView : Ty → Bool
-  | .listIter _ (.view _) => true
+  | .listIter _ (.view _) | .list (.listIter (.struct "$text") (.view _)) => true
   | _ => false
 
 /-- The parameter `prm` as the caller of `fd` meets it: a view whose origin
 the result has, `s.origin`, gives the result what it can do to its elements,
 as a `ref` parameter does. -/
 def originParam (fd : FunDecl) (prm : Param) : Param :=
-  if isView prm.ty && fd.origin.any (·.contains prm.name) then { prm with conv := .ref } else prm
+  if isView prm.ty && fd.originNames.contains prm.name then { prm with conv := .ref } else prm
 
 /-- The signature of a function or method. Remove the `out` result
 (`FunDecl.resultOut`) before separating the receiver from a method's

@@ -1,4 +1,10 @@
+import MojoGrimoire.Check.SystemCalls
 import MojoGrimoire.Parse.Brackets
+import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.InputSource
+import MojoGrimoire.Parse.LoggerSource
+import MojoGrimoire.Parse.RandomSource
+import MojoGrimoire.Parse.SmallSource
 import MojoGrimoire.Parse.Stmt
 
 /-!
@@ -14,9 +20,12 @@ build of the model has no flags, and is for Linux on a plain x86-64 processor
 (`tests/sweep/build-questions/README.md`).
 
 `inlined_assembly` and `llvm_intrinsic` are here too. A program may hold calls
-of them in the branches for other processors. What such a call does is not
-modelled: a program that reaches one is outside the subset
-(`MojoGrimoire.Core.machineFunctions`).
+of them in the branches for other processors. The body here says nothing of
+what a call does. A call of `llvm_intrinsic` that is reached gets another one if
+the model has the instruction (`MojoGrimoire.Comptime.processorBody`), and
+otherwise the program is outside the subset, as one that reaches
+`inlined_assembly` is. So it is for the questions about the layout of a type.
+The texts of `smallSource` stand for other small names of the library (#2079).
 -/
 
 namespace MojoGrimoire.Parse
@@ -57,6 +66,14 @@ def targetSource : String :=
         return " ++ isOneOf processorFeatures ++ "
 
     @staticmethod
+    def _arch() -> StaticString:
+        return \"x86-64\"
+
+    @staticmethod
+    def _os() -> StaticString:
+        return \"linux\"
+
+    @staticmethod
     def unsupported_target_error[*, operation: StaticString = \"\", note: StaticString = \"\"]():
         comptime assert False
 " ++ String.join (["is_linux", "is_x86"].map (method "True")) ++
@@ -64,6 +81,33 @@ def targetSource : String :=
       "is_apple_silicon", "is_apple_m1", "is_apple_m2", "is_apple_m3", "is_apple_m4", "is_apple_m5", "is_apple_m6",
       "has_sse4", "has_avx", "has_avx2", "has_avx512f", "has_fma", "has_vnni", "has_intel_amx",
       "has_neon", "has_neon_int8_dotprod", "has_neon_int8_matmul"].map (method "False"))
+
+/-- A question `x` about the layout of a type, which stands in brackets as a
+type or as a member of `DType`. A target may follow it when the file imports
+the name of its type, as `target` says, and there is only one. -/
+def layoutQuestionSource (x : Name) (target : Bool) : String :=
+  let one (param : String) := s!"def {x}[{param}]() -> Int:\n    while True:\n        pass\n\n"
+  let params := ["T: TrivialRegisterPassable", "dtype: DType"]
+  String.join ((params ++ if target then params.map (· ++ ", target: CompilationTarget") else []).map one)
+
+/-- `_RegisterPackType[A, B]`, the two results of one instruction. `r[0]` and
+`r[1]` read them (`MojoGrimoire.Comptime.packPart?`), and only the body of
+`llvm_intrinsic` builds one. -/
+def packTypeSource : String :=
+  "struct _RegisterPackType[A: TrivialRegisterPassable, B: TrivialRegisterPassable](TrivialRegisterPassable):
+    var _first: Self.A
+    var _second: Self.B
+
+    def __init__(out self, *, _first: Self.A, _second: Self.B):
+        self._first = _first
+        self._second = _second
+
+    def _read0(self) -> Self.A:
+        return self._first
+
+    def _read1(self) -> Self.B:
+        return self._second
+"
 
 /-- `inlined_assembly` or `llvm_intrinsic` for calls with `n` arguments, whose
 types are open: `text` is the name of its first parameter, and `more` those
@@ -75,9 +119,10 @@ def machineSource (f text more : String) (n : Nat) : String :=
     s!"TrivialRegisterPassable, *Ts: AnyType, {more}has_side_effect: Bool = True]({", ".intercalate args}) -> ResultType:\n" ++
     "    while True:\n        pass\n"
 
-/-- The text of the name `x` of `std.sys` for a file whose calls of it have the
-numbers `ns` of arguments. -/
-def buildSource (x : Name) (ns : List Nat) : String :=
+/-- The text of the name `x` of `std.sys` or a module in it for a file whose calls of it have the
+numbers `ns` of arguments, and which imports `CompilationTarget` if `target`
+holds. -/
+def buildSource (x : Name) (ns : List Nat) (target : Bool) : String :=
   match x with
   | "CompilationTarget" => targetSource
   | "is_defined" => "def is_defined[name: StaticString]() -> Bool:\n    return " ++ isOneOf standingFlags ++ "\n"
@@ -95,7 +140,11 @@ def get_defined_int[name: StaticString, default: Int]() -> Int:
 "
   | "inlined_assembly" => String.join (ns.map (machineSource x "asm" "constraints: StaticString, "))
   | "llvm_intrinsic" => String.join (ns.map (machineSource x "intrin" ""))
-  | x => s!"def {x}() -> Bool:\n    return False\n"
+  | "simd_width_of" | "bit_width_of" => layoutQuestionSource x target
+  | "simd_byte_width" => s!"def {x}() -> Int:\n    return {registerBytes}\n"
+  | "simd_bit_width" => s!"def {x}() -> Int:\n    return {8 * registerBytes}\n"
+  | "_RegisterPackType" => packTypeSource
+  | x => s!"def {x}() -> Bool:\n    return {if x == "is_64bit" then "True" else "False"}\n"
 
 /-- The number of the arguments without a name in the parentheses whose `(`
 the tokens `ts` follow. -/
@@ -125,15 +174,67 @@ def callCounts (f : Name) (toks : List Token) : List Nat :=
   let ns := (go toks).eraseDups
   if ns.isEmpty then [0] else ns
 
+/-- The numbers of arguments of the calls of a method `m` among the tokens `toks`,
+each once, or 1 when there is none. -/
+def methodCounts (toks : List Token) (m : Name) : List Nat :=
+  let rec go : List Token → List Nat
+    | a :: b :: c :: ts =>
+      if a.tok == .sym "." && b.tok == .ident m && c.tok == .sym "(" then argumentCount ts :: go (b :: c :: ts)
+      else go (b :: c :: ts)
+    | _ => []
+  let ns := (go toks).eraseDups
+  if ns.isEmpty then [1] else ns
+
+/-- The declarations of the library that the names `asked` of a program with the
+tokens `toks` stand for, after those of the texts `helpers`. -/
+def buildLibrary (toks : List Token) (asked : List Name) (helpers : List String) : Except SyntaxError Program := do
+  let places := asked.contains "Logger" && toks.any (·.tok == .ident "location")
+  let (small, build) := asked.partition fun x => smallNames.any (·.1 == x)
+  let texts := helpers ++ build.map (fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget")) ++
+    (small.map (smallSource (messageCounts toks))).eraseDups ++
+    (if places && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
+    (if small.contains "Logger" then [levelSource, loggerSource (methodCounts toks) places]
+      else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
+    randomSource small
+  pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
+
+/-- The program `prog`, with the tokens `toks`, whose calls of the methods of a
+`Logger` name the one that takes their number of values (`logName`). A program
+with a method of its own by such a name is left as it is. -/
+def withLogNames (toks : List Token) (prog : Program) : Program :=
+  let own (m : Name) := prog.structs.any fun sd => sd.methods.any (·.name == m)
+  let counts := (logLevels.tail.filter (!own ·.1)).map fun (x, _) => (x, methodCounts toks x)
+  if counts.all (·.2.length < 2) then prog else
+  let call : Expr → Expr
+    | .method p m args => match counts.lookup m with
+      | some ns =>
+        let n := args.countP fun e => (splitKeyword e).1.isNone
+        let f := logName ns m n
+        .method p (if f == m then m else "$" ++ (f.drop 1).toString) args
+      | none => .method p m args
+    | e => e
+  mapFuns prog (FunDecl.mapIn id call)
+
 /-- The program `prog`, parsed from the tokens `toks`, with the declaration of
-each question about the build that it imports (`Program.imported`), after its
-own. -/
+each question about the build, each small name of the library and each helper
+(`helperSources`) that it imports (`Program.imported`), after its own. -/
 def withBuildSources (toks : List Token) (prog : Program) : Program :=
-  let asked := prog.imported.filter fun x => buildFunctions.contains x || machineFunctions.contains x
-  if asked.isEmpty then prog else
-  match parseRaw ("\n".intercalate (asked.map fun x => buildSource x (callCounts x toks))) with
+  let asked := prog.imported.filter fun x =>
+    buildFunctions.contains x || machineFunctions.contains x || smallNames.any (·.1 == x)
+  let helpers := helperSources toks prog
+  if asked.isEmpty && helpers.isEmpty then prog else
+  let prog := if asked.contains "Logger" then withLogNames toks prog else prog
+  match buildLibrary toks asked helpers with
   | .error _ => prog
   | .ok own =>
+    let prog := if helpers.isEmpty then prog else mapFuns prog (FunDecl.mapIn id (bindDiscovery toks))
+    -- A suite reads the arguments of the program, and what measures a function
+    -- the clock, which the program itself need not import.
+    let own := mapFuns own (FunDecl.mapIn id fun
+      | .call "_arguments" [] => .call argumentsVar []
+      | .call "perf_counter_ns" [] => .call (Check.systemCallee "perf_counter_ns") []
+      | .call "sleep" [e] => .call (Check.systemCallee "sleep") [e]
+      | e => e)
     let shifted := own.order.map fun
       | .struct i ms => Decl.struct (i + prog.structs.length) ms
       | .func i => .func (i + prog.funs.length)
@@ -144,6 +245,8 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       generics := prog.generics ++ own.generics
       defaults := prog.defaults ++ own.defaults
       markers := prog.markers ++ own.markers
+      constants := prog.constants ++ own.constants.map fun c =>
+        if c.owner.isNone then { c with before := c.before + prog.order.length } else c
       signatures := prog.signatures ++ own.signatures }
 
 end MojoGrimoire.Parse

@@ -41,8 +41,8 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
     match findStruct prog v, nameError prog param v with
     | some fd, none => (checkConformances prog fd).mapError (⟨v, ·⟩)
     | _, some err => throw ⟨sd.name, err⟩
-    | none, none => throw ⟨sd.name, typeError prog t⟩
-  | .listIter (.struct "$text") _ => pure ()
+    | none, none => unless Ty.struct v == errorTy prog do throw ⟨sd.name, typeError prog t⟩
+  | .listIter (.struct "$text") _ | .listIter (.struct "C text") _ => pure ()
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
   | .fn ps r effect => do
     if isIndexInvalid ps effect then throw ⟨sd.name, .invalidType r⟩
@@ -86,11 +86,18 @@ def argumentStructs (prog : Program) : Nat → Ty → List Name
         | _ => []
     | _ => []
 
+/-- The first origin in the type `t` of a field of the struct `sd` that is no
+origin parameter of `sd`, such as `o` where it is `Self.o` (#1822). -/
+def unknownOrigin? (prog : Program) (sd : StructDecl) (t : Ty) : Option Name :=
+  (originParts t).findSome? fun p =>
+    (originName? p.root).filter fun x => !(refOrigins prog sd.name).any (·.1 == x)
+
 /-- Checks that each field of the struct `sd` has a declarable type, in
 order, each first for parameter order, then from left to right
 (`checkTyNames`): the conformances of the
 structs it names, its unknown names and its repeated parameter names, in
-the order they are written, and then any other type that no field may
+the order they are written, an origin that is no parameter of the struct
+(`unknownOrigin?`), and then any other type that no field may
 have (#1394), but the type of `None` for an element of a tuple, a trait among them: "struct fields do not support trait
 types" (#1333). Resolve a struct under two or more lists or arrays here,
 before the next field, with the current chain of waiting structs (#1406),
@@ -102,6 +109,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
   for (_, t) in sd.fields do
     if badParamOrder t || leavesOrigin t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t false t
+    if let some x := unknownOrigin? prog sd t then throw ⟨sd.name, .unknownVariable x⟩
     unless validTy prog t || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩
     if nestedContainer t then
@@ -178,7 +186,8 @@ its fields reach after its own checks below, together (`after`).
 Each field must satisfy the register trait its struct declares
 (`checkRegisterField`), after resolving that field's container element
 and before going on to the next field (#1402). A direct struct field
-needs only its declared traits here.
+needs only its declared traits here. Then each field's values must be ones that
+the struct can destroy (`checkFieldEnds`, #2051).
 Second, field by field, a synthesized fieldwise initializer needs each
 field to move (`fieldwiseCycle`). An array leading back without a list
 to `s` or to a waiting struct rejects `s`. A direct field of a struct
@@ -234,13 +243,14 @@ def resolveStruct (prog : Program) :
           else if synthesized && !r.started.contains v then after := after ++ [v]
         | _ => pure ()
         (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
+      (checkFieldEnds prog sd).mapError (⟨s, ·⟩)
       if synthesizesFieldwise sd then
         for (_, t) in sd.fields do
           if let some v ← fieldwiseCycle prog s pending t then
             r ← resolveStruct prog fuel chain true r v
       if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
-      (allDecorators prog (if sd.trait then .trait else .struct) s).mapError (⟨s, ·⟩)
+      (allDecorators prog (if sd.trait then .trait else if prog.cases.any (·.name == s) then .caseType else .struct) s).mapError (⟨s, ·⟩)
       let mut held : List (List Name) := []
       if !defers && !waitingStruct sd then
         let queued := r.queue

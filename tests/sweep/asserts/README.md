@@ -67,13 +67,15 @@ built earlier in another directory: a likely compiler bug,
 
 ## In the model
 
-The model follows points 1 to 6. It does not know the columns of a program's text, so its errors start with `At ?: ` in
-place of the position. `with assert_raises()` waits for `with` (#1821). The list
-is in `behind.json`.
+The model follows points 1 to 7. It does not know the columns of a program's
+text, so its errors start with `At ?: ` in place of the position. The probes
+that differ for this reason are in `behind.json`.
 
 ## Not recorded
 
-- `TestSuite`, which finds the tests of a file at compile time: not probed.
+- `TestSuite`, which finds the tests of a file at compile time, and the other
+  forms of `assert_raises`: their rule is in
+  [test-suites](../test-suites/README.md) (#2053).
 - Errors that have no class yet:
 
   | Program | The compiler's first error |

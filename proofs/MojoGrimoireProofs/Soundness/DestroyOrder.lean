@@ -42,25 +42,29 @@ theorem InOrder.runs {α : Type} {act : α → EvalM Unit} :
     rw [List.forM]
     exact RunsAs.bind h fun _ _ rest => rest.runs
 
-/-- One destruction of the place `r`, which holds `w`, when `w` holds
+/-- One destruction of the place `r`, which is no list's and no array's and
+holds `w`, when `w` holds
 something or the destruction is unconditional: the place is left holding
 what is left of `w` once it is taken (`Value.blank`), and `w` is destroyed
 from that machine, which printed nothing more. -/
 theorem destroyRefOrder {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {v v' w : Value}
     {ifPresent : Bool} {post : Unit → Machine → Prop} (slot : m.store[r.loc]? = some v)
-    (part : v.get r.path = some w) (set : v.set r.path w.blank = some v')
-    (runs : ifPresent = false ∨ w.empty = false)
+    (part : v.part r.path = some w) (set : v.put r.path w.blank = some v')
+    (runs : ifPresent = false ∨ w.empty = false) (unnoted : m.book.arrays[r.loc]? = none)
     (next : RunsAs (destroy w) {m with store := m.store.set! r.loc v'} post) :
     RunsAs (destroyRef r destroy ifPresent) m post := by
-  have skip : (ifPresent && w.empty) = false := by rcases runs with h | h <;> simp [h]
+  have plain : r.throughBytes = false := Value.part_plain part
+  have skip : ((ifPresent || r.throughBytes) && w.empty) = false := by rcases runs with h | h <;> simp [h, plain]
   unfold destroyRef
-  refine ReadOnly.bindRuns (a := w) (fun depth => .inl (inspectRun (m := {m with depth}) (by
-    simp [partAt, slot, part]))) ?_
+  refine ReadOnly.bindRuns (a := w) (.ofStep fun depth => inspectRun (m := {m with depth, deferred := []}) (by
+    simp [partAt, slot, part])) ?_
   simp only [skip, Bool.false_eq_true, ite_false]
+  refine ReadOnly.bindRuns (a := false) (.ofStep fun depth => keepsBytes_unnoted (m := {m with depth, deferred := []}) unnoted w) ?_
+  simp only [Bool.false_eq_true, ite_false]
   refine RunsAs.bind (q := fun _ s => s = {m with store := m.store.set! r.loc v'}) ?_ fun _ _ eq => eq ▸ next
-  intro depth
-  rw [writeRun (m := {m with depth}) slot set]
-  exact ⟨rfl, rfl⟩
+  intro depth writable
+  rw [runLift, writeRun (m := {m with depth, deferred := []}) slot set writable]
+  exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- A conditional destruction of a place that holds nothing destroys
 nothing and changes nothing. -/
@@ -70,21 +74,23 @@ theorem destroyRef_skip {destroy : Value → EvalM Unit} {m : Machine} {r : Ref}
   intro depth
   left
   unfold destroyRef
-  rw [runReadBind, inspectRun (m := {m with depth}) part]
-  simp only [empty, Bool.and_self, ite_true]
+  rw [runReadBind, runLift, inspectRun (m := {m with depth, deferred := []}) part]
+  simp only [empty, Bool.true_or, Bool.and_self, ite_true]
   rfl
 
 /-- One drop of an operation: the place `p` is located, and the value it
 holds is taken out and destroyed. -/
 def dropPlace (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Unit := do
-  destroyRef (← placeRef prog fuel env p) (destroy prog fuel)
+  let r ← placeRef prog fuel env p
+  unless ← nothingAt prog r do destroyRef r (destroy prog fuel)
 
 /-- A drop of a place located with no change destroys what the place
 holds, from the machine it starts from. -/
 theorem dropPlace_located {prog : Program} {fuel : Nat} {env : Env} {p : Place} {r : Ref} {m : Machine}
     {post : Unit → Machine → Prop} (located : ReadOnly (placeRef prog fuel env p) m r)
+    {w : Value} (only : FieldsOnly r.path) (part : partAt m.store r = some w)
     (next : RunsAs (destroyRef r (destroy prog fuel)) m post) : RunsAs (dropPlace prog fuel env p) m post :=
-  located.bindRuns next
+  located.bindRuns ((nothingAt_fields only part).bindRuns next)
 
 /-- The order of an operation's drops: the places are destroyed in the
 order of their list, each from the machine that the one before it
@@ -125,5 +131,33 @@ theorem destroyOwnedOrder {prog : Program} {n : Nat} {env : Env} {m : Machine} {
   have visit := forM_filter (fun x : Name × Binding => destroyRef x.2.ref (destroy prog n) (ifPresent := true))
     (·.2.owned) env.reverse
   exact visit ▸ order.runs
+
+/-- The order of the destruction of a struct with no destructor: once it
+is found whole, its fields are destroyed in the order the value holds
+them, each from the machine that the one before it leaves. -/
+theorem fieldsOrder {prog : Program} {n : Nat} {s : Name} {fs : List (Name × Value)} {sd : StructDecl}
+    {m : Machine} {post : Machine → Prop} (found : Check.Declares prog s sd) (noDeinit : sd.deinit = none)
+    (built : (Value.struct s fs).initialized = true)
+    (order : InOrder (fun x : Name × Value => unless x.2.empty do destroy prog n x.2) fs m post) :
+    RunsAs (destroy prog (n + 1) (.struct s fs)) m fun _ t => post t := by
+  simp only [destroy, initialized_present built, Bool.false_eq_true, ite_false]
+  refine RunsAs.nested 3 ?_
+  simp only [built, Check.dataStruct_found found.found, noDeinit, Bool.true_or, ite_true]
+  exact order.runs
+
+/-- A complete value of a struct with no destructor holds its fields in
+the order of their declaration, and destroying it destroys them in that
+order, each from the machine that the one before it leaves. -/
+theorem declaredFieldsOrder {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) {s : Name}
+    {sd : StructDecl} {v : Value} (whole : W (.struct s) v) (found : Check.Declares prog s sd)
+    (noDeinit : sd.deinit = none) :
+    ∃ fs, v = .struct s fs ∧ fs.map Prod.fst = sd.fields.map Prod.fst ∧
+      ∀ (n : Nat) (m : Machine) (post : Machine → Prop),
+        InOrder (fun x : Name × Value => unless x.2.empty do destroy prog n x.2) fs m post →
+          RunsAs (destroy prog (n + 1) v) m fun _ t => post t := by
+  obtain ⟨fs, rfl⟩ := rel.struct whole
+  obtain ⟨-, sd', found', names, -⟩ := rel.fields whole
+  cases found.unique found'
+  exact ⟨fs, rfl, names, fun _ _ _ order => fieldsOrder found noDeinit (rel.initialized whole) order⟩
 
 end MojoGrimoire.Soundness

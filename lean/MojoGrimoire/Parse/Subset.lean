@@ -1,14 +1,17 @@
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.InputSource
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
-import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Parse.DTypeSource
+import MojoGrimoire.Comptime.Expand
+import MojoGrimoire.Parse.OpenTypeLines
+import MojoGrimoire.Parse.CaseErrors
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -44,8 +47,6 @@ outside the subset:
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
   "'List' has no free parameters" has no class in the model;
-- a function inside a function, a `lambda`, and a function type that is not
-  `thin`, until they run (#937);
 - a compile-time member of a value, until compile-time parameters are
   modelled, by the ruling of 2026-12-11 on #977.
 - a member of `List` or of an array whose types the model lacks
@@ -106,12 +107,11 @@ def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
 
 /-- Whether the function `x` of the program, used as a value, has a value
-of a function type that the subset covers: it has no overload, no `ref`
-parameter, and returns no reference. -/
+of a function type that the subset covers: it has no `ref` parameter, and
+returns no reference. Which of several functions of a name it is follows from
+the type expected of it. -/
 def thinValue (prog : Program) (x : Name) : Bool :=
-  match prog.funs.filter (·.name == x) with
-  | [fd] => fd.origin.isNone && fd.params.all (·.conv != .ref)
-  | _ => false
+  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone && fd.params.all (·.conv != .ref)
 
 /-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
 generic function of the program. -/
@@ -121,10 +121,9 @@ def callsElement (prog : Program) : Expr → Bool
 
 mutual
 /-- The first construct outside the subset in the place `p`, where the
-names `vs` are in scope: a function of the program as its root, or one in
-its indices. -/
+names `vs` are in scope: one in its indices. -/
 def Place.outside (prog : Program) (vs : List Name) : Place → Option String
-  | .var x => if funValue prog vs x then some (outsideFunValue x) else none
+  | .var _ => none
   | .field p _ => Place.outside prog vs p
   | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
@@ -145,6 +144,7 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .place (.var x) =>
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
+  | .call "$star" [p] => if p matches .call "$any" [] || (patternName? p).isSome then none else some outsideRest
   | .call _ args => Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
@@ -275,49 +275,64 @@ def programOutside (raw : Program) (bodies : List (Declared × List Nat)) (decla
   let named := declared.map fun d => { d with decl := FunDecl.withTuples raw d.decl }
   Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside (writtenTuples raw) named [] named)
-      (Outside.first (defaultOutside raw declared) body))
+      body)
 
 /-- The functions and the methods of the program `prog`, as if each were
 declared on the line `line`. -/
 def declaredOn (line : Nat) (prog : Program) : List Declared :=
-  let one (owner : Option Name) (fd : FunDecl) : Declared := ⟨owner, line, fd, fd.raises, {}⟩
+  let one (owner : Option Name) (fd : FunDecl) : Declared := { owner, line, decl := fd, raises := fd.raises }
   prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
     (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
 
 /-- The line of the first code of compile time, whose tokens are `toks`: a
-word `comptime` that names no method, a call of `materialize` or of
-`conforms_to`, or the first line when only parameters in brackets are such
-code (#1814). -/
-def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
+word `comptime` that names no method, a call of `materialize`, of `conforms_to` or of `rebind`,
+a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
+must be computed (#1689), or the first line when only parameters in brackets
+are such code (#1814), that of a vector type with such code in its
+brackets, or that of a type argument that needs it (`appliedArgumentLine`). -/
+def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
-  let calls (t : Tok) : Bool := t == .sym "(" || t == .sym "["
+  let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
   let before := (.newline : Tok) :: toks.map (·.tok)
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
-    (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
-  first.map (·.1.line) <|> if Comptime.usesComptime prog then some 1 else none
+    (t.tok == .ident "comptime" || (["materialize", "conforms_to", "rebind", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
+  nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
+    openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
+    if Comptime.usesComptime prog || passesOrigins prog toks then some 1 else none
+
+/-- The program `raw`, as parsed from the tokens `toks`, with the declarations
+of the library that read what surrounds it (`withInput`), and its functions
+`bodies` with their lines, and the names of those declarations. -/
+def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat)) :
+    Program × List (Declared × List Nat) × List Name :=
+  let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
+  let (whole, bodies) := withInput toks raw bodies
+  let whole := withDType toks whole
+  (whole, bodies, (names whole).filter (!(names raw).contains ·))
+
+/-- The construct outside the subset of the program `p`, which stands for one
+whose compile-time code starts on the line `line`, but for the declarations of
+the library named in `library`. -/
+def comptimeOutside (line : Nat) (library : List Name) (p : Program) : Option String :=
+  let ds := (declaredOn line p).filter fun d => !library.contains (d.owner.getD d.decl.name)
+  (programOutside p (ds.map (·, [])) ds).map (·.message)
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
 with `bodies` and `declared` (`parseTokens`), and with the declarations of the
-library that read what surrounds it (`withInput`), or its first construct outside
+library that read what surrounds it (`withLibrary`), or its first construct outside
 the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
-reported where such code first stands. A function inside a function is outside
-the subset wherever it stands (`nestedLine`). -/
+reported where such code first stands. Functions inside functions are replaced
+there too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  if let some line := nestedLine 0 false .newline toks then throw (.outside ⟨line, outsideNested⟩)
-  let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
-  let own := names raw
-  let (raw, bodies) := withInput toks raw bodies
-  let library := (names raw).filter (!own.contains ·)
-  if let some line := comptimeLine raw toks then
-    let outside (p : Program) : Option String :=
-      let ds := (declaredOn line p).filter fun d => !library.contains (d.owner.getD d.decl.name)
-      (programOutside p (ds.map (·, [])) ds).map (·.message)
-    match Comptime.expand outside (withBuildSources toks raw) with
+  let (raw, bodies, library) := withLibrary toks raw bodies
+  let raw ← (withCases raw).mapError ReadError.rejected
+  if let some line := comptimeLine raw declared toks then
+    match Comptime.expand (comptimeOutside line library) (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog
     | .error (.rejected r) => throw (.rejected r)
     | .error (.outside what) => throw (.outside ⟨line, what⟩)

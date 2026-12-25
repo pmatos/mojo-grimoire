@@ -132,8 +132,12 @@ explicit statements, blocks and bodies.
   that the operation at the top of the value last uses is
   `elabAssign`'s. The operation at the top of $`\_ = e` is
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
-  after those, as in Mojo; so is the value of the typed discard
-  $`\_ : t = e`, which declares no slot;
+  after those, as in Mojo, but what a pointer or a view in the value points to
+  outlives it; so is the value of the typed discard
+  $`\_ : t = e`, which declares no slot. When that operation returns a
+  reference, what the reference may point into dies after the other values. A
+  call that is a statement of its own reads no reference, and `ref r = e` copies
+  nothing (`Ctx.bound`), so there all of them die in one order;
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
@@ -155,7 +159,8 @@ explicit statements, blocks and bodies.
   drops are conditional on finding a value at run time. The body is
   made explicit with the slots live at the loop's head live at its end, since
   the next iteration may use them. The temporaries that the test makes are
-  not live at the head (`tempsIn`), so it destroys them each time it runs.
+  not live at the head (`tempsIn`), so it destroys them each time it runs,
+  but those that a call that never returns in the body keeps (`keepBlock`).
   In the body, a `break` has the slots live after the loop live after it,
   and a `continue` those live at the loop's head, so what neither uses
   dies before it, as at the end of the body;
@@ -202,6 +207,13 @@ perhaps in another order. The explicit statements agree in every detail
 (`elabStmtTree_live`).
 :::
 
+:::readable MojoGrimoire.Elab.writtenParams
+*Definition: the order of the parameters.* A call converts the arguments for `*xs` before all others, so a
+function with a number of arguments for it has these parameters first. Parameters that die
+at once die in the order of the text, the last one first: `f(1, 2, 3)` for
+`def f(var a: T, var *xs: T)` destroys 3, 2 and then 1.
+:::
+
 :::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.resultSlot MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
@@ -230,7 +242,7 @@ Its drop is skipped even when fields of other parameters die first
 the result twice, the second assignment destroys the first value.
 The kept slots are live at the end of the body. Each block tracks the references in its own scope. The elements of an `Int` that the
 body reads late are marked first (`markBlock`), then its temporaries are named
-(`tempBlock`): each hidden variable is a local variable declared where
+(`namedTemps`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
 call in whose arguments it is made, with that call's temporaries, the
@@ -246,7 +258,7 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 ```pins
 MojoGrimoire.Elab.elabStmt 4050089860297458436
 
-MojoGrimoire.Elab.flatWrites 8132841866419774428
+MojoGrimoire.Elab.flatWrites 4815825038474943925
 
 MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
 
@@ -258,7 +270,7 @@ MojoGrimoire.Elab.elabBlockLive 10772084298854879713
 
 MojoGrimoire.Elab.elabBlock 16508067753363976873
 
-MojoGrimoire.Elab.elabBody 3138331549175833896
+MojoGrimoire.Elab.elabBody 10633417022969481817
 
 MojoGrimoire.Elab.ownedParams 17813571617926097473
 
@@ -272,10 +284,9 @@ MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 7957293287398864064
+MojoGrimoire.Elab.elabFun 7999864667535030895
 
-MojoGrimoire.Elab.elabStmtLive 9940374713533747349
-
+MojoGrimoire.Elab.elabStmtLive 4701990722166626913
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
@@ -283,9 +294,11 @@ MojoGrimoire.Elab.elabStmtTree 4417756516709323844
 
 MojoGrimoire.Elab.elabBlockTree 9902842994757552330
 
-MojoGrimoire.Elab.elabIfWith 15779596336374773306
+MojoGrimoire.Elab.elabIfWith 1912714380389544813
 
-MojoGrimoire.Elab.elabLoopWith 17620548440733353712
+MojoGrimoire.Elab.elabLoopWith 2632397752479410451
 
 MojoGrimoire.Elab.resultSlot 10289592127695868891
+
+MojoGrimoire.Elab.writtenParams 15955507081962197717
 ```

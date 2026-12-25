@@ -7,13 +7,13 @@ rejected program. Some limits depend on the values reached during a run.
 def main():
     var r = range(3)
     var it = reversed(r)    # a reversed iterator
-    var n = "a b".split()   # a member of a literal not yet defined
+    var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list, an array, a view, a dictionary or a list iterator, such as an
-  optional value
+  a list, an array, a view, a text, a dictionary, a set or a list iterator,
+  such as an optional value
   ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
@@ -51,36 +51,37 @@ def main():
   for `print(xs.__unsafe_is_trivially_deinitable)` on a list of integers
   ([#977](https://github.com/pmatos/mojo-grimoire/issues/977)).
 - A member of an array that takes or gives a type the specification does
-  not define yet, such as `write_to`, `__iter__`, `__hash__`,
-  `unsafe_ptr` or `get_type_name`, and the private members of an array,
+  not define yet, such as `write_to`, `__iter__`, `__hash__`
+  or `get_type_name`, and the private members of an array,
   such as `_array`
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A call of a member of `String` that the specification does not define
-  yet, such as `s.split()` or `s.reserve_bytes(8)`. A method named
+  yet, such as `s.resize(8)`. A method named
   without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
-  holds for a member of a quoted literal, such as `"ab".split()`; a name
+  holds for a member of a quoted literal, such as `"ab".as_string_slice()`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A t-string, a loop over the characters of a String, a `Codepoint`, and a method
-  of a constant such as `String.digits.find("3")`. Of the views of a text: a list of
-  them, one as a value of a conditional expression,
-  `String(from_utf8_lossy=b)`, and bytes given as a list literal
+- A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
+  gives inside a `try`; an import of `TString`. Of an iterator over a text:
+  `s.grapheme_indices()`, `nth`, `count` and `bounds`, and `next()` of one that gives views.
+  Of the views of a text: a change or a copy of a list of them, a list literal of them
+  followed by a use of their text, one in a tuple that is not taken apart at once, in a set or in a
+  dictionary, the result of a generic function that gives one back, one as a value of a
+  conditional expression, and one of bytes that are not UTF-8 or that change while it is in use.
+  Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
-- A struct that `join` or `format` writes, by its own writer or, with
-  `{!r}`, as its representation, such as `",".join([P(1)])` for a
-  writable struct `P`
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A subscript or a transfer of an operator's result, such as `(a + 2)[0]`
-  or `(a + 2)^`. Its members can be read
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A transfer out of a field or an element of a value that no variable
+  holds, such as `f().x^`, and two transfers in a row, `f()^^`. The
+  value itself is in the subset, `f()^`
+  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
 - Overloads of `print`, `len` or `range`, or of a method that an operator,
   a subscript, a test, a call of a value or a copy calls
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
@@ -93,7 +94,7 @@ def main():
   ([#1405](https://github.com/pmatos/mojo-grimoire/issues/1405)).
 - A use of a member of `List` whose types the specification does not
   define yet, such as `xs.try_index(2)`,
-  `xs.write_to(w)`, `xs.unsafe_ptr()`, or a private member such as
+  `xs.write_to(w)`, or a private member such as
   `xs._storage` or `xs._storage_ptr()`, and a bare `xs.__init__` or
   `xs.__deinit__` that is not called
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). So is a keyword
@@ -107,13 +108,6 @@ def main():
   has no known layout. In particular `List[String]` has a known
   layout of 24 bytes per element
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
-- A use of a `Writer` parameter other than writing to it, `w.write(…)`,
-  or passing it to a `write_to`, such as `w += s` or `len(w)`: the
-  specification gives such a parameter the type `String`, the only
-  `Writer` it has, whose other members `Writer` does not promise. A
-  parameter of type `Some[K]` for a trait other than `Writer` is a
-  syntax error
-  ([#1333](https://github.com/pmatos/mojo-grimoire/issues/1333)).
 - An evaluated operation on numbers whose result Mojo does not settle: a
   shift by a count below zero or at least the width of the type, `/` with a
   zero divisor, and, as the program runs, a division of the least value of a

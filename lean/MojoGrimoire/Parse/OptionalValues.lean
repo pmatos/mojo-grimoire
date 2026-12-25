@@ -32,9 +32,10 @@ def optionalCreation (t u : Ty) (n : Nat) (infer : Ty → List (Expr × Option T
   | [(e, some s)] =>
     if s == .noneType && u != .noneType then empty
     else if s == t then (e, some t)
+    else if heldStruct (typeName s) == typeName t then (.list t [e], some t)
     else (holding t u ((infer u).map Prod.fst), some t)
   | [_] => (holding t u ((infer u).map Prod.fst), some t)
-  | es => (.call (typeName t) (es.map Prod.fst), some t)
+  | es => (construction t (es.map Prod.fst), some t)
 
 /-- The parameters of the initializer of `t`, when it is a type of
 dictionaries, of their pairs or of sets that the program declares. -/
@@ -48,7 +49,7 @@ def libraryInit (prog : Program) (t : Ty) : Option (List Param) :=
 def bareOptional (r : Expr × Option Ty) : Expr × Option Ty :=
   match materialized r.1 r.2 with
   | some t => if isOptionalTy t then r else
-    let u := Ty.struct (optionalName (Print.tyText t))
+    let u := optionalOf t
     (holding u t [r.1], some u)
   | none => r
 
@@ -60,6 +61,15 @@ def optionalConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   match args.get with
   | [r] => if (materialized r.1 r.2).isSome then some (bareOptional r) else none
   | _ => none
+
+/-- The call `Atomic(x)` in a program that imports the type: it holds a value
+of the type that `x` has on its own (#1906). -/
+def atomicConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == "Atomic" && prog.imported.contains f)
+  let [(e, t)] := args.get | none
+  let s := appliedName f [Print.tyText (← materialized e t)]
+  pure (.call s [e], some (.struct s))
 
 /-- The test whether the optional value `r` is empty, or full when `full`
 holds: what `__bool__` gives, or its opposite. -/
@@ -87,21 +97,22 @@ def noneTest (prog : Program) (full either : Bool) (a b : Expr × Option Ty) :
   else if either && isNone a then emptyTest prog full b
   else none
 
+/-- The method of a shared owner that tells whether another one owns the same
+value (#1822). No program can write its name. -/
+def sameValue : Name := "$is"
+
 /-- `a is b`, or `a is not b` when `full` holds, on the inferred operands.
-Only an optional value has the operator, and only `None` fits it. -/
+An optional value has the operator, and only `None` fits it. Two shared owners
+have it, which tells whether they own the same value. An operand whose type is one of optional
+values that no declaration has yet stays, so that inference finds the type
+(`programTuples`). -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := noneTest prog full false a b then r
+  else if let some (s, _) := declaredMethod prog a.2 sameValue then
+    let same := .call (methodCallee s sameValue) [borrowedTransfer a.1, borrowedTransfer b.1]
+    (if full then .unary .not same else same, some .bool)
   else if (a.2.bind (heldTy? prog)).isSome then (.call isCall [b.1], some .bool)
-  else (.call isNotCall [], some .bool)
-
-/-- The operator that the callee `f` stands for on the operands that `args`
-gives, if it is `is` or `is not` (`identity`). -/
-def identityCall (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
-    Option (Expr × Option Ty) :=
-  if f != isCall && f != isNotCall then none else
-  match args.get with
-  | [a, b] => some (identity prog (f == isNotCall) a b)
-  | _ => none
+  else (.call isNotCall (if a.2.any isOptionalTy then [a.1] else []), some .bool)
 
 /-- The operation `op`, `==` or `!=`, on the inferred operands `a` and `b`,
 of which one is an optional value: a test for `None` (`noneTest`), or the

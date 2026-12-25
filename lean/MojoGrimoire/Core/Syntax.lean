@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Turns
+import MojoGrimoire.Core.Callees
 
 /-!
 The places, expressions and statements of the core calculus.
@@ -26,17 +26,21 @@ which `temp` fills (`tempName`).
 
 namespace MojoGrimoire.Core
 
-/-- How a statement leaves the body of the innermost loop around it:
-`break` leaves the loop, and `continue` goes on to its next test. -/
+/-- How a statement jumps out of the blocks around it: `break` leaves the
+innermost loop, `continue` goes on to its next test, and `nextCase`, which
+no program writes, leaves a case of a `match` that fails for the cases
+after it (`casesHead`, #1810). -/
 inductive LoopExit where
   | breakLoop
   | continueLoop
+  | nextCase
   deriving DecidableEq, Repr
 
 /-- The keyword that writes the loop exit `k`. -/
 def LoopExit.keyword : LoopExit → Name
   | .breakLoop => "break"
   | .continueLoop => "continue"
+  | .nextCase => "$next"
 
 mutual
 /-- A place: a variable `x`, a field `p.f` of a place `p`, the element
@@ -145,6 +149,11 @@ inductive Stmt where
   /-- Cleans up a slot whose last use may leave it empty on this path. -/
   | dropIfPresent (p : Place)
 
+/-- The condition of the `if` that tries a case of a `match`, its first
+block, before the cases after it, its second block (#1810). The second
+block runs only when the first leaves by `nextCase`. -/
+def casesHead : Expr := .call "$cases" []
+
 mutual
 /-- The calls that locate a place, inner calls first. Each occurrence
 has its own key even when two calls have identical source text. -/
@@ -187,86 +196,9 @@ def tempName (k : Nat) : Name := "%" ++ toString k
 /-- Whether `x` is the hidden variable of a temporary (`tempName`). -/
 def isTempName (x : Name) : Bool := x.startsWith "%"
 
-/-- The variable `x` moved out at its last use, which only elaboration
-writes: the value of `x`, with `x` dying as it is read, which the
-destination takes instead of a copy (#1594). -/
-def movedOf (x : Name) : Expr := .withDrops (.place (.var x)) [.var x] [] []
-
-/-- The variable that `e` moves out at its last use (`movedOf`). -/
-def Expr.movedVar? : Expr → Option Name
-  | .withDrops (.place (.var x)) [.var y] [] [] => if x == y then some x else none
-  | _ => none
-
-theorem movedVar?_movedOf (x : Name) : (movedOf x).movedVar? = some x := by
-  simp [Expr.movedVar?, movedOf]
-
-/-- The value `e`, copied into the variable `y`, which dies at once: only
-elaboration writes it, for a copy that is not made (#1594). -/
-def unmadeOf (y : Name) (e : Expr) : Expr := .withDrops e [.var y] [] [.var y]
-
-/-- The value whose copy into the variable `y` is not made (`unmadeOf`). -/
-def Expr.unmade? (y : Name) : Expr → Option Expr
-  | .withDrops e [.var x] [] [.var z] => if x == y && z == y then some e else none
-  | _ => none
-
 /-- The name of the variable that holds the value of a `return` while the
 cleanups on its way out of the function run (#1460). -/
 def resultName : Name := "$result"
-
-/-- The variable into which the statement `s` makes no copy (`unmadeOf`),
-the value that it reads, and what is left of the statement. -/
-def Stmt.unmade? : Stmt → Option (Name × Expr × Stmt)
-  | .decl y t (some e) => (e.unmade? y).map (y, ·, .decl y t none)
-  | .assign (.var y) e => (e.unmade? y).map (y, ·, .pass)
-  | .ret (some e) => (e.unmade? resultName).map (resultName, ·, .ret none)
-  | _ => none
-
-/-- The operand `e`, a place or a call that returns a reference, copied in
-its turn among the operands of an operation, a copy right after which `drops`
-die: only elaboration writes it, where the copy is the last use of the
-variables that hold what it reads. No other expression names a death twice. -/
-def dyingAfter (e : Expr) (drops : List Place) : Expr :=
-  .withDrops (.withDrops e [] [] drops) [] [] drops
-
-/-- What `e` copies before the places that then die (`dyingAfter`). -/
-def Expr.dyingAfter? : Expr → Option (Expr × List Place)
-  | .withDrops (.withDrops e [] [] (d :: ds)) [] [] (_ :: _) => some (e, d :: ds)
-  | _ => none
-
-/-- The place `x^` at the head of the places that die once the operands of a
-call of a method are read: the receiver, the variable `x`, does not die but
-moves into the call's `self`. Only elaboration writes it, where the call is
-the last use of `x`. -/
-def takenReceiver (x : Name) : Place := .transferred (.var x)
-
-/-- Whether the place `p` is the whole of the hidden variable `x` that holds
-the value a call returns. -/
-def Place.heldIn (p : Place) (x : Name) : Bool :=
-  match p with
-  | .var y | .deref _ (.temp y _) => x == y
-  | _ => false
-
-/-- The variable that the call of a method `e`, which destroys the places
-`pre` once its operands are read, moves into its `self` (`takenReceiver`),
-the call with `x^` as its receiver, and what is left of `pre`. The receiver
-may be the hidden variable that holds a value (`Place.heldIn`). -/
-def Expr.takenReceiver? (e : Expr) (pre : List Place) : Option (Expr × List Place) :=
-  match e, pre with
-  | .method p m es, .transferred (.var y) :: ds =>
-    if p.heldIn y then some (.method (.transferred p) m es, ds) else none
-  | _, _ => none
-
-/-- The expression `e`, but a variable moved out at its last use
-(`movedOf x`) as the transfer `x^`, and a receiver that moves there
-(`takenReceiver`) as one too, which they are evaluated as. -/
-def Expr.asTransfer (e : Expr) : Expr :=
-  match e with
-  | .withDrops (.place (.var x)) [.var y] [] [] => if x == y then .transfer (.var x) else e
-  | .withDrops op pre early post =>
-    match op.takenReceiver? pre with
-    | some (op, pre) => .withDrops op pre early post
-    | none => e
-  | e => e
 
 /-- A raw `for` head, containing its iterable. -/
 @[match_pattern] def forHeader : Name := "$for"
@@ -278,6 +210,13 @@ inductive LoopBinding where
   | var
   | ref
   deriving DecidableEq, Repr
+
+/-- The hidden variable that holds each value of a `for` which assigns it to a
+place. -/
+@[match_pattern] def targetName : Name := "$target"
+
+/-- The hidden reference to that place, when an index or a call finds it. -/
+def placeName : Name := "$place"
 
 /-- The raw `for` head of a loop that binds each element as `b` does. -/
 def LoopBinding.header : LoopBinding → Name
@@ -336,68 +275,6 @@ def tempsList : List Expr → List Place
   | [] => []
   | e :: es => tempsIn e ++ tempsList es
 end
-
-/-- The callee of a call of the method `m` of the struct `s` as a
-function, written `s.m`, which takes the receiver as its first argument,
-as Mojo's `S.m(r, …)` does. Inference makes such a call of an operator
-or a call whose operand is a struct that declares the method (#191). With `reflected`, written `~s.m`, its first two
-parameters are swapped: a reflected operator, such as `a + b` that
-calls `b.__radd__(a)`, evaluates its operands left to right and passes
-the right one as the receiver. No name of a program holds `.` or `~`,
-so no such callee names a function or a struct. -/
-def methodCallee (s m : Name) (reflected : Bool := false) : Name :=
-  (if reflected then "~" else "") ++ s ++ "." ++ m
-
-/-- The parts of the name `g` between its dots outside brackets. -/
-def dotParts (g : Name) : List String :=
-  let step := fun (depth, part, parts) c =>
-    if c == '.' && depth == 0 then (0, [], part :: parts)
-    else (if c == '[' then depth + 1 else if c == ']' then depth - 1 else depth, c :: part, parts)
-  let (_, part, parts) := g.toList.foldl step (0, ([] : List Char), ([] : List (List Char)))
-  (part :: parts).reverse.map (String.ofList ·.reverse)
-
-/-- The struct and the method that the callee `f` names, and whether it is
-reflected, when it is a `methodCallee`, whatever its arguments' turns
-(`turnedCallee`). -/
-def calleeMethod (f : Name) : Option (Name × Name × Bool) :=
-  let f := calleeName f
-  let (reflected, g) := if f.startsWith "~" then (true, (f.drop 1).toString) else (false, f)
-  -- The brackets of a type, `SIMD[DType.int8, 4]`, may hold dots.
-  match if g.contains '[' then dotParts g else g.splitOn "." with
-  | [s, m] => some (s, m, reflected)
-  | _ => none
-
-/-- Whether the callee `f` is the setter that `q[i] = e` calls. A call of it
-that a program writes stays a method call, and so does one whose arguments
-have turns. A name that does not end so is told apart without splitting it. -/
-def setterCallee (f : Name) : Bool :=
-  f.endsWith ".__setitem__" && (calleeTurns f).1.isEmpty &&
-    (calleeMethod f).any fun (_, m, reflected) => m == "__setitem__" && !reflected
-
-/-- Whether the callee `f` is the reflected method that an operator calls on
-its right operand. -/
-def reflectedCallee (f : Name) : Bool :=
-  (calleeMethod f).any (·.2.2)
-
-/-- The turns of the operands of a call of `f`: those of its arguments
-(`calleeTurns`), or of the operands of a reflected operator, whose method
-takes the right one first; none when each stands in its parameter's place. -/
-def operandTurns (f : Name) : List Nat :=
-  if reflectedCallee f then [1, 0] else (calleeTurns f).1
-
-/-- The in-place operator methods, including those whose operator syntax
-is outside the subset (#200). -/
-def inPlaceOperator (m : Name) : Bool :=
-  ["__iadd__", "__isub__", "__imul__", "__itruediv__", "__ifloordiv__", "__imod__",
-    "__ipow__", "__imatmul__", "__ilshift__", "__irshift__", "__iand__", "__ixor__",
-    "__ior__"].contains m
-
-/-- Whether the callee `f` is the in-place method of a struct that an
-operator such as `p += e` calls: its receiver must be a place that may
-change, whatever the convention of its `self`. -/
-def inPlaceCallee (f : Name) : Bool :=
-  (calleeMethod f).any fun (_, m, reflected) =>
-    inPlaceOperator m && !reflected
 
 /-- The struct whose `__bool__` the expression `e` calls, and the operand it
 tests, when `e` is such a call, which inference makes to test a struct

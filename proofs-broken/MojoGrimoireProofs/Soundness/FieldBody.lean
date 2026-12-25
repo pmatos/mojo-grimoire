@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Check.InitializerAssign
 import MojoGrimoireProofs.Soundness.ScalarEval
 import MojoGrimoireProofs.Soundness.ScalarCheckOperand
 import MojoGrimoireProofs.Soundness.FieldPermissions
@@ -39,7 +40,7 @@ theorem checkedFieldAssignment {e : Expr} {name : Name} {Q : Ty → Prop}
       (ScopePostAt true allowed prog s.vars out.vars env m.store) := by
   cases target with
   | @place p v steps _ path found access source typed =>
-    obtain ⟨write, rhs, state⟩ := checkedDirectField found access.notAlias path field typed origins
+    obtain ⟨write, rhs, state⟩ := checkedDirectField found struct access.notAlias path field typed origins
       mode noList wrong reads checked
     have can := (ScalarCheck.requireMutableReads p .call s s.changes () s write).2 v
       (by rw [(splitPlace_fields path).1]; exact found)
@@ -47,7 +48,7 @@ theorem checkedFieldAssignment {e : Expr} {name : Name} {Q : Ty → Prop}
     have mutableAccess := (access.resolve_left free).resolve_left (canChange_readOnly can)
     have allowedBase := permit v (List.mem_of_find?_eq_some found) mutableAccess _ bound
     have named : ∃ b ∈ env, b.2.ref = base := ⟨_, lookup_mem bound, rfl⟩
-    have lookup : env.lookup v.name = some ⟨base, false, .struct name, false⟩ := by
+    have lookup : env.lookup v.name = some ⟨base, false, .struct name, false, none⟩ := by
       rw [partBinding, mutableAccess, struct] at bound
       exact bound
     rw [struct] at whole root typed
@@ -116,7 +117,7 @@ theorem FieldSource.scalarRead {q : Place}
         copyPlaceFields found access.notAlias path typed scalar
     refine ⟨reads, fun n => ?_⟩
     obtain ⟨base, _, bound, held, _, whole, _⟩ := fieldBase frame found access source
-    obtain ⟨_, part, full⟩ := whole.get (fieldPath_of_typeOf q _ _ path typed)
+    obtain ⟨_, part, full⟩ := whole.part (fieldPath_of_typeOf q _ _ path typed)
     obtain ⟨_, type, read⟩ := fieldValue (prog := prog) (m := m) bound held (fieldPath_of_typeOf q _ _ path typed) path part (full.toScalar scalar) n
     exact read.executes.weaken (by
       rintro _ _ ⟨rfl, rfl⟩
@@ -185,14 +186,14 @@ theorem checkedScalarParam {prm : Param} {e : Expr} {Q : Ty → Prop}
     simp only [List.append_nil]
     refine ⟨⟨old, now, full⟩, ?_⟩
     obtain ⟨cell, slot, read⟩ := Option.bind_eq_some_iff.mp now
-    obtain ⟨next, set⟩ := set_of_get w.narrow r.path read (by rintro rfl; cases full.initialized)
+    obtain ⟨next, set⟩ := set_of_get w.narrow r.path only read (by rintro rfl; cases full.initialized)
     intro output depth k
     rw [writeRun slot set]
     refine ⟨rfl, effect.trans ?_⟩
     rcases root with struct | ⟨path, _⟩
     · obtain ⟨name, fs, atRoot⟩ := effect.root struct
       cases slot.symm.trans atRoot
-      exact full.overwritePart val.narrow slot read set named permission
+      exact full.overwritePart val.narrow slot only read set named permission
     · rw [path] at read set
       cases read
       cases set

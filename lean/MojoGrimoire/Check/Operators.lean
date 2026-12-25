@@ -25,7 +25,7 @@ has the stored-value operations, and a literal its own members
 (`literalHasMember`, #238). -/
 def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
-  | .num _ => m != "__call__"
+  | .num _ => !["__call__", "__matmul__"].contains m
   | .string => (StringOp.ofMethod m).isSome
   | .bool => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__", "__bool__", "__and__",
       "__or__", "__xor__"].contains m
@@ -36,6 +36,17 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .noneType | .unknown | .listIter .. => false
   | .fn .. => m == "__call__"
   | .str _ => literalHasMember m
+
+/-- The error of a use of the method `m`, which a value of the type `t` lacks:
+`missingMethod`. The name of a type that has `m` is no value of that type, which
+is a mismatch of the method's `self`, unless `m` has several overloads, as the
+equality of a `String` has: then none fits (#1597). -/
+def lackedMethod (prog : Program) (t : Ty) (m : Name) : CheckError :=
+  match typeValueOf? t with
+  | some .string => if ["__eq__", "__ne__"].contains m then .noMatchingMethod m
+    else if hasMethod prog .string m then .typeMismatch .string t else .missingMethod t m
+  | some u => if hasMethod prog u m then .typeMismatch u t else .missingMethod t m
+  | none => .missingMethod t m
 
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
 model gives it, beside a `Bool`: a number, a `String`, a list (#187) or a
@@ -169,6 +180,28 @@ def literalNumTy? (e : Expr) : Option Ty :=
 def numLiteral (e : Expr) : Bool :=
   (literalNumTy? e).isSome
 
+/-- Whether `e` is made of literals of numbers, integers or not, and arithmetic. The
+compiler keeps its exact value, of a literal's type (#1819). -/
+def literalNumber : Expr → Bool
+  | .int _ | .num (.literal _) => true
+  | .unary .neg a | .unary .pos a | .unary .invert a => literalNumber a
+  | .binary op a b => (op.intOp?.isSome || op == .div) && literalNumber a && literalNumber b
+  | _ => false
+
+/-- Whether nothing in the constant `e` is a float of a type of its own or
+converted from another type of number, as in `Float64(2.5)` and `Int(Int8(3))`. -/
+def plainConstant : Expr → Bool
+  | .num (.float ..) | .unary (.cast _) _ => false
+  | .unary _ a => plainConstant a
+  | .binary _ a b => plainConstant a && plainConstant b
+  | _ => true
+
+/-- Whether a `var` parameter copies the constant `e`, as `True`, `Int(3)` or
+`1 < 2`: one that is not made of literals of numbers alone, and holds
+none that `plainConstant` leaves out (#1819). -/
+def copiedConstant (e : Expr) : Bool :=
+  !literalNumber e && plainConstant e
+
 /-- The type of the literal `a` on the left of an operator that has several
 overloads there: every operator of numbers but `**`. -/
 def leftLiteral (op : BinOp) (a : Expr) : Option Ty :=
@@ -185,7 +218,8 @@ def inferredOperatorArity (m : Name) : Option Nat :=
       "__rfloordiv__", "__rmod__", "__iadd__", "__isub__", "__imul__", "__truediv__", "__and__",
       "__or__", "__xor__", "__lshift__", "__rshift__", "__rtruediv__", "__rand__", "__ror__",
       "__rxor__", "__rlshift__", "__rrshift__", "__rpow__", "__itruediv__", "__ifloordiv__",
-      "__imod__", "__iand__", "__ior__", "__ixor__", "__ilshift__", "__irshift__"].contains m
+      "__imod__", "__iand__", "__ior__", "__ixor__", "__ilshift__", "__irshift__", "__matmul__",
+      "__rmatmul__", "__imatmul__"].contains m
     then some 2
   else none
 
@@ -196,7 +230,7 @@ def operatorArity (m : Name) : Option (Nat × Nat) :=
   if m == "__pow__" || m == "__ipow__" then some (2, 3)
   else if ["__await__", "__mlir_i1__"].contains m then some (1, 1)
   else if inPlaceOperator m ||
-      ["__matmul__", "__rmatmul__", "__contains__", "__is__", "__isnot__"].contains m
+      ["__contains__", "__is__", "__isnot__"].contains m
     then some (2, 2)
   else (inferredOperatorArity m).map fun n => (n, n)
 
@@ -225,15 +259,15 @@ def operatorMisfit (fd : FunDecl) : Option CheckError := do
 /-- An invalid receiver, a later input that omits its type, or a
 malformed operator signature. Such a declaration must resolve its
 signature before it can count as a redefinition (#215, #1128). -/
-def repeatMisfit (s : Name) (fd : FunDecl) : Bool :=
-  (fd.params.find? (·.conv != .out)).all (·.ty != .struct s) ||
+def repeatMisfit (s : Name) (fd : FunDecl) (static : Bool) : Bool :=
+  !static && (fd.params.find? (·.conv != .out)).all (!isOwn s ·.ty) ||
     fd.params.any (·.ty == .unknown) || (operatorMisfit fd).isSome
 
 /-- An invalid second declaration of the method `m` resolves at lookup.
 An earlier redefinition takes precedence over a malformed third. -/
 def malformedRepeat (prog : Program) (s m : Name) : Option FunDecl :=
   (findStruct prog s).bind fun sd =>
-    (sd.methods.filter (·.name == m))[1]?.filter (repeatMisfit s)
+    (sd.methods.filter (·.name == m))[1]?.filter (repeatMisfit s · (sd.statics.contains (overloadName m 1)))
 
 /-- Whether a value of the type `t` has an `__invert__`, which `not` on a
 struct's `__bool__` test applies to what the test gives (#420): a number

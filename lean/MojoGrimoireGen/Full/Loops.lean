@@ -29,13 +29,15 @@ open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoireGen
 
 /-- The head of a `for`: how it binds a value, what it runs over, the
 statements of its pattern when it has one, the variables that it binds, and
-the list that it borrows. -/
+the list that it borrows, or the view and its lists. `pair?` is the name of a
+pair of a dictionary, whose parts the statements bind. -/
 structure Head where
   binding : LoopBinding
   source : Expr
   parts : List Stmt := []
   bound : List Var
-  borrowed : Option Name := none
+  borrowed : List Name := []
+  pair? : Option Name := none
 
 /-- The name that a `for` binds: `_` one time in eight. -/
 def loopName : GC Name := do
@@ -93,20 +95,21 @@ def listHead (env : Env) : GC (Option Head) := do
   let c ← get
   let depth := c.depth + 1
   -- A borrowed list's elements must be of a type that can be copied.
-  let lists := c.vars.filter fun v => isList v.ty && env.copying v.ty != .none && readable c v
+  let lists := c.vars.filter fun v => readable c v && (rowTy? v.ty).any fun u => env.copying (.list u) != .none
   let borrowed ← if ← lift (chance 2 3) then choose? lists else pure none
   let (source, u, list?) ← match borrowed with
     | some v => do
-      markBusy v.name
-      let u := match v.ty with | .list u => u | _ => .int
-      pure (Expr.place (.var v.name), u, some v)
+      for x in v.name :: v.roots do markBusy x
+      let whole ← if env.features.views then lift (chance 2 3) else pure true
+      let source ← if whole then pure (Expr.place (.var v.name)) else Prod.fst <$> sliceOf v
+      pure (source, (rowTy? v.ty).getD .int, some v)
     | none => do
       let some (e, u) ← ownedSource env | return none
       pure (e, u, none)
   -- A `var` copies the element of a borrowed list.
   let bindings := [LoopBinding.plain, .plain, .plain] ++
     (if list?.isNone || env.copying u == .implicit then [.var, .var] else []) ++
-    (if list?.any fun v => v.mutable && !v.frozen then [.ref, .ref, .ref, .ref] else [])
+    (if list?.any (alterable c) then [.ref, .ref, .ref, .ref] else [])
   let binding ← lift (pick bindings .plain)
   let roots := (list?.map fun v => v.name :: v.roots).getD []
   -- The names of a pattern are read-only without `var`.
@@ -115,7 +118,7 @@ def listHead (env : Env) : GC (Option Head) := do
     let element := binding == .ref && !part
     { name := x, ty := t, depth, mutable := own || element, pinned := !own, element,
       roots := if own then [] else roots }
-  let borrowed := list?.map (·.name)
+  let borrowed := (list?.map fun v => v.name :: v.roots).getD []
   if let some ts := elemTys? u then
     if ts.length > 1 && (← lift (chance 1 2)) then
       let names ← ts.mapM fun _ => loopName
@@ -125,6 +128,46 @@ def listHead (env : Env) : GC (Option Head) := do
       return some { binding, source, parts, bound, borrowed }
   let x ← loopName
   pure (some { binding, source, bound := if x == "_" then [] else [bind x u], borrowed })
+
+/-- The head of a `for` over `reversed(…)`, `enumerate(…)` or `zip(…)`, which
+give the elements of a list that they borrow. -/
+def iteratorHead (env : Env) : GC (Option Head) := do
+  let some w ← iteratorWalk env | pure none
+  let own ← lift (chance 1 3)
+  let (binding, depth) := (if own then LoopBinding.var else .plain, (← get).depth + 1)
+  let bind (x : Name) (t : Ty) : Var :=
+    { name := x, ty := t, depth, mutable := own, pinned := !own, roots := if own then [] else w.borrowed }
+  if let some ts := elemTys? w.ty then
+    if ts.length > 1 && (← lift (chance 3 4)) then
+      let names ← ts.mapM fun _ => loopName
+      let parts := unpackInto (if own then .var else .ref) unpackDepth unpackName (names.map (.place ∘ .var))
+      let bound := ((names.zip ts).filter (·.1 != "_")).map fun (x, t) => bind x t
+      return some { binding, source := w.source, parts, bound, borrowed := w.borrowed }
+  let x ← loopName
+  pure (some { binding, source := w.source, bound := if x == "_" then [] else [bind x w.ty], borrowed := w.borrowed })
+
+/-- The head of a `for` over the keys, the values or the pairs of a
+dictionary, which it borrows. -/
+def dictHead (env : Env) : GC (Option Head) := do
+  let c ← get
+  let some (v, k, u) ← choose? (dictsOf c) | pure none
+  let (m, borrowed, depth) := (Place.var v.name, v.name :: v.roots, c.depth + 1)
+  let read (x : Name) (t : Ty) : Var := { name := x, ty := t, depth, mutable := false, pinned := true, roots := borrowed }
+  let kind ← lift (below 5)
+  if kind < 2 then
+    let (i, x, y) ← lift do pure (← fresh "i", ← fresh "r", ← fresh "r")
+    let parts : List Stmt := [.refDecl x (.place (.field (.var i) "key")), .refDecl y (.place (.field (.var i) "value"))]
+    return some { binding := .plain, source := .method m "items" [], parts, bound := [read x k, read y u], borrowed, pair? := some i }
+  let (t, source) ← if kind < 4 then pure (u, Expr.method m "values" [])
+    else lift (pick [(k, .place m), (k, .method m "keys" [])] (k, .place m))
+  let binding ← lift (pick ([LoopBinding.plain, .plain] ++ (if env.copying t == .implicit then [.var] else []) ++
+    if kind < 4 && storable c v then [.ref, .ref] else []) .plain)
+  let x ← loopName
+  let bound : Var := match binding with
+    | .var => { name := x, ty := t, depth }
+    | .ref => { read x t with mutable := true, element := true }
+    | _ => read x t
+  pure (some { binding, source, bound := if x == "_" then [] else [bound], borrowed })
 
 /-- `var xs: List[T] = […]` for a `for` to run over, when the program has
 lists and none is in scope. -/
@@ -140,6 +183,14 @@ def listFor (env : Env) (sh : Shape) : GC (List Stmt) := do
 /-- The head of a `for`. -/
 def forHead (env : Env) : GC Head := do
   newStatement
+  let paired ← if env.features.dicts && (← lift (chance 3 4)) then attempt (dictHead env) else pure none
+  if let some head := paired then
+    newStatement
+    return head
+  let iterated ← if env.features.library && (← lift (chance 1 3)) then attempt (iteratorHead env) else pure none
+  if let some head := iterated then
+    newStatement
+    return head
   let head ← if env.features.lists && (← lift (chance 3 4)) then
       match ← attempt (listHead env) with
       | some h => pure h
@@ -150,7 +201,7 @@ def forHead (env : Env) : GC Head := do
 
 /-- The `for` of the head `h` with the body `body`. -/
 def Head.loop (h : Head) (body : List Stmt) : Stmt :=
-  let x := if h.parts.isEmpty then ((h.bound.head?.map (·.name)).getD "_") else unpackName
+  let x := if let some x := h.pair? then x else if h.parts.isEmpty then ((h.bound.head?.map (·.name)).getD "_") else unpackName
   .whileLoop (.call h.binding.header [h.source]) (.decl x .unknown none :: h.parts ++ body)
 
 /-- The variables `pre` after a loop that began with them, whose body ends

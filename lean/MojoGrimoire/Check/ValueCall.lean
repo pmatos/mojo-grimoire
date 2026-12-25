@@ -25,6 +25,21 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Leaves by the error edge of a `raise` of an error of the type `t`. -/
+def leaveRaise (t : Ty) : CheckM Unit := do
+  modify fun s => { s with raising := true, errorKind := t }
+  leaveEdge
+  modify fun s => { s with live := false }
+
+/-- Raises the error of the type `t` that the hidden variable `x` holds
+(`throwCall`), once `take` has checked that it moves out. -/
+def checkThrow (prog : Program) (t : Ty) (x : Name) (take : CheckM Unit) : CheckM Ty := do
+  checkRaises true
+  take
+  markMoved prog (.var x)
+  leaveRaise (errorKind prog t)
+  pure .noneType
+
 /-- A message can be made from a writable value, including a literal
 string. With no operand, `raise` forwards the current exception. A
 `raise` leaves by its error edge once its message is made. -/
@@ -32,11 +47,11 @@ def checkErrorCall (f : Name) (args : List Expr) (message : CheckM Unit) : Check
   if f == "$raise" then
     checkRaises true
     if args.isEmpty && !(← get).handling then throw .raisingCall
-  message
+  tryCatch message fun
+    | .notPrintable t => throw (if f == "$raise" then .typeMismatch (.struct "Error") t else .notPrintable t)
+    | err => throw err
   if f == "$raise" then
-    modify fun s => { s with raising := true }
-    leaveEdge
-    modify fun s => { s with live := false }
+    leaveRaise builtinErrorType
   pure (if f == "$raise" then .noneType else .struct "Error")
 
 /-- The callee that the errors and records of the call of a value name:
@@ -61,7 +76,8 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
     callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
       (check sig.params n (args.length + 1)) fun ks => do
         checkRaises (effect == .mayRaise)
-        if let some f := foreignCallee? c then (foreignEvent prog f ps r).forM instRecord
+        if let .funRef x := c then
+          if let some f := foreignFunction? x then (foreignEvent prog f (foreignFixed? x) ps r).forM instRecord
         finishCall prog asRef late valueCallee sig (c :: args) ks
   | _ =>
     match ← callee with

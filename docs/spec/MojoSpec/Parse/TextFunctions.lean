@@ -17,11 +17,20 @@ arguments that fit none of them has no matching function. The others have one, a
 the argument that does not fit is `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.textConversion MojoGrimoire.Parse.decodedText
+:::readable MojoGrimoire.Parse.textConversion MojoGrimoire.Parse.lastingBytes MojoGrimoire.Parse.TyEnv.decodedText
 *Rule: texts made of views and bytes.* `StringSpan(t)` is a view of all of `t`, and
 `StaticString(t)` needs a literal. `String(unsafe_from_utf8=b)` is the text that the bytes `b`
 spell in UTF-8. `String(from_utf8=b)` checks them, and raises an error that names the
-first byte that is not part of a character.
+first byte that is not part of a character. `StringSpan` with either keyword is a view of the
+bytes, with their origin, and `StaticString` takes only the bytes of a literal. A list literal
+as `b` is one of `UInt8`. An iterator that a function makes, such as `reversed(b)`, fits
+neither keyword, `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Parse.codepointConversion
+*Rule: `Codepoint`.* `Codepoint(t)` is the codepoint of a text that holds one, and raises as
+`ord` does when it holds another number of them. `Codepoint(n)` takes a `UInt8`.
+`Codepoint.ord(t)` is `Codepoint(t)`.
 :::
 
 :::readable MojoGrimoire.Parse.textConstant? MojoGrimoire.Parse.TyEnv.textMember
@@ -33,13 +42,17 @@ name in capitals, such as `String.DIGITS`.
 ```pins
 MojoGrimoire.Parse.textFunction 13618406091226142628
 
-MojoGrimoire.Parse.stringCall 1997994303100815553
+MojoGrimoire.Parse.stringCall 11573717096956884925
 
 MojoGrimoire.Parse.textConstant? 18413780715957739635
 
 MojoGrimoire.Parse.TyEnv.textMember 17987349889912885986
 
-MojoGrimoire.Parse.textConversion 4709946641198376401
+MojoGrimoire.Parse.codepointConversion 8828193432444412848
 
-MojoGrimoire.Parse.decodedText 11856721549155869702
+MojoGrimoire.Parse.textConversion 6195212689300180468
+
+MojoGrimoire.Parse.lastingBytes 5141324979436884193
+
+MojoGrimoire.Parse.TyEnv.decodedText 3031660241257205717
 ```

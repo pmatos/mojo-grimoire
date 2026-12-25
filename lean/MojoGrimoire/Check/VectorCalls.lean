@@ -61,7 +61,6 @@ def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty
   | "list" => some (List.replicate (c.args.headD 0).toNat t, v)
   | "__bool__" | "any" | "all" => some ([v], .bool)
   | "__contains__" => some ([v, t], .bool)
-  | "text" | "repr" => some ([v], .string)
   | "reduce_bit_count" | "__len__" => some ([v], .int)
   | "select" => some ([v, to, to], to)
   | "insert" => some ([v, to], v)
@@ -116,9 +115,13 @@ def vectorSig (f : Name) : Option Signature := do
 
 /-- The error of the operation on vectors that `f` names when its types or
 its numbers break a condition, on the number of lanes first. A list literal
-with another number of elements than lanes is one too. -/
+with another number of elements than lanes is one too, and so is the use of a
+type that a variant does not have (`typeMissing`, #2059). None fails for an
+unknown number. -/
 def vectorFault (f : Name) : Option CheckError := do
+  if f == typeMissing then return .violatedConstraint .unknown "Variant"
   let c ← VectorCall.ofName? f
+  guard !c.isOpen
   if let some v := [c.self, c.to].find? (!·.wellFormed) then return .violatedConstraint v.ty "SIMD"
   if c.fn == "list" then return .noMatchingInit c.self.ty
   if c.holds then none else some (.violatedConstraint c.self.ty c.fn)

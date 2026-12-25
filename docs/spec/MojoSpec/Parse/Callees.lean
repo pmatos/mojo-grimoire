@@ -19,32 +19,69 @@ when the Lean changes under it.
 
 A call binds its arguments to the parameters of the declaration that it runs, or of each of several.
 
-:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.marked
+:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked MojoGrimoire.Parse.onDeclared MojoGrimoire.Parse.Callee.spreadPack MojoGrimoire.Parse.Callee.spread MojoGrimoire.Parse.Callee.packFirst
 *Definition: the parameters that a call sees.* A declaration has its parameters
 with their kinds and default values. A call that gives each argument by
 position needs binding when a declaration it may run has a keyword-only
-parameter or, among overloads, a default value.
+parameter, a parameter `*xs` or `**k`, arguments for `*a: *Ts`, parameters in brackets, or a default value that is no literal, or, among
+overloads, any default value. `*xs` takes the arguments by position that are left
+when the parameters before it have theirs, and stands for as many parameters. `**k`
+does the same with the arguments given by other names.
 :::
 
 :::readable MojoGrimoire.Parse.funCallees MojoGrimoire.Parse.methodCallees MojoGrimoire.Parse.viewCallees MojoGrimoire.Parse.initCallees
 *Rule: whose names count.* The names are those of the function or method that
 is called; of the fields, for the initializer that `@fieldwise_init`
 synthesizes; of the bound's method, for a method called through a type
-parameter; and of the function type, for a function value.
+parameter; and of the function type, for a function value. The receiver of a
+method that is not static comes before every other argument.
+:::
+
+:::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
+*Definition: methods called through a value.* The receiver fills the first
+parameter of a method, and none of a static one. A place is found freely when
+it is a variable or a field of one, for then finding it runs nothing.
+:::
+
+:::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue
+*Definition: the parameters of a function value.* The type of a function value
+gives the names, the kinds and the default values of its parameters, also
+where a field holds the value. A call of it by position alone is bound too when a
+parameter takes only its name, or is left its default value.
 :::
 
 ```pins
-MojoGrimoire.Parse.Callee 13640460736652066699
+MojoGrimoire.Parse.valueFormals 6668176122797691294
 
-MojoGrimoire.Parse.formalParams 8505673512058576311
+MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
-MojoGrimoire.Parse.marked 3630719498658498988
+MojoGrimoire.Parse.bindsValue 5527565460325080314
 
-MojoGrimoire.Parse.funCallees 17096556399743852770
+MojoGrimoire.Parse.Callee 7445134333403788140
 
-MojoGrimoire.Parse.methodCallees 17355886052329311973
+MojoGrimoire.Parse.formalParams 16003541989995627599
 
-MojoGrimoire.Parse.viewCallees 8291122519776710469
+MojoGrimoire.Parse.marked 16672704268649250000
 
-MojoGrimoire.Parse.initCallees 14692367308338437682
+MojoGrimoire.Parse.funCallees 12195300917816633222
+
+MojoGrimoire.Parse.methodCallees 12893045392879961489
+
+MojoGrimoire.Parse.viewCallees 11700231691068077770
+
+MojoGrimoire.Parse.initCallees 16540439676453424418
+
+MojoGrimoire.Parse.computedValue 14423657968909081613
+
+MojoGrimoire.Parse.Callee.spread 11066277895808283819
+
+MojoGrimoire.Parse.Callee.packFirst 6874174503541211217
+
+MojoGrimoire.Parse.onDeclared 8193509183163086013
+
+MojoGrimoire.Parse.Callee.spreadPack 16490052412200579969
+
+MojoGrimoire.Parse.throughValue 12032849623448828833
+
+MojoGrimoire.Parse.foundFreely 12497585955435726106
 ```

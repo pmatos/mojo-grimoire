@@ -16,6 +16,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- A parameter in the brackets of a struct that has origin parameters: its
+name, what a pointer with it may do when it is an origin, and how its argument
+is given. -/
+structure HeldSlot where
+  name : Name
+  kind : Option PointerKind
+  place : CtKind
+
 /-- A function as declared: the struct whose member it is, if any, the line
 of its `def`, the function, and whether it declares `raises`, which the
 program of the core calculus does not record. A second `__init__` or
@@ -28,6 +36,7 @@ structure Declared where
   decl : FunDecl
   raises : Bool
   markers : Markers := {}
+  static : Bool := false
 
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function
@@ -70,6 +79,8 @@ structure PState where
   markers : List (Name × Markers) := []
   /-- The decorators of the declarations read so far, as in the program. -/
   decorators : List (Name × List Decorator) := []
+  /-- The names of the file's structs and of the library's errors. -/
+  structs : List Name := []
   /-- The names that the file imports. -/
   imports : List Name := []
   /-- The parameters in brackets and the claims of the declarations read so
@@ -80,12 +91,36 @@ structure PState where
   /-- Whether the text being read is the library's own (#1770), which may
   apply the generic types that no program can name. -/
   library : Bool := false
+  /-- Whether the file declares a method `cast`, so that `x.cast[DType.int8]()`
+  may call it. -/
+  ownCast : Bool := false
   /-- The names of the origin written in the type of a view last read, if
   it names one (`viewArgs`). -/
   viewOrigin : Option (List Name) := none
+  /-- The type with cases being read, if one is, and those read so far. -/
+  caseType : Option CaseType := none
+  caseTypes : List CaseType := []
   /-- The origin parameters of the function being read, `[o: Origin]`, and
   what a pointer with each may do (#1822). -/
   originParams : List (Name × PointerKind) := []
+  /-- The parameters `ref [o] x: T` of each origin parameter `o` of the function
+  being read that no pointer among its parameters has (#1822). -/
+  sharedParams : List (Name × List Name) := []
+  /-- The structs of the file that have origin parameters, each with all its
+  parameters (`heldStructsOf`). -/
+  heldStructs : List (Name × List HeldSlot) := []
+  /-- The origin parameters of the struct being read, each as `Self.o`. -/
+  ownOrigins : List (Name × PointerKind) := []
+  /-- Whether the type being read stands inside a type of tuples or of optional
+  values, whose values hold what it describes. -/
+  inHolder : Bool := false
+  /-- The struct being read, if it has origin parameters. -/
+  ownStruct : Name := ""
+  /-- Whether a `raise` of a t-string was read (#1820). -/
+  raisedTemplate : Bool := false
+  /-- The constants of the file that name an origin of the library (#1903),
+  each with that name. -/
+  originNames : List (Name × Name) := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
@@ -118,6 +153,21 @@ def markStmt : P Unit := do
 
 /-- Fails with a syntax error at the next token. -/
 def fail {α : Type} (message : String) : P α := do throw ⟨← curLine, message⟩
+
+/-- The lines `lines` of the statements read, last first, with that of a `try`
+once more before those read since it, for the statement that `else` or
+`finally` adds around it. `start` holds the lines up to the `try`. -/
+def linesFromTry (start lines : List Nat) : List Nat :=
+  lines.take (lines.length - start.length) ++ start.take 1 ++ start
+
+/-- Reads the block that a `try` protects, by `p`. One that raises a
+t-string is outside the subset: its error is no `Error` but the t-string,
+whose holes may name what the `try` declares (#1820). -/
+def raisingBlock {α : Type} (p : P α) : P α := do
+  modify fun s => { s with raisedTemplate := false }
+  let body ← p
+  if (← get).raisedTemplate then fail "outside the subset: a `raise` of a t-string in a `try`"
+  pure body
 
 /-- Fails with a syntax error where something is missing: after the token
 read last, when the next one stands on a later line. The end of a
@@ -160,14 +210,26 @@ def expectSym (s : String) : P Unit := do
 def expectKw (k : String) : P Unit := do
   unless ← acceptKw k do failMissing s!"expected `{k}`"
 
+/-- The error of what stands after a statement that is complete. -/
+def notAtEnd : String := "expected the end of the line"
+
 /-- Reads the end of a logical line, or fails. -/
 def expectNewline : P Unit := do
-  unless (← peek) == some .newline do fail "expected the end of the line"
+  unless (← peek) == some .newline do fail notAtEnd
   let _ ← next
 
 /-- Skips the ends of empty logical lines. -/
 def skipNewlines : Nat → P Unit
   | 0 => pure ()
   | fuel + 1 => do if (← peek) == some .newline then let _ ← next; skipNewlines fuel
+
+/-- Reads with `p` the types of what a value holds, where the type of a view
+names its origin as that of a pointer does, when `names` holds (#1822). -/
+def insideHolder {α : Type} (names : Bool) (p : P α) : P α := do
+  let outer := (← get).inHolder
+  modify fun s => { s with inHolder := names }
+  let r ← p
+  modify fun s => { s with inHolder := outer }
+  pure r
 
 end MojoGrimoire.Parse

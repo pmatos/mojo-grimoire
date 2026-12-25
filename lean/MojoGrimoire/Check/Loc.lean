@@ -71,15 +71,16 @@ A `ref` parameter does not. -/
 def passedMutable (p : Place) : CheckM Bool := do
   pure ((← placeMutable p) && !throughTransfer p)
 
-/-- Whether a reference that a callee returns through a parameter of
-convention `c` may be changed, when its argument `m` may be: a `mut` or
-`var` parameter gives a mutable reference, a `ref` parameter one as mutable
-as its argument, and a `read` parameter an immutable one. -/
-def passOn (c : Conv) (m : Bool) : Bool :=
-  match c with
-  | .mutable | .owned => true
-  | .ref => m
-  | _ => false
+/-- `passOn` for the parameter `prm` of a callee that returns a reference into
+`os`: an origin that may not be changed, `[o: ImmOrigin]`, gives none that may
+(#1822). -/
+def passOnAs (os : List OriginPart) (prm : Param) (m : Bool) : Bool :=
+  prm.passOn m && !os.any fun o => o.root == prm.name && o.canChange? == some false
+
+/-- What `passOnAs` gives for the receiver `prm` of a method whose result has the
+origin `os`: what several owners share may always be changed. -/
+def receiverPassesOn (os : List OriginPart) (prm : Param) (m : Bool) : Bool :=
+  (originRoots os).contains sharedOrigin || passOnAs os prm m
 
 mutual
 /-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), or a
@@ -91,13 +92,13 @@ def lateCall (prog : Program) : Expr → CheckM Bool
     if lateGetter prog f then return true
     if (← findVar f).isSome then return false
     match callSig prog f with
-    | .ok ⟨_, params, _, some os, _⟩ => lateArgs prog os params args
+    | .ok ⟨_, params, _, some os, _⟩ => lateArgs prog (originRoots os) params args
     | _ => pure false
   | .method p m args => do
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
     let some ⟨_, params, _, some os, _⟩ := sig | pure false
-    lateArgs prog os params args
+    lateArgs prog (originRoots os) params args
   | .withDrops e _ _ _ => lateCall prog e
   | _ => pure false
 
@@ -142,11 +143,14 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
     if let some r ← pointees prog p m then return some r
     let some (⟨self, params, result, some os, _⟩, target) ← calledOn prog p m args.length | pure none
     let some (rest, mr) ← originsOf prog strict os params args mutableOf | pure none
+    let opened ← openedSelf prog os self p
+    let rest := opened.1 ++ rest
+    let mr := mr && opened.2
     match self with
     | some s =>
-      if os.contains s.name && !receiverByCopy p s then
+      if (originRoots os).contains s.name && !receiverByCopy p s then
         let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-        pure (some (resolve (← get).vars target ++ rest, passOn s.conv (← mutableOf p) && mr))
+        pure (some (namedParts os s.name (resolve (← get).vars target) ++ rest, receiverPassesOn os s (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
   | .withDrops e _ _ _ => locOfAs prog strict e mutableOf
@@ -163,28 +167,31 @@ def placeOf : Expr → Option Place
 reference the callee returns may be changed through. A `var` parameter
 gives the place `p` of its argument `p^`, which a temporary has none of
 (#888). -/
-def originsOf (prog : Program) (strict : Bool) (os : List Name) (params : List Param) (args : List Expr)
+def originsOf (prog : Program) (strict : Bool) (os : List OriginPart) (params : List Param) (args : List Expr)
     (mutableOf : Place → CheckM Bool) : CheckM (Option (List Place × Bool)) :=
   match params, args with
   | prm :: prms, a :: args => do
     let some (rest, m) ← originsOf prog strict os prms args mutableOf | pure none
-    if os.contains prm.name && prm.conv == .owned then
+    let part := namedParts os prm.name
+    if (originRoots os).contains prm.name && prm.conv == .owned then
       let vars := (← get).vars
-      pure (some (match a with | .transfer p => resolvePlace vars p ++ rest | _ => rest, m))
-    else if os.contains prm.name then
+      pure (some (match a with | .transfer p => part (resolvePlace vars p) ++ rest | _ => rest, m))
+    else if (originRoots os).contains prm.name then
       if let some p := placeOf a then
         if ← intElemBool prog p then
           pure (some (rest, false))
         else
           let some (qs, mq) ← locOfAs prog strict a mutableOf
             | do pure (if strict then none else some (rest, false))
-          pure (some (qs ++ rest, m && passOn prm.conv mq))
+          pure (some (part qs ++ rest, m && passOnAs os prm mq))
       else
         let some (qs, mq) ← locOfAs prog strict a mutableOf
           | do pure (if strict then none else some (rest, false))
-        pure (some (qs ++ rest, m && passOn prm.conv mq))
-    else pure (some (rest, m))
-  | _, _ => pure (some ([], true))
+        pure (some (part qs ++ rest, m && passOnAs os prm mq))
+    else
+      let (ps, mp) := openedPlaces prog os prm a (← get).vars
+      pure (some (ps ++ rest, m && mp))
+  | _, _ => pure (some ([], !readsUntracked (originRoots os)))
 end
 
 /-- The origins of the located operand `e`, and whether it may be changed
@@ -223,14 +230,16 @@ def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
   | .call f args => do
     if (← findVar f).isSome then return false
     match callSig prog f with
-    | .ok ⟨_, params, _, some os, _⟩ => tempArgs prog direct os params args
+    | .ok ⟨_, params, _, some os, _⟩ => tempArgs prog direct (originRoots os) params args
     | _ => pure direct
   | .method p m args => do
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
     let some ⟨self, params, _, some os, _⟩ := sig | pure direct
-    if self.any (fun s => os.contains s.name && !receiverByCopy p s) && (← throughTemp p) then return true
-    tempArgs prog direct os params args
+    -- What a pointer names is no part of the pointer (#1822).
+    let pointer := pointeeMethod m && self.any (isPointer ·.ty)
+    if !pointer && self.any (fun s => (originRoots os).contains s.name && !receiverByCopy p s) && (← throughTemp p) then return true
+    tempArgs prog direct (originRoots os) params args
   | .withDrops e _ _ _ => tempOrigin prog direct e
   | _ => pure direct
 
@@ -272,9 +281,9 @@ def originPlaces (prog : Program) : Expr → CheckM (List Place)
   | .method p m args => do
     if let some (os, _) ← pointees prog p m then return os
     let some (⟨self, params, _, some os, _⟩, target) ← calledOn prog p m args.length | pure []
-    let rest ← argPlaces prog os params args
+    let rest := (← openedSelf prog os self p).1 ++ (← argPlaces prog os params args)
     match self with
-    | some s => if os.contains s.name && !receiverByCopy p s then pure (target :: rest) else pure rest
+    | some s => pure (if receiverByCopy p s then rest else namedParts os s.name [target] ++ rest)
     | none => pure rest
   | .withDrops e _ _ _ => originPlaces prog e
   | _ => pure []
@@ -284,11 +293,11 @@ def originPlaces (prog : Program) : Expr → CheckM (List Place)
 (`originPlaces`). A `var` parameter takes the place of its argument `p^`
 only. Another parameter borrows the place `p` of `p^`: the compiler
 ignores the transfer there. -/
-def argPlaces (prog : Program) (os : List Name) :
+def argPlaces (prog : Program) (os : List OriginPart) :
     List Param → List Expr → CheckM (List Place)
   | prm :: prms, a :: args => do
     let rest ← argPlaces prog os prms args
-    if !os.contains prm.name then return rest
+    if !(originRoots os).contains prm.name then return (openedPlaces prog os prm a (← get).vars).1 ++ rest
     let ps ← if prm.conv == .owned then
         match a with
         | .transfer p => pure [p]
@@ -296,7 +305,7 @@ def argPlaces (prog : Program) (os : List Name) :
       else match a with
         | .transfer p => do if ← intElemBool prog p then pure [] else pure [p]
         | _ => originPlaces prog a
-    pure (ps ++ rest)
+    pure (namedParts os prm.name ps ++ rest)
   | _, _ => pure []
 end
 
@@ -308,7 +317,14 @@ def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
   let ps ← match e with
     | .transfer p => originPlaces prog (.place p)
     | _ => originPlaces prog e
-  for p in ps do shapes := shapes ++ (← placeShapesOr prog p)
+  for p in ps do
+    -- The name of a `for ref` has the origin of the whole list or array.
+    let p ← match loopedOver? p with
+      | some q => do
+        let t ← tryCatch (placeTy prog q) fun _ => pure .unknown
+        pure (if t matches .list _ | .array .. then q else p)
+      | none => pure p
+    shapes := shapes ++ (← placeShapesOr prog p)
   pure shapes
 
 /-- The arguments among `args` that are passed as locations: every located

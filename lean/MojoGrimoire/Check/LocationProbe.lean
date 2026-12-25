@@ -74,7 +74,7 @@ theorem place (p : Program) (q : Place) (s t : State) (same : s.vars = t.vars) :
     rcases place p u s t same with ⟨ty,hs,ht⟩ | ⟨err,hs,ht⟩
     · simp only [StateT.run_bind,hs,ht]
       dsimp only [bind,Except.bind]
-      cases indexedOf ty
+      cases elementOf p ty
       · exact .inr ⟨_,rfl,rfl⟩
       · exact .inl ⟨_,rfl,rfl⟩
     · rw [StateT.run_bind,StateT.run_bind,hs,ht]; exact .inr ⟨_,rfl,rfl⟩
@@ -92,6 +92,10 @@ theorem element (p : Program) (q : Place) : Stable (intElemBool p q) := by
   have h : Stable (intElem p q) := by
     cases q <;> unfold intElem <;> first | exact .ret _ | exact probe p _ (fun t => some (computedElement t))
   exact h.bind fun _ => .ret _
+
+theorem self_stable (p : Program) (os : List OriginPart) (self : Option Param) (q : Place) :
+    Stable (openedSelf p os self q) :=
+  Stable.read (fun v => pure ((self.map fun s => openedPlaces p os s (.place q) v).getD ([], true))) fun _ => .ret _
 
 mutual
 theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
@@ -119,12 +123,15 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     · rename_i self params result os _ target
       refine (argsStable p strict hm os params args).bind fun r => ?_
       split
-      · rename_i rest mr
+      · rename_i given mr
+        refine (self_stable p os self q).bind fun opened => ?_
+        dsimp only
+        generalize opened.1 ++ given = rest, (mr && opened.2) = mr
         split
         · rename_i recv
           split
           · let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-            exact Stable.read (fun v => do pure (some (resolve v target ++ rest, passOn recv.conv (← m q) && mr)))
+            exact Stable.read (fun v => do pure (some (namedParts os recv.name (resolve v target) ++ rest, receiverPassesOn os recv (← m q) && mr)))
               fun _ => (hm _).bind fun _ => .ret _
           · exact .ret _
         · exact .ret _
@@ -135,7 +142,7 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by unfold locOfAs; exact .ret _
 
 theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
-    (hm : ∀ q, Stable (m q)) (os : List Name) :
+    (hm : ∀ q, Stable (m q)) (os : List OriginPart) :
     (ps : List Param) → (es : List Expr) → Stable (originsOf p strict os ps es m)
   | prm :: prms, a :: args => by
     unfold originsOf
@@ -144,7 +151,7 @@ theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     · rename_i rest b
       split
       · exact Stable.read (fun v => pure (some (match a with
-          | .transfer q => resolvePlace v q ++ rest | _ => rest, b))) fun _ => .ret _
+          | .transfer q => namedParts os prm.name (resolvePlace v q) ++ rest | _ => rest, b))) fun _ => .ret _
       · split
         · split
           · refine (element p _).bind fun x => ?_
@@ -154,7 +161,8 @@ theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
               split <;> exact .ret _
           · refine (location p strict hm a).bind fun _ => ?_
             split <;> exact .ret _
-        · exact .ret _
+        · exact Stable.read (fun v => pure (some ((openedPlaces p os prm a v).1 ++ rest,
+            b && (openedPlaces p os prm a v).2))) fun _ => .ret _
     · exact .ret _
   | [], _ => by unfold originsOf; exact .ret _
   | _ :: _, [] => by unfold originsOf; exact .ret _

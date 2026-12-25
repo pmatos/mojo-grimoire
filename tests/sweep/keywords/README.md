@@ -191,7 +191,16 @@ still be positional-only. `lb_*` and `pr_*` hold the calls.
 | string `resize` | `length`; `unsafe_uninit_length` |
 | string `__add__`, `__iadd__`, `__radd__`; `__mul__` | `other`, but `rhs` for a literal's `__add__` (`ln_literal_*`); `n` |
 | string `__eq__`; `__ne__`; `__lt__` and the other orders | `rhs` for a String, `other` for a literal; `other`; `rhs`. A literal's `__eq__` and `__ne__` take `rhs` alone |
-| operators of `Int` and `Bool` | `rhs`; `value` for the reflected ones; `exp` for `__pow__`, `base` for `__rpow__` |
+| operators of `Int` and `Bool` | `rhs`; `value` for the reflected ones, but `rhs` for `__rfloordiv__` and `lhs` for those of `Bool`; `exp` for `__pow__`, `base` for `__rpow__` (`lk_nm_*`) |
+| `enumerate`; `map`, `filter`; `iter`, `next` | `iterable, start`; `iterable, function`; `iterable`, `iterator` (`lk_it_*`) |
+| every type `T` | `T(copy=x)`, `T(move=x)` (`lk_cs_*`, `lk_cp_*`) |
+
+The arguments run in the order of the text, as in any call (`lk_rs_*`).
+
+`T(copy=x)` acts as `x` given by value: it moves `x` at its last use and copies
+it otherwise. `T(move=x)` of a variable needs a copy that may be implicit. A
+value that no variable holds is not copied by either, but moves once more when
+a variable takes it.
 
 These take no keyword, though the message names their parameters
 (`lb_only_*`, `lb_min_named`, `lb_list_append_bad`): a list's `append`,
@@ -235,35 +244,29 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 888 of the 936 probes. This folder's own `behind.json`
+The model agrees with 1,195 of the 1,223 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
-- members and functions of the standard library that it lacks (`lb_*`), a
-  `flush` that is no literal, and arguments of the library with effects out
-  of the order of its parameters (`ln_resize_swap`);
-- `s[i, j] op= v` with an index that has an effect (`rc_set_kw_order`,
-  `sb_two_aug_calls`), and a member or an element of `s[i, j]`
-  (`mx_lib_n1`);
+- members and functions of the standard library that it lacks (`lb_*`), and a
+  `flush` that is no literal;
+- `T(copy=x)` at the last use of `x`, which it copies (`lk_cs_last*`), and the
+  copy of a value given to a method (`lk_cs_value_*`);
+- `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
+  out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
-- a type argument written in a call of a method (`ta_method*`), or in a use of a
-  function as a value (`ta_value*`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`);
 - a parameter `*xs` (`vr_*`), a name in backticks with a space
   (`nm_quoted_space`), and a default value other than a literal (`df_*`);
-- constructs of other features: `assert`, a result `ref[a, b]`, `Int(copy=x)`
-  and a `var` argument copied before a later one converts
-  (`cv_conv_order`, #1753).
+- constructs of other features: `assert` and a result `ref[a, b]`.
 
-Some differ for a reason that needs no keyword: `lb_array_init`
-(`Array[T, n](fill)`), `va_literal_merge` (a literal of functions whose types
-differ is ambiguous), `ta_variable` and `ta_function` (a variable or a function
-where a type argument stands).
+Some differ for a reason that needs no keyword: `va_literal_merge` (a literal of functions whose types
+differ is ambiguous) and `ta_function` (a function where a type argument
+stands).
 `ln_end_none` differs too: `end=None` is `notPrintable` in the model.
-The counts are from before the model read names in backticks: of the `nm_*`
-probes, only `nm_quoted_space` is left.
+Of the `nm_*` probes, only `nm_quoted_space` is left.
 
 ## Left out
 
@@ -295,7 +298,7 @@ probes, only `nm_quoted_space` is left.
   library, `nm_` names and `ex_` other constructs.
 - `mx_`: keywords with conditionals and `@implicit` (`mixed.cases.json`,
   `conversions.cases.json`), also in calls of the library and in subscripts
-  (`mx_lib_`, `mixed_library.cases.json`), with views (`mx_view_`, and
+  (`mx_lib_`, `mixed_library.cases.json`; `lk_`, `library2_1.cases.json` to `library2_4.cases.json`), with views (`mx_view_`, and
   `vk_` for the names of their methods, `views.cases.json`) and with function
   values and type arguments (`mx_ty_`, `mixed_types.cases.json`), and
   initializers that only a keyword tells

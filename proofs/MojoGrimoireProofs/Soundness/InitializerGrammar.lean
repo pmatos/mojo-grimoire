@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Check.EnvCases
 import MojoGrimoireProofs.Soundness.StructPlaces
 
 /-!
@@ -9,6 +10,12 @@ parameter list and never unfolds the same initializer again.
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether a call of `f` runs no code of a struct, and no internal operation of
+the model. A function of the standard library that some types do not fit
+(`Check.unfitSig`) is excluded unless the program declares its own of that name. -/
+def opFree (prog : Program) (f : Name) : Bool :=
+  structFree prog f && (ordinaryName f && ((unfitSig f).isNone || (findCallee prog f).isSome))
 
 /-- The receiver and the borrowed structs whose scalar fields can be read. -/
 def initializerPlaces (prog : Program) (name : Name) (ps : List Param) : List (Name × Ty) :=
@@ -42,9 +49,9 @@ def initializerExpr (prog : Program) (name : Name) (ps : List Param) : Expr → 
   | .int _ | .bool _ => true
   | .place (.var x) => ((initializerPlaces prog name ps).lookup x).isNone
   | .place p => fieldRead prog (initializerPlaces prog name ps) p
-  | .unary _ a => initializerExpr prog name ps a
+  | .unary op a => noCast op && initializerExpr prog name ps a
   | .binary _ a b => initializerExpr prog name ps a && initializerExpr prog name ps b
-  | .call f args => ((initializerPlaces prog name ps).lookup f).isNone && structFree prog f &&
+  | .call f args => ((initializerPlaces prog name ps).lookup f).isNone && opFree prog f &&
       (findCallee prog f).any (fun fd => initializerActuals args fd.params &&
         initializerForward prog name ps args fd.params) &&
       initializerArgs prog name ps args
@@ -70,6 +77,14 @@ def initializerField (prog : Program) (name : Name) : Place → Option Ty
   | p@(.field ..) => if placeRoot p == some "self" then pathTy prog (.struct name) p else none
   | _ => none
 
+/-- An ordinary struct built field by field from integers, Booleans and
+other structs, none with origins in its type, which is neither passed in registers nor one that can be
+printed: what `constructs` asks of a struct with no initializer. -/
+def fieldwiseStruct (prog : Program) (f : Name) (sd : StructDecl) : Bool :=
+  (f != "len" && ordinaryName f) && (calleeMethod f).isNone && !sd.registerPassable &&
+    (!printable prog (.struct f) && !ownMembers f) && sd.init.isNone && (sd.fieldwiseInit && (refOrigins prog f).isEmpty) &&
+    sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2 && !holdsPointer d.2
+
 /-- A source other than a scalar expression can construct a struct field
 when the receiver is known empty. Only fieldwise construction from atoms
 is allowed here, even when other calls can use explicit initializers. -/
@@ -78,8 +93,8 @@ def initializerSource (prog : Program) (name : Name) (ps : List Param) (fresh : 
     ((t == .int || t == .bool) && initializerParams prog ps && initializerExpr prog name ps e) ||
     match e with
     | .place p => (t == .int || t == .bool) && initializerField prog name p == some t
-    | .call f args => fresh && t == .struct f && (findStruct prog f).any fun sd =>
-        sd.init.isNone && sd.fieldwiseInit && args.length == sd.fields.length &&
+    | .call f args => fresh && t == .struct f && ((initializerPlaces prog name ps).lookup f).isNone && (findStruct prog f).any fun sd =>
+        fieldwiseStruct prog f sd && args.length == sd.fields.length &&
           (args.zip (sd.fields.map (·.2))).all fun (a, u) => initializerAtom ps u a
     | _ => false
 

@@ -53,9 +53,9 @@ theorem At.rebase {env : Env} {p o : Place} {r : Ref} {b : Binding} (h : At env 
 /-- A run of two steps that succeeds, succeeds in the first and goes on
 from the machine it leaves. -/
 theorem runBind_ok {α β : Type} {x : EvalM α} {f : α → EvalM β} {m m' : Machine} {b : β}
-    (ok : (x >>= f).run m = (.ok b, m')) : ∃ a s, x.run m = (.ok a, s) ∧ (f a).run s = (.ok b, m') := by
+    (ok : (x >>= f).solo m = (.ok b, m')) : ∃ a s, x.solo m = (.ok a, s) ∧ (f a).solo s = (.ok b, m') := by
   rw [runReadBind] at ok
-  generalize h : x.run m = res at ok
+  generalize h : x.solo m = res at ok
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact ⟨a, s, rfl, ok⟩
@@ -64,7 +64,7 @@ theorem runBind_ok {α β : Type} {x : EvalM α} {f : α → EvalM β} {m m' : M
 /-- A run that takes stack levels and succeeds gives what the run inside
 gives. -/
 theorem runNested_ok {α : Type} {x : EvalM α} {d : Nat} {m m' : Machine} {a : α}
-    (ok : (nested d x).run m = (.ok a, m')) : ∃ s s', x.run s = (.ok a, s') := by
+    (ok : (nested d x).solo m = (.ok a, m')) : ∃ s s', x.solo s = (.ok a, s') := by
   rw [runReadNested] at ok
   split at ok
   · cases ok

@@ -39,13 +39,17 @@ def edgesOf (prog : Program) (s : Stmt) : List Stmt × List Stmt :=
 
 mutual
 /-- The statement `s` with the ways out of its condition at the start of its
-blocks, and those of the statements in them. -/
+blocks, and those of the statements in them. What runs as the body of a `with`
+is left without an error can raise too, before its first statement: a value that
+the handler outside the `with` reads lives until there, though no error may
+reach that handler (#1918). -/
 def edgeStmt (prog : Program) (s : Stmt) : Stmt :=
   match s with
   | .ifElse c a b =>
     let own := if !guardedHead c && c != .call "$finally" [] && (conditionRaises prog || exprRaises prog c)
       then [edge true] else []
-    .ifElse c (own ++ edgeBlock prog a) (own ++ edgeBlock prog b)
+    let left := if c == .call "$leaving" [] then [edge true] else own
+    .ifElse c (own ++ edgeBlock prog a) (left ++ edgeBlock prog b)
   | .whileLoop c body =>
     .whileLoop c ((if conditionRaises prog || exprRaises prog c then [edge true] else []) ++ edgeBlock prog body)
   | s => s
@@ -123,10 +127,5 @@ def settleBlock (prog : Program) (b : List Stmt) : List Stmt :=
     settleStmt prog s :: if (filled s).isSome && stmtRaises prog s then
       storedLast s (rest'.takeWhile isDrop) ++ rest'.dropWhile isDrop else rest'
 end
-
-/-- The explicit form that `place` gives the block `b`, found with the ways out
-of each statement that may raise in it. -/
-def withEdges (prog : Program) (place : List Stmt → List Stmt) (b : List Stmt) : List Stmt :=
-  if edgedBlock b then place b else settleBlock prog (clearEdges (place (edgeBlock prog b)))
 
 end MojoGrimoire.Elab

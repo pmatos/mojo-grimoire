@@ -35,8 +35,8 @@ it replaced by $`e`, at every depth.
 
 :::readable MojoGrimoire.Elab.stripStmt MojoGrimoire.Elab.stripBlock
 *Definition: erasing drops.* A statement or block with every `drop` and
-`dropIfPresent` in it removed, and every declaration of a hidden variable (`isTempName`), inside
-branches and loop bodies too, and the drops and temporaries erased from
+`dropIfPresent` in it removed, and every declaration of a hidden variable
+(`isTempName`) and every discard of one, inside branches and loop bodies too, and the drops and temporaries erased from
 its expressions. The copies of a cleanup that agree once erased become one
 (`eraseCopy`).
 :::
@@ -83,7 +83,7 @@ value, so erasing the drops gives the explicit value with its drops
 erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripExpr_clearEarly MojoGrimoire.Elab.stripExpr_ite_clearEarly MojoGrimoire.Elab.stripBlock_elabAssign
+:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripExpr_dropsLast MojoGrimoire.Elab.stripExpr_clearEarly MojoGrimoire.Elab.stripExpr_ite_clearEarly MojoGrimoire.Elab.stripBlock_elabAssign
 *Lemma: assignments.* Destroying values before an assignment stores its
 value only wraps the value in drops, and moving the drops of its top
 operation to the store only removes drops, so erasing the drops of an explicit assignment gives the
@@ -123,7 +123,7 @@ MojoGrimoire.Elab.stripExpr 9414606451189143821
 
 MojoGrimoire.Elab.stripExprs 15439843102789124901
 
-MojoGrimoire.Elab.stripStmt 4150931220263273537
+MojoGrimoire.Elab.stripStmt 14650681906797481267
 
 MojoGrimoire.Elab.stripBlock 14094523031349604129
 
@@ -182,4 +182,6 @@ MojoGrimoire.Elab.stripExpr_clearEarly 9085040476002626549
 MojoGrimoire.Elab.stripExpr_ite_clearEarly 9621261796138962849
 
 MojoGrimoire.Elab.stripBlock_wayCopies 11264974393443538444
+
+MojoGrimoire.Elab.stripExpr_dropsLast 90115523713909967
 ```

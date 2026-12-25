@@ -1,0 +1,18 @@
+@fieldwise_init
+struct P[a: Int, b: Int](Copyable, Writable):
+    var n: Int
+
+
+@fieldwise_init
+struct D[a: Int, b: Int = 7](Copyable, Writable):
+    var n: Int
+
+
+@fieldwise_init
+struct Z[a: Int, b: Int = a + 1](Copyable, Writable):
+    var n: Int
+
+
+#each
+$body
+#end

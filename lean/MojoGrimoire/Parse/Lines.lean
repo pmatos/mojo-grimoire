@@ -24,7 +24,7 @@ def exprStmt : Expr → Stmt
 /-- The keywords that start a compound statement in the compiler's
 grammar (`parseStmt`), which must stand on a line of its own. -/
 def compoundKeywords : List String :=
-  ["if", "for", "while", "try", "with", "match", "async", "def", "fn", "struct", "trait",
+  ["if", "for", "while", "try", "with", "match", "guard", "enum", "union", "async", "def", "fn", "struct", "trait",
    "__extension", "class"]
 
 /-- Fails, with the compiler's first error, when a compound statement
@@ -88,7 +88,7 @@ def exprsRest : Nat → P (List Expr)
   | 0 => fail "a tuple too long"
   | n + 1 => do
     unless ← acceptSym "," do return []
-    if (← peek).all (· matches .newline | .sym ";" | .sym "=") then return []
+    if (← peek).all (· matches .newline | .sym ";" | .sym "=" | .sym ":") then return []
     let e ← expr n
     pure (e :: (← exprsRest n))
 
@@ -99,12 +99,53 @@ def exprs (fuel : Nat) : P Expr := do
   if ← atSym "," then return .call tupleCall (e :: (← exprsRest fuel))
   return e
 
+/-- Reads what a statement binds, as `namePattern` does, where a part may be a
+place that exists already, one that a call finds if `calls` says so, which `placed` reads as
+such. -/
+def targetPattern (stop : Tok → Bool) (n : Nat) (calls : Bool := false)
+    (placed : Expr → P Expr := fun e => .place <$> targetPlace calls e) : P Expr :=
+  namePattern (do placed (← chain n).toExpr) stop n
+
+/-- Whether a list pattern in the targets of an assignment, the tokens before
+its `=`, has a part `*p`. The token before is `last`, and `opens` says of each
+open bracket, the innermost first, whether it opens a list pattern. -/
+def starsPart (last : Tok) (opens : List Bool) : List Token → Bool
+  | [] => false
+  | t :: ts =>
+    let first := last matches .newline | .sym "(" | .sym "[" | .sym ","
+    match t.tok with
+    | .newline | .sym ";" => false
+    | .sym "=" => !opens.isEmpty && starsPart t.tok opens ts
+    | .sym "[" => starsPart t.tok (first :: opens) ts
+    | .sym "(" | .sym "{" => starsPart t.tok (false :: opens) ts
+    | .sym ")" | .sym "]" | .sym "}" => starsPart t.tok (opens.drop 1) ts
+    | .sym "*" => (first && opens.head? == some true && assigns ts) || starsPart t.tok opens ts
+    | tok => starsPart tok opens ts
+where
+  /-- Whether an `=` follows on the line. -/
+  assigns (ts : List Token) : Bool :=
+    (ts.takeWhile fun t => !(t.tok matches .newline | .sym ";")).any (·.tok == .sym "=")
+
+/-- Whether the text that comes next is a pattern that assigns and that no
+expression can be: one in brackets that an `=` or a comma follows, as in
+`[a, *b] = e`, or one with a part `*p` in a list pattern. -/
+def startsElements : P Bool := do
+  let toks := (← get).toks
+  if starsPart .newline [] toks then return true
+  let some ⟨.sym "[", _⟩ := toks.head? | return false
+  let some (_, rest) := closedBrackets 0 toks | return false
+  return (rest.head?.any fun t => t.tok matches .sym "=" | .sym ",") && starsPart.assigns rest
+
 /-- The parts `ps` of a pattern that assigns to places, each value among
 them, such as a call, as the location that it returns (`callPlace`). -/
 def namedParts : Nat → List Expr → P (List Expr)
   | 0, _ => fail "a pattern too deeply nested"
   | n + 1, ps => ps.mapM fun
     | .call "$tuple" qs => do pure (.call tupleCall (← namedParts n qs))
+    | .call "$elements" qs | .list .unknown qs => do pure (.call elementsPart (← namedParts n qs))
+    | .call "$star" [p] => do pure (.call starPart (← namedParts n [p]))
+    | .call "$var" [p] => do pure (.call varPart (← namedParts n [p]))
+    | .call "$ref" [p] => do pure (.call refPart (← namedParts n [p]))
     | .place p => pure (.place p)
     | e => do pure (.place (← callPlace e))
 
@@ -113,5 +154,16 @@ text stands for: its first is recorded already. -/
 def markParts (ss : List Stmt) : P (List Stmt) := do
   modify fun s => { s with lines := List.replicate (ss.length - 1) (s.lines.headD 0) ++ s.lines }
   pure ss
+
+/-- The block `b` after `else:`, just read. An `if` alone gets a `pass` after
+it, since it would be an `elif` otherwise, whose test is a block of its own
+(`isElif`). -/
+def elseBlock (b : List Stmt) : P (List Stmt) := do
+  let apart := match b with
+    | [.ifElse c _ _] => isTest c
+    | _ => false
+  if !apart then return b
+  let _ ← markParts [.pass, .pass]
+  pure (b ++ [.pass])
 
 end MojoGrimoire.Parse

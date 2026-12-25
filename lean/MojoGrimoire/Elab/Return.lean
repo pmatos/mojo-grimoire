@@ -1,3 +1,5 @@
+import MojoGrimoire.Check.BitCopies
+import MojoGrimoire.Core.Unmade
 import MojoGrimoire.Elab.CallPlan
 import MojoGrimoire.Elab.LoadUses
 import MojoGrimoire.Elab.Operations
@@ -46,51 +48,25 @@ def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Exp
   elabPrintOps ctx args
     (union after (union keeps (placeUses ctx (args.filter (!isGetter ctx.prog ·))))) args
 
-/-- Whether a copy of a value of type `t` copies its bits, given the
-structs `known` whose copies do: an `Int`, a `Bool`, a function value,
-`None`, an array of such values, or one of those structs. A `String` or a
-list copies its allocation. -/
-def bitCopyType (known : List Name) : Ty → Bool
-  | .num _ | .bool | .fn .. | .noneType => true
-  | .struct s => known.contains s
-  | .array t _ => bitCopyType known t
-  | _ => false
-
-/-- The structs whose copies copy their bits: those with no copy
-initializer of their own (`StructDecl.copyInit`) whose fields all do
-(`bitCopyType`), whatever their destructors, found by iteration as
-`trivialStructs` finds its structs. -/
-def bitCopyStructs (decls : List StructDecl) : List Name :=
-  collect decls.length []
-where
-  collect : Nat → List Name → List Name
-    | 0, known => known
-    | n + 1, known =>
-      let next := decls.filterMap fun sd =>
-        if sd.copyInit.isNone && sd.fields.all (bitCopyType known ·.2) then some sd.name else none
-      if next == known then known else collect n next
-
-/-- Whether a copy of a value of type `t` is a bit copy that a last use
-makes rather than moving the value: a struct that is not register-passable
-and whose copy copies its bits (`bitCopyStructs`), such as one of `Int`
-fields, or of fields of such structs, destructors or not (#1592, #1594).
-Any other variable moves at its last use. -/
-def bitCopied (prog : Program) : Ty → Bool
-  | .struct s => (dataStruct prog s).any fun sd =>
-      !passedInRegisters sd && bitCopyType (bitCopyStructs prog.structs) (.struct s)
-  | _ => false
-
 /-- Whether `return p` copies the variable `p` and destroys it once it is
 read (`bitCopied`). -/
 def copiedVar (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   p matches .var _ && (placeTyOf prog env p).any (bitCopied prog)
+
+/-- Whether the variable or field `p`, of the type that `env` gives it, moves
+at its last use: it is in no hidden variable, and its copy is no bit copy of a
+type that is not register-passable (`bitCopied`). A value that needs no
+destruction is left a copy, which a move of it does nothing more than. -/
+def movable (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  p.isPath && !isTempName (rootOf p) && (placeTyOf prog env p).any fun t =>
+    !bitCopied prog t && !trivialType (trivialStructs prog.structs) t
 
 /-- Whether the value `e` of a declaration, an assignment or a `return` is copied from
 where it is: a place, a call that returns a reference, or the element that a
 `for` over a borrowed container visits. -/
 def copiesFrom (prog : Program) (env : TyEnv) : Expr → Bool
   | .place _ => true
-  | .withDrops e pre early post => (Expr.withDrops e pre early post).movedVar?.isNone && copiesFrom prog env e
+  | .withDrops e pre early post => (Expr.withDrops e pre early post).moved?.isNone && copiesFrom prog env e
   | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
   | .method p m es => m == "$element" || (methodSigOn prog env p m es.length).any (·.origin.isSome)
   | _ => false
@@ -127,7 +103,8 @@ is copied, and the field dies once it is read (#842), as a variable does
 whose copy is a bit copy (`copiedVar`, #1592). A variable that a cleanup
 on the way out still uses is copied too, and lives on (#1460); the empty
 `withDrops` says that it does not move. What else a copy last uses before a
-cleanup dies before the cleanup starts. -/
+cleanup dies before the cleanup starts. A field that a cleanup assigns before
+anything reads it moves (#1594). -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   let kept := ctx.sl.atReturn (some e)
   match e, diff (diff (opKeep ctx e) kept) (moves ctx.sl e) with
@@ -137,11 +114,14 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
     let dies := outerOnly (diff (ctx.owned.filter fun s =>
       (ctx.sl.of p).contains s && (copied && !ctx.sl.refResult || (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome)) kept)
     let read := ctx.sl.returning && !ctx.sl.refResult && (ctx.sl.of p).any kept.contains
-    if copyUnread ctx e && (copied || read) then unmadeOf resultName (dyingLast (.place q) dies)
+    let replaced := ctx.sl.returning && dies.any (·.samePath q) && !(q matches .var _) &&
+      (ctx.sl.fieldwise.lookup (rootOf q)).isNone && movable ctx.prog ctx.env q
+    if copyUnread ctx e && (copied || read) then unmadeOf (.var resultName) (dyingLast (.place q) dies)
+    else if replaced then movedOf q
     else if dies.isEmpty && !read then .place q else .withDrops (.place q) [] [] dies
   | _, keep =>
     let e' := (elabExpr (ctx.valueOf e) false e (union keep kept)).out
-    if copyUnread ctx e then unmadeOf resultName (dyingLast e' keep)
+    if copyUnread ctx e then unmadeOf (.var resultName) (dyingLast e' keep)
     else if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
 
 /-- The operands among `es` that are not passed by value, as `ms` says. -/

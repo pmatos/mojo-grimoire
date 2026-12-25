@@ -35,12 +35,11 @@ arguments, with `None` for each part that is not written.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.slicePartTy 16651815833245194820
 
 MojoGrimoire.Parse.sliceTy 15190849881361980038
 
-MojoGrimoire.Parse.sliceDecl 17374310605048603292
+MojoGrimoire.Parse.sliceDecl 10297464362561244514
 
 MojoGrimoire.Parse.sliceMaker 11860638024592574707
 

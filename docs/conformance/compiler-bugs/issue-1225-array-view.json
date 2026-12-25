@@ -1,0 +1,41 @@
+{
+  "issue": 1225,
+  "title": "a view of a view of an Array element stays valid after the element is replaced, and reads freed memory",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var xs: Array[List[Int], 2] = [[1, 2], [3]]\n    var a = xs[0:]\n    var b = a[0][0:]\n    xs[0] = [9]\n    print(b)\n",
+  "compiler": "the pin is right: it rejects the program, \"use of invalidated interior reference 'xs[\"element\"]'\". The bug is in the nightly 1.4.0.dev2026122321",
+  "fixed": "proposed, not ruled: rejects the program, as the pin does",
+  "model": "rejects it with the same class, as the pin does (`hu_arr_span_inner_x` in tests/sweep/views)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A view of a view of an `Array` element stays valid after the element is replaced, and reads freed memory\n\n### Bug description\n\n`a` is a view of a whole `Array`, and `b` is a view of the list that is the array's first element, reached through `a`. Replacing that element with `xs[0] = [9]` destroys the list, so `b` then points into freed memory. The compiler used to reject the use of `b` after the store. The newest nightly accepts it, and the program prints freed memory. No unsafe code is involved.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var xs: Array[List[Int], 2] = [[1, 2], [3]]\n    var a = xs[0:]\n    var b = a[0][0:]\n    xs[0] = [9]\n    print(b)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nThe program is rejected, as `1.4.0.dev2026121305` does:\n\n```\nerror: use of invalidated interior reference 'xs[\"element\"]'\nnote: origin was invalidated here\n```\n\n### Actual behavior\n\n`1.4.0.dev2026122321` builds the program, and it prints `[0, 2]`: the first number is no longer the list's.\n\nThe same store made through the view, `a[0] = [9]`, is still rejected.\n\n### Possible cause\n\nAn element of an `Array` at a constant index seems to have an origin of its own now (`origin_of(xs[0])`), apart from that of the other elements. The store to `xs[0]` then seems to invalidate only the references with that origin, and not those that were made from a view of the whole array.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026122321`; right in `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6846"
+    ],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The program ran on the nightly on GitHub's machines only, so run it on the newest nightly again before filing. Checked read-only that day: modular/modular#6846, closed on 2026-12-09, is about loops, views and strings that take the origin of the whole container, which is near the cause but not this program. Searches for invalidated interior references, for origins of `Array` elements and for use after free with `Span` find no report of this one."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a record and no decision-log entry.",
+    "2026-12-24: found by sorting what the weekly nightly run found (#1606). The program is the recorded probe `sweep/views/hu_arr_span_inner_x`. It is one of the programs that changed because an element of an `Array` at a constant index has its own origin since a nightly after 1.4.0.dev2026122205. The other two that are no longer rejected for an invalidated reference print the right output.",
+    "The pin shows no bug, so the reproducer has no suite programs, and the nightly run reports it as changed until the compiler is fixed."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "accepts the program, which prints `[0, 2]` (run 51495674456 of `nightly-mojo.yml`, by the recorded probe)"
+  }
+}

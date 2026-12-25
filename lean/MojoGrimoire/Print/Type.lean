@@ -47,7 +47,8 @@ def originPartText (p : OriginPart) : String :=
     | .field f => "." ++ f
     | .element | .index => "[0]"
     | .pointee => "[]"
-    | .origin => ".origin")
+    | .origin => ".origin"
+    | .mut _ => "")
 
 /-- The origin of a pointer type, as Mojo writes it. One that is left to what
 is passed for a parameter (`MojoGrimoire.Core.originName?`) is written by
@@ -62,12 +63,29 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else if steps.getLast? == some .origin then originPartText ⟨x, steps⟩
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
+
 /-- An effect as Mojo writes it, after a space. -/
 def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ stringText text ++ ")"
+  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
+
+/-- The type of a value of the struct `s` with the origins `os`, each as Mojo
+writes it: the origins stand before the other arguments of `s`, as in the
+declaration (`withOriginParams`). A struct whose arguments are all left to the
+value is written with its name alone. -/
+def heldTypeText (s : Name) (os : List String) : String :=
+  -- A type of the library names its origins where they stand
+  -- (`MojoGrimoire.Check.heldSlot`).
+  if (s.splitOn "Self.held0").length > 1 then
+    os.zipIdx.foldr (fun (o, k) s => s.replace s!"Self.held{k}" o) s
+  else if s.endsWith "[]" then (s.dropEnd 1).toString ++ ", ".intercalate os ++ "]"
+  else if s.endsWith "]" then
+    let base := (s.takeWhile (· != '[')).toString
+    base ++ "[" ++ ", ".intercalate os ++ ", " ++ (s.drop (base.length + 1)).toString
+  else if os.all (· == "_") then s
+  else s ++ "[" ++ ", ".intercalate os ++ "]"
 
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
@@ -76,34 +94,52 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) the parameter's type `Some[Hasher]`. -/
+(`hasherName`) `DefaultHasher`, that of the writers (`writerName`) the
+parameter's type `Some[Writer]`, and that of the calls that never return
+(`neverName`) `Never`. A struct with origin parameters is written
+with its origins (`heldName`). -/
 def tyText : Ty → String
   | .num t => t.name
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
-  | .noneType | .unknown => "None"
-  | .struct "Hasher[]" => "Some[Hasher]"
+  | .noneType => "NoneType"
+  | .unknown => "None"
+  | .struct "Hasher[]" => "DefaultHasher"
+  | .struct "Writer[]" => "Some[Writer]"
   | .struct "Slice[]" => "Slice"
+  | .struct "Never[]" => "Never"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
-  | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
+  | .struct "Codepoint[]" => "Codepoint"
+  | .struct s => match heldParts s with
+    | (s, []) => (s.dropPrefix? "$#").elim s (·.toString)
+    | (s, os) => heldTypeText s (os.map fun (k, o) => originText k o)
   | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
+  | .listIter (.struct "C text") (.pointer k o) => s!"CStringSpan[{originText k o}]"
+  | .listIter .noneType (.pointer k o) =>
+    (match k with
+      | .changing => "Mut"
+      | .reading => "Imm"
+      | _ => "") ++ s!"OpaquePointer[{originText k o}]"
   | .listIter t (.pointer k o) =>
     (match k with
       | .changing => "MutPointer["
       | .reading => "ImmPointer["
       | _ => "Pointer[") ++ tyText t ++ ", " ++ originText k o ++ "]"
+  | .listIter (.struct "$text") (.held k o) => "StringSpan[" ++ originText k o ++ "]"
+  | .listIter t (.held k o) => "Span[" ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
-      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ ")" else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ tyText r
+      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
+      else g ++ "[" ++ fnParamsText none ps ++ "]" else
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change
@@ -121,17 +157,21 @@ def fnParamsText (before : Option ParamKind) : FnParams → String
       | _, _ => ""
     let conv := paramConvText c first
     let named := match x with
-      | some x => x ++ ": "
+      | some x => bareName x ++ ": "
       | none => ""
     let default := (p.default.bind defaultText?).elim "" (" = " ++ ·)
-    let star := if p.kind == .keyword && before != some .keyword then "*, " else ""
+    let star := if p.kind == .keyword && before != some .keyword && before != some .variadic then "*, " else ""
     let next := ps.formals.head?.map (·.kind)
     let slash := if p.kind == .positional && next != some .positional &&
-      (x.isSome || next.isSome) then ", /" else ""
+      (x.isSome || ps.formals.head?.any fun q => q.kind != .keywords || q.name != "") then ", /" else ""
     let rest := match ps with
       | .nil => ""
       | ps => ", " ++ fnParamsText (some p.kind) ps
-    star ++ conv ++ named ++ tyText t ++ default ++ slash ++ rest
+    let many := match p.kind with
+      | .variadic => "*"
+      | .keywords => keywordsMark
+      | _ => ""
+    star ++ conv ++ many ++ named ++ tyText t ++ default ++ slash ++ rest
 end
 
 end MojoGrimoire.Print

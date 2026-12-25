@@ -1,11 +1,10 @@
-import MojoGrimoireProofs.Check.ElaborationReceiverAccepted
+import MojoGrimoireProofs.Check.AcceptedStructs
 
 /-!
 What acceptance says of the declared fields of a struct, for the receiver
-of an initializer. Every field of an accepted struct has a valid type, so a
-field of a struct type names a struct of the program, and the blank of the
-receiver can be laid out field by field. The fields of each struct have
-distinct names.
+of an initializer. A field of a struct type names a struct of a program of
+plain structs, and the blank of the receiver can be laid out field by
+field. The fields of each accepted struct have distinct names.
 
 The initializer proofs of `Soundness/InitializerValue.lean` and
 `Soundness/ReceiverPath.lean` reach the checker through these lemmas,
@@ -18,11 +17,16 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- One step of the loop of `checkFieldDecls` over the fields: it rejects a
-field whose type is not valid. -/
-def checkFieldType (prog : Program) : Name × Ty → Except CheckError (ForInStep PUnit)
-  | (_, t) => do
-    unless validTy prog t do throw (typeError prog t)
-    pure (.yield .unit)
+/-- Each struct field type of a program of plain structs names a declared
+struct. -/
+theorem PlainStructs.declaredField {prog : Program} (structs : PlainStructs prog)
+    {sd : StructDecl} (member : sd ∈ prog.structs) {f s : Name} (field : (f, .struct s) ∈ sd.fields) :
+    ∃ nested, Check.Declares prog s nested :=
+  structs.known sd member f s field
+
+/-- All field names of a struct are distinct in an accepted program. -/
+theorem acceptedFieldsDistinct {prog : Program} (ok : checkProgram prog = .ok ()) :
+    ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false → (sd.fields.map Prod.fst).Nodup :=
+  fun _ member own => (StructsAccepted.accepted_struct ok own member).2.1
 
 end MojoGrimoire.Check

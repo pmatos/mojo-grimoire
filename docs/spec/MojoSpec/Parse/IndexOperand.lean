@@ -71,7 +71,7 @@ MojoGrimoire.Parse.TyEnv.sourceVar 12846938516006676828
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
-MojoGrimoire.Parse.declaredMethod 8154600387430820590
+MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.IndexOperand 17369199180871963182
 
@@ -79,11 +79,11 @@ MojoGrimoire.Parse.IndexOperand.receiverTy 3560463977004271957
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.Ty.bindBuiltin 15152394360712422090
+MojoGrimoire.Parse.Ty.bindBuiltin 177277497346081184
 
 MojoGrimoire.Check.typeNameError 12858279880125092598
 
-MojoGrimoire.Check.hasMethod 13613835429060303015
+MojoGrimoire.Check.hasMethod 458673647689357287
 
 MojoGrimoire.Check.methodUnaryTy 10629690792586770659
 
@@ -95,7 +95,7 @@ MojoGrimoire.Parse.TyEnv.indexOperand 6211418399831669260
 
 MojoGrimoire.Parse.TyEnv.indexBinary 6812928927969450435
 
-MojoGrimoire.Parse.chooseBinary 8542944342238075348
+MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 
@@ -103,7 +103,7 @@ MojoGrimoire.Check.nameConverts 2555537093984420396
 
 MojoGrimoire.Check.rightParam 17570368184070072286
 
-MojoGrimoire.Check.Fit.misfit 6631206886960503701
+MojoGrimoire.Check.Fit.misfit 10491800967813019388
 
 MojoGrimoire.Check.funSig 1549491303206443590
 

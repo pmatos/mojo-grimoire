@@ -38,7 +38,10 @@ except:
 both $`u` and $`v` hold their first value until `give` is done. If it raises,
 the handler reads both. If it returns, they die before `got` is printed.
 A `raise` already is such a way. The condition of an `if` or of a loop
-has its branch at the start of each block that follows it.
+has its branch at the start of each block that follows it. What a `with` whose
+`__exit__` takes errors does at a normal end of its body has one before its first
+statement: a value that the handler outside the `with` reads lives until right
+before `__exit__`, even if nothing in the body raises.
 :::
 
 :::readable MojoGrimoire.Elab.clearEdge MojoGrimoire.Elab.clearEdges
@@ -56,11 +59,9 @@ the error still needed: those end as the call returns, before the store. If a
 variable that holds the new value ends there, that variable is the last one.
 :::
 
-:::readable MojoGrimoire.Elab.edgedStmt MojoGrimoire.Elab.edgedBlock MojoGrimoire.Elab.withEdges
-*Definition: ends found with the ways of errors.* The ends of the values of a
-body are found with these branches in place, and then the branches are taken
-out. A body that already has such a branch, which no program as written
-has, is left without more of them.
+:::readable MojoGrimoire.Elab.edgedStmt MojoGrimoire.Elab.edgedBlock
+*Definition: a body with such branches.* Whether a statement or a block has a
+branch that stands for an error already. No program as written has one.
 :::
 
 ```pins
@@ -68,7 +69,7 @@ MojoGrimoire.Elab.edge 682608328515684236
 
 MojoGrimoire.Elab.edgesOf 16106549652710562989
 
-MojoGrimoire.Elab.edgeStmt 9065445123757315050
+MojoGrimoire.Elab.edgeStmt 12880847896893047284
 
 MojoGrimoire.Elab.edgeBlock 4793911532673405602
 
@@ -85,6 +86,4 @@ MojoGrimoire.Elab.settleBlock 1403961480737177932
 MojoGrimoire.Elab.edgedStmt 14559680556947754861
 
 MojoGrimoire.Elab.edgedBlock 14618364976330115114
-
-MojoGrimoire.Elab.withEdges 4882213694722157700
 ```

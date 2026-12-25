@@ -123,7 +123,7 @@ def mustWriteJoin (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then sl.defines p else []
   | .ifElse c a b =>
     let yes := mustWriteBlockJoin sl a []
-    if c == .call "$try" [] then yes
+    if c == .call "$try" [] || c == .bool true then yes
     else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
       unionInto yes (mustWriteBlockJoin sl b [])
     else yes.filter (mustWriteBlockJoin sl b []).contains
@@ -169,6 +169,7 @@ def mustStep (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place
   | .ret _ => []
   | .decl x t _ =>
     if iteratorArray t || holdsPointer t then
+      let x := aliasName x t
       if (sl.aliases.lookup x).isSome || !assignsToBlock x rest then must
       else mustWriteBlockJoin sl rest after
     else must
@@ -195,7 +196,7 @@ theorem mustStep_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (rest
     · split
       · next h =>
         simp only [Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
-        exact mustWriteBlock_refDecl sl x _ _ _ rest after h
+        exact mustWriteBlock_refDecl sl (aliasName x t) _ _ _ rest after h
       · rfl
     · rfl
   | refDecl x e =>

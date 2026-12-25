@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Held
 
 /-!
 The types of tuples (#1332).
@@ -49,7 +49,7 @@ def noneCall : Name := "$none"
 
 /-- Whether `s` names a type of tuples (`tupleName`), and not a method of
 one, `Tuple[Int].__len__`. -/
-def isTupleName (s : Name) : Bool := s.startsWith "Tuple[" && s.endsWith "]"
+def isTupleName (s : Name) : Bool := s.startsWith "Tuple[" && (heldStruct s).endsWith "]"
 
 /-- Whether `t` is a type of tuples (`tupleName`). -/
 def isTupleTy : Ty → Bool
@@ -71,12 +71,40 @@ def unpackName : Name := "$unpack"
 /-- Whether `x` is the hidden variable of a tuple taken apart. -/
 def isUnpacked (x : Name) : Bool := x.startsWith unpackName
 
+/-- The hidden variable that stands for the sequence which `var [a, b] = e`,
+`[a, b] = e` or `for [a, b] in xs` takes apart (#1810). -/
+def sequenceName : Name := "$unlist"
+
+/-- Whether `x` is the hidden variable of a sequence taken apart. -/
+def isHeldSequence (x : Name) : Bool := x.startsWith sequenceName
+
+/-- The hidden variable for the part `i` of the pattern whose own is `h`: one
+that starts with `mark`. -/
+def nestedName (mark h : Name) (i : Nat) : Name :=
+  let path := (h.dropPrefix? unpackName <|> h.dropPrefix? sequenceName).elim h (·.toString)
+  mark ++ path ++ "." ++ toString i
+
 /-- The hidden variable of a tuple `x` that is a value of its own, whose
 elements move out of it one by one. -/
 def ownedUnpack (x : Name) : Name := x ++ "^"
 
-/-- Whether `x` is a tuple whose elements move out (`ownedUnpack`). Each
+/-- The start of the names of the hidden variables for a value that a case of
+a `match` takes apart, and for its parts that no name stands for (#1810). -/
+def takenMark : Name := "$taken"
+
+/-- The hidden variable, the `n`th, that stands for the whole value that a
+case takes apart. It is that value under another name, so nothing moves. -/
+def takenWhole (n : Nat) : Name := takenMark ++ "*" ++ toString n ++ "^"
+
+/-- The hidden variable, the `n`th, that a part of such a value moves to. -/
+def takenName (n : Nat) : Name := takenMark ++ "." ++ toString n ++ "^"
+
+/-- Whether `x` is the hidden variable of `takenWhole`. -/
+def isTakenWhole (x : Name) : Bool := x.startsWith (takenMark ++ "*")
+
+/-- Whether `x` is a value whose elements move out: a tuple that is unpacked
+(`ownedUnpack`), or a value that a case takes apart (`takenMark`). Each
 of them is then a part of its own, as the field of a struct is. -/
-def movesApart (x : Name) : Bool := isUnpacked x && x.endsWith "^"
+def movesApart (x : Name) : Bool := x.endsWith "^" && (isUnpacked x || x.startsWith takenMark)
 
 end MojoGrimoire.Core

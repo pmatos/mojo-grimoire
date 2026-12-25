@@ -23,17 +23,11 @@ operands, no operand may change what another one reads. So
 `print(xs[0:1], xs[1:2])` is not valid for a list `xs` that may change.
 :::
 
-:::readable MojoGrimoire.Check.checkPointerAccess
-*Rule: pointers among the operands of `print`.* Two operands that are pointers
-to one place are `argumentExclusivity` when one of them can change it. So
-`print(p, p)` is not valid for a pointer that can change its target.
-:::
-
 :::readable MojoGrimoire.Check.assignView
 *Definition: the assignment of a view.* An assignment to a variable that
 holds a view makes it show other elements, and writes no element. The new
 view must have the same type, which includes the origin and whether it can
-change its elements. The variable is valid afterwards, also when its old
+change its elements. A place that an origin names twice counts once. The variable is valid afterwards, also when its old
 elements are gone. A parameter that is a view can be assigned only when it
 is `var` or `mut`.
 :::
@@ -43,8 +37,5 @@ MojoGrimoire.Check.borrowedLoc 18251594611668108237
 
 MojoGrimoire.Check.checkViewAccess 13807087615523267755
 
-MojoGrimoire.Check.assignView 18273240534297422228
-
-MojoGrimoire.Check.checkPointerAccess 9594659571266120164
-
+MojoGrimoire.Check.assignView 15284796712703049476
 ```

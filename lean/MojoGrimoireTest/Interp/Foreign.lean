@@ -117,6 +117,28 @@ def main():
 "
   "conflictingSignature"
 
+-- Mojo's `getenv` calls the one of C, and takes a number.
+#guard gives "from std.ffi import c_int, external_call
+from std.os import getenv
+def main():
+    var t = String(\"A\")
+    print(getenv(\"A\"))
+    print(external_call[\"getenv\", c_int](t.unsafe_ptr()))
+"
+  "conflictingSignature"
+
+-- An optional pointer passes a number, not an address.
+private def optional (second : String) := s!"from std.ffi import c_char, c_int, external_call
+def main():
+    var t = [c_char(65), c_char(0)]
+    print(Bool(external_call[\"strchr\", Optional[Pointer[c_char, MutUntrackedOrigin]]](t.unsafe_ptr(), c_int(65))))
+    print(external_call[\"strchr\", {second}](t.unsafe_ptr(), c_int(66)) {if second == "Int" then "== 0" else "[]"})
+"
+
+#guard prints (optional "Int") ["True", "True"]
+
+#guard gives (optional "Pointer[c_char, MutUntrackedOrigin]") "conflictingSignature"
+
 #guard prints "from std.ffi import external_call
 def main():
     print(external_call[\"close\", Int32](Int32(-1)))
@@ -158,8 +180,67 @@ def main():
 -- A C function without a definition is outside the subset.
 #guard gives "from std.ffi import external_call
 def main():
-    print(external_call[\"getpid\", Int32]())
+    print(external_call[\"getpgrp\", Int32]())
 "
   "outside"
+
+-- A text for C, and the number of the last error.
+#guard prints "from std.ffi import c_int, c_size_t, external_call, get_errno
+def main():
+    var s = String(\"-0x2az\")
+    print(external_call[\"strlen\", c_size_t](s.as_c_string_span()))
+    print(external_call[\"strtol\", Int](s.as_c_string_span(), Int(0), c_int(16)))
+    print(external_call[\"close\", c_int](c_int(99)), get_errno())
+"
+  ["6", "-42", "-1 Bad file descriptor"]
+
+-- Calls agree on the arguments that they say are fixed, and on their number.
+#guard prints "from std.ffi import c_int, c_size_t, external_call
+def main():
+    var o = List[UInt8](length=9, fill=0)
+    var p = o.unsafe_ptr()
+    print(external_call[\"snprintf\", c_int, num_fixed_args=3](p, c_size_t(9), \"%d\".as_c_string_span(), c_int(7)))
+    print(external_call[\"snprintf\", c_int, num_fixed_args=3](p, c_size_t(9), \"%.2f\".as_c_string_span(), Float64(7)))
+"
+  ["1", "4"]
+
+#guard gives "from std.ffi import c_int, c_size_t, external_call
+def main():
+    var o = List[UInt8](length=9, fill=0)
+    var p = o.unsafe_ptr()
+    print(external_call[\"snprintf\", c_int, num_fixed_args=3](p, c_size_t(9), \"%d\".as_c_string_span(), c_int(7)))
+    print(external_call[\"snprintf\", c_int](p, c_size_t(9), \"%d\".as_c_string_span(), c_int(7)))
+"
+  "conflictingSignature"
+
+-- A thread that sleeps lets the others go on, so it can wait for one (#2069).
+private def threaded (body : String) : String := "from std.atomic import Atomic
+from std.ffi import c_int, external_call
+from std.time import sleep
+def w(x: Int) abi(\"C\") -> Int:
+    ref ready = Pointer[Atomic[Int64], MutUntrackedOrigin](unsafe_from_address=x)[]
+" ++ body ++ "    return 7
+def main():
+    var ready = Atomic[Int64](0)
+    var t = UInt64(0)
+    var r = 0
+    print(external_call[\"pthread_create\", c_int](Pointer(to=t), Int(0), w, Int(Pointer(to=ready))))
+    ready.store(1)
+    print(external_call[\"pthread_join\", c_int](t, Pointer(to=r)), r)
+    print(ready.load())
+"
+
+#guard prints (threaded "    for _ in range(3):
+        sleep(0.001)
+    ready.store(2)
+") ["0", "0 7", "2"]
+
+#guard prints (threaded "    while ready.load() == 0:
+        sleep(0.001)
+") ["0", "0 7", "1"]
+
+-- What a lock does between threads is outside the subset.
+#guard (parseSubset (threaded "    _ = external_call[\"pthread_mutex_lock\", c_int](x)
+")).toOption.map (run · 100000) matches some (.outside "`pthread_mutex_lock` with several threads" _)
 
 end MojoGrimoireTest.Interp.Foreign

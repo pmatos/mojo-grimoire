@@ -1,0 +1,3 @@
+{"template": "plain_main_bare.template", "cases": [
+{"name": "none_reflect", "statements": ["var x = None\nprint(reflect[type_of(x)].name())"], "outcome": "finished", "stdout": ["std.builtin._stubs.__MLIRType[<unprintable>]"]}
+]}

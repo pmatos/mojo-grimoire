@@ -18,18 +18,12 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-theorem Preserves.copyLastIfList {α view : Type} {observe : State → view} (base : Option Ty)
-    {act : CheckM α} (check : Preserves observe act) : Preserves observe (copyLastIfList base act) := by
-  unfold MojoGrimoire.Check.copyLastIfList
+theorem Preserves.resultCopyRetry {α view : Type} {observe : State → view} (base : Option Ty)
+    {act : CheckM α} (check : Preserves observe act) : Preserves observe (resultCopyRetry base act) := by
+  unfold MojoGrimoire.Check.resultCopyRetry
   split
   · exact Preserves.copyLast check
   · exact check
-
-theorem resultCopyLast_vars (e : Expr) (fit : Fit) (t : Ty) {check : Bool → CheckM Ty} {retry : CheckM Bool}
-    (checked : ∀ r, SameVars (check r)) (retried : SameVars retry) :
-    SameVars (resultCopyLast e fit t check retry) := by
-  unfold resultCopyLast
-  keep_steps
 
 /-- A value passed to a parameter keeps the variables when its checks do. -/
 theorem passExprArg_vars (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
@@ -82,16 +76,5 @@ theorem finishCall_vars (prog : Program) (asRef late : Bool) (callee : Name) (si
   rw [finishCall_eq, finishGetterLoads_clean prog _ _ (plainArgs_clean prog args plain),
     plainArgs_literalDrops prog plain, plainArgs_consumed _ plain, List.forIn_nil]
   keep_steps
-
-theorem forM_checkPrintLiteralDrops_plain (prog : Program) {args : List Expr} (plain : plainArgs args = true) :
-    args.forM (checkPrintLiteralDrops prog) = pure () := by
-  induction args with
-  | nil => rfl
-  | cons e es ih =>
-    simp only [plainArgs, Bool.and_eq_true] at plain
-    show (do checkPrintLiteralDrops prog e; es.forM (checkPrintLiteralDrops prog)) = pure ()
-    rw [checkPrintLiteralDrops_other prog fun t es pre early post => plainExpr_noDrops plain.1 _ _ _ _,
-      ih plain.2]
-    rfl
 
 end MojoGrimoire.Check.Untouched

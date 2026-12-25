@@ -74,7 +74,13 @@ theorem stripStmt_source (s : Stmt) (h : s.sourceSyntax = true) : stripStmt s = 
     have way : wayOf c = none := by
       cases c <;> first | rfl | (simp [Expr.sourceSyntax] at h)
     simp [stripStmt, stripExpr_source, stripBlock_source, *]
-  | .refDecl .. | .assign .. | .expr _ | .discard _ | .print _
+  | .discard e =>
+    simp only [Stmt.sourceSyntax] at h
+    simp only [stripStmt, stripExpr_source e h]
+    split
+    · simp_all [Expr.sourceSyntax, Place.sourceSyntax]
+    · rfl
+  | .refDecl .. | .assign .. | .expr _ | .print _
     | .whileLoop .. =>
     simp [Stmt.sourceSyntax] at h
     simp [stripStmt, stripPlace_source, stripExpr_source, stripExprs_source, stripBlock_source,
@@ -156,7 +162,7 @@ termination_by structural es
 end
 
 /-- A source expression holds no copy that is not made. -/
-theorem unmade_source_expr (y : Name) {e : Expr} (h : e.sourceSyntax = true) : e.unmade? y = none := by
+theorem unmade_source_expr (y : Place) {e : Expr} (h : e.sourceSyntax = true) : e.unmade? y = none := by
   cases e <;> first | rfl | simp [Expr.sourceSyntax] at h
 
 /-- So does no source statement make one. -/

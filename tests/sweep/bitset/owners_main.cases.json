@@ -1,0 +1,4 @@
+{"template": "owners_main.template", "cases": [
+{"name": "bs_oob", "statements": ["var b = BitSet[10]()\nb.set(e(10))"], "outcome": "failed", "stdout": ["e 10"], "diagnostic": "index 10 is out of bounds, valid range is 0 to 9"},
+{"name": "bs_oob_test", "statements": ["var b = BitSet[10]()\nprint(b.test(e(-1)))"], "outcome": "failed", "stdout": ["e -1"], "diagnostic": "index -1 is out of bounds, valid range is 0 to 9"}
+]}

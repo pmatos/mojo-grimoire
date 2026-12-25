@@ -84,27 +84,26 @@ theorem setVar_aligned {new : VarState} :
 /-- Writing the cell of a variable that may change preserves agreement for
 the checker's updated state of the variable, of the same type and access. -/
 theorem ScalarFrame.write {prog store vars env} (frame : ScalarFrame prog store vars env) {new : VarState}
-    {loc w} (name : env.lookup new.name = some (varBinding loc new))
+    {loc w conv} (here : new.name ∈ vars.map VarState.name) (name : env.lookup new.name = some (varBinding loc new conv))
     (same : ∀ v ∈ vars, v.name = new.name → v.ty = new.ty ∧ v.access = new.access)
     (writable : new.access ≠ .readOnly)
     (fits : ScalarCell new w) : ScalarFrame prog (store.set! loc w) (setVar.go new vars) env := by
-  have here := lookup_mem name
-  have valid : loc < store.size := frame.allocated _ here
+  obtain ⟨e, he, named⟩ := List.mem_map.mp here
+  have valid : loc < store.size := frame.allocated _ (frame.bound he (named ▸ name))
   have aligned := setVar_aligned same
-  obtain ⟨e, he, named⟩ := List.mem_map.mp (frame.names.mem_iff.mpr (List.mem_map_of_mem here))
   replace named : e.name = new.name := named
   obtain ⟨-, oldAccess⟩ := same e he named
   refine ⟨(setVar_names new vars).symm ▸ frame.names, (setVar_names new vars).symm ▸ frame.distinct,
     fun u mem access => ?_, fun u mem access => ?_, frame.apart.aligned aligned, frame.refs.aligned aligned,
-    frame.positional.aligned aligned, fun b mem => by simpa using frame.allocated b mem, frame.noDeinit, frame.structs⟩
+    frame.positional.aligned aligned, fun b mem => by simpa using frame.allocated b mem, frame.seen, frame.noDeinit, frame.structs⟩
   · rcases mem_setVar frame.distinct mem with rfl | ⟨mem, ne⟩
-    · exact ⟨⟨loc, []⟩, w, name, by rw [partAt_root]; exact Array.getElem?_setIfInBounds_self_of_lt valid,
+    · exact ⟨⟨loc, []⟩, w, ⟨_, name⟩, by rw [partAt_root]; exact Array.getElem?_setIfInBounds_self_of_lt valid,
         .inl ⟨rfl, fits⟩⟩
-    · obtain ⟨r, w', found, slot, cell⟩ := frame.lookupAny mem access
+    · obtain ⟨r, w', ⟨_, found⟩, slot, cell⟩ := frame.lookupAny mem access
       have other : loc ≠ r.loc := frame.apart_root he mem (named ▸ Ne.symm ne) (oldAccess ▸ writable)
         (by rw [named]; exact name) found rfl rfl rfl
       have keep : (store.set! loc w)[r.loc]? = store[r.loc]? := Array.getElem?_setIfInBounds_ne other
-      refine ⟨r, w', found, by simpa only [partAt, keep] using slot, ?_⟩
+      refine ⟨r, w', ⟨_, found⟩, by simpa only [partAt, keep] using slot, ?_⟩
       rcases cell with cell | ⟨cell, s, fs, root⟩
       · exact .inl cell
       · exact .inr ⟨cell, s, fs, keep.trans root⟩
@@ -117,28 +116,47 @@ agreement for the checker's updated state of it, of the same name, type
 and access. -/
 theorem ScalarFrame.writeVar {prog store vars env} (frame : ScalarFrame prog store vars env)
     {old new : VarState} (member : old ∈ vars) (name : new.name = old.name) (type : new.ty = old.ty)
-    (access : new.access = old.access) (writable : old.access ≠ .readOnly) {loc w}
-    (lookup : env.lookup new.name = some (varBinding loc new)) (fits : ScalarCell new w) :
+    (access : new.access = old.access) (writable : old.access ≠ .readOnly) {loc w conv}
+    (lookup : env.lookup new.name = some (varBinding loc new conv)) (fits : ScalarCell new w) :
     ScalarFrame prog (store.set! loc w) (setVar.go new vars) env := by
-  refine frame.write lookup (fun v hv eq => ?_) (access ▸ writable) fits
+  refine frame.write (name ▸ List.mem_map_of_mem member) lookup (fun v hv eq => ?_) (access ▸ writable) fits
   rw [frame.same_name hv member (eq.trans name)]
   exact ⟨type.symm, access.symm⟩
 
 /-- Root inspection permits an allocated slot to be blank. -/
 theorem inspectRoot {m : Machine} {loc w} (slot : m.store[loc]? = some w) :
     ReadOnly (inspectRef ⟨loc, []⟩) m w := by
-  intro depth
-  left
-  have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.get]
+  refine ReadOnly.ofStep fun depth => ?_
+  unfold inspectRef
+  rw [runStepBind, runStepGet]
+  simp only [slot]
   rfl
 
 /-- Writing an allocated root gives precisely the store used by frame preservation. -/
 theorem writeRoot {m : Machine} {loc old} (slot : m.store[loc]? = some old) (w : Value) :
     Executes (writeRef ⟨loc, []⟩ w) m (fun _ store => store = m.store.set! loc w) := by
-  intro depth
-  have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
-  simp [writeRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.set]
-  exact ⟨rfl, rfl⟩
+  intro depth writable
+  rw [runLift]
+  unfold writeRef
+  rw [runStepBind, runStepGet]
+  simp only [show m.book.readOnly = [] from writable.1, List.contains_nil, Bool.false_eq_true, ite_false]
+  rw [runStepBind, runStepGet]
+  simp only [slot]
+  exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
+
+/-- Taking a scalar out of a root and putting it back changes nothing. -/
+theorem putBackRoot {m : Machine} {loc : Nat} {t : Ty} {w : Value} (slot : m.store[loc]? = some w)
+    (typed : ScalarValue t w) :
+    Executes (do writeRef ⟨loc, []⟩ (← take ⟨loc, []⟩)) m (fun _ store => store = m.store) := by
+  simp only [take, lift_bind, lift_pure, bind_assoc, pure_bind]
+  apply (readRoot slot typed).bindExec
+  apply (writeRoot slot w.blank).bind
+  intro _ gone cleared
+  obtain ⟨bound, same⟩ := getElem?_eq_some_iff.mp slot
+  have there : gone.store[loc]? = some w.blank := by
+    rw [cleared]; exact Array.getElem?_setIfInBounds_self_of_lt bound
+  refine (writeRoot there w).weaken fun _ store eq => ?_
+  rw [eq, cleared]
+  simp [Array.setIfInBounds, bound, ← same]
 
 end MojoGrimoire.Soundness

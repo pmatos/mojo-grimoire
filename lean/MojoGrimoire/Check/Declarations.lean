@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.TraitDecls
 import MojoGrimoire.Check.Shape
+import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.Decorators
 
 /-!
 The checks of declarations that the compiler makes as it resolves them,
@@ -17,6 +19,15 @@ def checkDistinct : List Name → Except CheckError Unit
   | [] => pure ()
   | x :: xs => if xs.contains x then throw (.duplicate x) else checkDistinct xs
 
+/-- Checks that no struct of the program `prog` has the name of another one or
+of a function, and that no declaration is named `std`, the name of the
+standard library in every file (#1597). -/
+def checkFileNames (prog : Program) : Except CheckError Unit := do
+  let structs := prog.structs.map (·.name)
+  checkDistinct structs
+  if let some s := structs.find? fun s => (findFun prog s).isSome then throw (.duplicate s)
+  if structs.contains "std" || (findFun prog "std").isSome then throw (.duplicate "std")
+
 /-- Rejects a struct `sd` with two fields of one name, or with a method
 named as one of its fields, `duplicate`, the first of the fields and
 then of the methods in their order. -/
@@ -31,7 +42,8 @@ compiler resolves `main`'s signature so before it checks its shape. -/
 def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
-    unless validTy prog prm.ty do throw (typeError prog prm.ty)
+    unless validParam prog prm do throw (typeError prog prm.ty)
+  if let some t := invalidError? prog fd then throw (typeError prog t)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
   if let some e := signatureOriginError fd then throw e
 
@@ -46,13 +58,32 @@ def overloadKind : Conv → Conv
 /-- What tells the initializer `fd` of the struct `s`, which `n` others
 precede, from another of its struct: the type and the kind of the
 convention of each of its parameters but the `out` ones, which are its
-result, and the name of each that only its name gives an argument
-(#1740). -/
+result, the name of each that only its name gives an argument
+(#1740), and which takes any number of them (#1917). -/
 def initSignature (prog : Program) (s : Name) (n : Nat) (fd : FunDecl) :
     List (Ty × Conv × Option Name) :=
   let m := methodMarkers prog s (overloadName "__init__" n)
   (fd.params.zipIdx.filter (·.1.conv != .out)).map fun (p, i) =>
-    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else none)
+    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else if isPack p.name then some "*" else (keywordsOf? p.name).map fun _ => keywordsMark)
+
+/-- Checks `@explicit_destroy` on the struct or trait `sd`: it takes one text,
+and a struct that has it opts out of `Deinitable`, with no message of its own
+(#2051). -/
+def checkExplicitDestroy (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  for d in decoratorsOf prog sd.name do
+    if d.name == "explicit_destroy" then
+      let own := sd.conformances.find? (optedOut · == some "Deinitable")
+      unless (d.args matches some [.text _]) && (sd.trait || own.any (!entryMessage ·)) do
+        throw (.invalidDecorator d.name)
+
+/-- Whether the list of the struct `sd` disagrees with itself (#2051): it opts
+out of a trait twice, or out of one that it names or that a trait it names
+inherits. -/
+def listsClash (prog : Program) (sd : StructDecl) : Bool :=
+  let out := sd.conformances.filterMap optedOut
+  let given := boundNames prog (prog.structs.length + 1) (sd.conformances.filter (optedOut · == none))
+  let given := given ++ given.flatMap preludeParents
+  out.any fun k => out.count k > 1 || given.contains k
 
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
@@ -64,13 +95,29 @@ compiler's "use of unknown declaration", `unknownVariable`, at the
 struct's declaration (#435). A trait's conformances are the traits it
 inherits, under the same rule. The bounds of a type parameter are its
 archetype's conformances: a type there is a value where a trait is
-expected, `valueAsType`. -/
-def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
-  for c in sd.conformances do
+expected, `valueAsType`.
+
+An entry that no list may hold comes before all of these, as does `not` in a
+trait's list, both `traitConformance` (#2051). -/
+def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  if let some c := sd.conformances.find? fun c => malformedEntry c || (sd.trait && (optedOut c).isSome) then
+    throw (.traitConformance sd.name (entryTrait c))
+  for e in sd.conformances do
+    let c := entryTrait e
     match nameKind prog c with
     | .trait => pure ()
     | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)
     | _ => throw ((nameError prog false c).getD (.unknownVariable c))
+
+/-- Checks the list of traits of the struct or trait `sd`: a trait does not
+inherit itself, `@explicit_destroy` stands where it may
+(`checkExplicitDestroy`), each entry names a trait (`checkTraitNames`), and the
+list does not disagree with itself (`listsClash`), which is `traitConformance`. -/
+def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  if sd.trait && (conformedTraits prog sd).any (·.name == sd.name) then throw (.recursiveStruct sd.name)
+  checkExplicitDestroy prog sd
+  checkTraitNames prog sd
+  if listsClash prog sd then throw (.traitConformance sd.name "not")
 
 /-- The struct that the elements of a list or an array of type `t`, or of one
 that a pointer points to, lead to, under any number of lists and arrays; none

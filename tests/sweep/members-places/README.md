@@ -73,6 +73,11 @@ subscript with a setter is changed in a copy, which is then stored back.
    method is overloaded, it is `noMatchingMethod` (`e_mut_overload`,
    `s_list_pop`). A method that takes `var self` or `deinit self` takes the
    value itself, with no copy (`m_*_own`, `m_*_eat`, `t_var_self_chain`).
+   Of two methods that differ only in their `self`, a temporary and `a^` take
+   the one with `var self`, and a variable, a field, an element and a
+   reference the other one, whatever that is. No temporary takes `mut self`, so
+   beside it `ref self` is called on one. Of `self` and `ref self` all take
+   `self` (`rc_*`, `t_overload_var`).
 3. **A static method does not use its receiver.** In `E.make(5)` with a
    static `make`, the calls inside `E` run in step 1, and what they give
    dies at once, unused, before the arguments are evaluated (`m_*_make`,
@@ -83,68 +88,8 @@ subscript with a setter is changed in a copy, which is then stored back.
    are (`k_late_static`, `q_late_static_idx`, `q_late_field_static`). An
    element of a list is still located, so its index must be in range
    (`q_elem_static_oob`).
-4. **Reading a part of a late subscript.** `r[i]`, where `r` declares both
-   `__getitem__` and `__setitem__`, is a late getter, and so is any field
-   of it, `r[i].n` or `r[i].t.n`: as an operand it waits for step 2, when
-   the getter is called, and its value is held in a temporary, whose part
-   is then used as in rule 1 (`k_late_n_*`, `k_late_two`, `q_late_*`). A
-   method on it is a nested call, which runs in step 1 (`k_late_get*`). A
-   part of it cannot be transferred: `transferFromElement`
-   (`k_late_field_T`). The type of the index makes no difference. In detail
-   (`g_*`, `n_*`, `x_*` in struct-subscripts):
-   - Step 2 takes the operands from left to right. At its turn, a part of a
-     late subscript calls the getter, a whole one gives its value, a place
-     given to a `var` parameter is copied and a literal is made
-     (`g_copy_before`, `g_n_whole`, `g_lit_copy`). The parts are read once
-     step 2 is over, so a getter that changes a field changes what an earlier
-     operand reads there (`g_mutself*`).
-   - An operation inside another has steps of its own: `k` is called first in
-     `r[i].t.add(k())`, and all of it before the operands on its right
-     (`g_recv`, `g_nested`).
-   - A list literal reads its places and calls the getters of its elements in
-     their order, and then reads the parts (`g_lit*`).
-   - An index is an operand too. In `r[i].xs[k()]` the call of `k` comes before
-     the getter, which is called to find the element, in step 1 and so before
-     the operands on its right (`g_elem_*`). When `r[i]` is itself a struct
-     with a late subscript, so is `r[i][j]`, and both getters wait
-     (`n_*`).
-   - A subscript with a getter only is a call, which runs in step 1
-     (`g_g_*`, `n_23`).
-5. **Changing a part of a late subscript** goes through a copy of the
-   whole. With `P` a late subscript and `f` one of its fields, or a late
-   subscript of it (`k_late_nested_*`):
-   - `P.f = v` is `tmp = P`, `tmp.f = v`, `P = tmp`: one getter, one
-     setter. When `P` is itself a part, `r[i].t.f = v`, this is done at
-     each level from the inside out, so the getter is called twice and `t`
-     is copied, `implicitCopy` if it cannot be (`k_late_deep_store`,
-     `q_late_M_deep_store`), while `r[i].t = v` copies nothing
-     (`q_late_M_store_t`).
-   - `P.f op= v` reads `P.f` with the getter, reads `v`, and then stores
-     the result as `P.f = …` does (`p_late_field_aug`, `k_late_deep_aug`).
-     A late getter in `v` is called before (`k_late_aug_late`).
-   - `P.f` passed `mut`, or the receiver of a `mut self` method, is copied
-     into a temporary, which the call changes, and is then stored as
-     `P.f = tmp` does (`p_late_field_mu`, `k_late_deep_mu`,
-     `k_late_deep_bump`). The whole `P` is not copied: the call changes
-     what the getter gave (`p_late_bump`, `p_late_mu`).
-   - The calls inside the index run once, in step 1, before the value. The
-     index is loaded and read again for each call of the getter and of the
-     setter, so a late getter in it runs each time, and a value it reads
-     lives until the last setter (`r_late_*`).
-   - In `P.f = v`, a `v` that is a call or a whole late subscript is
-     evaluated before `P` is read (`w_t_late_whole`, `w_tn_late_int`);
-     a place, or a part of a late subscript, is loaded or read after
-     (`w_t_late_t`, `w_n_place`, `w_tn_late_n`).
-   - The old value of the part dies when the copy of the whole is made,
-     before `v` is loaded.
-   - The setter needs an `r` that can change, else `immutablePlace`
-     (`r_late_field_store`, `e_late_read_only`).
-   - A subscript with a getter only gives a value, so none of this is
-     allowed on it (`p_get_*`, `immutablePlace`). One whose getter returns
-     a mutable reference gives a place, changed directly and never through
-     the setter (`p_ref_*`, `p_refset_*`). A setter with no getter is
-     `missingMethod`, reading and storing alike (`p_setonly_*`), and a
-     struct with neither `notAList` (`p_noget*`).
+4. **Reading a part of a late subscript** and
+5. **changing a part of one** have a page of their own, [LATE.md](LATE.md).
 6. **A method named on its struct** is a function whose first parameter is
    `self`: `P.get(p)` is `p.get()`, with the same conventions, copies and
    order (`n_*`, `q_name_*`), and `self` missing is `arityMismatch`
@@ -165,10 +110,14 @@ subscript with a setter is changed in a copy, which is then stored back.
    (`x_deinit*`, `q_deinit_*`).
 8. **`out` parameters.** The `out` parameter of `__init__` may have any
    name, and stands for `self`: only that name is known in the body
-   (`o_name_init*`). It may be written with its type, which must be the
+   (`o_name_init*`, `on_name_*`), so another parameter or a variable may be
+   called `self` (`on_name_param_self`, `on_name_var_self`). The `deinit`
+   parameter of a destructor may have any name too (`on_del_name*`). It may be written with its type, which must be the
    struct's (`o_self_typed`, `o_init_wrong_type`), and anywhere in the
-   list (`o_init_last`). In any other method, `out r: X` is the result, of
-   type `X`, or `None` when no type is written (`o_result*`). It must have
+   list (`o_init_last`, `on_last*`), where neither positions nor the markers
+   `/` and `*` count it (`on_after_slash*`), in a trait too (`on_trait_*`). In any
+   other function, `out r: X` is the result, of
+   type `X`, or `None` when no type is written (`o_result*`, `on_res_*`). It must have
    a value at the end, or `uninitializedUse`; `return` alone gives it back
    and `return e` works too. Such a method cannot also have `->`, an error
    with no class yet (`o_result_and_arrow`). An `out self` outside an
@@ -230,7 +179,7 @@ and `ref` parameter.
 - `s_*`: lists, `Int`, `String` and literals as the value; `r_*`: a
   subscript of a value.
 - `n_*`: members named on the struct; `x_*`: `__init__` and `__deinit__`
-  by name; `o_*`: `out` parameters; `l_*`: `len` of a struct; `c_*`:
+  by name; `o_*`, `on_*`: `out` parameters; `l_*`: `len` of a struct; `c_*`:
   slices.
 - `iNNN*`: the programs of the folded issues.
 
@@ -247,15 +196,18 @@ temporary whose members are places, which cannot be changed where it is
 made, which a `var self` or `deinit self` takes with no copy, and which dies
 whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
-when the operation reads its operands. The model now agrees with 422 of the
-580 probes here, and with 237 of the 291 in struct-subscripts. The others are
-in the `behind.json` of their folder, or in `../behind.json` for the
-examples of four folded issues. Two forms of rule 1 stay outside the
-subset: a transfer `^` out of a member of a value, and a `for ref` loop over
-one. The rest wait on changing a part of a late subscript (rule 5),
-`P.__init__` and `P.copy`, initializers whose `out` parameter is not called `self`, `out`
-results, static methods called on a value, slices of values other than
-lists, and a few forms of other features.
+when the operation reads its operands. And it has modelled rule 5: a change
+of such a part is written as the three statements that the rule gives, with
+hidden variables. The model now agrees with 649 of the
+674 probes here, and with 1,220 of the 1,242 in struct-subscripts. The others are
+in the `behind.json` of their folder. A `for ref` loop over a member of a value
+stays outside the subset. `^` on such a member and `P.__init__` and `P.copy`
+follow the rules of [value-transfers](../value-transfers/README.md) and
+[named-operators](../named-operators/README.md). An argument given by the
+name `self` to an initializer whose new value has another name does not bind
+(`on_name_param_self_kw`). The rest wait on static methods called on a value,
+initializers that a trait requires,
+slices of values other than lists, and a few forms of other features.
 
 ## Folded issues
 

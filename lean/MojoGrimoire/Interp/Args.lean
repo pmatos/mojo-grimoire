@@ -1,7 +1,8 @@
 import MojoGrimoire.Interp.Operand
 import MojoGrimoire.Interp.View
-import MojoGrimoire.Check.Printable
+import MojoGrimoire.Interp.Writers
 import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The argument and operand helpers of the evaluator
@@ -15,6 +16,19 @@ and `and` and `or`.
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- What a function that gathers the arguments of `*xs` gives
+(`MojoGrimoire.Core.gatherName`, #1917): a reference to a value that holds where
+each of the arguments `args` of the call is, or for one element where it is. -/
+def gathered (fd : FunDecl) (args : List Arg) (fin : Result → List Arg → EvalM Unit) : EvalM Result := do
+  let refs ← args.mapM fun
+    | .place r | .temp r | .tempWith r _ _ => pure r
+    | .value v => alloc v
+  let r ← match fd.result, refs with
+    | .array .., _ | _, [] => Result.ref <$> alloc (.struct fd.name (refs.map fun r => ("", .view r 0 0)))
+    | _, r :: _ => pure (.ref r)
+  fin r args
+  pure r
 
 /-- A value that a call makes and destroys once it returns, after the
 values that its `early` drops destroy: the temporary passed as its `i`th
@@ -66,31 +80,6 @@ def dropMade (destroy : Value → EvalM Unit) (drop : Place → EvalM Unit) (arg
       | _ => pure ()
     | .hidden p => drop p
 
-/-- The function that runs the writer of a value of the struct `s`
-(`Check.writeMethod`) on `self`, borrowed, and `w`, a mutable `String`. -/
-def writerCall (s : Name) : FunDecl :=
-  ⟨Check.writeMethod, [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
-    [.expr (.call (methodCallee s Check.writeMethod) [.place (.var "self"), .place (.var "w")])],
-    none, false⟩
-
-/-- The text that the value `v` writes: a struct's is what its writer
-appends to an empty `String`, which `call` runs (`writerCall`, #1333), a
-list's or an array's what its elements write, between brackets and
-separated by `, `, and any other value's is its `show`. -/
-def writeValue (call : GetterCall) : Value → EvalM String
-  | .struct s fs => do
-    let self ← alloc (.struct s fs)
-    let w ← alloc (.string "")
-    let _ ← call (writerCall s) [.arg (.place self), .arg (.place w)] [] [] []
-    let _ ← take self
-    let .string text ← take w | stuck "a writer that holds no String"
-    pure text
-  | .list vs _ => do
-    let texts ← vs.toList.attach.mapM fun ⟨v, _⟩ => writeValue call v
-    pure ("[" ++ ", ".intercalate texts ++ "]")
-  | v => pure v.show
-decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
-
 /-- The function that destroys a value of the struct `s` that it takes. -/
 def destroyerCall (s : Name) : FunDecl :=
   ⟨"$destroy", [⟨.owned, "self", .struct s⟩], .noneType, [.drop (.var "self")], none, false⟩
@@ -108,26 +97,23 @@ made first (#199). -/
 def destroyWritten (call : GetterCall) (vs : List Value) : EvalM Unit :=
   vs.reverse.forM (destroyWith call)
 
-/-- Render the arguments of `print` or `String` separately, given
-`operand`, which evaluates an operand, and `load`, which reads one: the
+/-- The values that a call writes, once they are evaluated: a text that the
+program holds, or a value with whether a literal made it, or none when it is
+only read. -/
+abbrev Written := String ⊕ (Value × Option Bool)
+
+/-- The arguments of `print`, `String` or a `write`, given `operand`, which
+evaluates an operand, and `load`, which reads one: the
 operands are evaluated in order and then read (`loadFirst`, with `call`
-for the getters), a place without a copy of the value in it. Then each
-writes its text, with `call` for the writers of structs (`writeValue`),
-and a string literal is written as it is. `String` writes its arguments
-`twice`, first to find how long the text is. `send` takes each text as soon
-as it is written. Also the values that the
-arguments made, temporaries that die once their text is written (#1333),
-in the order in which they were made: a literal is built once every
-argument is evaluated. A view owns none of the elements that it shows. -/
-def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (twice := false)
-    (send : String → EvalM Unit := fun _ => pure ()) : EvalM ((String → String → String) × List Value) := do
-  let (layout, args) := splitLayout args
+for the getters), a place without a copy of the value in it. A view owns none
+of the elements that it shows. -/
+def writtenArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) : EvalM (List Written) := do
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
   let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-  let vs ← loadFirst late (fun
+  loadFirst late (fun
     | .inl t => pure (Sum.inl t)
     | .inr (.loc r) => do pure (.inr ((← shownList (← readRef r)).narrow, none))
     | .inr o => do
@@ -137,19 +123,43 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
     (stage := fun
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
       | .inl _ => pure none)
-  let write := vs.mapM fun
-    | .inl t => do send t; pure t
-    | .inr (v, _) => do
-      let t ← writeValue call v
-      send t
-      pure t
-  if twice then discard write
+
+/-- The values among `vs` that the arguments made, temporaries that die once
+their text is written (#1333), in the order in which they were made: a literal
+is built once every argument is evaluated. -/
+def writtenTemps (vs : List Written) : List Value :=
   let made (literal : Bool) := vs.filterMap fun
     | .inr (v, some l) => if l == literal then some v else none
     | _ => none
-  let parts ← write
+  made false ++ made true
+
+/-- The value `v` as what is written of it: a text that the program holds is
+one. -/
+def Written.value : Written → Value
+  | .inl t => .string t
+  | .inr (v, _) => v
+
+/-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
+writes its text, with `call` for the writers of structs (`writtenText`), to a
+writer of the kind `sink`. For a `String` they are all counted first, and written
+through a buffer if the text gets long (`countedLong`), but a t-string alone is
+not counted (`TextLayout.single`). `send` takes each
+text as soon as it is written. Also the values that the arguments made
+(`writtenTemps`). -/
+def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) (sink : Sink)
+    (send : String → EvalM Unit := fun _ => pure ()) :
+    EvalM ((String → String → String) × List Value) := do
+  let (layout, args) := splitLayout args
+  let vs ← writtenArgs operand load args call
+  let long ← if sink != .text then pure true else
+    if layout.any (·.single args) then pure false else countedLong call 0 (vs.map Written.value)
+  let parts ← vs.mapM fun v => do
+    let t ← writtenText call (if long then .buffer else sink) v.value
+    send t
+    pure t
   let written (sep stop : String) := (layout.getD {}).text sep stop parts
-  pure (written, made false ++ made true)
+  pure (written, writtenTemps vs)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the
@@ -159,7 +169,7 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
   let v ← match init with
     | some e => eval e
     | none => blank
-  pure ((x, ⟨← alloc v.narrow, true, t, false, none⟩) :: env)
+  pure ((x, ⟨← allocAs t v.narrow, true, t, false, none⟩) :: env)
 
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
 a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a
@@ -248,7 +258,7 @@ it with the elements of its argument after its own. -/
 def listMethodOn (r : Ref) (es : Storage Value) (cap : Nat) (m : Name) (vs : List Value) : EvalM Result := do
   match m, vs with
   | "append", [v] => do
-    writeRef r (.list (es.push v) (grownCapacity cap (es.length + 1)))
+    writeRef r (.refilled es cap (es.push v) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "pop", [] => do
     let some v := es[es.length - 1]? | fail .indexOutOfBounds
@@ -259,7 +269,7 @@ def listMethodOn (r : Ref) (es : Storage Value) (cap : Nat) (m : Name) (vs : Lis
     let j ← position es.length (← asInt k)
     let some v := es[j]? | fail .indexOutOfBounds
     let w ← readValue v
-    writeRef r (.list (.ofList (es.toList.eraseIdx j)) cap)
+    writeRef r (.refilled es cap (.ofList (es.toList.eraseIdx j)))
     pure (.value w)
   | m, [v] => match BinOp.ofMethod m, concatLength m, v with
     | some op, _, _ => do pure (.value (← binary op (.list es cap) v))
@@ -276,10 +286,12 @@ def lookupVar (env : Env) (x : Name) : EvalM Ref := do
 
 /-- Moves the value `v` of a temporary into its hidden variable `x`, which
 its declaration left blank (`MojoGrimoire.Elab.tempBlock`), and gives the
-place `x`. -/
+place `x`. The condition of a loop fills it at each test: whatever value it held
+was destroyed, unless it is a pointer, which is never destroyed. -/
 def fillTemp (env : Env) (x : Name) (v : Value) : EvalM Ref := do
   let r ← lookupVar env x
-  unless (← inspectRef r).empty do stuck s!"a temporary {x} filled twice"
+  let old ← inspectRef r
+  unless old.empty || old matches .pointer _ do stuck s!"a temporary {x} filled twice"
   writeRef r v
   pure r
 
@@ -318,7 +330,7 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
           | .ref r => readRef r
           | .value v => do destroy v; pure v
         | .last r drops => do let v ← readRef r; drop drops; pure v
-        | .literal .. | .moved .. | .intElem .. => do let v ← force o; destroy v; pure v
+        | .literal .. | .moved .. | .apart .. | .intElem .. => do let v ← force o; destroy v; pure v
       pure (Operand.val (← (← call fd [.value v]).read))
     | none => operand a
   let (v, r, temp) ← match o with
@@ -328,7 +340,7 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
       | .value v@(.struct ..) | .value v@(.list ..) | .value v@(.string _) => pure (v, some (← alloc v), true)
       | .value v => pure (v, none, false)
     | .loc r => do pure (← readRef r, some r, false)
-    | .literal .. | .moved .. | .last .. | .intElem .. => do
+    | .literal .. | .moved .. | .last .. | .apart .. | .intElem .. => do
       let v ← force o
       match v with
       | .struct .. | .list .. | .string _ => pure (v, some (← alloc v), true)

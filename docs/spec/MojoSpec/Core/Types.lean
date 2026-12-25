@@ -34,8 +34,12 @@ methods and structs are all named by names, and the context says which.
 An identifier token begins with a letter or underscore and continues with letters, digits or underscores. The maximal run of these characters from a valid first character always has this spelling.
 :::
 
-:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.Name.isStructName
-A struct declaration requires a non-keyword identifier after `struct`.
+:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.isFunctionTrait MojoGrimoire.Core.isFunctionTrait_hidden MojoGrimoire.Core.Name.isStructName
+A struct declaration requires a non-keyword identifier after `struct`. A
+function type that is not `thin`, such as `def(Int) -> Int`, is the trait of
+the values that a call with these arguments takes. It may stand where the name
+of a trait does, as in `def apply[F: def(Int) -> Int](f: F)`. No program
+declares it, and its name is its text.
 The loop exits `break` and `continue` are keywords. The names `mut`,
 `out`, `deinit` and `raises` may each name a struct.
 :::
@@ -108,6 +112,8 @@ consecutive elements of a list or an array. The kind says whether the view
 can change them, or that its origin decides. The kind of a pointer,
 $`\mathsf{Pointer}[t, o]`, says whether the pointer can change its target, a
 value of type $`t`, and names the origin $`o` of the target.
+The kind of a view in a field, $`\mathsf{Span}[t, o]`, names the origin $`o` of the view in the
+same way.
 :::
 
 :::readable MojoGrimoire.Core.Ty.int MojoGrimoire.Core.Ty.isNum
@@ -213,7 +219,7 @@ operators take a place where it is, without a copy.
 ```grammar MojoGrimoire.Core.BinOp
 \mathit{binop}
 add,sub,mul,floorDiv,mod  + \mid - \mid * \mid /\!/ \mid \%
-div,pow                   / \mid {*}{*}
+div,pow,matMul            / \mid {*}{*} \mid @
 bitAnd,bitOr,bitXor       \& \mid {|} \mid \hat{}
 shiftLeft,shiftRight      {<}{<} \mid {>}{>}
 
@@ -223,7 +229,8 @@ and,or                    \mathsf{and} \mid \mathsf{or}
 
 The first row is arithmetic, where $`/\!/` is division rounded
 towards negative infinity, the Lean's `floorDiv`, and $`\%` its remainder.
-The second row holds true division and the power, the third the bitwise
+The second row holds true division, the power and `@`, which only a struct
+gives a meaning, the third the bitwise
 operators and the fourth the shifts. The row after them compares two values. $`\mathsf{and}` and $`\mathsf{or}`
 short-circuit, as in Mojo: the right operand is evaluated only when the left
 one does not decide the result.
@@ -271,7 +278,10 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::
 
 ```pins
-MojoGrimoire.Core.ListTraversal 15150155363943923527
+MojoGrimoire.Core.Effect 2730019298056416347
+
+MojoGrimoire.Core.ListTraversal 14809375822709497423
+
 
 MojoGrimoire.Core.Name 1001555193360169021
 
@@ -287,7 +297,7 @@ MojoGrimoire.Core.Name.loopExits 17269032901325058248
 
 MojoGrimoire.Core.Name.keywords 16705694696628628281
 
-MojoGrimoire.Core.Name.isStructName 333205970629894182
+MojoGrimoire.Core.Name.isStructName 8784592340058195556
 
 MojoGrimoire.Core.Ty 16796035219467713232
 
@@ -295,13 +305,13 @@ MojoGrimoire.Core.hiddenTy 14935599371562778402
 
 MojoGrimoire.Core.Ty.hidden 13299840963217537824
 
-MojoGrimoire.Core.Ty.byValue 1982801524571418546
+MojoGrimoire.Core.Ty.byValue 17604021515024214853
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
 MojoGrimoire.Core.UnOp 16792506552826566453
 
-MojoGrimoire.Core.BinOp 16759173266480774122
+MojoGrimoire.Core.BinOp 8793666798771603349
 
 MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 
@@ -367,5 +377,7 @@ MojoGrimoire.Core.overloadIndex 12694516303182708125
 
 MojoGrimoire.Core.ViewAccess 6625130843439500168
 
-MojoGrimoire.Core.Effect 2730019298056416347
+MojoGrimoire.Core.isFunctionTrait 10880191887877660559
+
+MojoGrimoire.Core.isFunctionTrait_hidden 17294979018476109602
 ```

@@ -1,7 +1,6 @@
 import MojoGrimoireProofs.Soundness.InitializerGrammarProof
 import MojoGrimoireProofs.Soundness.ScalarParamState
-import MojoGrimoireProofs.Soundness.Execution
-import MojoGrimoire.Soundness.Statement
+import MojoGrimoireProofs.Soundness.RunMain
 import MojoGrimoireProofs.Soundness.ScopedBody
 import MojoGrimoireProofs.Soundness.ScalarBlockCheck
 import MojoGrimoireProofs.Soundness.ScalarCleanup
@@ -83,5 +82,136 @@ theorem lookup_structParams (prog : Program) : ∀ (ps : List Param), (ps.map Pa
         simp only [List.filter_cons, st, ite_true, List.map_cons, List.lookup, ne]
         exact skip
       · simpa [List.filter_cons, st] using skip
+
+/-- A function with scalar and struct parameters of distinct ordinary
+names, none named like one of its list variables `L` or its references
+`R`, starts with the variables of the fragment, whose struct parameters
+are its own. -/
+theorem funStart_scalarVars {prog : Program} {L R : List Name} {fd : FunDecl} (phase : Phase)
+    (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
+    (out : ∀ prm ∈ fd.params, prm.name ∉ L) (notRef : ∀ prm ∈ fd.params, prm.name ∉ R)
+    (ordinary : ∀ prm ∈ fd.params, isTempName prm.name = false)
+    (distinct : (fd.params.map Param.name).Nodup) :
+    ScalarVars L R (structParams prog fd) (funStart prog fd phase).vars := by
+  have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
+    intro prm mem h
+    rcases params prm mem with param | param
+    · have hc := (Bool.and_eq_true_iff.mp param).1
+      rw [h] at hc
+      simp at hc
+    · have hc := (Bool.and_eq_true_iff.mp param).1
+      rw [h] at hc
+      simp at hc
+  have bs := bodyStates_of_no_out prog fd notOut
+  have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
+    simpa [funStart, bs] using funStart_names prog fd phase
+  simp only [funStart, bs]
+  refine ⟨fun v mem => ?_, fun v mem => ?_, ?_⟩
+  · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
+    have hp := List.mem_reverse.mp hp
+    have found : (structParams prog fd).lookup prm.name = if structParam prog prm then some prm.ty else none :=
+      lookup_structParams prog fd.params distinct prm hp
+    rcases params prm hp with param | param
+    · obtain ⟨name, ty, access, -⟩ := paramState_scalar param
+      refine .inl ⟨access, name ▸ notRef prm hp, .inl ⟨?_, .inl ⟨name ▸ out prm hp, ty ▸ (scalarParam_parts param).2⟩⟩⟩
+      simp only [structParam_scalar param, Bool.false_eq_true, ite_false] at found
+      rw [name]
+      exact found
+    · obtain ⟨name, ty, readOnly, -⟩ := paramState_struct param
+      refine .inl ⟨.inr (.inl readOnly), name ▸ notRef prm hp, .inr ⟨?_, readOnly, ty ▸ structParam_own param⟩⟩
+      simp only [param, ite_true] at found
+      rw [name, ty]
+      exact found
+  · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
+    have hp := List.mem_reverse.mp hp
+    have name : (paramState prm).name = prm.name := Check.paramState_name prm
+    rw [name]
+    exact ordinary prm hp
+  · rw [names]
+    exact (List.reverse_perm _).nodup_iff.mpr distinct
+
+/-- The body of every function of an accepted program of the fragment,
+run from variables that bind its parameters to cells, which two parameters
+share only when both are `read`, is safe at a fuel when every function is safe with less fuel. It gives back a
+value of the function's result type and changes no cell but those of its
+parameters and the ones it allocates. A body that reaches its end returns
+nothing, which the missing-return rule allows only in a function
+returning `None`. -/
+theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
+    (structs : PlainStructs p.core) (accepted : checkProgram p.core = .ok ()) {fd : FunDecl} (mem : fd ∈ p.core.funs)
+    (fuel : Nat) (m : Machine) (env : Env) (cells : ParamCells p.core fd.params m.store env)
+    (calls : SafeCalls p.core fuel) :
+    Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
+      (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed p.core env store) := by
+  obtain ⟨params, out, origin, resultTy, body⟩ := opFun_parts (fragment.2.1 fd mem)
+  have refs := opFun_refs (fragment.2.1 fd mem)
+  have argParams : ∀ prm ∈ fd.params, ArgParam p.core prm := fun prm hp =>
+    (params prm hp).elim ArgParam.scalar ArgParam.struct
+  have result : ValueTy fd.result := by rcases resultTy with h | h | h <;> simp [ValueTy, h]
+  have distinct := accepted_params_distinct structs accepted mem
+  have ordinary := sourceParams_of_fun p mem
+  have plainTys : ∀ p ∈ fd.params, holdsPointer p.ty = false := fun prm hp => plainParam (params prm hp)
+  obtain ⟨after, flow⟩ := accepted_fun_block structs accepted mem plainTys
+  obtain ⟨typeAfter, typeFlow, noMissing⟩ := accepted_fun_ends structs accepted mem plainTys
+  have source := sourceBlock_of_fun p mem
+  have checked := checkedBlockRun fd.body fragment origin argParams result (s := funStart p.core fd .flow)
+    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out refs ordinary distinct) body source flow
+  have typeChecked := checkedBlockRun fd.body fragment origin argParams result (s := funStart p.core fd .type)
+    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out refs ordinary distinct) body source typeFlow
+  have noneResult : after.live = true → fd.result = .noneType := fun live => by
+    rw [checked.live] at live
+    exact noMissing (typeChecked.live.trans live)
+  have block : ∀ n, fuel = n + 1 → Executes (execBlock p.core n false (frameMark :: env) fd.body) m
+      (fun env' store => after.live = true ∧
+        ScopePost p.core (funStart p.core fd .flow).vars after.vars (frameMark :: env) m.store env' store)
+      (ReturnPost p.core fd.result (frameMark :: env) m.store) := fun n eq =>
+    checked.run ⟨rfl, rfl⟩ n (frameMark :: env) m (calls.mono (by omega)) ((cells.frame .flow params distinct (noDeinit_of fragment.1) structs).mark
+      (funStart_unmarked .flow (structs.unmarkedFun fd mem)))
+  simp only [origin, Option.isSome_none]
+  exact (runScopedBody fuel block noneResult).weaken fun _ _ ⟨returns, confined, bindings, _⟩ =>
+    ⟨returns, confined, bindings.borrowed⟩
+
+/-- The same induction on fuel covers ordinary functions and eligible
+initializers, including calls from one kind of body into the other. -/
+theorem opSafeCalls (p : SourceProgram) (fragment : OpFunctions p.core)
+    (structs : PlainStructs p.core) (accepted : checkProgram p.core = .ok ()) (fuel : Nat) : SafeCalls p.core fuel := by
+  induction fuel with
+  | zero =>
+    refine ⟨accepted, ?_, ?_⟩
+    · intro _ _ n lt
+      omega
+    · intro _ _ _ _ _ _ n lt
+      omega
+  | succ k ih =>
+    refine ⟨accepted, ?_, ?_⟩
+    · intro fd mem n lt m env cells
+      exact opBodyRuns p fragment structs accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
+    · intro sd fd callee found init eligible
+      obtain ⟨named, signature, each⟩ := initializerEligible_parts eligible
+      exact safeInitializerWrites ⟨accepted, fragment, noDeinit_of fragment.1, structs, each⟩ callee found init signature named
+        (fun _ => ih) (initializerEligible_writes structs eligible)
+
+/-- For a source program, the joint induction supplies call safety when
+the initializer uses ordinary functions of the shared fragment. -/
+theorem safeSourceInitializerWrites (program : SourceProgram) {fd : FunDecl} {sd : StructDecl} {params : List Param}
+    (setting : InitializerSetting program.core params) (callee : OrdinaryCallee sd.name)
+    (found : Check.Declares program.core sd.name sd)
+    (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
+    (named : fd.name = "__init__")
+    (writes : InitializerWrites program.core sd.name params (!sd.fields.isEmpty) fd.body) (fuel : Nat) :
+    SafeInitializerBody program.core sd fd fuel :=
+  safeInitializerWrites setting callee found init signature named
+    (fun fragment => opSafeCalls program fragment setting.structs setting.ok (fuel - 1)) writes
+
+/-- Every accepted program of the fragment, run as it is written, ends as a
+sound program may, for every interpreter fuel and stack depth. -/
+theorem runOpWritten (p : SourceProgram) (fragment : OpFunctions p.core)
+    (structs : PlainStructs p.core) (accepted : checkProgram p.core = .ok ()) (fuel depth : Nat) :
+    Allowed (runMain p.core fuel depth) := by
+  obtain ⟨fd, found, mem⟩ := accepted_main structs accepted
+  exact runMain_of_body found (accepted_main_params structs accepted found) (returned := fun _ _ => True)
+    (fun n m _ => (opBodyRuns p fragment structs accepted mem n m []
+      (accepted_main_params structs accepted found ▸ ParamCells.nil _ _)
+      (opSafeCalls p fragment structs accepted n)).weaken fun _ _ _ => True.intro) fuel depth
 
 end MojoGrimoire.Soundness

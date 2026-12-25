@@ -33,6 +33,10 @@ private def errorLine (ls : List String) : Option Nat :=
   "struct S(K):", "    comptime N: Int = 4", "    def m(self: S):", "        print(Self.N)",
   "def main():", "    print(S.N)"]
 
+-- The claims of a constant with parameters stand before its type (#2052).
+#guard same ["comptime Up[n: Int] where n > 0 = n + 1", "comptime Down[n: Int]: Int where n > 0 = n - 1",
+  "def main():", "    print(Up[3], Down[3])"]
+
 -- Parameters in brackets with their marks, defaults and claims.
 #guard same ["def f[n: Int, *, b: Bool = True](x: Int) -> Int where n > 0:", "    return n + x",
   "def g[T: Copyable & Movable, //, n: Int](x: T):", "    print(n)",
@@ -48,6 +52,10 @@ private def errorLine (ls : List String) : Option Nat :=
 #guard same ["def main():", "    comptime if N > 2:", "        print(1)", "    elif N == 1:", "        print(2)",
   "    else:", "        print(3)", "    comptime for i in range(3):", "        print(i)",
   "    comptime assert N > 1, \"small\"", "    var x = comptime (f(3))", "    print(x)"]
+
+-- The decorators of a constant stand before it, in a struct too.
+#guard same ["@deprecated(\"old\")", "comptime N = 3", "struct S:", "    @stable", "    comptime N = 4",
+  "    var x: Int", "def main():", "    print(N, S.N)"]
 
 -- A constant needs its value, and brackets hold arguments alone.
 #guard errorLine ["def main():", "    comptime N", "    print(1)"] == some 2

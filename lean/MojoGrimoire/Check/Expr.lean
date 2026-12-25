@@ -1,14 +1,15 @@
 import MojoGrimoire.Check.CallArms
+import MojoGrimoire.Check.NoCopy
 
 /-!
 The checking of expressions and of the arguments of calls.
 
-The mutual recursion follows the operands from left to right. The rules
+The recursion follows the operands from left to right. The rules
 for taking locations and passing references are in `Pass`, those for
 transfers in `Transfer` and those for late reads in `Change`. A function
-name used as a value and a call through such a value use `ValueCall`, and
+name as a value and a call through such a value use `ValueCall`, and
 a call of an undeclared name and a method call `CallArms`.
-`print` used as a value has type `None`.
+`print` as a value has type `None`.
 -/
 
 namespace MojoGrimoire.Check
@@ -27,7 +28,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .bool _ => pure .bool
   | .str s => pure (.str s)
   | .place p => do checkIndices prog p; usePlace prog asRef p
-  | .transfer p => do requireOwnOrigin prog p; checkIndices prog p; transferPlace prog p
+  | .transfer p => do
+    requireOwnOrigin prog p (typePlace prog p); checkIndices prog p
+    unless asRef do requireStorable prog p
+    transferPlace prog p
   | .copy p => do
     rejectNoneCopy prog p (typePlace prog p)
     checkIndices prog p
@@ -40,9 +44,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
-    | .ok sig =>
-      let sig ← literalResult prog f sig args
-      checkInvocation prog f sig args.length (ownArgs prog args) (locationArgs prog sig.params args)
+    | .ok declared =>
+      let sig ← literalResult prog f declared args
+      checkInvocation prog f sig args.length (ownArgs prog args)
+        (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
         (fun fit => do
           misfitsInTurn f sig.params <| args.attach.map fun ⟨a, _⟩ p => do
             unless a matches .withDrops .. do discard (checkArg prog fit f p .call a)
@@ -64,14 +69,14 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         lenCall prog args (typeArgs prog args)
           (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
-      | "$String$write", _ :: ps, _ => do
+      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
         let construct := f == "String"
-        let r ← checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
-        if let ("$String$write", .place p :: _) := (f, args) then changePlace prog p
-        pure r
+        checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+      | f, w :: ps, _ =>
+        if writesText f then checkWriter prog f w ps (ownArgs prog ps) (printArgs prog ps) else builtin
       | _, _, _ => builtin
-  | .method p m args =>
+  | .method p m args => do
+    rejectLackedMember prog p m
     checkMethodCall prog asRef p m args project (checkIndices prog p) (typeArgs prog args) (ownArgs prog args)
       (fun fit load prms => checkArgs prog fit m load prms args prms.length args.length)
       fun u => match args with
@@ -82,7 +87,6 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true
     let ta ← checkExprAs prog (!op.isArithmetic) a
-    if op == .not && builtinTested ta then rejectFolded
     checkedUnaryTy prog op a ta
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
     checkBinaryTemps prog original fun delayed right =>
@@ -93,19 +97,27 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
+      if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       let u ← sharedPointer prog u (e :: es)
       checkSharedAccess u (e :: es)
       checkArrayLiteral prog late e es u fun _ =>
         checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
-  | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e)
+  | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e) e
+  | .list t@(.struct s) [e] => do
+    if (heldParts s).2.isEmpty then
+      return ← typedFirst (do rejectHiddenIndex prog t; ownArgs prog [e]) (throw (typeError prog t))
+    rejectOriginNames t
+    unless reachesHeld prog s do throw (.noMatchingInit t)
+    givenPointer t (← checkExprAs prog false e) e
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
   | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
+    if !es.isEmpty && lacksBound prog u "Movable" then throw (CheckError.noMatchingInit t)
     checkSharedAccess u es
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
@@ -117,9 +129,13 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .listInit u args => do
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
-  | .withDrops e pre early post =>
-    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target false
-      (if e matches .call .. | .method .. then project else id))
+  | .withDrops e pre early post => do
+    -- What dies after `e` may be gone already (`Elab.endAt`).
+    let held := e matches .withDrops _ [] [] []
+    let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
+      target false (if e matches .call .. | .method .. then project else id))
+    if held then early.forM (checkDrop prog · true)
+    pure t
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)
@@ -134,6 +150,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
 def printArg (prog : Program) (e : Expr) (construct := false) : CheckM Unit :=
   match e with
   | .str _ => pure ()
+  | .funRef f => if isAmbiguousName f && !construct then throw (.typeMismatch (.struct "Writable") .unknown)
+    else writableArg prog construct e (funRefTy prog f)
   | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner construct
   | e => writableArg prog construct e (checkExprAs prog true e true)
   termination_by (sizeOf e, 4)
@@ -176,7 +194,8 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
 
 /-- Types the own expressions of the arguments `es` of a call, before they
 are matched with the parameters (#89): a literal
-by its elements, any other by `typeArg`, without the releases (#38).
+by its elements, any other but an `unsettled` one by `typeArg`, without the
+releases (#38).
 Those of a literal that initializes a value come `atOnce`. -/
 def ownArgs (prog : Program) (es : List Expr) (atOnce := false) (construct := false) :
     CheckM Unit :=
@@ -188,7 +207,7 @@ def ownArgs (prog : Program) (es : List Expr) (atOnce := false) (construct := fa
     ownArgs prog rest atOnce construct
   | .withDrops e .. :: rest => ownArgs prog (e :: rest) atOnce construct
   | e :: rest => do
-    unless construct && (← noneValue e) do discard (typeArg prog e atOnce)
+    unless unsettled e || construct && (← noneValue e) do discard (typeArg prog e atOnce)
     ownArgs prog rest atOnce construct
   termination_by (sizeOf es, 2)
 
@@ -213,6 +232,7 @@ def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
     let u := textual (← lenFirst prog e)
+    if (← sharedPointer prog u (e :: es)) == u then checkSharedAccess u (e :: es)
     checkArrayLiteral prog late e es u fun t =>
       checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
         es.length es.length
@@ -245,6 +265,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     indicesOf prog typed p
     if isElementField f then checkTupleIndex prog p f (← placeTy prog p)
   | .index p i => do
+    rejectLackedMember prog p typeSubscript
     indicesOf prog typed p
     (if typed then do
       let t ← placeTy prog p
@@ -257,9 +278,9 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     subscript prog p k
     checkConstantIndex prog p i base
   | .transferred p => do
-    requireOwnOrigin prog p
+    requireOwnOrigin prog p (typePlace prog p)
     indicesOf prog typed p
-    let _ ← requireTransferable prog p
+    unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
@@ -281,16 +302,6 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
   expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
 
-/-- Rejects `p^` when the value in `p` has no origin of its own
-(`noOwnOrigin`), as the compiler does once it has typed `p` (#85, #119):
-before it looks at what is initialized or invalidated, at a constant
-index, or at the parameter `p^` is passed to, or a struct's getter
-(`subscriptTransfer`). -/
-def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
-  tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
-  termination_by (sizeOf p, 1)
-
 /-- Type the place from its root out, checking each subscript and
 transfer at its own position before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
@@ -298,6 +309,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
+    rejectLackedMember prog p typeSubscript
     typePlace prog p
     let t ← placeTy prog p
     rejectMissingGetter prog (some t)
@@ -365,6 +377,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
       else do
         let elemFit := if fit matches .overload "extend" then fit else Fit.call
         let u ← literalElem prog elemFit t es.length
+        checkSharedAccess u es
         withStanding stands do
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
@@ -372,7 +385,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectLiteralArg fit callee prm.ty es t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
-    passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
+    passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest
   | e, rest =>
     let e := passedArg prm e
     passExprArg prog fit callee prm e (checkExprAs prog · e true none

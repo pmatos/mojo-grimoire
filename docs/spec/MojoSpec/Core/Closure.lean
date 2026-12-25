@@ -19,7 +19,7 @@ has, and `var x` makes a copy when the `def` runs, or takes the value with
 variables that the body uses and the list does not name.
 :::
 
-:::readable MojoGrimoire.Core.NestedHead
+:::readable MojoGrimoire.Core.NestedHead MojoGrimoire.Core.NestedHead.places
 *Definition: heads.* The head of a `def` in a block has all the parts of a
 free function's head, and may have a capture list before its result. Without
 one, or with the empty one `{}`, it declares a function that captures nothing.
@@ -40,18 +40,10 @@ the call `$set(x, e)`.
 what the marks hold.
 :::
 
-:::readable MojoGrimoire.Core.isFunctionTrait
-*Definition: function traits.* A function type that is not `thin`, such as
-`def(Int) -> Int`, is the trait of the values that a call with these arguments
-takes. It may stand where the name of a trait does, as in
-`def apply[F: def(Int) -> Int](f: F)`, and its name is its text.
-:::
-
 ```pins
-
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 17095309857095477525
+MojoGrimoire.Core.NestedHead 15297597562630113179
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 
@@ -87,5 +79,5 @@ MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 
 MojoGrimoire.Core.Expr.lambda? 11655918608500524382
 
-MojoGrimoire.Core.isFunctionTrait 10880191887877660559
+MojoGrimoire.Core.NestedHead.places 9753618464128699422
 ```

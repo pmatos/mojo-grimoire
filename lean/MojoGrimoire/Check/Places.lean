@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
@@ -25,7 +26,7 @@ def bindsSourceName (x name : Name) : Bool :=
 def findVar (x : Name) : CheckM (Option VarState) := do
   pure ((← get).vars.find? (·.name == x))
 
-/-- The variable named `x` that is innermost in scope. -/
+/-- The innermost variable named `x` in scope. -/
 def lookup (x : Name) : CheckM VarState := do
   let some v ← findVar x | throw (unknownName x)
   pure v
@@ -51,7 +52,7 @@ is the `Int` (#127). A String or literal index needs an explicit unit
 def subscriptType : Ty → Except CheckError (Ty × Bool)
   | .num t => pure (.num t, false)
   | .string | .str _ => throw .ambiguousStringIndex
-  | .listIter t (.view _) => pure (t, false)
+  | .listIter t (.view _) | .listIter t (.held ..) => pure (t, false)
   | t => match rangeType? t with
     | some r => pure (r.elem, true)
     | none => do pure (← elemOf t, false)
@@ -59,6 +60,13 @@ def subscriptType : Ty → Except CheckError (Ty × Bool)
 /-- The type of an indexed place's elements. -/
 def indexedOf (t : Ty) : Except CheckError Ty :=
   Prod.fst <$> subscriptType t
+
+/-- The type of an indexed place's elements (`indexedOf`), and of the value that an
+owner has alone, which its pointer leads to. -/
+def elementOf (prog : Program) (t : Ty) : Except CheckError Ty :=
+  match ownsAlone t, fieldOf prog t "$start" with
+  | true, .ok (.listIter u _) => pure u
+  | _, _ => indexedOf t
 
 /-- Checks `t[K]`, the field `f` of `p`, when `p` has the type `t`: a tuple
 has no element past its last one nor below zero, which only the
@@ -76,6 +84,12 @@ def fixedLength : Ty → Option Nat
   | .num _ => some 1
   | _ => none
 
+/-- The number of methods that the struct type `t` declares under the name `f`. -/
+def methodsNamed (prog : Program) (t : Ty) (f : Name) : Nat :=
+  match t with
+  | .struct s => (findStruct prog s).elim 0 (·.methods.countP (baseName ·.name == f))
+  | _ => 0
+
 /-- The type of the field `f` of a value of type `t`. A list has the field
 `_len`. Its `__init__` and `__deinit__` are methods: the only use of either
 that reaches the checker without a call is as the target of an assignment,
@@ -83,8 +97,8 @@ or within one, which is `immutablePlace` of the member, as the compiler
 reports it (#1222). Assignment to a range method likewise gives
 `immutablePlace` (#239). A method of a String or of a literal named
 without a call is `unsupportedBoundMethod`, or `ambiguousCall` when it
-is overloaded (`boundTextMember`, #238), as is one of an optional value or a view, but a String's length needs a
-unit. -/
+is overloaded (`boundTextMember`, #238), as is one of an optional value, a view or a
+struct (#1819), but a String's length needs a unit. -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
   | .list _ =>
@@ -97,30 +111,34 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
     else fieldOf prog t f
   | .str _ =>
     if let some err := boundTextMember true f then .error err else fieldOf prog t f
+  | .struct "Codepoint[]" => (boundCodepointMember f).elim (fieldOf prog t f) .error
   | t =>
     if (isOptionalTy t || isView t) && (methodSig prog t f 0).isOk then
       .error (.unsupportedBoundMethod f)
     else if boundRangeMethod f && (rangeType? t).isSome then
       .error (.immutablePlace (.var f))
-    else fieldOf prog t f
+    else match methodsNamed prog t f with
+      | 0 => fieldOf prog t f
+      | 1 => .error (.unsupportedBoundMethod f)
+      | _ => .error (.ambiguousCall f)
 
-/-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
-with no variable in scope of that name, and the struct lacks `m`
-(`lackedMember`, #1037). A member that the struct has is left to the lookup
+/-- Rejects the member `m` of the place `p` when `p` is the name of a type,
+with no variable in scope of that name, and the type lacks `m`
+(`lackedError?`, #1037). A member that a struct has is left to the lookup
 of `p`, which reports `unknownVariable`. -/
 def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit := do
   if let .var x := p then
     if (← findVar x).isNone then
-      if let some sd := findStruct prog x then
-        unless hasMember sd m do throw (lackedMember x m)
+      if let some err := lackedError? prog x m then throw err
 
 /-- The check of a lacked member, by the form of the place: only a name that
-no variable in scope has, of a struct that lacks the member, fails it. -/
+no variable in scope has, of a type that lacks the member, fails it. -/
 theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : State) :
     (rejectLackedMember prog p m).run s = match p with
       | .var x =>
-        if (s.vars.find? (·.name == x)).isNone && (findStruct prog x).any (!hasMember · m)
-        then .error (lackedMember x m) else .ok ((), s)
+        match if (s.vars.find? (·.name == x)).isNone then lackedError? prog x m else none with
+        | some err => .error err
+        | none => .ok ((), s)
       | _ => .ok ((), s) := by
   cases p with
   | var x =>
@@ -130,12 +148,8 @@ theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : Stat
     cases s.vars.find? (·.name == x) with
     | some v => rfl
     | none =>
-      cases hs : findStruct prog x with
-      | none => rfl
-      | some sd =>
-        change StateT.run (if hasMember sd m then pure () else throw (lackedMember x m) : CheckM Unit) s =
-          if (!hasMember sd m) = true then Except.error (lackedMember x m) else Except.ok ((), s)
-        cases hasMember sd m <;> rfl
+      generalize lackedError? prog x m = lacked
+      cases lacked <;> rfl
   | field _ _ | index _ _ | transferred _ | deref _ _ => rfl
 
 /-- The check of a lacked member changes nothing. -/
@@ -151,7 +165,7 @@ theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s o
 def placeTy (prog : Program) : Place → CheckM Ty
   | .var x | .deref x _ => do pure (← lookup x).ty
   | .field p f => do rejectLackedMember prog p f; liftM (memberTy prog f (← placeTy prog p))
-  | .index p _ => do liftM (indexedOf (← placeTy prog p))
+  | .index p _ => do liftM (elementOf prog (← placeTy prog p))
   | .transferred p => placeTy prog p
 where
   /-- Lifts a result of the program's tables into the checker. -/
@@ -192,7 +206,7 @@ def iteratorOrigins (vars : List VarState) (p : Place) : List Place :=
 
 /-- Whether a declaration owns an array of borrowed list iterators. -/
 def iteratorArray : Ty → Bool
-  | .array (.listIter _ k) _ => !(k matches .consuming | .pointer ..)
+  | .array (.listIter _ k) _ => !(k matches .consuming | .pointer .. | .held ..)
   | .array t _ => iteratorArray t
   | _ => false
 
@@ -233,7 +247,7 @@ def shapeOf (prog : Program) : Place → CheckM Shape
       pure (match ← placeTy prog p with
         | .list _ | .string => ShapeStep.listElem
         | .num _ => .intElem
-        | _ => .arrayElem)) fun _ => pure .listElem
+        | t => if ownsAlone t then .listElem else .arrayElem)) fun _ => pure .listElem
     pure (x, steps ++ [step])
   | .transferred p => shapeOf prog p
 
@@ -349,7 +363,10 @@ reference is a list, as the compiler reads it (#1395). -/
 def placeShapes (prog : Program) (p : Place) : CheckM (List Shape) := do
   let (_, steps) ← shapeOf prog p
   match (← get).vars.find? (·.name == (splitPlace p).1) with
-  | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => pure (ss.map fun (x, s) => (x, s ++ steps))
+  | some ⟨_, t, .alias _ ss _ _, _, _, _, _, _⟩ =>
+    -- A view that a list of views holds shows what the list does (#1820).
+    let steps := if isView t && (t matches .list _) then steps.drop 1 else steps
+    pure (ss.map fun (x, s) => (x, s ++ steps))
   | _ => pure [((splitPlace p).1, steps)]
 
 /-- Rejects unless the place `p` of the variable `v` is initialized, with no

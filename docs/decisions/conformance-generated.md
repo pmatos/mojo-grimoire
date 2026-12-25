@@ -28,7 +28,17 @@ wherever a number may stand, with literals, `String(e)`, `+`, `*`, `+=`,
 comparisons, `if s` and `not s`, its length, `upper`, `lower`, `replace`,
 `join`, `format`, padding, counts and tests of the text; lists of `Int`, of
 one more of these types and of structs and tuples of the program, with
-literals, `len`, `append`, indexing and copies; `for` loops over ranges,
+literals, `len`, `append`, indexing and copies; in half of the programs,
+their slices `xs[a:b]` (#2046), as values, arguments, `Span` variables and
+parameters and in loops, with elements read, assigned, filled and reversed
+through them, and `extend`; in half of them, `min`, `max`, `abs`, `divmod`,
+`pow`, `any`, `all`, `swap`, `sort` and loops over `reversed`, `enumerate` and
+`zip`; in half of them, list comprehensions with a pattern and a test; in half of
+them, one or two types `Dict[K, V]`, with literals, entries read, stored,
+tested with `in` and taken out, joins, loops and comprehensions;
+in half of them, compile-time code: constants of the file and of a function,
+functions with numbers and `Bool`s in brackets, `comptime if` and
+`comptime for`; `for` loops over ranges,
 lists and literals, which bind an element by its name, with `var`, with
 `ref` or by a pattern, and `break` and `continue` under an `if` in every
 loop (#1866); in half of the programs, one or two types `Optional[T]`
@@ -47,7 +57,9 @@ parameters bounded by those traits and by `Copyable`, `Writable`,
 `Movable` and `Deinitable`, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
-`ref` parameter; `ref` bindings, transfers `x^`, declarations without a
+`ref` parameter; in half of the programs, arguments by keyword (#2046), in
+any order, `/` and `*` among the parameters, and the `sep` and `end` of
+`print`; `ref` bindings, transfers `x^`, declarations without a
 value that both branches of an `if` give one, and the statements of the
 scalar fragment over every type. Each program draws which of these it may
 use, as in swarm testing (Groce et al., ISSTA 2012).
@@ -103,26 +115,35 @@ defined:
   and the left side of `and` and `or` reads one if the right side does,
   since the compiler takes for dead code what a constant rules out, and the
   model does not always (`u_const_*` in `tests/sweep/destruction/`);
-- `Bool(x)` of a number is left out, since the model rejects it beside a
-  `Bool` literal in `and` and `or` (`o_or_bool_of` in
+- `Bool(x)` of a number is not written yet: the model rejected it beside a
+  `Bool` literal in `and` and `or` until #346 (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
 - a loop gives a string from outside it only texts that no other string
   goes into, so that none doubles at each step; `format` has a literal for
-  its template; a string is tested by comparing it with `""` in a program
-  where a constant test makes code dead, which the model rejects otherwise
-  (#346), and in one with a `finally`, where its check of the elaborated
-  program once did (`r_test_after_finally` in `tests/sweep/finally/`);
-  and no element of a list joins that list (`join_own_element` in
+  its template; and no element of a list joins that list (`join_own_element` in
   `tests/sweep/string-members/`);
 - `o.value()` and `o.take()` stand only where the variable `o` holds a value
   on every path: after an assignment that gives it one, or under a test of
   it; a loop never empties an `Optional` from outside it that held one; and
-  `o[]` stands for a type that the error of an empty one names as the model
-  does (`c_empty_names` in `tests/sweep/optional/`);
+  `o[]` stands for an `Int`, whose name in the error of an empty one the model
+  had first (`c_empty_names` in `tests/sweep/optional/`);
 - the test of a conditional expression reads a variable; an arm `x^` stands
   beside no place, where the compiler moves nothing
   ([a likely compiler bug](../conformance/compiler-bugs/issue-1753.json)); and
   an arm is `None` only where the type is written;
+- a slice has bounds within the length its list has on every path, a list is
+  changed itself only when no later statement reads a view of it, and a slice
+  with a step is taken of a list alone;
+- a function of the library or an iterator takes only the arguments on which
+  the model has caught up: the module `MojoGrimoireGen.Full.Functions` names
+  what is left out, with the probes that show it;
+- a key that a dictionary may lack is read only where an error may be raised,
+  and the other gaps are named in `MojoGrimoireGen.Full.Dicts`;
+- compile-time code stays clear of three likely compiler bugs and two gaps of
+  the model (`MojoGrimoireGen.Full.Comptime`);
+- the arguments by keyword of a library function keep the order of its
+  parameters, since the model leaves another order outside the subset where
+  they have effects (`MojoGrimoireGen.Full.Keywords`);
 - every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
   checksum, and printing it, and prints the strings and floating-point

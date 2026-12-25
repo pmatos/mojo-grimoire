@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.madeInPlace? MojoGrimoire.Parse.storesDirectly
+:::readable MojoGrimoire.Parse.BodyScope.madeInPlace?
 *Rule: a conditional made in place.* The value of a conditional that
 initializes a variable, that is assigned to a place or that is returned is
 made there, with no value in between: `var x = a if c else b` is
@@ -19,14 +19,25 @@ made apart and then converted or stored when its type is another than the
 one expected, and when a setter writes the element assigned to.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits
+:::readable MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits MojoGrimoire.Parse.TyEnv.storesNumber
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
 reference. An assignment to a place that an arm reads makes the value first.
-In `p op= a if c else b`, the calls that find `p` run before the condition. A
+In `p op= a if c else b`, the calls that find `p` run before the condition, and so
+they do in `p = e` when `e` needs statements and is not a conditional made in place. When `s[i, j]` is a
+number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
+a getter gives is read again for each of them, as it is in `s[r[k].n] += v`. A
 store whose setter converts makes its value first too (see storing a
-converted value).
+converted value), and so does one to a part of a subscript read late, which is
+then stored back (see changing a part of a subscript).
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.lowerPattern MojoGrimoire.Parse.BodyScope.elementsInTurn MojoGrimoire.Parse.BodyScope.emitPlain
+*Rule: a pattern whose value is evaluated in steps.* When `a, b = e` runs
+statements before `e` is made, the indices of `a` and `b` are still evaluated
+before all of them. In the literal on the right of an assignment, a subscript
+read late calls its getter in its turn, before the elements on its right run.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lowerHead
@@ -37,19 +48,23 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 ```pins
 
-MojoGrimoire.Parse.valueConditional? 4661564389708029647
+MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.madeInPlace? 7728411341857762920
+MojoGrimoire.Parse.BodyScope.lowerStmt 14720002914574118745
 
-MojoGrimoire.Parse.storesDirectly 2565414235657849039
+MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 10254401628859689589
+MojoGrimoire.Parse.Stmt.splits 12790158858258199745
 
-MojoGrimoire.Parse.BodyScope.inferSimple 4087639145102156636
-
-MojoGrimoire.Parse.Stmt.splits 11837214366944604311
-
-MojoGrimoire.Parse.BodyScope.lowerHead 8122240639494026752
+MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 
 MojoGrimoire.Parse.storedAs? 11325818640762875611
+
+MojoGrimoire.Parse.BodyScope.lowerPattern 16657101942909724643
+
+MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
+
+MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
+
+MojoGrimoire.Parse.TyEnv.storesNumber 16025644200709734380
 ```
