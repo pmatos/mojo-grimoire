@@ -335,7 +335,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure res.owned) []
     pure res
-  if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if m == pointerMaker then
+    noteReachable r.loc
+    return ← give (.value (.pointer (.place r)))
   if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
   if let some made := ← elementPointer m r then return ← give (.value made)
   if seqMethodCall prog env p m && !(placeTy prog env p).any holdsCompared then do
