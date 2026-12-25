@@ -28,7 +28,9 @@ has seven libraries and an executable:
   Lake traces, so that a new or changed program reruns the command and
   rebuilds no module. As `#eval`s of the module, interpreted on one core,
   they took over ten minutes on 30,000 programs, and changed the check's
-  hash, so the kernel replay below ran again too (2026-12-22).
+  hash, so the kernel replay below ran again too (2026-12-22). The command
+  also checks the variants of generated programs, which took Lean's interpreter
+  an hour in CI (2026-12-25).
   It reads the cases files with a JSON reader of its own,
   `MojoGrimoireSuite.Json`: one import from Lean's own libraries links all
   of them into the executable, which then took 55 ms to start, not 10, and
@@ -125,7 +127,7 @@ and makes it smaller.
 
 `MojoGrimoireTest.Gen.Reject` checks the rejected mutations of 40 of
 those programs (#503): each reads back from its text and is rejected with
-the class it is for. `MojoGrimoireTest.Gen.Variants` checks that the
+the class it is for. `MojoGrimoireSuite.Variants` checks that the
 variants of 40 programs (#504) are defined with their program's outcome.
 
 Rejected: Plausible's `#test` with fresh random seeds in the build, which
