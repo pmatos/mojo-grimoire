@@ -38,7 +38,12 @@ def truth (r : Reader) (sc : Scope) (c : Expr) : M Bool := do
   match ← valueOf r sc .unknown c' with
   | .value e _ => match (plainNorm e).truth? with
     | some b => pure b
-    | none => outside "a condition that is no number and no `Bool`"
+    | none =>
+      -- A struct is asked by its `__bool__`.
+      let asked ← valueOf r sc .bool (.call condCall [c', .bool true, .bool false])
+      let .value b _ := asked | outside "a condition that is no number and no `Bool`"
+      let some b := (plainNorm b).truth? | outside "a condition that is no number and no `Bool`"
+      pure b
   | _ => reject sc (.typeMismatch .bool .unknown)
 
 /-- An arm of a `comptime if`: the number of its condition, the condition, and

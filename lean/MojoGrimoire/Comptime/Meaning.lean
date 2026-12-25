@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.TypeOf
+import MojoGrimoire.Comptime.ValueSubscripts
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -163,6 +164,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let some m ← headOf r sc x | pure none
       some <$> force r sc m
     | some (h, parts) => do
+      if (← valueSubscript? r sc p).isSome then return none
       let start ← headOf r sc h (parts.head? matches some (.brackets _))
       let first ← match start, parts with
         | none, .brackets args :: rest =>

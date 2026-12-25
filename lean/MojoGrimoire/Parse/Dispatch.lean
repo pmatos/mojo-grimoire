@@ -156,7 +156,7 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .field p f => (env.placeTy prog p).bind fun t => (fieldOf prog t f).toOption
   | .index p i =>
     let t := env.placeTy prog p
-    pointerElement? prog t i <|> env.indexResult t <|> (declaredMethod prog t "__getitem__").map (·.2.result)
+    pointerElement? prog t i <|> env.indexResult t <|> (declaredMethod prog t (getterOf i)).map (·.2.result)
   | .transferred p => env.placeTy prog p
   | .deref _ (.call f args) =>
     if builtinRange prog f && !rangeArity args.length then env.invalidRange

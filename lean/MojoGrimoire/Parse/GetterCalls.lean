@@ -47,10 +47,13 @@ def TyEnv.getterSelf (prog : Program) (env : TyEnv) (q : Place) (fd : FunDecl) :
 
 /-- The call of the getter `n` of the struct `s` with the receiver `q` and the
 arguments `as`: written out with the struct's name, so that it is read late, but
-the call of a method where no overload fits, whose error is a method's. -/
+the call of a method where no overload fits, whose error is a method's. A static one takes
+no receiver. -/
 def TyEnv.getterBuild (prog : Program) (env : TyEnv) (q : Place) (s : Name) (fd : FunDecl) (n : Name)
     (as : List Expr) : Expr :=
-  if isNoMatchName n then .method q n as else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
+  if isNoMatchName n then .method q n as else
+  if (findStruct prog s).any (·.statics.contains n) then .call (methodCallee s n) as
+  else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
 
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 several indices, which `infer` infers for its parameters and `typed` with nothing

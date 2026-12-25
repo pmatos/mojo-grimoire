@@ -30,6 +30,15 @@ def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :
 of a getter with it: some function has a default value or a marker. -/
 def bindsIndex (prog : Program) : Bool := !prog.markers.isEmpty || !prog.defaults.isEmpty
 
+/-- Whether the place `p` is a value that a call gives, whose struct has a static
+`__getitem__`, which does not take it (#2047). -/
+def staticGetter (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  match p with
+  | .deref .. => match (inferBase prog env p).ty with
+    | some (.struct s) => (findStruct prog s).any (·.statics.contains "__getitem__")
+    | _ => false
+  | _ => false
+
 /-- The arguments in the brackets of the callee `f`, if it is `g[…]`, such as
 `sort[…]`, read from the text of its name as from a program's. -/
 def bracketsOf (g f : Name) : Option (List BracketArg) := do
@@ -129,14 +138,16 @@ def calledField (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Place ×
 
 /-- The call of the value `c`, whose own calls are bound, as are those of its
 arguments `args`: of the method `__call__` when its struct has several, one with
-parameters in brackets, or one that may be left an argument (#2047), and else of
+parameters in brackets, a static one, one that returns a reference, or one that may be
+left an argument (#2047), and else of
 the value (`bindReceiver`, `bindCall`). -/
 def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
   let t := (inferExpr prog env .unknown c).2
   let cs := match t with
     | some (.struct s) => methodCallees prog s "__call__"
     | _ => []
-  if cs.length > 1 || (genericMethod prog t "__call__").isSome || cs.any (·.params.any (·.2.default.isSome)) then
+  if cs.length > 1 || (genericMethod prog t "__call__").isSome || cs.any (fun c =>
+      c.cand.static || c.cand.fd.origin.isSome || c.params.any (·.2.default.isSome)) then
     let p := match c with
       | .place p => p
       | c => .deref "$refCalled" c
@@ -186,7 +197,7 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .index p i =>
     let (p, i) := (memberBase prog env (bindPlace prog env p), bindExpr prog env i)
-    if bindsIndex prog then bindIndices prog env p [i] else .index p i
+    if bindsIndex prog || staticGetter prog env p then bindIndices prog env p [i] else .index p i
   | .transferred p =>
     let p := bindPlace prog env p
     if (env.wholeValue? prog p).isSome then p else .transferred p
@@ -271,6 +282,11 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
         augmentIndices prog env f op (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       else .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
     | none => .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
+  | .expr (.call f [.place (.index q i), e]) =>
+    let bound := memberBase prog env (bindPlace prog env (.index q i))
+    if bindsIndex prog && (augOps.lookup f).isSome && (manyParts? prog env bound).isSome then
+      .expr (.call f [.place bound, bindExpr prog env e])
+    else .expr (bindExpr prog env (.call f [.place (.index q i), e]))
   | .expr e@(.method p m [a]) =>
     let update := match env.numberArgs prog p m [a] with
       | [a] => env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)

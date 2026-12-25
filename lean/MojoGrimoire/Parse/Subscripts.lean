@@ -43,14 +43,14 @@ position too. -/
 def oneIndex (cs : List Callee) (sets : Bool) : Bool :=
   match cs with
   | [c] => match c.params.map (·.2), sets with
-    | [i], false | [i, _], true => i.kind != .keyword
+    | [i], false | [i, _], true => i.kind != .keyword && !c.cand.static
     | _, _ => false
   | _ => false
 
 /-- The getters or the setters, by the name `m`, of a struct `s`, without
 the receiver among their parameters. -/
 def indexCallees (prog : Program) (s m : Name) : List Callee :=
-  (methodCallees prog s m).map fun c => { c with params := c.params.drop 1, receiver := false }
+  throughValue (methodCallees prog s m)
 
 /-- The parts of the slice named `m`, whose written ones are `args`, as the
 `Slice` that they make. -/
@@ -194,10 +194,15 @@ def memberBase (prog : Program) (env : TyEnv) (p : Place) : Place :=
     guard !args.isEmpty
     let some (.struct s) := (inferBase prog env q).ty | none
     let (names, values) := (args.map splitKeyword).unzip
-    let [getter] := indexCallees prog s "__getitem__" | none
+    let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+    if (gets.length > 1 || sets.length > 1) && !gets.isEmpty then
+      let .method _ g vs := bindMethod prog env q "__getitem__" args | none
+      guard (g == "__getitem__" && args.length > 1 && vs == args)
+      return .index q (.call boundIndicesCall values)
+    let [getter] := gets | none
     let .call g vs := bindTo prog env [getter] names values (Thunk.mk fun _ => []) | none
     guard (g == "__getitem__")
-    match indexCallees prog s "__setitem__" with
+    match sets with
     | [] => pure ()
     | [setter] =>
       let value := (setter.params.getLast?.map (·.2.name)).getD ""
@@ -214,11 +219,12 @@ def misfitIndices (q : Place) (f : Name) (values : List Expr) : Expr :=
 
 /-- The value of the attribute `x` of the place `q` that a method answers: a
 place, or a plain call of `__getattr__` where nothing writes it and the call
-has one of several declarations to choose, or is an instance. -/
+has one of several declarations to choose, is an instance, or is static. -/
 def readAttribute (prog : Program) (env : TyEnv) (q : Place) (x : Name) : Expr :=
   match (inferBase prog env q).ty with
   | some (.struct s) =>
-    if (methodCallees prog s "__setattr__").isEmpty && (methodCallees prog s "__getattr__").length > 1 then
+    let gets := methodCallees prog s "__getattr__"
+    if (methodCallees prog s "__setattr__").isEmpty && (gets.length > 1 || gets.any (·.cand.static)) then
       bindMethod prog env q "__getattr__" [.str x]
     else .place (.index q (attributeIndex x))
   | _ => .place (.index q (attributeIndex x))
@@ -294,9 +300,26 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
         -- With no setter, only a reference that the getter returns is assigned to.
         if gets.all (·.cand.fd.origin.isNone) then .assign (.index q i) e
         else .assign (memberBase prog env (bindIndices prog env q args)) e
-      | none, _, _ => .assign (bindIndices prog env q args) e
+      | none, _, _ => match names.any (·.isSome) || sets.any (·.params.getLast?.any (·.2.kind == .keyword)), (sets.map fun c => (c.params.getLast?.map (·.2.name)).getD "").eraseDups with
+        | true, [value] => .expr (bindMethod prog env q "__setitem__" (args ++ [keywordArg value e]))
+        | _, _ => .assign (bindIndices prog env q args) e
     | _ => .assign (bindIndices prog env q args) e
   | none => .assign (bindIndices prog env q args) e
+
+/-- The struct value and the indices that the place `p` names, when an augmented
+assignment to it has a getter or a setter to choose, or neither takes an index. A getter
+that returns a reference needs no setter. -/
+def manyParts? (prog : Program) (env : TyEnv) (p : Place) : Option (Place × List Expr) := do
+  let .index q i := p | none
+  let some (.struct s) := (inferPlace prog env q).ty | none
+  guard ((attribute? i).isNone && !isLibraryName s && !isTupleName s && (rangeType? (.struct s)).isNone)
+  let args := match i with
+    | .call "$bound" vs => vs
+    | i => (indices? i).getD [i]
+  let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+  guard (!gets.isEmpty && !sets.isEmpty && gets.all (·.cand.fd.origin.isNone))
+  guard (gets.length > 1 || sets.length > 1 || args.isEmpty)
+  return (q, args)
 
 /-- The augmented assignment, by the operator `op` and its callee `f`, of `e`
 to the subscript of `q` with the indices `args`, all of whose own calls are
