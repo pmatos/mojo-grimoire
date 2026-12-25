@@ -58,7 +58,10 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
 /-- The parameters `ps` of a function type with the types in them bound. -/
 def FnParams.bindBuiltin (prog : Program) : FnParams → FnParams
   | .nil => .nil
-  | .cons x c t ps => .cons x c (Ty.bindBuiltin prog t) (FnParams.bindBuiltin prog ps)
+  | .cons x c t ps =>
+    -- `raises Error` is `raises` alone.
+    if x == some raisesName && t == .struct "Error" && !declaresStruct prog "Error" then FnParams.bindBuiltin prog ps
+    else .cons x c (Ty.bindBuiltin prog t) (FnParams.bindBuiltin prog ps)
 end
 
 mutual

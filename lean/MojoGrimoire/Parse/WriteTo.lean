@@ -58,6 +58,11 @@ def someType : P (Option Ty) := do
   if k == "Hasher" then return some (if (← get).imports.contains k then hasherTy else .struct k)
   pure (some (if k == "Writer" then writerTy else .struct (someName [k])))
 
+/-- Whether `Some[def(…) -> T]` is next: a parameter that takes what the function
+type inside alone does. -/
+def atSomeFunction : P Bool :=
+  return ((← get).toks.take 3).map (·.tok) == [.ident "Some", .sym "[", .ident "def"]
+
 /-- The parameters `ps` and type parameters `tps` of a function. When each of its
 type parameters has the only bound `Writer` and is that of one parameter, these
 parameters are ones of any writer (`writerTy`), and the function has no type
