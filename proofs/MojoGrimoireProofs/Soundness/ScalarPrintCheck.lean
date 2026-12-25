@@ -88,13 +88,6 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     · exact (finishTextReads (s := {s with slotFrom := s.deferred.size}) fields (Nat.le_refl _) ks).weaken
         fun _ _ e mem => typed ⟨e, mem⟩ (List.mem_attach ..)
   · intro _ typed
-    rw [bind_pure_unit]
-    apply CheckReads.bind (P := fun _ => True) (recordPrintReads mode.phase)
-    intro _ _
-    refine (CheckReads.forIn_unit args _ fun a _ => ?_).weaken fun _ _ => typed
-    refine CheckReads.bind (CheckReads.ofReadOnly (Check.operandTy_readonly prog a) s) fun t _ => ?_
-    cases t with
-    | none => exact CheckReads.pure _ trivial
-    | some t => exact CheckReads.bind (requireDroppableReads prog a t s) fun _ _ => CheckReads.pure _ trivial
+    exact (recordPrintReads mode.phase).weaken fun _ _ => typed
 
 end MojoGrimoire.Soundness

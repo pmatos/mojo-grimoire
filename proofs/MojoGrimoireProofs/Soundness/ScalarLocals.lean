@@ -101,21 +101,14 @@ it to a new cell (`declareWith`). -/
 theorem execStmt_decl {prog : Program} {n : Nat} {refs : Bool} {env : Env} {x : Name} {t : Ty}
     {init : Option Expr} (named : x ≠ "_") (plain : ∀ e, init = some e → PlainValue e) :
     execStmt prog (n + 1) refs env (.decl x t init) =
-      nested 1 (declareWith (fun e => do movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true))
+      nested 1 (declareWith (fun e => do bound prog n (evaluators prog n env) env x e (← evalExpr prog n env e true))
         (blankOf prog n t) env x t init) := by
   have made : (Stmt.decl x t init).unmade? = none := by
     cases init with
     | none => rfl
     | some e => exact (plain e rfl).decl x t
   rw [execStmt, made]
-  have moves (e : Expr) (is : init = some e) (v : Value) : (if isTakenWhole x then pure else movedFrom prog n (evaluators prog n env) e) v =
-      movedFrom prog n (evaluators prog n env) e v := by
-    split
-    · rw [(plain e is).moved]
-    · rfl
-  cases init with
-  | none => simp [named, declareWith]
-  | some e => simp [named, declareWith, moves e rfl]
+  simp [named]
 
 /-- A declaration from a confined initializer allocates the new local after
 any cells its initializer already allocated. It can start blank. -/
@@ -149,7 +142,7 @@ theorem execLocalDecl {prog : Program} {env vars m x t init fuel} (named : x ≠
       simp only [bind_assoc]
       apply (value e rfl n (Nat.le_succ n)).bind
       rintro w s ⟨typed, after, confined⟩
-      rw [(plain e rfl).moved, pure_bind]
+      rw [(plain e rfl).bound, pure_bind]
       exact grow s after confined w.narrow (ScalarCell.initial typed.narrow)
 
 /-- A declaration of a local may start initialized or blank. An
@@ -220,9 +213,10 @@ theorem execLocalAssign {prog : Program} {env vars m e fuel} {old new : VarState
     rw [← name, same] at lookup
     cases itself : assignsSelf (.var old.name) e with
     | true =>
-      rw [execStmt_self plain frame.structs itself]
+      obtain ⟨k, run⟩ := execStmt_self (n := n) (refs := refs) (env := env) plain frame.structs itself
+      rw [run]
       apply Executes.nested 1
-      apply (readVariableRef binding prog n m).bindExec
+      apply (readVariableRef binding prog k m).bindExec
       obtain ⟨loc', prior, ⟨_, binding'⟩, slot, cell⟩ := frame.lookupLocal member scalarAccess notStruct
       rw [binding] at binding'
       cases binding'
