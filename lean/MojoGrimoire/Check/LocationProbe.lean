@@ -50,13 +50,11 @@ theorem place (p : Program) (q : Place) (s t : State) (same : s.vars = t.vars) :
         (∃ err, (rejectLackedMember p u f).run s = .error err ∧
           (rejectLackedMember p u f).run t = .error err) := by
       rw [rejectLackedMember_run, rejectLackedMember_run, same]
-      cases u with
-      | var x =>
-        simp only
-        split
+      split
+      · split
         · exact .inr ⟨_,rfl,rfl⟩
         · exact .inl ⟨rfl,rfl⟩
-      | _ => exact .inl ⟨rfl,rfl⟩
+      · exact .inl ⟨rfl,rfl⟩
     rw [placeTy]
     rcases member with ⟨ms,mt⟩ | ⟨err,ms,mt⟩
     · simp only [StateT.run_bind, ms, mt]
