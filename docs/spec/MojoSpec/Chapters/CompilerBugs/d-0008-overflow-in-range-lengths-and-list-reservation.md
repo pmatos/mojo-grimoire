@@ -31,5 +31,4 @@ specification gives 255, and the list of these elements.
 
 The [ruling](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764005689)
 requires the exact remaining count whenever it fits in `Int`, even for
-narrower element types. A request above that limit remains open in
-[#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447).
+narrower element types. A request above that limit is outside the subset.

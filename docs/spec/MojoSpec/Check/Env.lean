@@ -59,7 +59,8 @@ either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
 elements give no type, or of a tuple that holds the name of a type.
-An `in` whose right operand cannot be searched is `missingMethod`.
+An `in` whose right operand cannot be searched is `missingMethod`, and so is
+the call of an origin, `MutAnyOrigin()`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
 The construction of a type parameter that can be moved and not copied is
 `arityMismatch` instead: the initializer that moves a value lacks its argument.
@@ -212,7 +213,7 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 9960600025688753588
+MojoGrimoire.Check.callSig 15287772839718820268
 
 MojoGrimoire.Check.methodSig 4653345353707195924
 

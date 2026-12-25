@@ -170,9 +170,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     let more ← hiddenArgs (heldStruct x ++ "." ++ m')
     if more.isEmpty then keep sc q
     pure (.method q m' (args ++ more))
-  let known ← match p with
-    | .var x => if (heldParts x).2.isEmpty then r.known sc p else do pure (some (.type (← r.ty sc (.struct x))))
-    | _ => r.known sc p
+  let known ← receiverMeaning r sc p
   match known with
   | some (.type t) => if isLiteralType t then return ← erroneous sc (.unknownAttribute (Print.tyText t) m)
   | _ => pure ()
@@ -266,7 +264,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     | none =>
       if let some part ← openPart? r sc p then return ← partCall r sc part (Print.exprText 0 e)
       if let some k := dtypeName? e then
-        if (← sourceStruct? "DType").isNone then return ← runningDType r (← dtypeMember sc k)
+        if (← sourceStruct? "DType").isNone && !isDTypeMethod k then return ← runningDType r (← dtypeMember sc k)
       let q ← r.place sc p
       keep sc q
       pure (.place q)

@@ -10,6 +10,13 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- What the receiver `p` of a call of a method means: a type that is named with its origins, as in
+`V[origin_of(a)].m(x)`, is that type (#1822). -/
+def receiverMeaning (r : Reader) (sc : Scope) : Place → M (Option Meaning)
+  | .var x => do
+    if (heldParts x).2.isEmpty then r.known sc (.var x) else pure (some (.type (← r.ty sc (.struct x))))
+  | p => r.known sc p
+
 /-- The place that a callee is without the brackets at its end, and the
 arguments in each of these. -/
 def calleeParts : Place → Place × List (List BracketArg)
