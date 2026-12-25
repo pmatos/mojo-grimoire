@@ -29,6 +29,7 @@ import MojoSpec.Parse.InputSource
 import MojoSpec.Parse.SystemSource
 import MojoSpec.Parse.TemporarySource
 import MojoSpec.Parse.MathSource
+import MojoSpec.Parse.VectorSource
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
@@ -177,6 +178,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.TemporarySource "Links and temporary files of the library" MojoSpec.Parse.TemporarySource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MathSource "The functions of std.math" MojoSpec.Parse.MathSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VectorSource "The functions of numbers on vectors" MojoSpec.Parse.VectorSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.AssertSource "The asserts of std.testing" MojoSpec.Parse.AssertSource (level := 1)}
 

@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.AssertSource
 import MojoGrimoire.Parse.BitSource
 import MojoGrimoire.Parse.MathSource
+import MojoGrimoire.Parse.VectorSource
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.ListSource
 import MojoGrimoire.Parse.SortSource
@@ -331,6 +332,8 @@ def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
   if g == "hold" then return (← (← libraryText (("F", .struct f) :: ts.zipIdx.map fun (t, i) => (s!"T{i}", t))
     (holdSource ts.length)).funs.head?)
+  if let some (names, source) := vectorSourceOf g ts then
+    return (← (← libraryText (("F", .struct f) :: names) source).funs.head?)
   let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?.map (FunDecl.origins prog)
 

@@ -125,6 +125,7 @@ types of the arguments choose the text. The functions on memory have these:
 MojoGrimoire.Parse.dictOfSource 9265425716217936737
 
 MojoGrimoire.Parse.structMethodSource 10346399228744555661
+
 MojoGrimoire.Parse.chosenSource 9553497476654679987
 
 MojoGrimoire.Parse.chosenBoolSource 12271746440169155701
@@ -161,7 +162,7 @@ MojoGrimoire.Parse.functionSource 15525564604821649325
 
 MojoGrimoire.Parse.functionNames 10099565974351053085
 
-MojoGrimoire.Parse.functionDecl 17070713328172306295
+MojoGrimoire.Parse.functionDecl 13973868187571894569
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 

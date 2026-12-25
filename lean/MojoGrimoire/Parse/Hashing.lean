@@ -76,7 +76,7 @@ the hashers of the library as its parameter (#2056). -/
 def hashNames : List Name := ["hash", s!"hash[{defaultHasher}]", s!"hash[HasherType={defaultHasher}]"]
 
 /-- The call `hash(x)` of the prelude's function `f`, or a new hasher
-`DefaultHasher()`. The hash of a vector is outside the subset. -/
+`DefaultHasher()`. -/
 def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   if f == defaultHasher && prog.imported.contains f && args.get.isEmpty then
@@ -84,7 +84,6 @@ def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
   guard (hashNames.contains f && builtinName prog "hash" && (f == "hash" || prog.imported.contains defaultHasher))
   let [r] := args.get | none
   let t ← materialized r.1 r.2
-  if t.lanes?.isSome then return (.call vectorOutside [borrowedTransfer r.1], some (.num (.int .uint64)))
   guard (hashable prog t)
   pure (.call (methodCallee ("Hasher[" ++ Print.tyText t ++ "]") "$of") [borrowedTransfer r.1],
     some (.num (.int .uint64)))
