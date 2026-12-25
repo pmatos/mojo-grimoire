@@ -1,0 +1,4 @@
+{"template": "sequence5.template", "cases": [
+{"name": "ja_enum", "statements": ["def main():\n    match E.a:\n        case [a, b]: print(\"y\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"},
+{"name": "jc_enum", "statements": ["def main():\n    var s = E.a\n    match s:\n        case [a, *_]: print(\"y\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'E' does not conform to 'Sized'"}
+]}

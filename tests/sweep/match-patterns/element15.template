@@ -1,0 +1,28 @@
+struct T2(Copyable):
+    var a: Int
+    var b: Int
+
+    def __init__(out self, a: Int, b: Int):
+        self.a = a
+        self.b = b
+        print("new", a, b)
+
+    def __del__(deinit self):
+        print("del", self.a, self.b)
+
+
+struct S2(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        return 2
+
+    def __getitem__(self, i: Int) -> T2:
+        print("get", i)
+        return T2(i, 5)
+
+
+#each
+$body
+#end

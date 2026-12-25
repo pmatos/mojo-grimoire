@@ -33,9 +33,53 @@ def numberCondition (c : Expr) : StateM Nat Expr := do
   set (n + 1)
   pure (.call numberCall [.int n, c])
 
+/-- Whether the pattern may be one for a type: it matches everything, or asks
+whether the type is the one that a name or `type_of` gives. -/
+def mayMatchType : Expr → Bool
+  | .call "$or" [p, q] => mayMatchType p && mayMatchType q
+  | .call f args => f == "$any" || (f == "$equals" && args matches [.place _] | [.call "$type" _])
+  | _ => false
+
+/-- The condition under which the type `e` matches the pattern (`mayMatchType`),
+nothing if it always does. -/
+def typeCondition (e : Expr) : Expr → Option Expr
+  | .call "$or" [p, q] => do pure (.binary .or (← typeCondition e p) (← typeCondition e q))
+  | .call "$equals" [u] => some (.binary .eq e u)
+  | _ => none
+
+/-- What a `match` of the type `e` with the cases `cases` stands for: a
+`comptime if` for each, in which an `if` of the running program stands for the
+condition that follows a pattern. Each has a number. -/
+def typeChain (e : Expr) : List Stmt → StateM Nat (List Stmt)
+  | .ifElse (.call "$of" [p]) body _ :: rest => do
+    let numbered (c : Expr) (a b : List Stmt) : StateM Nat (List Stmt) := do pure [.ifElse (← numberCondition c) a b]
+    let after ← typeChain e rest
+    let (own, body) := caseCondition body
+    let body ← match own with
+      | some c => numbered c body after
+      | none => pure body
+    match typeCondition e p with
+      | some c => numbered (.call ctIfCall [c]) body after
+      | none => pure body
+  | _ => pure []
+
+/-- Whether the subject `e` of a `match` with the cases `cases` may be a type. -/
+def mayBeType (e : Expr) (cases : List Stmt) : Bool :=
+  (e matches .place _ | .call "$type" _) && cases.all fun
+    | .ifElse (.call "$of" [p]) _ _ => mayMatchType p
+    | _ => false
+
 mutual
-/-- The statement with a number for each condition in it. -/
+/-- The statement with a number for each condition in it. A `match` whose subject
+may be a type has as many as the `comptime if` that it is then
+(`typeChain`). -/
 def numberStmt : Stmt → StateM Nat Stmt
+  | .ifElse (.call "$match" [e]) a b => do
+    let a ← numberBlock a
+    if !mayBeType e a then return .ifElse (.call "$match" [e]) a (← numberBlock b)
+    let n ← get
+    let _ ← typeChain e a
+    pure (.ifElse (.call numberCall [.int n, .call "$match" [e]]) a b)
   | .ifElse c a b => do pure (.ifElse (← numberCondition c) (← numberBlock a) (← numberBlock b))
   | .whileLoop c body => do pure (.whileLoop (← numberCondition c) (← numberBlock body))
   | s => pure s
