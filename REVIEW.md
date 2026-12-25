@@ -40,7 +40,8 @@ agree with the compiler.
 
 A review of a diff that touches these paths checks what the rule asks, and
 says in the review what it found. A rule that is broken sends the PR back.
-The human approves this list, as the one above (#290).
+The human approved this list on 2026-12-25 (#290), and approves any change to
+it, as for the one above.
 
 | When the diff touches | The review checks |
 | --------------------- | ----------------- |
