@@ -20,12 +20,12 @@ namespace ScalarCheck
 error, and with no clause of a `try` around it, that changes nothing. So what
 the checker does before the edge and after it reads the state. -/
 theorem markedReads {α β : Type} {s : Check.State} {P : α → Prop} {Q : β → Prop}
-    (quiet : errorEdges s = (false, [], builtinErrorType, false)) {prog : Program} {mark : CheckM Unit}
+    (quiet : errorEdges s = (false, [], builtinErrorType, false)) {mark : CheckM Unit}
     (marks : ∀ (c : ChangeLog) (u : Unit) (out : Check.State), mark.run {s with changes := c} = .ok (u, out) →
       ∃ b, out = {s with changes := c, raising := b})
     {x : CheckM α} {f : α → CheckM β} (before : ∀ b, CheckReads x {s with raising := b} P)
     (after : ∀ a, P a → CheckReads (f a) s Q) :
-    CheckReads (do mark; let a ← x; leaveEdge prog; f a) s Q := by
+    CheckReads (do mark; let a ← x; leaveEdge; f a) s Q := by
   obtain ⟨raising, tries, -, -⟩ := errorEdges_quiet quiet
   intro c b out ok
   obtain ⟨_, s1, first, ok⟩ := Check.CallInput.bind_success ok
@@ -47,7 +47,7 @@ theorem raiseReads {α β : Type} {s : Check.State} {P : α → Prop} {Q : β �
     (plain : ∀ fd, callee = some fd → namesNoError fd.raises = true)
     {x : CheckM α} {f : α → CheckM β} (before : ∀ b, CheckReads x {s with raising := b} P)
     (after : ∀ a, P a → CheckReads (f a) s Q) :
-    CheckReads (do checkCallee prog callee; let a ← x; leaveEdge prog; f a) s Q :=
+    CheckReads (do checkCallee prog callee; let a ← x; leaveEdge; f a) s Q :=
   markedReads quiet (fun c _ _ ok => Check.checkCallee_ok (s := {s with changes := c}) (errorEdges_quiet quiet).2.2.1
     (errorEdges_quiet quiet).2.2.2 plain ok) before after
 
@@ -282,7 +282,9 @@ theorem finishReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
   apply CheckReads.bind (recheckIntElemArgsReads prog s sig.params args ks places)
   intro _ _
   have notInst : s.phase ≠ .inst := by rcases mode.phase with h | h <;> rw [h] <;> intro e <;> cases e
-  apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => Check.instCall_run prog f notInst) trivial)
+  apply CheckReads.bind (P := fun _ => True) fun c _ out ok => by
+    cases Check.instCall_run prog f (s := {s with changes := c}) notInst ok
+    exact ⟨rfl, trivial⟩
   intro _ _
   exact CheckReads.pure _ rfl
 

@@ -35,6 +35,7 @@ theorem initShape {name : Name} {fd : FunDecl} (ok : checkInitShape name fd = .o
 the block from its parameter state and, on ordinary fallthrough, the
 exit tests. -/
 theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResult}
+    (available : isUnavailable prog (methodCallee s fd.name) = false)
     (params : ∀ p ∈ fd.params, holdsPointer p.ty = false) (ok : checkInit prog false .flow .ends s fd = .ok r) :
     checkSignature prog fd = .ok () ∧ fd.result = .noneType ∧ fd.origin = none ∧
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .flow) = .ok ((), st) ∧
@@ -45,6 +46,7 @@ theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResu
   unfold checkBody at ok
   obtain ⟨⟨⟩, signature, ok⟩ := except_bind ok
   obtain ⟨_, _, ok⟩ := except_bind ok
+  simp only [available, Bool.false_eq_true, ite_false] at ok
   obtain ⟨⟨missing, last⟩, body, ok⟩ := except_bind ok
   obtain ⟨⟨⟩, st, block, body⟩ := CallInput.bind_success body
   rw [Check.openStates_plain prog params, List.append_nil] at block
@@ -68,10 +70,10 @@ theorem accepted_initializer_block {prog : Program} {sd : StructDecl} {fd : FunD
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .flow) = .ok ((), st) ∧
       (st.live = true → exitOutside fd.body = none →
         ∃ last, (checkExit prog).run st = .ok ((), last)) := by
-  obtain ⟨missing, _, flow⟩ := accepted_phases plain accepted
-  obtain ⟨_, checked⟩ := ((ValidationPreservation.flow_iff prog false missing).mp flow).2.1 _
+  obtain ⟨missing, abandoned, _, flow⟩ := accepted_phases plain accepted
+  obtain ⟨⟨_, checked⟩, -⟩ := ((ValidationPreservation.flow_iff prog false missing abandoned).mp flow).2.1 _
     (initializer_action found.mem init)
-  obtain ⟨signature, block⟩ := checkInit_block params checked
+  obtain ⟨signature, block⟩ := checkInit_block (plain.availableInit sd found.mem fd init) params checked
   exact ⟨EntryPreservation.signature_distinct prog fd signature, block⟩
 
 end MojoGrimoire.Soundness

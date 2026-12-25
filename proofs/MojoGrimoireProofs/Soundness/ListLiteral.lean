@@ -57,27 +57,32 @@ theorem operandsScalar {prog : Program} {vars : List VarState} {env : Env} {fuel
 Each element is narrowed on entering the list, and moving it there has no
 effect. -/
 theorem readScalarLiteral {u : Ty} {os : List Operand} (prog : Program) (fuel : Nat)
-    (env : Env) (ev : Evaluators) (m : Machine) (elem : u = .int ∨ u = .bool)
+    (env : Env) (t : Option Ty) (m : Machine) (elem : u = .int ∨ u = .bool)
     (typed : ∀ o ∈ os, OperandAt m.store u o) :
     let v := Value.packed ((os.map (operandValue m.store)).map Value.narrow)
-    ReadOnly (literalValue (moved prog fuel ev) (loadOperand prog fuel env) os) m v ∧ LocalValue (.list u) v := by
+    ReadOnly (Interp.literalOf prog fuel (evaluators prog fuel env) t os) m v ∧ LocalValue (.list u) v := by
   have scalar : ∀ w ∈ os.map (operandValue m.store), ScalarValue u w := fun w mem => by
     obtain ⟨o, ho, rfl⟩ := List.mem_map.mp mem
     exact (typed o ho).value elem
+  have load : ∀ o ∈ os, ReadOnly ((evaluators prog fuel env).load o) m (operandValue m.store o) := fun o mem => by
+    cases fuel with
+    | zero => exact ReadOnly.out _ _
+    | succ k => exact (typed o mem).loadExact prog k env
+  generalize evaluators prog fuel env = ev at load ⊢
   have read := loadFirst_read Operand.literalRank (fun o => do
-      let v ← loadOperand prog fuel env o
-      if o matches .moved _ true then moved prog fuel ev v else pure v) (operandValue m.store) os
-    m (fun o mem => ((typed o mem).loadExact prog fuel env).bind (by
+      let v ← ev.load o
+      if o matches .moved _ true then movedElement prog fuel ev t v else pure v) (operandValue m.store) os
+    m (fun o mem => (load o mem).bind (by
       have pick : ∀ b : Bool, ReadOnly
-          (if b = true then moved prog fuel ev (operandValue m.store o) else pure (operandValue m.store o)) m
+          (if b = true then movedElement prog fuel ev t (operandValue m.store o) else pure (operandValue m.store o)) m
           (operandValue m.store o)
         | false => ReadOnly.pure _ m
-        | true => movedScalar ((typed o mem).value elem) prog fuel ev m
+        | true => movedScalar ((typed o mem).value elem) prog fuel ev _ m
       exact pick _)) (fun o _ => by
       unfold Operand.literalRank
       split <;> simp)
-  have moves := ReadOnly.mapM (fun v : Value => moved prog fuel ev v.narrow) Value.narrow m
-    (os.map (operandValue m.store)) fun w mem => movedScalar (scalar w mem).narrow prog fuel ev m
+  have moves := ReadOnly.mapM (fun v : Value => movedElement prog fuel ev t v.narrow) Value.narrow m
+    (os.map (operandValue m.store)) fun w mem => movedScalar (scalar w mem).narrow prog fuel ev _ m
   refine ⟨read.bind (moves.bind (ReadOnly.pure _ _)), .list elem (Storage.Counted.ofList _) fun w mem => ?_⟩
   rw [Storage.toList_ofList] at mem
   obtain ⟨w1, hw1, rfl⟩ := List.mem_map.mp mem
@@ -100,7 +105,7 @@ theorem evalListLiteral {prog : Program} {vars : List VarState} {env : Env} {m :
     apply RunsAs.nested 1
     refine (operandsScalar (calls.mono (Nat.le_succ n)) es m frame typed
       (by rcases elem with h | h <;> simp [ValueTy, h]) _).bind fun os s ⟨_, all, grown⟩ => ?_
-    obtain ⟨read, value⟩ := readScalarLiteral prog n env (evaluators prog n env) s elem all
+    obtain ⟨read, value⟩ := readScalarLiteral prog n env _ s elem all
     exact read.runs.weaken fun _ _ ⟨eq, same⟩ => by subst_vars; exact ⟨value, grown⟩
 
 end MojoGrimoire.Soundness
