@@ -9,7 +9,10 @@ The patterns of compile-time code as conditions of `comptime if` (#1810).
 
 A `comptime match` is a chain of `comptime if` and `elif`. A pattern asks
 with `==` whether the subject, or a part of it when it is a tuple, equals a
-value. A name in it is a constant for that part. No case has to match, and
+value. A name in it is a constant for that part. What a pattern asks of the
+payload of a case, of a struct or of a sequence is a question of its own
+(`asksCall`), which the `match` of the running program answers
+(`MojoGrimoire.Comptime.PatternValues`). No case has to match, and
 each block is checked whether or not it is chosen, as in any `comptime if`
 (`tests/sweep/match-patterns/README.md`). In the same way `comptime if case`
 and `comptime guard case` ask one such question, and the block of a
@@ -34,12 +37,75 @@ def PatternStop.stmt : PatternStop → Stmt
   | .fault what => .expr (.call what.callee [])
   | .outside what => .expr (.call outsideCall [.str what])
 
+/-- The callee of the question whether the constant that is its first argument
+matches the pattern that is its second. -/
+def asksCall : Name := "$asks"
+
+/-- The callee of the part of a constant, its first argument, that the name with
+the number that is the third argument stands for in the pattern that is the
+second. -/
+def namedCall : Name := "$named"
+
+/-- The callee of a statement that is rejected unless the pattern that is its
+second argument is one for the constant that is the first. -/
+def fitsCall : Name := "$fits"
+
+mutual
+/-- The numbers of the names that the pattern `p` binds, with their kinds. -/
+def patternNames (p : Expr) : List (BindingKind × Nat) :=
+  match p with
+  | .call f [.int (.ofNat i)] => (patternName? (.call f [.int i])).toList
+  | .call f ps => if f == "$equals" || f == "$member" || f == "$value" then [] else patternNamesIn ps
+  | _ => []
+
+/-- `patternNames` of each of the patterns `ps`. -/
+def patternNamesIn : List Expr → List (BindingKind × Nat)
+  | [] => []
+  | p :: ps => patternNames p ++ patternNamesIn ps
+end
+
+mutual
+/-- The patterns without a choice between names that the pattern `p` is, in the
+order in which they are tried. -/
+def alternativesOf : Expr → List Expr
+  | .call "$or" [p, q] =>
+    if (patternNames p).isEmpty then [.call "$or" [p, q]] else alternativesOf p ++ alternativesOf q
+  | .call f ps => (alternativesIn ps).map (.call f)
+  | p => [p]
+
+/-- `alternativesOf` for patterns that all match. -/
+def alternativesIn : List Expr → List (List Expr)
+  | [] => [[]]
+  | p :: ps => (alternativesOf p).flatMap fun q => (alternativesIn ps).map (q :: ·)
+end
+
+mutual
+/-- Whether the pattern gives a name with `as` to something. -/
+def namesPart : Expr → Bool
+  | .call "$as" [_, q] => (patternName? q).isSome
+  | .call _ ps => namesParts ps
+  | _ => false
+
+/-- Whether one of the patterns gives a name with `as` to something. -/
+def namesParts : List Expr → Bool
+  | [] => false
+  | p :: ps => namesPart p || namesParts ps
+end
+
 /-- What a pattern asks of a constant, or one of the alternatives of a pattern:
 each question is a condition of its own. `names` holds the constant that each
 of its names stands for, by the name's number. -/
 structure Asked where
   conditions : List Expr := []
   names : List (Nat × Expr) := []
+
+/-- What the pattern `p` for the payload of a case, a struct or a sequence asks of
+the constant `e`, by its alternatives. No name after `as` may stand for a part. -/
+def askedInside (e p : Expr) : Except PatternStop (List Asked) := do
+  if (patternNames p).any (·.1 != .plain) || namesPart p then
+    throw (.fault (.pattern "a constant that a pattern binds with a word"))
+  pure <| (alternativesOf p).map fun q =>
+    ⟨[.call asksCall [e, q]], (patternNames q).map fun (_, i) => (i, .call namedCall [e, q, .int i])⟩
 
 /-- What both of the patterns that ask `a` and `b` ask. -/
 def Asked.and (a b : Asked) : Asked := ⟨a.conditions ++ b.conditions, a.names ++ b.names⟩
@@ -66,18 +132,40 @@ def constantPart (e : Expr) (i : Nat) : Expr :=
   | .place p => .place (.index p (.int i))
   | e => e
 
+/-- Whether the pattern looks at more of the constant than whether it equals a
+value, so that a type may not fit it. -/
+def looksInside : Expr → Bool
+  | .call "$or" [p, q] => looksInside p || looksInside q || !(patternNames p).isEmpty
+  | .call "$as" [p, _] => looksInside p
+  | .call "$member" [.place (.field (.var x) _)] => x == "Optional"
+  | .call f _ => ["$tuple", "$case", "$case()", "$struct", "$elements"].contains f
+  | _ => false
+
 mutual
 /-- What the pattern asks of the constant `e`, by its alternatives. Those
 without names are one. -/
 def askedOf (e : Expr) : Expr → Except PatternStop (List Asked)
   | .call "$any" [] => pure [{}]
+  | .call "$member" [.place (.field (.var "Optional") c)] =>
+    askedInside e (.call "$member" [.place (.field (.var "Optional") c)])
   | .call "$equals" [v] | .call "$member" [v] => pure [{ conditions := [.binary .eq e v] }]
   | .call "$value" _ => throw (.fault (.pattern "an expression that is no pattern"))
   | .call "$case" [.list .unknown [], .str c] =>
+    -- The cases of an `Optional` are no values.
+    if c == "some" || c == "none" then askedInside e (.call "$case" [.list .unknown [], .str c]) else
     pure [{ conditions := [.binary .eq e (.call (caseOfExpected false) [.str c])] }]
-  | .call "$tuple" ps => askedOfParts e 0 ps
+  | .call "$tuple" ps =>
+    if !ps.any looksInside then askedOfParts e 0 ps else do
+      let asked ← askedInside e (.call "$tuple" ps)
+      -- A part with a name is a constant of its own.
+      let named := ps.zipIdx.filterMap fun (p, i) => (patternName? p).map fun (_, x) => (x, constantPart e i)
+      pure (asked.map fun a => { a with names := a.names.map fun (x, v) => (x, (named.lookup x).getD v) })
   | .call "$or" [p, q] => do pure (mergedAsked ((← askedOf e p) ++ (← askedOf e q)))
   | .call "$as" [p, q] => do pure (bothAsked (← askedOf e p) (← askedOf e q))
+  | .call "$case" ps => askedInside e (.call "$case" ps)
+  | .call "$case()" ps => askedInside e (.call "$case()" ps)
+  | .call "$struct" ps => askedInside e (.call "$struct" ps)
+  | .call "$elements" ps => askedInside e (.call "$elements" ps)
   | .call f [.int (.ofNat i)] =>
     match patternName? (.call f [.int i]) with
     | some (.plain, i) => pure [{ names := [(i, e)] }]
@@ -91,29 +179,14 @@ the constant `e`. -/
 def askedOfParts (e : Expr) (i : Nat) : List Expr → Except PatternStop (List Asked)
   | [] => pure [{}]
   | p :: ps => do
+    if namesPart p then throw (.fault (.pattern "a name with `as` for a part of a constant"))
     let first ← askedOf (constantPart e i) p
     pure (bothAsked first (← askedOfParts e (i + 1) ps))
 end
 
-/-- The callee of a statement that is rejected unless its first argument is a
-tuple of as many parts as the second says. -/
-def partsCall : Name := "$parts"
-
-mutual
-/-- The statements that check that each part of the constant `e` that the
-pattern takes for a tuple is one of the length of the pattern. -/
-def tupleChecks (e : Expr) : Expr → List Stmt
-  | .call "$tuple" ps =>
-    .expr (.call partsCall [e, .int ps.length]) :: tupleChecksIn e 0 ps
-  | .call "$or" [p, q] => tupleChecks e p ++ tupleChecks e q
-  | .call "$as" [p, _] => tupleChecks e p
-  | _ => []
-
-/-- `tupleChecks` for the patterns after the first `i` of a tuple pattern. -/
-def tupleChecksIn (e : Expr) (i : Nat) : List Expr → List Stmt
-  | [] => []
-  | p :: ps => tupleChecks (constantPart e i) p ++ tupleChecksIn e (i + 1) ps
-end
+/-- The statement that checks that the pattern `p` is one for the constant
+`e`, if it may not be. -/
+def fitCheck (e p : Expr) : List Stmt := if looksInside p then [.expr (.call fitsCall [e, p])] else []
 
 /-- The name of the constant that a pattern looks at. -/
 def subjectName : Name := "$subject"
@@ -145,6 +218,22 @@ def patternBlocks (e p : Expr) (b : List Stmt) : Except PatternStop (List (Optio
     let xs := constantsOf asked names
     (allOf? (asked.conditions ++ (own.map (withConstants xs)).toList), constantDecls xs ++ b))
 
+/-- Whether one of the alternatives `asked` holds. -/
+def anyAsked (asked : List Asked) : Expr :=
+  match asked.map fun x => (allOf? x.conditions).getD (.bool true) with
+  | [] => .bool true
+  | c :: cs => cs.foldl (.binary .or) c
+
+/-- The constants of the first alternative of `asked` that holds, where one of
+them does. -/
+def firstAsked : List Asked → Asked
+  | [] => {}
+  | [x] => x
+  | x :: xs =>
+    let rest := firstAsked xs
+    { names := x.names.map fun (i, e) =>
+        (i, .call condCall [(allOf? x.conditions).getD (.bool true), e, (rest.names.lookup i).getD e]) }
+
 /-- The `comptime if` that asks `c`. -/
 def ctIf (c : Expr) (a b : List Stmt) : Stmt := .ifElse (.call ctIfCall [c]) a b
 
@@ -154,82 +243,50 @@ def firstHolding (blocks : List (Option Expr × List Stmt)) (rest : List Stmt) :
   blocks.foldr (init := rest) fun (c, b) rest =>
     if c.isNone && rest.isEmpty then b else [ctIf (c.getD (.bool true)) b rest]
 
-/-- Which constants the pattern matches, as far as coverage looks at it. The
-type of the subject is not known here, so the pattern `.c` or `E.c` is one for
-a case, and only the names of the cases tell of which type. -/
-def coversOf : Expr → Matched
-  | .call "$any" [] => .all
-  | .bool b | .call "$equals" [.bool b] => .case (toString b)
-  | .call "$case" [_, .str c] | .call "$member" [.place (.field (.var _) c)] => .case c
-  | .call "$tuple" ps => .parts (partsOf ps)
-  | .call "$or" [p, q] => .either (coversOf p) (coversOf q)
-  | .call "$as" [p, _] => coversOf p
-  | p => if (patternName? p).isSome then .all else .some
-where
-  /-- `coversOf` for each of the parts of a tuple. -/
-  partsOf : List Expr → List Matched
-    | [] => []
-    | p :: ps => coversOf p :: partsOf ps
+/-- Whether the pattern matches every value, whatever its type is. -/
+def matchesAll : Expr → Bool
+  | .call "$any" [] => true
+  | .call "$or" [p, q] => matchesAll p || matchesAll q
+  | .call "$as" [p, _] => matchesAll p
+  | p => (patternName? p).isSome
 
-/-- The names of the cases that the values `m` have, if no part of a tuple is
-one. -/
-def casesIn : Matched → List Name
-  | .case c => [c]
-  | .either p q => casesIn p ++ casesIn q
-  | _ => []
+/-- The callee of the question whether the patterns after its first argument
+together match every value of the type of that. -/
+def coversCall : Name := "$covers"
 
-/-- The parts of each tuple among the values `m`. -/
-def tuplesIn : Matched → List (List Matched)
-  | .parts ps => [ps]
-  | .either p q => tuplesIn p ++ tuplesIn q
-  | _ => []
-
-/-- The values, told apart by their cases, of the types that patterns for the
-values `ms` can be for, in a program with the types with cases `types`: `Bool`,
-each type that has the cases they name, or a tuple of such types. `fuel` bounds
-how deep it nests. -/
-def constantValues? (types : List CaseType) : Nat → List Matched → Option (List CaseValue)
-  | 0, _ => none
-  | fuel + 1, ms =>
-    let names := ms.flatMap casesIn
-    let tuples := ms.flatMap tuplesIn
-    if names.any fun c => c == "true" || c == "false" then some [.case "true", .case "false"]
-    else if !names.isEmpty then
-      let fitting := types.filter fun t => names.all (t.cases.map (·.1)).contains
-      if fitting.isEmpty then none else some (fitting.flatMap fun t => t.cases.map (.case ·.1))
-    else do
-      let first ← tuples.head?
-      let parts ← (List.range first.length).mapM fun i => constantValues? types fuel (tuples.filterMap (·[i]?))
-      guard (parts.foldl (· * ·.length) 1 ≤ coverageLimit)
-      pure ((parts.foldr (fun vs rest => vs.flatMap fun v => rest.map (v :: ·)) [[]]).map .parts)
-
-/-- Whether patterns that match the values `ms` cover every value of their
-subject. -/
-def constantsCovered (types : List CaseType) (ms : List Matched) : Bool :=
-  ms.any (!·.refutable) || (constantValues? types 32 ms).any fun vs => vs.all fun v => ms.any (·.covers v)
+/-- The block that no path leaves. -/
+def noWay : List Stmt := [.whileLoop (.bool true) [.pass]]
 
 /-- The cases of a `comptime match` of the constant `e` as a chain of
-`comptime if`. The case with which they cover every value is its `else`, where
-none follows. `seen` holds which values the cases before match, without those
-that have a condition of their own. -/
-def caseChain (types : List CaseType) (e : Expr) (seen : List Matched) : List Stmt → List Stmt
-  | [] => []
+`comptime if`. Where the patterns cover every value, no path goes past the
+last. `seen` holds the patterns of the cases before, without those that have a
+condition of their own. -/
+def caseChain (e : Expr) (seen : List Expr) : List Stmt → List Stmt
+  | [] => if seen.isEmpty || seen.any matchesAll then [] else [ctIf (.call coversCall (e :: seen)) noWay []]
   | .ifElse (.call "$of" [p]) body _ :: rest =>
     match patternBlocks e p body with
     | .error stop => [stop.stmt]
     | .ok blocks =>
-      let own := (caseCondition (binders body).2).1
-      let counts := own.all (· matches .bool true)
-      let seen := if counts then seen ++ [coversOf p] else seen
-      let last := blocks.getLast?.filter fun _ => counts && constantsCovered types seen
-      firstHolding (match last with
-        | some (_, b) => blocks.dropLast ++ [(none, b)]
-        | none => blocks) (caseChain types e seen rest)
+      let counts := (caseCondition (binders body).2).1.all (· matches .bool true)
+      firstHolding blocks (caseChain e (if counts then seen ++ [p] else seen) rest)
   | s :: _ => [s]
 
 /-- The block `b` of a `comptime guard`, which runs when `c` is false and
 goes nowhere at its end. -/
 def ctGuard (c : Expr) (b : List Stmt) : Stmt := ctIf (.unary .not c) (b ++ [.discard (.call fallsCall [])]) []
+
+mutual
+/-- Whether the pattern asks nothing of a value: it matches all, or is a tuple of
+patterns that do. -/
+def asksNothing : Expr → Bool
+  | .call "$tuple" ps => allAskNothing ps
+  | p => matchesAll p
+
+/-- `asksNothing` for each of the patterns. -/
+def allAskNothing : List Expr → Bool
+  | [] => true
+  | p :: ps => asksNothing p && allAskNothing ps
+end
 
 /-- The constant that the patterns `ps` look at in the place of the subject `e`,
 and the statements before them: the declaration of a constant for the subject,
@@ -237,10 +294,10 @@ if they look at its parts and it has no name, or if they ask nothing of it, and
 the checks of its parts. -/
 def subjectOf (e : Expr) (ps : List Expr) : Expr × List Stmt :=
   let place : Expr := .place (.var subjectName)
-  let parts := ps.any fun p => !(tupleChecks place p).isEmpty
-  let (e, new) := if parts && !(e matches .place _) || (ps.all fun p => !(coversOf p).refutable) then
+  let parts := ps.any looksInside
+  let (e, new) := if parts && !(e matches .place _) || ps.all asksNothing then
     (place, [.decl (constMark ++ subjectName) .unknown (some e)]) else (e, [])
-  (e, new ++ ps.flatMap (tupleChecks e))
+  (e, new ++ ps.flatMap (fitCheck e))
 
 /-- The statements `b`, which stand for one, as one. -/
 def asOne : List Stmt → Stmt
@@ -255,36 +312,36 @@ def withSubject (e : Expr) (ps : List Expr) (chain : Expr → List Stmt) : Stmt 
 
 mutual
 /-- The statement `s` with the patterns of its compile-time code as
-conditions, in a program with the types with cases `types`, but for a
-`comptime guard`, whose names the statements after it see (`withoutPatterns`). -/
-def withoutPattern (types : List CaseType) : Stmt → Stmt
+conditions, but for a `comptime guard`, whose names the statements after it see (`withoutPatterns`). -/
+def withoutPattern : Stmt → Stmt
   | .ifElse c a b =>
-    let (a, b) := (withoutPatterns types a, withoutPatterns types b)
+    let (a, b) := (withoutPatterns a, withoutPatterns b)
     match c with
     | .call "$ctmatch" [e] =>
       let ps := a.filterMap fun | .ifElse (.call "$of" [p]) _ _ => some p | _ => none
-      withSubject e ps fun e => caseChain types e [] a
+      withSubject e ps fun e => caseChain e [] a
     | .call "$ctif" [.call "$ifcase" [p, e]] =>
       withSubject e [p] fun e => match patternBlocks e p a with
         | .ok blocks => firstHolding blocks b
         | .error stop => [stop.stmt]
     | c => .ifElse c a b
-  | .whileLoop c body => .whileLoop c (withoutPatterns types body)
+  | .whileLoop c body => .whileLoop c (withoutPatterns body)
   | s => s
 
 /-- The statements with the patterns of their compile-time code as
 conditions. The names of a `comptime guard case` are constants from there on. -/
-def withoutPatterns (types : List CaseType) : List Stmt → List Stmt
+def withoutPatterns : List Stmt → List Stmt
   | [] => []
   | s :: ss =>
-    let (s, rest) := (withoutPattern types s, withoutPatterns types ss)
+    let (s, rest) := (withoutPattern s, withoutPatterns ss)
     match s with
     | .ifElse (.call "$ctif" [.call "$guard" [c]]) _ b => ctGuard c b :: rest
     | .ifElse (.call "$ctif" [.call "$guardcase" [p, e]]) _ b =>
       let (e, before) := subjectOf e [p]
-      before ++ match patternBlocks e p rest with
-      | .ok [(c, rest)] => ctGuard (c.getD (.bool true)) b :: rest
-      | .ok _ => (PatternStop.outside "a `comptime guard` with a name in one of several patterns").stmt :: rest
+      before ++ match askedOf e p with
+      | .ok asked =>
+        let (names, rest) := binders rest
+        ctGuard (anyAsked asked) b :: (constantDecls (constantsOf (firstAsked asked) names) ++ rest)
       | .error stop => stop.stmt :: rest
     | s => s :: rest
 end

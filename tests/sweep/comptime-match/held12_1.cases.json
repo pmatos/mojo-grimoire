@@ -1,0 +1,3 @@
+{"template": "held12.template", "cases": [
+{"name": "ti_ecase", "statements": ["def f[T: AnyType]():\n    comptime match T:\n        case E.a: print(\"a\")\n        case _: print(\"b\")\n\n\ndef main(): f[Int]()"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'AnyType' does not implement the '__eq__' method"}
+]}

@@ -284,7 +284,7 @@ reads every program under `tests/`, would fail on it. It becomes a
     follows reads it. The old value dies before the `try`, since nothing
     reads it. Fixed.
   - `try_part_assign`: the same for a field that is a struct, which dies at
-    the `raise` of an inner `try`; the model destroys it after the handler.
+    the `raise` of an inner `try`. Fixed.
   - `try_kept_for_handler`: a value that only the handler uses dies as soon
     as the last call that may raise has returned, not at the end of that
     call's statement. Fixed.
