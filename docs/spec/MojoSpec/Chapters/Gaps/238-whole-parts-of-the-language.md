@@ -92,7 +92,7 @@ be unrecognized.
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
 - Of a loop over a struct of the program with an iterator of its own: a
   `__next__` that returns a reference or raises another error than
-  `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
-  `zip` and `List(r)` over such a struct, and a loop over a value whose type
+  `StopIteration`, an `__iter__` whose result has no `__next__`,
+  `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).
