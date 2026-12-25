@@ -65,13 +65,12 @@ leaves without a value can be read in the handler of `EB`. A literal condition
 keeps only the branch for its value.
 :::
 
-:::readable MojoGrimoire.Check.phantomState MojoGrimoire.Check.phantomOf
 *Rule: a handler that no error reaches.* When the body raises errors, but none
 of a type that this handler takes, the handler is examined as if nothing had a
 value in it: not its own error, nor any variable from outside, but for a
 borrowed parameter that is passed by value. A value that it makes itself
-lasts up to the next branch, loop or call that may raise. Each use of anything
-else is `uninitializedUse`:
+lasts up to the next call that may raise, or the next point where two ways meet,
+such as the end of an `if`. Each use of anything else is `uninitializedUse`:
 
 ```
 var y = T(1)
@@ -87,7 +86,6 @@ What it leaves adds nothing where the paths join after the `try`. When
 it stands in a `finally`, in a function that raises, with no other handler
 around, an error that it sends out is `uninitializedUse` and a result
 `uninitializedAtExit`.
-:::
 
 ```pins
 MojoGrimoire.Check.onEdge 15746674816358881541
@@ -108,13 +106,9 @@ MojoGrimoire.Check.joinErrors 6469940072587386453
 
 MojoGrimoire.Check.addError 9561229790049905066
 
-MojoGrimoire.Check.State.taking 9154404850736062751
+MojoGrimoire.Check.State.taking 2147271488811476209
 
 MojoGrimoire.Check.reachingEdges 11200620042101235555
 
 MojoGrimoire.Check.State.holding 2965028403101811669
-
-MojoGrimoire.Check.phantomState 4792513748016956389
-
-MojoGrimoire.Check.phantomOf 4593745829240993798
 ```

@@ -16,7 +16,7 @@ and the others leave no code. Errors that only values tell are not errors of a
 branch that is not chosen.
 :::
 
-:::readable MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
+:::readable MojoGrimoire.Comptime.neverTaken
 *Definition: a path beside the one that runs.* The other branches stand as one
 branch with a condition that is false and not known to be. It uses the values
 that they read. The body of a `comptime for` may run no more, so what it reads
@@ -62,9 +62,7 @@ MojoGrimoire.Comptime.chooseArm 9401049110678183650
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.Scope.inside 17518682725612139689
-
-MojoGrimoire.Comptime.stmtStep 4743969650900196039
+MojoGrimoire.Comptime.stmtStep 5121414451900755286
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
