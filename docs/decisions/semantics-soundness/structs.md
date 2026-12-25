@@ -11,7 +11,7 @@ records what each PR proves.
 
 `ScalarFunctions` now admits a program that declares structs, beside its
 scalar functions, and `soundScalarFunctions` still proves
-`SoundOnSource ScalarFunctions`. The fragment requires:
+it sound. The fragment requires:
 
 - that no struct declares a destructor (`declaresDestructor`), neither
   `__deinit__` nor `__del__`. No proof needs this, since no destructor
@@ -271,15 +271,16 @@ The shared proof also covers [construction by explicit initializers](initializer
 ## First widening — forwarding borrows and calling initializers
 
 `StructFunctions` is the alias of `StructFunctions.v1` approved in #1093.
-`soundStructFunctions : SoundOnSource StructFunctions` follows directly
-from `soundStructFunctionsV1`. An accepted source program in the fragment
+`soundStructFunctions` follows directly from `soundStructFunctionsV1`,
+[under the conditions of the main theorems](covered-programs.md).
+An accepted source program of the fragment that meets them
 has an allowed outcome at every fuel when its single elaboration runs.
 
 Before the switch, `StructFunctions.v1.contains` proved inclusion of the
 original fragment (#1091). The pinned statement now holds by definition.
 `StructFunctions.fieldwise.included` keeps the original proof that every
 fieldwise program belongs to the public fragment, even before validation.
-The [fragment registry](../../../lean/MojoGrimoireTest/Soundness/Fragments.lean)
+The [fragment registry](../../../proofs/MojoGrimoireProofsTest/Soundness/Fragments.lean)
 counts the original grammar, the public name and the version separately.
 
 A call can forward an existing read-only struct parameter or a struct
@@ -300,8 +301,8 @@ and pass a borrow on again.
   version admits method calls on struct values or by-value struct
   parameters in ordinary functions. Validation still decides argument
   types, exclusivity and initialization.
-- `StructFunctionsV1Proof` proves `StructFunctions.v1.ops` and applies
-  `runOpFunctions`. The public grammar is independent of `OpFunctions`.
+- `StructFunctionsV1Proof` proves `StructFunctions.v1.ops`, and
+  `SourcePrograms` applies `runOpWritten`. The public grammar is independent of `OpFunctions`.
   It keeps the original condition that elaboration leave each struct
   unchanged. The definition of `elabStruct` remains unpinned.
 

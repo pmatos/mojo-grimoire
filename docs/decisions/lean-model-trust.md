@@ -119,6 +119,8 @@ approves and queues before the Lean changes (ADR-2026-12-05-0915). It pins:
   `soundEmptyMain`, `soundOnSource_iff`, `run_of_accepted`, `SoundOn.run`, `stripProgram_elaborateSource` and
   `checkElaborated_of_fixed`;
 - the statement: `Allowed`, `SoundOn`, `SoundOnSource`, `SourceSoundness`;
+- the conditions of the main theorems: `SourceShape`, `PlainStructs` and the
+  definitions of `proofs/` that they use;
 - the fragments: `ScalarMain`, `ScalarFunctions`, `scalarFun`,
   `scalarParam`, `scalarBlock`, `scalarStmt`, `scalarExpr`, `scalarArgs`,
   and `ListFunctions`, the alias of `ListFunctions.v2`, the definitions

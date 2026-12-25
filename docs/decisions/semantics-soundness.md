@@ -1,14 +1,15 @@
 # Current decisions about soundness
 
-The proofs below are under repair. The human ruled on 2026-12-13 that a
-complete model comes first (ADR-2026-12-13-1320), and on 2026-12-23 that
-the proofs resume beside it. The model changed much in between, and none
-of the six main theorems is proved for today's model. The parts that hold
-build nightly in `proofs/`, outside the PR gate (ADR-2026-12-13-1321); the
-others are in [`proofs-broken/`](../../proofs-broken/README.md). Their
-module names start with `MojoGrimoireProofs` instead of `MojoGrimoire`;
-their declarations keep their names. This page records what was proved
-when the proofs last held together, at bff26822.
+The six main theorems hold for today's model since 2026-12-25, for the
+programs that [their conditions](semantics-soundness/covered-programs.md)
+admit. Other proofs below are still under repair. The human ruled on
+2026-12-13 that a complete model comes first (ADR-2026-12-13-1320), and on
+2026-12-23 that the proofs resume beside it. The proofs that hold build
+nightly in `proofs/`, outside the PR gate (ADR-2026-12-13-1321); the others
+are in [`proofs-broken/`](../../proofs-broken/README.md). Their module names
+start with `MojoGrimoireProofs` instead of `MojoGrimoire`; their
+declarations keep their names. Apart from the main theorems, this page
+records what was proved when the proofs last held together, at bff26822.
 
 The agreed Phase 2 theorem concerns the actual checker and interpreter.
 For every accepted program in the stated fragment and every amount of
@@ -98,6 +99,7 @@ Each result of epic #30 has a file of its own under
 (ADR-2026-12-04-1122). A PR that proves a new result adds its file and one line
 here.
 
+- [What the main theorems cover](semantics-soundness/covered-programs.md)
 - [The scalar fragment](semantics-soundness/scalar-main.md)
 - [Programs of scalar functions](semantics-soundness/scalar-functions.md)
 - [Structs, copies and moves](semantics-soundness/structs.md)

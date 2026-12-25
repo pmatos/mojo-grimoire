@@ -16,8 +16,9 @@ unchanged.
 
 ## Soundness
 
-Theorem `soundListFunctionsV2` proves `SoundOnSource ListFunctions.v2`
-(`Soundness/ListFunctionsV2.lean`): every accepted source program of the
+Theorem `soundListFunctionsV2` proves `ListFunctions.v2` sound,
+[under the conditions of the main theorems](covered-programs.md)
+(`Soundness/SourcePrograms.lean`): every such accepted source program of the
 fragment, after one elaboration, finishes, runs out of fuel or stack, or
 stops at an index out of bounds, at every fuel. `ListFunctions.v2.ops`
 proves that the fragment is contained in `OpFunctions`, the internal
@@ -38,9 +39,8 @@ The theorem is pinned with its statement. #895, which changed only the
 manifest, added the alias's statement to `ListFunctions`; the Lean PR
 after it made the switch and dropped the old statement
 ([widening a fragment](../lean-model-trust.md#widening-a-fragment)).
-`soundListFunctions : SoundOnSource ListFunctions` is now
-`soundListFunctionsV2`, in `Soundness/ListFunctionsV2.lean`, and keeps
-its pinned statement.
+`soundListFunctions` is now `soundListFunctionsV2`, in
+`Soundness/SourcePrograms.lean`.
 
 ## The fragment
 
