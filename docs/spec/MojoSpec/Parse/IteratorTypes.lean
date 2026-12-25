@@ -81,5 +81,7 @@ MojoGrimoire.Parse.boundTexts 8287599181034546275
 
 MojoGrimoire.Parse.leastText 11092676978096403021
 
-MojoGrimoire.Parse.iteratorDecl 6796046737682347491
+MojoGrimoire.Parse.iteratorDecl 9666273864719230085
+
+MojoGrimoire.Parse.borrowedIterator? 18062091101152504098
 ```

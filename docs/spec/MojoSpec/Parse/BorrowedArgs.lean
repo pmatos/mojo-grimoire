@@ -48,17 +48,19 @@ MojoGrimoire.Parse.valueBorrows 9396131907139990405
 
 MojoGrimoire.Parse.borrowArgs 4230026844011736168
 
-MojoGrimoire.Parse.borrowPlace 17497651011631924899
+MojoGrimoire.Parse.borrowPlace 960824350577239651
 
-MojoGrimoire.Parse.borrowExpr 7680101210185887919
+MojoGrimoire.Parse.borrowExpr 7291066417435650468
 
 MojoGrimoire.Parse.borrowExprs 1711295300456269708
 
 MojoGrimoire.Parse.borrowStmt 12983083005365083740
 
-MojoGrimoire.Parse.borrowBlock 9555822225773876458
+MojoGrimoire.Parse.borrowBlock 13309834169869094423
 
 MojoGrimoire.Parse.borrowFun 10401381969856529280
 
 MojoGrimoire.Parse.borrowProgram 2934862834697570319
+
+MojoGrimoire.Parse.namedTy 10139650884020644704
 ```

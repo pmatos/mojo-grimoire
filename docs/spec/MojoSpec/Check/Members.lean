@@ -86,7 +86,7 @@ MojoGrimoire.Check.implicitMembers 11426641313847022288
 
 MojoGrimoire.Check.hasMember 3274137854846114089
 
-MojoGrimoire.Check.uncopyable 4496544589935265456
+MojoGrimoire.Check.uncopyable 15032106062243237911
 
 MojoGrimoire.Check.lackedMember 17031351869270479104
 

@@ -142,7 +142,7 @@ MojoGrimoire.Elab.Elaborated 866661503174140629
 
 MojoGrimoire.Elab.Elaborated.op 7459052283942305576
 
-MojoGrimoire.Elab.Elaborated.opAt 14695404334283378695
+MojoGrimoire.Elab.Elaborated.opAt 13634067550531398010
 
 MojoGrimoire.Elab.Ctx 14373941751466331731
 
@@ -212,9 +212,11 @@ MojoGrimoire.Elab.Ctx.valueOf_sl 12899233688166702449
 
 MojoGrimoire.Elab.literalMoved 6428830715317314853
 
-MojoGrimoire.Elab.Ctx.ownedAfter 8975250214680570052
+MojoGrimoire.Elab.Ctx.ownedAfter 3894157214799507168
 
 MojoGrimoire.Elab.Ctx.stored 732555023207181775
 
 MojoGrimoire.Elab.Ctx.bound 9285442180369127840
+
+MojoGrimoire.Elab.endDrops 15409475985423480295
 ```

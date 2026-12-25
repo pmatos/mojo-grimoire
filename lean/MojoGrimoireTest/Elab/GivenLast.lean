@@ -13,16 +13,20 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 private def go (decls body : List String) : Option Outcome :=
   (parseSubset ("\n".intercalate (decls ++ "def main() raises:" :: body.map ("    " ++ ·)))).toOption.map (run · 100000)
 
-private def held (body : List String) : Option Outcome :=
-  go ["@fieldwise_init", "struct T(ImplicitlyCopyable):", "    var n: Int",
-      "    def __deinit__(deinit self):", "        print(\"del\", self.n)",
+/-- A value `v` that holds a pointer to `r`. The type `T` has the copy initializer `copy`. -/
+private def held (body : List String) (copy : List String := ["    def __init__(out self, *, copy: Self):", "        self.n = copy.n + 100"]) :
+    Option Outcome :=
+  go (["@fieldwise_init", "struct T(ImplicitlyCopyable):", "    var n: Int"] ++ copy ++
+     ["    def __deinit__(deinit self):", "        print(\"del\", self.n)",
       "struct V[mut: Bool, //, o: Origin[mut=mut]](ImplicitlyCopyable):", "    var p: Pointer[T, Self.o]", "    var t: T",
       "    def __init__(out self, p: Pointer[T, Self.o]):", "        self.p = p", "        self.t = T(5)",
-      "    def into(var self) -> Int:", "        return self.t.n"]
+      "    def into(var self) -> Int:", "        return self.t.n"])
     (["var r = T(1)", "var v = V(Pointer(to=r))", "print(\"A\")"] ++ body)
 
 -- The value moves into the call that takes it last, and what it points to dies after the call.
 #guard held ["var s = v.into()", "print(s)"] == some (.finished ["A", "del 5", "del 1", "5"])
+-- One that is copied bit by bit is copied there too.
+#guard held ["var s = v.into()", "print(s)"] [] == some (.finished ["A", "del 5", "del 5", "del 1", "5"])
 -- A value that nothing uses dies before what it points to.
 #guard held [] == some (.finished ["del 5", "del 1", "A"])
 

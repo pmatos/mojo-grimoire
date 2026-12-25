@@ -47,13 +47,13 @@ elements of a copy of `it`, where `T` is the type of the elements. An iterator t
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.pointingIterator 4788059867511596797
+MojoGrimoire.Parse.TyEnv.pointingIterator 1956914506983025271
 
 MojoGrimoire.Parse.TyEnv.iteratorOver 5514918786565280043
 
 MojoGrimoire.Parse.iteratorKinds 17033352169875297647
 
-MojoGrimoire.Parse.TyEnv.iteratorValue 5348115841706997551
+MojoGrimoire.Parse.TyEnv.iteratorValue 15720467620430964441
 
 MojoGrimoire.Parse.unboundedRange 1890763754774463103
 
@@ -66,4 +66,10 @@ MojoGrimoire.Parse.walkedPlace 383376770327080640
 MojoGrimoire.Parse.iterCall 4599930450959354962
 
 MojoGrimoire.Parse.TyEnv.iterValue? 4053672552381752607
+
+MojoGrimoire.Parse.TyEnv.pointerTo 17558604895133205546
+
+MojoGrimoire.Parse.TyEnv.givenIterator 13065683101191784470
+
+MojoGrimoire.Parse.givenIterators 12312189709518771578
 ```

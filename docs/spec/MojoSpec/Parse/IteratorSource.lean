@@ -109,7 +109,7 @@ MojoGrimoire.Parse.reversedFloatSource 10453629825283349745
 
 MojoGrimoire.Parse.enumerateIterSource 1678277788053264211
 
-MojoGrimoire.Parse.zipIterSource 16112113093280859385
+MojoGrimoire.Parse.zipIterSource 15173839416064641164
 
 MojoGrimoire.Parse.mapIterSource 18050602018848352228
 
@@ -129,9 +129,9 @@ MojoGrimoire.Parse.countIterSource 6356798721178065581
 
 MojoGrimoire.Parse.repeatIterSource 13806575099798755051
 
-MojoGrimoire.Parse.productIterSource 15251647117001807845
+MojoGrimoire.Parse.productIterSource 10085585423724530784
 
-MojoGrimoire.Parse.flatIterSource 18109942941307624032
+MojoGrimoire.Parse.flatIterSource 1258242057338783853
 
 MojoGrimoire.Parse.copiedIterSource 1396797421546304854
 
@@ -146,4 +146,6 @@ MojoGrimoire.Parse.takenIterSource 15050614593149472509
 MojoGrimoire.Parse.listedIterSource 9996102447589911397
 
 MojoGrimoire.Parse.testedIterSource 10994773347897285536
+
+MojoGrimoire.Parse.functionInits 770047531379241957
 ```

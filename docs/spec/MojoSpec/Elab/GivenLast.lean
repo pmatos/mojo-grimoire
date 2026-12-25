@@ -26,9 +26,9 @@ the struct, so making the struct does not end it. The elements of any other lite
 :::
 
 ```pins
-MojoGrimoire.Elab.ownedOperands 0
+MojoGrimoire.Elab.ownedOperands 14025447154765456862
 
-MojoGrimoire.Elab.givenLast 0
+MojoGrimoire.Elab.givenLast 4860198520042447905
 
-MojoGrimoire.Elab.elementModes 0
+MojoGrimoire.Elab.elementModes 12027341013932060783
 ```
