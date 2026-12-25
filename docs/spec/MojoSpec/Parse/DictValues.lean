@@ -35,7 +35,7 @@ $`xs`, and of other arguments those arguments. With none it is empty.
 initializer has parameters in brackets, `{e}` is what `e` converts to.
 :::
 
-:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.dictOfCall MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it. Where a struct of the program is expected,
 or a number, the braces are a call of that type. Where no type is expected,
@@ -46,7 +46,8 @@ Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
 is expected. `Set(…)` takes the type of its
-elements from its arguments.
+elements from its arguments. A constant that is a dictionary is a dictionary
+literal of the constant's type (`dictOfCall`).
 :::
 
 :::readable MojoGrimoire.Parse.containsCall
@@ -76,7 +77,7 @@ MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 15419027125087469573
+MojoGrimoire.Parse.bracesValue 15654938263014282900
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -99,4 +100,6 @@ MojoGrimoire.Parse.openCreation? 17840241697684239527
 MojoGrimoire.Parse.containsCall 15749712963644652748
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
+
+MojoGrimoire.Parse.dictOfCall 3400885536291340482
 ```

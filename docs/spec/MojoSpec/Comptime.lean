@@ -12,6 +12,7 @@ import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
 import MojoSpec.Comptime.Evaluate
+import MojoSpec.Comptime.LibraryConstants
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
@@ -141,6 +142,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Opened "Types that leave parameters open" MojoSpec.Comptime.Opened (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.LibraryConstants "Constants of library types" MojoSpec.Comptime.LibraryConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.VectorTypes "Vectors whose lanes are counted at compile time" MojoSpec.Comptime.VectorTypes (level := 1)}
 

@@ -37,12 +37,13 @@ is the one of the whole program.
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
-value. A value of a struct stands as its fields. No initializer and no copy
+value. A dictionary, a set, a variant, a static tuple and a vector are made again
+from what they hold (`libraryParts?`), and an `Error` from its text.
+A value of a struct stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Stmt.valueDecl 9756054434365813429
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
@@ -59,7 +60,7 @@ MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 5219172672963776885
+MojoGrimoire.Comptime.reify 655326772573614690
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 
