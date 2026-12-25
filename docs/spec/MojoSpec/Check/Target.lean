@@ -74,10 +74,11 @@ MojoGrimoire.Check.rejectSubscriptTarget 11543417981652651882
 
 MojoGrimoire.Check.augmentsSelf 1877564158832971932
 
-MojoGrimoire.Check.typeValueFirst 8702175634790799832
+MojoGrimoire.Check.typeValueFirst 17347954842423678520
 
 MojoGrimoire.Check.rejectDeclaration 8643775487440674167
 
 MojoGrimoire.Check.rejectDeclaration_fails 9971762176883140962
 
+MojoGrimoire.Check.checkAlone 16388768655899631664
 ```

@@ -182,9 +182,9 @@ MojoGrimoire.Check.resolveParams 7858928629437743796
 
 MojoGrimoire.Check.resolveSignature 15459399515103851896
 
-MojoGrimoire.Check.checkOrigin 17039237425782434801
+MojoGrimoire.Check.checkOrigin 4458845785160313461
 
-MojoGrimoire.Check.originNames 8384721876169006083
+MojoGrimoire.Check.originNames 17064983855293281681
 
 MojoGrimoire.Check.methodSignature 3709124954484731043
 
@@ -223,4 +223,6 @@ MojoGrimoire.Check.malformedRepeat 12918188295986796944
 MojoGrimoire.Check.namedLookupOperators 12658123239459195130
 
 MojoGrimoire.Check.resolveArguments 3312537484712263933
+
+MojoGrimoire.Check.strayOrigin 11252522145276307516
 ```

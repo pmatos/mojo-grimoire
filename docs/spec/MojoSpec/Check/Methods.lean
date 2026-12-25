@@ -264,7 +264,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.typedFirst 8794270310748297134
 
-MojoGrimoire.Check.throughGetter 15876955615473133978
+MojoGrimoire.Check.throughGetter 5991640023594255969
 
 MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 
