@@ -281,8 +281,9 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       return .value e' (if t == .unknown then lengthTy else t)
   if t == .unknown || t == dtypeTy then
     if let some e ← dtypeOf? r sc e then return .value e dtypeTy
-  if let .call f [.str k] := e then
-    if f == expectedMember then
+  if let .call f (.str k :: number) := e then
+    -- A member has a number while its type is asked (`numberMembers`).
+    if f == expectedMember && number.all (· matches .int _) then
       if t == .unknown then outside "a member of the type that is expected"
       if let some m ← memberMeaning r sc (.type t) k then return m
       -- A case of an `enum` is a value, which evaluation gives (#1810).

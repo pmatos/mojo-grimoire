@@ -35,5 +35,5 @@ MojoGrimoire.Parse.inOperatorResult 667119427043502957
 
 MojoGrimoire.Parse.writeOutside 14460647956212590308
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 9688334401253132440
+MojoGrimoire.Parse.Stmt.ownTypedOutside 15718980913359310437
 ```

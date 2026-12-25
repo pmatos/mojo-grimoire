@@ -1,0 +1,11 @@
+struct NL:
+    def __init__(out self):
+        pass
+
+    def __getitem__(self, i: Int) -> Int:
+        return i
+
+
+#each
+$body
+#end

@@ -1,14 +1,11 @@
 {
   "note": "Probes of tests/sweep/associated-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "associated-types/at_associatedtype": 2057,
     "associated-types/at_bound_alias": 2057,
     "associated-types/at_child_default": 2057,
     "associated-types/at_const": 2057,
     "associated-types/at_from_param_self": 2057,
     "associated-types/at_loud": 2057,
-    "associated-types/at_no_value_no_type": 2057,
-    "associated-types/at_two_comma": 2057,
     "associated-types/ct_opaque_gen_lit": 2057,
     "associated-types/ct_opaque_gen_var": 2057,
     "associated-types/ct_opaque_self_construct": 2057,

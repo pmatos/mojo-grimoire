@@ -50,7 +50,7 @@ or a reference may point into, and is a part of its type:
    an `Optional` or a `Dict` are **not** in their owner: `Pointer(to=xs[0])`
    does not convert to `Pointer[Int, origin_of(xs)]` (`va_un_sub_list`).
    An untracked origin names no values, so it is in every origin of its kind.
-   Everything is in `MutUnsafeAnyOrigin` and `ImmUnsafeAnyOrigin`, and a
+   Everything is in `MutUnsafeAnyOrigin` and `ImmUnsafeAnyOrigin` (rule 15), and a
    pointer with one of them converts to nothing else.
 4. **Which error.** A pointer that does not convert is `typeMismatch` when D
    can change its target, or when neither S nor D names a value of the
@@ -204,6 +204,21 @@ or a reference may point into, and is a part of its type:
       `V[Int, origin_of(a)]`, nor `W[2, _]` a `W[3, _]` (`mx_*_annwrong`, `mx_n*_parwrong`).
     - A function `f[T: Copyable](v: V[T, _])` finds `T` from `v` (`mx_*_gen`).
     - In `_ = V(Pointer(to=a), x)` the struct is destroyed before `a` (`mn_li_b`).
+
+15. **A pointer to any origin** (`an_*`), `Pointer[T, MutUnsafeAnyOrigin]`. Each `p[]`, and
+   each call that is given a value whose type names such an origin, is a use of
+   every variable in scope that has a value there, declared before or after `p`
+   (`an_inner`, `an_imm`, `an_st`). A variable that some path before it moved or left unset is not used: it dies as if
+   there were no pointer (`an_mv_a`, `an_un`). `p == p`, `_ = p`, `var q = p`,
+   `p.unsafe_offset(0)` and the declaration of `p` are no such uses
+   (`an_eq`, `an_disc`, `an_cpd`, `an_b_off`). The compiler rejects a field with such a type.
+16. **Origins through owners** (`ow_*`). `origin_of(o[])` of an `OwnedPointer` is a part
+   of `o`. That of an `ArcPointer` is `origin_of(o)`, and a pointer to
+   what it shares can change it even when `o` is only read (`ow_sig_r4`). In a signature they mean
+   the same (`ow_sig_*`).
+17. **An origin for `[o: MutOrigin]`** (`mb_*`) must be one that can change. One
+   that only reads, and that of a `ref` parameter, are `typeMismatch` where the type is written (`mb_a`, `mb_f`,
+   `mb_k`). Where the origin is found from the arguments, the call is `noMatchingInit` (`mb_b`, `mb_h`).
 
 ## Not recorded
 
