@@ -21,8 +21,16 @@ value, of its function type. When several functions have the name, it is
 the first whose type converts to the function type expected.
 A function that takes any number of arguments is a value of the struct that
 stands for its type.
-The name of a type or of a module is a value of a type of its own.
+The name of a type or of a module is a value of a type of its own, and `Self`
+is the name of the type of `self`. A name of the prelude that stands for several
+functions, as `len` does, is like one of the program that does.
 `None`, which nothing can hide but a variable, is the value of its type.
+:::
+
+:::readable MojoGrimoire.Parse.writtenTypeValue
+*Definition: a type with parameters as a value.* `List[Int]` where a value is
+expected is the value of the name of that type. When one of its parameters is
+wrong, that is the error.
 :::
 
 :::readable MojoGrimoire.Parse.foreignType
@@ -46,7 +54,9 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 950315318081250850
+MojoGrimoire.Parse.nameValue 8562298192450979065
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
+
+MojoGrimoire.Parse.writtenTypeValue 6896643177286437554
 ```

@@ -35,8 +35,8 @@ for one argument, a list or an array of `T` that it copies, or an
 integer range when `T` is `Int`. Other iterables are outside the subset.
 
 `List.a` written without `[…]` is a field of the name `List` when the type
-lacks `a`, and when `a` is a member of `List` that is assigned to. The other
-uses of the prelude type without `[…]` are syntax errors. A local variable
+lacks `a`, and when `a` is a member of `List` that is assigned to. Alone, `List`
+and `List[T]` are values, the names of types. A local variable
 named `List` follows the ordinary rules for variables.
 
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
@@ -161,7 +161,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 16533264916578185278
 
-MojoGrimoire.Parse.primary 15664188292314631134
+MojoGrimoire.Parse.primary 12280729389162983153
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

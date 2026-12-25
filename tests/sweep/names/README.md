@@ -245,7 +245,7 @@ The messages of names used as values are in
 
 Steps 1 to 5 of the loop are done
 ([design](../../../docs/decisions/semantics-names.md)). Of the 1,104 probes here
-the model agrees with 1,083. The others are in this folder's `behind.json`. Most of
+the model agrees with 1,085. The others are in this folder's `behind.json`. Most of
 them use a form or a function of the library that the model lacks, such as a
 handler for errors of one type (`ex_*`). On 1,400 random programs with imports
 (`lib_random_*` are 60 of the kind) the model gives the compiler's output, or its first error at the same

@@ -22,6 +22,15 @@ open MojoGrimoire.Core
 /-- The type of the expression `e`, used as a value. -/
 def checkExpr (prog : Program) (e : Expr) : CheckM Ty := checkExprAs prog false e
 
+/-- The error of printing a list literal whose first element names a type, which
+is no value of a list: of a generic type without its parameters it is known that
+it cannot be printed (#1597). -/
+def printedNames? : Expr → Option CheckError
+  | .list _ (.call f [] :: _) =>
+    if (openTypeValue? (.struct f)).isSome then some (.notPrintable (.struct f))
+    else if (typeValue? f).isSome then some (.typeMismatch .unknown (.struct f)) else none
+  | _ => none
+
 /-- Checks a value printed by `print`: a string literal, or a value that
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
@@ -32,6 +41,7 @@ def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
   | .str _ => pure ()
   | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner hole
   | e =>
+    if let some err := printedNames? e then throw err else
     let open_ := unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _)
     if open_ || unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with

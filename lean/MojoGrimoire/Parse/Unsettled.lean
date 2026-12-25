@@ -1,0 +1,92 @@
+import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Check.NamedValues
+import MojoGrimoire.Check.FunValue
+import MojoGrimoire.Core.Chain
+import MojoGrimoire.Core.RangeType
+
+/-!
+The name of several functions where an operand, an index or an element of a
+tuple stands (#1597).
+
+Such a name is a value only where a function type chooses one of the functions.
+Elsewhere it is an error, whose class tells what takes the value: a parameter
+of one known type does not fit it, and a parameter that takes its type from the
+value, as that of an operator of a literal, cannot tell which function is meant.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The marked name of several functions that the value `e` is, when nothing has
+chosen one of them (`ambiguousName`). -/
+def unsettledName? : Expr → Option Name
+  | .funRef f => if isAmbiguousName f then some f else none
+  | _ => none
+
+/-- Whether a method of the struct `s` named `m` takes a function. -/
+def takesFunction (prog : Program) (s m : Name) : Bool :=
+  (findStruct prog s).any (·.methods.any fun fd => baseName fd.name == m && fd.params.any (·.ty matches .fn ..))
+
+/-- What stands for the operation `op` on the value `left` and the name of
+several functions, `right`: a call that is the error of the operation. One that a
+struct has once, or a variable of a number type, takes a value of a known type;
+one that a struct has several times fits none of its forms; `and`, `or`, `**`, a
+text and a number literal leave the name with no meaning. -/
+def unsettledRight? (prog : Program) (op : BinOp) (left right : Expr × Option Ty) : Option (Expr × Option Ty) := do
+  let f ← unsettledName? right.1
+  if op == .and || op == .or || op == .pow || textTy left.2 || (literalNumber? left.1).isSome then
+    return (.call f [], none)
+  let m := binaryMethod op
+  match left.2 with
+  | some (.num _) => return (.call chainMisfit [], none)
+  | some (.struct s) =>
+    guard !(takesFunction prog s m)
+    let sd ← findStruct prog s
+    match sd.methods.countP (baseName ·.name == m) with
+    | 0 => none
+    | 1 => return (.call chainMisfit [], none)
+    | _ => return (.call (methodCallee s ("$operator" ++ noMatchName m)) [], none)
+  | _ => none
+
+/-- What stands for the subscript of a value of the type `t` whose index `i` is
+the name of several functions. A list, a range and a text take indices of more
+than one type, and a struct with one getter the type of that one. -/
+def unsettledIndex? (prog : Program) (t : Option Ty) (i : Expr × Option Ty) : Option (Expr × Option Ty) := do
+  let f ← unsettledName? i.1
+  match t with
+  | some (.struct s) =>
+    if (rangeType? (.struct s)).isSome then return (.call f [], none)
+    guard !(takesFunction prog s "__getitem__")
+    return (.call chainMisfit [], none)
+  | some (.num _) => return (.call chainMisfit [], none)
+  | some _ => return (.call f [], none)
+  | none => none
+
+/-- What stands for a subscript of the function `x`, with the index `i`: an
+unknown name in the index is the first error, and several functions named `x`
+are not told apart by it. -/
+def functionSubscript? (prog : Program) (env : TyEnv) (q : Place) (i : Expr × Option Ty) : Option (Expr × Option Ty) := do
+  let .var x := q | none
+  guard ((env.lookup x).isNone && (findFun prog x).isSome)
+  if let (.place (.var _), none) := i then return i
+  guard (overloadedFun prog x)
+  return (.funRef (ambiguousName x), none)
+
+/-- What stands for the subscript `q[i]`, where `q` has the type `t`, when `q` or
+`i` names functions. Only a name alone is looked at in the index, with `infer`, so
+that nested subscripts are not inferred again at each level. -/
+def unsettledSubscript? (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
+    (infer : Unit → Expr × Option Ty) : Option (Expr × Option Ty) :=
+  let index := if i matches .place (.var _) then infer () else (i, none)
+  functionSubscript? prog env q index <|> unsettledIndex? prog t index
+
+/-- The statement that shows the errors of `e`, one of the arms `a` and `b` of a
+conditional whose arms have no type in common. An arm that names several
+functions has no error of its own when the other has a type. -/
+def discardedArm (infer : Expr → Expr × Option Ty) (a b e : Expr) : Stmt :=
+  let arms := [a, b].map infer
+  if arms.any (·.2.isSome) && arms.any (unsettled ·.1) && unsettled (infer e).1 then .pass else .discard e
+
+end MojoGrimoire.Parse

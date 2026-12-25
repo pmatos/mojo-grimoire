@@ -79,11 +79,11 @@ def libraryWith (g : Name) (params : List (Name × Meaning)) : M Ty := do
     pure (libraryTy g ts.flatten)
 
 /-- What `reflect` is with the arguments `args` in brackets: the handle of a
-type. -/
+type. `List` with no brackets is no type. -/
 def reflected (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := do
   let [(_, e)] := args | reject sc (.arityMismatch reflectWord 1 args.length)
   if let .place (.var x) := e then
-    if (nameParts x).isNone && (← r.known sc (.var x)).isNone && (← typeOrTraits? r sc e).isNone then
+    if x != "List" && (nameParts x).isNone && (← r.known sc (.var x)).isNone && (← typeOrTraits? r sc e).isNone then
       reject sc (.unknownVariable x)
   let given := (argumentFor r sc sc { name := "T", bounds := ["AnyType"] } e).run (← get)
   match ← (match given with

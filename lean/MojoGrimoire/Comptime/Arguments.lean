@@ -70,7 +70,7 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
       proved? sc.facts claim == some true
     | _ => true
   if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
-    reject sc (.typeMismatch (.struct k) t)
+    reject sc (lackedTrait k t)
 
 /-- The type that the argument `e` in brackets is, when it names a struct with
 origin parameters and their origins, `V[origin_of(a)]` (#1822). -/

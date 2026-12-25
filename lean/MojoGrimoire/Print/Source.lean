@@ -163,13 +163,17 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .call c args => .call (if c == f then "" else c) args
     | e => e) != prog
+  -- A function that names the type where a variable stands does not import it.
+  let unknown (g : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
+    | .place (.var x) => .place (.var (if x == g then "" else x))
+    | e => e) != prog
   let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
     ("StringDict", "$StringDict", "std.collections"),
     ("Variant", "$Variant", "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
     ("IndexList", "$IndexList", "std.utils"),
     ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
     ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter")].filter
-    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || namedAlone g text || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
+    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || (namedAlone g text && !unknown g) || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
   used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the

@@ -18,8 +18,8 @@ into it, and a variable is copied, or moved at its last use, as in any call.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.notEntered?
-*Rule: a manager that cannot be entered.* A type with no `__enter__` gives
-`missingMethod`. When each `__enter__` of the type consumes the manager and
+*Rule: a manager that cannot be entered.* The name of a type is no manager,
+which is `typeAsValue`. A type with no `__enter__` gives `missingMethod`. When each `__enter__` of the type consumes the manager and
 the type has an `__exit__` too, nothing would be left to call it on, which is
 `consumingManager`. Both are found once the manager is typed, before the
 errors of the target and of the body.
@@ -97,7 +97,7 @@ MojoGrimoire.Parse.consumesSelf 10076226661816817447
 
 MojoGrimoire.Parse.structOf 3922571004299944146
 
-MojoGrimoire.Parse.TyEnv.notEntered? 4617286237512257272
+MojoGrimoire.Parse.TyEnv.notEntered? 6955207649305585179
 
 MojoGrimoire.Parse.TyEnv.entering 4069412629534967746
 

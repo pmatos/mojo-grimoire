@@ -75,7 +75,8 @@ the comparisons of arrays and lists
 `__getitem__` when it is read (`missingGetter`), unless the setter's
 signature fails to resolve, whose error comes first; Mojo reports it once
 the subscript's receiver is typed, before its index
-(`rejectMissingGetter`).
+(`rejectMissingGetter`). A type written with its parameters takes no more of
+them: `List[Int][0]` is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms
@@ -235,7 +236,7 @@ MojoGrimoire.Check.afterMethod 15668284759930542169
 
 MojoGrimoire.Check.lacks 9012265919347386733
 
-MojoGrimoire.Check.missingGetter 16675848960489531341
+MojoGrimoire.Check.missingGetter 12112801326739508876
 
 MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
 

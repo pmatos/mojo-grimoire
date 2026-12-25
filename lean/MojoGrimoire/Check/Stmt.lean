@@ -252,6 +252,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .refDecl x e => do
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
+    -- A t-string holds its values, and the name of a type is none.
+    if let .call f [] := e then if x.startsWith "$part" then if let some t := typeValue? f then throw (.typeAsValue t)
     -- A value is no place that a loop can assign to.
     let (t, origins, m) ← if x.startsWith placeName then
       try refTarget prog sig.name e catch

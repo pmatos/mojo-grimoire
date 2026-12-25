@@ -161,15 +161,13 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 1,572 probes here the model agrees with 1,527. The others are in this
+Of the 1,572 probes here the model agrees with 1,540. The others are in this
 folder's `behind.json`. They are, by cause: the type of a function with a
 default value (`fn_*_default`), a field of a function type in a struct that
 needs more than that type (`*_ftype`), a type of a trait that a constant gives
 (`constant_trait_*`), the choice between overloads (`choice_*`), a repeated name
-in a use of a struct (`twice_*`), the name of a generic type of the library as a
-value (`variant_*_printed`, `counter_name_discarded`, `static_tuple_as_value`), a
+in a use of a struct (`twice_*`), a
 name that a generic function and another one share as a value
-(`overload_generic_*`), a type with brackets that is raised (`*raise_list`), some
-uses of `type_of` (`type_of_*`), and forms that the model does not read yet. In `operator_ever_more` an operator
+(`overload_generic_*`), a type with brackets that is raised (`*raise_list`), and forms that the model does not read yet. In `operator_ever_more` an operator
 of `S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator
 to be reached with its struct, so there would be no last one.

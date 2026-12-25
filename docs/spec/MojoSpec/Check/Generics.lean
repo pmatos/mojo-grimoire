@@ -89,12 +89,12 @@ call. A keyword that no type parameter takes is an error, `unexpectedKeyword`,
 and comes after the errors of the binding of the call's arguments.
 :::
 
-:::readable MojoGrimoire.Check.instanceError MojoGrimoire.Check.instanceError.firstError
+:::readable MojoGrimoire.Check.instanceError MojoGrimoire.Check.instanceError.firstError MojoGrimoire.Check.lackedTrait
 *Rule: an instance that cannot exist.* A call names an instance that cannot
 exist when a type parameter is left unbound, or there are more type
 arguments than parameters (`arityMismatch`); when a type argument is no
 type (its error); or when it does not meet a bound of its parameter
-(`typeMismatch`).
+(`typeMismatch`, or `typeAsValue` for the name of a generic type alone).
 :::
 
 :::readable MojoGrimoire.Check.Ty.substStructs MojoGrimoire.Check.FnParams.substStructs MojoGrimoire.Check.renameTypes
@@ -137,9 +137,9 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 17445265297683852369
+MojoGrimoire.Check.conformsTo 400150227198909415
 
-MojoGrimoire.Check.conformsTo.meets 9233978035089465986
+MojoGrimoire.Check.conformsTo.meets 4144677976865952475
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
@@ -147,9 +147,9 @@ MojoGrimoire.Check.tyKey 12107539151270095902
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
-MojoGrimoire.Check.instanceError 4875773830584275619
+MojoGrimoire.Check.instanceError 18229060815878782360
 
-MojoGrimoire.Check.instanceError.firstError 11509213981556567621
+MojoGrimoire.Check.instanceError.firstError 6813906606316170295
 
 MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
@@ -186,4 +186,6 @@ MojoGrimoire.Check.typeTextTy 15249924115222325508
 MojoGrimoire.Check.typeNameTy 6725672960068211749
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
+
+MojoGrimoire.Check.lackedTrait 18164061492562926757
 ```

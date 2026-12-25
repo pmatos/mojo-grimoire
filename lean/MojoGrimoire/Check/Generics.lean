@@ -103,8 +103,17 @@ where
       (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
+  | .fn .. => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable",
+      "TrivialRegisterPassable"].contains k
   | t@(.listIter u l) => !isTextIter t && refConforms u l (meets u k) k
   | _ => false
+
+/-- The error of the type `t` where one with the trait `k` is asked for. The name
+of a generic type alone gives a parameter no type at all (`typeAsValue`). -/
+def lackedTrait (k : Name) (t : Ty) : CheckError :=
+  match openTypeValue? t with
+  | some x => .typeAsValue x
+  | none => .typeMismatch (.struct k) t
 
 /-- Whether `s` names the archetype of a type parameter. -/
 def isArchetype (prog : Program) (s : Name) : Bool :=
@@ -229,7 +238,7 @@ def instanceError (prog : Program) (f : Name) : Option CheckError := do
     | (a, _, bs) :: rest => match typeArgTy prog a with
       | .error e => some e
       | .ok t => match bs.find? (!conformsTo prog t ·) with
-        | some k => some (.typeMismatch (.struct k) t)
+        | some k => some (lackedTrait k t)
         | none => firstError rest
   firstError (args.zip tps)
 

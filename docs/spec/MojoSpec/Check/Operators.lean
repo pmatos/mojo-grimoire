@@ -233,7 +233,7 @@ MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 6773927336195050788
 
-MojoGrimoire.Check.lackedMethod 18329530827999506852
+MojoGrimoire.Check.lackedMethod 17263448923881833223
 
 MojoGrimoire.Check.literalNumber 6106971553263573336
 
