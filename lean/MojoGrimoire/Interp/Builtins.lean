@@ -141,11 +141,31 @@ def numberValue (f : Name) (args : List Value) : EvalM Value := do
   pure v
 
 /-- The step `step` of an operation on an atomic value, or a fence (#2069).
-`enter` ends the turn of the thread before the operation, which it begins. The
-other two change nothing: each read gives the newest value, whatever the
-ordering of the operation. -/
-def atomicStep (step : Name) : EvalM Unit := do
+`enter` ends the turn of the thread before the operation, which it begins;
+`kind` says whether it reads. `leave` ends the operation, and `kind` says
+whether it wrote: not (0), without reading (1), or after it (2). What they hand
+on between threads depends on the ordering of the number `order`
+(`Core.orderings`). The place of the value is the last that `load` reads, which
+gives these numbers. -/
+def atomicStep (step : Name) (load : EvalM (List Int)) : EvalM Unit := do
   if step == "enter" then turn
+  if (← get).threads.races.isNone then return
+  withRaces fun s => (none, { s with begins := step != "fence" })
+  let numbers ← load
+  let order := numbers.headD 4
+  let kind := numbers.getD 1 0
+  let acquires := order == 1 || order ≥ 3
+  let releases := order ≥ 2
+  let some place := (← get).threads.races.bind (·.atomic)
+    | withRaces fun s => (none, s.fence acquires releases)
+  withRaces fun s => (none, { s with begins := false, atomic := none })
+  if step == "enter" then
+    if kind == 1 then noteAccess place .atomicRead
+    withRaces fun s =>
+      (none, { (if kind == 1 then s.acquire place acquires else s) with atomic := some place })
+  else if kind > 0 then
+    noteAccess place .atomicWrite
+    withRaces fun s => (none, s.release place releases (kind == 2))
 
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
@@ -165,8 +185,9 @@ def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) 
     return ← if f == Check.hashFinish then hashFinishResult call (prepare sig.params args) load drop cleanup
       else if (Check.hashedTy? f).isSome then hashIntoResult call (Check.rawHash f) (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
-  if let some step := atomicStep? f then
-    atomicStep step
+  if let (some step, some sig) := (atomicStep? f, Check.numberSig f) then
+    atomicStep step do
+      (← load (← prepare sig.params args)).take 2 |>.mapM fun a => do asInt (← a.read)
     drop
     return .value .none
   if let some sig := Check.numberSig f then

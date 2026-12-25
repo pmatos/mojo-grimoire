@@ -64,6 +64,41 @@ def Raising.ofEffect : Effect → Raising
   | .abiC => .abiC
   | .abi text => .abi text
 
+/-- The type of the errors that a function type with the parameters `ps` names, if
+it names one (`raisesName`). -/
+def FnParams.raised : FnParams → Option Ty
+  | .nil => none
+  | .cons x _ t ps => if x == some raisesName then some t else ps.raised
+
+/-- The parameters `ps` with `e` as the type of the errors (`raisesName`). -/
+def FnParams.raising (e : Ty) : FnParams → FnParams
+  | .nil => .cons (some raisesName) .read e .nil
+  | .cons x c t ps => .cons x c t (ps.raising e)
+
+/-- The parameters `ps` without the type of the errors (`raisesName`). -/
+def FnParams.unraised : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => if x == some raisesName then ps.unraised else .cons x c t ps.unraised
+
+/-- The function type with the parameters `ps` and the result `r` of a function
+declared so. It names the type of its errors, but for the library's `Error`. -/
+def Raising.fnTy (raises : Raising) (ps : FnParams) (r : Ty) : Ty :=
+  match raises with
+  | .error t => .fn (if t == errorType then ps else ps.raising t) r .mayRaise
+  | raises => .fn ps r raises.effect
+
+/-- How a function of the function type `t` is declared. -/
+def Raising.ofFnTy : Ty → Raising
+  | .fn ps _ .mayRaise => (ps.raised.map .error).getD .plain
+  | .fn _ _ effect => .ofEffect effect
+  | _ => .none
+
+/-- The type of the errors, `Never` where there are none. -/
+def Raising.errors (raises : Raising) : Ty := if raises.written then raises.type else neverType
+
+/-- Whether a call of a value of the function type `t` may raise. -/
+def Ty.callRaises (t : Ty) : Bool := (Raising.ofFnTy t).any
+
 /-- The same with its type replaced as `f` says. -/
 def Raising.map (f : Ty → Ty) : Raising → Raising
   | .error t => .error (f t)

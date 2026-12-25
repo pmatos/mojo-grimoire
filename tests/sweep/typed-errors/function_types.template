@@ -1,0 +1,54 @@
+@fieldwise_init
+struct EA(Copyable, Writable):
+    var n: Int
+
+
+@fieldwise_init
+struct EB(Copyable, Writable):
+    var s: String
+
+
+@fieldwise_init
+struct EI(Copyable, Writable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, e: EA):
+        self.n = e.n + 100
+
+
+def fa(n: Int) raises EA -> Int:
+    if n < 0:
+        raise EA(n)
+    return n
+
+
+def fb(n: Int) raises EB -> Int:
+    if n < 0:
+        raise EB("b")
+    return n
+
+
+def fe(n: Int) raises -> Int:
+    if n < 0:
+        raise Error("e")
+    return n
+
+
+def fi(n: Int) raises EI -> Int:
+    if n < 0:
+        raise EI(n)
+    return n
+
+
+def fn_(n: Int) raises Never -> Int:
+    return n
+
+
+def fp(n: Int) -> Int:
+    return n
+
+
+#each
+$body
+#end

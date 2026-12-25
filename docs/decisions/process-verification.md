@@ -78,6 +78,12 @@ require, so no PR merges without the section. The PRs of bots, which do not
 write it, skip the step. `sorry` needs no line here: it fails the build
 (ADR-2026-11-15-1906).
 
+## One skill for the checks
+
+`.claude/skills/verify/SKILL.md` runs the checks in order, stops at the first
+failure, and says which steps a change needs and which commands need the
+compiler (#290). It wraps the commands that CI runs and adds no check.
+
 ## Three failed rounds, then stop
 
 After three failed rounds on the same proof, the same fix or the same review

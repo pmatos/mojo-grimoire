@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.HeldCalls
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
@@ -151,7 +152,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       else throw (.noMatchingInit (.struct f))
   | none, some fd => match calleeMethod f with
     | some (s, m, _) =>
-      if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else pure (funSig fd false)
+      if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else namedSignature prog s m (funSig fd false)
     | none => pure (funSig fd false)
   | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
     if isNoMatchName f then
@@ -312,7 +313,7 @@ def validTy (prog : Program) : Ty → Bool
 may be declared with (`validTy`). -/
 def validParams (prog : Program) : FnParams → Bool
   | .nil => true
-  | .cons _ _ t ps => validTy prog t && validParams prog ps
+  | .cons x _ t ps => (validTy prog t || x == some raisesName && t == neverType) && validParams prog ps
 end
 
 /-- The type of what a value of type `t` holds through its lists and arrays:

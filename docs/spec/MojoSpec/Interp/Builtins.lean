@@ -51,7 +51,8 @@ memory or back (`foreignTextResult`) read their arguments together too.
 *Rule: an atomic operation is one step.* The turn of a thread ends before each
 operation on an atomic value. Then the operation runs to its end, so no other
 thread sees half of it, and no result is lost. Each read gives the newest value,
-whatever its ordering is. A fence changes nothing.
+whatever its ordering is. The ordering, and a fence, say what the thread hands
+on to others or learns from them.
 :::
 
 :::readable MojoGrimoire.Interp.numInPlaceResult
@@ -95,7 +96,7 @@ MojoGrimoire.Interp.writingResult 1715162916388298461
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 12888287133299918707
+MojoGrimoire.Interp.builtinResult 13405762491629733227
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
@@ -113,7 +114,7 @@ MojoGrimoire.Interp.printLine 17372127489473920711
 
 MojoGrimoire.Interp.currentError 9821998872776261964
 
-MojoGrimoire.Interp.atomicStep 5895927491096038863
+MojoGrimoire.Interp.atomicStep 12214076940123784265
 
 MojoGrimoire.Interp.hashFinishResult 16967128640314615074
 ```

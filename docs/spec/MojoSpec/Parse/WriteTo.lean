@@ -18,11 +18,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 How a function takes a writer or a hasher of any type.
 
-:::readable MojoGrimoire.Parse.writerTy MojoGrimoire.Parse.hasherTy MojoGrimoire.Parse.someName MojoGrimoire.Parse.someBounds? MojoGrimoire.Parse.someType MojoGrimoire.Parse.writerParams
+:::readable MojoGrimoire.Parse.writerTy MojoGrimoire.Parse.hasherTy MojoGrimoire.Parse.someName MojoGrimoire.Parse.someBounds? MojoGrimoire.Parse.someType MojoGrimoire.Parse.atSomeFunction MojoGrimoire.Parse.writerParams
 *Definition: `Writer` and `Hasher` parameters.* A parameter's type may be `Some[K]`, a
 value of some type that conforms to the trait `K`, or `Some[K & L]`, to both.
 The type is then that of a type parameter that only the argument gives, by the
-rules of the chapter on compile-time code. `Writer` and `Hasher` are read in
+rules of the chapter on compile-time code. `K` may be a function type, as in
+`Some[def(Int) -> Int]`: a value that can be called so. `Writer` and `Hasher` are read in
 another way when they stand alone. A parameter of type `Some[Writer]` takes any
 place whose type conforms to `Writer`. Its own type is one that conforms to
 `Writer` and has nothing else: the body can write to it and pass it on as a
@@ -48,4 +49,6 @@ MojoGrimoire.Parse.hasherTy 15286642799775457487
 MojoGrimoire.Parse.someName 1817167378236917004
 
 MojoGrimoire.Parse.someBounds? 11181826372684200456
+
+MojoGrimoire.Parse.atSomeFunction 1487817860888985142
 ```

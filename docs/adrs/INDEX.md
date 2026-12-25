@@ -40,6 +40,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-17-2055](2026-12-17-2055-every-recorded-probe-is-checked-on-every-change.md) | [process](../decisions/process.md) | Every recorded probe is checked on every change | this ADR |
 | [ADR-2026-12-23-0624](2026-12-23-0624-a-use-of-memory-that-is-gone-stops-the-model.md) | [semantics](../decisions/semantics.md) | A run that uses memory after its value has gone stops with an error of the model's own | this ADR |
 | [ADR-2026-12-23-0720](2026-12-23-0720-a-run-is-a-function-of-its-surroundings.md) | [semantics](../decisions/semantics.md) | A run is a function of the program and what surrounds it | this ADR |
+| [ADR-2026-12-23-2355](2026-12-23-2355-a-data-race-stops-the-model.md) | [semantics](../decisions/semantics.md) | A run in which two threads race for a place stops with an error of the model's own | this ADR |
 
 ## Implementation
 

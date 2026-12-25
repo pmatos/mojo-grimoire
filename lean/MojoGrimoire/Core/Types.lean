@@ -261,18 +261,26 @@ def Ty.byValue : Ty → Bool
   | .num _ | .bool | .noneType | .fn .. | .listIter _ (.pointer ..) | .listIter _ (.held ..) => true
   | _ => false
 
+/-- The name of the last entry of the parameters of a function type whose errors have
+a type of their own, `raises E` (#1918): the entry's type is that of the errors. No
+program can write the name, and no call has an argument for it. -/
+def raisesName : Name := "$raises"
+
 /-- The parameters `ps` as a list of their names, conventions and types. -/
 def FnParams.toList : FnParams → List (Option Name × Conv × Ty)
   | .nil => []
-  | .cons x c t ps => (x, c, t) :: ps.toList
+  | .cons x c t ps => if x == some raisesName then ps.toList else (x, c, t) :: ps.toList
 
 /-- The parameters whose names, conventions and types are `l`, in order. -/
 def FnParams.ofList : List (Option Name × Conv × Ty) → FnParams
   | [] => .nil
   | (x, c, t) :: l => .cons x c t (ofList l)
 
-/-- The types of the parameters `ps`, in order. -/
-def FnParams.types (ps : FnParams) : List Ty := ps.toList.map (·.2.2)
+/-- The types of the parameters `ps`, in order, and then that of the errors, if they
+have one. -/
+def FnParams.types : FnParams → List Ty
+  | .nil => []
+  | .cons _ _ t ps => t :: ps.types
 
 @[simp] theorem FnParams.types_nil : FnParams.nil.types = [] := rfl
 
