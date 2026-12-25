@@ -179,8 +179,9 @@ parameter or a part of one that the origin names, or a part of these through
 fields and elements of arrays, at any depth. An element of a list has an origin
 of its own, the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`, unless the origin names the elements, as
-`ref [xs[0]]` does.
-What an optional value or a dictionary holds is within the origin that names
+`ref [xs[0]]` does. That names the elements alone: returning a field of one is
+$`\mathsf{escapingReference}` too.
+What an optional value holds is within the origin that names
 the value.
 :::
 ```pins
@@ -212,7 +213,7 @@ MojoGrimoire.Check.refReturn 11924931323558428988
 
 MojoGrimoire.Check.structMisfit 8485405786209112542
 
-MojoGrimoire.Check.withinOrigin 8450871972615060368
+MojoGrimoire.Check.withinOrigin 6523596232058594996
 
 MojoGrimoire.Check.refAccess 17772608628296474983
 
