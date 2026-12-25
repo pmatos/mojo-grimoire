@@ -188,12 +188,31 @@ patterns `ms` matched. -/
 def choicesOf (ms : List PatternMeaning) : List Nat :=
   (ms.flatMap fun m => m.names.flatMap (·.chosen.map (·.1))).eraseDups
 
+/-- What rejects a match of the subject `e` by the `patterns`, when it is the
+name of a type, which is no value: the first pattern that asks for one. A literal is
+compared with the type, a name cannot stand for it, and no `ref` can refer to it. -/
+def typeSubject? (prog : Program) (env : TyEnv) (e : Expr) (patterns : List Expr) : Option Stmt := do
+  let t ← (inferExpr prog env .unknown (bindExpr prog env e)).2.filter isTypeValueTy
+  let h : Name := "$match" ++ toString env.mark
+  let rec compared : List PatternTest → Option Stmt
+    | .holds _ _ (.binary .eq (.place _) x) :: _ => some (.discard (.binary .eq e x))
+    | .either _ ps _ :: _ => compared ps
+    | _ => none
+  patterns.findSome? fun p =>
+    match (patternMeaning prog env (.var h) t .whole p).run true |>.run 0 with
+    | .error fault => some (.expr (.call fault.callee []))
+    | .ok (m, _) => (compared m.tests).orElse fun _ =>
+      ((m.names.flatMap (·.parts)).head?).map fun
+        | { kind := .ref, .. } => .expr (.call CaseFault.unreferable.callee [])
+        | _ => .decl h .unknown (some e)
+
 /-- The statements that a match of the subject `e` by the `cases` is, with
 what runs when none of them matches, `other`. When `whole` holds, the cases
 may cover the type of the subject together, else only one that matches
 everything does. A case that never runs is still checked. -/
 def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List MatchCase)
     (other : TyEnv → List Stmt) : LowerM Unit := do
+  if let some wrong := typeSubject? sc.prog (← get).env e (cases.map (·.pattern)) then return ← sc.emit wrong
   let s ← sc.subject e
   if s.ty == .unknown then return ← sc.emit (.discard e)
   let env := (← get).env

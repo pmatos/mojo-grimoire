@@ -145,7 +145,10 @@ apart, which moves what `var a = part` would copy.
    `match type_of(x):`, is decided when the program is built (`ta_*`). The cases ask
    `== U`, or match everything with `_`. They are a chain of `comptime if`, so all are
    checked and one is built, but the `if` of a case runs in the program. A name for
-   a type, a type with no `==` and `if case` are errors.
+   a type, a type with no `==` and `if case` are errors. The first case that is no
+   `_` says which (`type_*`): a literal has the error of `T == 3`, a name is
+   `typeAsValue`, `ref x` an `escapingReference`, and a tuple or a struct
+   pattern `invalidPattern`. A `guard` looks at the type first.
 
 ## Left out
 
@@ -239,8 +242,9 @@ are reported in another order (#1595). The others:
   their own lists.
 - A literal that is compared by a program's own `__eq__` with a parameter of a
   literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
-- Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`), and the
-  class of a value as a case for a type (`ta_9`, #1595).
+- Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`, #1595).
+- A type with parameters compared with a value, `List[Int] == 3` (`type_list`, #1597), and
+  a list pattern for a type (`type_list_pattern`, #1596).
 - The order of literals, a likely bug of the compiler (`int_wrap`, #177), and a name of a part
   returned as a reference (`rs_ret_ref`, #1822).
 - A member with no type before it as an argument of `print` (`sb_11`, #1595).
