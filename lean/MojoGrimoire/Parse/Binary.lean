@@ -32,6 +32,18 @@ def typeComparison (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × 
   guard (op == .eq || op == .ne)
   pure (.bool (((← named a) == (← named b)) == (op == .eq)), some .bool)
 
+/-- The combination of traits that `op`, an `&`, makes of the names of two of them used
+as values, or of combinations, is a value too (#1596). -/
+def joinedTraits (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × Option Ty) := do
+  let traits (e : Expr) : Option Name := do
+    let .call f [] := e | none
+    let x ← typeValue? f
+    guard ((x.splitOn " & ").all fun k => nameKind prog k == .trait)
+    pure x
+  guard (op == .bitAnd)
+  let x := typeValueName ((← traits a) ++ " & " ++ (← traits b))
+  pure (.call x [], some (.struct x))
+
 /-- The operation `op` on two texts, one of them a view or a `StaticString`
 (#1820), which every other operand of an operator on a text may be too. -/
 def textBinary (op : BinOp) (a b : Expr × Option Ty) : Option (Expr × Option Ty) := do
@@ -56,7 +68,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   if let some r := textBinary op left right <|> foreignComparison op left right then r else
   if let some r := memberOperation prog op a b left right then r else
   let (left, right) := balanced op left right
-  if let some r := typeComparison prog op left.1 right.1 then r else
+  if let some r := typeComparison prog op left.1 right.1 <|> joinedTraits prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else
   if let some r := env.viewComparison prog op left right <|> env.listComparison prog op left right <|>
       env.pointerOperation prog op left right then r else

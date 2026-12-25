@@ -30,11 +30,27 @@ def spelled? (mark : String) (x : Name) : Option (List Name × String) := do
   | xs :: text => some ((xs.splitOn ",").filter (· != ""), ":".intercalate text)
   | [] => none
 
-/-- The text of the name `x`: its own, or that of the value or the type that it
-keeps, also after `not`. -/
+/-- What the name of an entry with an operator in a list of traits starts with. -/
+def operatorMark : String := "$operator:"
+
+/-- The name of the entry with an operator that is written as `text`, uses the names
+`xs` and has the parts `parts`, in the order in which they are read. -/
+def operatorEntry (xs parts : List Name) (text : String) : Name :=
+  spelledName operatorMark xs (",".intercalate parts ++ ":" ++ text)
+
+/-- The names, the parts and the text of the entry `x`, if it is one with an operator
+(`operatorEntry`). -/
+def operatorEntry? (x : Name) : Option (List Name × List Name × String) := do
+  let (xs, rest) ← spelled? operatorMark x
+  match rest.splitOn ":" with
+  | parts :: text => some (xs, parts.splitOn ",", ":".intercalate text)
+  | [] => none
+
+/-- The text of the name `x`: its own, or that of the value, the type or the
+entry that it keeps, also after `not`. -/
 def spelledText (x : Name) : String :=
   let (before, x) := if x.startsWith "not " then ("not ", (x.drop 4).toString) else ("", x)
-  before ++ (spelled? valueMark x <|> spelled? listedTypeMark x).elim x (·.2)
+  before ++ ((spelled? valueMark x <|> spelled? listedTypeMark x).map (·.2) <|> (operatorEntry? x).map (·.2.2)).getD x
 
 /-- The value `root` of an origin, if it is one, without the names that `known` holds of. -/
 def knownInOrigin (known : Name → Bool) (root : Name) : Name :=

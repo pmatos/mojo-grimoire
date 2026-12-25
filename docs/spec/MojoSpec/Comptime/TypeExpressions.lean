@@ -25,7 +25,7 @@ the body may copy and print `x`, and `f[True]` takes an `Int`.
 `invalidType`.
 :::
 
-:::readable MojoGrimoire.Comptime.rejectMarked MojoGrimoire.Comptime.rejectValue MojoGrimoire.Comptime.elementTy
+:::readable MojoGrimoire.Comptime.rejectMarked MojoGrimoire.Comptime.rejectUnknown MojoGrimoire.Comptime.rejectValue MojoGrimoire.Comptime.elementTy
 *Rule: a value in the place of a type.* A value is `valueAsType` where the type
 of a variable, an argument, a result or a field is expected, and a `typeMismatch`
 as an argument of another type: `x: 1 + 1` against `Optional[1 + 1]`. An error of
@@ -45,5 +45,7 @@ MojoGrimoire.Comptime.typeExpression 6924982689583698674
 
 MojoGrimoire.Comptime.rejectMarked 10144932764341046669
 
-MojoGrimoire.Comptime.rejectValue 17986800256755078661
+MojoGrimoire.Comptime.rejectValue 7729594375321567598
+
+MojoGrimoire.Comptime.rejectUnknown 17018400805480619815
 ```

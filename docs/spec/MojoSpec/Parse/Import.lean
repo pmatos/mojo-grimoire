@@ -83,6 +83,11 @@ and so is `Deque.x`.
 is a type when a struct of the program, of the prelude or an imported `Set` has it.
 :::
 
+:::readable MojoGrimoire.Parse.literalName? MojoGrimoire.Parse.namesNoTraits
+*Definition: names of a file that are no traits.* These are the names of its structs and functions,
+and of its constants whose value is a literal.
+:::
+
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
 *Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
@@ -149,4 +154,8 @@ MojoGrimoire.Parse.structNames 15497095894489452394
 MojoGrimoire.Parse.namedTypes 716791555616323555
 
 MojoGrimoire.Parse.memberGenerics 16845549266309967717
+
+MojoGrimoire.Parse.literalName? 15797598708261011805
+
+MojoGrimoire.Parse.namesNoTraits 7311443093159088134
 ```

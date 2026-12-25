@@ -94,7 +94,7 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
       else if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
   else if importsSingle prog x then some (if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
   else if m == typeSubscript then
-    if (findStruct prog x).any (·.trait) || namesPreludeTrait prog x then some (.notAList (.struct x))
+    if nameKind prog x == .trait then some (.notAList (.struct x))
     else if (findStruct prog x).isSome || preludeTypes.contains x && x != "Never" || openOrigins.contains x
     then some (.arityMismatch x 0 1) else none
   else match (findStruct prog x).filter (!isLibraryDType ·) with

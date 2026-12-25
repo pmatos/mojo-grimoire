@@ -36,6 +36,12 @@ may join names with `&`, and the list may end with a comma. For example,
 twice, a type with arguments or a value, is kept, and is an error once the traits are checked.
 :::
 
+:::readable MojoGrimoire.Parse.operatorEntry? MojoGrimoire.Parse.structConformances
+*Definition: an entry with an operator.* An entry may also be written as an expression with
+operators, such as `Copyable & Int` or `Int + 1`. The parameters of the struct are operands there
+like types. When `&` joins only names that may all be traits, the entry is a composition.
+:::
+
 :::readable MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers
 *Definition: members on one line.* Fields and `pass` share a line when `;`
 separates them, and a `;` may end it. A string literal alone on the line after a
@@ -46,7 +52,7 @@ The destructor has `self` alone as its parameter.
 ```pins
 MojoGrimoire.Parse.traitComposition 8742463182203813731
 
-MojoGrimoire.Parse.conformances 3239047274485919007
+MojoGrimoire.Parse.conformances 5995244892291312655
 
 MojoGrimoire.Parse.entryMessageText 5834612594361004107
 
@@ -63,4 +69,8 @@ MojoGrimoire.Parse.simpleMember 1712152165665616025
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
 MojoGrimoire.Parse.writtenEntry 17986492243746533769
+
+MojoGrimoire.Parse.operatorEntry? 16636533091752992212
+
+MojoGrimoire.Parse.structConformances 12354003405569198296
 ```

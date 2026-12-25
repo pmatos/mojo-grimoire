@@ -57,7 +57,8 @@ type of the parameter, unless that is a tuple. In a list, an array, a view or a
 tuple it is a search among the elements, which must be comparable. In a
 string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
 parameter of `__contains__`, such as `StaticString`. A number holds only itself.
-Anything else is `missingMethod`.
+Anything else is `missingMethod`, but the name of a type whose values can be searched, as in
+`1 in List[Int]`, is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCreation
@@ -97,7 +98,7 @@ MojoGrimoire.Parse.setLiteral 9349489492647957275
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 3926479902851338802
+MojoGrimoire.Parse.containsCall 14924480541084047288
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

@@ -111,6 +111,8 @@ import MojoSpec.Check.Block
 import MojoSpec.Check.LoopReplay
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
+import MojoSpec.Check.ListedOperators
+import MojoSpec.Parse.ListedParts
 import MojoSpec.Check.TraitDecls
 import MojoSpec.Check.FunctionKeys
 import MojoSpec.Check.Generics
@@ -364,6 +366,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Shape "Declaration shapes" MojoSpec.Check.Shape (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Declarations "Declarations" MojoSpec.Check.Declarations (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ListedOperators "Operators in a list of traits" MojoSpec.Check.ListedOperators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ListedParts "The parts of an entry with an operator" MojoSpec.Parse.ListedParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TraitDecls "Traits of a program" MojoSpec.Check.TraitDecls (level := 1)}
 

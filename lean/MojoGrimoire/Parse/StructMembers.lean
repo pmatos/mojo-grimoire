@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.CaseMember
+import MojoGrimoire.Parse.ListedParts
 
 /-!
 The parsing of the parts of a struct that `MojoGrimoire.Parse.Stmt` puts
@@ -75,6 +76,22 @@ def writtenEntry (n : Nat) : P Name := do
   let st ← get
   return entry valueMark st (if e matches .call "$tuple" _ then [] else writtenWords (read st))
 
+/-- An entry with an operator that does not only join traits (#1596), if one stands here: its parts, each
+operand before its operator (`listedParts`), the names it uses and its text. -/
+def operatorEntry? (n : Nat) : P (Option Name) := do
+  let opted ← acceptKw "not"
+  let st ← get
+  -- A second `not` is an error of the entry, not an operator.
+  if opted && st.toks.head?.any (·.tok == .ident "not") then return none
+  let .ok (e, after) := (expr n).run st | return none
+  unless after.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym ")" do return none
+  let some parts := listedParts st.noTraits e | return none
+  unless ← joinsNoTraits parts do return none
+  set after
+  let read := (st.toks.take (st.toks.length - after.toks.length)).map (·.tok)
+  let names := (writtenWords read).filter fun x => !parts.contains (.name x) && !st.noTraits.any (·.1 == x)
+  return some ((if opted then "not " else "") ++ operatorEntry names (parts.map (·.spelled)) (writtenText read))
+
 /-- The conformances of a struct after its opening parenthesis, and those that
 it has only under a condition, each with it. The outer
 list may be empty or have a trailing comma. A comma separates compositions,
@@ -83,7 +100,8 @@ def conformances : Nat → List Name → List (Name × Expr) → P (List Name ×
   | 0, _, _ => fail "too many conformances"
   | n + 1, ns, cs => do
     if ← acceptSym ")" then return (ns.reverse, cs)
-    let (ns, cs) ← match (traitEntry n ns cs).run (← get) with
+    let (ns, cs) ← if let .ok (some entry, st) := (operatorEntry? n).run (← get) then do set st; pure (entry :: ns, cs) else
+      match (traitEntry n ns cs).run (← get) with
       | .ok (entry, st) =>
         if st.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym ")" then do set st; pure entry
         else try pure ((← writtenEntry n) :: ns, cs) catch _ => do set st; pure entry
@@ -91,6 +109,15 @@ def conformances : Nat → List Name → List (Name × Expr) → P (List Name ×
     if ← acceptSym "," then conformances n ns cs else
       expectSym ")"
       pure (ns.reverse, cs)
+
+/-- `conformances` of a struct with the parameters `params`, whose names are no traits:
+each stands for a type of its own, which has no operator. -/
+def structConformances (fuel : Nat) (params : List Name) : P (List Name × List (Name × Expr)) := do
+  let others := (← get).noTraits
+  modify fun st => { st with noTraits := params.map (fun x => (x, some x)) ++ others }
+  let r ← conformances fuel [] []
+  modify fun st => { st with noTraits := others }
+  pure r
 
 /-- The state `st` with the destructor of the struct `s` just recorded
 given `self` alone as its parameter: the later passes check its body with

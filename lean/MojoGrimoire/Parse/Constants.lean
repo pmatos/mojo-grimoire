@@ -27,13 +27,21 @@ def boundName (fuel : Nat) : P Name := do
   | .struct k => pure k
   | _ => fail "expected a trait"
 
+/-- Whether the name `x` stands for something that is no trait in the file being read: a
+type or a function, or a constant whose value is a literal. -/
+def namesNoTrait (x : Name) : P Bool := do
+  if (← get).noTraits.any (·.1 == x) then return true
+  return !(Check.nameKind { structs := [], funs := [] } x matches .trait | .unknown)
+
 /-- Reads what follows the `:` of a parameter in brackets: names joined by
-`&`, or a type that is no name. -/
+`&`, or a type that is no name. Names joined that are not all traits are an
+expression in the place of a type (`expressionAsType`). -/
 def paramBound (fuel : Nat) : P (List Name × Ty) := do
   match (names fuel).run (← get) with
   | .ok (ks, st) =>
     let ends := [.sym ",", .sym "]", .sym "=", .ident "where"]
-    if st.toks.head?.any (ends.contains ·.tok) then
+    let joinsOthers ← if ks.length < 2 then pure false else ks.anyM namesNoTrait
+    if st.toks.head?.any (ends.contains ·.tok) && !joinsOthers then
       set st
       return (ks, .unknown)
   | .error _ => pure ()

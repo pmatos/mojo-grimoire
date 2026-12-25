@@ -2,6 +2,7 @@ import MojoGrimoire.Check.TraitDecls
 import MojoGrimoire.Check.Shape
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Check.ListedOperators
 
 /-!
 The checks of declarations that the compiler makes as it resolves them,
@@ -98,7 +99,7 @@ def listsItself (prog : Program) (s : Name) : Nat → Name → Bool
 value or a type with arguments (`spelledName`, #1596): a name of nothing in it
 is unknown, a value is no type, a trait takes no arguments and neither does a
 type without parameters, and a generic type is no trait, with its arguments or
-without them, when it is not concrete. -/
+without them, when it is not concrete. One with an operator is as `operatorError?` says. -/
 def listedError? (prog : Program) (s c : Name) : Option CheckError :=
   let unknown (xs : List Name) := (xs.find? (nameKind prog · == .unknown)).map CheckError.unknownVariable
   if let some (xs, text) := spelled? valueMark c then
@@ -110,7 +111,7 @@ def listedError? (prog : Program) (s c : Name) : Option CheckError :=
     | .trait => some (.notAList (.struct x))
     | .function => some (.arityMismatch x 0 1)
     | _ => if x == s then some (.recursiveStruct s) else (unknown (x :: xs)).getD (.traitConformance s text)
-  | _ => none
+  | _ => operatorError? prog s c
 
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program

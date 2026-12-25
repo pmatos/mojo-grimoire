@@ -206,6 +206,26 @@ def structNames (imports : List Name) (toks : List Token) : List Name :=
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 
+/-- The type of the value of the literal `t`, if it is one. -/
+def literalName? : Tok → Option Name
+  | .int _ => some "Int"
+  | .float _ => some "Float64"
+  | .str _ => some "String"
+  | .ident "True" | .ident "False" => some "Bool"
+  | _ => none
+
+/-- The names that the tokens declare as a struct or a function, and as a constant
+whose value is a literal, with the type of its value. -/
+def namesNoTraits : List Token → List (Name × Option Name)
+  | ⟨.ident k, _⟩ :: ⟨.ident x, l⟩ :: ts =>
+    if k == "struct" || k == "def" then (x, none) :: namesNoTraits ts else
+    match k, ts with
+    | "comptime", ⟨.sym "=", _⟩ :: v :: ⟨.newline, _⟩ :: _ =>
+      ((literalName? v.tok).map fun t => (x, some t)).toList ++ namesNoTraits (⟨.ident x, l⟩ :: ts)
+    | _, _ => namesNoTraits (⟨.ident x, l⟩ :: ts)
+  | _ :: ts => namesNoTraits ts
+  | [] => []
+
 /-- What stands for the import of a name that the program `prog` declares
 too, one of the file's `imports`: a second declaration of the name. -/
 def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=

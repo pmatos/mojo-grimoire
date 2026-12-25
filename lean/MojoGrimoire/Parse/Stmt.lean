@@ -118,7 +118,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   addDecorators s (ds.map (·.knowing (params.map (·.name))))
-  let (names, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
+  let (names, conditions) ← if ← acceptSym "(" then structConformances fuel (params.map (·.name)) else pure ([], [])
   let slots := ((← get).heldStructs.lookup s).getD []
   let own := slots.filterMap fun p => p.kind.map ("Self." ++ p.name, ·)
   let params := if own.isEmpty then params else params.filter fun p => slots.any fun q => q.name == p.name && q.kind.isNone
@@ -323,7 +323,7 @@ def parseTokens (toks : List Token) :
   let toks ← smallCalls imports toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withUnknownTypes imports (withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks)))), lines := [], bodies := [], imports
-      structs := structNames imports toks, originNames := originConstants (toks.map (·.tok))
+      structs := structNames imports toks, noTraits := namesNoTraits toks, originNames := originConstants (toks.map (·.tok))
       ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast"
       heldStructs := heldStructsOf (toks.map (·.tok)) }
   let prog := bindBuiltinNames raw

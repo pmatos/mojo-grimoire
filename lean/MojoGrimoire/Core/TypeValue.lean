@@ -59,8 +59,9 @@ and whether a `for` goes through them, for the uses of the name of such a type
 as a value. -/
 def genericMethods : List (Name × List Name) :=
   let arithmetic := ["__add__", "__sub__", "__mul__", "__truediv__", "__floordiv__", "__mod__", "__pow__", "__neg__", "__bool__"]
-  [("List", ["__bool__", "__add__", "__mul__", "__iter__"]), ("Optional", ["__bool__", "__iter__"]),
-   ("Array", ["__iter__"]), ("Dict", ["__bool__", "__or__", "__iter__"]), ("SIMD", arithmetic),
+  [("List", ["__bool__", "__add__", "__mul__", "__iter__", "__contains__"]), ("Optional", ["__bool__", "__iter__"]),
+   ("Array", ["__iter__", "__contains__"]), ("Dict", ["__bool__", "__or__", "__iter__", "__contains__"]),
+   ("Set", ["__contains__"]), ("Tuple", ["__contains__"]), ("SIMD", arithmetic),
    ("Counter", ["__bool__", "__add__", "__sub__", "__neg__", "__iter__"])]
 
 /-- Those of them that the type `x` of the library has, all of whose parameters

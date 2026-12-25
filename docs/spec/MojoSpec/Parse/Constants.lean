@@ -30,6 +30,13 @@ literal, as in `where (n > 0, "too small")`, or a text after it, `where c else "
 The claims of a constant stand between its type and its `=`.
 :::
 
+:::readable MojoGrimoire.Parse.namesNoTrait
+*Definition: a bound that joins other things than traits.* `A & B` as a bound is a composition of
+traits when both may be traits. When one is the name of a type, a function or a constant
+whose value is a literal, the bound is an expression with the operator `&`, which is an error of
+that operator: `[T: Copyable & Int]` is `missingMethod`.
+:::
+
 :::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.ConstPattern MojoGrimoire.Parse.constPatterns MojoGrimoire.Parse.constParts MojoGrimoire.Parse.constPattern MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
@@ -70,7 +77,7 @@ the `try`, and each is tried when those before it do not take the error.
 ```pins
 MojoGrimoire.Parse.ctParams 1683798067019079137
 
-MojoGrimoire.Parse.paramBound 16163906451377023193
+MojoGrimoire.Parse.paramBound 12869956692898168348
 
 MojoGrimoire.Parse.markInferred 9555874257694227439
 
@@ -109,4 +116,6 @@ MojoGrimoire.Parse.constPatterns 16184551394515538265
 MojoGrimoire.Parse.constParts 14387815948141352046
 
 MojoGrimoire.Parse.constPattern 3698693186609579741
+
+MojoGrimoire.Parse.namesNoTrait 17634681122930743825
 ```

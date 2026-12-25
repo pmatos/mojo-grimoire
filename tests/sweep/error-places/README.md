@@ -57,13 +57,29 @@ the places that rule leaves out.
     that leads back to itself, is `recursiveStruct`, a type there, with its arguments if it
     takes any, `traitConformance`, and a generic type without them `invalidType`
     (`b_conf_*`). A trait with arguments is `notAList`, and a value `valueAsType`, after a name
-    that nothing declares, except in a tuple. The first wrong entry of the list counts. An entry `A & B` of which
-    one is no trait is the error of the operator `&`: `missingMethod` when `A` is a trait
-    (`listed_*`, `bound_*`).
+    that nothing declares, except in a tuple. The first wrong entry of the list counts. An entry with an operator, such as
+    `A & B` of which one is no trait, has the error of the operator (point 12), and is a value if
+    there is none (`listed_*`, `bound_*`, `tl_*`, `op_*`).
+
+### Operators on types and traits
+
+12. **The name of a type or a trait as an operand** is a value of a type of its own. This holds in
+    a function (`tv_*`, `tw_*`), a constant (`ct_*`), a bound (`bd_*`), a subscript (`sb_*`)
+    and a list of traits.
+    - Traits joined by `&` are a trait again, and `==` and `!=` compare two types. A trait
+      has no other operator, `missingMethod`.
+    - A type whose values lack the operator is `missingMethod`. If its values have it, the type is no such
+      value, `typeMismatch`, or `noMatchingMethod` when the operator has several forms: `==` of a
+      `String` or an `Optional`, and `**` of a number. `==` on a generic type without its arguments is
+      `invalidType`.
+    - After a number, the name fits none of the forms of the operator, `noMatchingMethod`. A
+      `Bool`, and a decimal number before `&`, `|`, `^`, `<<` or `>>`, have one form, `typeMismatch`.
+    - `x in T` asks `T` for its elements, so what `x` is does not matter.
+    - The left operand is read first, and a name that nothing declares comes before the operator.
 
 ### Results named `out`
 
-12. **`out r: T` without a value at the end**: `uninitializedUse` for a type that is passed in
+13. **`out r: T` without a value at the end**: `uninitializedUse` for a type that is passed in
     registers, such as a number, a `StaticString`, a tuple of these or a struct that is
     `RegisterPassable`, when the function cannot raise, and `uninitializedAtExit` for any other
     (`out_*`, `o_*`). A part that is missing is named after the same rule.
@@ -71,7 +87,7 @@ the places that rule leaves out.
 ## Status
 
 The model follows these points (`Check/TypeNames.lean`, `Check/Signature.lean`,
-`Check/Shape.lean`, `Check/Exit.lean`, `Comptime/TypeExpressions.lean`). `behind.json` lists
+`Check/Shape.lean`, `Check/Exit.lean`, `Check/ListedOperators.lean`, `Comptime/TypeExpressions.lean`). `behind.json` lists
 what it leaves out: methods of the library's types assigned to or read without a call
 (`n1_*append*`, `n1_str_method_assign`), members of `List` in a type place (`t_list*_zz`), the
 operators of traits and types in a list of traits, members that a type lacks in the
