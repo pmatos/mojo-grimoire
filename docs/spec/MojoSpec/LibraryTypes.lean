@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Check.HeldTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Core.Hash
+import MojoSpec.Core.VectorHash
 import MojoSpec.Core.HashTable
 import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.AllocationCalls
@@ -45,6 +46,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.Library "Types written in Mojo" MojoSpec.Parse.Library (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.VectorHash "The hash of a vector" MojoSpec.Core.VectorHash (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 
