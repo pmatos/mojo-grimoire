@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of a function's or a struct's body that holds only its docstring
@@ -17,17 +16,7 @@ the first errors are listed in
 namespace MojoGrimoireTest.Parse.DocstringBodies
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- How the driver reads the program whose lines are `ls`. -/
-private def readLines (ls : List String) : Except ReadError Program :=
-  parseSubset ("\n".intercalate ls)
-
-/-- The outcome of a run of the program whose lines are `ls`, once read as
-the driver reads it; `none` when it is not read. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match readLines ls with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- Whether the program whose lines are `ls` is a syntax error at the line
 `n` with the compiler's first error for an empty body. -/
@@ -35,13 +24,6 @@ private def empty (ls : List String) (n : Nat) : Bool :=
   match readLines ls with
   | .error (.syntax e) =>
     e == ⟨n, "body must not be empty; use 'pass' or check that the lines below are indented"⟩
-  | _ => false
-
-/-- Whether the program whose lines are `ls` is a syntax error at the line
-`n`. -/
-private def syntaxAt (ls : List String) (n : Nat) : Bool :=
-  match readLines ls with
-  | .error (.syntax e) => e.line == n
   | _ => false
 
 /-- A `main` that calls `f` and prints `1`. -/
