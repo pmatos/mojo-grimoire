@@ -1,5 +1,5 @@
+import MojoGrimoire.Parse.ComptimeLine
 import MojoGrimoire.Parse.Declaration
-import MojoGrimoire.Parse.PatternLines
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.OverloadCalls
@@ -16,8 +16,8 @@ import MojoGrimoire.Parse.LengthSource
 import MojoGrimoire.Parse.MathTraits
 import MojoGrimoire.Parse.SliceKinds
 import MojoGrimoire.Comptime.Expand
-import MojoGrimoire.Parse.OpenTypeLines
 import MojoGrimoire.Parse.CaseErrors
+import MojoGrimoire.Parse.KeepIf
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -315,12 +315,11 @@ the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
-reported where such code first stands. Functions inside functions are replaced
-there too. -/
+reported where such code first stands. Nested functions are replaced too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
   let (raw, bodies, library) := withLibrary toks raw bodies
-  let raw ← (withCases raw).mapError ReadError.rejected
+  let raw ← (withCases (withKeepIf raw)).mapError .rejected
   if let some line := comptimeLine raw declared toks then
     match Comptime.expand (comptimeOutside line library) (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog

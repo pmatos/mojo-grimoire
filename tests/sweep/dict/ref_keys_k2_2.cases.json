@@ -1,0 +1,20 @@
+{"template": "ref_keys_k2.template", "cases": [
+{"name": "rk2d1", "statements": ["def main():\n    var s = S(); var i = 3; print(s[(i)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk2d2", "statements": ["def main():\n    var s = S(); var i = [1, 2]; print(s[i[0]])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk2d3", "statements": ["def main():\n    var s = S(); var i = [1, 2]; print(s[len(i)])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "rk2d4", "statements": ["def main():\n    var s = S(); var i = Float64(2); print(s[Int(i)])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "rk2d5", "statements": ["def main():\n    var s = S(); \n    comptime N = 4\n    print(s[N])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "rk2d6", "statements": ["def main():\n    var s = S(); var x: UInt8 = 3; print(s[Int(x)])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "rk2d7", "statements": ["def main():\n    var s = S(); var x = 3; print(s[x + one()])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "rk2d8", "statements": ["def main():\n    var s = S(); print(s[None])"], "outcome": "finished", "stdout": ["9"]},
+{"name": "rk2d9", "statements": ["def main():\n    var s = Q(); var t = \"ab\"; print(s[t[byte=0:1]])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'StringSpan[origin_of(t[\"bytes\"])]' to 'Optional[String]'"},
+{"name": "rk2e1", "statements": ["def gen[T: Copyable & Deinitable](x: T) -> T: return x.copy()\ndef main():\n    var s = S(); print(s[gen(1)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk2e2", "statements": ["def gen[T: Copyable & Deinitable](x: T) -> T: return x.copy()\ndef main():\n    var s = S(); print(s.pop(gen(1)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'pop': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk2e3", "statements": ["def main():\n    var s = S(); print(s[min(1, 2)])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "rk2e4", "statements": ["def main():\n    var s = S(); print(s.pop(max(1, 2)))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "rk2e5", "statements": ["def main():\n    var s = S(); var l = [4]; print(s[l.pop()])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Array[Int, Int(1)]' value has no attribute 'pop'"},
+{"name": "rk2e6", "statements": ["def main() raises:\n    var s = S(); print(s[Int(\"4\")])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk2e7", "statements": ["def r() raises -> Int: return 2\ndef main() raises:\n    var s = S(); print(s[r()])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk2e8", "statements": ["def main():\n    var s = S(); var o: Optional[Int] = 4; print(s[o.value()])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"},
+{"name": "rk2e9", "statements": ["def main():\n    var s = S(); var o: Optional[Int] = 4; print(s[o.or_else(4)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Optional[Int]'"}
+]}

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
@@ -265,10 +266,14 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
-      else
+      else match typeSlots? g with
+        -- The names of the arguments come before their number.
+        | some slots =>
+          let unknown := if ps.types.length > slots.length then (argumentError prog ps).filter (· matches .unknownVariable _) else none
+          unknown <|> slotError prog g (neededSlots slots) 0 slots ps
+        | none =>
         let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
         match known.filter (· != ps.types.length), argumentError prog ps with
-        -- The names of the arguments come before their number, and that before their kinds.
         | some _, some e@(.unknownVariable _) => some e
         | some n, _ => some (.arityMismatch g n ps.types.length)
         | none, e => e
@@ -283,6 +288,21 @@ def argumentError (prog : Program) : FnParams → Option CheckError
   | .cons _ _ t ps =>
     (if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t) <|>
       argumentError prog ps
+
+/-- The first error of the arguments of the generic type `g` of the library, which
+has the parameters `slots` left once `n` arguments are read, and needs `least` of
+them (`typeSlots?`): one argument too many, then one that does not fit its
+parameter, or at last one that is missing. -/
+def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → FnParams → Option CheckError
+  | _, .nil => if n < least then some (.arityMismatch g least n) else none
+  | [], .cons .. => some (.arityMismatch g n (n + 1))
+  | slot :: slots, .cons _ _ t ps =>
+    if ps.types.length > slots.length then some (.arityMismatch g (n + 1 + slots.length) (n + 1 + ps.types.length)) else
+    let own : Option CheckError := match slot with
+      | .type => if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t
+      | .number => if (typeNumber? t).isSome then none else if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
+      | .hasher => if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
+    own <|> slotError prog g least (n + 1) slots ps
 
 /-- Each parameter's type precedes its name. Repetition is local to the
 function type, even inside another parameter's type. -/

@@ -42,6 +42,7 @@ wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
 asLiteral \mathsf{asLiteral}
+given    \mathsf{given}
 ```
 
 ```grammar MojoGrimoire.Check.Candidate
@@ -95,7 +96,7 @@ is a `String` for free, and a `StaticString` or a `StringSpan` with one conversi
 counts twice (`valueConversion`), such as that of a `String` to a `StringSpan` or of a
 `StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing, but
 no `mut` parameter takes it, and a `ref` one only when the argument is no place and lies outside memory
-(`outsideMemory`): a literal, or a value used by value, such as `k + 1` (`convertedMismatches`). The selected call must still allow the actual value
+(`outsideMemory`): a literal, or a value used by value, such as `k + 1`, that no call gives in memory (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
@@ -179,7 +180,7 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 17094860168738395676
+MojoGrimoire.Check.ResArg 4402378930981262163
 
 MojoGrimoire.Check.Score 17253420426597314598
 
@@ -245,7 +246,7 @@ MojoGrimoire.Check.holdsRegister 9674254727845975027
 
 MojoGrimoire.Check.ownMismatch 5905166206812730765
 
-MojoGrimoire.Check.ResArg.outsideMemory 10411068817881421268
+MojoGrimoire.Check.ResArg.outsideMemory 205535677769155010
 
 MojoGrimoire.Check.rejectsLiteral 3665339746960635368
 

@@ -41,6 +41,7 @@ import MojoSpec.Core.Graphemes
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
 import MojoSpec.Core.Foreign
+import MojoSpec.Core.ForeignLayout
 import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
@@ -63,7 +64,6 @@ import MojoSpec.Parse.Words
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.ViewSyntax
 import MojoSpec.Parse.Operators
-import MojoSpec.Parse.AppliedMembers
 import MojoSpec.Parse.Brackets
 import MojoSpec.Parse.CollectionArguments
 import MojoSpec.Parse.ArgNames
@@ -226,6 +226,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Pattern "Patterns and types with cases" MojoSpec.Core.Pattern (level := 1)}
 {includeReadable "." MojoGrimoire.Core.Foreign "C functions" MojoSpec.Core.Foreign (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.ForeignLayout "How values cross to C" MojoSpec.Core.ForeignLayout (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
@@ -275,8 +277,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Operators "Operators and scalar types" MojoSpec.Parse.Operators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Brackets "The syntax of arguments in brackets" MojoSpec.Parse.Brackets (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.AppliedMembers "Members of an applied library type" MojoSpec.Parse.AppliedMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CollectionArguments "Variables named List or Array" MojoSpec.Parse.CollectionArguments (level := 1)}
 

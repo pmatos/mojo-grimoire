@@ -223,6 +223,13 @@ def Result.read (result : Result) (elements := true) : EvalM Value :=
   | .value v => pure v
   | .ref r => readRef r elements
 
+/-- The value that a `var` parameter or a variable takes of a result: a copy, by
+`copy`, of what a returned reference names. -/
+def Result.taken (result : Result) (copy : Value → EvalM Value) : EvalM Value :=
+  match result with
+  | .value v => pure v
+  | .ref r => do copy (← readRef r)
+
 /-- What a call gives that its caller owns: the value it returns, or
 nothing for a reference. -/
 def Result.owned : Result → Value

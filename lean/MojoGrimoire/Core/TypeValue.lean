@@ -24,6 +24,10 @@ def typeValue? (s : Name) : Option Name :=
 by (#1224). No place gives such a pointer: its origin is not tracked. -/
 def elementPointer (t : Ty) : Ty := .listIter t (.pointer .changing .untracked)
 
+/-- What names the type of the member `value` of a literal of a text (#238): it is no value of a type's name,
+and no program can write it. -/
+def literalValueName : Name := "!kgen.string"
+
 /-- The type that the name `x` names. -/
 def namedTy (x : Name) : Ty :=
   match x with
@@ -32,9 +36,10 @@ def namedTy (x : Name) : Ty :=
   | "NoneType" => .noneType
   | x => ((NumTy.ofName? x).map Ty.num).getD (.struct x)
 
-/-- The type whose name is a value of the type `t`, if there is one. -/
+/-- The type whose name is a value of the type `t`, if there is one. What the member `value` of a literal
+is has a type of the same kind, but is a value (`literalValueName`). -/
 def typeValueOf? : Ty → Option Ty
-  | .struct s => (typeValue? s).map namedTy
+  | .struct s => ((typeValue? s).filter (· != literalValueName)).map namedTy
   | _ => none
 
 /-- Whether `t` is the type of the value that the name of a type is. -/
@@ -85,10 +90,19 @@ def moduleValueName (path : String) : Name := "$module$" ++ path.replace "." "/"
 /-- Whether `x` stands for a module (`moduleValueName`). -/
 def isModuleName (x : Name) : Bool := x.startsWith "$module$"
 
+/-- Whether the value of the type `t` is an origin that takes parameters, the member `_InteriorOrigin`
+of a list or a `String`: it exists at compile time alone. -/
+def isOriginGenerator (t : Ty) : Bool :=
+  match t with
+  | .struct s => (typeValue? s).any (·.endsWith "._InteriorOrigin")
+  | _ => false
+
 /-- The struct that declares the type of the value that the name of the type
-`x` is. -/
+`x` is. The member `value` of a literal is copied as a number is, and used by value. -/
 def typeValueDecl (x : Name) : StructDecl :=
-  { name := typeValueName x, fields := [], copying := .none, fieldwiseInit := true
-    init := none, deinit := none, methods := [] }
+  let value := x == literalValueName
+  { name := typeValueName x, fields := [], copying := if value then .implicit else .none, fieldwiseInit := true
+    conformances := if value then ["TrivialRegisterPassable"] else []
+    registerPassable := value, init := none, deinit := none, methods := [] }
 
 end MojoGrimoire.Core

@@ -36,6 +36,13 @@ Only a constant can hold such a value, so `var t = Int` is `typeAsValue`.
 `xs.unsafe_ptr()`, names the list as its origin, so it has another type and does not convert to this one.
 :::
 
+:::readable MojoGrimoire.Core.literalValueName MojoGrimoire.Core.isOriginGenerator
+The member `value` of a literal of a text, `"ab".value`, is a value of a type of its own too. A variable may hold it, a
+copy of it is implicit and a transfer leaves it in place, but it has no attributes and no operators. `String._InteriorOrigin`
+is an origin that takes parameters: it exists only at compile time, so a variable that would hold it
+is `notMaterializable`.
+:::
+
 :::readable MojoGrimoire.Core.openTypeName MojoGrimoire.Core.openTypeValue? MojoGrimoire.Core.wholeTypeValue?
 *Rule: the name of a generic type as a value.* `List[Int]` is the name of a type
 like `Int`. `List` alone is a value too, but of a type that is not
@@ -70,11 +77,15 @@ MojoGrimoire.Core.typeValue? 18169193860081960350
 
 MojoGrimoire.Core.namedTy 12736243278602182729
 
-MojoGrimoire.Core.typeValueOf? 11825360269690688977
+MojoGrimoire.Core.typeValueOf? 6684595749474480247
 
 MojoGrimoire.Core.isTypeValueTy 17146979905132894827
 
-MojoGrimoire.Core.typeValueDecl 15848086098066935001
+MojoGrimoire.Core.typeValueDecl 413366062502081552
+
+MojoGrimoire.Core.literalValueName 5402411766543592601
+
+MojoGrimoire.Core.isOriginGenerator 5927850256649036369
 
 MojoGrimoire.Core.missingIter 11640734976606794880
 

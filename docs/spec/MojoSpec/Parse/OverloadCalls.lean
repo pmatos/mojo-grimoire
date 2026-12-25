@@ -90,7 +90,7 @@ MojoGrimoire.Parse.valueCandidates 6890989770498379648
 
 MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
 
-MojoGrimoire.Parse.TyEnv.typedArg 4420104709017017259
+MojoGrimoire.Parse.TyEnv.typedArg 6729898266381642886
 
 MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
 ```

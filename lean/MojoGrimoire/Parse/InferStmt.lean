@@ -204,7 +204,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         | .call "$bound" _, args =>
           args.dropLast ++ (args.getLast?.map fun e' =>
             eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')).toList
-        | _, [i', e'] => [indexArg (otherParam gd) (indexValue i) i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
+        | _, [i', e'] =>
+          let e' := setterValue fd.params.getLast? e e' (inferExpr prog env · e)
+          [env.storedIndex prog (otherParam gd) fd.params[1]? i i' (inferExpr prog env · i), eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | _, args => args
       (.expr (.call (methodCallee s fd.name) (.place q' :: args)), env)
     | getter, _ =>
@@ -231,7 +233,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let value (u : Ty) := let r := inferExpr prog env u e; (t.bind (lengthAs? prog · r)).getD r
       let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (value (besideMember prog op false t e))
+        let (a, b) := balanced op (.place p', t) (rightOperand prog op t e value)
         vectorOperator op a b
       if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then

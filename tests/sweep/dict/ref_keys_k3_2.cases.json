@@ -1,0 +1,8 @@
+{"template": "ref_keys_k3.template", "cases": [
+{"name": "rk3c1", "statements": ["def main():\n    var r = R[Optional[Tuple[Int, Int]]](); print(r[(1, 2)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Tuple[Int, Int]' to ref 'Optional[Tuple[Int, Int]]'"},
+{"name": "rk3c2", "statements": ["def main():\n    var r = R[Tuple[Float64, Int]](); print(r[(1, 2)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Tuple[Int, Int]' to ref 'Tuple[Float64, Int]'"},
+{"name": "rk3c3", "statements": ["def main():\n    var r = R[String](); r[\"a\"] = 4; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 4"]},
+{"name": "rk3c4", "statements": ["def main():\n    var r = R[Float64](); r[1] = 4; print(\"end\", r.n, r[2])"], "outcome": "finished", "stdout": ["set", "end 4 1"]},
+{"name": "rk3c5", "statements": ["def main():\n    var r = R[Float64](); var i = 1; r[i] = 4; print(\"end\", r.n)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'k' cannot be converted from 'Int' to ref 'Float64'"},
+{"name": "rk3c6", "statements": ["def main():\n    var r = R[C](); r[C(1)] += 5; print(\"end\", r.n)"], "outcome": "finished", "stdout": ["set", "end 6"]}
+]}

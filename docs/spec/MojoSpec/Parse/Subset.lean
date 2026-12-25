@@ -132,8 +132,8 @@ A field or a method after the call of an element is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn
-*Rule: programs with compile-time code.* The program that runs as such a program
-does (the section "Compile-time code") takes its place, and the constructs outside the subset are looked for there, in the code
+*Rule: programs with compile-time code, checked.* The program that runs as it does (the section "Compile-time code") takes its
+place, and the constructs outside the subset are looked for there, in the code
 that is reached and in every declaration as it is checked. One is reported at
 the line where the first compile-time code stands.
 :::
@@ -191,7 +191,7 @@ MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 12787582704707248331
 
-MojoGrimoire.Parse.subsetProgram 9740410277791719892
+MojoGrimoire.Parse.subsetProgram 7410211398502336172
 
 MojoGrimoire.Parse.callsElement 15871546835143457512
 

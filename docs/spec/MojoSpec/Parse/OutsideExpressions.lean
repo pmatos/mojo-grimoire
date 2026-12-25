@@ -40,7 +40,7 @@ the member stays in the subset.
 that declares `__getitem__` is outside the subset. A number, a vector, a $`\mathsf{Bool}`, a struct with no getter
 and an undeclared variable have errors of their own. Slicing a range
 gives `typeMismatch`, even in a reference binding. String slices
-also have their own diagnostics. A contiguous slice needs an explicit
+also have their own diagnostics, and a slice is no key of a dictionary, `typeMismatch`. A contiguous slice needs an explicit
 unit and a strided slice fits no getter. Slices of other values lie
 outside the subset. So does a `ref` bound to a strided
 list slice.
@@ -124,11 +124,11 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 13821478971174664922
+MojoGrimoire.Parse.TypedScope.memberOutside 13278056680470033309
 
 MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 13084645539854929494
+MojoGrimoire.Parse.TypedScope.sliceOutside 17697299362021884397
 
 MojoGrimoire.Parse.refBindingOutside 16101844093419346974
 
@@ -164,7 +164,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 6300452427392241717
+MojoGrimoire.Parse.inferSimpleStmt 3036609003022377181
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

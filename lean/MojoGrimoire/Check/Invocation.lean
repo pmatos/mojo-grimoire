@@ -261,6 +261,7 @@ def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
     throw (.notPrintable .noneType)
   inTypePhase typing
   if stringLiteralCall f && !literalHasMember m then throw (.unknownAttribute "StringLiteral" m)
+  if let some why := calledValue? (stringLiteralCall f) m then throw why
   let _ :: actual := args | throw err
   if m == "__len__" then
     if actual.isEmpty then throw .ambiguousStringLength

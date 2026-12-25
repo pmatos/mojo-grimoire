@@ -21,13 +21,13 @@ a `C`, and `C` from an `Int`, `var s: S = 1` is a `typeMismatch`. In the same
 places a boolean scalar becomes a $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Parse.inferPassed
+:::readable MojoGrimoire.Parse.TyEnv.inferPassed
 *Rule: converted arguments.* The new value that a conversion makes is
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
-registers that is no place, such as a literal or the `Int` that a call
-returns. A member `.c` and braces with names, `{x=1}`, get their type from the
-parameter whatever its convention is.
+registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
+returns, and not from a place, a tuple or what a function that raises gives. A member `.c` and
+braces with names, `{x=1}`, get their type from the parameter whatever its convention is.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
@@ -50,9 +50,9 @@ is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
-MojoGrimoire.Parse.inferConverted 11141130852314391936
+MojoGrimoire.Parse.inferConverted 9998309658540466608
 
-MojoGrimoire.Parse.inferPassed 15508658519167816128
+MojoGrimoire.Parse.TyEnv.inferPassed 12608442017645736495
 
 MojoGrimoire.Parse.fitsParam 12792659099893244828
 

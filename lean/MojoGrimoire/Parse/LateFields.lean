@@ -70,11 +70,13 @@ def TyEnv.locatedLast (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   readsLate prog && (env.partOfLate prog p || env.lateField prog p && !env.ofValue prog p)
 
 /-- Whether the place `p` is a subscript that a setter writes, whose index is
-itself read late: after a value that is assigned to `p` is made. -/
+itself read late: after a value that is assigned to `p` is made. One that the
+getter takes as a `ref` is found for it first, before that value (#1770). -/
 def TyEnv.lateIndex (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
     readsLate prog && (indexValues i).any (fun | .place p => env.lateRead prog p | _ => false) &&
-      setsSubscript prog env (.index q i)
+      setsSubscript prog env (.index q i) &&
+      (declaredMethod prog (env.placeTy prog q) (getterOf i)).all fun (_, fd) => (otherParam fd).all (·.conv != .ref)
   | _ => false
 
 /-- Whether the operand `e` is a field of a subscript read late, a subscript
