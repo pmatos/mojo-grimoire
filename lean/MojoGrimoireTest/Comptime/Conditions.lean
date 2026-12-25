@@ -93,6 +93,41 @@ struct B[X: Movable & Deinitable](Copyable where conforms_to(X, K)):
 def main(): print(1)
 " "uncopyableField"
 
+-- `B(copy=b)` under the condition of the copy, and in generic code.
+#guard prints "@fieldwise_init
+struct B[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):
+    var a: Self.X
+def main():
+    var b = B(1)
+    var c = B(copy=b)
+    print(c.a)
+" ["1"]
+#guard fails "@fieldwise_init
+struct B[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):
+    var a: Self.X
+def f[Z: Movable & Deinitable](b: B[Z]) -> B[Z]: return B(copy=b)
+def main(): print(f(B(1)).a)
+" "unprovenConstraint"
+
+-- What a claim gives a type parameter: methods, static ones and initializers.
+#guard prints "trait Mk:
+    @staticmethod
+    def make() -> Self: ...
+    def __init__(out self, n: Int): ...
+    def get(self) -> Int: ...
+@fieldwise_init
+struct M(Mk, Movable):
+    var n: Int
+    @staticmethod
+    def make() -> Self: return Self(9)
+    def get(self) -> Int: return self.n
+def h[Z: Movable & Deinitable]() -> Int where conforms_to(Z, Mk):
+    var a = Z.make()
+    var b = Z(4)
+    return a.get() * 10 + b.get()
+def main(): print(h[M]())
+" ["94"]
+
 -- `not K` is `K where False`.
 #guard fails "struct B(not Movable):
     var a: Int

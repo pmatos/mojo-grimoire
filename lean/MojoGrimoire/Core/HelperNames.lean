@@ -1,8 +1,8 @@
 import MojoGrimoire.Core.Library
 
 /-!
-The names of the library that help to test and to measure a program
-(#2053, #2055).
+The names of the library that a text of the library declares: those that help to test and
+to measure a program (#2053, #2055), those of `std.random` and the small ones (#2079).
 -/
 
 namespace MojoGrimoire.Core
@@ -29,5 +29,27 @@ def benchmarkNames : List Name := measuringNames ++ benchNames
 
 /-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
 def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
+
+/-- The names of `std.random` that a text of the library declares
+(`MojoGrimoire.Parse.randomSource`, #2048). -/
+def randomNames : List Name :=
+  ["seed", "random_ui64", "random_si64", "random_float64", "randint", "rand", "randn", "randn_float64",
+   "shuffle", "Random"]
+
+/-- The small functions and constants of the library that a text of the library
+declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
+it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
+def smallNames : List (Name × String) :=
+  [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
+   ("InlineLevel", "std.builtin.inline_level"),
+   ("platform_map", "std.sys.info"),
+   ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
+   ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
+   ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
+   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
+   ("Level", "std.logger"), ("Logger", "std.logger"),
+   ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
+    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics") ++
+    [("abort", "std.os"), ("sep", "std.os"), ("dir_separator", "std.pathlib.path")] ++ randomNames.map (·, "std.random")
 
 end MojoGrimoire.Core

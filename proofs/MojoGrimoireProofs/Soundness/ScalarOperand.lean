@@ -39,29 +39,31 @@ theorem OperandAt.overwrite {fields env store store' t o} (h : OperandAt store t
     obtain ⟨_, now, get⟩ := Option.bind_eq_some_iff.mp current
     exact .loc now get (whole.toScalar typed.isScalar)
 
+/-- Inspecting the part that a reference names gives it, with no change,
+whether or not it holds a value. -/
+theorem inspectRun {m : Machine} {r : Ref} {w : Value} (part : partAt m.store r = some w) :
+    (inspectRef r).run m = (.ok w, m) := by
+  obtain ⟨v, slot, get⟩ := Option.bind_eq_some_iff.mp part
+  have state : (MonadState.get : StepM Machine) m = (.ok m, m) := rfl
+  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get get]
+  rfl
+
 /-- The part of a cell at a path, inspected with no change. -/
 theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]? = some c)
-    (part : c.part r.path = some w) : ReadOnly (inspectRef r) m w := by
-  intro depth
-  left
-  rw [runLift]
-  have state : (get : StepM Machine) {m with depth, deferred := []} = (.ok {m with depth, deferred := []}, {m with depth, deferred := []}) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get part]
-  rfl
+    (part : c.part r.path = some w) : ReadOnly (inspectRef r) m w :=
+  .ofStep fun depth => inspectRun (m := {m with depth, deferred := []}) (by simp [partAt, slot, part])
 
 /-- A scalar at a path of a cell is read with no change. -/
 theorem readPart {m : Machine} {r : Ref} {c w : Value} {t : Ty} (slot : m.store[r.loc]? = some c)
     (part : c.part r.path = some w) (typed : ScalarValue t w) (elements : Bool := true) :
     ReadOnly (readRef r elements) m w := by
-  unfold readRef readValue
-  rw [lift_bind]
-  refine (inspectPart slot part).bind ?_
-  cases typed <;> cases elements <;> exact ReadOnly.pure _ m
+  exact (inspectPart slot part).readRef (by cases typed <;> rfl) elements
 
 /-- A located scalar can be read at every depth without changing the machine. -/
 theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some w)
-    (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef b.ref elements) m w :=
-  fun d => .inl ((runLift _ _).trans <| readScalarSlot (m := {m with depth := d, deferred := []}) slot typed elements)
+    (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef b.ref elements) m w := by
+  obtain ⟨_, cell, part⟩ := Option.bind_eq_some_iff.mp slot
+  exact readPart cell (by simpa using part) typed elements
 
 /-- The root of a cell that holds a complete scalar can be read at every
 depth without changing the machine. -/
@@ -147,7 +149,10 @@ theorem readListRoot {m : Machine} {loc : Nat} {es : Storage Value} {cap : Nat} 
     ReadOnly (readRef ⟨loc, []⟩ (elements := false)) m (.list es cap) := by
   unfold readRef
   rw [lift_bind]
-  exact (inspectPart (r := ⟨loc, []⟩) slot rfl).bind (ReadOnly.pure _ _)
+  refine (inspectPart (r := ⟨loc, []⟩) slot rfl).bind ?_
+  change ReadOnly (liftM (noteAccess ⟨loc, []⟩ .read true >>= fun _ => Pure.pure (Value.list es cap))) m _
+  rw [lift_bind]
+  exact (ReadOnly.noted _ _ _ _).bind (.pure _ _)
 
 /-- Counting through `n` numbers runs the action on each, in order. -/
 theorem forM_steps {m : Type → Type} [Monad m] (n : Nat) (f : (i : Nat) → i < n → m Unit) :

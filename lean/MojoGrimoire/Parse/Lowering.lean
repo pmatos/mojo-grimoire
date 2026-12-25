@@ -78,7 +78,7 @@ def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
 
 /-- Gives the value of the arm `e` of a conditional of the type `t` to
 `put`: at once when it is a place, and otherwise once it is made, or
-converted by an initializer, in a variable of its own, also when it names the variable `target`, which `put`
+converted by an initializer, in a variable of its own (`Expr.given`), also when it names the variable `target`, which `put`
 changes. -/
 def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Name) (t : Ty)
     (e : Expr) : LowerM Unit := do
@@ -91,7 +91,7 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
   if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e' && !converts) then put e
   else
     let h ← hiddenName
-    sc.emit (.decl h t (some e))
+    sc.emit (.decl h t (some e.given))
     put (.transfer (.var h))
 
 /-- What `m` gives, with nothing that it adds kept. -/

@@ -18,10 +18,11 @@ of the traits that it inherits, but for those that the head names itself. A type
 that has a trait has what it inherits too.
 :::
 
-:::readable MojoGrimoire.Comptime.denied MojoGrimoire.Comptime.withTraits MojoGrimoire.Comptime.givenBy MojoGrimoire.Comptime.conditioned MojoGrimoire.Comptime.instanceDecl?
+:::readable MojoGrimoire.Comptime.denied MojoGrimoire.Comptime.withTraits MojoGrimoire.Comptime.givenBy MojoGrimoire.Comptime.givenDefaults MojoGrimoire.Comptime.conditioned MojoGrimoire.Comptime.instanceDecl?
 *Rule: a struct has what its conditions give it.* For each set of values of its
 parameters, `B[…]` is the struct written out for them. It has the traits whose
-condition is true, and the methods whose `where` is not false:
+condition is true, with the default methods of these beside its own methods with
+other parameters, and the methods whose `where` is not false:
 ```
 @fieldwise_init
 struct Box[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):
@@ -43,6 +44,12 @@ there proves it. A struct whose condition for `Movable` or `Deinitable` is false
 cannot be moved or destroyed.
 :::
 
+:::readable MojoGrimoire.Comptime.askedAbout MojoGrimoire.Comptime.noteAsked
+*Definition: the types that a condition asks about.* `conforms_to(T, K)` needs all that the
+struct `T` holds, and not only its traits. In `a and b` the types of `b` count only
+when `a` holds, and in `a or b` only when it does not.
+:::
+
 ```pins
 MojoGrimoire.Comptime.told 16026472085924337637
 
@@ -56,9 +63,15 @@ MojoGrimoire.Comptime.denied 7578387002256996994
 
 MojoGrimoire.Comptime.withTraits 4618913693220398973
 
-MojoGrimoire.Comptime.givenBy 7865501759944721282
+MojoGrimoire.Comptime.givenBy 6300952499370926549
 
-MojoGrimoire.Comptime.conditioned 14246835570430024314
+MojoGrimoire.Comptime.conditioned 8656503144697555160
 
 MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
+
+MojoGrimoire.Comptime.askedAbout 12382134661709625052
+
+MojoGrimoire.Comptime.noteAsked 8522992377243449883
+
+MojoGrimoire.Comptime.givenDefaults 6472566801132442929
 ```

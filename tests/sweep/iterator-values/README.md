@@ -116,10 +116,13 @@ copy has 100 more than its original.
       copy, it is `IterableOwned` alone (`ps_7`).
     - None of them is `Writable`, `Equatable` or `Boolable` (`ps_11`).
 
+14. **A type in brackets.** `reversed[T](xs)` is `reversed(xs)` when `xs` is a list, an array or a literal in braces with elements of the
+    type `T`, or a dictionary with such keys (`re_1` to `re_4`). A literal in brackets stays ambiguous (`er_a7`, `re_8`). No function fits
+    any other argument, a range included (`re_5` to `re_7`), and none of the other iterator functions takes a type there (`er_a2` to `er_a6`).
+
 ## What is left
 
 - Functions with a parameter `I: Iterator` or `Iterable`, whose `Element` is an associated type (`x_param`, `x_paramiter`, `ps_8`: #2057).
 - Which of two errors is first: `next` of a value without a name, or that the value cannot be made (`g_revrevm`, `er_b3`), and `r_ty4` (#1596).
-- `rs_b9`, `rs_b10`, `er_a9`: the class of the error of a literal in braces with elements of two types or for a list, and of `len[Int](…)` (#1596).
-- `ps_default`: whether a number conforms to `Defaultable` (#1945).
+- `rs_b9`, `rs_b10`: the class of the error of a literal in braces with elements of two types or for a list (#1596).
 - `ps_bytes`: the iterator over the bytes of a text is the view itself in the model (#1820).

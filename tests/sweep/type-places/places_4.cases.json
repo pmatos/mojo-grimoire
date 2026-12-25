@@ -1,0 +1,20 @@
+{"template": "program.template", "cases": [
+{"name": "a_fun_br", "statements": ["def g():\n    pass\n\ndef f(x: g[Int]):\n    pass\n\ndef main():\n    f(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "a_unknown_br", "statements": ["def main() raises:\n    var x: nosuch[Int] = 1"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "a_unknown_br2", "statements": ["def main() raises:\n    var x: nosuch[other] = 1"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "a_var_br", "statements": ["def main() raises:\n    var y = 1\n    var x: y[Int] = 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from type value 'Int' to an instance of 'Int'; did you mean to instantiate 'Int'?"},
+{"name": "a_const_br", "statements": ["comptime N = 3\n\ndef main():\n    var x: N[Int] = 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from type value 'Int' to an instance of 'Int'; did you mean to instantiate 'Int'?"},
+{"name": "a_int_member_br", "statements": ["def main() raises:\n    var x: Int.foo[Int] = 1"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Int' value has no attribute 'foo'"},
+{"name": "a_int_twice", "statements": ["def main() raises:\n    var x: Int[1][2] = 1"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "a_int_kw", "statements": ["def main() raises:\n    var x: Int[a=1] = 1"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "a_int_type", "statements": ["def main() raises:\n    var x: List[Int[1]] = []"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "a_int_param", "statements": ["def f(x: Int[1]):\n    pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "a_int_result", "statements": ["def f() -> Int[1]:\n    return 1\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "a_int_field", "statements": ["struct S:\n    var x: Int[1]\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "e_call", "statements": ["def main() raises:\n    print(Int[1](3))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "e_call_empty", "statements": ["def main() raises:\n    print(Int[](3))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "e_struct", "statements": ["@fieldwise_init\nstruct S:\n    var x: Int\n\ndef main():\n    print(S[1](3).x)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'S' has no free parameters; remove the extra binding"},
+{"name": "e_list_two", "statements": ["def main() raises:\n    print(List[Int, Int](1))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"},
+{"name": "e_list_none", "statements": ["def main() raises:\n    print(List[]())"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "e_arr_one", "statements": ["def main() raises:\n    print(Array[Int](1))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"}
+]}

@@ -12,7 +12,7 @@ a value or a construction, binds a temporary of its own that holds the
 value. The binding may change it, and it lives until the binding's last
 use, as a `var` binding does. A register-passable value that a function
 or an initializer returns has no memory origin, and the binding is
-`escapingReference` (`registerValue`); an explicit copy of one, or the
+`escapingReference` (`registerValue`); an explicit copy of one, `x.copy()`, a `T(copy=x)` or `T(move=x^)`, or the
 result of a generic function, is held as any other value.
 -/
 
@@ -33,7 +33,7 @@ def TyEnv.valueTemporary (prog : Program) (env : TyEnv) (e : Expr) : Option Ty â
     | .copy _ => true
     | .list u _ => walksValues u
     | .call f _ =>
-      !registerValue prog t || (prog.generics.lookup f).isSome || isInstance prog f
+      !registerValue prog t || (makerText? f).isSome || (prog.generics.lookup f).isSome || isInstance prog f
     | .method p m _ =>
       !registerValue prog t && !(storageMethod m && (env.placeTy prog p matches some (.list _)))
     | _ => false

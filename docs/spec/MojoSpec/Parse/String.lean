@@ -77,6 +77,11 @@ that asks for a `repr`, or that is no literal, is outside the subset with such a
 argument.
 :::
 
+:::readable MojoGrimoire.Parse.isSeveralRef
+*Definition: the name of several functions.* Such a name has no meaning of its own, so it is
+no part of a text either.
+:::
+
 ```pins
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
@@ -92,7 +97,7 @@ MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
-MojoGrimoire.Parse.TyEnv.printArg 18197190277082815083
+MojoGrimoire.Parse.TyEnv.printArg 17564719785685355159
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
@@ -116,7 +121,7 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 9535047344609649683
+MojoGrimoire.Parse.receiverCall 16382496137722356585
 
 MojoGrimoire.Parse.plainFormat 4384138569538637216
 
@@ -124,4 +129,5 @@ MojoGrimoire.Parse.splitForm 10232673772560209756
 
 MojoGrimoire.Parse.unkeptPieces 4896707316742348180
 
+MojoGrimoire.Parse.isSeveralRef 9135251494532574285
 ```

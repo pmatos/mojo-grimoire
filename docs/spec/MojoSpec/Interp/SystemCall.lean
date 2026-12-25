@@ -72,6 +72,11 @@ nowhere, and for a file that is no program. No file of a run is one. A program
 that starts itself again is outside this semantics.
 :::
 
+:::readable MojoGrimoire.Interp.processNumber
+*Definition: the number of the program.* The call `getpid` tells the number that the machine gave
+the program. A program may find another one on another machine.
+:::
+
 :::readable MojoGrimoire.Interp.systemCall
 *Definition: the table.* Each call has a number. The table says what it reads
 from the registers for arguments, and what it does. Any other call is outside
@@ -128,5 +133,7 @@ MojoGrimoire.Interp.readUse 1826353452487826400
 
 MojoGrimoire.Interp.executePath 9286245063126567489
 
-MojoGrimoire.Interp.systemCall 8483937253104190840
+MojoGrimoire.Interp.systemCall 16031747658110219366
+
+MojoGrimoire.Interp.processNumber 10798561863450631581
 ```

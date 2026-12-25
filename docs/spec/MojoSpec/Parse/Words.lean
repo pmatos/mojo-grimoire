@@ -39,7 +39,7 @@ the keyword (`expressionKeywords`). `None` and
 `__is_run_in_comptime_interpreter` are values of the prelude, and `None`
 is also a type, but no declaration may bind either (`unbindableNames`,
 `bindingName`): a variable, a parameter, a field, a function or a struct
-of either name is a syntax error. `type_of`, `origin_of` and `conforms_to`
+of either name is a syntax error. No declaration may have the name `Self` either. `type_of`, `origin_of` and `conforms_to`
 stand only before a `(`, and no declaration may bind them either
 (`appliedNames`). A method's name in a struct and the
 name after `.` may be any identifier, a keyword or one of these two
@@ -72,7 +72,7 @@ MojoGrimoire.Parse.fnRemoved 11418913149674622628
 
 MojoGrimoire.Parse.declName 14020830145211832369
 
-MojoGrimoire.Parse.nonDiscardName 9265006656993616539
+MojoGrimoire.Parse.nonDiscardName 8562799530281782180
 
 MojoGrimoire.Parse.reservedWords 3170745568566422414
 

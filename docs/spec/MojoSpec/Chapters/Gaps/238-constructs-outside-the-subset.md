@@ -18,6 +18,9 @@ def main():
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).
   A length that fits after taking an element is available even when
   the initial count was larger.
+- The type of a range as an argument of another type, as in
+  `Optional[type_of(range(3))]`
+  ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for, and its `len` when no `Int` holds its start, its end or its step
   ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).

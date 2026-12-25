@@ -35,14 +35,13 @@ section on transfers of whole values says.
 
 :::readable MojoGrimoire.Parse.bindMade
 *Rule: new values.* A call, a list literal and a constructor of a list become what
-the sections on their keywords say. A value that `T(copy=e)` or `T(move=e)` makes
-of another moves once more only into a variable that is given it.
+the sections on their keywords say.
 :::
 
 :::readable MojoGrimoire.Parse.bindGiven
 *Rule: the value given to a variable.* In a declaration and in an assignment,
 a transfer of a whole value is kept until the statement is read, since it moves the
-value once more, and so is `T(copy=f())`. A conditional that chooses one of two variables of a view
+value once more. A conditional that chooses one of two variables of a view
 gives a copy of that view.
 :::
 
@@ -78,21 +77,23 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 
 :::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator?
 *Rule: `reversed({…})`, and brackets.* Elements in braces are no set for `reversed` but a sequence, so one that stands there twice is given twice.
+`reversed[T](xs)` is `reversed(xs)` when `xs` is a list or an array of elements of the type `T`, such elements in braces, or a
+dictionary with such keys. A literal `[…]` of them may be a list or an array, which is `ambiguousCall`, and any other argument is `noMatchingInit`.
 `enumerate`, `zip` and the other iterator functions have no parameters in brackets: `map[f](xs)` is `noMatchingInit`.
 :::
 
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 5953038359572777232
+MojoGrimoire.Parse.bindPlace 17639150645272751732
 
-MojoGrimoire.Parse.bindExpr 16295610434664385049
+MojoGrimoire.Parse.bindExpr 8552096841678132916
 
 MojoGrimoire.Parse.bindCalled 17745970495781031896
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 15085776828174431927
+MojoGrimoire.Parse.bindCalls 5608668345337886643
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -106,9 +107,9 @@ MojoGrimoire.Parse.turnCall 16316931514190888672
 
 MojoGrimoire.Parse.bindTurn 17708959770519871421
 
-MojoGrimoire.Parse.bindGiven 9140001103614025800
+MojoGrimoire.Parse.bindGiven 2813329681602054348
 
-MojoGrimoire.Parse.bindMade 16569210602552546723
+MojoGrimoire.Parse.bindMade 288290895641137739
 
 MojoGrimoire.Parse.ownIterable? 11822751605835115387
 
@@ -120,5 +121,5 @@ MojoGrimoire.Parse.calledField 7421387775655761971
 
 MojoGrimoire.Parse.reversedBraces? 4189059839533715164
 
-MojoGrimoire.Parse.bracketedIterator? 15740682426908212887
+MojoGrimoire.Parse.bracketedIterator? 3973589637145086604
 ```

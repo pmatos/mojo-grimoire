@@ -1,5 +1,7 @@
+import MojoGrimoire.Parse.MathTraits
 import MojoGrimoire.Parse.Subscripts
 import MojoGrimoire.Parse.IteratorNames
+import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.NamedMembers
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.WholeValues
@@ -157,19 +159,35 @@ def reversedBraces? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr)
   guard (f == "reversed" && c == setCall && (env.lookup f).isNone && libraryNames prog f)
   pure (.call f [.call "List" [.list .unknown es]])
 
-/-- The call `c(args)` that no declaration takes, when `c` gives an iterator function a parameter in
-brackets, which it has not (#1825). -/
+/-- The call `c(args)` when `c` gives an iterator function a parameter in brackets. `reversed[T]` of a
+sequence of elements of the type `T`, or of a dictionary with such keys, is `reversed` of it, but a literal in
+brackets may be a list or an array. No declaration takes any other argument (#1825). -/
 def bracketedIterator? (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Option Expr := do
-  let .place (.index (.var f) _) := c | none
-  guard (iteratorFunctions.contains f && builtinName prog f && (env.lookup f).isNone)
-  pure (.call (noMatchName f) (args.map borrowedTransfer))
+  let .place (.index (.var f) a) := c | none
+  guard ((f == "reversed" || iteratorFunctions.contains f) && builtinName prog f && (env.lookup f).isNone)
+  let given := (typeArgTy prog (typeArgText a)).toOption
+  let ofGiven (e : Expr) := (inferExpr prog env (given.getD .unknown) e).2 == given
+  let holdsGiven (e : Expr) := match (inferExpr prog env .unknown e).2 with
+    | some (.list t) | some (.array t _) => some t == given
+    | some t => isDictTy t && collectionElem? prog t == given
+    | none => false
+  let fits := given.isSome && match args with
+    | [.list _ es] => es.all ofGiven
+    | [e@(.call g es)] => if g == setCall then es.all ofGiven else holdsGiven e
+    | [e] => holdsGiven e
+    | _ => false
+  if f != "reversed" || !fits then return .call (noMatchName f) (args.map borrowedTransfer)
+  if args matches [.list ..] then return .call (ambiguousName f) args
+  return (reversedBraces? prog env f args).getD (.call f args)
 
-/-- The call or the literal `e`, whose operands are bound. What makes a value from
-another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
-that is given it needs (`unmoved`). -/
+/-- The call or the literal `e`, whose operands are bound. -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
+  | .call "len" [e] => bindCall prog env "len" [e.given]
   | .call f args =>
-    if let some e := askedMethod? prog env f args <|> reversedBraces? prog env f args then e else
+    if let some e := askedMethod? prog env f args <|> reversedBraces? prog env f args <|>
+        askedMath? prog env iteratedPlace f args then e else
+    let args := if f != "range" || !builtinName prog f || (env.lookup f).isSome || (findFun prog "_one_index").isNone then args else
+      args.map fun a => indexedBy prog "_one_index" (a, (inferExpr prog env .unknown a).2)
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
@@ -193,7 +211,7 @@ mutual
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
   | .field p f =>
-    let p := memberBase prog env (bindPlace prog env p)
+    let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
     let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
@@ -202,7 +220,7 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .index p i =>
-    let (p, i) := (memberBase prog env (bindPlace prog env p), bindExpr prog env i)
+    let (p, i) := (methodBase prog env (memberBase prog env (bindPlace prog env p)), bindExpr prog env i)
     if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .transferred p =>
     let p := bindPlace prog env p
@@ -216,11 +234,12 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     let p := memberBase prog env (bindPlace prog env p)
     (env.wholeValue? prog p).getD (.transfer p)
   | .copy p => .copy (memberBase prog env (bindPlace prog env p))
-  | .call f args => unmoved (bindMade prog env (.call f (bindList prog env args)))
+  | .call f args => bindMade prog env (.call f (bindList prog env args))
   | .method p m args =>
-    let p := memberBase prog env (bindPlace prog env p)
+    let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     let args := env.numberArgs prog p m (bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
+    if let some (.index q i) := sliceSubscript? prog env p m args then readIndices prog env (bindIndices prog env q [i]) else
     if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
     else if let some e := env.namedMember prog p m args then e
@@ -238,8 +257,8 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | some (f, k) => bindTurn prog env f k args
     | none => (bracketedIterator? prog env c args).getD <| bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => unmoved (bindMade prog env (.list t (bindList prog env es)))
-  | .listInit t es => unmoved (bindMade prog env (.listInit t (bindList prog env es)))
+  | .list t es => bindMade prog env (.list t (bindList prog env es))
+  | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
   | .temp x e => .temp x (bindExpr prog env e)
@@ -262,15 +281,11 @@ def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
   | .transfer p =>
     let p := memberBase prog env (bindPlace prog env p)
     ((env.wholeValue? prog p).map fun e => .transfer (.deref movedValue e)).getD (.transfer p)
-  | .call f args => bindMade prog env (.call f (bindList prog env args))
-  | .list t@(.listIter ..) es => bindExpr prog env (.list t es)
-  | .list t es => bindMade prog env (.list t (bindList prog env es))
-  | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))
   | e => bindExpr prog env e
 
 /-- The statement `st` with the calls in its own expressions bound, but not
 those in the blocks it holds. A call that is bound stays as it is. -/
-def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
+def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTarget prog env st with
   | .decl x t init => .decl x t (init.map (bindGiven prog env))
   | .refDecl x e => .refDecl x (bindExpr prog env e)
   | .assign p e => match p with
@@ -292,7 +307,10 @@ def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
       | [a] => env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)
       | _ => none
     .expr (update.getD (bindExpr prog env e))
-  | .expr e => .expr (bindExpr prog env e)
+  | .expr e =>
+    -- `T(copy=x)` alone makes nothing.
+    let e := bindExpr prog env e
+    if e.copied?.isSome then .discard e.copySource else .expr e
   | .discard e => .discard (bindExpr prog env e)
   | .print args => match bindCall prog env "print" (bindList prog env args) with
     | .call "print" args => .print args

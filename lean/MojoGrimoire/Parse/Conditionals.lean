@@ -1,8 +1,6 @@
 import MojoGrimoire.Parse.WriteBack
 import MojoGrimoire.Parse.ComprehensionKinds
-import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.OwnLoops
-import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
@@ -24,7 +22,7 @@ branches are `var v = mk(1)` with `h = v^`, and `h = x`, and then
 
 An arm that is a place is given to the variable by the rule of
 transfers: a variable at its last use moves, and any other place is copied.
-An arm that is a value, or that converts, is made and then moved once. The
+Any other arm is made and then moved once. The
 value of a `var`, of an assignment or of a `return` is made in the variable,
 the place or the result itself, but for an arm that names the variable
 assigned to, which is made elsewhere and then moved in.
@@ -33,7 +31,7 @@ The condition and the arm run in the first step of the order of operands,
 in the order of the text. So what the statement evaluates before them, the
 calls and the indices of the operands on their left, runs before the `if`,
 each in a hidden variable of its own (`hoist`), while the places on their
-left are read once the operation runs, as they always are. A conditional in
+left are read once the operation runs. A conditional in
 the right operand of `and` or `or` runs only when the left one lets it, and
 one in the condition of a loop before each round.
 
@@ -102,8 +100,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.heldValue h
       | none =>
         -- The errors inside the parts come first, and then that of the arms.
-        sc.choose (fun e => sc.emit (.discard e)) none .noneType c a b
-        sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
+        sc.choose (fun e => sc.emit (discardedArm (inferExpr sc.prog env .unknown) a b e)) none .noneType c a b
+        sc.emit (misfitArms (← hiddenName) ([a, b].map (inferExpr sc.prog env .unknown)))
         pure (.call noneCall [])
   | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
   | .call "$chain" (.call f [a, b] :: links) => sc.lowerChain (fun x y => .call f [x, y]) a b links
@@ -143,6 +141,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     sc.lowerCall f (← sc.hoistTurned places (← sc.lowerAll [] es))
   | .call "$comp" [e] => do
     let m := compMethod e
+    let (exp, after) := bareComprehension sc.prog exp m
     let some t ← (if exp != .unknown then pure (some exp) else
         dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.typeOf (← get).env .unknown) m es)) e))
       | let _ ← sc.comprehend (fun es => do
@@ -162,6 +161,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       return .call (stringCallee GatherOp.made.method) [.place (.var h)]
     sc.emit (.decl h t (emptyValue t))
     let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m es)); pure none) e
+    after.forM sc.emit
     sc.heldValue h
   | .call "List" [e] => do
     let e ← sc.lower .unknown e
@@ -290,7 +290,7 @@ before is true. One of literals alone has its value at once. -/
 def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a b : Expr) (links : List Expr) :
     LowerM Expr := do
   if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
-  let x ← sc.hoist (← sc.lower .unknown a)
+  let x ← if isUntypedMember a then pure a else sc.hoist (← sc.lower .unknown a)
   let (first, last) ← sc.twoUses true (compare x) (← sc.lower .unknown b)
   let h ← hiddenName
   sc.emit (.decl h .unknown (some (compare x first)))

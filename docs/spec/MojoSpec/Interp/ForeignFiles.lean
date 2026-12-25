@@ -31,7 +31,7 @@ elements they moved. `unlink`, `rmdir`, `remove` and `mkdir` change directories,
 `access` says whether a path leads to something. A test whether a file may be run is outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.newText MojoGrimoire.Interp.libraryFunctions MojoGrimoire.Interp.processNumber MojoGrimoire.Interp.runInLibrary
+:::readable MojoGrimoire.Interp.newText MojoGrimoire.Interp.libraryFunctions MojoGrimoire.Interp.runInLibrary
 *Definition: the rest of the C library.*
 
 - `strdup` and `strndup` copy a text to a new block, and `strerror` gives the
@@ -76,8 +76,6 @@ MojoGrimoire.Interp.runOnFiles 3164034514334436697
 MojoGrimoire.Interp.newText 10294912625466497122
 
 MojoGrimoire.Interp.libraryFunctions 230681329877836889
-
-MojoGrimoire.Interp.processNumber 10798561863450631581
 
 MojoGrimoire.Interp.runInLibrary 1434412796647384215
 ```

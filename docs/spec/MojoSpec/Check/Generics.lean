@@ -71,12 +71,13 @@ dictionary and a set opt out of `Movable`, and of `Deinitable`, when a type they
 lacks it.
 :::
 
-:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
-*Definition: a type argument.* A type argument is a type's name: a number
+:::readable MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
+*Definition: a type argument.* A type argument is a function type
+(`functionKey`) or a type's name: a number
 type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, or a struct's or
 an archetype's; or it is `List[A]`, `Array[A, n]`, `Span[A]`, `Optional[A]`,
 `Dict[B, A]` or `Tuple[A, B]` of type arguments $`A` and $`B`, or `StringSpan[_]`.
-A view as an argument keeps no permission to change its elements. A literal or a trait
+A view as an argument keeps no permission to change its elements. A literal, `None` or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -94,7 +95,7 @@ and comes after the errors of the binding of the call's arguments.
 exist when a type parameter is left unbound, or there are more type
 arguments than parameters (`arityMismatch`); when a type argument is no
 type (its error); or when it does not meet a bound of its parameter
-(`typeMismatch`).
+(`typeMismatch`, or `typeAsValue` for the name of a generic type alone).
 :::
 
 :::readable MojoGrimoire.Check.Ty.substStructs MojoGrimoire.Check.FnParams.substStructs MojoGrimoire.Check.renameTypes
@@ -106,7 +107,8 @@ an instance.
 :::readable MojoGrimoire.Check.genericDecl MojoGrimoire.Check.genericParams MojoGrimoire.Check.genericMethod
 *Definition: a generic method.* A generic method is named by its struct
 and its name, `S.m`. Its type parameters are inferred from its arguments
-after `self`, and a call `x.m(...)` on a value of the struct calls it.
+after `self`, and a call `x.m(...)` on a value of the struct calls it. An `out`
+parameter is the result of the function, and no argument fills it.
 :::
 
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes
@@ -116,10 +118,12 @@ argument written for it, or else to a type that the arguments give. It
 matches the type of each parameter with its argument's, in order, and the
 first argument that has a type where the type parameter stands binds it. The
 type parameter may be the whole type, the element of a list, an array, a view
-or an optional value, one of the elements of a tuple, or a parameter or the
-result of a function type, at any depth. A list, an array or a view given
+or an optional value, the target of a pointer, one of the elements of a tuple, or a parameter or the
+result of a function type, at any depth. The value `None` binds it to `NoneType`, but
+meets no bound `Writable` or `Defaultable`, which `NoneType` in brackets does. A list, an array or a view given
 for a view binds the type of its elements, and a value given for an optional
-value binds what it holds. An integer literal is an `Int`.
+value binds what it holds. An integer literal is an `Int`. A function binds its
+function type.
 
 When every type parameter is bound to a type that meets its bounds, the call
 runs that instance, with its parameters and its result at those types. When
@@ -137,25 +141,23 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 2471045714206346501
+MojoGrimoire.Check.conformsTo 10569142418734614987
 
-MojoGrimoire.Check.conformsTo.meets 4084534577571533000
+MojoGrimoire.Check.conformsTo.meets 14197257125584292306
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 11253597720832929247
-
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
-MojoGrimoire.Check.instanceError 4875773830584275619
+MojoGrimoire.Check.instanceError 18229060815878782360
 
-MojoGrimoire.Check.instanceError.firstError 11509213981556567621
+MojoGrimoire.Check.instanceError.firstError 6813906606316170295
 
 MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 4024731155064711247
 
-MojoGrimoire.Check.genericCall 4455457580894645008
+MojoGrimoire.Check.genericCall 7335872007983305857
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -163,7 +165,7 @@ MojoGrimoire.Check.lacksBound 5210174960770790292
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
-MojoGrimoire.Check.genericParams 2551784713939311589
+MojoGrimoire.Check.genericParams 14723326136630779964
 
 MojoGrimoire.Check.genericMethod 6194633863241807213
 
@@ -171,7 +173,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 4341194865199069132
+MojoGrimoire.Check.bindTypes 4955631513750987581
 
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
@@ -181,9 +183,9 @@ MojoGrimoire.Check.givesBound 14935082243281762407
 
 MojoGrimoire.Check.ownTraits 3147627028983206089
 
-MojoGrimoire.Check.typeTextTy 15249924115222325508
+MojoGrimoire.Check.typeTextTy 3982664231271805056
 
-MojoGrimoire.Check.typeNameTy 6725672960068211749
+MojoGrimoire.Check.typeNameTy 10883491858235112322
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
 ```

@@ -43,9 +43,9 @@ MojoGrimoire.Core.ParamKind 10475347846025659353
 
 MojoGrimoire.Core.Formal 903087797022989784
 
-MojoGrimoire.Core.defaultText? 11279693219736418652
+MojoGrimoire.Core.defaultText? 8546121063930009255
 
-MojoGrimoire.Core.textDefault? 5255716234883020733
+MojoGrimoire.Core.textDefault? 14689513841519576898
 
 MojoGrimoire.Core.Formal.encode 7816527558377008788
 

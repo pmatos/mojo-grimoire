@@ -22,20 +22,6 @@ is written, compared for equality, ordered and hashed when all of its elements
 are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
-:::readable MojoGrimoire.Parse.tuplePart MojoGrimoire.Parse.tupleComparison MojoGrimoire.Parse.tupleEquality MojoGrimoire.Parse.tupleOrder
-*Rule: comparisons of tuples.* `==` and `!=` compare the elements in order
-and stop at the first pair that differs. `<`, `<=`, `>` and `>=` are
-lexicographic: the first pair of elements that differ decides, and tuples
-without one are equal. Both tuples have the same type.
-:::
-
-:::readable MojoGrimoire.Parse.tupleWriter
-*Rule: the text of a tuple.* A tuple is written as its elements between
-parentheses, separated by a comma and a space. A tuple of one element has a
-comma after it, `(7,)`, and the empty tuple is `()`. There is an empty piece
-after the first parenthesis and another before what follows the last element.
-:::
-
 :::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
@@ -66,7 +52,7 @@ $`K` is a `typeMismatch` wherever the type is written.
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
 variant. An owner
-is `ArcPointer[T]` or `OwnedPointer[T]`. A character is `Codepoint`, and `Slice` is `Slice`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
+is `ArcPointer[T]` or `OwnedPointer[T]`. A type of the library's errors has its name in the library. A character is `Codepoint`, and `Slice` is `Slice`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
 `IndexList[3, int64]`. Inside another type, their number is written with its
 type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
@@ -100,16 +86,9 @@ its elements.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.tupleDecl 9892169148695384087
 
 MojoGrimoire.Parse.ordered 5909451493399574037
-
-MojoGrimoire.Parse.tupleEquality 14746945021260389601
-
-MojoGrimoire.Parse.tupleOrder 4713019183683452646
-
-MojoGrimoire.Parse.tupleWriter 9293986706815566267
 
 MojoGrimoire.Parse.elementTy 10918267772702486850
 
@@ -121,21 +100,17 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 16100233940435319173
+MojoGrimoire.Parse.appliedArguments 3142552073139819225
 
 MojoGrimoire.Parse.programTuples 5605269266777554010
 
-MojoGrimoire.Parse.declareTuple 2955152703469481918
+MojoGrimoire.Parse.declareTuple 14900314010186833893
 
 MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
-MojoGrimoire.Parse.tuplePart 3580742161669009174
-
-MojoGrimoire.Parse.tupleComparison 7362675288113613462
-
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 1509501771630592524
+MojoGrimoire.Parse.structText 16287588922431694315
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 

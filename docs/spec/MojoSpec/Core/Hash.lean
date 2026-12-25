@@ -113,7 +113,7 @@ MojoGrimoire.Core.Hasher.finish 14973315318109515206
 
 MojoGrimoire.Core.Hasher.scalar 16813865646576611876
 
-MojoGrimoire.Core.Hasher.number 12263610969776343265
+MojoGrimoire.Core.Hasher.number 99081206084104842
 
 MojoGrimoire.Core.Hasher.bool 5297900111369903195
 

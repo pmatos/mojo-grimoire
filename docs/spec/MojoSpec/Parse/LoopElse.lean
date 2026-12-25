@@ -62,8 +62,8 @@ its jumps are those of the loop around.
 A `for` over an iterator of the program leaves its loop where `__next__` raises
 `StopIteration`, so $`e` stands there, before the `break`.
 
-The statements that a `for` needs before its first value, such as the one
-that makes its iterator, stand before the loop, and those that the condition of
+The statements that a `for` needs before its first value, such as those
+that make its iterator and hold what it refers to, stand before the loop, and those that the condition of
 a `while` needs stand in it. Their variables get names of their own, since
 what `e` needs may have the same ones.
 
@@ -78,7 +78,6 @@ The hidden variables are numbered in each body.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.jumpCode 10137918867060428708
 
 MojoGrimoire.Parse.Stmt.recordJumps 9100815832856406871
@@ -89,7 +88,7 @@ MojoGrimoire.Parse.loopParts 7461744228669483788
 
 MojoGrimoire.Parse.leaves 12441046680588906289
 
-MojoGrimoire.Parse.joinElse 14535495251385310423
+MojoGrimoire.Parse.joinElse 11611989338419652261
 
 MojoGrimoire.Parse.Stmt.joinElses 7570602832926750491
 
@@ -99,9 +98,9 @@ MojoGrimoire.Parse.joinLoopElses 6267525978716403
 
 MojoGrimoire.Parse.ownNames 5964624355703511148
 
-MojoGrimoire.Parse.asksFirst? 4224085427700004278
+MojoGrimoire.Parse.asksFirst? 3875085395986749903
 
-MojoGrimoire.Parse.asksIterator 2607164476777130792
+MojoGrimoire.Parse.asksIterator 9793200744991547357
 
 MojoGrimoire.Parse.Stmt.ownJump 13933084707967810324
 

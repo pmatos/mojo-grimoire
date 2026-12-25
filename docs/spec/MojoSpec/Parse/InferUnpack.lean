@@ -87,6 +87,13 @@ element a variable of its own, in order, and then names them. The other elements
 characters. A pattern inside the pattern, and a transfer among the elements, are not covered.
 :::
 
+:::readable MojoGrimoire.Parse.fixedTargets
+*Rule: fixed names among the targets.* In `f, x = 1, 2` the values are read first. The
+targets then make a tuple, of which each element has to be a variable. The name of a
+type or of a function is no such place, `immutablePlace`. The name of several functions
+fits no element, and the name of a generic type is an error as a value is.
+:::
+
 ```pins
 MojoGrimoire.Parse.heldPart 3032723508181287943
 
@@ -102,17 +109,17 @@ MojoGrimoire.Parse.placeOrPlaces 8949342649543201570
 
 MojoGrimoire.Parse.takenPart 17802708084872010166
 
-MojoGrimoire.Parse.holdTuple 8481153565451604758
+MojoGrimoire.Parse.holdTuple 6660867521102824350
 
 MojoGrimoire.Parse.unpackStmt 6750954544968958483
 
 MojoGrimoire.Parse.inferUnpack 18314487751506912019
 
-MojoGrimoire.Parse.targetTy 13025317098178629594
+MojoGrimoire.Parse.targetTy 17760652589423344636
 
 MojoGrimoire.Parse.starred 12326027838716449392
 
-MojoGrimoire.Parse.unpackError 8742041389806357423
+MojoGrimoire.Parse.unpackError 14201295764195467568
 
 MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
@@ -131,6 +138,8 @@ MojoGrimoire.Parse.ownParts? 1433537381472760419
 MojoGrimoire.Parse.giveName 18342953606280606901
 
 MojoGrimoire.Parse.openTuple 15630833388288353764
+
+MojoGrimoire.Parse.fixedTargets 12332993709968457828
 
 MojoGrimoire.Parse.takesElement 15278093848145836902
 ```

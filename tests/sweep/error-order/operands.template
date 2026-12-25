@@ -1,0 +1,40 @@
+struct U(Copyable):
+    var m: Int
+    def __init__(out self):
+        self.m = 1
+    def __getitem__(self, a: Int, b: Int) -> Int:
+        return 200
+    def __setitem__(mut self, a: Int, b: Int, v: Int):
+        self.m = v
+    def f(self, a: Int, b: Int) -> Int:
+        return 1
+    def __contains__(self, a: Int, b: Int) -> Bool:
+        return True
+
+
+struct N(Movable):
+    var m: Int
+    def __init__(out self):
+        self.m = 1
+    def nothing(self):
+        pass
+
+
+def g(a: Int, b: Int) -> Int:
+    return 1
+
+
+def nop():
+    pass
+
+
+def main():
+    var v = U()
+    var n = N()
+    var r = 5
+    var xs = [1]
+    var ys: List[Int] = [1]
+    var l = [N()]
+#each
+    $body
+#end

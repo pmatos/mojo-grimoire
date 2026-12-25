@@ -31,8 +31,8 @@ needs elements of a number type.
 
 :::readable MojoGrimoire.Check.viewMethodName MojoGrimoire.Check.changesView MojoGrimoire.Check.searchesView MojoGrimoire.Check.viewMethod
 *Definition: the methods of a view.* A view takes a contiguous slice and no
-strided one. It has the methods `__len__`, `__bool__`, `__getitem__` and
-`copy`, and these:
+strided one. It has the methods `__len__`, `__bool__`, `__getitem__`,
+`unsafe_get` and `copy`, and these:
 
 - `__eq__`, `__ne__` and `__contains__`, for elements that are `Equatable`.
   The other operand of a comparison is a view or a list, and the two may
@@ -59,6 +59,5 @@ MojoGrimoire.Check.changesView 9447403350436129210
 
 MojoGrimoire.Check.searchesView 4261180911739914284
 
-MojoGrimoire.Check.viewMethod 11085950711568994289
-
+MojoGrimoire.Check.viewMethod 8292132099076409629
 ```

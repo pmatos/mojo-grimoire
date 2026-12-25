@@ -46,6 +46,7 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
   | .fn ps r effect => do
     if isIndexInvalid ps effect then throw ⟨sd.name, .invalidType r⟩
+    if (appliedGeneric? r).isSome then if let some err := annotationErrorIn prog param (.fn ps r effect) then throw ⟨sd.name, err⟩
     checkParamNames prog sd t [] ps
     checkTyNames prog sd t false r
   | .num _ | .bool | .str _ | .string | .noneType | .unknown => pure ()
@@ -132,13 +133,17 @@ structure PendingStruct where
   inInit : Bool
 
 /-- Check a field while synthesizing the fieldwise initializer. An array
-leading back without a list rejects its own struct. A by-value field
+leading back without a list rejects its own struct, and so does an `Optional` of a
+struct that waits. A by-value field
 needs its non-register-passable struct resolved, and reaching an active
 initializer again rejects that initializer's owner instead (#1407).
 Return the struct to resolve, if any. -/
 def fieldwiseCycle (prog : Program) (s : Name) (pending : List PendingStruct) (t : Ty) :
     Except Rejection (Option Name) := do
   if let .struct v := t then
+    if isOptionalName v then
+      if let some (_, .list (.struct w)) := (findStruct prog v).bind (·.fields.head?) then
+        if w == s || pending.any (·.name == w) then throw ⟨s, .recursiveStruct s⟩
     if registerPassableStruct prog v then return none
     if pending.any (fun p => p.name == v && p.inInit) then
       throw ⟨v, .recursiveStruct v⟩

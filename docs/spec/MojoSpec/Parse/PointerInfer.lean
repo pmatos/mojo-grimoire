@@ -48,7 +48,9 @@ view names the origin of the view, as the type of a pointer names its own.
 
 :::readable MojoGrimoire.Parse.offsetPlaceOf MojoGrimoire.Parse.TyEnv.pointerOperation
 *Rule: operators on pointers.* `p[i]`, the sum with an offset, the difference
-and the comparisons are calls of the methods of the pointer on the left.
+and the comparisons are calls of the methods of the pointer on the left. The offset of `p + n` is a
+number of any integer type, as an index is, and so is that of `p.unsafe_offset(n)`. There is no
+`p - n` and no `p += n`.
 :::
 
 ```pins
@@ -69,7 +71,7 @@ MojoGrimoire.Parse.TyEnv.givenAs 9419436181716972512
 
 MojoGrimoire.Parse.offsetPlaceOf 1355005870397756579
 
-MojoGrimoire.Parse.TyEnv.pointerOperation 4014605772600357208
+MojoGrimoire.Parse.TyEnv.pointerOperation 5339543207775811370
 
 MojoGrimoire.Parse.viewMade? 6650192605868917998
 

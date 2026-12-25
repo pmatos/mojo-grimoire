@@ -67,8 +67,8 @@ The compiler does not check `xs[i]`, and the program reads other memory
 `g(*xs)` is written out as the elements of `xs` when a declaration of `g` with a
 `*ys` can take them. Otherwise it is the class `badUnpack`. The compiler does not
 know how many elements `xs` has, so it never takes a function with fixed
-parameters. The model does, among overloads, when the number fits. That is a known
-difference (`sp_unp_overl_mixed`).
+parameters. The model knows the number, so where the name has other declarations the call
+names a copy of the declarations with a `*ys` only, `Parse.unpackCallee`.
 
 ## Packs, `[*Ts: Trait](*a: *Ts)`
 

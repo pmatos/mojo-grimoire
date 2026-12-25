@@ -69,10 +69,10 @@ theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (ty
   induction typed with
   | int n =>
     exact scalarOnly (by simp) <| ofValue (e := .int n) (fun _ => ⟨rfl, rfl⟩) fun {_} fuel m _ _ =>
-      Gives.exec ⟨_, (ScalarValue.intLit n).valueOf, fun _ => readInt ..⟩
+      Gives.exec ⟨_, (ScalarValue.intLit n).valueOf, fun _ _ => readInt ..⟩
   | bool b =>
     exact scalarOnly (by simp) <| ofValue (e := .bool b) (fun _ => ⟨rfl, rfl⟩) fun {_} fuel m _ _ =>
-      Gives.exec ⟨_, (ScalarValue.bool b).valueOf, fun _ => readBool ..⟩
+      Gives.exec ⟨_, (ScalarValue.bool b).valueOf, fun _ _ => readBool ..⟩
   | @var x v found access scalar init =>
     refine scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h])) ?_
     intro building fuel m calls frame

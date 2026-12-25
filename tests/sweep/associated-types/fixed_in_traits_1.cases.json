@@ -1,0 +1,6 @@
+{"template": "plain.template", "cases": [
+{"name": "kn_t_ret", "statements": ["trait Q:\n    comptime E = Int\n\n    def h(self) -> Self.E:\n        return 4\n\n\n@fieldwise_init\nstruct S(Q):\n    pass\n\n\ndef main():\n    print(S().h())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[4]' value to '_Self.E'"},
+{"name": "kn_t_static", "statements": ["trait Q:\n    comptime E = Int\n\n    @staticmethod\n    def h() -> Self.E:\n        return -4\n\n\n@fieldwise_init\nstruct S(Q):\n    pass\n\n\ndef main():\n    print(S.h())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[-4]' value to '_Self.E'"},
+{"name": "kn_t_unused", "statements": ["trait Q:\n    comptime E = Int\n\n    def h(self) -> Self.E:\n        return 4\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[4]' value to '_Self.E'"},
+{"name": "kn_t_var", "statements": ["trait Q:\n    comptime E = Int\n\n    def h(self) -> Int:\n        var a: Self.E = 4\n        return a\n\n\n@fieldwise_init\nstruct S(Q):\n    pass\n\n\ndef main():\n    print(S().h())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[4]' value to '_Self.E'"}
+]}

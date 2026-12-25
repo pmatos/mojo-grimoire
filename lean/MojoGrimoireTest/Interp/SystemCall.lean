@@ -69,8 +69,11 @@ private def isOutside (body : List String) : Bool :=
   ["print(inlined_assembly[\"syscall\", Int32, constraints=\"={rax},{rdi},0,~{memory},~{rcx},~{r11}\"](UInt64(99), Int32(3)), sc(3, 99))"]
   ["-9 -9"]
 
+-- The program has a number, always the same one.
+#guard prints ["print(sc(39) > 0, sc(39) == sc(39))"] ["True True"]
+
 -- Another call, another text and a register that is missing are outside the subset.
-#guard isOutside ["print(sc(39))"]
+#guard isOutside ["print(sc(40))"]
 #guard isOutside ["print(inlined_assembly[\"nop\", Int, constraints=\"={rax},{rax}\"](3))"]
 #guard isOutside ["print(inlined_assembly[\"syscall\", Int, constraints=\"={rax},{rax},~{memory},~{rcx},~{r11}\"](3))"]
 #guard isOutside ["print(inlined_assembly[\"syscall\", Int, constraints=\"={rax},{rax},{rdi}\"](3, 99))"]

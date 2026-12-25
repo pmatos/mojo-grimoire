@@ -26,6 +26,7 @@ moves it in once it has returned, so its temporaries die first. So they do
 before the value of an assignment, and before one that some path still uses.
 That move is made only when nothing names the variable again, neither to read it nor to
 assign it: it is then the last thing that happens to the value before it dies (`shiftedDrop`).
+An assignment of `T(copy=x)` that nothing uses is no move of `x` either (#1891).
 -/
 
 namespace MojoGrimoire.Elab
@@ -124,12 +125,13 @@ def outlivesCopy (p : Place) : Expr → Bool
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
 (`unmadeOf`), or when a call builds the value there (`unreadOf`). A bit copy of
-what a returned reference points to is made once the call is done. `y = y`
+what a returned reference points to is made once the call is done, and a copy of a
+value of a type parameter is made too (`ofTypeParameter`). `y = y`
 copies nothing (`assignsSelf`). -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl y t (some e) =>
-    if copiesFrom prog env e && !isTempName y && !bitCopied prog t then
+    if copiesFrom prog env e && !isTempName y && !copiedAt prog ((y, t) :: env) (.var y) then
       (withoutDrop (.var y) rest).map (.decl y t (some (unmadeOf (.var y) e)) :: ·)
     else if buildsResult prog e && !copiesFrom prog env e && !isTempName y then
       (withoutDrop (.var y) rest).map (.decl y t (some (unreadOf (.var y) e)) :: ·)
@@ -137,9 +139,11 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       (shiftedDrop y t rest).map (.decl y t (some e) :: ·)
     else none
   | .assign p e =>
-    if p.isPath && copiesFrom prog env e && !(placeTyOf prog env p).any (bitCopied prog) &&
+    if p.isPath && copiesFrom prog env e && !copiedAt prog env p &&
         !copiesItself prog env (rootOf p) e && !assignsSelf p e && !outlivesCopy p e then
       (withoutDrop p rest).map (.assign p (unmadeOf p e) :: ·)
+    else if p.isPath && e.copied?.isSome && !assignsSelf p e then
+      (withoutDrop p rest).map (.assign p (unreadOf p e) :: ·)
     else none
   | .expr e => endsBefore prog env e rest
   | _ => none

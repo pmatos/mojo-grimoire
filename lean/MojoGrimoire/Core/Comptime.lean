@@ -21,14 +21,18 @@ is an `if` of a marked condition, `comptime for` a loop with a marked head,
 namespace MojoGrimoire.Core
 
 /-- How a parameter in brackets takes its argument: by position or by name,
-only by name, only from the types of the arguments of the call, or as many
-arguments as are left. -/
+only by name, only from the types of the arguments of the call, as many
+arguments as are left, or only by position. -/
 inductive CtKind where
   | either
   | keyword
   | inferred
   | variadic
+  | positional
   deriving DecidableEq, Repr
+
+/-- Whether a parameter of this kind takes an argument by its position. -/
+def CtKind.byPosition (k : CtKind) : Bool := k == .either || k == .positional
 
 /-- A parameter in brackets. After its `:` stand names joined by `&`, the
 traits that a type must have or the one type of a value (`bounds`), or a

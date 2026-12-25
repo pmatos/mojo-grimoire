@@ -1,0 +1,12 @@
+{"template": "calls.template", "cases": [
+{"name": "q_dict", "statements": ["def main() raises:\n    var l = {1: MV(1)}\n    var m = Dict[Int, MV](copy=l)\n    print(\"m\", m[1].n)"], "outcome": "finished", "stdout": ["move 1", "copy 1", "move 101", "move 101", "move 101", "move 101", "copy 101", "del 101", "move 201", "move 201", "del 1", "m 201", "del 201"]},
+{"name": "q_dset", "statements": ["def main() raises:\n    var l = {1: MV(1)}\n    var t = MV(3)\n    l[2] = MV(copy=t)\n    print(\"m\", l[2].n)"], "outcome": "finished", "stdout": ["move 1", "copy 1", "move 101", "move 101", "move 101", "move 101", "copy 101", "del 101", "move 201", "move 201", "del 1", "move 3", "move 3", "m 3", "del 201", "del 3"]},
+{"name": "q_dlit", "statements": ["def main() raises:\n    var t = MV(3)\n    var l = {2: MV(copy=t)}\n    print(\"m\", l[2].n)"], "outcome": "finished", "stdout": ["move 3", "move 3", "copy 3", "move 103", "move 103", "move 103", "move 103", "copy 103", "del 103", "move 203", "move 203", "del 3", "m 203", "del 203"]},
+{"name": "q_alit", "statements": ["def main() raises:\n    var t = MV(3)\n    var l: Array[MV, 1] = [MV(copy=t)]\n    print(\"m\", l[0].n)"], "outcome": "finished", "stdout": ["move 3", "move 3", "m 3", "del 3"]},
+{"name": "q_swap", "statements": ["def main() raises:\n    var t = MV(3)\n    var u = MV(copy=t)\n    swap(t, u)\n    print(\"m\", t.n, u.n)"], "outcome": "finished", "stdout": ["copy 3", "move 3", "move 103", "move 3", "m 103 3", "del 3", "del 103"]},
+{"name": "q_max", "statements": ["def main() raises:\n    var t = MV(3)\n    rd(MV(copy=t))\n    print(\"m\")"], "outcome": "finished", "stdout": ["rd 3", "del 3", "m"]},
+{"name": "q_if", "statements": ["def main() raises:\n    var t = MV(1)\n    if t.n == 1:\n        rd(MV(copy=t))\n    else:\n        print(\"no\")\n    print(\"m\")"], "outcome": "finished", "stdout": ["rd 1", "del 1", "m"]},
+{"name": "q_while", "statements": ["def main() raises:\n    var t = MV(1)\n    while bz(MV(copy=t)) == 1:\n        pass\n    print(\"m\")"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'bz'"},
+{"name": "q_str", "statements": ["def main() raises:\n    var t = MV(1)\n    print(String(MV(copy=t)))\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "del 1", "MV1", "m"]},
+{"name": "q_and", "statements": ["def main() raises:\n    var t = MV(1)\n    print(MV(copy=t) and True)\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 1", "True", "m"]}
+]}

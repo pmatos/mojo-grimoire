@@ -104,6 +104,11 @@ C, and what a `StaticString` holds. -/
 def ownText (r : Expr × Option Ty) : Expr × Option Ty :=
   if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf (writtenForeign r)
 
+/-- Whether the inferred `e` is the name of several functions. -/
+def isSeveralRef : Expr → Bool
+  | .funRef f => isAmbiguousName f
+  | _ => false
+
 /-- Whether the text `e` is a literal that asks `format` for no `repr`. -/
 def plainFormat (e : Expr) : Bool :=
   match e with
@@ -116,11 +121,12 @@ of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). The `__hash__` of a String takes it into the
 hasher given (#1770). A method that gives a view gives a `StaticString` when
 the text is a literal or a `StaticString` itself, and one that cuts it a list
-of them (#1820). -/
+of them (#1820). The name of several functions has no type that `format` could take. -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
   if m.startsWith "format$" && ts.any (·.any isForeignText) && !plainFormat receiver then
     (.call unnamedRepr [receiver], some .string) else
+  if m == "format" && args.any isSeveralRef then (.call chainMisfit [], none) else
   let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map ownText).unzip else (args, ts)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
