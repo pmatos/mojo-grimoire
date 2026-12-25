@@ -76,6 +76,7 @@ def endStep (prog : Program) (target : Option Place) (p : Place) (replaced : Boo
     unless target == some p && !replaced do throw (CheckError.transferFromElement p)
     unless v.access.canChange do throw (CheckError.immutablePlace p)
     discard (readPlace prog p)
+    checkDeath prog v (splitPlace p).2
     for q in resolvePlace (← get).vars p do
       let (x, path) := splitPlace q
       checkPartEnd prog (← lookup x) path

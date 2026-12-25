@@ -98,19 +98,6 @@ theorem endGateReads (test : Bool) (err : CheckError) (s : Check.State) :
 theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
     CheckReads (checkPartEnd prog v []) s (fun _ => True) := endGateReads _ _ s
 
-/-- The check that an old value may be destroyed reads the state. -/
-theorem abandonedReads (prog : Program) (s : Check.State) (v : VarState) :
-    CheckReads (checkAbandoned prog v) s (fun _ => True) := by
-  unfold checkAbandoned requireDeinitable
-  split
-  · exact endGateReads _ _ s
-  · split
-    · refine CheckReads.ofReadOnly ?_ s
-      unfold flowThrowAt flowCheckAt
-      refine Check.CallInput.Preserves.get.bind fun _ => ?_
-      split <;> first | exact Check.CallInput.Preserves.pure _ | exact Check.CallInput.Preserves.throw _
-    · exact CheckReads.pure _ trivial
-
 /-- An accepted whole-root assignment records a filled version of its
 previous local. The checked result type comes from its right-hand side. -/
 theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
@@ -205,14 +192,10 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest
     have writable' := writable
     rcases writable' with h | h <;>
-      simp only [h, splitPlace.indexed, Bool.false_or, Bool.false_eq_true, ↓reduceIte, List.isEmpty_nil] at rest
+      simp only [h, splitPlace.indexed, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
     all_goals
-      obtain ⟨⟨⟩,left,abandoned,rest⟩ := bind_ok rest
-      obtain ⟨leftEq, _⟩ := abandonedReads prog changed old changed.changes () left abandoned
-      generalize left.changes = d at leftEq
-      subst left
       obtain ⟨⟨⟩,last,ended,finish⟩ := bind_ok rest
-      obtain ⟨lastEq, _⟩ := partEndReads prog changed old d () last ended
+      obtain ⟨lastEq, _⟩ := partEndReads prog changed old changed.changes () last ended
       generalize last.changes = d at lastEq
       subst last
       have stateOf {new : VarState} (update : (setVar new).run {changed with changes := d} = .ok ((),s')) :

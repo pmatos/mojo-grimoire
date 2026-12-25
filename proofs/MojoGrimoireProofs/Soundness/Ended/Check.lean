@@ -33,7 +33,8 @@ def leave (h : Held) (a : After) : After := a.map fun g => g.drop (g.length - h.
 /-- The variables after a value that is assigned. Values that it reads where they
 are, such as the old value of its target in `x = f(x)`, end around all of it. -/
 def value (p : Program) (h : Held) : Expr → Option Held
-  | .withDrops (.withDrops a [] [] []) pre early post => expr p h (.withDrops a [] [] []) >>= drops (pre ++ early ++ post)
+  | .withDrops (.withDrops a [] [] []) pre early post =>
+    if !early.isEmpty && post.isEmpty then none else expr p h (.withDrops a [] [] []) >>= drops (pre ++ early ++ post)
   | e => expr p h e
 
 /-- The variables after a value that is dropped at once, where a variable is not
@@ -78,10 +79,11 @@ mutual
 A loop keeps the state in which each round starts. -/
 def stmt (p : Program) (muts : Exit) (h : Held) (s : Stmt) : Option After :=
   match s.unmade? with
-  | some (y, r, _) => (unread p h r).bind fun g => match s with
+  | some (.var y, r, _) => (unread p h r).bind fun g => match s with
     | .decl _ t _ => if declared y t then some (some ((y, slot false t) :: g)) else none
     | .assign _ e => if (h.full y).isSome && !assignsSelf (.var y) (stripExpr e) then some (some (set y false g)) else none
     | _ => none
+  | some _ => none
   | none => match s with
   | .pass => some (some h)
   | .decl x t none => if declared x t then some (some ((x, slot false t) :: h)) else none
@@ -163,8 +165,8 @@ def initializer (p : Program) (sd : StructDecl) (fd : FunDecl) : Bool :=
   | _ :: _, none => true
 
 /-- Whether every end in the functions of `p` meets a value and no read follows an end,
-`main` takes no arguments and no struct has a copy initializer. -/
+`main` takes no arguments and no struct has a copy or a move initializer. -/
 def program (p : Program) : Bool :=
-  p.funs.all (function p) && p.structs.all (fun sd => sd.init.all (initializer p sd)) && (findFun p "main").all (·.params.isEmpty) && !ownsInits p true
+  p.funs.all (function p) && p.structs.all (fun sd => sd.init.all (initializer p sd)) && (findFun p "main").all (·.params.isEmpty) && !ownsInits p true && !ownsInits p false
 
 end MojoGrimoire.Soundness.Ended

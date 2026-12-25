@@ -69,7 +69,7 @@ theorem prepare_made (conv : prm.conv = .read) (reg : passedByValue prog prm = f
     (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) = (do newArg (← result a)) := by
   have late := lateGetter_of_none prog named
   cases is <;>
-  · simp only [prepareArg, conv, Expr.asTransfer, Expr.takenReceiver?, lateTemp, lateOperand, Expr.dyingAfter?, Interp.lateCall, lateElem,
+  · simp only [prepareArg, conv, Expr.asTransfer, Expr.takenReceiver?, lateTemp, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem,
       late, reg, Bool.false_eq_true, ite_false, Option.isSome_none, Bool.or_self, bind_assoc]
     congr 1; funext r
     cases r <;> simp [newArg, intElemArg]
@@ -128,7 +128,7 @@ theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty 
   obtain rfl := funext er; obtain rfl := funext fun N => funext (er' N)
   have noRef : prm.conv ≠ .ref := by rw [conv]; decide
   obtain ⟨reg, reg', -⟩ := lent_param ty conv parts
-  have still : a.movedVar? = none ∧ (stripExpr a).movedVar? = none := by
+  have still : a.moved? = none ∧ (stripExpr a).moved? = none := by
     rw [lend.eq_def] at acc
     split at acc
     · rw [stripExpr]; exact ⟨rfl, rfl⟩

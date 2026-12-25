@@ -107,14 +107,14 @@ theorem evalOperand_computed {prog : Program} {e : Expr} (is : Computed prog e) 
   cases is with
   | call late =>
     refine ⟨?_, fun pre early post _ => ?_⟩ <;>
-      simp only [evalOperand, lateElem, Expr.asTransfer, Expr.takenReceiver?, Interp.lateCall, late, Bool.false_eq_true, ite_false]
+      simp only [evalOperand, lateElem, Expr.asTransfer, Expr.movedApart?, Expr.takenReceiver?, Interp.lateCall, late, Bool.false_eq_true, ite_false]
   | method =>
-    refine ⟨by simp only [evalOperand, lateElem, Expr.asTransfer, Interp.lateCall], fun pre early post same => ?_⟩
+    refine ⟨by simp only [evalOperand, lateElem, Expr.asTransfer, Expr.movedApart?, Interp.lateCall], fun pre early post same => ?_⟩
     have same : (Expr.withDrops (.method (.var _) _ _) pre early post).asTransfer = _ := same
-    simp only [evalOperand, lateElem, same, Interp.lateCall]
+    simp only [evalOperand, lateElem, same, Expr.movedApart?, Interp.lateCall]
   | _ =>
     refine ⟨?_, fun pre early post _ => ?_⟩ <;>
-      simp only [evalOperand, lateElem, Expr.asTransfer, Expr.takenReceiver?, Interp.lateCall]
+      simp only [evalOperand, lateElem, Expr.asTransfer, Expr.movedApart?, Expr.takenReceiver?, Interp.lateCall]
 
 omit [NoCopies q] in
 theorem computed_strip {e : Expr} (is : Computed q e) (plain : ∀ f args, e = .call f args → calleeMethod f = none) :
@@ -291,7 +291,7 @@ theorem evalOperand_ends {prog : Program} {p : Place} {x : Name} {g : Held} {pre
     evalOperand prog (n + 1) env (.withDrops (.place p) pre early post) st =
       nested 1 (do Pure.pure (.ofResult (← evalResult prog n env (.withDrops (.place p) pre early post)))) := by
   have same : (Expr.withDrops (.place p) pre early post).asTransfer = _ := same
-  simp only [evalOperand, is.noInt sc, same, Interp.lateCall]
+  simp only [evalOperand, is.noInt sc, same, Expr.movedApart?, Interp.lateCall]
 
 /-- The explicit run has the value of an operand that the other run reads late: nothing changes it there any more. -/
 theorem Pair.ends {s S s' S' s'' : Array Value} {x : Name} {b : Binding} {r : Ref} {w : Value} (free : h'.full x = some false)
@@ -318,7 +318,7 @@ theorem operandStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ResultOk q n) 
     rw [ends_strip, ends_strip, stripExpr]
     have left : evalOperand q (n + 1) env (.withDrops (.withDrops (.place p) [] [] (d :: ds)) [] [] (p' :: ps)) =
         nested 1 (evalOperand q n env (.place p) >>= lastCopy (dropAll q n env) (d :: ds)) := by
-      simp only [evalOperand, lateElem, Expr.asTransfer, Expr.takenReceiver?, Interp.lateCall]
+      simp only [evalOperand, lateElem, Expr.asTransfer, Expr.takenReceiver?, Expr.movedApart?, Interp.lateCall]
     rw [left]
     simp only [evalOperand_place]
     refine Sim.nested 1 1 ?_

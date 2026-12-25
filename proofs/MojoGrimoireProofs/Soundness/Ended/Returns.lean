@@ -57,16 +57,13 @@ theorem effectEnds {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} {p : Place
   | @twice p' a b c pre early post kn =>
     rw [ends_strip, ends_strip, stripExpr] at is
     cases is
-    obtain ⟨g', acc, ds⟩ := place_twice kn k
+    obtain ⟨g', full, acc, ds⟩ := place_twice kn k
     obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
     have outer : explicitBuiltinCopy q env (.withDrops (.withDrops (.place p') a b c) pre early post) =
       .withDrops (.withDrops (.place p') a b c) pre early post := rfl
     cases n with
     | zero => exact Sim.fuel
     | succ n =>
-      simp only [evalResult, outer, same]
-      refine Sim.leftNested 1 ?_
-      simp only [evalReleased]
       have inner : Sim t T (evalExpr q n env (.withDrops (.place p') a b c))
           (fun N => placeResult (stripProgram q) N env (stripPlace p')) s S
           (fun w _ s' S' => Flat w ∧ Moves h g' env s.store S.store s'.store S'.store) := by
@@ -79,8 +76,14 @@ theorem effectEnds {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} {p : Place
             fun a A s' S' g' ⟨_, _, _, _, w, _, _, _, e, _, _, fl, m⟩ => ?_
           subst e
           exact .pure ⟨g', fl, m⟩
-      refine inner.thenLeft fun w _ s' S' g₂ ⟨fl, m⟩ => ?_
-      exact (ownDropAll m.scope ds n).and fun _ st fewer => .pure ⟨fewer.good g₂ rfl rfl, w, rfl, fl, m.trans fewer.moves⟩
+      rcases full with e | e | e | rfl | e
+      all_goals try obtain ⟨_, _, rfl⟩ := List.exists_cons_of_ne_nil e
+      all_goals
+        simp only [evalResult, outer, same]
+        refine Sim.leftNested 1 ?_
+        simp only [evalReleased]
+        refine inner.thenLeft fun w _ s' S' g₂ ⟨fl, m⟩ => ?_
+        exact (ownDropAll m.scope ds n).and fun _ st fewer => .pure ⟨fewer.good g₂ rfl rfl, w, rfl, fl, m.trans fewer.moves⟩
 
 omit [NoCopies q] in
 /-- A variable that is not even read. -/
@@ -143,7 +146,7 @@ theorem retNone {n : Nat} (k : Ended.ends κ.exit h = true)
 
 /-- What `return` gives of a variable. -/
 def fromVar (prog : Program) (n : Nat) (env : Env) (b : Binding) : EvalM Result := do
-  Pure.pure (.value (← if b.owned then do moved prog n (evaluators prog n env) (← take b.ref)
+  Pure.pure (.value (← if b.owned then do moved prog n (evaluators prog n env) (some b.ty) (← take b.ref)
     else do copied prog n (evaluators prog n env) (← readRef b.ref)))
 
 omit [NoCopies prog] in
@@ -162,7 +165,7 @@ theorem ownFromVar {x : Name} {b : Binding} (at1 : At1 s.store env x b v) (n : N
     refine (detTake at1.path at1.cell at1.flat).own.and fun a st ⟨e, e'⟩ => ?_
     subst e
     cases (congrArg St.store e' : st = _)
-    rw [at1.flat.moved]
+    rw [moved_still]
     exact .pure ⟨rfl, c.purged at1.cell at1.flat.plain.other own⟩
   | false =>
     simp only [Bool.false_eq_true, ite_false]
@@ -184,7 +187,7 @@ theorem detFromVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
     refine ⟨S.store.set! b.ref.loc .uninit, ?_, c.purged at1.cell at1.flat.plain.other own⟩
     simp only [ite_true]
     refine (detTake at1.path at1.cell at1.flat).det.bind ?_
-    simp only [at1.flat.moved]
+    simp only [moved_still]
     exact .pure
   | false =>
     refine ⟨S.store, ?_, .refl⟩
@@ -203,7 +206,7 @@ theorem Sim.skipRight {α β δ : Type} {x : EvalM α} {y : Nat → EvalM β} {g
 
 omit [NoCopies prog] in
 theorem evalReturn_other {n : Nat} {e : Expr} (no : ∀ x, e ≠ .place (.var x)) :
-    evalReturn prog (n + 1) env e = nested 1 (do Pure.pure (.value (← movedFrom prog n (evaluators prog n env) e
+    evalReturn prog (n + 1) env e = nested 1 (do Pure.pure (.value (← movedFrom prog n (evaluators prog n env) env e
       (← evalExpr prog n env e true)))) := by
   unfold evalReturn returnedValue
   split
@@ -258,7 +261,7 @@ theorem read_full {e : Expr} {x : Name} (k : expr q h e = some h') (is : stripEx
     | _ => rw [stripExpr] at is; cases is
   | twice kn =>
     rw [ends_strip, ends_strip, stripExpr] at is
-    obtain ⟨_, k, -⟩ := place_twice kn k
+    obtain ⟨_, -, k, -⟩ := place_twice kn k
     obtain ⟨_, _, _, i, f, -⟩ := place_ends k
     exact named i (.inl f) (by simpa using is)
 
@@ -293,7 +296,7 @@ theorem returnStep {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some 
       refine Sim.level (Sim.skipRight (g := fun N _ => fromVar (stripProgram q) N env b) same (sim'.bind
         fun a w s' S' g' ⟨e, e₁, e', fl, m⟩ => ?_))
       subst e e₁ e'
-      rw [fl.movedFrom]
+      rw [movedFrom_still]
       simp only [pure_bind]
       refine Sim.apart (P := fun a st => a = .value _ ∧ st = s') (.pure ⟨rfl, rfl⟩) D fun a st ⟨e, e'⟩ => ?_
       subst e
@@ -303,7 +306,7 @@ theorem returnStep {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some 
     · simp only [evalReturn_other fun x e => isR ⟨x, e⟩]
       refine Sim.level (sim.bind fun v w s' S' g' ⟨e, fl, m⟩ => ?_)
       subst e
-      simp only [fl.movedFrom, pure_bind]
+      simp only [movedFrom_still, pure_bind]
       exact .pure g' (back g' fl m)
 
 /-- `return` with a value. -/
