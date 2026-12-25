@@ -30,6 +30,13 @@ What a program does with the value is checked by the rules for any other value:
 Only a constant can hold such a value, so `var t = Int` is `typeAsValue`.
 :::
 
+:::readable MojoGrimoire.Core.literalValueName MojoGrimoire.Core.isOriginGenerator
+The member `value` of a literal of a text, `"ab".value`, is a value of a type of its own too. A variable may hold it, a
+copy of it is implicit and a transfer leaves it in place, but it has no attributes and no operators. `String._InteriorOrigin`
+is an origin that takes parameters: it exists only at compile time, so a variable that would hold it
+is `notMaterializable`.
+:::
+
 :::readable MojoGrimoire.Core.missingIter
 A `for` over a value whose type has no `__iter__` is a call of that missing
 method on the type.
@@ -48,11 +55,15 @@ MojoGrimoire.Core.typeValue? 18169193860081960350
 
 MojoGrimoire.Core.namedTy 12736243278602182729
 
-MojoGrimoire.Core.typeValueOf? 11825360269690688977
+MojoGrimoire.Core.typeValueOf? 6684595749474480247
 
 MojoGrimoire.Core.isTypeValueTy 17146979905132894827
 
-MojoGrimoire.Core.typeValueDecl 15848086098066935001
+MojoGrimoire.Core.typeValueDecl 413366062502081552
+
+MojoGrimoire.Core.literalValueName 5402411766543592601
+
+MojoGrimoire.Core.isOriginGenerator 5927850256649036369
 
 MojoGrimoire.Core.missingIter 11640734976606794880
 

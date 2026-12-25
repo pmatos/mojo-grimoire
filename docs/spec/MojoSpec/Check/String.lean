@@ -63,7 +63,7 @@ outside the subset. A name that String does not declare at all is
 `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.stringValueMembers MojoGrimoire.Check.overloadedStringMembers MojoGrimoire.Check.literalValueMembers MojoGrimoire.Check.overloadedLiteralMembers MojoGrimoire.Check.boundTextMember MojoGrimoire.Check.textMemberOutside
+:::readable MojoGrimoire.Check.stringValueMembers MojoGrimoire.Check.overloadedStringMembers MojoGrimoire.Check.literalValueMembers MojoGrimoire.Check.overloadedLiteralMembers MojoGrimoire.Check.boundTextMember MojoGrimoire.Check.calledValue? MojoGrimoire.Check.textMemberOutside
 A method of a String or of a literal named without a call is rejected,
 whether this specification defines the method or not. A method that
 the type declares once is a closure, which is not supported
@@ -71,10 +71,10 @@ the type declares once is a closure, which is not supported
 overloads, such as a String's `strip`, `split` and `__eq__`, or a
 literal's `split`, is a reference to an overloaded declaration
 (`ambiguousCall`), as `_ = s.__eq__` is. A literal declares `strip`
-and `__eq__` once. The members that are not methods, such as the
-constant `ASCII_LETTERS`, name values or types that this specification
-does not have, and stay outside the subset, as does a call of a member
-that this specification does not define yet (`textMemberOutside`).
+and `__eq__` once. A member that is not a method, such as the
+constant `ASCII_LETTERS`, names a value or a type, and a call of a constant is `missingMethod`,
+since it has no `__call__` (`calledValue?`). A call of a member
+that this specification does not define yet is outside the subset (`textMemberOutside`).
 :::
 
 :::readable MojoGrimoire.Check.unmodelledLiteralMembers MojoGrimoire.Check.literalHasMember MojoGrimoire.Check.literalModelled MojoGrimoire.Check.StringOp.overloaded MojoGrimoire.Check.StringOp.literalResult
@@ -190,7 +190,9 @@ MojoGrimoire.Check.overloadedLiteralMembers 2613651199217887370
 
 MojoGrimoire.Check.boundTextMember 13558559255040200597
 
-MojoGrimoire.Check.textMemberOutside 18126470309738998218
+MojoGrimoire.Check.calledValue? 37306592134669587
+
+MojoGrimoire.Check.textMemberOutside 9369398120991860217
 
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 

@@ -115,5 +115,5 @@ MojoGrimoire.Parse.unaryCall 11852180798359755696
 MojoGrimoire.Parse.textBinary 5786332389054308693
 MojoGrimoire.Parse.TyEnv.wrongReference 15417317077456971782
 
-MojoGrimoire.Parse.typeComparison 9482497943304293822
+MojoGrimoire.Parse.typeComparison 5923129666951064154
 ```

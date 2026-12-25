@@ -31,6 +31,7 @@ import MojoSpec.Core.StringAffix
 import MojoSpec.Core.TextRepr
 import MojoSpec.Core.TextNumbers
 import MojoSpec.Core.TextPieces
+import MojoSpec.Core.TextConstants
 import MojoSpec.Core.TextSearch
 import MojoSpec.Core.TextView
 import MojoSpec.Core.TextParts
@@ -199,6 +200,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.TextNumbers "Numbers read from text" MojoSpec.Core.TextNumbers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextPieces "The pieces of a number" MojoSpec.Core.TextPieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextConstants "The numbers of a text" MojoSpec.Core.TextConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextSearch "What a text holds" MojoSpec.Core.TextSearch (level := 1)}
 

@@ -125,7 +125,7 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 4731008408787750752
+MojoGrimoire.Parse.TypedScope.memberOutside 11202330308932149404
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 

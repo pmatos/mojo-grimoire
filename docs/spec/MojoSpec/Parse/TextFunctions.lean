@@ -35,7 +35,7 @@ neither keyword, `noMatchingInit`.
 
 :::readable MojoGrimoire.Parse.textConstant? MojoGrimoire.Parse.TyEnv.textMember
 *Rule: the constants of `String`.* `String.digits` is a literal, and so is `s.digits`
-for a variable `s` that holds a `String`. Each constant has a second
+for a variable or a field `s` that holds a `String`. Each constant has a second
 name in capitals, such as `String.DIGITS`.
 :::
 
@@ -46,7 +46,7 @@ MojoGrimoire.Parse.stringCall 11573717096956884925
 
 MojoGrimoire.Parse.textConstant? 18413780715957739635
 
-MojoGrimoire.Parse.TyEnv.textMember 17987349889912885986
+MojoGrimoire.Parse.TyEnv.textMember 12838296342198684048
 
 MojoGrimoire.Parse.codepointConversion 8828193432444412848
 
