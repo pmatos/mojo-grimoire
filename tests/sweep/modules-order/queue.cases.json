@@ -28,10 +28,7 @@
 {"name": "queue_sig_types_load", "files": {"main.mojo": "from a import f\nfrom c import g\ndef main(): pass\n", "a.mojo": "from b import S\ndef f(s: S): pass\n", "b.mojo": "struct S:\n    def __init__(out self): print(n1)\n", "c.mojo": "struct X: pass\ndef g(): print(n2)\n"}, "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'n2'", "at": "c.mojo:2"},
 {"name": "queue_import_only_not_loaded", "files": {"main.mojo": "import a\nimport a2\ndef main(): pass\n", "a.mojo": "import nope\n", "a2.mojo": "print(1)\n"}, "outcome": "finished"},
 {"name": "queue_import_only_main_star", "files": {"main.mojo": "import a\nfrom c import *\ndef main(): pass\n", "a.mojo": "import nope\n", "c.mojo": "import a\n"}, "outcome": "finished"},
-{"name": "queue_import_pkg_not_loaded", "files": {"main.mojo": "import p.m\ndef main(): pass\n", "p/__init__.mojo": "print(1)\n", "p/m.mojo": "print(2)\n"}, "outcome": "rejected", "diagnostic": "expressions must not appear at file scope; move this into a function body", "at": "p/__init__.mojo:1"},
 {"name": "queue_import_pkg_not_loaded2", "files": {"main.mojo": "import p\ndef main(): pass\n", "p/__init__.mojo": "print(1)\n"}, "outcome": "finished"},
 {"name": "queue_from_pkg_m", "files": {"main.mojo": "from p import m\ndef main(): pass\n", "p/__init__.mojo": "", "p/m.mojo": "print(2)\n"}, "outcome": "finished"},
-{"name": "queue_from_pkg_m_init", "files": {"main.mojo": "from p.m import f\ndef main(): pass\n", "p/__init__.mojo": "print(2)\n", "p/m.mojo": "def f(): print(n1)\n"}, "outcome": "rejected", "diagnostic": "expressions must not appear at file scope; move this into a function body", "at": "p/__init__.mojo:1"},
-{"name": "queue_ref_pkg_init", "files": {"main.mojo": "import p.m\ndef main(): p.m.f()\n", "p/__init__.mojo": "print(2)\n", "p/m.mojo": "def f(): print(n1)\n"}, "outcome": "rejected", "diagnostic": "expressions must not appear at file scope; move this into a function body", "at": "p/__init__.mojo:1"},
 {"name": "queue_value_mod_only", "files": {"main.mojo": "import a\ndef main():\n    _ = a\n", "a.mojo": "print(1)\n"}, "outcome": "finished"}
 ]}

@@ -60,7 +60,7 @@ MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 10553870811244887448
+MojoGrimoire.Comptime.reify 4448855881767213984
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 

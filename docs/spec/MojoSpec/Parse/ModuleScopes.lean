@@ -23,11 +23,12 @@ is an error at the place of the use. It is reported in the same order as the
 other errors of names in that body.
 :::
 
-:::readable MojoGrimoire.Parse.joinedName
+:::readable MojoGrimoire.Parse.joinedName MojoGrimoire.Parse.redeclaredName
 *Definition: one name per declaration.* Files may declare the same name. The
 declaration `f` of the file number `k` is written `f__k` here, so that each
 name belongs to one declaration. `main` of the main file keeps its name. A
-program never sees these names: a struct that is printed shows the name that
+program never sees these names, nor the one that a constant or a parameter in
+brackets gets when it is named like something of the prelude: a struct that is printed shows the name that
 its file gives it.
 :::
 
@@ -40,7 +41,7 @@ several imports of one name count as they do in a file. The
 star imports of a block come before the names of the blocks around it.
 :::
 
-:::readable MojoGrimoire.Parse.moduleMember MojoGrimoire.Parse.followPath MojoGrimoire.Parse.resolveName
+:::readable MojoGrimoire.Parse.moduleMember MojoGrimoire.Parse.followPath MojoGrimoire.Parse.resolveName MojoGrimoire.Parse.namesNothing
 *Rule: names of a module.* `a.n` is the name `n` of the module `a`, looked up
 as in a file of `a`, so it may be something that `a` imports itself. `p.m` is
 the module `m` inside the package `p` only where an `import p.m` binds `p`.
@@ -50,13 +51,17 @@ follows, such as `.x` in `a.f().x`, is a member of a value.
 
 :::readable MojoGrimoire.Parse.expressionWords MojoGrimoire.Parse.conventionWords MojoGrimoire.Parse.splitOutside MojoGrimoire.Parse.splitGroup MojoGrimoire.Parse.splitParts MojoGrimoire.Parse.patternNames MojoGrimoire.Parse.comprehensionNames MojoGrimoire.Parse.comprehensionNames.go MojoGrimoire.Parse.renameUses
 *Rule: what is no use of a name.* The name after a `.`, the name of an
-argument in `f(x=1)`, and the words of the language are not looked up. The
-variables of a comprehension hide other names inside its brackets.
+argument in `f(x=1)`, and the words of the language are not looked up. A word
+such as `mut` is one of these only before a name or a bracket, and `raises` only
+in the type of a function: elsewhere a program may use both as names. The
+variables of a comprehension hide other names inside its brackets. In
+`g[Int=Bool]`, `Int` is the name of a parameter of `g`. `Self` outside a struct
+is a name of nothing.
 :::
 
 ```pins
 
-MojoGrimoire.Parse.LocalBinding 1849176338665748617
+MojoGrimoire.Parse.LocalBinding 12355246534621889556
 
 MojoGrimoire.Parse.Block 2981848194049297193
 
@@ -74,7 +79,7 @@ MojoGrimoire.Parse.errorName 5370439902389345429
 
 MojoGrimoire.Parse.joinedName 2515066296555654671
 
-MojoGrimoire.Parse.lookupLocal 17907629219253104894
+MojoGrimoire.Parse.lookupLocal 2168886840463470969
 
 MojoGrimoire.Parse.moduleMember 2781193746587040888
 
@@ -92,11 +97,15 @@ MojoGrimoire.Parse.splitGroup 14698742620060551339
 
 MojoGrimoire.Parse.splitParts 9989107085257397829
 
-MojoGrimoire.Parse.patternNames 17538020434240748897
+MojoGrimoire.Parse.patternNames 16909683324900151967
 
 MojoGrimoire.Parse.comprehensionNames 4179879114163461253
 
 MojoGrimoire.Parse.comprehensionNames.go 3330216829706284645
 
-MojoGrimoire.Parse.renameUses 89255530544604883
+MojoGrimoire.Parse.renameUses 2708036161006073568
+
+MojoGrimoire.Parse.redeclaredName 4116442054572024680
+
+MojoGrimoire.Parse.namesNothing 16157886757373480849
 ```

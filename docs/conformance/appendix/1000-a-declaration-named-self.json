@@ -1,7 +1,11 @@
 {
-  "program": 244919867326281,
+  "program": 41706959928332,
   "outcome": "rejected",
   "stdout": [],
-  "class": "unknownVariable",
-  "diagnostic": "'Self' type may only be used inside a struct, trait, or extension"
+  "class": null,
+  "diagnostic": "'Self' cannot be used as a function name in this context",
+  "located": {
+    "line": 1,
+    "diagnostic": "'Self' cannot be used as a function name in this context"
+  }
 }
