@@ -109,7 +109,7 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.heldSlots MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
+:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.heldSlots MojoGrimoire.Elab.Slots.past MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
 A function starts with its parameter types, the mutable parameters the
 caller keeps live, and the parameters that die field by field, each with
 the names of its fields. Each declaration extends the scope of the statements
@@ -121,7 +121,8 @@ reference bound to a direct target (`directTarget`), possibly through
 another such reference, also records that place. After `ref r = x^`,
 a use of a part of `r` uses that part of `x` alone. Sibling
 branches start from the same incoming bindings and can use the same
-name for references into different slots.
+name for references into different slots. After each statement, the scope also knows which variables hold
+no value and which hold a pointer to any origin (`Slots.past`).
 :::
 
 :::readable MojoGrimoire.Elab.readsOnce MojoGrimoire.Elab.callParams MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodSigOn MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
@@ -183,9 +184,9 @@ MojoGrimoire.Elab.apartSteps 17347251677649809110
 
 MojoGrimoire.Elab.apartPlaces 1710983665841829127
 
-MojoGrimoire.Elab.scopeAfter 5338616806245001228
+MojoGrimoire.Elab.scopeAfter 5715515984996004643
 
-MojoGrimoire.Elab.slotsOf 10770135035168197853
+MojoGrimoire.Elab.slotsOf 12770777371120100185
 
 MojoGrimoire.Elab.callModes 11805538651410263474
 
@@ -214,4 +215,6 @@ MojoGrimoire.Elab.givesView 5332538554143268102
 MojoGrimoire.Elab.heldSlots 4167505036860902023
 
 MojoGrimoire.Elab.returnsRef 10705801054979845871
+
+MojoGrimoire.Elab.Slots.past 13027286804489350595
 ```

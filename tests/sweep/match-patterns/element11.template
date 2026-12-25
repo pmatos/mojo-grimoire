@@ -1,0 +1,17 @@
+struct SO(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        return 2
+
+    def __getitem__(self, i: Int) -> Optional[Int]:
+        print("get", i)
+        if i == 0:
+            return 5
+        return None
+
+
+#each
+$body
+#end

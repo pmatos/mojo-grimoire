@@ -1,5 +1,9 @@
 # The PR title becomes the squash commit on main, so it must be a Conventional
 # Commit header. Uses the same commit-msg hook that checks local commits.
+# The body must say how the change was verified
+# (docs/decisions/process-verification.md#verified-by), with the manual hook
+# verified-by. Bots do not write that section, so their PRs skip the step. Both
+# are in this job because the ruleset and Mergify require it.
 #
 # Skipped on Mergify's queue draft PRs, whose titles never reach main. Mergify
 # edits a draft's body about every 30 seconds, and each edit started a run.
@@ -31,3 +35,11 @@ jobs:
           printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/pr-title"
           uvx pre-commit@4.6.2 run conventional-pre-commit \
             --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/pr-title"
+      - name: Check the body says how the change was verified
+        if: ${{ !cancelled() && github.event.pull_request.user.type != 'Bot' }}
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body"
+          PR_BODY_FILE="$RUNNER_TEMP/pr-body" \
+            uvx pre-commit@4.6.2 run verified-by --hook-stage manual --verbose

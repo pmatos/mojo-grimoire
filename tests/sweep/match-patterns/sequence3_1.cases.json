@@ -1,0 +1,4 @@
+{"template": "sequence3.template", "cases": [
+{"name": "ja_nolen", "statements": ["def main():\n    match NL():\n        case [a, b]: print(\"y\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'NL' does not conform to 'Sized'"},
+{"name": "jc_nolen", "statements": ["def main():\n    var s = NL()\n    match s:\n        case [a, *_]: print(\"y\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'NL' does not conform to 'Sized'"}
+]}

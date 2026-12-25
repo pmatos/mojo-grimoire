@@ -87,7 +87,7 @@ def coversEvery (r : Reader) (sc : Scope) (e : Expr) (ps : List Expr) : M Bool :
   let st ← get
   -- Inference declares the types of tuples and of optional values.
   let prog := st.ready.elim st.out (·.named)
-  match (ps.mapM (patternMeaning prog { vars := [], resolved := [] } (.var subjectName) t false)).run 0 with
+  match (ps.mapM (patternMeaning prog { vars := [], resolved := [] } (.var subjectName) t .whole)).run false |>.run 0 with
   | .ok (ms, _) => pure (covered prog t (ms.map (·.matched)))
   | .error _ => pure false
 

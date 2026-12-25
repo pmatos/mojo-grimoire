@@ -28,7 +28,7 @@ the missing attribute. Otherwise leave its indices to `checkIndices`
 so a copy nested in an index is checked just once (#815). -/
 def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
   rejectNamedCopy prog p
-  rejectLackedMember prog p "copy"
+  rejectLackedCall prog p "copy"
   let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
   rejectMisfit (if noAttributes t then some (.unknownAttribute (typeName t) "copy") else none) typing
 

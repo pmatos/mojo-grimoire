@@ -119,6 +119,11 @@ structure Slots where
   refResult : Bool := false
   raising : Raising := .out
   returning : Bool := false
+  /-- The variables that hold no value on some path here, found when a pointer to any origin asks
+  for them (`MojoGrimoire.Elab.unvaluedAfter`, #1822). -/
+  unvalued : Thunk (List Name) := .pure []
+  /-- The variables in scope that hold a pointer to any origin, with what stands for their value. -/
+  anywhere : List Name := []
 
 /-- The slots live where a `return` goes: at the cleanup around it, or out
 of the function, where the caller reads those it keeps. -/

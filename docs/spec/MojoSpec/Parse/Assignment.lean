@@ -44,10 +44,11 @@ the $`T` that is stored. So `x: List[Int8] = [1]` is an error when $`x` is a
 `List[Int]`.
 
 `_: T = e` converts $`e` to $`T` and discards it. A tuple or a list of targets
-takes apart the value. A tuple has no operator such as `+=`.
+takes apart the value. A tuple has no operator such as `+=`, and a list of targets
+is a new value there, which cannot change: `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.fixedIndices
+:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.fixedIndices
 *Rule: chains.* `a = b = e` is read from the right. It stores $`e` into $`b`,
 and then the value of $`b` into $`a`, as the statements `b = e` and `a = b`
 do. So `var a = b = 3` declares $`a` alone, and a value that cannot be copied
@@ -55,13 +56,16 @@ cannot pass through a chain when $`b` is used later. `a = b += e` stores
 $`\mathsf{None}` into $`a`. A `ref` binds only a name that is itself bound by
 a `ref`.
 
-An element, a pattern or `_` that gives its value to the target before it is
+The value of a list pattern is what it took apart, so in `a = [b, c] = e` the variable
+$`a` takes the whole sequence.
+
+An element, a tuple of targets or `_` that gives its value to the target before it is
 outside the subset, and so is a computed index in a target before the last.
 :::
 
 :::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed
 *Rule: a target with no value.* `var x: T` declares a variable that has no
-value yet. A type after a place, `x: T`, stores nothing: $`T` must be a type,
+value yet. `var (a, b)` with no value gives its names no type, an `invalidType`. A type after a place, `x: T`, stores nothing: $`T` must be a type,
 and $`x` must be a variable that the program may assign to. After an element
 or a parameter it is outside the subset. An expression with neither a type nor
 an `=` is evaluated, and its value is discarded.
@@ -80,7 +84,7 @@ MojoGrimoire.Parse.target 6526987947325604121
 
 MojoGrimoire.Parse.namesTarget 10439762189549247978
 
-MojoGrimoire.Parse.storeInto 1987028518228029393
+MojoGrimoire.Parse.storeInto 4114322842334311737
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 
@@ -88,13 +92,13 @@ MojoGrimoire.Parse.typedName 1636993919966820155
 
 MojoGrimoire.Parse.takesContext 10517453275856821426
 
-MojoGrimoire.Parse.chainStmts 7378478891694022533
+MojoGrimoire.Parse.chainStmts 2563270788178400098
 
 MojoGrimoire.Parse.linkValue 12336079504239212178
 
 MojoGrimoire.Parse.fixedIndices 13720559111686836488
 
-MojoGrimoire.Parse.lastTarget 13997859425678821794
+MojoGrimoire.Parse.lastTarget 7671228800752447352
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976
 
@@ -103,4 +107,6 @@ MojoGrimoire.Parse.assignment 2880925915181361037
 MojoGrimoire.Parse.ChainLink.placed 13063216427673206569
 
 MojoGrimoire.Parse.hasElement 7317675265604868091
+
+MojoGrimoire.Parse.ChainLink.takesElements 6355822090783989702
 ```
