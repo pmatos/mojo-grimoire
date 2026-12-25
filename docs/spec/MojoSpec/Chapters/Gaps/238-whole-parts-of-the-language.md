@@ -15,7 +15,7 @@ be unrecognized.
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
-  ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
+  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - Of `Variant` the methods `deinit_with` and `is_type_supported`, the
   constructors with `copy=`, `move=` and `init_with=`, the type without its
   arguments, and a constant or a default value that is one
@@ -72,9 +72,8 @@ be unrecognized.
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - The library's own types of errors but `StopIteration`, such as
-  `DictKeyError`, each of which is an `Error` here, a type of error in a
-  function type, as in `def() raises E`, and a function that never returns,
-  `-> Never` ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
+  `DictKeyError`, each of which is an `Error` here
+  ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
@@ -94,4 +93,4 @@ be unrecognized.
   `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
   `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
-  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
