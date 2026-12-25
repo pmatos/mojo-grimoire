@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.hashNames MojoGrimoire.Parse.hashConversion
 *Rule: `hash(x)`.* The call reads $`x`, a value of a type that has a hash,
-and gives a `UInt64`. The hash of a vector is outside the subset. A literal is
+and gives a `UInt64`. A literal is
 hashed as the value that it becomes where nothing gives it a type. `hash[HasherType=DefaultHasher](x)` is the same call, in a file that
 imports `DefaultHasher`. `DefaultHasher()` is a new hasher there.
 :::
@@ -38,7 +38,7 @@ program that runs a function which hashes one of its values.
 ```pins
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
-MojoGrimoire.Parse.hashConversion 770866708586139666
+MojoGrimoire.Parse.hashConversion 14931564954956036263
 
 MojoGrimoire.Parse.hashUpdate 15562133111384226825
 

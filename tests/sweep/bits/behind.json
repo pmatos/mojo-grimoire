@@ -7,7 +7,6 @@
     "bits/rot2": 1906,
     "bits/rot_var": 1906,
     "bits/rotct": 1906,
-    "bits/rotstr": 1906,
-    "bits/vec": 1906
+    "bits/rotstr": 1906
   }
 }
