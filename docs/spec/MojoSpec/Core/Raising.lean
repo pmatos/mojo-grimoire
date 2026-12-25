@@ -12,12 +12,13 @@ open MojoSpecSite
 
 A function says after its parameters whether it raises, and what.
 
-:::readable MojoGrimoire.Core.Raising MojoGrimoire.Core.errorType MojoGrimoire.Core.neverType MojoGrimoire.Core.Raising.any MojoGrimoire.Core.Raising.written MojoGrimoire.Core.Raising.type MojoGrimoire.Core.Raising.map MojoGrimoire.Core.Raising.effect MojoGrimoire.Core.Raising.ofEffect
+:::readable MojoGrimoire.Core.Raising MojoGrimoire.Core.errorType MojoGrimoire.Core.neverType MojoGrimoire.Core.Raising.any MojoGrimoire.Core.Raising.written MojoGrimoire.Core.Raising.type MojoGrimoire.Core.Raising.map MojoGrimoire.Core.Raising.effect MojoGrimoire.Core.Raising.ofEffect MojoGrimoire.Core.FnParams.raised MojoGrimoire.Core.FnParams.raising MojoGrimoire.Core.FnParams.unraised MojoGrimoire.Core.Raising.fnTy MojoGrimoire.Core.Raising.ofFnTy MojoGrimoire.Core.Raising.errors MojoGrimoire.Core.Ty.callRaises
 *Definition: what a function raises.* `raises X` raises values of the type
 `X`, which may be any one concrete type. `raises` alone is `raises Error`. A
 function that raises `Never`, the type without values, does not raise, and may
-be called where nothing may be raised. The type of a function says only whether it
-raises, or that it follows the conventions of C.
+be called where nothing may be raised. The type of a function says the same: that it
+raises `Error`, a type that it names, or nothing, or that it follows the conventions
+of C.
 :::
 
 :::readable MojoGrimoire.Core.builtinErrorType
@@ -91,4 +92,18 @@ MojoGrimoire.Core.Raising.written 4056141243903603366
 MojoGrimoire.Core.Raising.effect 5347673603389162447
 
 MojoGrimoire.Core.Raising.ofEffect 14039173255739
+
+MojoGrimoire.Core.Raising.fnTy 17932500327744510503
+
+MojoGrimoire.Core.Raising.ofFnTy 10590983812571918025
+
+MojoGrimoire.Core.Raising.errors 12880732552186569413
+
+MojoGrimoire.Core.Ty.callRaises 3142844817957788993
+
+MojoGrimoire.Core.FnParams.raised 6767173967344350313
+
+MojoGrimoire.Core.FnParams.raising 7030903222230842450
+
+MojoGrimoire.Core.FnParams.unraised 11989700457794337424
 ```

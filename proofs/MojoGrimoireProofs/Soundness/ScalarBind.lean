@@ -196,13 +196,7 @@ theorem readStructPart {prog : Program} {m : Machine} {r : Ref} {S : Name} {w : 
     (part : partAt m.store r = some w) (typed : WholeValue prog (.struct S) w) :
     ReadOnly (readRef r false) m w := by
   obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp part
-  have initialized := typed.initialized
-  obtain ⟨s, fs, rfl⟩ := typed.structShape
-  unfold readRef readValue
-  rw [lift_bind]
-  refine (inspectPart slot inner).bind ?_
-  simp only [initialized]
-  exact ReadOnly.pure _ _
+  exact (inspectPart slot inner).readRef typed.initialized _
 
 /-- A scalar at the root of a cell rules out a struct at that root. -/
 theorem ScalarValue.ne_struct {t : Ty} {v : Value} (h : ScalarValue t v) {s fs} :

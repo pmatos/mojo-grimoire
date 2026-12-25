@@ -116,10 +116,9 @@ theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)
   have conv := (passedByValue_struct param).2
   have value : CheckReads (checkExprAs prog (prm.conv == .read) (.place p)) s
       (fun u => (u = .struct S ∧ holdsPointer u = false) ∧ (prm.ty = .struct S → Forwarded prog s.vars (.place p) prm)) := by
-    rw [conv, show (Conv.read == Conv.read) = true from rfl, Check.checkExprAs_place]
+    rw [conv, show (Conv.read == Conv.read) = true from rfl, Check.checkExprAs_placeRef]
     apply CheckReads.bind (checkIndicesFields prog s path)
     intro _ _
-    rw [Check.usePlace_true]
     cases found : s.vars.find? (·.name == x) with
     | none =>
       have never : CheckReads (readPlace prog p) s (fun _ => False) := by

@@ -20,13 +20,14 @@ pointer can change its target when the caller's can. In `v: V[_]` or `v: V[...]`
 origin parameter that is left open has an origin of its own.
 :::
 
-:::readable MojoGrimoire.Parse.paramLocated MojoGrimoire.Parse.FunDecl.namesPointer MojoGrimoire.Parse.FunDecl.namesField MojoGrimoire.Parse.FunDecl.origins MojoGrimoire.Parse.declaredOrigins
+:::readable MojoGrimoire.Parse.paramLocated MojoGrimoire.Parse.FunDecl.namesPointer MojoGrimoire.Parse.FunDecl.namesField MojoGrimoire.Parse.FunDecl.namesPointee MojoGrimoire.Parse.FunDecl.origins MojoGrimoire.Parse.signatures MojoGrimoire.Parse.declaredOrigins
 *Rule: the parameters as places.* In a signature, a pointer to a `mut` or `var`
 parameter can change it, and a pointer to a `read` parameter cannot. A pointer
 to a `ref` parameter can when the caller's place can change. A signature that
 names no pointer has no origins to find (`namesPointer`). Only an origin with a
 field in it, such as `origin_of(p.a)`, depends on the declarations of the program
-(`namesField`).
+(`namesField`), and one with what a value owns, such as `origin_of(p[])`, on the declaration of the owner
+(`namesPointee`).
 :::
 
 ```pins
@@ -40,5 +41,9 @@ MojoGrimoire.Parse.FunDecl.namesField 2889489876302384419
 
 MojoGrimoire.Parse.FunDecl.origins 8695386734199255414
 
-MojoGrimoire.Parse.declaredOrigins 5310568283354459746
+MojoGrimoire.Parse.declaredOrigins 2641352549817854720
+
+MojoGrimoire.Parse.FunDecl.namesPointee 2811093135479399314
+
+MojoGrimoire.Parse.signatures 13169752021089869252
 ```

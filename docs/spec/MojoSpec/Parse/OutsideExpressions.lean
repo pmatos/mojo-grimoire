@@ -88,7 +88,7 @@ argument of a call, only one whose hole holds a struct, or shares a
 variable with another argument, is outside.
 :::
 
-:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside)
+:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside
 *Definition: in an expression.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
@@ -98,10 +98,6 @@ Each argument is examined with its parameter
 before the next one. Calling a compile-time flag on a String
 also lies outside the subset, and so does a call of a number type with
 several values (`numberCallOutside`).
-When $`e` gives a range and the annotation names the overloaded
-function, `var r: range = e` and passing $`e` to a parameter annotated
-with `range` lie outside the subset. A variable, parameter,
-struct or function named `range` hides the standard library's name.
 An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
 :::
@@ -129,7 +125,7 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 13987013681674515380
+MojoGrimoire.Parse.TypedScope.memberOutside 4731008408787750752
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -143,7 +139,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 15664188292314631134
+MojoGrimoire.Parse.primary 11862284184843405391
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -151,13 +147,11 @@ MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
 MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 3991064468430965701
+MojoGrimoire.Parse.Place.typedOutside 7068434833257202084
 
-MojoGrimoire.Parse.Expr.typedOutside 12287507421448296996
+MojoGrimoire.Parse.Expr.typedOutside 10955111955313868925
 
-MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
-
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
+MojoGrimoire.Parse.Expr.listTypedOutside 219418132476073437
 
 MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
@@ -169,9 +163,9 @@ MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
 MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
-MojoGrimoire.Parse.TypedScope.methodOutside 4854740270056626001
+MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 1761455629384433441
+MojoGrimoire.Parse.inferSimpleStmt 13633410962990456515
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

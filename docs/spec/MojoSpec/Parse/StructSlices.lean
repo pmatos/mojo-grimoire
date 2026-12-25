@@ -41,7 +41,7 @@ MojoGrimoire.Parse.takesSlice 5646628045404516577
 
 MojoGrimoire.Parse.unfitParts 2532115076224102101
 
-MojoGrimoire.Parse.TyEnv.structSlice 4000483786867430790
+MojoGrimoire.Parse.TyEnv.structSlice 8777864800621549915
 
 MojoGrimoire.Parse.heldSlice 16106513179348694516
 

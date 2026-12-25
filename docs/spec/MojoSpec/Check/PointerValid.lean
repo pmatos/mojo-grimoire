@@ -24,16 +24,17 @@ function point to has a value when the function starts. No name of the function
 reaches it except through the pointers.
 :::
 
-:::readable MojoGrimoire.Check.requireFresh MojoGrimoire.Check.requireTargets MojoGrimoire.Check.requirePointers MojoGrimoire.Check.readAgain
+:::readable MojoGrimoire.Check.requireFresh MojoGrimoire.Check.walksValues MojoGrimoire.Check.requireTargets MojoGrimoire.Check.requirePointers MojoGrimoire.Check.readAgain
 *Rule: the use of a pointer.* Every use of a pointer is a use of its targets,
 even `p == p`.
 
 - A change of a list invalidates the pointers to its elements. A later use of
   one is `invalidatedReference`.
 - A pointer whose target was moved away is `uninitializedUse` when the use may
-  reach the target, or when the target was an element of a list or memory that
+  reach the target, as any call that is given the pointer may, or when the target was an element of a list or memory that
   was given away. Otherwise,
   as in a copy of the pointer, it is `partiallyDestroyed`.
+- Every use of an iterator may reach what it walks (`walksValues`), a copy of it too.
 
 A pointer that is given a new target is valid again.
 :::
@@ -44,15 +45,15 @@ part of it was moved away, it is `partiallyDestroyed`, whichever part `r`
 names.
 :::
 
-:::readable MojoGrimoire.Check.signatureOriginError MojoGrimoire.Check.rejectOriginNames
+:::readable MojoGrimoire.Check.originIndexError MojoGrimoire.Check.signatureOriginError MojoGrimoire.Check.rejectOriginNames
 *Rule: names in an origin.* A name in an origin must be in scope. In a
 signature it must be a parameter or an origin parameter of the function.
 Otherwise it is `unknownVariable`. A variable written where an origin is
-expected, as in `Pointer[Int, x]`, is `valueAsType`.
+expected, as in `Pointer[Int, x]`, is `valueAsType`. An origin that does not fit `[o: MutOrigin]` is `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Core.OriginPart.shape 6848258549898030710
+MojoGrimoire.Core.OriginPart.shape 13174762012287284476
 
 MojoGrimoire.Check.originShapes 13554539721301911640
 
@@ -62,15 +63,19 @@ MojoGrimoire.Check.openStates 12250543975056026626
 
 MojoGrimoire.Check.requireFresh 5211141056693598404
 
-MojoGrimoire.Check.requireTargets 732101671093384988
+MojoGrimoire.Check.requireTargets 3601415289171115604
 
 MojoGrimoire.Check.requirePointers 10691934638915890735
 
 MojoGrimoire.Check.readAgain 9906333739913519397
 
-MojoGrimoire.Check.requireWhole 4174591730411110251
+MojoGrimoire.Check.requireWhole 15912223739056123103
 
-MojoGrimoire.Check.signatureOriginError 1267226303510824105
+MojoGrimoire.Check.signatureOriginError 13714113227956412473
 
-MojoGrimoire.Check.rejectOriginNames 14633337941751893613
+MojoGrimoire.Check.rejectOriginNames 12521499962188731847
+
+MojoGrimoire.Check.originIndexError 13248752730297587491
+
+MojoGrimoire.Check.walksValues 14168775318762598025
 ```

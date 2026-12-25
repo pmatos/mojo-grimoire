@@ -16,6 +16,12 @@ C, and `len(p)` counts them. `print` keeps the owner of the bytes alive until th
 are written. The arguments of any other call are not looked at here.
 :::
 
+:::readable MojoGrimoire.Parse.pointerRepr
+*Rule: the text of a pointer.* The text of any other pointer is its address, in `print` and `String`: `0x` and
+the hexadecimal digits. `repr(p)` also names the type. For a pointer to an `Int` that may change, it is
+`Pointer[mut=True, SIMD[DType.int, 1], address_space=AddressSpace.generic](0x10)`.
+:::
+
 :::readable MojoGrimoire.Parse.foreignComparison
 *Rule: comparison.* Two texts for C are equal when their bytes are. A text for C
 does not compare with a `String` (`noMatchingMethod`), and has no order
@@ -38,15 +44,17 @@ MojoGrimoire.Parse.shownTy 10963860682974376207
 
 MojoGrimoire.Parse.heldForeign 520674205202703545
 
-MojoGrimoire.Parse.shownForeign 3284036906353279070
+MojoGrimoire.Parse.shownForeign 3011089601273117692
 
-MojoGrimoire.Parse.foreignTextCall 4952873617067428833
+MojoGrimoire.Parse.foreignTextCall 9894900183309850385
 
 MojoGrimoire.Parse.foreignComparison 4547882843886811055
 
 MojoGrimoire.Parse.foreignBytes 12124926534054731061
 
-MojoGrimoire.Parse.foreignMethod 14726571538187620380
+MojoGrimoire.Parse.foreignMethod 8078473726115781966
 
 MojoGrimoire.Parse.foreignTextMade 919633860557531573
+
+MojoGrimoire.Parse.pointerRepr 2702646013827372289
 ```

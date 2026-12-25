@@ -55,7 +55,8 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   if params.any fun p => if let .type (.struct s) := p.2 then s.startsWith "type_of(" else false then
     outside "`type_of` in a type with arguments"
   let some fd := st.source.funs[i]? | outside "a function that is not there"
-  let params := closedParams "" params
+  -- No argument of a function that takes only numbers and texts tells an origin.
+  let params := if fd.params.all (·.ty matches .num _ | .bool | .string) then params else closedParams "" params
   let key ← instanceKey s!"{fd.name}#{i}" params
   if let some x := st.instances.lookup key then return x
   let x ← instanceIdent fd.name params

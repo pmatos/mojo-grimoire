@@ -50,4 +50,13 @@ def everyOrder {α : Type} (run : List (Nat × Nat) → α × List Nat) (most : 
     let more := if skips.length < most then departures skips ready else []
     everyOrder run most runs (rest ++ more) (found.push (skips, result))
 
+/-- What a run does when two threads race (#2069), which the language gives no
+meaning. -/
+inductive RaceRule where
+  /-- It stops with an error of the model's own. -/
+  | stop
+  /-- It notes the race and goes on. -/
+  | note
+  deriving DecidableEq, Repr
+
 end MojoGrimoire.Core

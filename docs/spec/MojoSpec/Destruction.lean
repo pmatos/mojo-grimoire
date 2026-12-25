@@ -4,6 +4,7 @@ import MojoSpec.Elab.Slots
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.PointerSlots
+import MojoSpec.Elab.Valued
 import MojoSpec.Elab.LiveStmt
 import MojoSpec.Elab.OwnedIndex
 import MojoSpec.Elab.LiveFormula
@@ -83,6 +84,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Valued "The variables that hold a value" MojoSpec.Elab.Valued (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.PointerSlots "What a pointer keeps alive" MojoSpec.Elab.PointerSlots (level := 1)}
 

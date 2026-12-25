@@ -303,6 +303,12 @@ def passPlaceArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p :
     if literalOnly callee prm then discard (staticArg callee prm (← placeTy prog p))
     pure (← lateLocs prog (.place p), ← mark)
 
+/-- The places that the argument `e`, located at `os`, is read from once every argument is evaluated. A
+subscript read `late` is looked up only then (`lateGetter`), so a change that an argument after it makes
+ends no reference that it gives: `f(d[k], g(d))` runs `g` first. -/
+def passedLocs (prog : Program) (e : Expr) (os : List Place) (late : Bool) : CheckM (List Place) :=
+  if late && getterCall prog e then lateLocs prog e else viewedLocs prog e os
+
 /-- What the compiler types of a call of `f` before it reads its first
 argument, a place: `recv` types that place, and `rest` the other
 arguments. The receiver of an in-place method that inference made is

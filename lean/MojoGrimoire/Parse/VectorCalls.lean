@@ -271,10 +271,9 @@ def pointerHelper (prog : Program) (m : Name) (self : Operand) (rest : List Oper
     pure (.call (functionName m [Print.tyText t]) [borrowedTransfer self.1, borrowedTransfer q.1], some .noneType)
   | _, _ => pure (.method p (noMatchName m) (rest.map (·.1)), none)
 
-/-- The call of the function `f` of the prelude or of `std.math` on the
-inferred arguments `rs`, the first of them a vector. The arguments of
-`min` and `max` become vectors of the first one's type. The model has none of
-those of `std.math` on vectors. -/
+/-- The call of the function `f` of the prelude on the inferred arguments `rs`,
+the first of them a vector, when it is an operation on vectors. The arguments
+of `min` and `max` become vectors of the first one's type. -/
 def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
   let v ← lanesOf (← rs.head?)
   let es := rs.map (asVector v)
@@ -286,10 +285,9 @@ def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
   | "divmod", 2 => vectorCall { fn := f, self := v } es
   | "len", 1 => vectorCall { fn := "__len__", self := v } es
   | "any", 1 | "all", 1 => vectorCall { fn := f, self := v } es
-  | "round", 2 => pure (.call vectorOutside (rs.map (·.1)), some v.ty)
   | "abs", 1 | "round", 1 => vectorCall { fn := "__" ++ f ++ "__", self := v } es
   | "pow", 2 => vectorOperator .pow (← rs[0]?) (← rs[1]?)
-  | _, _ => if mathFunctions.contains f then pure (.call vectorOutside (rs.map (·.1)), none) else none
+  | _, _ => none
 
 /-- The call of `bitcast` or `pack_bits` of `std.memory`, with its arguments
 in brackets in the name `f`, on the inferred arguments `rs`. Without them,
@@ -316,13 +314,12 @@ def bitsFunction (f : Name) (rs : List Operand) : Option Operand := do
 
 /-- The operation on vectors that a call of `f` is, by its name and the
 inferred arguments `args`: the construction of a vector, `V(fill=b)`, `len` or
-another function of the prelude, or a function of `std.math` or `std.memory`
-that `prog` imports. -/
+another function of the prelude, or a function of `std.memory` that `prog`
+imports. -/
 @[irreducible] def vectorConversion (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
   if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get
   else if f.startsWith (fillCallee "") then vectorFilled f args.get
   else if prog.imported.any fun g => memoryFunctions.contains g && f.startsWith g then bitsFunction f args.get
-  else if mathFunctions.contains f && prog.imported.contains f then vectorFunction f args.get
   else if !builtinName prog f then none
   else if f == "SIMD" then some (.call (noMatchName "SIMD.__init__") (args.get.map (·.1)), none)
   else if f == "len" || libraryFunctions.contains f then vectorFunction f args.get

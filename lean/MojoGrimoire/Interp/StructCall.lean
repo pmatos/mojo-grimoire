@@ -2,6 +2,7 @@ import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.RegisterArgs
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
 
@@ -328,7 +329,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure res.owned) []
     pure res
-  if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if m == pointerMaker then
+    noteReachable r.loc
+    return ← give (.value (.pointer (.place r)))
   if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
   if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
     match ← readRef r (elements := false) with

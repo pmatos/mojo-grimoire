@@ -134,6 +134,8 @@ structure System where
   foreign : ForeignState := {}
   /-- The order in which its threads take turns. -/
   order : ThreadOrder := .inTurn
+  /-- What the run does when two of them race. -/
+  onRace : RaceRule := .stop
   deriving DecidableEq
 
 /-! # The environment -/

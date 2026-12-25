@@ -69,7 +69,8 @@ string literal known at compile time is a `StaticString`.
 
 :::readable MojoGrimoire.Comptime.isStaticString
 *A literal of a declared type.* A constant or a parameter of the type `StaticString` is
-known by its literal.
+known by its literal. One whose value is not known has the type of any other
+`StaticString`.
 :::
 
 :::readable MojoGrimoire.Comptime.boundedType
@@ -132,7 +133,7 @@ MojoGrimoire.Comptime.State.table 17338511939829355688
 
 MojoGrimoire.Comptime.unknownNorm 326316939614879340
 
-MojoGrimoire.Comptime.symbolFor 16231575112277644186
+MojoGrimoire.Comptime.symbolFor 14457192702061958090
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 

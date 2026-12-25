@@ -246,7 +246,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- What calls, copies and moves evaluate with. -/
+/-- What calls and copies evaluate with. -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
@@ -256,14 +256,14 @@ def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
       (evalListArg prog n env ·), argumentOf prog env⟩
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments, or `raised`
-if it raises; then the temporaries of late subscripts die (`releasingBacks`). -/
+if it raises; then temporaries of late subscripts die. -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ())
     (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| if isGather fd.name || givesCopy fd args then gathered fd args fin else releasingBacks (destroy prog n) args do
-    let bound ← bindParams prog n fd.params args
+    let bound ← bindParams prog n fd.params (← registerArgs prog fd args)
     let r ← outResult prog fd bound (← releasing (raised args)
       (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args

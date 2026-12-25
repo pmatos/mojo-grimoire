@@ -104,15 +104,21 @@ four differences of rule 2.
      of `self`. It does make an earlier one invalid, as in
      `two(s.at(0)[], s.at(1)[])`, or in
      `f(Pointer(to=xs[0]), grow(xs))` (`im_*`).
+   - A pointer to the value of a dictionary, `d[k]`, ends when `d[j] = v`, `pop`, `clear`, `update`
+     or `setdefault` changes the dictionary, whichever key they name, and at a loop over it, over its
+     `keys()`, `values()` or `items()`. It stays at `d[j] += v`, `len(d)`, `d.get(k)`,
+     `k in d` and `d == d` (`dv_*`). A loop does not end what the variable of another loop refers to, a key, a
+     value or a pair, so nested loops over one dictionary run, but it ends `ref r = d[k]` in the outer one (`dl_*`).
    - Any use of an invalid pointer is `invalidatedReference`, also one that
      does not touch the target: a copy, `==`, `Int(p)`, `_ = p`,
      `p.unsafe_offset(1)`, `p.as_imm()` (`lt_45` to `lt_53`).
    - An assignment makes `p` valid again, not its copies
      (`va_re_elem_inval*`).
    - Once the target was moved away, a use that reads or writes it, passes
-     the pointer to a call, or takes `Int(p)`, is `uninitializedUse`; a copy,
-     `==`, `_ = p`, `ref r = p[]` and `p.unsafe_offset(0)` are
-     `partiallyDestroyed`. For a pointer into a list that was moved, all are
+     the pointer to a call, or takes `Int(p)`, is `uninitializedUse`; `p.copy()`, `p.as_imm()`,
+     `[p]`, `(p, 1)` and `Pointer(to=p)` are such calls. `var q = p`,
+     `==`, `<`, `_ = p`, `ref r = p[]`, `p.unsafe_offset(0)`, `p.unsafe_bitcast[T]()` and
+     `p.unsafe_origin_cast[o]()` are `partiallyDestroyed`. For a pointer into a list that was moved, all are
      `uninitializedUse` (`mv_*`). A new value in the variable ends this
      (`lt_6`).
 7. **Aliasing in one call.** A pointer argument is an access of its origin: a
@@ -155,6 +161,11 @@ four differences of rule 2.
       function is a redefinition (`ov_P_O_mut`, `ov_M_OM_mut`).
     - A static method may stand beside others of its name, also beside a method
       with a receiver (`ov_static`, `ov_static_mixed`).
+11. **A pointer from a pointer with no tracked origin** (`ut_*`). `Pointer(to=p[])` has the origin of `p`, also for
+    a field or an element of `p[]`, and through `ref r = p[]`.
+12. **The text of a pointer** (`tx_*`) is its address, as `hex` writes it, in `print`, `String`, a t-string, `format`,
+    a list and an optional value. `repr(p)` is
+    `Pointer[mut=True, SIMD[DType.int, 1], address_space=AddressSpace.generic](0x10)` for a pointer to an `Int`.
 
 ## Not recorded
 
@@ -223,6 +234,9 @@ move.
   what it points into.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
   in `_set` have a setter too.
+- `dv_`: pointers and references to the values of dictionaries and other
+  collections; `mv_1` to `mv_16`: one use each after the target moved.
+- `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status
 

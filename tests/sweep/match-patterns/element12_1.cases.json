@@ -1,0 +1,11 @@
+{"template": "element12.template", "cases": [
+{"name": "ce_tuple", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [(1, _), _]: print(\"w\")\n        case [(0, a), (b, c)]: print(\"x\", a, b, c)\n        case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(call result)'"},
+{"name": "da_tup_one", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [(0, _), _]: print(\"x\")\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "x"]},
+{"name": "da_tup_last", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [_, (_, a)]: print(\"x\", a)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 1", "x 2"]},
+{"name": "da_tup_names", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [_, (a, b)]: print(\"x\", a, b)\n        case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(call result)'"},
+{"name": "da_tup_none", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [_, (_, _)]: print(\"x\")\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["x"]},
+{"name": "da_tup_const", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [_, (1, 2)]: print(\"x\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(call result)'"},
+{"name": "da_tup_as", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [_, (1, 2) as t]: print(\"x\", t[0])\n        case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(call result)'"},
+{"name": "db_tup1st2", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [_, (a, _) as t]: print(\"x\", a)\n        case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(call result)'"},
+{"name": "db_tupunused", "statements": ["def main():\n    var s = SU()\n    match s:\n        case [_, (a, b)]: print(\"x\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value '(call result)'"}
+]}

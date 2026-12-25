@@ -170,7 +170,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
 - *Calls.* A construction runs as the section on method calls and a
   struct's own copies says. A function's arguments are evaluated left to right by their
   parameters' conventions, and those passed by value are read when the
-  call is made; a `var` argument $`x\,\hat{}` is moved after that, once
+  call is made, as are those of a `read` parameter whose type passes in registers (`registerArgs`); a `var` argument $`x\,\hat{}` is moved after that, once
   the arguments' late getters and the other operands are read, and a
   `read` or `ref` one borrows its place; the reference that a call returns is passed by reference
   to a `read`, `mut` or `ref` parameter, except a value used by value,
@@ -260,7 +260,7 @@ MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 17704497021067803164
+MojoGrimoire.Interp.builtinResult 4540650292402975667
 
 MojoGrimoire.Interp.destroy 18140888596386349364
 
@@ -290,7 +290,7 @@ MojoGrimoire.Interp.evalLogic 12520126890713791872
 
 MojoGrimoire.Interp.evalArgs 9013943958594975111
 
-MojoGrimoire.Interp.callFun 1565820862467268916
+MojoGrimoire.Interp.callFun 8933163032649227455
 
 MojoGrimoire.Interp.evalCall 10249128745018491501
 

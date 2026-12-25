@@ -69,7 +69,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
       deferMatch? rest (pure ())
         (if prm.conv matches .mutable | .ref then expectBound prog fit prm.ty t else expectArg fit prm.ty t)
-      pure (← viewedLocs prog e os, ← mark)
+      pure (← passedLocs prog e os (argTurn prog f (some prm) e == .late), ← mark)
     | none =>
       if prm.conv == .mutable then
         unless built do

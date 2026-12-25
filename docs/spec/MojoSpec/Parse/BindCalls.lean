@@ -70,7 +70,7 @@ binds its argument $`x` as any other call does.
 
 :::readable MojoGrimoire.Parse.ownIterable? MojoGrimoire.Parse.iteratedPlace MojoGrimoire.Parse.askedMethod?
 *Rule: `next(it)` and `iter(r)`.* When the operand is a struct of the program that
-conforms to `Iterator`, `next(it)` is the call `it.__next__()`. The operand must be
+conforms to `Iterator`, `next(it)` is the call `it.__next__()`, whose value it moves once more. The operand must be
 a place that may change. When it conforms to `Iterable`, `iter(r)` is
 `r.__iter__()`.
 :::
@@ -108,7 +108,7 @@ MojoGrimoire.Parse.ownIterable? 11822751605835115387
 
 MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 
-MojoGrimoire.Parse.askedMethod? 4180149425102674993
+MojoGrimoire.Parse.askedMethod? 17771551766514498807
 
 MojoGrimoire.Parse.calledField 7421387775655761971
 ```

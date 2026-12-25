@@ -12,4 +12,4 @@ specification reads as syntax errors. The compiler reports a field that
 ([#1246](https://github.com/pmatos/mojo-grimoire/issues/1246)). It accepts
 some reads of a member of `List`, such as `_ = List.copy`, and rejects
 others
-([#1036](https://github.com/pmatos/mojo-grimoire/issues/1036)).
+([#1597](https://github.com/pmatos/mojo-grimoire/issues/1597)).

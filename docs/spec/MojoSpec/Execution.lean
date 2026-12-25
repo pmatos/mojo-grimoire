@@ -12,6 +12,7 @@ import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Pausing
 import MojoSpec.Interp.Turn
 import MojoSpec.Interp.InitReturns
+import MojoSpec.Interp.Races
 import MojoSpec.Interp.Threads
 import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
@@ -64,6 +65,7 @@ import MojoSpec.Interp.Pointer
 import MojoSpec.Interp.RefIndices
 import MojoSpec.Interp.Prepare
 import MojoSpec.Interp.Assign
+import MojoSpec.Interp.RegisterArgs
 import MojoSpec.Interp.Release
 import MojoSpec.Interp.Invert
 import MojoSpec.Interp.Loop
@@ -103,6 +105,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Core.PathText "The text of a path" MojoSpec.Core.PathText (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.Pausing "Execution in parts" MojoSpec.Interp.Pausing (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Races "Data races" MojoSpec.Interp.Races (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.InitReturns "The returns of an initializer" MojoSpec.Interp.InitReturns (level := 1)}
 
@@ -210,6 +214,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Assign "Assignment targets" MojoSpec.Interp.Assign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.RegisterArgs "Arguments in registers" MojoSpec.Interp.RegisterArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Release "Releases around expressions" MojoSpec.Interp.Release (level := 1)}
 
