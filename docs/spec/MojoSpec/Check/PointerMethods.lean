@@ -74,7 +74,7 @@ origin of `p`. It can change its elements when `p` can change its target. `unsaf
 change its target, `noMatchingMethod` otherwise.
 :::
 
-:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerMethod
+:::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.pointerOnly MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerMethod
 *Definition: the methods.* These are the methods of a pointer to a value of
 type $`T`:
 
@@ -90,6 +90,9 @@ type $`T`:
   value in it;
 - the six comparisons compare the places of two pointers, whatever their
   origins.
+
+The first two, `unsafe_offset`, the casts of the type and the origin, and the comparisons read the pointer alone. Any
+other method is a call that is given the pointer.
 :::
 
 :::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewHeldSig
@@ -176,4 +179,5 @@ MojoGrimoire.Check.heldShown 14279511813677129652
 
 MojoGrimoire.Check.viewHeldSig 1755154761758130295
 
+MojoGrimoire.Check.pointerOnly 11607689418876455170
 ```

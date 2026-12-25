@@ -15,7 +15,7 @@ The result `Pointer[Int, origin_of(a)]` points to what the caller passes for
 `a`, and `p.origin` is the origin of the pointer that the caller passes for
 `p`. Each call puts the places of its arguments there.
 
-:::readable MojoGrimoire.Check.PassedOrigin MojoGrimoire.Check.bindOpen MojoGrimoire.Check.receiverOrigins MojoGrimoire.Check.substOrigins
+:::readable MojoGrimoire.Check.PassedOrigin MojoGrimoire.Check.PassedOrigin.places MojoGrimoire.Check.bindOpen MojoGrimoire.Check.receiverOrigins MojoGrimoire.Check.callerRoot MojoGrimoire.Check.callerRoot? MojoGrimoire.Check.substOrigins
 *Rule: the types of a call.* In the types of the parameters and of the result,
 a call replaces each parameter in an origin by the places of its argument, and
 each origin that the caller gives by that of the argument. A pointer to
@@ -25,7 +25,8 @@ or an array of pointers for a parameter that is a list of them gives the origin 
 The type
 of the receiver of a library method names places of the caller, which stay as they
 are: `p.unsafe_offset(1)` points into the variable that `p` points to, also when that
-has the name of the method's parameter, `offset`, or is the `self` of the caller.
+has the name of the method's parameter, `offset`, or is the `self` of the caller. So do the places in the origins that a
+call names itself, `V[origin_of(a)].make(p)`.
 :::
 
 :::readable MojoGrimoire.Check.pointerNames
@@ -33,10 +34,11 @@ has the name of the method's parameter, `offset`, or is the `self` of the caller
 `ImmPointer` can only read it, and `Pointer` is either.
 :::
 
-:::readable MojoGrimoire.Core.OriginPart.place MojoGrimoire.Core.OriginPart.below
+:::readable MojoGrimoire.Core.OriginPart.place MojoGrimoire.Core.OriginPart.below MojoGrimoire.Core.PointerOrigin.below
 *Definition: the place that an origin names.* It is the variable and its
 fields. An element stands for every element of its list. When a call passes a
-place for the variable, the same path leads on from that place.
+place for the variable, the same path leads on from that place. A part of memory with an untracked
+origin has that origin too.
 :::
 
 :::readable MojoGrimoire.Core.OriginPart.viewed MojoGrimoire.Check.pointedPlaces
@@ -97,7 +99,7 @@ there, `-> V[origin_of(x)]`, since a caller may pass a place for `x` that cannot
 :::
 
 ```pins
-MojoGrimoire.Core.OriginPart.below 10837457500243891253
+MojoGrimoire.Core.OriginPart.below 8294500819164228227
 
 MojoGrimoire.Check.refOrigins 15151197226096174991
 
@@ -105,13 +107,13 @@ MojoGrimoire.Check.methodKey 3690908296505940271
 
 MojoGrimoire.Check.namedParts 2374227566469455708
 
-MojoGrimoire.Check.PassedOrigin 4426855026316526903
+MojoGrimoire.Check.PassedOrigin 3132438665685306061
 
 MojoGrimoire.Check.bindOpen 9977260741783459509
 
 MojoGrimoire.Check.receiverOrigins 12842336568821791629
 
-MojoGrimoire.Check.substOrigins 7855181913568492549
+MojoGrimoire.Check.substOrigins 7546462843322499009
 
 
 MojoGrimoire.Check.pointerNames 13576386518436498827
@@ -135,4 +137,12 @@ MojoGrimoire.Check.pointedPlaces 9495768056216251036
 MojoGrimoire.Check.loopedOver? 17544898329277141717
 
 MojoGrimoire.Check.narrowsHeld 11308263947732733152
+
+MojoGrimoire.Check.PassedOrigin.places 970256174701725577
+
+MojoGrimoire.Check.callerRoot 14279799183146303299
+
+MojoGrimoire.Check.callerRoot? 16886081252960546896
+
+MojoGrimoire.Core.PointerOrigin.below 8304294071694547141
 ```

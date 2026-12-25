@@ -15,13 +15,14 @@ open MojoSpecSite
 equality.
 :::
 
-:::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. It has `clear` only when
 both are `Deinitable`. It is never copied
 implicitly. The types of its pairs, of what its methods give and of the errors that they
-raise are declared with it. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+raise are declared with it. A subscript in the origin of a method's result is one of its
+list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
 `Iterable`.
 :::
 
@@ -80,4 +81,6 @@ MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
 MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
 MojoGrimoire.Parse.keywordDictDecl 2445567826582159441
+
+MojoGrimoire.Core.FunDecl.inLists 5402055009330876099
 ```

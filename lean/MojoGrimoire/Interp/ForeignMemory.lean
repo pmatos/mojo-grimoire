@@ -92,6 +92,7 @@ def joinThread (thread : Int) (to : Nat) : EvalM Int := do
   let outside {α : Type} : EvalM α := throw (.outside "a wait for a thread that is none, or no longer")
   let some r ← hidden? thread | outside
   if (← readRef r) matches .bool false then await (.thread r.loc)
+  withRaces fun s => (none, s.ended r.loc)
   let some r ← hidden? thread | outside
   let v ← readRef r
   if v matches .bool false then outside

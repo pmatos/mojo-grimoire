@@ -36,6 +36,11 @@ def dictParts (k v : Ty) : List Name :=
   let entry := appliedName "DictEntry" [Print.tyText k, Print.tyText v]
   [hasherName, entry, optionalName (Print.tyText v), optionalName entry, appliedName "DictKeyError" [Print.tyText k], emptyDictName]
 
+/-- The method `fd` of a dictionary, in the origin of whose result each subscript is one of a list. -/
+def _root_.MojoGrimoire.Core.FunDecl.inLists (fd : FunDecl) : FunDecl :=
+  let step (s : OriginStep) : OriginStep := if s matches .index then .element else s
+  { fd with origin := fd.origin.map (·.map fun p => { p with steps := p.steps.map step }) }
+
 /-- The struct of the dictionaries from `k` to `v`, named `s`. The error of a
 missing key names the type of the keys `held`; it is an `Error` when `plain`. -/
 def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Bool := false) : Option StructDecl := do
@@ -52,9 +57,10 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Boo
     (if copies then (read copiedDictSource).toList else []) ++
     (if equal then (read equalDictSource).toList else []) ++
     (if writes then (read writtenDictSource).toList else []))
+  let methods := sd.methods.map FunDecl.inLists
   pure { sd with
     copying := if copies then .explicit else .none
-    methods := if [k, v].any (lacksBound prog · "Deinitable") then sd.methods.filter (·.name != "clear") else sd.methods
+    methods := if [k, v].any (lacksBound prog · "Deinitable") then methods.filter (·.name != "clear") else methods
     conformances := ownTraits prog [k, v] ++ ["Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 

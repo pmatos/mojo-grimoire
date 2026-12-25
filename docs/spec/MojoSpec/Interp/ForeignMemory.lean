@@ -69,7 +69,7 @@ MojoGrimoire.Interp.runBig 6921108718175748276
 
 MojoGrimoire.Interp.sleepFor 14470255089545801168
 
-MojoGrimoire.Interp.joinThread 4365131781696380605
+MojoGrimoire.Interp.joinThread 18190122475975043157
 
 MojoGrimoire.Interp.memoryFunctions 4864009773023106236
 
