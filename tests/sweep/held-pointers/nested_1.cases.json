@@ -1,0 +1,11 @@
+{"template": "nested.template", "cases": [
+{"name": "np_g2", "statements": ["var xs: List[Int] = [1, 2]\nvar v = (Pointer(to=xs), 1)\nvar p = Pointer(to=v)\nvar ps = (p, 1)\nprint(ps[0][][0][][1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "np_g3", "statements": ["var xs: List[Int] = [1, 2]\nvar v = (Pointer(to=xs), 1)\nvar p = Pointer(to=v)\nprint(p[][0][][1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "np_s1", "statements": ["var xs: List[Int] = [1, 2]\nvar v = (Pointer(to=xs), 1)\nvar p = (Pointer(to=v), 1)\np[0][][0][].append(3)\nprint(p[0][][0][][2])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "np_s2", "statements": ["def rd(xs: List[Int]):\n    var v = (Pointer(to=xs), 1)\n    var p = (Pointer(to=v), 1)\n    p[0][][1] = 5\n    print(p[0][][0][][1], v[1])\nrd([1, 2])"], "outcome": "finished", "stdout": ["2 5"]},
+{"name": "np_s3", "statements": ["var xs: List[Int] = [1, 2]\nvar v = (Pointer(to=xs), 1)\nvar p = Optional(Pointer(to=v))\nxs.append(3)\nprint(p.value()[][1])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "np_s4", "statements": ["var xs: List[Int] = [1, 2]\nvar v = (Pointer(to=xs), 1)\nvar p = Optional(Pointer(to=v))\nxs = [3, 4]\nprint(p.value()[][0][][1])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "np_kinds", "statements": ["def rd(xs: List[Int]):\n    var v = (Pointer(to=xs), 1)\n    var p = Optional(Pointer(to=v))\n    p.value()[][1] = 5\n    print(p.value()[][0][][1], v[1])\nrd([1, 2])"], "outcome": "finished", "stdout": ["2 5"]},
+{"name": "np_three", "statements": ["var xs: List[Int] = [1, 2]\nvar v = (Pointer(to=xs), 1)\nvar w = (Pointer(to=v), 2)\nvar p = Optional(Pointer(to=w))\nxs.append(3)\nprint(p.value()[][0][][0][][2])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "np_beside", "statements": ["var xs: List[Int] = [1, 2]\nvar n = 7\nvar v = (Pointer(to=xs), 1)\nvar p = (Pointer(to=v), Pointer(to=n))\nn = 8\nxs.append(3)\nprint(p[0][][0][][2], p[1][])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"}
+]}

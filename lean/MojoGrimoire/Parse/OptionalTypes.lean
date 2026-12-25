@@ -27,9 +27,15 @@ def heldSlotsIn (toks : List Token) : List Name :=
     | .ident x => if x.startsWith "held" && (x.drop 4).toString.isNat then some ("Self." ++ x) else none
     | _ => none).eraseDups
 
-/-- The origin parameters of the struct of the library named `s`. -/
+/-- The origin parameters of the struct of the library named `s`, in the order of their
+numbers. That of a pointer comes before those of what it points to, which the name writes
+first: `Pointer[V[Self.held1], Self.held0]`. -/
 def slotsOf (s : Name) : List Name :=
-  if (s.splitOn "Self.held").length < 2 then [] else heldSlotsIn ((lex s).toOption.getD [])
+  if (s.splitOn "Self.held").length < 2 then [] else
+  let slots := heldSlotsIn ((lex s).toOption.getD [])
+  slots.mergeSort fun a b => slotNumber a ≤ slotNumber b
+where
+  slotNumber (x : Name) : Nat := (x.drop "Self.held".length).toNat?.getD 0
 
 /-- The type of `self` in the struct of tuples or of optional values named `s`:
 the struct with its own origin parameters. -/

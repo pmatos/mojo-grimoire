@@ -41,6 +41,7 @@ import MojoSpec.Parse.OwnLoops
 import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.IteratorSteps
 import MojoSpec.Parse.IteratorSource
+import MojoSpec.Parse.TextIterSource
 import MojoSpec.Parse.IteratorTypes
 import MojoSpec.Parse.IteratorNames
 import MojoSpec.Parse.IteratorValues
@@ -67,13 +68,7 @@ import MojoSpec.Parse.TextIters
 import MojoSpec.Parse.ViewTuples
 import MojoSpec.Parse.ViewRoots
 import MojoSpec.Parse.ShownBytes
-import MojoSpec.Parse.TemplateParts
-import MojoSpec.Parse.Templates
 import MojoSpec.Parse.Conversion
-import MojoSpec.Parse.MethodValues
-import MojoSpec.Parse.Initializers
-import MojoSpec.Parse.OpenConversions
-import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.Implicit
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.ConditionalTypes
@@ -234,6 +229,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.IteratorSource "What each iterator does" MojoSpec.Parse.IteratorSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TextIterSource "What each iterator over a text does" MojoSpec.Parse.TextIterSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.IteratorValues "Iterators as values" MojoSpec.Parse.IteratorValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorLoops "Loops over the iterators of a variable" MojoSpec.Parse.IteratorLoops (level := 1)}
@@ -274,18 +271,7 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.ShownBytes "Changes of bytes that a text shows" MojoSpec.Parse.ShownBytes (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.TemplateParts "What a t-string writes" MojoSpec.Parse.TemplateParts (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
-{includeReadable "." MojoGrimoire.Parse.OpenConversions "Conversions by initializers with brackets" MojoSpec.Parse.OpenConversions (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.DefaultInits "The initializer that `Defaultable` gives" MojoSpec.Parse.DefaultInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}
 

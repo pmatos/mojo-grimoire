@@ -34,7 +34,8 @@ too. When `__next__` does not raise, only the body can end the loop.
 A loop over an iterator that a call of `enumerate`, `zip` or a function like them gives walks that value itself, not a copy
 (`TyEnv.iteratorValue`). A loop over an iterator that gives references has a rule of its own (`TyEnv.referenceLoop?`).
 
-The loop owns an element that is a value. $`x` alone may not change, and `var x` and `ref x` may.
+The loop owns an element that is a value. $`x` alone may not change, and `var x` and `ref x` may. An element that is
+a view shows what its type says, whichever name holds it.
 One that the body never reads dies before the body.
 :::
 

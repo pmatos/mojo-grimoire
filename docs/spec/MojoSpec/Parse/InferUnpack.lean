@@ -46,7 +46,8 @@ there when the program never names it again. An element
 for `_` dies where it is. An element that a setter takes dies once the setter
 returns. An element with a pattern of its own is taken apart
 at its turn, by the same rule, so its parts move once more. A pattern
-that assigns to places follows the same order.
+that assigns to places follows the same order. In a pattern without `var`, a name for a part that is a view is a view of
+its own, which cannot change.
 :::
 
 :::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.unpackedTy
@@ -104,9 +105,9 @@ MojoGrimoire.Parse.takenPart 5487466442820162040
 
 MojoGrimoire.Parse.holdTuple 6660867521102824350
 
-MojoGrimoire.Parse.unpackStmt 17250999882831166420
+MojoGrimoire.Parse.unpackStmt 17873618932854420602
 
-MojoGrimoire.Parse.inferUnpack 13438068429412362680
+MojoGrimoire.Parse.inferUnpack 18314487751506912019
 
 MojoGrimoire.Parse.targetTy 13025317098178629594
 

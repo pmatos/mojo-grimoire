@@ -189,5 +189,4 @@ MojoGrimoire.Check.typeTextTy 3982664231271805056
 MojoGrimoire.Check.typeNameTy 10883491858235112322
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
-
 ```

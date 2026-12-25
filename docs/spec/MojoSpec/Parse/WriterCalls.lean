@@ -19,7 +19,8 @@ written. A call that returns a reference to a writer is such a place. A struct's
 `Some[Writer]` has the methods that `Writer` promises and no others. Each call
 is one of the operations that write, which differ in how often a `String` is given the
 text (the section on writers in the chapter on execution). `d.keys()`, `d.values()` and `d.items()` are no such calls and
-make an iterator (`TyEnv.entriesCall?`).
+make an iterator (`TyEnv.entriesCall?`), as do `s.codepoints()` and the other methods that give the parts of a text
+(`TyEnv.textIterator?`).
 :::
 
 ```pins

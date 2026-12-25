@@ -10,6 +10,8 @@ import MojoSpec.Check.TextArgCode
 import MojoSpec.Check.SpanMembers
 import MojoSpec.Check.String
 import MojoSpec.Check.ForeignTexts
+import MojoSpec.Parse.TemplateParts
+import MojoSpec.Parse.Templates
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -47,3 +49,7 @@ one takes, and the type of its result.
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ForeignTexts "Operations on texts for C" MojoSpec.Check.ForeignTexts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TemplateParts "What a t-string writes" MojoSpec.Parse.TemplateParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}

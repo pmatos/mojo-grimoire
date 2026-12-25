@@ -47,7 +47,7 @@ Elements that cannot be keys, or that cannot be copied, are
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
 is expected. Where a pointer is expected, `{to = x}` and `{unsafe_from_address = n}` call its type
 with the same arguments, and names that fit no initializer are `noMatchingInit`. `Set(…)` takes the type of its
-elements from its arguments.
+elements from its arguments. A range and an iterator are no such argument, so `Set(range(3))` is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.containsCall
@@ -97,7 +97,7 @@ MojoGrimoire.Parse.setLiteral 9349489492647957275
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 15749712963644652748
+MojoGrimoire.Parse.containsCall 3926479902851338802
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

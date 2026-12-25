@@ -1,0 +1,14 @@
+{"template": "given.template", "cases": [
+{"name": "gl_into_made", "statements": ["var r = T(1)\nvar s = V(Pointer(to=r)).into()\nprint(\"into\", s)"], "outcome": "finished", "stdout": ["del 5", "del 1", "into 5"]},
+{"name": "gl_into_var", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar s = v.into()\nprint(\"into\", s)"], "outcome": "finished", "stdout": ["A", "del 5", "del 1", "into 5"]},
+{"name": "gl_into_given", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar s = v^.into()\nprint(\"into\", s)"], "outcome": "finished", "stdout": ["A", "del 5", "del 1", "into 5"]},
+{"name": "gl_show_var", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar s = show(v)\nprint(\"shown\", s)"], "outcome": "finished", "stdout": ["A", "del 5", "del 1", "shown 5"]},
+{"name": "gl_show_given", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar s = show(v^)\nprint(\"shown\", s)"], "outcome": "finished", "stdout": ["A", "del 5", "del 1", "shown 5"]},
+{"name": "gl_show_made", "statements": ["var r = T(1)\nprint(\"A\")\nvar s = show(V(Pointer(to=r)))\nprint(\"shown\", s)"], "outcome": "finished", "stdout": ["A", "del 5", "del 1", "shown 5"]},
+{"name": "gl_show_later", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar s = show(v)\nprint(\"shown\", s)\nprint(v.t.n)"], "outcome": "finished", "stdout": ["A", "copy 5", "del 105", "shown 105", "5", "del 5", "del 1"]},
+{"name": "gl_add_made", "statements": ["var r = T(1)\nprint(\"A\")\nvar s = V(Pointer(to=r)).add(r.n)\nprint(\"sum\", s)"], "outcome": "finished", "stdout": ["A", "del 5", "del 1", "sum 6"]},
+{"name": "gl_add_var", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar s = v.add(r.n)\nprint(\"sum\", s)"], "outcome": "finished", "stdout": ["A", "del 5", "del 1", "sum 6"]},
+{"name": "gl_add_self", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar s = v.add(v.t.n)\nprint(\"sum\", s)"], "outcome": "finished", "stdout": ["A", "copy 5", "del 5", "del 105", "del 1", "sum 110"]},
+{"name": "gl_unused", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")"], "outcome": "finished", "stdout": ["del 5", "del 1", "A"]},
+{"name": "gl_list_var", "statements": ["var r = T(1)\nvar v = V(Pointer(to=r))\nprint(\"A\")\nvar vs = [v]\nprint(\"B\")\nprint(vs[0].t.n)"], "outcome": "finished", "stdout": ["A", "move 5", "move 5", "B", "5", "del 5", "del 1"]}
+]}

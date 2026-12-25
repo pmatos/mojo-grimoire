@@ -106,7 +106,7 @@ where
       "RegisterPassable", "TrivialRegisterPassable"].contains k
   | .fn .. => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable",
       "TrivialRegisterPassable"].contains k
-  | t@(.listIter u l) => !isTextIter t && refConforms u l (meets u k) k
+  | .listIter u l => refConforms u l (meets u k) k
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
@@ -144,7 +144,7 @@ def tyKey : Ty → String
   | .list t => s!"List[{tyKey t}]"
   | .array t n => s!"Array[{tyKey t}, {n}]"
   | t@(.listIter u (.view _)) =>
-    if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
+    if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
   | .noneType => "NoneType"
   | t => functionKey t
 

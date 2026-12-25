@@ -297,12 +297,12 @@ def programTuples (prog : Program) : List Name :=
   let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.error ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
-  -- A static call `T.m(…)` names the type `T`, and so do `f[T](…)` and `Array[T, n]()`.
+  -- A static call `T.m(…)` names `T`, and so do `f[T](…)` and `Array[T, n]()`.
   let called := (programCallNames prog).flatMap fun f =>
     let types := if isInstance prog f then ((decodeInstance f).map (·.2)).getD [] else if f.startsWith "Array[" then [f] else []
     if !types.isEmpty then ((appliedArguments prog (tupleName types)).getD []).flatMap Ty.structNames else
     if let some op := stringOp f then Ty.structNames op.signature.result
-    else [if f.contains '$' then (calleeMethod f).elim f (·.1) else f]
+    else [if f.contains '$' then (calleeMethod f).elim (baseName f) (·.1) else f]
   ((declared ++ called).filter isAppliedName).eraseDups
 
 /-- The program `prog`, before inference, with the types of tuples that it

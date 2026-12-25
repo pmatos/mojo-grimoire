@@ -207,7 +207,7 @@ MojoGrimoire.Check.fieldOf 15470316784652088399
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 9424640056065941764
+MojoGrimoire.Check.typeName 1464303115138656191
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
