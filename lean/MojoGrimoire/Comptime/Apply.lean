@@ -67,6 +67,7 @@ def libraryWith (g : Name) (params : List (Name × Meaning)) : M Ty := do
     | some k => pure k.toNat
     | none => sizeOf e what
   let values : List Meaning := params.map (·.2)
+  readAll values
   match g, values with
   | "Array", [.type t, .value n _] => pure (.array t (← count n "the size of an array"))
   | "Scalar", [.value d _] => pure (.num (← laneOf d))

@@ -374,6 +374,7 @@ def smallNames : List (Name × String) :=
    ("InlineLevel", "std.builtin.inline_level"),
    ("platform_map", "std.sys.info"),
    ("get_defined_string", "std.sys"), ("get_defined_dtype", "std.sys"),
+   ("num_logical_cores", "std.sys"), ("num_physical_cores", "std.sys"), ("num_performance_cores", "std.sys"),
    ("optimization_level", "std.sys.compile"),
    ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
    ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),

@@ -17,6 +17,11 @@ the view's own. It depends on the signatures of the other declarations, not on t
 that come later in the file count as well (`withLaterDefaults`).
 :::
 
+:::readable MojoGrimoire.Comptime.Stmt.unflushed MojoGrimoire.Comptime.Stmt.blockUnflushed
+*Rule: `flush` at compile time.* A `print` with `flush=True` is `failedEvaluation` when
+compile-time code runs it.
+:::
+
 :::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.neverComputed MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
@@ -55,7 +60,7 @@ MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 9588970626795378015
+MojoGrimoire.Comptime.evaluate 14898867583709202155
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
@@ -80,4 +85,8 @@ MojoGrimoire.Comptime.withLaterDefaults 1269116420011176402
 MojoGrimoire.Comptime.inferWhere 15976246319448015675
 
 MojoGrimoire.Comptime.neverComputed 8262868366368523180
+
+MojoGrimoire.Comptime.Stmt.unflushed 8402889055551549867
+
+MojoGrimoire.Comptime.Stmt.blockUnflushed 17490493985908115271
 ```

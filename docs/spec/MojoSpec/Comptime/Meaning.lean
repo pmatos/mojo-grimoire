@@ -80,7 +80,7 @@ MojoGrimoire.Comptime.tyStep 15568470619108570949
 
 MojoGrimoire.Comptime.memberKey 13573109357443811778
 
-MojoGrimoire.Comptime.elementTy 6531360421520353872
+MojoGrimoire.Comptime.elementTy 4384352209487281753
 
 MojoGrimoire.Comptime.valueMember 3077451078801404812
 ```

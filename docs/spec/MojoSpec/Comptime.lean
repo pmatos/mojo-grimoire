@@ -27,6 +27,7 @@ import MojoSpec.Comptime.Match
 import MojoSpec.Comptime.TypeArguments
 import MojoSpec.Comptime.AppliedLibrary
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.Unread
 import MojoSpec.Comptime.Inferred
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
@@ -72,6 +73,7 @@ import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.ErrorExit
 import MojoSpec.Comptime.Statement
+import MojoSpec.Comptime.Block
 import MojoSpec.Comptime.Rounds
 import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
@@ -183,6 +185,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Unread "Values that nothing reads" MojoSpec.Comptime.Unread (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Inferred "What arguments tell of parameters" MojoSpec.Comptime.Inferred (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
@@ -276,6 +280,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.LocalConstants "Constants of a block" MojoSpec.Comptime.LocalConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Block "Blocks, and what follows a `return`" MojoSpec.Comptime.Block (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Rounds "The rounds of a loop of compile time" MojoSpec.Comptime.Rounds (level := 1)}
 

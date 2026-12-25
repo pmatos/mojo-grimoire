@@ -46,11 +46,8 @@ A variable whose type leaves parameters open has them from its first value.
 A handler takes its error before anything else in it.
 :::
 
-:::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.matchOfType? MojoGrimoire.Comptime.blockStep
-*Rule: after the end of a path.* What follows a `return` or a `raise` is not
-reached. When the `return` stands in the chosen branch of a `comptime if`, the
-calls that follow are not reached, but each `comptime assert`, condition,
-constant and `comptime (e)` that follows is.
+:::readable MojoGrimoire.Comptime.matchOfType?
+*Definition: a `match` of a type.* It is a chain of `comptime if`, as a type has no value.
 :::
 
 ```pins
@@ -65,10 +62,6 @@ MojoGrimoire.Comptime.chooseArm 5823231087280549358
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
 MojoGrimoire.Comptime.stmtStep 7770022765340892620
-
-MojoGrimoire.Comptime.computeRest 7040466751694481741
-
-MojoGrimoire.Comptime.blockStep 7816823883248810675
 
 MojoGrimoire.Comptime.isText 561085264433481777
 

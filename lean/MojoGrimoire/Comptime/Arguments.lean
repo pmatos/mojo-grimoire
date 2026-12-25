@@ -7,6 +7,7 @@ import MojoGrimoire.Comptime.TypeArguments
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
 import MojoGrimoire.Comptime.Packs
+import MojoGrimoire.Comptime.Unread
 
 /-!
 The values of parameters in brackets: given in brackets, or else inferred
@@ -142,7 +143,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       let .value v _ ← r.meaning sc .unknown e | reject sc (.typeMismatch t .unknown)
       let some v := literalAs? l v | reject sc (.typeMismatch t .unknown)
       return .value v .unknown
-    let m ← r.meaning sc t e
+    let m ← argumentValue t e (r.meaning sc t e)
     match m with
     | .value .. => pure m
     | _ => reject sc (.typeMismatch t .unknown)

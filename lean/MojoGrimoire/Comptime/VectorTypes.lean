@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.Unread
 import MojoGrimoire.Core.Vector
 
 /-!
@@ -27,7 +27,9 @@ array and no vector of the program has, the same for equal values. `what`
 says what it is the size of. -/
 def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
   let st ← get
-  unless st.checking do outside what
+  unless st.checking do
+    readAll [.value e .unknown]
+    outside what
   let key := (norm st.table false e).key
   if let some k := st.sizes.lookup key then return k
   let k := unknownLength + st.sizes.length

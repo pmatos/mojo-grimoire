@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.boundTo 12014441116373052052
 
 MojoGrimoire.Comptime.constantWith 4312194194974337174
 
-MojoGrimoire.Comptime.libraryWith 10572330646489495236
+MojoGrimoire.Comptime.libraryWith 7311974538366605617
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 

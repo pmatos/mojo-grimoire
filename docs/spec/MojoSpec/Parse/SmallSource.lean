@@ -22,6 +22,9 @@ about the build describes, so `optimization_level` is 3,
 hold one, for a decorator `@inline(e)`.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.
+`num_logical_cores()`, `num_physical_cores()` and `num_performance_cores()` of `std.sys` ask the
+machine that runs the program, as its clock is asked, so compile-time code that calls
+one is `failedEvaluation`. The machine here has one processor.
 :::
 
 :::readable MojoGrimoire.Parse.debugAssertSource MojoGrimoire.Parse.messageCounts
@@ -42,7 +45,7 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 3125095799398148710
+MojoGrimoire.Parse.smallSource 18412095845631672180
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 

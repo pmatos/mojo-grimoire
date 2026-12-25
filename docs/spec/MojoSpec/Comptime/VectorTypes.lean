@@ -74,7 +74,7 @@ printing it, is outside the subset.
 
 MojoGrimoire.Comptime.lengthTy 15525357633319312688
 
-MojoGrimoire.Comptime.sizeOf 16672518668857156394
+MojoGrimoire.Comptime.sizeOf 124798666718805365
 
 MojoGrimoire.Comptime.numberIn 648962548404121875
 
