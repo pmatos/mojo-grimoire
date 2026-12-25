@@ -96,11 +96,11 @@ MojoGrimoire.Interp.writingResult 1715162916388298461
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 13405762491629733227
+MojoGrimoire.Interp.builtinResult 5366439497636474350
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
-MojoGrimoire.Interp.hashIntoResult 6906013506356161204
+MojoGrimoire.Interp.hashIntoResult 6366497176941640386
 
 MojoGrimoire.Interp.readingResult 8337430720738119578
 

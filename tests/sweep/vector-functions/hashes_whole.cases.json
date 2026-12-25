@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "h_field", "statements": ["@fieldwise_init\nstruct P(Hashable):\n    var a: SIMD[DType.int32, 2]\n    var b: Int\n\n\ndef main():\n    print(hash(P(SIMD[DType.int32, 2](1, 2), 3)), hash((SIMD[DType.int32, 2](1, 2), 3)))"], "outcome": "finished", "stdout": ["11194208334895357524 11194208334895357524"]}
+]}

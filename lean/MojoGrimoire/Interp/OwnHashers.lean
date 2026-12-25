@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.HashCalls
 import MojoGrimoire.Interp.String
+import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Interp.View
 
 /-!
@@ -33,24 +34,31 @@ def hashCallOf (s : Name) : FunDecl :=
 /-- The number that a hasher is given for the number `x`: `x` itself, or the bits of
 one of a floating-point type, for which both zeros are the positive one. -/
 def hashedNumber (x : Number) : Number :=
-  let bits (width : Nat) (n : Nat) : Number :=
-    match IntKind.all.find? fun k => !k.signed && k.width == width && k != .uint with
-    | some k => .ofInt (.int k) n
-    | none => x
-  match x.settled with
-  | .float x => bits x.format.width (if x.value == .negativeZero then 0 else x.bits.toNat)
-  | .special x => bits x.format.width (if x.value == .negativeZero then 0 else x.bits.toNat)
+  let x := x.settled
+  let bits (n : Nat) : Number := .ofInt (hashedTy x.ty) n
+  match x with
+  | .float x => bits (if x.value == .negativeZero then 0 else x.bits.toNat)
+  | .special x => bits (if x.value == .negativeZero then 0 else x.bits.toNat)
   | x => x
 
 /-- Gives the value `v` to the hasher at `h`, of the struct `s` of the program: a
-number as it is if it is `raw`. -/
-def giveHasher (call : GetterCall) (h : Ref) (s : Name) (raw : Bool) (v : Value) : EvalM Unit := do
+number or a vector as it is if it is `raw`. A vector whose type the program does not
+name with its number of lanes is outside the subset (`givenVectors`, #1813). -/
+def giveHasher (prog : Program) (call : GetterCall) (h : Ref) (s : Name) (raw : Bool) (v : Value) : EvalM Unit := do
   let give (m : Name) (t : Ty) (v : Value) : EvalM Unit :=
     discard (call (takingCall s m t) [.arg (.place h), .arg (.value v)] [] [] [])
   let number (x : Number) : EvalM Unit :=
     let x := if raw then x else hashedNumber x
     give (takeNumber x.ty) (.num x.ty) (.num x)
   match v with
+  | .struct _ [(_, .list es _)] => do
+    let some xs := es.toList.mapM Value.number? | stuck "a hash of another struct"
+    let xs := if raw then xs else xs.map hashedNumber
+    let some x := xs.head? | stuck "a vector without lanes"
+    let v : VectorTy := ⟨x.ty, xs.length⟩
+    if !((findStruct prog s).bind (findMethod · (takeLanes v))).isSome then
+      throw (.outside "a vector of a type that is not written out, given to a hasher of the program")
+    give (takeLanes v) v.ty (.ofLanes v (xs.map .num))
   | .bool b => number (.bool b)
   | .int n | .intLit n => give (takeNumber (.int .int)) .int (.int n)
   | .num x => number x
