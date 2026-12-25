@@ -35,7 +35,7 @@ def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
   match v.access with
   | .readOnly | .iteration => some ⟨v.ty, own, .reading⟩
   | .refParam => some ⟨v.ty, own, .same [x]⟩
-  | .alias _ ss m _ =>
+  | .alias _ ss m temporary =>
     let kind := if m then .changing else if !ss.any (byCaller ·.1) then .reading else
       (ss.map fun (y, _) => if byCaller y then .same [y] else
         if (vars.find? (·.name == y)).any (·.access.canChange) then .changing else .reading).foldl .join .changing
@@ -47,6 +47,8 @@ def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
       if isTextSpan v.ty || v.ty == .list textSpan then
         textSteps ((vars.find? (·.name == y)).elim .unknown (·.ty)) s
       else s
+    -- What memory that no variable holds has there is no place.
+    if ss.isEmpty && !temporary then some ⟨v.ty, .untracked, kind⟩ else
     some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, (shown y s).flatMap steps⟩), kind⟩
   | _ => some ⟨v.ty, own, .changing⟩
 where
@@ -143,6 +145,7 @@ def readPassed (prog : Program) (callee : Name) (p : Place) : CheckM Ty := do
     if (originParts t).any (·.root == consumedRoot) then flowThrow (.uninitializedUse p)
   else if (pointerMethod .int (.pointer .changing .any) callee 1).isSome then
     discard (readPlace prog p)
+    unless pointerOnly callee do requirePointers v p true
   else
     requireInit v p
     requirePointers v p true

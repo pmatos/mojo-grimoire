@@ -273,6 +273,8 @@ def matchCases (fuel : Nat) : P (List Stmt) :=
     let _ ← next
     let (p, names) ← pattern true n
     let locals := boundIn names
+    -- The `if` clause may stand on a line of its own.
+    if (← peek) == some .newline && (← peek2) == some (.ident "if") then let _ ← next
     let c ← if ← acceptKw "if" then do pure [Stmt.expr (.call "$when" [← withLocals locals (expr n)])] else pure []
     let _ ← markParts (.pass :: names ++ c)
     let body ← withLocals locals (block false n)

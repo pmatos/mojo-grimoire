@@ -10,7 +10,6 @@
     "memory-library/al_storage_write": 1822,
     "memory-library/cm_struct": 1822,
     "memory-library/cp_uninit_list": 1822,
-    "memory-library/dm_moved": 1822,
     "memory-library/mu_array": 1822,
     "memory-library/mu_basic": 1822,
     "memory-library/mu_zero": 1822,

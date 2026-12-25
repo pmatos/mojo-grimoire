@@ -1,0 +1,4 @@
+{"template": "element5.template", "cases": [
+{"name": "cg_raise", "statements": ["def main() raises:\n    var s = SE()\n    match s:\n        case [a, 5]: print(\"w\", a)\n        case [a, 1]: print(\"x\", a)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["len", "get 0", "get 1", "len", "get 0", "get 1", "x 0"]},
+{"name": "cg_raise2", "statements": ["def main():\n    var s = SE()\n    match s:\n        case [a, 1]: print(\"x\", a)\n        case _: print(\"no\")"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"}
+]}
