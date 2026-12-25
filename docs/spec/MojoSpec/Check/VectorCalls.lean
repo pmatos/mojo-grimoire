@@ -17,7 +17,7 @@ lane. The reductions `reduce_add`, `reduce_mul`, `reduce_and` and `reduce_or`
 combine lanes by `+`, `*`, `&` and `|`.
 :::
 
-:::readable MojoGrimoire.Core.VectorCall.types MojoGrimoire.Check.pairTy MojoGrimoire.Check.vectorSig
+:::readable MojoGrimoire.Core.VectorCall.types MojoGrimoire.Check.vectorSig
 *Rule: the types of an operation.* Let $`v` be the type of the vector that an
 operation is called on.
 
@@ -35,6 +35,8 @@ operation is called on.
   `deinterleave` give a tuple of two with half as many, and `divmod` a tuple of
   the quotients and the remainders.
 - `min`, `max`, `clamp` and `fma` take vectors of the type $`v` and give one.
+- A function of numbers that is not defined on the type of the lanes takes and
+  gives what the table of these functions says.
 
 An argument of another type is a type mismatch.
 :::
@@ -68,6 +70,7 @@ fails for a number that is not known yet.
 - `split` and `deinterleave` need two lanes or more.
 - `bitcast` keeps the number of bits, and neither side has boolean scalars.
 - `pack_bits` gives unsigned integers with one bit for each lane.
+- A function of numbers is defined on the type of the lanes.
 :::
 
 ```pins
@@ -79,13 +82,11 @@ MojoGrimoire.Check.maskMethods 1760574319312090387
 
 MojoGrimoire.Check.reductions 14272022073462347570
 
-MojoGrimoire.Core.VectorCall.types 10454713624722372697
-
-MojoGrimoire.Check.pairTy 18338645395995530328
+MojoGrimoire.Core.VectorCall.types 6576961824117519210
 
 MojoGrimoire.Check.vectorSig 7936694817901754369
 
-MojoGrimoire.Core.VectorCall.holds 7231543688919870852
+MojoGrimoire.Core.VectorCall.holds 3126302650054879687
 
 MojoGrimoire.Check.vectorFault 16179388493571560104
 ```

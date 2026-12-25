@@ -19,7 +19,8 @@ def F(value: T) -> T:
     return " ++ g ++ "(value)
 "
 
-/-- `floor`, `ceil` and `trunc` of an integer, which is whole. -/
+/-- `floor`, `ceil` and `trunc` of an integer, which is whole, and the square
+root of a boolean scalar, which is itself. -/
 def wholeSource : String := "
 def F(value: T) -> T:
     return value
@@ -113,8 +114,9 @@ def F(a: T, b: T, rtol: Float64, atol: Float64, equal_nan: Bool) -> Bool:
 "
 
 /-- `isnan`, `isinf` and `isfinite`: a NaN is not itself, and only a finite
-number less itself is zero. -/
-def kindSource (g : Name) : String :=
+number less itself is zero. A boolean scalar is finite. -/
+def kindSource (g : Name) (truth : Bool) : String :=
+  if truth then s!"def F(val: T) -> Bool:\n    return {if g == "isfinite" then "True" else "False"}\n" else
   let test := match g with
     | "isnan" => "val != val"
     | "isinf" => "val == val and val - val != 0"
@@ -239,8 +241,9 @@ def F(value: T) -> T:
 `ts`, if it takes them. -/
 def mathSource (g : Name) (ts : List Ty) : Option String :=
   let float := (ts.headD .unknown) matches .num (.float _)
+  let truth := (ts.headD .unknown) matches .num .bool
   match g with
-  | "sqrt" => some (exactSource (if float then "Sqrt" else "Root"))
+  | "sqrt" => some (if float then exactSource "Sqrt" else if truth then wholeSource else exactSource "Root")
   | "floor" | "ceil" | "trunc" => some (if float then exactSource g.capitalize else wholeSource)
   | "exp" | "log" => some (exactSource g.capitalize)
   | "sin" | "cos" => some (sineSource g.capitalize)
@@ -251,7 +254,7 @@ def mathSource (g : Name) (ts : List Ty) : Option String :=
   | "ceildiv" => some (ceildivSource float)
   | "align_up" | "align_down" => some (alignSource (g == "align_down"))
   | "isclose" => some iscloseSource
-  | "isnan" | "isinf" | "isfinite" => some (kindSource g)
+  | "isnan" | "isinf" | "isfinite" => some (kindSource g truth)
   | "modf" => some (modfSource float)
   | "frexp" => some frexpSource
   | "ldexp" => some ldexpSource

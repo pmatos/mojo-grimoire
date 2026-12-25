@@ -1,0 +1,11 @@
+{"template": "bit.template", "cases": [
+{"name": "vb_pop", "statements": ["var v = SIMD[DType.uint8, 4](1, 2, 255, 0)\nprint(pop_count(v), count_leading_zeros(v), count_trailing_zeros(v), bit_reverse(v), bit_not(v), byte_swap(SIMD[DType.int16, 2](1, 256)))"], "outcome": "finished", "stdout": ["[1, 1, 8, 0] [7, 6, 0, 8] [0, 1, 0, 8] [128, 64, 255, 0] [254, 253, 0, 255] [256, 1]"]},
+{"name": "vb_width", "statements": ["var v = SIMD[DType.uint32, 4](1, 5, 255, 0)\nprint(bit_width(v), log2_floor(v))"], "outcome": "finished", "stdout": ["[1, 3, 8, 0] [0, 2, 7, 4294967295]"]},
+{"name": "vb_width2", "statements": ["var v = SIMD[DType.uint32, 4](1, 5, 255, 0)\nprint(next_power_of_two(v), prev_power_of_two(v))"], "outcome": "finished", "stdout": ["[1, 8, 256, 1] [1, 4, 128, 0]"]},
+{"name": "vb_log2c", "statements": ["var v = SIMD[DType.uint32, 4](1, 5, 255, 0)\nprint(log2_ceil(v))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'log2_ceil': value passed to 'val' cannot be converted from 'SIMD[.uint32, 4]' to 'UInt32'"},
+{"name": "vb_width_s", "statements": ["var v = SIMD[DType.int32, 4](1, 5, -255, 0)\nprint(bit_width(v), next_power_of_two(v))"], "outcome": "finished", "stdout": ["[1, 3, 8, 0] [1, 8, 1, 1]"]},
+{"name": "vb_rot", "statements": ["var v = SIMD[DType.uint8, 4](1, 5, 255, 129)\nprint(rotate_bits_left[1](v), rotate_bits_right[2](v))"], "outcome": "finished", "stdout": ["[2, 10, 255, 3] [64, 65, 255, 96]"]},
+{"name": "vb_pop_f", "statements": ["print(pop_count(SIMD[DType.float32, 2](1, 2)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: must be integral"},
+{"name": "vb_pop_b", "statements": ["print(pop_count(SIMD[DType.bool, 2](True, False)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: must be integral"},
+{"name": "vb_not_b", "statements": ["print(bit_not(SIMD[DType.bool, 2](True, False)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: must be integral"}
+]}

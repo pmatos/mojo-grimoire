@@ -1,10 +1,11 @@
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.Vector
 import MojoGrimoire.Check.MethodSignature
 
 /-!
 The calls that hash a value (#1770), which no program can write: they start
-the state of a hasher, take a number, a `Bool` or a string into it, and give
-the hash.
+the state of a hasher, take a number, a vector, a `Bool` or a string into it,
+and give the hash.
 -/
 
 namespace MojoGrimoire.Check
@@ -17,7 +18,7 @@ def hashCall (t : Ty) : Option Name :=
   | .num t => some ("$hash$" ++ t.key)
   | .bool => some "$hash$Bool"
   | .string => some "$hash$String"
-  | _ => none
+  | t => t.lanes?.map fun v => "$hash$" ++ v.key
 
 /-- The callee that takes the bytes of a view into a hasher's state, as its
 method `update` does (#2056). -/
@@ -30,7 +31,7 @@ def hashedTy? (f : Name) : Option Ty :=
   | ["", "hash", "Bool"] => some .bool
   | ["", "hash", "String"] => some .string
   | ["", "hash", "Bytes"] => some byteSpan
-  | ["", "hash", k] => (NumTy.ofKey? k).map .num
+  | ["", "hash", k] => (NumTy.ofKey? k).map .num <|> (VectorTy.ofKey? k).map (·.ty)
   | _ => none
 
 /-- The parameters of a call that takes a value of the type `t` into a

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Hash
+import MojoGrimoire.Core.Vector
 import MojoGrimoire.Interp.Value
 import MojoGrimoire.Check.HashCalls
 
@@ -49,6 +50,9 @@ def hashInto (h : Value) (v : Value) : Option Value := do
     | .int n | .intLit n => some (state.number (.ofInt (.int .int) n))
     | .num x => some (state.number x)
     | .list es _ => (byteArray? es.toList).map state.bytes
+    | .struct _ [(_, .list es _)] => do
+      let xs ← es.toList.mapM Value.number?
+      pure (state.lanes ((xs.head?.bind (·.ty.bits?)).getD 1) xs)
     | _ => none
   pure (.struct s [(f, .int (ofWord state.state))])
 
