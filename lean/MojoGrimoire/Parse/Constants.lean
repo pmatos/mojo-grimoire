@@ -141,13 +141,23 @@ def constValue (fuel : Nat) : P Expr := do
     | .error _ => throw e
 
 /-- Reads a value of the type `t` with `value`, or in a form that leaves `t`
-out: `.x` for its member `t.x`, also as the first value of `.x if c else e`. -/
+out: `.x` for its member `t.x`, also in parentheses, as the first value of
+`.x if c else e`, and in a call `.x(…)`. -/
 def memberValue (t : Ty) (value : P Expr) : Nat → P Expr
   | 0 => value
   | n + 1 => do
     let .struct s := t | value
+    if (← atSym "(") && (← peek2) == some (.sym ".") then
+      let _ ← next
+      let e ← memberValue t value n
+      expectSym ")"
+      return e
+    let st ← get
     unless ← acceptSym "." do return ← value
     let e := Expr.place (.field (.var s) (← memberName))
+    if ← atSym "(" then
+      set { st with toks := (st.toks.take 1).map (fun (a : Token) => { a with tok := .ident s }) ++ st.toks }
+      return ← value
     unless ← acceptKw "if" do return e
     let c ← expr n
     unless ← acceptKw "else" do fail "expected `else`"

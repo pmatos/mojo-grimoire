@@ -90,6 +90,14 @@ struct InlineLevel(TrivialRegisterPassable, Equatable):
     comptime nodebug = Self(2)
     comptime never = Self(3)
 "
+  | "CallingConvention" => "
+@fieldwise_init
+struct CallingConvention(TrivialRegisterPassable, Equatable):
+    var _value: Int
+    var _unused: Int
+    comptime mojo = Self(0, 0)
+    comptime c = Self(1, 0)
+"
   | "platform_map" => "
 def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
     comptime assert False

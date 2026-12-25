@@ -222,16 +222,19 @@ file, whose tokens are `toks`, import and it does not declare, among those it
 imports. A call of `debug_assert` or `breakpoint` needs no import, and an import
 without a call says nothing of them. Nor does `InlineLevel` need one, which is
 among them where a file does more with it than name a level in a decorator or
-assign to the name. -/
+assign to the name, nor `CallingConvention`, which is where an `abi(…)` computes one or a file
+names it elsewhere. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
   let prelude := ["debug_assert", "breakpoint"]
   let everywhere := prelude.filter fun x =>
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && (b.tok == .sym "(" || b.tok == .sym "[")
-  let given := prog.decorators.any (·.2.any fun d => (d.args.getD []).any (· matches .value _))
-  let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
+  let computes (decorator : Name) := prog.decorators.any (·.2.any fun d => d.name == decorator && (d.args.getD []).any (· matches .value _))
+  let levels := computes "inline" || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
-  let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
+  let conventions := computes abiDecorator || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
+    c.tok == .ident "CallingConvention" && !(a.tok == .ident "abi" && b.tok == .sym "(")
+  let everywhere := (if levels then ["InlineLevel"] else []) ++ (if conventions then ["CallingConvention"] else []) ++ everywhere
   let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames ++ memberGenerics toks).filter fun x =>
     (imports.contains x && !prelude.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }

@@ -25,8 +25,38 @@ calls it. Where the level depends on a parameter in brackets, the declaration
 itself is checked without the decorator.
 :::
 
+:::readable MojoGrimoire.Comptime.conventionOf? MojoGrimoire.Comptime.conventionSteps MojoGrimoire.Comptime.conventionOperand MojoGrimoire.Comptime.namedConvention
+*Rule: the value of an `abi`.* In `def f() abi(e)`, the expression $`e` is computed as a
+constant of the type `CallingConvention`, in the scope of the declaration. A literal with
+the name of a convention converts to it, also as an arm of a conditional or as the value of
+a constant declared without a type:
+```
+comptime K = "C"
+
+def f(x: Int) abi(K) -> Int:
+    return x
+
+def main():
+    var g: def(Int) thin abi("C") -> Int = f
+    print(g(1))
+```
+
+A value of any other type is `typeMismatch`. The type of the function
+needs the convention, so $`e` has one value for every use of the function. Where it
+depends on a parameter in brackets, the program is outside the subset, and so is a
+function that is marked `raises` and has the convention of C.
+:::
+
 ```pins
+MojoGrimoire.Comptime.conventionOf? 3432847976676934035
+
+MojoGrimoire.Comptime.conventionSteps 10391999160698399889
+
+MojoGrimoire.Comptime.conventionOperand 16599500283816629434
+
+MojoGrimoire.Comptime.namedConvention 14797600608418786575
+
 MojoGrimoire.Comptime.levelOf? 999306966951961487
 
-MojoGrimoire.Comptime.namedLevels 6371531281652318656
+MojoGrimoire.Comptime.namedLevels 1596640752689325692
 ```

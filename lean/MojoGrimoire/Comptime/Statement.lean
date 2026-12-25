@@ -98,7 +98,9 @@ def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M
   | none | some [] =>
     let g ← declarePlain r sc h (.inl body)
     pure { out := [], scope := { sc with names := (h.name, .nested g) :: sc.names } }
-  | some list => makeClosure r sc h list body
+  | some list =>
+    if h.raises == .abiC then outside "an `abi(\"C\")` function that captures variables"
+    makeClosure r sc h list body
 
 /-- Reads a statement with `read`, with a use after it of each variable that
 the closures in it refer to, unless a call passes it: any use of a closure

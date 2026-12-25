@@ -123,6 +123,10 @@ def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rej
   if let some r := field then throw r
   pure missing
 
+/-- The effect of a function that declares the effect `written` beside an `abi(…)` whose value
+is the one that `a` names (`namedLevels`). -/
+def computedEffect (written : Raising) (a : DecoratorArg) : Raising := if a matches .level "c" then .abiC else written
+
 /-- What the pass that checks every declaration of the program `source` starts
 with: each struct has the default methods of its traits (`withDefaults`), whose
 bodies are checked where the traits stand. -/
@@ -136,6 +140,7 @@ path does with its variables. Otherwise what the pass found, such as what is kno
 `uncovered` finds a construct outside the subset. -/
 def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
   let (prog, st) ← (declared (reader readerFuel)).run (checkedState source)
+  let prog := withConventions computedEffect prog
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks (st : State) (terms : Program) : Except Rejection Unit := do
@@ -170,6 +175,7 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
   match (declared (reader readerFuel)).run { checkedState (withNamedTraits (withLiteralTexts (numbered source))) with cut := true } with
   | .error _ => none
   | .ok (prog, st) =>
+    let prog := withConventions computedEffect prog
     if (uncovered (withStrings prog)).isSome then none else
     match declarationTypes st (inferRaw (withStrings prog)) with
     | .error r => some (lackingWhere st (unmarked st r))
@@ -183,7 +189,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := { (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))) with copied := found.out.copied }.indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
-  let prog := withStrings prog
+  let prog := withStrings (withConventions computedEffect prog)
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")

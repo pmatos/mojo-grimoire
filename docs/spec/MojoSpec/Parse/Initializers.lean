@@ -61,7 +61,8 @@ moves nothing. Any value that can be written converts to the library's `Error`,
 which takes its text.
 A variant holds a value only of exactly one of its types. A value of any other
 type is an error of the instance (`otherType`). The name of a type converts to
-no struct. A list of indices converts a
+no struct. A literal that is the name of a calling convention converts to that
+`CallingConvention`, and no other text does (`conventionValue?`). A list of indices converts a
 tuple and a list literal (`indexListFrom`).
 :::
 
@@ -78,7 +79,7 @@ MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
 MojoGrimoire.Parse.implicitInit? 15464766411312533415
 
-MojoGrimoire.Parse.converted? 16767408514467464903
+MojoGrimoire.Parse.converted? 13839809894611510001
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 

@@ -44,7 +44,7 @@ is a member of a trait. If that member is a type, its bounds follow the `:`,
 several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant with parameters may claim something of them with
 `where`, as a function does. A constant in a block has a value.
 Where the type is a struct, a member of it may be written without its name:
-`comptime L: InlineLevel = .never`, also in the arms of a conditional.
+`comptime L: InlineLevel = .never`, also in the arms of a conditional, in parentheses, and called, `.x(…)`.
 `comptime a, (b, _) = e` declares constants from the parts of one tuple, and `_`
 declares none. A pattern in parentheses, or `_`, has no type and no parameters after
 it, and cannot stand in a struct or a trait.
@@ -94,7 +94,7 @@ MojoGrimoire.Parse.lineDocstring 6830251554830353584
 
 MojoGrimoire.Parse.boundName 855300544683062555
 
-MojoGrimoire.Parse.memberValue 12337082487268592523
+MojoGrimoire.Parse.memberValue 9884862862036330871
 
 MojoGrimoire.Parse.bracketedType 15833847410797050199
 

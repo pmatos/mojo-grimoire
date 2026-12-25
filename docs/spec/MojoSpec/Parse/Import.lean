@@ -94,7 +94,7 @@ or a field reads it as that name.
 imports of `std.sys`, `Reflected`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
 and has a declaration of each. A call of
-`debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`, and an import
+`debug_assert` or `breakpoint` needs no import, nor do the types `InlineLevel` and `CallingConvention`, and an import
 of one of the two functions without a call has no effect.
 :::
 
@@ -128,7 +128,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 4798436375675062100
+MojoGrimoire.Parse.withBuildImports 11826727571182027093
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 

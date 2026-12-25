@@ -91,8 +91,15 @@ functions, and of each method of a `Logger`, for each number of arguments that
 the file calls it with.
 :::
 
+:::readable MojoGrimoire.Parse.withConventionTexts
+*Rule: a convention from its name.* `CallingConvention("C")`, with one of the four names of a
+convention, is that convention.
+:::
+
 ```pins
-MojoGrimoire.Parse.withBuildSources 12088482220822550798
+MojoGrimoire.Parse.withConventionTexts 9305546377608721434
+
+MojoGrimoire.Parse.withBuildSources 8412982607136635407
 
 MojoGrimoire.Parse.buildSource 15006416444451766883
 

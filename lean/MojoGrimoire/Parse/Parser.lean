@@ -45,30 +45,42 @@ def heldType (p : P Ty) (listed := false) : P Ty := do
   pure t
 
 /-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a
-member of `CallingConvention`, which gives `.x`. It may be any constant, but the
-model reads these forms alone. -/
-def abiEffect : P (Option String) := do
+member of `CallingConvention`, which gives `.x`. Any other constant is read with
+`value`, where that is given: the compile-time pass finds which one it is. -/
+def abiEffect (value : Option (P Expr) := none) : P (Option (String ⊕ Expr)) := do
   unless ← acceptKw "abi" do return none
   unless ← acceptSym "(" do fail "expected '(' after 'abi'"
-  let text ← match ← next with
-    | .str text => if text.startsWith "." then fail "the text of an `abi`" else pure text
-    | .sym "." => pure ("." ++ (← memberName))
-    | .ident "CallingConvention" => do expectSym "."; pure ("." ++ (← memberName))
-    | _ => fail "an `abi` whose text is not a literal"
-  expectSym ")"
-  pure (some text)
+  let written : P String := do
+    let text ← match ← next with
+      | .str text => if text.startsWith "." then fail "the text of an `abi`" else pure text
+      | .sym "." => pure ("." ++ (← memberName))
+      | .ident "CallingConvention" => do expectSym "."; pure ("." ++ (← memberName))
+      | _ => fail "an `abi` whose text is not a literal"
+    expectSym ")"
+    pure text
+  match written.run (← get), value with
+  | .ok (text, st), _ => do set st; pure (some (.inl text))
+  | .error e, none => throw e
+  | .error _, some value => do
+    let e ← value
+    expectSym ")"
+    -- A member in parentheses is that member.
+    pure (some (match e with
+      | .place (.field (.var "CallingConvention") x) => .inl ("." ++ x)
+      | e => .inr e))
 
 /-- Reads the effects of a function after its parameters, or with `thin` those
 of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
 type, in any order, each at most once. What has the conventions of C cannot be
 marked `raises` (#1907). Gives whether a type is `thin` too: one that is not is
 a trait (`functionTrait`, #937), and the type of the errors, which `error`
-reads after `raises` (#1918). -/
-def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effect × Option Ty) := do
+reads after `raises` (#1918). Last comes what `abi` names, when only `value` can read it. -/
+def effects (type : Bool) (error : P (Option Ty) := pure none) (value : Option (P Expr) := none) :
+    P (Bool × Effect × Option Ty × Option Expr) := do
   let mut thin := false
   let mut raised := none
   let mut raises := false
-  let mut abi := none
+  let mut abi : Option (String ⊕ Expr) := none
   for _ in [0, 1, 2] do
     -- Only a function type takes a `thin`.
     if ← if type then acceptKw "thin" else pure false then
@@ -78,15 +90,16 @@ def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effe
       if raises then fail "function effect 'raises' was already specified"
       raises := true
       raised ← error
-    else if let some text ← abiEffect then
+    else if let some text ← abiEffect value then
       if abi.isSome then fail "'abi()' effect was already specified"
       abi := some text
   match abi with
-  | none | some "Mojo" | some "mojo" | some ".mojo" => pure (thin, raises, raised)
-  | some "C" | some "c" | some ".c" =>
+  | some (.inr e) => pure (thin, raises, raised, some e)
+  | none | some (.inl "Mojo") | some (.inl "mojo") | some (.inl ".mojo") => pure (thin, raises, raised, none)
+  | some (.inl "C") | some (.inl "c") | some (.inl ".c") =>
     if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
-    pure (thin, .abiC, none)
-  | some text => pure (thin, .abi text, none)
+    pure (thin, .abiC, none, none)
+  | some (.inl text) => pure (thin, .abi text, none, none)
 
 /-- The name of the trait of what a call takes as the function type `t` says,
 the text of the type (`isFunctionTrait`). -/
@@ -152,7 +165,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let (thin, effect, raised) ← effects true do
+      let (thin, effect, raised, _) ← effects true do
         -- The type of the errors, when one is written (#1918).
         match ← peek with
         | some (.ident x) =>

@@ -19,6 +19,7 @@ import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
+import MojoSpec.Core.Conventions
 import MojoSpec.Core.Chain
 import MojoSpec.Core.FloatRange
 import MojoSpec.Core.Callees
@@ -181,6 +182,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Decorator "Decorators" MojoSpec.Core.Decorator (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Conventions "Conventions that are computed" MojoSpec.Core.Conventions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Chain "Chained comparisons" MojoSpec.Core.Chain (level := 1)}
 

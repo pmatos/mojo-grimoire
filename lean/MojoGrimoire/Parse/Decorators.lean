@@ -94,7 +94,11 @@ def levelArgs (fuel : Nat) : Nat → P (List DecoratorArg)
     let ends : P Bool := do pure ((← atSym ")") || (← atSym ","))
     let short := (do let a ← decoratorArg n; if ← ends then pure a else fail "").run st
     let a ← match short with
-      | .ok (.number _, _) | .ok (.other _, _) | .error _ => do pure (.value (← memberValue (.struct "InlineLevel") (expr fuel) fuel))
+      | .ok (.number _, _) | .ok (.other _, _) | .error _ => do
+        pure (match ← memberValue (.struct "InlineLevel") (expr fuel) fuel with
+          -- A member in parentheses is that member.
+          | .place (.field (.var "InlineLevel") x) => .level x
+          | e => .value e)
       | .ok (a, st) => do set st; pure a
     if ← acceptSym "," then return a :: (← levelArgs fuel n)
     expectSym ")"

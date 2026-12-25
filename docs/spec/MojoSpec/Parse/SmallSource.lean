@@ -19,6 +19,8 @@ about the build describes, so `optimization_level` is 3,
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
 hold one, for a decorator `@inline(e)`.
+`CallingConvention` has two, `c` and `mojo`, and needs no import either. Of the
+arguments that a program can write, only a text makes one (`withConventionTexts`).
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.
 :::
@@ -41,7 +43,7 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 8677255815502746072
+MojoGrimoire.Parse.smallSource 12675263899709912129
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 

@@ -29,7 +29,8 @@ $$`\begin{array}{lcl}
 A function
 without a result returns $`\mathsf{None}`. The effects `raises` and `abi(s)`
 are written as in a function type, but never `thin`, and are part of the
-function's type. A type after `raises` is that of the errors, `Error` when none is
+function's type. An `abi(e)` whose value has to be computed stands among the decorators
+of the function until it is known. A type after `raises` is that of the errors, `Error` when none is
 written. A call that may raise requires a surrounding handler or a
 function that declares `raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named, or of parts of them, such as `ref [a.x]`; it names at least one. In either kind of result,
@@ -118,7 +119,7 @@ method, and recorded with it once the method is read.
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 6708941760021153155
+MojoGrimoire.Parse.funDecl 18115208520889979191
 
 MojoGrimoire.Parse.sharedParams 1086528929780609681
 
@@ -132,7 +133,7 @@ MojoGrimoire.Parse.takeOrigins 4007202715278478917
 
 MojoGrimoire.Parse.receiverFirst 14137160256349256647
 
-MojoGrimoire.Parse.raising 1212513667881140219
+MojoGrimoire.Parse.raising 13781440331531557409
 
 MojoGrimoire.Parse.withPlaces 11261994065177769789
 

@@ -40,7 +40,8 @@ for a constant that is no tuple of its length. A variable of a literal type is
 a name for the literal: assigning it any other value is `typeMismatch`. A type
 alone does nothing as a statement, and printing one is `notPrintable`. A
 variable that holds the name of a type is a `StaticString`. A `def` in a block
-declares a plain function or makes a closure. What the closures in a statement refer to lives to
+declares a plain function or makes a closure. An `abi("C")` function that captures
+is outside the subset. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
 A variable whose type leaves parameters open has them from its first value.
 A handler takes its error, of the common type of the errors in the body before it, before
@@ -73,7 +74,7 @@ MojoGrimoire.Comptime.blockStep 13917439556973839397
 
 MojoGrimoire.Comptime.isText 561085264433481777
 
-MojoGrimoire.Comptime.nestedStep 4866789716257355204
+MojoGrimoire.Comptime.nestedStep 6060966364646386399
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
 
