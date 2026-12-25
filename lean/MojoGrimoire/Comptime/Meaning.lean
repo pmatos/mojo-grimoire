@@ -113,7 +113,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   let t : Ty := match m with
     | .type t | .value _ t => t
     | _ => .unknown
-  if m matches .type _ && t == dtypeTy then
+  if m matches .type _ && t == dtypeTy && !isDTypeMethod k then
     if (← sourceStruct? "DType").all isLibraryDType then return some (.value (← dtypeMember sc k) t)
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then

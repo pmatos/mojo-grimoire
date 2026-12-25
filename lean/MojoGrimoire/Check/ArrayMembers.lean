@@ -43,6 +43,6 @@ def arrayOutsideMembers : List Name :=
    "_unchecked_get", "_compare", "_write_self_to", "_to_device_type",
    "_byte_size_favors_field_copy", "_is_convertible_to_device_type",
    "_is_implicitly_encodable_to", "_array", "_cabi_element_type", "_cabi_length",
-   "_DeviceElementType"]
+   "_DeviceElementType", "uninitialized", "unsafe_assume_init"]
 
 end MojoGrimoire.Check

@@ -61,10 +61,11 @@ that it holds, if any, and every other $`x` for itself.
 :::readable MojoGrimoire.Parse.TyEnv.typeMember MojoGrimoire.Parse.writtenLength (pin := MojoGrimoire.Parse.numberBound)
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
-variable's type. `Bool.MAX` is `True` and `Bool.MIN` is `False`. A type of vectors has the bound of its lanes in every lane, and
+variable's type. A type of vectors has the bound of its lanes in every lane, and
 `v.length` is the number of lanes. `Array[T, n].length` is $`n`. The cases of an
 `enum` are read in the same two ways, and so are the constants of `String` (`TyEnv.textMember`). `S.m` is the
-method `m` of the struct `S` as a value.
+method `m` of the struct `S` as a value, and what else a type alone gives is read
+in the same way (`TyEnv.typeConstant`, `TyEnv.typeMemberValue`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.typedSpanOf
@@ -86,7 +87,7 @@ MojoGrimoire.Parse.TyEnv.conversion 11917996415965474433
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 6512169814933550239
+MojoGrimoire.Parse.TyEnv.typeMember 15998138164239030778
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

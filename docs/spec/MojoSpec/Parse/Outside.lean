@@ -29,7 +29,7 @@ output intact.
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
-a reversal or overloaded type name, a range
+a reversal, a range
 member outside the subset, a `for` over anything other than a range,
 a list, an array, a view or a list iterator, a `for var` or `for ref` loop the subset does
 not cover (`outsideBinding`), a type argument applied to a struct of the
@@ -72,7 +72,7 @@ MojoGrimoire.Parse.ReadError 1850427191055935617
 
 MojoGrimoire.Parse.outsideOutSelf 704553898655704254
 
-MojoGrimoire.Parse.outsideRange 4030166704925271180
+MojoGrimoire.Parse.outsideRange 18096861195523671141
 
 MojoGrimoire.Parse.outsideFor 13923718055725877888
 

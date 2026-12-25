@@ -1,10 +1,9 @@
+import MojoGrimoire.Check.BoundMembers
 import MojoGrimoire.Check.CaseRoom
-import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
-import MojoGrimoire.Check.RangeMethods
 
 /-!
 The checker's operations on the variables in scope and on places: finding
@@ -85,73 +84,53 @@ def fixedLength : Ty → Option Nat
   | .num _ => some 1
   | _ => none
 
-/-- The number of methods that the struct type `t` declares under the name `f`. -/
-def methodsNamed (prog : Program) (t : Ty) (f : Name) : Nat :=
-  match t with
-  | .struct s => (findStruct prog s).elim 0 (·.methods.countP (baseName ·.name == f))
-  | _ => 0
+/-- The error of the member `m` of the place `p` when `p` is the name of a type,
+or a member of one, given the name `x` it starts from (`lackedError?`,
+`lackedPart?`). -/
+def lackedOf? (prog : Program) (m : Name) : Place → Option (Name × Option CheckError)
+  | .var x => some (x, lackedError? prog x m)
+  | .field (.var x) f => some (x, lackedPart? prog x f m)
+  | _ => none
 
-/-- The type of the field `f` of a value of type `t`. A list has the field
-`_len`. Its `__init__` and `__deinit__` are methods: the only use of either
-that reaches the checker without a call is as the target of an assignment,
-or within one, which is `immutablePlace` of the member, as the compiler
-reports it (#1222). Assignment to a range method likewise gives
-`immutablePlace` (#239). A method of a String or of a literal named
-without a call is `unsupportedBoundMethod`, or `ambiguousCall` when it
-is overloaded (`boundTextMember`, #238), as is one of an optional value, a view or a
-struct (#1819), but a String's length needs a unit. -/
-def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
-  match t with
-  | .list _ =>
-    if boundListMethod f then .error (.unsupportedBoundMethod f)
-    else if f == "__init__" || f == "__deinit__" then .error (.immutablePlace (.var f))
-    else fieldOf prog t f
-  | .string =>
-    if f == "__len__" then .error .ambiguousStringLength
-    else if let some err := boundTextMember false f then .error err
-    else fieldOf prog t f
-  | .str _ =>
-    if let some err := boundTextMember true f then .error err else fieldOf prog t f
-  | .struct "Codepoint[]" => (boundCodepointMember f).elim (fieldOf prog t f) .error
-  | t =>
-    if (isOptionalTy t || isView t) && (methodSig prog t f 0).isOk then
-      .error (.unsupportedBoundMethod f)
-    else if boundRangeMethod f && (rangeType? t).isSome then
-      .error (.immutablePlace (.var f))
-    else match methodsNamed prog t f with
-      | 0 => fieldOf prog t f
-      | 1 => .error (.unsupportedBoundMethod f)
-      | _ => .error (.ambiguousCall f)
+/-- Rejects a member of the name of a type, where no variable in scope has that
+name: `lacked` gives the name and the error, if there is one. -/
+def rejectNamed (lacked : Option (Name × Option CheckError)) : CheckM Unit := do
+  if let some (x, some err) := lacked then
+    if (← findVar x).isNone then throw err
 
 /-- Rejects the member `m` of the place `p` when `p` is the name of a type,
 with no variable in scope of that name, and the type lacks `m`
 (`lackedError?`, #1037). A member that a struct has is left to the lookup
 of `p`, which reports `unknownVariable`. -/
-def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit := do
-  if let .var x := p then
-    if (← findVar x).isNone then
-      if let some err := lackedError? prog x m then throw err
+def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit :=
+  rejectNamed (lackedOf? prog m p)
 
-/-- The check of a lacked member, by the form of the place: only a name that
-no variable in scope has, of a type that lacks the member, fails it. -/
-theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : State) :
-    (rejectLackedMember prog p m).run s = match p with
-      | .var x =>
-        match if (s.vars.find? (·.name == x)).isNone then lackedError? prog x m else none with
-        | some err => .error err
-        | none => .ok ((), s)
+/-- Rejects the call of the member `m` of the name `p` of a type (`lackedCall?`). -/
+def rejectLackedCall (prog : Program) (p : Place) (m : Name) : CheckM Unit :=
+  rejectNamed (match p with
+    | .var x => some (x, lackedCall? prog x m)
+    | p => lackedOf? prog m p)
+
+/-- The check of a named member, by what it lacks: only a name that no variable in
+scope has fails it. -/
+theorem rejectNamed_run (lacked : Option (Name × Option CheckError)) (s : State) :
+    (rejectNamed lacked).run s = match lacked with
+      | some (x, some err) => if (s.vars.find? (·.name == x)).isNone then .error err else .ok ((), s)
       | _ => .ok ((), s) := by
-  cases p with
-  | var x =>
-    unfold rejectLackedMember
+  match lacked with
+  | none | some (x, none) => rfl
+  | some (x, some err) =>
+    unfold rejectNamed
     simp only
     rw [StateT.run_bind, show (findVar x).run s = .ok (s.vars.find? (·.name == x), s) from rfl]
-    cases s.vars.find? (·.name == x) with
-    | some v => rfl
-    | none =>
-      generalize lackedError? prog x m = lacked
-      cases lacked <;> rfl
-  | field _ _ | index _ _ | transferred _ | deref _ _ => rfl
+    cases s.vars.find? (·.name == x) <;> rfl
+
+/-- The check of a lacked member (`rejectNamed_run`). -/
+theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : State) :
+    (rejectLackedMember prog p m).run s = match lackedOf? prog m p with
+      | some (x, some err) => if (s.vars.find? (·.name == x)).isNone then .error err else .ok ((), s)
+      | _ => .ok ((), s) :=
+  rejectNamed_run _ s
 
 /-- The check of a lacked member changes nothing. -/
 theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s out : State) (u : Unit)
