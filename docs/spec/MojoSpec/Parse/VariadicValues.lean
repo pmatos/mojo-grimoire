@@ -49,11 +49,11 @@ that makes the value, and the name, where nothing calls it, is a call of that on
 :::
 
 ```pins
-MojoGrimoire.Parse.FnParams.unnamedPacks 12373503393415308994
+MojoGrimoire.Parse.FnParams.unnamedPacks 16748223907142117384
 
 MojoGrimoire.Parse.packType 7531377295162069463
 
-MojoGrimoire.Parse.calledStruct 8433384286022876038
+MojoGrimoire.Parse.calledStruct 3437814019554151279
 
 MojoGrimoire.Parse.namePart 13102163092107374576
 
