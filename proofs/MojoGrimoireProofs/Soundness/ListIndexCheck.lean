@@ -40,12 +40,13 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
 and gives what checking the index gives of an `Int`. -/
 theorem elemIndicesReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty} {i : Expr}
     {Q : Ty → Prop} (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v) (ty : v.ty = .list u)
-    (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
+    (scalar : u = .int ∨ u = .bool) (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
     (fixed : ∀ t, Q t → ScalarCheck.fixedTy t = true) (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
     CheckReads (checkIndices prog (.index (.var x) i)) s (fun _ => Q .int) := by
   have index := listIndexReads u list str fixed value
   intro c a s' ok
-  refine index c a s' (checkIndices_elem (s := {s with changes := c}) found ty ?_ (fun mid run => ?_) ok)
+  refine index c a s' (checkIndices_elem (s := {s with changes := c}) found ty
+    (by rcases scalar with rfl | rfl <;> rfl) ?_ (fun mid run => ?_) ok)
   · rcases mode.phase with h | h <;> simp [h]
   · rw [(index c _ mid run).1]
     exact ⟨rfl, rfl⟩
@@ -74,18 +75,23 @@ theorem elemUse {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u 
     (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.index (.var x) i))) s
       (fun t => t = u ∧ (Strict s → initialized v.uninit [] = true) ∧ Q .int) := by
-  rw [checkExprAs_place]
-  apply CheckReads.bind (elemIndicesReads mode found ty list str fixed value)
-  intro _ index
+  have indices := elemIndicesReads mode found ty scalar list str fixed value
   have read := elemPlaceReads (prog := prog) i found access ty
   cases asRef with
   | true =>
-    rw [usePlace_true]
-    exact read.weaken fun _ ⟨eq, init⟩ => ⟨eq, init, index⟩
+    rw [checkExprAs_placeRef]
+    exact CheckReads.bind indices fun _ index => read.weaken fun _ ⟨eq, init⟩ => ⟨eq, init, index⟩
   | false =>
+    rw [checkExprAs_place]
+    apply CheckReads.bind indices
+    intro _ index
     rw [usePlace_false, copyPlace_eq]
+    simp only [bind_assoc, pure_bind]
     apply CheckReads.bind read
-    rintro _ ⟨rfl, init⟩
+    rintro t ⟨rfl, init⟩
+    have plain : holdsPointer t = false := by rcases scalar with rfl | rfl <;> rfl
+    have copied := reachWhen_copy prog plain false (.place (.index (.var x) i))
+    rw [copied]
     intro c t s' ok
     rw [ScalarCheck.bindOk _ (ScalarCheck.implicitScalar scalar)] at ok
     cases ok
@@ -139,7 +145,7 @@ theorem plainElement {prog : Program} {s : Check.State} {L R : List Name} {P : L
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, u, ty, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
-    exact ⟨(elemIndicesReads mode found ty list str (fun _ h => ScalarCheck.typed_fixed h) index).weaken fun _ _ => trivial,
+    exact ⟨(elemIndicesReads mode found ty scalar list str (fun _ h => ScalarCheck.typed_fixed h) index).weaken fun _ _ => trivial,
       fun c t s' ok => by
         rw [Check.placeTy_elem (s := {s with changes := c}) found ty] at ok
         cases ok

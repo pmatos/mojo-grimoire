@@ -15,8 +15,9 @@ open MojoSpecSite
 trivially. It has a getter and a setter of its lanes at an $`\mathsf{Int}`, so
 a lane is a value behind a subscript and no place of its own. `len` gives the
 number of lanes. A vector is true when some lane is not zero. `==` holds when
-all lanes are equal, and `!=` when some differ. It is written as its lanes
-between square brackets, separated by a comma and a space, each of these a piece.
+all lanes are equal, and `!=` when some differ. It has a hash. It is
+written as its lanes between square brackets, separated by a comma and a space, each of
+these a piece.
 :::
 
 :::readable MojoGrimoire.Parse.vectorStructs
@@ -26,7 +27,7 @@ tuples of two of them.
 :::
 
 ```pins
-MojoGrimoire.Parse.vectorSource 15505833338859331481
+MojoGrimoire.Parse.vectorSource 9421491249553882614
 
 MojoGrimoire.Parse.vectorDecl 10178842660583846192
 

@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/pointers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "pointers/dl_enum": 1822,
     "pointers/dl_lcomp": 1822,
     "pointers/dl_lp": 1822,
     "pointers/dl_lst": 1822,

@@ -72,7 +72,17 @@ theorem reject_called_state (p : Program) (f : Name) (typing : CheckM Unit) :
 
 theorem resolve_callee_state (p : Program) (f : Name) (recv : CheckM Unit) :
     ReadOnly (resolveCallee p f recv) := by
+  have named (rest : CheckM Unit) (h : ReadOnly rest) : ReadOnly (do
+      if let some (s, _, _) := calleeMethod f then
+        unless (heldParts s).2.isEmpty do rejectOriginNames p (.struct s)
+      rest) := by
+    split
+    · split
+      · exact h
+      · exact (rejectOriginNames_readonly p _).bind fun _ => h
+    · exact h
   unfold resolveCallee findVar
+  apply named
   apply (Preserves.get.bind (fun _ => Preserves.pure _)).bind
   intro v
   split

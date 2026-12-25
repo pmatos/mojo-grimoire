@@ -118,7 +118,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
           fun k => .listIter .unknown (.pointer k .open)
       | t => t
     let init' := init.map fun raw =>
-      let r := boundLiteral t raw (inferExpr prog env t raw)
+      let r := boundLiteral t raw (env.iteratorValue prog (inferExpr prog env t raw))
       (raw, if bare then bareOptional (env.heldElement prog r) else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
@@ -165,7 +165,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | .method p "__next__" [] =>
         if ((env.placeTy prog p).bind rangeType?).isSome then t else none
       | .method p m _ =>
-        if searchResult (env.placeTy prog p) m
+        if m == "$next" then t else if searchResult (env.placeTy prog p) m
         then some Ty.int else none
       | .copy _ => t.filter fun u => (rangeType? u).isSome
       | _ => none
@@ -209,7 +209,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     if let some s := env.viewNameChange? p then (s, env) else
     if env.namesMember prog p then (.assign p (inferExpr prog env .unknown e).1, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
-    let (a, rhs) := boundLiteral (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e)
+    let (a, rhs) := boundLiteral (t.getD .unknown) e (env.iteratorValue prog (inferExpr prog env (t.getD .unknown) e))
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
       else standing prog (t.getD .unknown) e a
     (.assign p' value, env)

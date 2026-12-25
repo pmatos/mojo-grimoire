@@ -73,7 +73,7 @@ theorem checkExprAs_listRoot {prog : Program} {s : State} {x name : Name} {v : V
     rfl
   rw [checkExprAs]
   unfold checkMethodCall
-  rw [bind_value (rejectLackedMember_found prog name found), checkIndices_var, pure_bind, bind_value t, init]
+  rw [bind_value (rejectLackedCall_found prog name found), checkIndices_var, pure_bind, bind_value t, init]
   simp only [resolved, after, pure_bind, id]
   simp only [bind_pure]
   rfl
@@ -84,7 +84,8 @@ checked before rechecking the receiver and recording the call's changes. -/
 theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args : List Expr)
     (u r : Ty) (params : List Param) (generic : Bool) (typing : CheckM Unit)
     (check : Fit → CheckM (List (List Place × Nat))) (plain : PlainListMethod name)
-    (unbound : refOrigins prog name = []) (clean : gettersHaveCleanup prog args = false)
+    (noMethod : calleeMethod name = none) (element : holdsPointer u = false)
+    (leads : ∀ p ∈ params, reachesNothing p.ty = true) (unbound : refOrigins prog name = []) (clean : gettersHaveCleanup prog args = false)
     (noDrops : ∀ e ∈ args, ∀ inner pre early post, e ≠ .withDrops inner pre early post)
     (taken : takenArgs params args = []) :
     methodCall prog ref (.var x) (.list u) name args
@@ -124,10 +125,14 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     rfl
   have whole : passedByValue prog ⟨.mutable, "self", .list u⟩ = false := passedByValue_mutable prog rfl
   have key : methodKey (.list u) name = name := rfl
+  have list : reachesNothing (.list u) = true := by simp [reachesNothing, holdsPointer, element]
+  have reached := reachedCall_plain prog list name ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩
+    leads rfl (.var x) args
   unfold methodCall
-  simp only [key, boundFit_plain unbound, sharedLocs_plain unbound, structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
+  simp only [key, boundFit_plain unbound, sharedLocs_plain ((originKey_other noMethod).symm ▸ unbound), structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
     refResult_none prog ref args (sig := ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩) rfl,
-    evaluated, whole, again, target, forM_checkArgLiteralDrops_other prog args noDrops, rejectMisfit, pure_bind,
+    evaluated, whole, again, target, forM_checkArgLiteralDrops_other prog args noDrops, rejectMisfit, pure_bind, reached,
+    prepareArgs_plain prog (fun p mem => reachesNothing_plain (leads p mem)), ite_self, List.append_nil,
     Option.isNone_none, Option.isSome_none, Bool.false_and, Bool.or_false, Bool.true_or,
     Bool.true_and, Bool.and_self, Bool.not_true, Bool.false_eq_true, ite_false, ite_true, List.forIn_nil,
     List.cons_append, List.nil_append, bind_assoc]
@@ -151,7 +156,7 @@ theorem checkExprAs_methodVarMissing {prog : Program} {s : State} {x name : Name
     ∃ err, (checkExprAs prog ref (.method (.var x) name args)).run s = .error err := by
   rw [checkExprAs]
   unfold checkMethodCall
-  rcases rejectLackedMember_cases prog s x name with ⟨err, h⟩ | h
+  rcases rejectLackedCall_cases prog s x name with ⟨err, h⟩ | h
   · exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
   · refine ⟨unknownName x, ?_⟩
     rw [bind_value h, checkIndices_var, pure_bind, placeTy_var, bind_assoc, StateT.run_bind, lookup_run, missing]

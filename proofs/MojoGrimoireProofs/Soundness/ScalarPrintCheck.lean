@@ -85,7 +85,8 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
       refine CheckReads.bind (CheckReads.deferMatch? _ _ (mapMarks args.attach act (booked s k) q each)) fun _ typed => ?_
       exact CheckReads.bind (CheckReads.ofReadOnly (Check.checkViewAccess_readonly prog args) _)
         fun _ _ => CheckReads.pure _ typed
-    · exact (finishTextReads (s := {s with slotFrom := s.deferred.size}) fields (Nat.le_refl _) ks).weaken
+    · exact (finishTextReads (s := {s with slotFrom := s.deferred.size}) fields
+        (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..)) (Nat.le_refl _) ks).weaken
         fun _ _ e mem => typed ⟨e, mem⟩ (List.mem_attach ..)
   · intro _ typed
     exact (recordPrintReads mode.phase).weaken fun _ _ => typed

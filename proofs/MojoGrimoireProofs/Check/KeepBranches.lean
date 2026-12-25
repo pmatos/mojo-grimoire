@@ -55,11 +55,15 @@ theorem find_zip_same {left right : List VarState} {x : Name}
         simpa [keepName, named] using ih remainder (by simpa [← head, named] using same)
 
 /-- A join keeps the visible record when its inputs agree on that record
-and their lists of variables line up by name. -/
+and their lists of variables line up by name, and one of them is in no
+handler that no error reaches. -/
 theorem joinStates_keeps_visible {a b : State} {x : Name}
     (aligned : a.vars.map VarState.name = b.vars.map VarState.name)
+    (reached : (a.phantom && b.phantom) = false)
     (same : visible x a = visible x b) : visible x (joinStates a b) = visible x a := by
   unfold joinStates
+  rw [reached]
+  simp only [Bool.false_eq_true, ite_false]
   split
   · exact same.symm
   split
