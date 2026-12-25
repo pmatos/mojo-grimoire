@@ -16,9 +16,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The operation `a op b`, whose own calls are bound. An operator gives its
 operand by position, so a method of the left one that takes it by its name
-alone lacks it. -/
+alone lacks it. `and` and `or` call no method with their right operand. -/
 def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :=
-  if prog.markers.isEmpty then .binary op a b else
+  if prog.markers.isEmpty || op == .and || op == .or then .binary op a b else
   match (inferExpr prog env .unknown a).2 with
   | some (.struct s) => match methodCallees prog s (binaryMethod op) with
     | [c] => match bindArgs (c.params.map (·.2)) [none, none] with

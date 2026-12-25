@@ -152,7 +152,7 @@ rule of overloads. 45 of the programs are `random_*`.
 
 ## In the model
 
-The model agrees with 393 of the 395 probes and with 2,800 random programs
+The model agrees with 397 of the 399 probes and with 2,800 random programs
 that combine overloads, parameters in brackets, conventions and conversions.
 The `ct_*` probes are programs with compile-time code, which resolves such
 operators in another pass. A method whose `where` does not hold fits no

@@ -145,11 +145,4 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
   let st ← get
   pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
 
-/-- Records the types that the type parameters among `params` stand for in the
-declaration `x` of the program, `S.m` for a method. -/
-def recordTypes (x : Name) (params : List (Name × Meaning)) : M Unit := do
-  let ts := params.filterMap fun p => if let .type t := p.2 then some t else none
-  unless ts.isEmpty do
-    modify fun st => { st with out := { st.out with typeArgs := (x, ts) :: st.out.typeArgs } }
-
 end MojoGrimoire.Comptime

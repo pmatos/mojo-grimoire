@@ -260,7 +260,7 @@ theorem rejectOriginNames_readonly (prog : Program) (t : Ty) : ReadOnly (rejectO
 theorem requireTargets_readonly (t : Ty) (reaches : Bool) : ReadOnly (requireTargets t reaches) := by
   unfold requireTargets
   refine (forIn_readonly _ _ fun q _ => ?_).bind fun _ => Preserves.pure _
-  have rest : ReadOnly (do
+  have rest (reaches : Bool) : ReadOnly (do
       if let some w := (← get).vars.find? (·.name == q.root) then
         let path := (splitPlace q.place).2
         unless initialized w.uninit path && !(w.moved ++ w.pieces).any (path.isPrefixOf ·) do
@@ -276,8 +276,8 @@ theorem requireTargets_readonly (t : Ty) (reaches : Bool) : ReadOnly (requireTar
     · exact Preserves.pure _
   dsimp only
   split
-  · exact (flow_readonly _ _).bind fun _ => rest
-  · exact rest
+  · exact (flow_readonly _ _).bind fun _ => rest _
+  · exact rest _
 
 /-- Checking the pointers of a variable changes nothing. -/
 theorem requirePointers_readonly (v : VarState) (p : Place) (reaches : Bool) :

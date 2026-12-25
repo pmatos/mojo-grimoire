@@ -245,7 +245,7 @@ name, but for `@fieldwise_init`, `@staticmethod` and `@implicit`, which the
 struct records (#1819). `imported` are the names of the library that the files
 import and that no program has otherwise (#1824). `cases` says which of the
 structs stand for an `enum` or a `union`, and names their cases (#1810). `copied`
-holds the places that a function copies and never moves, `typeArgs` the types given to parameters. -/
+holds the places that a function copies and never moves. -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -263,7 +263,6 @@ structure Program where
   imported : List Name := []
   cases : List CaseType := []
   copied : List (Name × Place) := []
-  typeArgs : List (Name × List Ty) := []
   deriving BEq
 
 /-- The name `n` of a declaration as its file writes it, without the number

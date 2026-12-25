@@ -15,8 +15,9 @@ namespace MojoGrimoire.Soundness
 variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- An argument for the parameter `prm` as the call receives it: a value
-of the parameter's type; for a `mut` parameter, the root of the cell of a
+/-- An argument for the parameter `prm` as the call receives it: a scalar
+of the parameter's type, or a struct that passes in registers to a `read`
+one; for a `mut` parameter, the root of the cell of a
 variable of `env` that holds a scalar of the type; a borrowed part of
 a struct cell at or below a binding of the caller; or a temporary
 struct passed read-only. When `parts`
@@ -25,7 +26,7 @@ root of a caller's cell with the parameter's declared type. -/
 def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) (a : Arg)
     (parts : Bool := false) : Prop :=
   match a with
-  | .value v => ScalarValue prm.ty v
+  | .value v => ScalarValue prm.ty v ∨ prm.conv = .read ∧ (∃ S, prm.ty = .struct S) ∧ WholeValue prog prm.ty v
   | .place r =>
     (prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ named env, b.2.ref.loc = r.loc) ∧
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w) ∨
@@ -130,7 +131,7 @@ theorem pendingValues_args {prog : Program} {env : Env} {store : Array Value} {p
   | .arg _, h => exact h
   | .copy o, h | .load o, h =>
     rcases each q (List.of_mem_zip hp).1 with scalar | ⟨S, hS⟩
-    · exact h.value (scalarParam_parts scalar).2
+    · exact .inl (h.value (scalarParam_parts scalar).2)
     · simp only [PendingAt, hS] at h
       exact h.notStruct.elim
 

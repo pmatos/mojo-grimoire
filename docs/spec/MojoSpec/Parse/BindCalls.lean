@@ -19,7 +19,8 @@ when the Lean changes under it.
 
 :::readable MojoGrimoire.Parse.bindBinary
 *Rule: operators.* An operator gives its operands by position, so a keyword-only
-parameter of the method that it calls is not filled.
+parameter of the method that it calls is not filled. `and` and `or` ask each operand for
+its own truth and give none of them to a method.
 :::
 
 :::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex MojoGrimoire.Parse.staticGetter
@@ -79,7 +80,7 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 ```pins
 MojoGrimoire.Parse.staticGetter 17627782405605117534
 
-MojoGrimoire.Parse.bindBinary 16431434603628863863
+MojoGrimoire.Parse.bindBinary 9604208281668610169
 
 MojoGrimoire.Parse.bindPlace 2469819147277554015
 

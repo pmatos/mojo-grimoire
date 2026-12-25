@@ -235,4 +235,16 @@ private def rejected (ls : List String) (error : String) : Bool :=
   ["g 3", "s 3 [3, 4, 3]", "e 3", "e 4", "g 3", "s 3 [3, 4, 4]", "g 2", "s 2 [2]", "3",
     "g 5", "s 5 [6, 5]", "g 6", "s 6 []", "g 7", "s 7 [7, 8, 1, 2]", "g 8", "g 1", "1 2"]
 
+-- `and` and `or` ask a struct for its truth, also beside a function whose arguments bind.
+#guard prints [
+    "struct B:",
+    "    var n: Int",
+    "    def __init__(out self, n: Int): self.n = n",
+    "    def __bool__(self) -> Bool: return self.n > 0",
+    "def f(*a: Int) -> Int: return len(a)",
+    "def main():",
+    "    var b = B(1)",
+    "    print(b and True, b or False, f(1, 2))"]
+  ["True True 2"]
+
 end MojoGrimoireTest.Parse.LateValues

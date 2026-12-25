@@ -177,7 +177,7 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
     originNames prog fd byValue os
 
 /-- Checks the signature of the method `fd` of the struct `s`, in the
-order Mojo resolves it: the order of the parameters, their types (`memberParams`),
+order Mojo resolves it: the order inside function types, the parameters (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` of a type used by value is rejected when `byValue`
 holds, and then other register-passable origins (`registerOrigins`), then the
