@@ -148,7 +148,7 @@ private def minS : String := "-9223372036854775808"
 #guard rejects ["var xs = List[Int](range(len(range(3)), range(2)))"]
   (.noMatchingInit (RangeType.mk .sequential .int).ty)
 #guard rejects ["var xs = List[Int](range(reversed(range(3))))"]
-  (.noMatchingInit (RangeType.mk .sequential .int).ty)
+  (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects ["var xs = List[Int](range(reversed(range(3)), range(2)))"]
   (.noMatchingInit (RangeType.mk .sequential .int).ty)
 
