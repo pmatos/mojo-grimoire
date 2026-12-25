@@ -7,7 +7,6 @@
     "type-of/ta_noparen": 1946,
     "type-of/ta_star": 1946,
     "type-of/ty_int_as_arg": 1946,
-    "type-of/ty_iter": 1946,
     "type-of/ty_module": 1946,
     "type-of/use_kw": 1946
   }

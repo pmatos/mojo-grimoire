@@ -13,7 +13,7 @@ open MojoSpecSite
 A function can return a pointer to its argument. When the caller passes a value
 that no variable holds, that value lives as long as the pointer is used.
 
-:::readable MojoGrimoire.Parse.givesPointers MojoGrimoire.Parse.TyEnv.madePart? MojoGrimoire.Parse.TyEnv.madePlace MojoGrimoire.Parse.TyEnv.madeLate MojoGrimoire.Parse.TyEnv.pointedValues MojoGrimoire.Parse.TyEnv.pointsToValue
+:::readable MojoGrimoire.Parse.givesPointers MojoGrimoire.Parse.TyEnv.madePart? MojoGrimoire.Parse.TyEnv.madePlace MojoGrimoire.Parse.TyEnv.madeLate MojoGrimoire.Parse.TyEnv.walkedValues MojoGrimoire.Parse.TyEnv.pointedValues MojoGrimoire.Parse.TyEnv.pointsToValue
 *Definition: values that a pointer may outlast.* These are the arguments that
 no variable holds and that the origin of the result names. An argument passed
 to a `var` parameter is none of them, since the call takes it over. A view that is
@@ -21,6 +21,7 @@ passed to one still shows the value that it is made of.
 A subscript of a struct whose getter gives a value, as in `f(h[4])`, is such an
 argument, and so is a part of it, as `h[4].w`. When the getter gives a
 reference, `h[4]` is a part of `h`, and the pointer points into `h`.
+An iterator points to what it only reads: the dictionary $`d` of `d.values()` and the list $`e` of `cycle(e)` are such values.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.viewedValue?
@@ -52,7 +53,7 @@ MojoGrimoire.Parse.TyEnv.madeLate 15934186317332432902
 
 MojoGrimoire.Parse.TyEnv.madePlace 17601480462341892522
 
-MojoGrimoire.Parse.TyEnv.pointedValues 13061361439399524026
+MojoGrimoire.Parse.TyEnv.pointedValues 2212021380786831562
 
 MojoGrimoire.Parse.TyEnv.pointsToValue 171037313182343061
 

@@ -6,15 +6,16 @@ rejected program. Some limits depend on the values reached during a run.
 ```
 def main():
     var r = range(3)
-    var it = reversed(r)    # a reversed iterator
+    var b = r.bounds()      # how many elements are left
     var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
-- A `for` loop over anything other than a range value
-  ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list, an array, a view, a text, a dictionary, a set or a list iterator,
-  such as an optional value
-  ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
+- Of an iterator that a variable holds: one as an argument of a function whose
+  parameter is an `Iterator` or an `Iterable`. When a value that an iterator
+  owns is passed on to another iterator, a value it no longer needs may die earlier than in
+  the compiler, and the tuple of a round of `enumerate` or `zip` may die after a variable
+  that was copied out of it
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).
@@ -29,8 +30,7 @@ def main():
   `List[Int]`. Both `iter(r)` and `r.__iter__()` make a copy.
   Taking an element with `next(r)` or `r.__next__()` advances `r`.
   The fields of all three forms can be read, written or passed by reference.
-  The distinct iterator returned by `reversed(r)` or `r.__reversed__()`
-  and the constraints of the private count queries are tracked in
+  The constraints of the private count queries are tracked in
   [#1387](https://github.com/pmatos/mojo-grimoire/issues/1387).
   Other remaining uses include methods used as values and
   `bounds`, which gives a tuple

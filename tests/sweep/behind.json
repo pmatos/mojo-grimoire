@@ -40,7 +40,6 @@
     "operand-order/q_err_int_mut_later": 1582,
     "operand-order/r_getter_by_name_index": 1582,
     "operand-order/r_int_index_beside_mut": 1582,
-    "operand-order/r_iter_getter_index": 1582,
     "operand-order/r_listinit_lit_rev": 1582,
     "operand-order/r_lit_untyped_move_then_read": 1582,
     "operand-order/r_opeq_ref_lit": 1582,
