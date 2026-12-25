@@ -113,9 +113,9 @@ theorem throughGetter_index_var (prog : Program) (x : Name) (i : Expr) (s : Stat
     (getter : hasMethod prog t "__getitem__" = false) (setter : hasMethod prog t "__setitem__" = false) :
     (throughGetter prog (.index (.var x) i)).run s = .ok (false, s) := by
   rw [throughGetter, StateT.run_bind, ty]
-  show (if (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__") = true then
-    (pure true : CheckM Bool) else pure false).run s = _
-  rw [getter, setter]
+  show (if (!t.isNum && (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__")) = true then
+    (pure true : CheckM Bool) else throughGetter prog (.var x)).run s = _
+  rw [getter, setter, Bool.or_self, Bool.and_false]
   rfl
 
 /-- A variable goes through no getter. -/
@@ -253,12 +253,13 @@ theorem placeShape_eq (prog : Program) (p : Place) :
 
 theorem missingGetter_none (prog : Program) (r : List Name) : missingGetter prog r none = none := rfl
 
-/-- The missing getter of a read subscript of type `t`: the error of the
-setter's resolution, or else `missingMethod` of `__getitem__`, when `t`
+/-- The missing getter of a read subscript of type `t`, which is not that of a
+type with all of its parameters: the error of the setter's resolution, or else `missingMethod` of `__getitem__`, when `t`
 declares a setter and no getter, and none otherwise. -/
 theorem missingGetter_some (prog : Program) (r : List Name) (t : Ty) :
     missingGetter prog r (some t) =
-      (if hasMethod prog t "__setitem__" then
+      (if let some x := wholeTypeValue? t then some (.arityMismatch x 0 1) else
+      if hasMethod prog t "__setitem__" then
         (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog r t "__setitem__").getD err
       else none) :=
   rfl

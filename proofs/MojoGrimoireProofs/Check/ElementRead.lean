@@ -255,9 +255,10 @@ theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}
   rw [form]
   rfl
 
-/-- If the indexed type is unknown, the index is checked as an integer value. -/
+/-- If the indexed type is unknown, the index is checked as an integer value, a place
+before its copy (`readIndex`). -/
 theorem checkIndex_none (prog : Program) (i : Expr) (list : ∀ t es, i ≠ .list t es) :
-    checkIndex prog none i = (do expect .int (← checkExprAs prog false i)) := by
+    checkIndex prog none i = readIndex i (checkExprAs prog false i) := by
   cases i
   case list t es => exact absurd rfl (list t es)
   all_goals rw [checkIndex.eq_def]; rfl

@@ -252,6 +252,7 @@ theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (free : f ∉ 
   · simp only [stringMethod, marked (p := "$String") (by decide +kernel)]; rfl
   · simp only [takenNames, List.mem_cons, List.not_mem_nil, or_false, not_or] at free
     simp [standardCall, free, other (g := "$broken") (by decide +kernel), other (g := "$typeMissing") (by decide +kernel),
+      other (g := "$var") (by decide +kernel), other (g := "$ref") (by decide +kernel), other (g := "$elements") (by decide +kernel),
       other (g := "$catch") (by decide +kernel), other (g := "$throw") (by decide +kernel), other (g := "$unhandled") (by decide +kernel),
       other (g := "$noCommon") (by decide +kernel), other (g := "$misraised") (by decide +kernel),
       other (g := "$caught") (by decide +kernel), other (g := "$raise") (by decide +kernel),

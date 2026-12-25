@@ -32,7 +32,12 @@ theorem binaryTyOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}
   unfold methodBinaryTy at ok
   split at ok
   · contradiction
-  · rcases value with rfl | rfl | rfl <;> exact ok
+  · have none : (seqCompare op ta).isSome = false := by rcases value with rfl | rfl | rfl <;> rfl
+    rw [none] at ok
+    simp only [Bool.false_eq_true, ite_false] at ok
+    split at ok
+    · cases ok
+    · exact ok
 
 /-- No value of the scalar functions has the operator `@`. -/
 theorem givenOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}
