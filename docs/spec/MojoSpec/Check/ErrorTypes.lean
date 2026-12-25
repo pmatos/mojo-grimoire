@@ -15,9 +15,8 @@ open MojoSpecSite
 the library's `Error` when none is written, even in a program with a struct of
 that name. It must be a type that a variable may have, and neither a trait nor a
 type that a variable hides. An iterator that has nothing left raises
-`StopIteration`, a struct with no fields that prints as its name. In a program that
-does not name this type, the error of `next(r)` is only ever an `Error` with the text
-`StopIteration`, which no such program can tell from it.
+`StopIteration`, a struct with no fields that prints as its name. A program that
+neither names this type nor calls `next` or `__next__` has no such error.
 :::
 
 ```pins

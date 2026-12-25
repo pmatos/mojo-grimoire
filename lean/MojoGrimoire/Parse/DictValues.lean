@@ -179,7 +179,6 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   | .array t n => search (.array t n) t
   | row@(.listIter t (.view _)) =>
     if isTextSpan row then return textIn a b
-    guard !(isTextIter row)
     let [a, _] := elements [t, row] | none
     if equatable prog t && a.2 == some t then search (.listIter t (.view .inferred)) t else
     let p := match b.1 with | .place p => p | e => .deref "$refView" e
@@ -209,6 +208,7 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     else if namesPlaces exp then
       some (env.settle prog (.list exp (typedArguments exp ((elements (List.replicate n .int)).map (·.1))), some exp))
     else none
+  else if f == namedBraces || f == askedBraces then some (bracesWithNames exp (f == askedBraces) ((elements []).map (·.1)))
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == setCall then some (setLiteral prog env exp n elements)
   else if f == inCall then containsCall prog elements
@@ -220,6 +220,10 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     | 1, some (.array u _) =>
       let u := (materialized (.int 0) (some u)).getD u
       some (setCreation prog (.struct (appliedName "Set" [Print.tyText u])) u n elements)
+    | _, some u =>
+      -- A set takes its elements out of a list, and an iterator is no element.
+      if n == 1 && ((rangeType? u).isSome || isIteratorTy u) then some (.call (noMatchName "Set") (es.map Prod.fst), none)
+      else (setOf? prog n elements).map fun (t, u) => setCreation prog t u n elements
     | _, _ => (setOf? prog n elements).map fun (t, u) => setCreation prog t u n elements
   else none
 

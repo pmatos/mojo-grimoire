@@ -13,7 +13,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 use: locating a place, evaluating an expression, an operand and loading
 it, calling a getter read late, destroying a value, dropping places,
 calling a function with what to do once it returns, evaluating and
-loading arguments, and reading an iterable. -/
+loading arguments, reading an iterable, and what an argument takes (`argumentOf`). -/
 structure Evaluators where
   placeRef : Place → EvalM Ref
   expr : Expr → EvalM Value
@@ -26,12 +26,13 @@ structure Evaluators where
   args : List Param → List Expr → EvalM (List Pending)
   loadArgs : List Pending → EvalM (List Arg)
   listArg : Expr → EvalM Value
+  argument : Expr → Expr
 
 /-- The evaluators of a run out of fuel: each stops it with `outOfFuel`. -/
 def Evaluators.outOfFuel : Evaluators :=
   ⟨fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, fun _ => fail .outOfFuel,
     fun _ => fail .outOfFuel, fun _ _ _ _ _ => fail .outOfFuel, fun _ => fail .outOfFuel,
     fun _ => fail .outOfFuel, fun _ _ _ _ => fail .outOfFuel, fun _ _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ => fail .outOfFuel⟩
+    fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, id⟩
 
 end MojoGrimoire.Interp

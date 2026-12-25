@@ -1,0 +1,18 @@
+struct T(ImplicitlyCopyable, RegisterPassable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+    def __deinit__(deinit self): print("del", self.n)
+    def m(self) -> Int: return self.n
+@fieldwise_init
+struct TV(TrivialRegisterPassable):
+    var n: Int
+@fieldwise_init
+struct TC(ImplicitlyCopyable):
+    var n: Int
+def rd(t: T): print("rd", t.n)
+def va(var t: T): print("va", t.n)
+def rf(ref t: T): print("rf", t.n)
+def mu(mut t: T): t.n += 1
+#each
+$body
+#end

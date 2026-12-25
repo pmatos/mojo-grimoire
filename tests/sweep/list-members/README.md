@@ -88,8 +88,9 @@ and an element with no move initializer of its own moves its fields
      (`it_string`, `it_int`, `it_enumerate`, `it_zip`).
    - `List[T](copy=ys)` is a copy of `ys` with its capacity, and
      `List[T](move=ys^)` is `ys`. At the last use of `ys`, or with a value
-     made for the call, `copy=` takes the list itself and copies nothing
-     (`ct_copy*`, `cc_copy_*`, `cc_move_*`), unlike `ys.copy()`, which always copies
+     made for the call, `copy=` takes the list itself and copies nothing, as
+     for any type ([made-copies](../made-copies/README.md);
+     `ct_copy*`, `cc_copy_*`, `cc_move_*`), unlike `ys.copy()`, which always copies
      (`cc_copy_meth_last`).
    - Without its brackets, `List(…)` takes `T` from `fill` or from the
      elements, with the type that a variable holding them has, whatever type
@@ -176,8 +177,6 @@ records one.
 
 The programs on which the model is behind are in `behind.json`. By cause:
 
-- `List[T](copy=ys)` takes the list at the last use of `ys`, and the model
-  copies it (`ct_copy_last`, `ci_inf_copy`, `mc_kwcopy`, `cc_copy_*`).
 - `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`).
 - A `for` over a literal moves the elements once more (`lx_forlit`).
 - `List` of what `iter` gives (`it_iter`), and of a dictionary's keys or

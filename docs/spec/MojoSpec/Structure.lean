@@ -24,6 +24,7 @@ import MojoSpec.Core.FloatRange
 import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Moves
+import MojoSpec.Core.MadeCopies
 import MojoSpec.Core.Unmade
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -33,14 +34,10 @@ import MojoSpec.Core.StringAffix
 import MojoSpec.Core.TextRepr
 import MojoSpec.Core.TextNumbers
 import MojoSpec.Core.TextPieces
-import MojoSpec.Core.TextSearch
 import MojoSpec.Core.TextView
 import MojoSpec.Core.TextParts
-import MojoSpec.Core.TextSplit
-import MojoSpec.Core.TextTemplate
 import MojoSpec.Core.TextBytes
 import MojoSpec.Core.Graphemes
-import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
 import MojoSpec.Core.Foreign
@@ -48,6 +45,7 @@ import MojoSpec.Core.ForeignLayout
 import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
+import MojoSpec.Core.DeclOrder
 import MojoSpec.Core.ProgramFacts
 import MojoSpec.Core.OptOut
 import MojoSpec.Core.Keywords
@@ -127,6 +125,7 @@ import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
 import MojoSpec.Parse.CallNames
 import MojoSpec.Parse.Generics
+import MojoSpec.Parse.GenericCopies
 import MojoSpec.Parse.Raised
 import MojoSpec.Parse.Handlers
 
@@ -191,6 +190,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Moves "Moves at a last use, as they are written" MojoSpec.Core.Moves (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.MadeCopies "Values made from another by keyword" MojoSpec.Core.MadeCopies (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Unmade "Values of a variable that dies at once" MojoSpec.Core.Unmade (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
@@ -211,21 +212,13 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.TextPieces "The pieces of a number" MojoSpec.Core.TextPieces (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.TextSearch "What a text holds" MojoSpec.Core.TextSearch (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.TextView "Views of a text" MojoSpec.Core.TextView (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextParts "Parts of a text" MojoSpec.Core.TextParts (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.TextSplit "Cutting a text" MojoSpec.Core.TextSplit (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.TextTemplate "T-strings" MojoSpec.Core.TextTemplate (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.TextBytes "Text read from bytes" MojoSpec.Core.TextBytes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Graphemes "Grapheme clusters" MojoSpec.Core.Graphemes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.StringFormat "String templates" MojoSpec.Core.StringFormat (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Comptime "Parameters, claims and constants" MojoSpec.Core.Comptime (level := 1)}
 
@@ -237,6 +230,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.DeclOrder "The order of declarations" MojoSpec.Core.DeclOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ProgramFacts "Facts about a whole program" MojoSpec.Core.ProgramFacts (level := 1)}
 
@@ -395,6 +390,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.CallNames "The names that a body calls" MojoSpec.Parse.CallNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.GenericCopies "What an instance copies" MojoSpec.Parse.GenericCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Raised "What a statement can raise" MojoSpec.Parse.Raised (level := 1)}
 

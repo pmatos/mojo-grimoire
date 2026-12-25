@@ -26,7 +26,7 @@ calls, and the struct has none of its own there, it is `traitConformance`. It is
 no matter whether one trait inherits the other, or whether the bodies are
 alike. Two that give different types are two methods. A default of the program clashes in
 the same way with one of the library: `write_to` and `write_repr_to` of `Writable`,
-`__hash__` of `Hashable`, and the comparisons that `Equatable` and `Comparable` give. One default that comes by two ways is one. The default values and
+`__hash__` of `Hashable`, and the comparisons that `Equatable` and `Comparable` give, and `copy` of `Copyable`. One default that comes by two ways is one. The default values and
 decorators of a default come with it. An initializer with a body in a trait is
 a default too. What dies in the body of a default is looked at in its trait
 alone, where `Self` has only what the trait gives.
@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.Default.clash 14135939091092492721
 
 MojoGrimoire.Comptime.asDeclared 12469670645233318609
 
-MojoGrimoire.Comptime.doubleDefaults 16424698959618677203
+MojoGrimoire.Comptime.doubleDefaults 7922879467337443643
 
 MojoGrimoire.Comptime.withDefaults 3929001578942057114
 
@@ -55,5 +55,5 @@ MojoGrimoire.Comptime.Default.same 6231730815031418049
 
 MojoGrimoire.Comptime.libraryDefaults 16516284707826328690
 
-MojoGrimoire.Comptime.Default.libraryClash? 15455195267046041449
+MojoGrimoire.Comptime.Default.libraryClash? 367232933939098395
 ```

@@ -1,4 +1,5 @@
 import MojoGrimoire.Print.Type
+import MojoGrimoire.Core.TextView
 
 /-!
 Function types as type arguments (#1597).
@@ -36,6 +37,20 @@ end
 the type as Mojo writes it, or `?` when that does not say all of it. -/
 def functionKey (t : Ty) : String :=
   if t matches .fn .. && saysAll t then Print.tyText t else "?"
+
+/-- The name of the type `t` as a type argument of an instance, which
+holds a `?` for a type that no instance takes. -/
+def tyKey : Ty → String
+  | .num t => t.key
+  | .bool => "Bool"
+  | .string | .str _ => "String"
+  | .struct s => s
+  | .list t => s!"List[{tyKey t}]"
+  | .array t n => s!"Array[{tyKey t}, {n}]"
+  | t@(.listIter u (.view _)) =>
+    if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
+  | .noneType => "NoneType"
+  | t => functionKey t
 
 /-- The characters of `cs` before the `)` that closes the bracket they stand in,
 and those after it; `depth` counts the brackets open among them. -/

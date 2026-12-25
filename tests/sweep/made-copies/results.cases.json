@@ -1,0 +1,15 @@
+{"template": "results.template", "cases": [
+{"name": "im_loop", "statements": ["def main() raises:\n    var t = MV(1)\n    for i in range(2):\n        t = cc(t)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["move 1", "move 1", "move 1", "move 1", "m 1", "del 1"]},
+{"name": "im_asg", "statements": ["def main() raises:\n    var t = MV(1)\n    t = cc(t)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["move 1", "move 1", "m 1", "del 1"]},
+{"name": "im_asg_c", "statements": ["def main() raises:\n    var t = MV(1)\n    t = MV(copy=t)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["move 1", "move 1", "m 1", "del 1"]},
+{"name": "im_asg_r", "statements": ["def main() raises:\n    var t = MV(1)\n    t = rc(t)\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["del 1", "move 2", "m 2", "del 2"]},
+{"name": "im_rm", "statements": ["def main() raises:\n    var t = MV(1)\n    print(cc(t).rm().n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "1", "del 1", "m"]},
+{"name": "im_same", "statements": ["def main() raises:\n    var t = MV(1)\n    print(same(cc(t)).n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "1", "del 1", "m"]},
+{"name": "im_n", "statements": ["def main() raises:\n    var t = MV(1)\n    print(cc(t).n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "1", "del 1", "m"]},
+{"name": "im_ref", "statements": ["def main() raises:\n    var t = MV(1)\n    ref r = cc(t).rm()\n    print(r.n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "1", "del 1", "m"]},
+{"name": "im_if", "statements": ["def main() raises:\n    var t = MV(1)\n    var b = len(List[Int]()) == 0\n    var a = cc(t) if b else MV(5)\n    print(\"m\", a.n)"], "outcome": "finished", "stdout": ["move 1", "move 1", "m 1", "del 1"]},
+{"name": "im_if2", "statements": ["def main() raises:\n    var t = MV(1)\n    var b = len(List[Int]()) == 0\n    var a = MV(copy=t) if b else MV(5)\n    print(\"m\", a.n)"], "outcome": "finished", "stdout": ["move 1", "m 1", "del 1"]},
+{"name": "im_if3", "statements": ["def main() raises:\n    var t = MV(1)\n    var b = len(List[Int]()) == 0\n    var a = MV(copy=t) if b else t\n    print(\"m\", a.n)"], "outcome": "finished", "stdout": ["move 1", "m 1", "del 1"]},
+{"name": "im_f", "statements": ["def main() raises:\n    var h = H(MV(1), MV(2))\n    h = H(MV(copy=h.a), MV(copy=h.b))\n    print(\"m\", h.a.n)"], "outcome": "finished", "stdout": ["move 1", "move 2", "copy 1", "copy 2", "del 1", "del 2", "move 101", "move 102", "m 101", "del 101", "del 102"]},
+{"name": "im_f2", "statements": ["def main() raises:\n    var h = H(MV(1), MV(2))\n    h = H(h.a, h.b)\n    print(\"m\", h.a.n)"], "outcome": "finished", "stdout": ["move 1", "move 2", "copy 1", "copy 2", "del 1", "del 2", "move 101", "move 102", "m 101", "del 101", "del 102"]}
+]}

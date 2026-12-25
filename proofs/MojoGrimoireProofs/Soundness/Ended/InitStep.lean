@@ -80,6 +80,7 @@ theorem Given.but {k l : Nat} {s S s' S' : Array Value} {ps : List Param} {ms : 
     exact .struct one ⟨v, w, keep a c₁, keep b c₂, is, rest⟩ c (ih ne.2)
   | place c d e f _ ih => exact .place c d e f (ih lt)
   | value c d _ ih => exact .value c d (ih lt)
+  | copied p i f _ ih => exact .copied p i f (ih lt)
 
 omit [NoCopies q] in
 /-- What holds of the caller when the struct that a call makes, in the cell after its cells, becomes another one. -/
@@ -156,7 +157,7 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
   have own : me.owned = false := by simp only [me, conv]; rfl
   have isLent : lent me = true := by unfold lent; exact ty
   have isOut : me.conv = Option.some .out := by simp only [me, conv]
-  have bind (prog : Program) (N : Nat) : bindParams prog N (self :: ps) (.place ⟨a.size, []⟩ :: as) = (do
+  have bind (prog : Program) (N : Nat) (as : List Arg) : bindParams prog N (self :: ps) (.place ⟨a.size, []⟩ :: as) = (do
       let bound ← bindParams prog N ps as
       Pure.pure (("self", me) :: bound)) := by
     simp only [bindParams, conv, name, beq_self_eq_true, bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ite_false, ite_true, pure_bind, me]
@@ -169,10 +170,16 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
   have other : isGather fd.name = false := by simpa using other
   have other₁ : isGather (initReturns fd).name = false := other
   have other₂ : isGather (initReturns (stripFun fd)).name = false := other
+  have head : self = ⟨.out, "self", self.ty⟩ := by cases self; cases conv; cases name; rfl
   unfold callFun
-  simp only [other₁, other₂, Bool.false_eq_true, ite_false, params₁, params₂, body₁, body₂, origin₁, origin₂, bind, bind_assoc, pure_bind]
+  simp only [other₁, other₂, Bool.false_eq_true, ite_false, registerReceiver (params₁.trans (congrArg (· :: ps) head)),
+    registerReceiver (params₂.trans (congrArg (· :: ps) head)), params₁, params₂, body₁, body₂, origin₁, origin₂, bind_assoc, pure_bind]
   refine Sim.level (Sim.releasing ?_)
-  refine Sim.bind (bindOk given params all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
+  refine Sim.bind (registerOk (fd := {initReturns fd with params := ps}) given params g ⟨rfl, rfl, rfl⟩) fun xs Xs s S _ ⟨e₀, e₁, e₂, passed⟩ => ?_
+  subst e₀ e₁ e₂
+  replace passed : Given q s.store S.store env (a.size + 1) ps ms Xs := passed
+  simp only [bind, bind_assoc, pure_bind]
+  refine Sim.bind (bindOk passed params all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
   subst eq
   have known : ∀ l ∈ mutCells (ps.map (·.conv == .mutable)) E, l < a.size ∧ l ∈ held h env := fun l hl => by
     obtain ⟨x, hx, b', look, frame, rfl⟩ := b.muts l hl
@@ -210,8 +217,9 @@ theorem initStep {n : Nat} (B : ∀ m < n, BlockOk q m) : InitOk q (n + 1) := by
         | head => exact out isOut
         | tail _ hp =>
           have same : a.size = p.2.ref.loc := Option.some.inj same
-          rcases b.lent p hp is with ⟨x, b', look, hx, e⟩ | le
+          rcases b.lent p hp is with ⟨x, b', look, hx, e⟩ | le | le
           · have := low look hx; omega
+          · omega
           · omega
     · refine List.pairwise_cons.mpr ⟨fun p _ k => (by cases k.1), List.pairwise_cons.mpr ⟨fun p hp k => b.ins p hp k.2,
         List.pairwise_of_forall_mem_list fun p hp _ _ k => b.ins p hp k.1⟩⟩

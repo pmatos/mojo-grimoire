@@ -24,7 +24,9 @@ list or an array itself, of the type that its elements have: `f([1, 2])` gives
 the $`T` of a `List[T]` the type `Int`. When $`P` is a list or an array too,
 the first element, a literal, says what it holds. An empty literal gives
 nothing. For any other parameter a literal has the type it has on its own, an
-array.
+array. A member `.c` has the type of another argument whose parameter has the same
+type, so `g(E.a, .b)` calls a `g(x: T, y: T)` with the cases of `E`. Braces with names have the type of
+such an argument only when it stands before them.
 :::
 
 ```pins
@@ -32,5 +34,5 @@ MojoGrimoire.Parse.TyEnv.literalTy 17075441271598770869
 
 MojoGrimoire.Parse.TyEnv.literalTy.element 15584334451864836804
 
-MojoGrimoire.Parse.TyEnv.genericCall 16498410862819634394
+MojoGrimoire.Parse.TyEnv.genericCall 7713190171983326952
 ```

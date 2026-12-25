@@ -34,7 +34,8 @@ does the same with the arguments given by other names.
 is called; of the fields, for the initializer that `@fieldwise_init`
 synthesizes; of the bound's method, for a method called through a type
 parameter; and of the function type, for a function value. The receiver of a
-method that is not static comes before every other argument.
+method that is not static comes before every other argument. A case of an `enum`
+is a value and no method, so it has no such names (`calledCase`).
 :::
 
 :::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
@@ -67,7 +68,7 @@ MojoGrimoire.Parse.funCallees 12195300917816633222
 
 MojoGrimoire.Parse.methodCallees 15881413470738618402
 
-MojoGrimoire.Parse.viewCallees 2894662116411039270
+MojoGrimoire.Parse.viewCallees 7586361840540969939
 
 MojoGrimoire.Parse.initCallees 16540439676453424418
 

@@ -22,7 +22,8 @@ $$`\begin{array}{lcl}
 An import stands among the declarations of a file. It may name `Atomic`, `Ordering`
 and `fence` of the module `std.atomic`, `Hasher`, `DefaultHasher`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
-`std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
+`std.collections`, and `DictEntry`, `DictKeyError` and `EmptyDictError` of `std.collections.dict`, and
+`EmptyOptionalError` of `std.collections.optional`. `BinaryHeap`, `BitSet`, `Counter`,
 `Deque`, `LinkedList` and `StringDict` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
 and `Deque` from `deque`. `Variant`,
 `StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
@@ -44,7 +45,7 @@ chapter on compile-time code describes. Those stand in inner modules of
 for tests and for values held back in `std.testing.suite` and
 `std.benchmark.compiler`, and those that measure a function in
 `std.benchmark.benchmark` and `std.benchmark.bencher`. For files
-and input it may name
+and input it may name `IOError` and `IOErrorKind` of `std.io`,
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
 changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
@@ -131,7 +132,7 @@ MojoGrimoire.Parse.withBuildImports 4798436375675062100
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 10064074481622063569
+MojoGrimoire.Parse.modelled 11845183634542096412
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 

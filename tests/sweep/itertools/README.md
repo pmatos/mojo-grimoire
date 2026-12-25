@@ -84,7 +84,8 @@ each pair.
    (`io_cycle`): the compiler's message has no class.
 
 7. An iterator that is given `repeat(x, times=n)` moves or copies the `x` that
-   it holds a few times more before the loop starts (`ir_61`, `ir_68`, `ir_71`).
+   it holds a few times more before the loop starts (`ir_61`, `ir_68`, `ir_71`). How often is in
+   [iterator-values](../iterator-values/README.md), rule 11.
 
 ## In the model
 
@@ -95,12 +96,7 @@ the loop takes an element (`Parse/IteratorSteps.lean`). The results as values
 owns, are in [iterator-values](../iterator-values/README.md). Left, in
 `behind.json`:
 
-- a text as an iterable, `take("hello", 2)` (`i_str`, #1820);
-- `repeat` of a type of the program inside `zip`, whose copies die too early
-  (`ir_68`, `ir_71`);
-- the lists of a `product`, which die in another order when one that no
-  place holds stands before one that a variable holds (`ix_ob`, `ix_obb`,
-  `ix_oob`), and its held elements, which die too early in a loop whose body
+- the held elements of a `product`, which die too early in a loop whose body
   always ends it (`iw_product_break`);
 - `product(take(ts, 1), product(ts, ts))`, which is `argumentExclusivity`
   (`ij_product_take_1_product`).

@@ -193,7 +193,7 @@ def lastRound (prog : Program) : Decl → ResolveM Unit
     if sd.trait || sd.archetype then return
     runTurns (· == .promised sd.name)
     if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
-    checkAt sd.name (checkComparable sd)
+    checkAt sd.name (checkComparable prog sd)
 
 /-- Resolves the declarations of the program in their order, up to the first
 error. The main file of a program of several comes first, whole (#1817). -/

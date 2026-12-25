@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.SliceMisfit
+import MojoGrimoire.Check.ErrorTypes
 import MojoGrimoire.Check.SharedOrigin
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
@@ -204,7 +205,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     if let (true, [e]) := (isView t && (listEquality? m).isSome && t matches .list _, args) then
       unless ← showsSame prog (.place p) e do throw (.typeMismatch t t)
     if elementMisfit prog t m || changing && !changes then throw (.violatedConstraint t m)
-    if isRange then checkRaises (m == "__next__")
+    if isRange then checkRaises (m == "__next__") (errorKind prog (stopTy prog))
     else if t matches .list _ then checkRaises (listMethodName m == "index")
     else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then

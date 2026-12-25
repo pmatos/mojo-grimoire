@@ -115,11 +115,6 @@ def plainFormat (e : Expr) : Bool :=
   | .str s => (s.splitOn "!r").length == 1
   | _ => false
 
-/-- The name of the operation that the method `m` of a receiver of the type `t`
-is, when that is an iterator over a text, which a place may have `held`. -/
-def iterMember? (t : Option Ty) (m : Name) (held := true) : Option Name :=
-  ((t.bind textIter?).bind (·.member held m)).map (·.method)
-
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
 of a literal is a literal of the same text, and a slice of one is as
@@ -137,7 +132,7 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
   let m := if textTy t && t != some .string && ((PieceOp.ofMethod m).isSome || (IterOp.ofMethod m).isSome) then m ++ lastingMark
-    else (iterMember? t m (receiver matches .place _)).getD m
+    else m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
   | some (.str s), _, _ =>
@@ -160,9 +155,9 @@ def unkeptPieces : Expr → Expr
   | e => e
 
 /-- Whether the method `m` of a receiver of the type `t` is an operation on
-its text, or on an iterator over one. -/
+its text. -/
 def textMethod (t : Option Ty) (m : Name) : Bool :=
-  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m || (iterMember? t m).isSome
+  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m
 
 /-- The subscript with the one index `i` of the receiver of the type `t`, a
 text: which unit it counts is not said. A view has no message for that. -/
