@@ -64,7 +64,7 @@ Any other arguments are `noMatchingInit`.
 
 MojoGrimoire.Parse.IterableCost 3124795597654632173
 
-MojoGrimoire.Parse.TyEnv.iterableCost 4190238795518175203
+MojoGrimoire.Parse.TyEnv.iterableCost 14047100871971818324
 
 MojoGrimoire.Parse.costSum 4217569091430569073
 

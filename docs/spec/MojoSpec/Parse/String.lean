@@ -108,7 +108,7 @@ MojoGrimoire.Check.printable 16998723516152850837
 
 MojoGrimoire.Parse.ownText 8815707698918341388
 
-MojoGrimoire.Parse.textMethod 8922224582979393661
+MojoGrimoire.Parse.textMethod 17567133191349493601
 
 MojoGrimoire.Parse.textIndex 374252786072820358
 
@@ -116,7 +116,7 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 6709749504235512294
+MojoGrimoire.Parse.receiverCall 9535047344609649683
 
 MojoGrimoire.Parse.plainFormat 4384138569538637216
 

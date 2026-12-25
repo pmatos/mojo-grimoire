@@ -22,15 +22,15 @@ other part is a view of the text, or a `StaticString` when the text never dies.
 
 ```pins
 
-MojoGrimoire.Check.IterOp 0
+MojoGrimoire.Check.IterOp 6099642102144346111
 
-MojoGrimoire.Check.IterOp.method 0
+MojoGrimoire.Check.IterOp.method 14087797525414233426
 
-MojoGrimoire.Check.IterOp.ofMethod 0
+MojoGrimoire.Check.IterOp.ofMethod 12525006399724309775
 
-MojoGrimoire.Check.IterOp.pieces 0
+MojoGrimoire.Check.IterOp.pieces 13782106631065513399
 
-MojoGrimoire.Check.IterOp.part 0
+MojoGrimoire.Check.IterOp.part 5309850772086714095
 
-MojoGrimoire.Check.IterOp.params 0
+MojoGrimoire.Check.IterOp.params 3200783752232742952
 ```

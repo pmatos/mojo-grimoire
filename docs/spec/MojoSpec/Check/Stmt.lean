@@ -262,7 +262,8 @@ stage, `ends`, and so is that no way reaches the end of the block of a `guard`
 A standalone call that returns a reference through a `var` origin
 does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
-An assignment to a variable that holds a view follows the rule of views.
+An assignment to a variable that holds a view follows the rule of views, unless the type of the
+view itself says what it shows, as that of an iterator's element does.
 A variable declared with a pointer type that leaves its origin open needs a
 value, and is `invalidType` without one. An assignment to a variable that holds
 a pointer makes it valid again, and a pointer that does not convert gives the
@@ -280,7 +281,7 @@ MojoGrimoire.Check.checkDecl 13569045349200666409
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 17076686875390570411
+MojoGrimoire.Check.checkAssign 186533586378762360
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 

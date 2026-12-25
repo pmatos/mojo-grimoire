@@ -32,23 +32,23 @@ the cluster. That iterator has no `len`.
 
 ```pins
 
-MojoGrimoire.Parse.textIterKinds 0
+MojoGrimoire.Parse.textIterKinds 11241433727939032134
 
-MojoGrimoire.Parse.textIterSources 0
+MojoGrimoire.Parse.textIterSources 10040183061804019849
 
-MojoGrimoire.Parse.textIterSource 0
+MojoGrimoire.Parse.textIterSource 8899316365981028267
 
-MojoGrimoire.Parse.peekedTextSource 0
+MojoGrimoire.Parse.peekedTextSource 13603523328870259277
 
-MojoGrimoire.Parse.leftOver 0
+MojoGrimoire.Parse.leftOver 9020997990826736800
 
-MojoGrimoire.Parse.optionalTextSource 0
+MojoGrimoire.Parse.optionalTextSource 10164745010076282223
 
-MojoGrimoire.Parse.peekedBackSource 0
+MojoGrimoire.Parse.peekedBackSource 16158158665983503154
 
-MojoGrimoire.Parse.countedTextSource 0
+MojoGrimoire.Parse.countedTextSource 6544986058883612800
 
-MojoGrimoire.Parse.textBytesSource 0
+MojoGrimoire.Parse.textBytesSource 2841204440229345840
 
-MojoGrimoire.Parse.textIndicesSource 0
+MojoGrimoire.Parse.textIndicesSource 12177023098614359915
 ```

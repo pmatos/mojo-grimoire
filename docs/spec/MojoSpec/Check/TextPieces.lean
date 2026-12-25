@@ -33,7 +33,7 @@ MojoGrimoire.Check.splitMethod 12856980512709681016
 
 MojoGrimoire.Check.loopedPieces 18054850363660731914
 
-MojoGrimoire.Check.givesParts 0
+MojoGrimoire.Check.givesParts 11072309449866424514
 
 MojoGrimoire.Check.textLoop 13377052942948876644
 

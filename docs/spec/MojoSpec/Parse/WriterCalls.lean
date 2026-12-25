@@ -19,7 +19,8 @@ written. A struct's own method of the name comes first, but a parameter of type
 `Some[Writer]` has the methods that `Writer` promises and no others. Each call
 is one of the operations that write, which differ in how often a `String` is given the
 text (the section on writers in the chapter on execution). `d.keys()`, `d.values()` and `d.items()` are no such calls and
-make an iterator (`TyEnv.entriesCall?`).
+make an iterator (`TyEnv.entriesCall?`), as do `s.codepoints()` and the other methods that give the parts of a text
+(`TyEnv.textIterator?`).
 :::
 
 ```pins
@@ -27,7 +28,7 @@ MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
 
-MojoGrimoire.Parse.TyEnv.earlyCall 8881982793084600895
+MojoGrimoire.Parse.TyEnv.earlyCall 16305605088686041000
 
 MojoGrimoire.Parse.reprWrite 12753647731270175282
 

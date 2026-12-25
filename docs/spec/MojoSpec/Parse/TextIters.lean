@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.TyEnv.textIterator?
 *Rule: making an iterator.* `s.codepoints()` holds a view of $`s`, so its type names the origin of what `s` holds, and a
 change of `s` makes the iterator invalid. That of a literal or of a `StaticString` holds a
-`StaticString` and gives such parts. A literal has no `bytes`.
+`StaticString` and gives such parts. A literal has no `bytes` and no `grapheme_indices`.
 :::
 
 :::readable MojoGrimoire.Parse.textWalked? MojoGrimoire.Parse.iterPieces MojoGrimoire.Parse.walkedArgs
@@ -28,13 +28,13 @@ parts of the text in order, as they do for an iterator in a variable. All the pa
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.textIterator? 0
+MojoGrimoire.Parse.TyEnv.textIterator? 8542497540327570423
 
-MojoGrimoire.Parse.textWalked? 0
+MojoGrimoire.Parse.textWalked? 10680421519566587020
 
-MojoGrimoire.Parse.iterPieces 0
+MojoGrimoire.Parse.iterPieces 861620970367143710
 
-MojoGrimoire.Parse.walkedArgs 0
+MojoGrimoire.Parse.walkedArgs 249207742767620373
 
-MojoGrimoire.Parse.iterFunction 0
+MojoGrimoire.Parse.iterFunction 8036521998011303120
 ```

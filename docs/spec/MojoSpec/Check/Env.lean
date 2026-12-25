@@ -205,7 +205,7 @@ MojoGrimoire.Check.fieldOf 15470316784652088399
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 9424640056065941764
+MojoGrimoire.Check.typeName 1464303115138656191
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -241,5 +241,5 @@ MojoGrimoire.Check.validParams 9299469407985828707
 
 MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
-MojoGrimoire.Check.keptByTransfer 14634347513381568848
+MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```

@@ -123,7 +123,7 @@ MojoGrimoire.Parse.countIterSource 6356798721178065581
 
 MojoGrimoire.Parse.repeatIterSource 13806575099798755051
 
-MojoGrimoire.Parse.productIterSource 11134632968511844630
+MojoGrimoire.Parse.productIterSource 15251647117001807845
 
 MojoGrimoire.Parse.flatIterSource 18109942941307624032
 
@@ -135,7 +135,7 @@ MojoGrimoire.Parse.nextIterSource 14134335111609295809
 
 MojoGrimoire.Parse.boundsIterSource 13972735565124566247
 
-MojoGrimoire.Parse.takenIterSource 6655208686900331786
+MojoGrimoire.Parse.takenIterSource 15050614593149472509
 
 MojoGrimoire.Parse.listedIterSource 9996102447589911397
 
