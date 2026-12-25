@@ -83,7 +83,8 @@ end
 type `t`, moved once more where it dies. -/
 def shiftedDrop (y : Name) (t : Ty) : List Stmt → Option (List Stmt)
   | .drop p :: rest => if p == .var y then
-      some (.decl "%moved" t (some (.transfer (.var y))) :: .drop (.var "%moved") :: rest)
+      let moved := "%moved." ++ y
+      some (.decl moved t (some (.transfer (.var y))) :: .drop (.var moved) :: rest)
     else (shiftedDrop y t rest).map (.drop p :: ·)
   | _ => none
 
