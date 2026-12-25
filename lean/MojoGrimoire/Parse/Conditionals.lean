@@ -24,7 +24,7 @@ branches are `var v = mk(1)` with `h = v^`, and `h = x`, and then
 
 An arm that is a place is given to the variable by the rule of
 transfers: a variable at its last use moves, and any other place is copied.
-An arm that is a value, or that converts, is made and then moved once. The
+Any other arm is made and then moved once. The
 value of a `var`, of an assignment or of a `return` is made in the variable,
 the place or the result itself, but for an arm that names the variable
 assigned to, which is made elsewhere and then moved in.
@@ -33,7 +33,7 @@ The condition and the arm run in the first step of the order of operands,
 in the order of the text. So what the statement evaluates before them, the
 calls and the indices of the operands on their left, runs before the `if`,
 each in a hidden variable of its own (`hoist`), while the places on their
-left are read once the operation runs, as they always are. A conditional in
+left are read once the operation runs. A conditional in
 the right operand of `and` or `or` runs only when the left one lets it, and
 one in the condition of a loop before each round.
 

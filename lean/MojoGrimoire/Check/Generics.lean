@@ -275,11 +275,6 @@ def FnParams.substStructs (σ : List (Name × Ty)) : FnParams → FnParams
     else .cons x c u (FnParams.substStructs σ ps)
 end
 
-/-- Whether an argument of the type `t` lacks the trait `k` although the type in
-brackets has it: the value `None` is neither `Writable` nor `Defaultable`, and
-`NoneType` is both. -/
-def valueLacks (t : Ty) (k : Name) : Bool := t == .noneType && ["Writable", "Defaultable"].contains k
-
 /-- The archetypes of the type parameters of the generic function `g`,
 in order. -/
 def archetypesOf (prog : Program) (g : Name) : List Name :=

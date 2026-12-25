@@ -110,7 +110,7 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
-:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.valueLacks
+:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes
 *Rule: the instance a call runs.* A call of a generic function or method
 with as many arguments as parameters binds each type parameter to the type
 argument written for it, or else to a type that the arguments give. It
@@ -122,8 +122,7 @@ result of a function type, at any depth. The value `None` binds it to `NoneType`
 meets no bound `Writable` or `Defaultable`, which `NoneType` in brackets does. A list, an array or a view given
 for a view binds the type of its elements, and a value given for an optional
 value binds what it holds. An integer literal is an `Int`. A function binds its
-function type. `None` binds its own type, which has neither `Writable` nor
-`Defaultable`, although `NoneType` written in brackets has both.
+function type.
 
 When every type parameter is bound to a type that meets its bounds, the call
 runs that instance, with its parameters and its result at those types. When
@@ -191,5 +190,4 @@ MojoGrimoire.Check.typeNameTy 10883491858235112322
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
 
-MojoGrimoire.Check.valueLacks 8946709772196966343
 ```

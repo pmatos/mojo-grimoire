@@ -61,4 +61,9 @@ def lackedTrait (k : Name) (t : Ty) : CheckError :=
   | some x => .typeAsValue x
   | none => .typeMismatch (.struct k) t
 
+/-- Whether an argument of the type `t` lacks the trait `k` although the type in
+brackets has it: the value `None` is neither `Writable` nor `Defaultable`, and
+`NoneType` is both. -/
+def valueLacks (t : Ty) (k : Name) : Bool := t == .noneType && ["Writable", "Defaultable"].contains k
+
 end MojoGrimoire.Check

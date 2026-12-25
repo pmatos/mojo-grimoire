@@ -60,7 +60,5 @@ MojoGrimoire.Parse.nameValue 752306416821050972
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 
-MojoGrimoire.Parse.typeAlone 10147793470247223286
-
 MojoGrimoire.Parse.writtenTypeValue 6896643177286437554
 ```

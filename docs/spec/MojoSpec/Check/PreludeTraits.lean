@@ -43,7 +43,14 @@ with the length 1, and a `Bool` is `Intable` and
 of a generic type alone, `List`, gives a parameter no type at all, `typeAsValue`.
 :::
 
+:::readable MojoGrimoire.Check.valueLacks
+*Rule: `None` as an argument.* The value `None` gives a type parameter a type that is neither
+`Writable` nor `Defaultable`, though `NoneType` in brackets is both.
+:::
+
 ```pins
+MojoGrimoire.Check.valueLacks 10000000
+
 MojoGrimoire.Check.preludeParents 9842795713309622639
 
 MojoGrimoire.Check.intTraits 5235157619583718673
