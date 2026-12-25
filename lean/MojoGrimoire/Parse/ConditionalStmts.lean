@@ -79,7 +79,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       let h ← hiddenName
       sc.emit (.decl h t (some (← sc.lower t e)))
       return [.assign (.index q i) (← sc.heldValue h)]
-    let exp := ((inferPlace prog env p).ty).getD .unknown
+    let exp := env.takenTy prog p
     match (if storesDirectly prog env p then sc.madeInPlace? env exp e else none) with
     | some (u, c, a, b) =>
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b

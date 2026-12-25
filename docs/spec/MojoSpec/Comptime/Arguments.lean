@@ -18,7 +18,8 @@ until `f` is known to be a declaration with parameters.
 :::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit MojoGrimoire.Comptime.noBrackets
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
-their types.
+their types. Brackets after a function without parameters are
+`unexpectedKeyword` when the first argument in them has a name, and else `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.libraryName
@@ -88,5 +89,5 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 
 MojoGrimoire.Comptime.givenValues 2655983684306048800
 
-MojoGrimoire.Comptime.noBrackets 5651061183947958534
+MojoGrimoire.Comptime.noBrackets 13732696944297194489
 ```

@@ -56,6 +56,23 @@ def nameParts (s : Name) : Option (Name × List Suffix) := do
   let (r, _) ← (read.run (textState s toks)).toOption
   return r
 
+/-- Whether brackets after a name for `m` are the subscript of a value, and not
+the arguments of a declaration. A function takes none. -/
+def Meaning.subscripts : Meaning → Bool
+  | .value _ .unknown | .value _ (.fn ..) => false
+  | .value .. => true
+  | _ => false
+
+/-- The part of the value `x` that the text `x[at=3].n` names, whose suffixes
+are `parts`. Nothing written there tells such a constant from a declaration with
+parameters (`MojoGrimoire.Parse.appliedPlace`). -/
+def subscriptOf (x : Name) (parts : List Suffix) : Option Place :=
+  parts.foldlM (init := Place.var x) fun p part => match part with
+    | .member k => some (.field p k)
+    | .brackets [(none, e)] => some (.index p e)
+    | .brackets args => some (.index p (indices (args.map fun (x, e) => x.elim e (keywordArg · e))))
+    | .called => none
+
 /-- Whether the argument leaves open every parameter that no other one gives. -/
 def isRest (a : BracketArg) : Bool := a.2 == .place (.var "...") || a.2 == .place (.var "*")
 

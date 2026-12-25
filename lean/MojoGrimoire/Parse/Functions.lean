@@ -30,6 +30,7 @@ def argumentFor (prog : Program) (env : TyEnv) (t : Ty) (r : TypedArg) : Option 
   if materialized r.1 r.2 == some t then read (given t r).1
   else if let .num _ := t then
     if (literalNumber? r.1).isSome then read (given t r).1 else none
+  else if let some r := (t.lanes?).bind (filled? · r) then read r.1
   else if let some r := converted? prog t r then read r.1
   else if let some r := (heldTy? prog t).bind (wrapped t · r) then read r.1
   else match untypedList r.1 with

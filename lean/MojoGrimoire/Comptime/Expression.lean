@@ -301,6 +301,19 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
     let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
     some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
 
+/-- The error of a subscript by `i` of a constant of the type `t` that nothing
+reads. It comes before that of a constant that the run cannot have. -/
+def unreadIndex? (out : Program) (t : Ty) (i : Expr) : Option CheckError :=
+  match t with
+  | .struct s => do
+    let sd ← findStruct out s
+    if sd.methods.any (baseName ·.name == "__getitem__") then none else some (.notAList t)
+  | .list _ => (indices? i).map fun _ => .noMatchingMethod "__getitem__"
+  | .array .. => match indices? i with
+    | some [_] => some (.noMatchingMethod "__getitem__")
+    | _ => none
+  | _ => none
+
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
@@ -315,13 +328,19 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | none => do
     if let some part ← openPart? r sc p then return ← heldPlaceOf (← partCall r sc part (Print.exprText 0 (.place p)))
     match p with
-    | .var x => pure (.var x)
+    | .var x => do
+      if let some (h, parts) := nameParts x then
+        if (← r.known sc (.var h)).any (·.subscripts) then
+          if let some p := subscriptOf h parts then return ← r.place sc p
+      pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
     | .index q i => do
       if let some (.pack a n texts) ← r.known sc q then
         return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
+      if let some (.value _ t) ← r.known sc q then
+        if let some err := unreadIndex? (← get).out t i then return ← heldPlaceOf (← erroneous sc err)
       if let some t ← typeOf sc (.place q) then
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
           return .index (← r.place sc q) (typeValue u)

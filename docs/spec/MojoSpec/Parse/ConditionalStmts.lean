@@ -23,7 +23,8 @@ one expected, and when a setter writes the element assigned to.
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
-reference. An assignment to a place that an arm reads makes the value first.
+reference. A conditional that is assigned has the type of what reading the place
+gives, `s[i]` with a getter too. An assignment to a place that an arm reads makes the value first.
 In `p op= a if c else b`, the calls that find `p` run before the condition, and so
 they do in `p = e` when `e` needs statements and is not a conditional made in place. When `s[i, j]` is a
 number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
@@ -50,7 +51,7 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 14720002914574118745
+MojoGrimoire.Parse.BodyScope.lowerStmt 15908196224430945491
 
 MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 

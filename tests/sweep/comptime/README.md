@@ -137,6 +137,11 @@ behaved alike. The `random_*` probes of `comptime-if/` and
      works when `N` cannot be copied, and no destructor of `N` runs
      (`eval_struct_movable`, `use_field_*`, `made_int*`, `made_prt`).
      A method call on `N` makes the whole of `N`.
+   - A subscript of a constant is one of its value, with several indices or
+     a keyword too: `N[at=i]`, `N[i, 2]` (`ks_*`). Its getter is looked for
+     before `N` is made, so a value that has none is `notAList` even where it
+     could not be copied (`ks_no_getter*`, `ks_list_two`). Brackets after a
+     function that takes no parameters are an error (`ks_function*`).
 9. **An implicit use is made last.** In a call, the arguments that are calls
    are evaluated first, from left to right, and the constants are made just
    before the call. The temporaries die after it in the reverse order, so
@@ -214,6 +219,7 @@ Their probes have no recorded result:
 - `use_`: a constant used at run time. `made_`: when it is made and dies.
   There `A` and `B` stand for constants, `t` for the result of a call, `v`
   for a variable and `x` for an element of a list, in the order of the text.
+- `ks_`: a subscript of a constant, and of a variable of the same type.
 - `reach_`: which code is reached, and the first error.
 - `run_c_`, `run_sys_`: C functions and other surroundings of a run at compile
   time. `run_fn_`: calls of function values there. `run_d_`: default values
@@ -236,7 +242,7 @@ generic code does not prove, and a function as a claim.
 
 ## Status
 
-The four folders hold 1379 probes, 460 of them here, and the rule explains the
+The four folders hold 1432 probes, 513 of them here, and the rule explains the
 result of each. All are
 recorded at both of the suite's optimization levels, but for the six above.
 The model agrees on all but those in the folders' `behind.json`, nearly all of

@@ -208,7 +208,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
             pure m
           | _, _ => pure none
       rest.foldlM (init := some m) fun m s => match m, s with
-        | some m, .brackets args => some <$> applied r sc m args
+        | some m, .brackets args => if m.subscripts then pure none else some <$> applied r sc m args
         | some m, .member k => do
           match ← memberMeaning r sc m k with
           | some m => pure (some m)

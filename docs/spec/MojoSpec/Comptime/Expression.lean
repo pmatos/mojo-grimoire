@@ -55,6 +55,13 @@ attribute. When no `__setitem__` fits and the struct has no `__getitem__`, the a
 `missingMethod` of the getter. An operator that stores, such as `q[i] += e`, is outside the subset here.
 :::
 
+:::readable MojoGrimoire.Comptime.unreadIndex?
+*Rule: a subscript that a constant does not have.* The getter is looked for before the
+value is made. So for a type that has none the subscript is `notAList`, and one with
+several indices of a list is `noMatchingMethod`, though the running program
+could not have the value either.
+:::
+
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
@@ -79,7 +86,7 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 3511166491275031691
+MojoGrimoire.Comptime.placeStep 5183064027573701810
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
@@ -94,4 +101,6 @@ MojoGrimoire.Comptime.partCall 12862360939194252060
 MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
+
+MojoGrimoire.Comptime.unreadIndex? 11004531240849918516
 ```

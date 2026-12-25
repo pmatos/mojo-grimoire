@@ -109,13 +109,26 @@ def knownDType? : Expr → Option NumTy
 /-- The value `e` of `DType`, as the member that it is when that is known. -/
 def namedDType (e : Expr) : Expr := (knownDType? e).elim e fun t => dtypeValue t.dtypeName
 
-/-- The value that `e` has when it is a `DType`: a member that it names, or a
-constant or a parameter. -/
+/-- The value that `e` has when it is a `DType`: a member that it names, a
+constant or a parameter, or the arm of a conditional between two of these that
+its test picks. While the test is not known, the value is not either. -/
 def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   if let some k := dtypeName? e then return some (← dtypeMember sc k)
-  let .place p := e | pure none
-  match ← r.known sc p with
-  | some (.value e t) => pure (if t == dtypeTy then some e else none)
+  match e with
+  | .call "$if" [c, a, b] => do
+    let some a ← dtypeOf? r sc a | pure none
+    let some b ← dtypeOf? r sc b | pure none
+    let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)
+    let st ← get
+    let key (e : Expr) := (norm st.table false e).key
+    if key a == key b then return some a
+    match (norm st.table false c).truth? with
+    | some c => pure (some (bif c then a else b))
+    | none => if st.checking then some <$> symbolFor (norm st.table false (.call "$if" [c, a, b])) dtypeTy else pure none
+  | .place p => do
+    match ← r.known sc p with
+    | some (.value e t) => pure (if t == dtypeTy then some e else none)
+    | _ => pure none
   | _ => pure none
 
 /-- The number type that the value `e` of `DType` names. One that is not known

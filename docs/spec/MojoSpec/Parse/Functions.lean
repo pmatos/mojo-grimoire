@@ -15,7 +15,7 @@ open MojoSpecSite
 a call of `min`, `max`, `round`, `divmod` and `pow`: a literal has the type
 that a variable holding it has. Every later argument for a parameter of type
 $`T` has that type or converts to it, as a literal does, or a value that an
-`@implicit` initializer of $`T` takes. So `min(a, 1)` is a call for an `Int8`
+`@implicit` initializer of $`T` takes. A literal that fills a vector type $`T` does so too. So `min(a, 1)` is a call for an `Int8`
 named `a`, and `min(1, a)` is `noMatchingInit`. The type that the context
 expects does not count.
 :::
@@ -93,7 +93,7 @@ memory. Anything but a type in the brackets is
 :::
 
 ```pins
-MojoGrimoire.Parse.argumentFor 5366040928508031086
+MojoGrimoire.Parse.argumentFor 17896846463443383656
 
 MojoGrimoire.Parse.callFor 5274875007899077902
 

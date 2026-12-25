@@ -36,7 +36,10 @@ is a value behind a subscript, not a place of its own.
      for `T`; a scalar of any type, or an `Int`, is converted as `T(x)`
      does (`c_ctor_i16`, `x_splat_f64_int`). A `Bool` needs the keyword
      `fill=` (`c_bool_splat`, `c_bool_fill`), but a `Scalar[DType.bool]`
-     does not (`x_splat_bs`);
+     does not (`x_splat_bs`).
+     An argument of a call whose type is a vector, as `x` of `xs.append(x)`
+     or `fill` of `Array[SIMD[DType.t, n], 2](fill=x)`, takes a number
+     literal so, but no `Int`, `Float64` or `Bool` (`fl_*`);
    - `n` values, each of which must convert to `T` implicitly
      (`c_ctor_i32s`, `c_ctor_ints`, `c_int_bool`);
    - a vector of `n` lanes, each converted (`c_ctor_vecf`). Another length

@@ -106,13 +106,17 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
     else match t, values with
     | .struct s, values =>
       let cs := indexCallees prog s "__getitem__"
-      -- A variant takes one type (#2059).
-      let extra := if isVariantName s && values.length > 1 then some .extra else none
+      -- A variant takes one type (#2059), and a tuple one number.
+      let extra : Option Misbinding := match names with
+        | _ :: _ :: _ => if isVariantName s || isTupleName s then some .extra else none
+        | [some x] => if isTupleName s then some (.unexpected x) else none
+        | _ => none
       match extra <|> misboundIndices cs names false, values with
       | some why, _ => .index q (.call (misboundCallee why) values)
       | none, [e] => if oneIndex cs false || cs.isEmpty then .index q e else kept
       | none, e :: _ => if cs.isEmpty then .index q e else kept
       | none, [] => kept
+    | .bool, e :: _ => .index q e
     | _, [e] =>
       if names == [none] || (namesPlaces t || t == .unknown) && names == [some "unsafe_offset"] then .index q e else kept
     | _, _ => kept
@@ -213,7 +217,7 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
     else match t with
     | .struct s =>
       let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
-      if gets.isEmpty then .assign (.index q (values.headD e)) e else
+      if gets.isEmpty then .assign (if values.isEmpty then .index q e else bindIndices prog env q args) e else
       match misfit? gets sets names values e, sets, values with
       | some call, _, _ => .expr call
       | none, [c], values =>
