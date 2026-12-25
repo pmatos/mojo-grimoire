@@ -174,6 +174,12 @@ def heldShown : Name := "$seen"
 starts there. -/
 def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod || m == heldShown
 
+/-- Whether the method `m` of a pointer reads the pointer alone. Any other is a call that is given the
+pointer, and may reach what it points to. -/
+def pointerOnly (m : Name) : Bool :=
+  pointeeMethod m || ["unsafe_offset", "unsafe_bitcast", "unsafe_origin_cast", "$size", "$align", "$held",
+    "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"].contains m
+
 /-- The method `viewHeld` of a view of elements of type `t`. -/
 def viewHeldSig (t : Ty) : Signature :=
   ⟨some ⟨.ref, "self", heldViewTy t⟩, [],

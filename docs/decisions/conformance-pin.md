@@ -23,7 +23,9 @@ One PR moves the pin. It starts only when
    ([spec.md](spec.md#the-spec-documents-the-language)). Search the
    repository for the old version: `AGENTS.md`, `README.md`,
    [conformance.md](conformance.md#running-the-reference-compiler) and Lean
-   comments name it too. Keep it where it records history.
+   comments name it too. Keep it where it records history. The move changes
+   no other module of `lean/MojoGrimoire/`, comments included
+   ([why](process-verification.md#a-change-does-not-edit-its-judge)).
 2. Record the suite again with `scripts/conformance.py record --batch`
    ([programs built together](#programs-built-together)), then the
    programs of `tests/gm/`, which it takes only by name, and `tests/sweep`,

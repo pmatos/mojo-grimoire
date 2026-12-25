@@ -147,7 +147,7 @@ def qualifiedName (s : String) : String :=
 /-- The text `s`, which answers the question `what`. It is a constant, but not
 one that is known before the program runs. -/
 def answerText (s : Option String) (what : String) : M Expr := do
-  if (← get).checking then return ← symbolFor (.other what) .string
+  if (← get).checking then return ← symbolFor (.other what) staticText
   let some s := s | outside "the name of this type"
   pure (.str s)
 
@@ -197,10 +197,10 @@ def ask (r : Reader) (sc : Scope) (t : Ty) (m : Name) (brackets : List BracketAr
   | "field_count", _ => plain (fieldCount sc t)
   | "field_names", _ => plain do
     match ← fieldsOf sc t with
-    | some fs => pure (.list (.array .string fs.length) (fs.map fun (f, _) => .str f))
+    | some fs => pure (.list (.array staticText fs.length) (fs.map fun (f, _) => .str f))
     | none =>
       let n ← sizeOf (← fieldCount sc t)
-      symbolFor (.other s!"field names of {text}") (.array .string n)
+      symbolFor (.other s!"field names of {text}") (.array staticText n)
   | "field_index", [(none, e)] =>
     let f ← constantText r sc e
     match ← fieldNamed sc t f with

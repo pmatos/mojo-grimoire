@@ -100,7 +100,7 @@ MojoGrimoire.Check.reachThrough 12760601432158094865
 
 MojoGrimoire.Check.reachedArgs 13347393392938546534
 
-MojoGrimoire.Check.looksOnly 8567553122446153214
+MojoGrimoire.Check.looksOnly 12673697980331622204
 
 MojoGrimoire.Check.reachedReceiver 11702995171981385476
 
@@ -128,7 +128,7 @@ MojoGrimoire.Check.prepareArgs 12243409060699079747
 
 MojoGrimoire.Check.reachWhen 16355106249752622572
 
-MojoGrimoire.Check.heldValue 15813524769676050001
+MojoGrimoire.Check.heldValue 16754995318819575594
 
 MojoGrimoire.Check.walksElements 4056259058429243328
 

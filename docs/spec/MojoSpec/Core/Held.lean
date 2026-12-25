@@ -36,6 +36,11 @@ have.
 origins back.
 :::
 
+:::readable MojoGrimoire.Core.namedReceiver
+*Definition: the struct that a call names.* `V[origin_of(a)].m(x)` names the struct with its origins, and `V[_].m(x)`
+names `V` alone, as `V.m(x)` does.
+:::
+
 :::readable MojoGrimoire.Core.isOwn
 *Definition: values of one struct.* The methods and the initializers of a struct
 belong to its values with any origins.
@@ -56,7 +61,7 @@ MojoGrimoire.Core.heldText 4922946133186465561
 
 MojoGrimoire.Core.heldPart 2745921037577457199
 
-MojoGrimoire.Core.heldStep 11965998893489529024
+MojoGrimoire.Core.heldStep 12376293637790114151
 
 MojoGrimoire.Core.heldEscapes 180393002718099281
 
@@ -66,9 +71,11 @@ MojoGrimoire.Core.heldText? 9019273278619741225
 
 MojoGrimoire.Core.heldPart? 7242618340595272960
 
-MojoGrimoire.Core.heldStep? 13385685227606836927
+MojoGrimoire.Core.heldStep? 6032459279794397755
 
 MojoGrimoire.Core.unescapeHeld 16871691547026034355
 
 MojoGrimoire.Core.isOwn 12739062999316658801
+
+MojoGrimoire.Core.namedReceiver 284369575173998915
 ```

@@ -1,0 +1,3 @@
+{"template": "element3.template", "cases": [
+{"name": "cg_Inteqexpr", "statements": ["def main():\n    var s = SI()\n    match s:\n        case [==e(0), ==e(1), a]: print(\"x\", a)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["len", "get 0", "e 0", "get 1", "e 1", "get 2", "x 2"]}
+]}

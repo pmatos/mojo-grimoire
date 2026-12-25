@@ -98,9 +98,7 @@ pointer or the view alone, or, for `append` and `insert`, stores a value. What t
 leads to may still hold pointers of its own, which count (`reachedCall`). -/
 def looksOnly (t : Ty) (m : Name) : Bool :=
   match t with
-  | .listIter _ (.pointer ..) =>
-    pointeeMethod m || ["unsafe_offset", "unsafe_bitcast", "unsafe_origin_cast", "$size", "$align", "$held",
-      "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"].contains m
+  | .listIter _ (.pointer ..) => pointerOnly m
   | .listIter _ (.held ..) => m == heldShown
   | .listIter _ (.view _) => m == viewHeld || (sliceOf m).isSome ||
       ["__iter__", "$positions", "$element", "__getitem__", "__len__", "__bool__", "unsafe_ptr", "as_imm", "unsafe_get", "__eq__", "__ne__"].contains m
@@ -174,7 +172,7 @@ def reachWhen (prog : Program) (e : Expr) (t : Ty) (calls : Ty → Bool := fun _
 def heldValue (prog : Program) (t : Ty) (e : Expr) (misfit value : CheckM Ty) : CheckM Ty := do
   if let .struct s := t then
     if (heldParts s).2.isEmpty then return ← misfit
-  rejectOriginNames t
+  rejectOriginNames prog t
   if let .struct s := t then
     unless reachesHeld prog s do throw (.noMatchingInit t)
   let t ← givenPointer t (← value) e

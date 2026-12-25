@@ -66,7 +66,8 @@ The construction of a type parameter that can be moved and not copied is
 `arityMismatch` instead: the initializer that moves a value lacks its argument.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A method called through a trait's name,
+receiver as its first argument. In `V[o].m(…)` the origin that the call names stands in
+that signature (`namedSignature`). A method called through a trait's name,
 $`K.m(x)`, is `unknownAttribute`: a trait is no value that has
 attributes. A call of an instance of a generic
 function that cannot exist has that instance's error (`instanceError`),
@@ -162,7 +163,7 @@ pointer to a value of no known type, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types,
-whose result is one, and whose `abi`, if any, names
+whose result and type of errors, if it names one, are such types, and whose `abi`, if any, names
 conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
@@ -212,7 +213,7 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 15287772839718820268
+MojoGrimoire.Check.callSig 14856235463349150276
 
 MojoGrimoire.Check.methodSig 3639209446734998220
 
@@ -238,7 +239,7 @@ MojoGrimoire.Check.operatorNoMatch 10172505016072624333
 
 MojoGrimoire.Check.failedOperator 1040901672830759040
 
-MojoGrimoire.Check.validParams 9299469407985828707
+MojoGrimoire.Check.validParams 12171187392191892223
 
 MojoGrimoire.Check.StringOp.signature 5735482396127963972
 

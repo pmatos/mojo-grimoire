@@ -33,6 +33,33 @@ point to. The origins that a caller gives are none of the function's. -/
 def Slots.pointed (sl : Slots) (t : Ty) : List Place :=
   ((originParts t).filter fun p => !isOpenRoot p.root && p.root != consumedRoot).flatMap fun p => sl.of p.place
 
+/-- Whether the type `t` is that of a pointer that may point to any variable. -/
+def pointsAnywhere (t : Ty) : Bool := t matches .listIter _ (.pointer _ .any)
+
+/-- Whether the type `t` names a pointer that may point to any variable. -/
+def namesAny : Ty → Bool
+  | .listIter t (.pointer _ o) | .listIter t (.held _ o) => o == .any || namesAny t
+  | .struct s => (heldParts s).2.any (·.2 == .any)
+  | .list t | .array t _ | .listIter t _ => namesAny t
+  | _ => false
+
+/-- The slots of the variables in scope, `env`, that hold a value on every path: a pointer to any origin may
+point to each. A reference has none of its own. -/
+def Slots.inScope (sl : Slots) (env : List (Name × Ty)) : List Place :=
+  (env.filter fun (x, _) => x != resultName && (sl.aliases.lookup x).isNone && !sl.unvalued.get.contains x).flatMap fun (x, _) =>
+    sl.within (.var x)
+
+/-- The names that stand for a variable among `env` that holds a pointer to any origin, or for what it holds. -/
+def anyHolders (env : List (Name × Ty)) : List Name :=
+  (env.filter (namesAny ·.2)).flatMap fun (x, _) => [x, heldAlias x]
+
+/-- The slots `sl` in the scope of the variables `env`, some of which hold a pointer to any origin: a use of one
+of these is a use of every variable that has a value there. -/
+def Slots.reach (sl : Slots) (env : List (Name × Ty)) : Slots :=
+  { sl with aliases := if sl.anywhere.isEmpty then sl.aliases else
+      sl.aliases.map fun (y, os) => (y, if sl.anywhere.contains y then
+        union (os.filter fun q => !sl.unvalued.get.contains (splitPlace q).1) (sl.inScope env) else os) }
+
 /-- Whether `e` makes an empty list, or the empty value of a type of optional values:
 the type names the places of a pointer that the value does not hold. -/
 def makesEmpty : Expr → Bool
@@ -78,14 +105,14 @@ def pointeeOrigins (prog : Program) (sl : Slots) (env : List (Name × Ty)) (p : 
   return (pointedPlaces t o).map partOrigin
 
 /-- The slots of the places that the method `m` of the pointer in `p` gives; none
-for any other method. The call is done with the pointer once it has read it, so
+for any other method. A pointer to any variable gives those in scope. The call is done with the pointer once it has read it, so
 the value that holds it is not among them. -/
 def pointeeSlots (prog : Program) (sl : Slots) (env : List (Name × Ty)) (p : Place) (m : Name) :
     Option (List Place) := do
   guard (pointeeMethod m)
   let t := (← placeAt prog (originEnv sl env) p).ty
   guard (isPointer t)
-  return sl.pointed t
+  return if pointsAnywhere t then sl.inScope env else sl.pointed t
 
 /-- The name under which `Slots.aliases` keeps what the variable `x` of type `t`
 points to: its own, or `heldAlias` for a value that has an end. -/

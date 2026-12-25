@@ -49,6 +49,11 @@ part that follows it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
 In the pattern of a `for`, a `_` beside parts that all leave the tuple leaves it too.
 :::
 
+:::readable MojoGrimoire.Parse.chainedName MojoGrimoire.Parse.chainedValue
+*Definition: a sequence in a chain.* In `a = [b, c] = e` one more hidden variable
+holds the value of $`e`, which the pattern takes apart and $`a` takes whole.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.unpackPart 6233885443087014337
@@ -91,11 +96,15 @@ MojoGrimoire.Parse.restItems 17637006595914249007
 
 MojoGrimoire.Parse.lengthTest 10453305861665893974
 
-MojoGrimoire.Parse.elementsInto 13003309795514995064
+MojoGrimoire.Parse.elementsInto 18110007235744542689
 
 MojoGrimoire.Parse.partInto 5341564289976863722
 
 MojoGrimoire.Parse.elementStmts 9130390213761867866
+
+MojoGrimoire.Parse.chainedName 11632270621774120353
+
+MojoGrimoire.Parse.chainedValue 3111289482345927184
 
 MojoGrimoire.Parse.takesParts 10751569577149141136
 ```
