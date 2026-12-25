@@ -20,8 +20,6 @@
     "fixed-arrays/ow_ar_repeat_lit": 2060,
     "fixed-arrays/ow_ar_repeat_ok": 2060,
     "fixed-arrays/ow_ar_repeat_one": 2060,
-    "fixed-arrays/st_comptime": 2060,
-    "fixed-arrays/st_param_value": 2060,
     "fixed-arrays/st_params": 2060,
     "fixed-arrays/st_pointer": 2060
   }

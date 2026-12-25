@@ -83,7 +83,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 5856907419283722033
+MojoGrimoire.Parse.Stmt.typedOutside 2147456188685845825
 
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 15026205346436750836
@@ -127,7 +127,7 @@ MojoGrimoire.Parse.FunDecl.packsAsLists 1407522172329230132
 
 MojoGrimoire.Parse.subjectName 15724417657150038628
 
-MojoGrimoire.Parse.TyEnv.withParts 13963332403226547126
+MojoGrimoire.Parse.TyEnv.withParts 3750621750756346962
 
 MojoGrimoire.Parse.TyEnv.matching 5196173549887697390
 

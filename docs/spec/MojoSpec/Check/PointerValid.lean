@@ -49,7 +49,7 @@ names.
 *Rule: names in an origin.* A name in an origin must be in scope. In a
 signature it must be a parameter or an origin parameter of the function.
 Otherwise it is `unknownVariable`. A variable written where an origin is
-expected, as in `Pointer[Int, x]`, is `valueAsType`.
+expected, as in `Pointer[Int, x]`, is `valueAsType`. An origin that does not fit `[o: MutOrigin]` is `typeMismatch`.
 :::
 
 ```pins
@@ -71,7 +71,7 @@ MojoGrimoire.Check.readAgain 9906333739913519397
 
 MojoGrimoire.Check.requireWhole 4174591730411110251
 
-MojoGrimoire.Check.signatureOriginError 1267226303510824105
+MojoGrimoire.Check.signatureOriginError 12020646079074213290
 
 MojoGrimoire.Check.rejectOriginNames 14633337941751893613
 
