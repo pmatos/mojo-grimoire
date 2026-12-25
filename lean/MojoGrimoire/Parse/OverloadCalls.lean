@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.MemberOperands
 
 /-!
 The call of a name with several declarations, once its arguments are inferred:
@@ -99,6 +100,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
     | e => given e
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
+  let litFit := if isUntypedFault e then some fun _ => true else litFit
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
@@ -113,7 +115,7 @@ call of its getter, as with one declaration (`inferArg`, #1582).
 Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
-  List.zipWith (fun a (e, t) => (e, fun prm => match a, e with
+  List.zipWith (fun a (e, t) => (e, fun prm => if isUntypedFault e then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
       some (literalArg prm (env.retype prog prm.ty e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
@@ -164,14 +166,16 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
   if cands.length < 2 || args.get.any (fun (e, t) =>
       match untypedList e with
       | some es => !env.knownLeavesAll prog es
-      | none => t.isNone) then none else
+      | none => t.isNone && !isUntypedFault e) then none else
     let rest := if method then args.get.tail else args.get
+    -- Which function is meant is asked before what a member with no type is.
+    let written := fun (e, _) => if isUntypedFault e then .int 0 else e
     match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands method with
     | .one c =>
       let sig := funSig c.fd method
       some (build c.name (argsFor sig.params), some sig.result)
-    | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
-    | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
+    | .noneFit => some (build (noMatchName f) (rest.map written), none)
+    | .ambiguous => some (build (ambiguousName f) (rest.map written), none)
 
 /-- The call of the method `m` of the struct `s` with the receiver `recv`
 and arguments inferred as `typed`, and by `argsFor` for the parameters

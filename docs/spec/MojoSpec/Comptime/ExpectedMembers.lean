@@ -16,7 +16,7 @@ the type that is expected where it stands. When some `enum` of the program has a
 case `c`, it may be that case (`MojoGrimoire.Parse.expectedCase`).
 :::
 
-:::readable MojoGrimoire.Comptime.numberMembers MojoGrimoire.Comptime.putMembers MojoGrimoire.Comptime.headAlone MojoGrimoire.Comptime.isCompileTime MojoGrimoire.Comptime.withMembers MojoGrimoire.Comptime.membersAsked MojoGrimoire.Comptime.membersAskedIn
+:::readable MojoGrimoire.Comptime.numberMembers MojoGrimoire.Comptime.putMembers MojoGrimoire.Comptime.headAlone MojoGrimoire.Comptime.isCompileTime MojoGrimoire.Comptime.toldType MojoGrimoire.Comptime.toldMembers MojoGrimoire.Comptime.withMembers MojoGrimoire.Comptime.membersAsked MojoGrimoire.Comptime.membersAskedIn
 *Rule: a constant of the expected type.* Where the type `T` is expected and has
 no case `c`, `.c` stands for `T.c`, a constant that `T` declares or that the
 library gives it:
@@ -28,11 +28,27 @@ def f(n: Int):
         case _: pass
 ```
 
-The type is that of the part of the subject in a pattern, that of the other side
-of an operator, that of a declared variable, a parameter, a result, or an
+The type is that of the part of the subject in a pattern, that of the parameter
+of the method that an operator calls (`MojoGrimoire.Parse.besideMember`), that of a declared variable, a parameter, a result, or an
 element. What is wrong with `T.c` is wrong with `.c`: a member that the type
 lacks is `unknownAttribute`. Where no type is expected, as for an argument of
 `print`, it is `caseWithoutType`.
+:::
+
+:::readable MojoGrimoire.Comptime.expectedMeaning MojoGrimoire.Comptime.constantMembers MojoGrimoire.Comptime.patternMembers
+*Rule: members in constants.* The value of a constant, a default value, the
+condition of a `comptime if` and a pattern of `comptime match` expect types in
+the same places as the statements that run:
+
+```
+comptime ends: Tuple[Int, UInt8] = (.MIN, .MAX)
+comptime top: Int = max(1, .MAX)
+
+def f(n: Int = .MAX - 1): ...
+```
+
+A constant with no declared type expects none, so `comptime x = .MAX` is
+`caseWithoutType`.
 :::
 
 ```pins

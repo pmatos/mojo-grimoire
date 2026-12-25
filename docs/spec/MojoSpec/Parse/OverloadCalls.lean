@@ -33,7 +33,8 @@ no matching method for `p.m(…)`; and when two fit equally well, the call
 is ambiguous. A list literal with no type of its own has one when each of its
 elements, at any depth, but such a literal, has a type
 (`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` take part, and
-`[1, nope]` does not. When an argument has no type, as one with an
+`[1, nope]` does not. A member with no type before it, `.c`, takes part too and fits
+each parameter equally well: `f(1, .MAX)` is decided by `1`. When an argument has no type, as one with an
 error has, the call names the first declaration, and the argument's
 error comes first. An
 argument is inferred once: for the declaration chosen, a list literal

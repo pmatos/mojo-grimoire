@@ -125,8 +125,8 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (reach : 
   | .call "$member" [e] =>
     match e with
     | .place (.field (.var x) c) =>
-      if (env.lookup x).isNone && (x == "Optional" || prog.cases.any (·.isNamed x)) then do
-        if patternTy env prog (.struct x) t != t then throw (.pattern "a case of another type")
+      if (env.lookup x).isNone && (x == "Optional" || x == "Bool" && t == .bool || prog.cases.any (·.isNamed x)) then do
+        if t != .bool && patternTy env prog (.struct x) t != t then throw (.pattern "a case of another type")
         let (test, _) ← (caseTest prog p t c false : Except CaseFault _)
         pure (testingCase p c test {})
       else pure (testing p none (.binary .eq (.place p) e) .some)
@@ -148,10 +148,11 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (reach : 
     let (test, _) ← (caseTest prog p t c false : Except CaseFault _)
     pure (testingCase p c test {})
   | .call "$case" [.list _ [], .str c, .int i] => do
-    -- What is no case is asked for as a member of the type.
+    -- What is no case is asked for as a member of the type, if this has no cases.
     match (caseTest prog p t c false : Except CaseFault _) with
     | .ok (test, _) => pure (testingCase p c test {})
-    | .error _ =>
+    | .error e =>
+      if t == .bool || (casesOf? prog t).isSome then throw e
       let member := ((memberOfDType prog t c).map (·.1)).getD (.call memberQuestion [.int i, .list t []])
       pure (testing p none (.binary .eq (.place p) member) .some)
   | .call "$case()" (.list u [] :: .str c :: ps) => do

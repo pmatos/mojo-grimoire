@@ -298,7 +298,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     callStep r sc f args
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
-  | .binary op a b =>
+  | .binary op _ _ =>
+    let (sc, .binary _ a b) ← if sc.static then constantMembers r sc .unknown e else pure (sc, e) | pure e
     if compares op then if let some e ← typesCompared? r sc op a b then return e
     if op == .eq || op == .ne then
       if let some e ← sameDType? r sc a b (op == .eq) then return e

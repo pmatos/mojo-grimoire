@@ -32,12 +32,15 @@ where
 
 /-- The instance that a call of the generic function `g` runs with the typed
 arguments `args` and then the default values `pad` (`genericCall`), where a
-list literal counts as its parameter's type has it (`TyEnv.literalTy`). -/
+list literal counts as its parameter's type has it (`TyEnv.literalTy`), and a member with no type before it
+has the type of another argument whose parameter has the same type. -/
 def TyEnv.genericCall (prog : Program) (env : TyEnv) (g : Name) (args : List (Expr × Option Ty))
     (pad : List Expr := []) : Option (Name × List Param × Ty) :=
   let h := ((inferredCallee prog g).map (·.1)).getD g
   let ps := ((genericDecl prog h).elim [] (genericParams h)).map (·.ty)
   let ts := (args.zipIdx).map fun ((e, t), i) => (ps[i]?).elim t fun p => env.literalTy prog p e t
+  let ts := (args.zip ts).zipIdx.map fun (((e, _), t), i) => if !isUntypedFault e then t else
+    (ps.zip ts).findSome? fun (p, u) => if ps[i]? == some p then u else none
   Check.genericCall prog g (ts ++ pad.map fun _ => none)
 
 end MojoGrimoire.Parse

@@ -14,41 +14,38 @@ Inference follows the program's declarations: the types of the parameters, of
 the variables declared so far, of the fields of each struct, and the signature
 of each call and method call; a call of an overloaded name names the declaration
 that fits its arguments best (`TyEnv.overloadCall`, #417). A variable takes the
-type of its initial value, `None` for a call that returns nothing, unless
-it declares one. A literal takes the type expected there: the declared type of
-its variable, the type of the place assigned to, the function's result
-when it is returned, the parameter it is passed to, or the element type of the
-literal or list that holds it. A literal `[e]` of one `Int` element where an
-`Int` is expected is an `Int`, the value of `e`, read as the operand `e`
-is: a place in it once every operand of the operation is evaluated. So inference
-puts `e` there, unless `e` is made only of literals and operators: that
-literal stays, typed `Int`, since Mojo computes no index that holds it at
-compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
-(`inferArg`), and a function that returns a reference expects no `Int` of what
-it returns, which must be a place. A literal of any other length where an `Int`
-is expected is typed `Int` too, and so is each of its elements; the checker
-rejects it (#153). An `Int` is also expected by a list, array or `Int`
+type of its initial value, `None` for a call that returns nothing, unless it
+declares one. A literal takes the type expected there: the declared type of its
+variable, of the place assigned to, of the function's result, of the parameter
+it is passed to, or of the elements of what holds it. A literal `[e]` of one
+`Int` element where an `Int` is expected is an `Int`, the value of `e`, read as
+the operand `e` is: a place in it once every operand of the operation is
+evaluated. So inference puts `e` there, unless `e` is made only of literals and
+operators: that literal stays, typed `Int`, since Mojo computes no index that
+holds it at compile time. Passed `mut` or `ref`, the literal is a temporary and
+stays too (`inferArg`), and a function that returns a reference expects no `Int`
+of what it returns, which must be a place. A literal of any other length where
+an `Int` is expected is typed `Int` too, and so is each of its elements; the
+checker rejects it (#153). An `Int` is also expected by a list, array or `Int`
 index, and by either operand of an operator other than `and` and `or` whose
-other operand is an `Int`, but for a literal on the left of a comparison
-or arithmetic operation that holds a place whose value is not implicitly
-copyable and an element that does not fit `Int`: it keeps its own type, so its
-copies come first (#338). A literal compared with an array or a list takes
-that operand's type when it fits (`Compared`). Where none is expected, it is an
-`Array[t, n]` of its `n` elements, with the type `t` of the first: inference
-gives it to what holds the literal, and leaves the literal's own type `unknown`,
-which tells it from a literal that initializes an expected type. Passed to
-the built-in `len`, it is expected to have the type `Array[t, n]` of its first
-element's type; an empty literal, or one whose first element is, has none
-(#341). What inference
-cannot find stays `unknown`, which the checker rejects. Nothing is
-expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
-`ref`, which borrows `p^`. A method call
+other operand is an `Int`, but for a literal on the left of a comparison or
+arithmetic operation that holds a place whose value is not implicitly copyable
+and an element that does not fit `Int`: it keeps its own type, so its copies
+come first. A literal compared with an array or a list takes that operand's type
+when it fits (`Compared`). Where none is expected, it is an `Array[t, n]` of its
+`n` elements, with the type `t` of the first: inference gives it to what holds
+the literal, and leaves the literal's own type `unknown`, unlike that of one
+that initializes an expected type. Passed to the built-in `len`, it is expected
+to have the type `Array[t, n]` of its first element's type; an empty literal, or
+one whose first element is, has none. What inference cannot find stays
+`unknown`, which the checker rejects. Nothing is expected of the arguments of
+`List[u](e₁, …, eₙ)`. A single one is taken by `ref`, which borrows `p^`. A call
 whose receiver names a struct and no variable in scope is a call of the function
-`S.m` (#387); `Self` in a struct's own methods is its name (`resolveSelf`).
+`S.m`; `Self` in a struct's methods is its name (`resolveSelf`).
 
 An operator, a subscript, an in-place operator and a call whose operand is a
 struct that declares the method become calls of the method, as `Dispatch`
-decides (#191); a literal operand is inferred as an argument of the method's
+decides; a literal operand is inferred as an argument of the method's
 other parameter (`inferArg`, `literalArg`), so that one passed `mut` or `ref`
 stays a temporary. No method is chosen whose `mut` parameter an operand cannot
 be passed to: a `ref` binding may change what it points to when its target may.
@@ -154,7 +151,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | some r => r
     | none =>
       let hidden := (env.lookup f).isSome
-      let typed := Thunk.mk fun _ => inferList prog env [] args
+      let typed := Thunk.mk fun _ => inferList prog env (sameTypeMembers prog f args (inferList prog env [] args)) args
       if let some r := (if hidden then none else env.conversion prog f typed) then r else
       if let some r := (if hidden then none else sharedConversion prog f typed (inferArgs prog env · args)) then r else
       if !hidden && builtinIteration prog f then
@@ -247,8 +244,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    let x := inferExpr prog env (besideCase (env.leafTy prog b) a) a
-    env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
+    let x := inferExpr prog env (besideMember prog op true (inferExpr prog env .unknown b).2 a) a
+    env.binary prog op a b x (inferExpr prog env (besideMember prog op false x.2 b) b)
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else

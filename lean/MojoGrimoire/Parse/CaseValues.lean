@@ -8,8 +8,8 @@ How a program names a case of an `enum` or a `union` (#1810).
 `E.a` and `E.a(x)` make a value by the static method of the case. An `enum`
 has no parentheses, so there the name alone is the call, and it can be
 reached through a value of the type too. `.a` and `.a(x)` take the type from
-the one that is expected where they stand, which for the right side of an
-operator is the type of the left one.
+the one that is expected where they stand; `MojoGrimoire.Parse.besideMember`
+tells which one that is beside an operator.
 -/
 
 namespace MojoGrimoire.Parse
@@ -73,12 +73,6 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
         pure (.call (methodCallee s c) args.tail, some fd.result)
       made.getD (if s == "DType" then .call (CaseFault.member s c).callee [] else .place (.field (.var s) c), none)
     | _, _ => (.call CaseFault.untyped.callee [], none)
-
-/-- The type that one side `e` of an operator is expected to have, beside
-another of the type `t`: `t` for a case of no written type. -/
-def besideCase (t : Option Ty) : Expr → Ty
-  | .call f _ => if f == caseOfExpected true || f == caseOfExpected false then t.getD .unknown else .unknown
-  | _ => .unknown
 
 /-- What the declaration of `a` that stands where a value does means, `var a` or
 `ref a` with the callee `f`: no type is known for the name. -/

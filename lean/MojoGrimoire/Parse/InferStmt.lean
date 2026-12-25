@@ -234,7 +234,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | some (.struct s) =>
         (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
-        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
+        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else besideMember prog op false t e
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
         (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)

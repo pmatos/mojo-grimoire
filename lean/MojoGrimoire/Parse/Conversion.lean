@@ -184,6 +184,9 @@ def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr �
   | .field (.var x) m => do
     if m == "length" && (env.lookup x).isNone then
       if let some n := writtenLength prog x then return (.num (.ofInt (.int .int) n), some .int)
+    -- `True` is the greatest value of `Bool`.
+    if ((env.lookup x).map (· == .bool)).getD (x == "Bool" && builtinName prog x) then
+      return (.bool (← [("MIN", false), ("min", false), ("MAX", true), ("max", true)].lookup m), some .bool)
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?

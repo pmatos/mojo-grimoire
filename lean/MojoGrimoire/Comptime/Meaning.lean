@@ -282,15 +282,15 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     if let some e' ← lengthIn? r sc e then
       let .value e' _ ← valueOf r sc .int e' | reject sc (.typeMismatch .int .unknown)
       return .value e' (if t == .unknown then lengthTy else t)
-  if t == .unknown || t == dtypeTy then
-    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
   if let .call f (.str k :: number) := e then
-    -- A member has a number while its type is asked (`numberMembers`).
     if f == expectedMember && number.all (· matches .int _) then
-      if t == .unknown then outside "a member of the type that is expected"
+      if t == .unknown then reject sc .caseWithoutType
+      if t == dtypeTy then if let some e ← dtypeOf? r sc e then return .value e dtypeTy
       if let some m ← memberMeaning r sc (.type t) k then return m
       -- A case of an `enum` is a value, which evaluation gives (#1810).
-      if (casesOf? (← get).out t).isNone then reject sc (.unknownAttribute (Print.tyText t) k)
+      if (casesOf? (← get).out t).isNone then return ← expectedMeaning r sc t k
+  if t == .unknown || t == dtypeTy then
+    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
@@ -330,6 +330,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if (← headOf r sc x).isNone && (libraryParams? library x).isSome then return .family x [] []
       | _ => pure ()
   | _ => pure ()
+  let (sc, e) ← constantMembers r sc t e
   valueOf r sc t (← r.expr sc e)
 
 /-- The type `t` where it is an argument in brackets itself: one with open

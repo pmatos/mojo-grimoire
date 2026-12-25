@@ -1,6 +1,5 @@
 import MojoGrimoire.Comptime.Evaluate
 import MojoGrimoire.Comptime.Decided
-import MojoGrimoire.Comptime.Names
 import MojoGrimoire.Comptime.Closures
 
 /-!
@@ -92,10 +91,25 @@ def isCompileTime : Stmt → Bool
     | _ => false
   | _ => false
 
+/-- The type `t` that inference told, as what a name stands for. A struct that the
+state has not met yet is found by its name. -/
+def toldType (r : Reader) (sc : Scope) (t : Ty) : M Meaning := do
+  let .struct x := t | return .type t
+  if ((← get).structs.lookup (heldStruct x)).isSome || (← sourceStruct? (bareName x)).isNone then return .type t
+  r.meaning { sc with names := [] } .unknown (.place (.var x))
+
+/-- The statement `asked` with its numbered members as `T.c`, for the types that
+inference told in the function `fd`, and the scope `sc` with a name for each type. -/
+def toldMembers (r : Reader) (sc : Scope) (fd : FunDecl) (members : List (Name × List Expr × Name)) (asked : Stmt) :
+    M (Scope × Stmt) := do
+  let known ← (membersAskedIn fd.body).mapM fun (i, t) => do pure (i, ← freshName "expected", ← toldType r sc t)
+  pure ({ sc with names := known.map (fun (_, x, t) => (x, t)) ++ sc.names },
+    putMembers members (fun i => (known.lookup i).map (·.1)) asked)
+
 /-- Reads the statement `s` with `read`, where a member `.c` in its own
 expressions that is no case is `T.c` for a name of the type `T` that is expected
 of it: the types are those that inference tells of what `read` gives. -/
-def withMembers (read : Scope → Stmt → M Read) (sc : Scope) (s : Stmt) : M Read := do
+def withMembers (r : Reader) (read : Scope → Stmt → M Read) (sc : Scope) (s : Stmt) : M Read := do
   let (asked, members) := numberMembers s
   if members.isEmpty || isCompileTime s then return ← read sc s
   unless ← members.anyM (mayBeMember ·.2.2) do return ← read sc s
@@ -103,8 +117,37 @@ def withMembers (read : Scope → Stmt → M Read) (sc : Scope) (s : Stmt) : M R
   let out := (← read sc (headAlone asked)).out
   let fd ← inferWhere (← get).out { sc.within with name := askedVariable, origin := none, body := sc.wrap out }
   set before
-  let known ← (membersAskedIn fd.body).mapM fun (i, t) => do pure (i, ← freshName "expected", t)
-  read { sc with names := known.map (fun (_, x, t) => (x, .type t)) ++ sc.names }
-    (putMembers members (fun i => (known.lookup i).map (·.1)) asked)
+  let (sc, s) ← toldMembers r sc fd members asked
+  read sc s
+
+/-- What the member `c` of the type `t`, which is expected, is. -/
+def expectedMeaning (r : Reader) (sc : Scope) (t : Ty) (c : Name) : M Meaning := do
+  let x ← freshName "expected"
+  r.meaning { sc with names := (x, .type t) :: sc.names } t (.place (.field (.var x) c))
+
+/-- The constant `e`, of which the type `t` is expected, in which a member `.c`
+that is no case is `T.c`, as in `withMembers`, and the scope that has the names
+of the types. -/
+def constantMembers (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M (Scope × Expr) := do
+  let (.expr q, members) := numberMembers (.expr e) | return (sc, e)
+  if members.isEmpty then return (sc, e)
+  unless ← members.anyM (mayBeMember ·.2.2) do return (sc, e)
+  let before ← get
+  let asked ← r.expr sc q
+  let fd ← inferWhere (← get).out
+    { sc.within with name := askedVariable, origin := none, body := [.decl askedVariable t (some asked)] }
+  set before
+  let (sc, .expr e) ← toldMembers r sc fd members (.expr q) | return (sc, e)
+  return (sc, e)
+
+/-- The pattern `p` of compile-time code in which a member `.c` that is no case is
+`T.c`, as in `withMembers`, and the scope that has the names of the types.
+`matching` gives the statement that matches the constant with a pattern. -/
+def patternMembers (r : Reader) (sc : Scope) (matching : Expr → Stmt) (p : Expr) : M (Scope × Expr) := do
+  let (.expr q, members) := numberMembers (.expr p) | return (sc, p)
+  if !(← members.anyM (mayBeMember ·.2.2)) then return (sc, p)
+  let fd ← inferWhere (← get).out { sc.within with name := askedVariable, origin := none, body := [matching q] }
+  let (sc, .expr p) ← toldMembers r sc fd members (.expr q) | return (sc, p)
+  return (sc, p)
 
 end MojoGrimoire.Comptime

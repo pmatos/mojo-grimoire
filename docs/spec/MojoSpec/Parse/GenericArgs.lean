@@ -24,7 +24,8 @@ list or an array itself, of the type that its elements have: `f([1, 2])` gives
 the $`T` of a `List[T]` the type `Int`. When $`P` is a list or an array too,
 the first element, a literal, says what it holds. An empty literal gives
 nothing. For any other parameter a literal has the type it has on its own, an
-array.
+array. A member `.c` has the type of another argument whose parameter has the same
+type, so `g(E.a, .b)` calls a `g(x: T, y: T)` with the cases of `E`.
 :::
 
 ```pins

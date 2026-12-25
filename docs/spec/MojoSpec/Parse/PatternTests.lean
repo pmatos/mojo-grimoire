@@ -33,8 +33,9 @@ held values match the patterns. The parentheses are there exactly when the
 type is a `union`. An `Optional` has the cases `some`, which holds its value,
 and `none`. There `.some` alone matches too, and says nothing about the value.
 A type without cases gives no type for the case `.c(p)`: `caseWithoutType`. There
-`.c` alone is an `unknownAttribute`, and so is either on a `Bool`. For a `DType`,
-`.c` tests whether the value equals that member.
+`.c` alone tests whether the value equals that member of the type, as `.int8` does for
+a `DType`. `Bool` has the cases `True` and `False`, and no other member of it or of an
+`enum` is a pattern: `.MAX` is an `unknownAttribute` for both.
 :::
 
 :::readable MojoGrimoire.Parse.structMismatch MojoGrimoire.Parse.patternTy

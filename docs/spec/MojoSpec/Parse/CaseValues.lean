@@ -21,10 +21,10 @@ whatever `e` holds.
 `.a(x)` call its `__call__`. A type that declares none gives a `missingMethod`.
 :::
 
-:::readable MojoGrimoire.Parse.expectedCase MojoGrimoire.Parse.besideCase MojoGrimoire.Parse.memberQuestion
+:::readable MojoGrimoire.Parse.expectedCase MojoGrimoire.Parse.memberQuestion
 *Rule: a case of the expected type.* `.a` and `.a(x)` are cases of the type
 that is expected where they stand: that of a declared variable, a parameter, a
-result, or the left operand of an operator, whose right operand they are.
+result, or the parameter of the method that an operator beside them calls.
 Where no type is expected the program is rejected with `caseWithoutType`, and
 where the type has no such case or other member with `unknownAttribute`.
 :::
@@ -47,8 +47,6 @@ MojoGrimoire.Parse.casesOf? 7021417753564075047
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
 MojoGrimoire.Parse.expectedCase 12882263440120525305
-
-MojoGrimoire.Parse.besideCase 9269502561253074534
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
 
