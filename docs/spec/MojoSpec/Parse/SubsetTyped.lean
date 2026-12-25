@@ -13,23 +13,6 @@ open MojoSpecSite
 A statement is walked after the declarations before it, whose types its own
 expressions need.
 
-:::readable MojoGrimoire.Parse.TypedScope.assigned
-*Assigning to a method.* In the target of an assignment to the
-initializer or destructor of a list, or to a method of a range,
-the receiver alone is examined for constructs outside the subset.
-The assignment gives `immutablePlace`.
-:::
-
-:::readable MojoGrimoire.Parse.outsideOperatorWrite MojoGrimoire.Parse.inOperatorResult MojoGrimoire.Parse.writeOutside MojoGrimoire.Parse.Stmt.ownTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeAnnotation)
-*Definition: in a statement.* A statement's own
-expressions are walked, the target of an assignment included, but not
-the blocks it holds. A target is
-walked as `assigned` says. A write, augmented or not, to a field or an
-element of an operator's result lies outside the subset
-(`inOperatorResult`).
-A declaration can lie outside it for the pointers that its variable holds.
-:::
-
 :::readable MojoGrimoire.Parse.invalidRangeResult MojoGrimoire.Parse.TypedExclusion MojoGrimoire.Parse.foundTyped MojoGrimoire.Parse.Stmt.typedOutside MojoGrimoire.Parse.Stmt.blockTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.inferExpr)
 *Definition: in a block.* The statements are walked in the order of the
 file, each before the statements it holds, and numbered as for the other
@@ -93,25 +76,13 @@ which is how inference reads it.
 :::
 
 ```pins
-MojoGrimoire.Parse.TypedScope.assigned 4550671270242800289
-
-MojoGrimoire.Parse.outsideOperatorWrite 17770143067287400276
-
-MojoGrimoire.Parse.inOperatorResult 667119427043502957
-
-MojoGrimoire.Parse.writeOutside 14460647956212590308
-
-MojoGrimoire.Parse.Stmt.ownTypedOutside 3455536955329254066
-
-MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
-
 MojoGrimoire.Parse.invalidRangeResult 13062504684357692077
 
 MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 5856907419283722033
+MojoGrimoire.Parse.Stmt.typedOutside 2147456188685845825
 
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 15026205346436750836
@@ -155,7 +126,7 @@ MojoGrimoire.Parse.FunDecl.packsAsLists 1407522172329230132
 
 MojoGrimoire.Parse.subjectName 15724417657150038628
 
-MojoGrimoire.Parse.TyEnv.withParts 13963332403226547126
+MojoGrimoire.Parse.TyEnv.withParts 3750621750756346962
 
 MojoGrimoire.Parse.TyEnv.matching 5196173549887697390
 

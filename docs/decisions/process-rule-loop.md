@@ -41,15 +41,26 @@ in a list of the sweep (see [the probe guard](#the-probe-guard)).
    folder, and generated programs that combine it with settled features
    ([the generated programs](conformance-generated.md)).
 
-The feature is settled when they all agree. Its rule goes into the spec,
-as prose and Lean, and its probes move into the suite, where the
-`conformance` hook keeps them agreeing. A disagreement in step 5 refines
-the rule, back to step 3, or is a compiler bug with a decision-log entry.
+The feature is settled when they all agree and its rule is in the spec, as
+prose and Lean. Its probes stay in `tests/sweep/FEATURE/`, where
+[the probe guard](#the-probe-guard) keeps them agreeing. A disagreement in
+step 5 refines the rule, back to step 3, or is a compiler bug with a
+decision-log entry. The human ruled on 2026-12-25 that the probes need not
+move into the suite.
+
+Rejected: moving a settled feature's probes into the suite. CI already
+checks every recorded probe on every PR, so the move protects nothing
+more, and it kept the issues of finished features open.
 
 ## Issues and reviews
 
 - One issue per feature, with the five steps as its checklist. Until
   gate GM, features come in the order of the breadth epic, #1329.
+- The issue closes when its feature is settled: no `behind.json` of the
+  sweep names the issue, and the rule is in the spec. A probe left behind
+  because it needs another feature moves to that feature first: its line
+  names that feature's issue, which must be open. A probe that breaks the
+  feature's own rule keeps the issue open.
 - A disagreement found in a review, in a fix or by a generator becomes a
   probe of the feature whose rule it breaks, recorded and committed to
   that feature's folder, and a line in that feature's issue. That reopens

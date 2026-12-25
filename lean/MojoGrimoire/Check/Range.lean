@@ -182,7 +182,10 @@ def checkIteration (prog : Program) (f : Name) (args : List Expr) (typing : Chec
   let advance := f == "next"
   let [a] := args |
     rejectAfter typing (if advance then .arityMismatch f 1 args.length else .noMatchingInit .unknown)
-  let some t ← operandTy.argumentTy prog a | rejectAfter typing fallback
+  let some t ← operandTy.argumentTy prog a |
+    rejectAfter typing (match a with
+      | .funRef g => if isAmbiguousName g then .ambiguousCall f else fallback
+      | _ => fallback)
   let iterator (ty : Ty) := Param.mk .mutable "iterator" ty
   let some u := iterationResult f t | do
     if advance && (dataStruct prog (typeName t)).isSome then discard (check [iterator t])

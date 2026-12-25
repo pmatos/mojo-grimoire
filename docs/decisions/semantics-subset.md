@@ -24,7 +24,7 @@ For those exclusions the driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
 holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
-names the construct: `` a range length, reversal or overloaded type name ``,
+names the construct: `` a range length or reversal ``,
 `` the range member `bounds` ``, `` the range member `__next__` ``,
 `` a `for` loop over an iterable other than `range`, a list, an array or a list iterator ``,
 `` the function `f` used as a value ``,
@@ -42,7 +42,8 @@ iterable's receivers. The separate checks of type applications,
 ties between the two body walks, the one before inference takes priority.
 
 Overloads of a free function, and of a method that a program calls by
-its name, `p.m(…)` or `S.m(…)`, are not excluded (#417): inference keeps
+its name, `p.m(…)` or `S.m(…)`, are not excluded (#417), nor are a program's
+own functions named `len`, `print` or `range`: inference keeps
 each declaration of the set under a name of its own (`f`, `f$1`, …) and
 makes each call name the declaration that fits its arguments best, by the
 fewest implicit conversions, then the fewest convention mismatches, then
@@ -73,9 +74,8 @@ The excluded constructs, each temporary:
   report `outside the subset: a range length above Int.MAX` on
   standard error without a line number. Construction, indexing,
   iteration and later lengths that fit remain available.
-- The [overloaded name](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642)
-  case (#934) includes a range value supplied to a variable
-  or a parameter annotated with the overloaded name `range`.
+- The annotation `range` on a variable or a parameter is `ambiguousCall`, as for
+  any [overloaded name](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642).
   [Writes and references to fields](semantics-list-ranges.md#editing-the-fields)
   work for all three forms. [Range subscripts](semantics-list-ranges.md#range-subscripts)
   apply to a range named `List` or `Array` even in a type annotation
@@ -175,32 +175,20 @@ The excluded constructs, each temporary:
   A `List[…]` or an `Array[…]` whose name the program does not declare a
   struct of keeps the builtin type. In a type, `Int`, `Bool` and
   `String` name the struct when the program declares one of that name.
-- The human ruled on 2026-12-11 (#977) that a compile-time member on any
-  receiver is outside the subset until compile-time parameters are
-  modelled. The constants of the program's own structs and traits
-  [are now](semantics-compile-time.md); the members of the library's types
-  still wait. This applies to reads, calls and assignments.
-  The rejected alternative was to model types as values and evaluate the
-  flags now. The receiver's inferred type determines which names count
-  (`MojoGrimoire.Parse.compileTimeMember`), as probed on the pin.
-  - Lists and arrays have `T`, `IteratorType`, `IteratorOwnedType` and
-    three flags, `__unsafe_is_trivially_copyable`,
-    `__unsafe_is_trivially_movable` and `__unsafe_is_trivially_deinitable`.
-    The 1.4 nightly renamed them from `__copy_ctor_is_trivial`,
-    `__move_ctor_is_trivial` and `__del__is_trivial`, which are now
-    unknown attributes (#1399). Array-specific members are tracked in #982.
-  - A `String` has the three flags (#238).
-  - `Int` and `Bool` have the flags, `MIN`, `MAX` and
-    `ConversionToPythonErrorType`. An `Int` also has `MIN_FINITE`,
-    `MAX_FINITE`, `DTYPE`, `dtype`, `device_type`, `length`,
-    `ParamListType`, `static_value`, `is_static_value`, `is_tuple` and
-    `is_value`. Each can stand on the right of `comptime K = x.member`.
-  - A struct has the move and destruction flags. It has the copy flag
-    when it is copyable. A field or method it declares, even one named
-    `T`, is checked as usual. A value of type `None` has no such members.
-  - Missing attributes remain errors, including the copy flag on a
-    move-only struct. A member of a prelude name such as `Int.MAX`
-    is a separate gap (#1036).
+- A compile-time member of a type of the library (#977), where the model does
+  not have its value. The constants of the program's own structs and traits
+  [have theirs](semantics-compile-time.md), and since #982 and #1036 so have the
+  flags `__unsafe_is_trivially_copyable`, `__unsafe_is_trivially_movable` and
+  `__unsafe_is_trivially_deinitable`, the bounds of numbers and of `Bool`, and
+  the types that a list or an array names
+  (`MojoGrimoire.Parse.typeConstant?`). `MojoGrimoire.Check.memberKind?` tells
+  which members a type has. An assignment to one is `immutablePlace`, by the
+  human's ruling of 2026-12-20 (#1036).
+- A member named on a type of the library, `Int.__add__`, where the program
+  keeps it: as the value of a variable or an argument (#1036). Every other use
+  is checked as a use of a value of a type of its own
+  (`MojoGrimoire.Parse.TyEnv.typeMemberValue`), as the name of a type is. An
+  origin named as a value, `MutAnyOrigin`, is the same (#1822).
 - A member of a value that inference types as an array that the
   compiler accepts and whose types the model does not have yet, such as
   `a.write_to(w)`, `a.__iter__()`, `a.get_type_name()`, `a.__hash__(h)`
@@ -223,7 +211,7 @@ The excluded constructs, each temporary:
   (#1405). Construction chooses between them by the usual overload
   ranking, counting each field passed by value as `imm` and the rest
   as `var`. A tie names `__init__`. Multiple explicit initializers
-  that form an overload set remain outside the subset (#417).
+  that form an overload set are in the subset too (#417).
 - A use of a member of the standard library's `List` whose types the
   model does not have yet, called, read, assigned or named without a
   call, such as `xs.unsafe_ptr(2)` or

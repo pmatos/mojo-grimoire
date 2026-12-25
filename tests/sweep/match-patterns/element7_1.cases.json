@@ -1,0 +1,7 @@
+{"template": "element7.template", "cases": [
+{"name": "cr_sliceT", "statements": ["def main():\n    var s = SK()\n    match s:\n        case [a, *m, b]: print(a, m.n, b)\n        case _: pass\n    print(\"end\")"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "new 7", "len", "get 2", "0 7 2", "del 7", "end"]},
+{"name": "cr_sliceTun", "statements": ["def main():\n    var s = SK()\n    match s:\n        case [a, *m, b]: print(a, b)\n        case _: pass\n    print(\"end\")"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "new 7", "del 7", "len", "get 2", "0 2", "end"]},
+{"name": "cr_slicevar", "statements": ["def main():\n    var s = SK()\n    match s:\n        case [a, *var m, b]:\n            m.n = 5\n            print(a, b, m.n)\n        case _: pass\n    print(\"end\")"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "new 7", "len", "get 2", "0 2 5", "del 5", "end"]},
+{"name": "rn_cust", "statements": ["def main():\n    var s = SK()\n    match s:\n        case [a, *T(n=k), b]: print(a, k, b)\n        case _: pass\n    print(\"end\")"], "outcome": "finished", "stdout": ["len", "get 0", "len", "slice 1 2", "new 7", "len", "get 2", "0 7 2", "del 7", "end"]},
+{"name": "fa_7", "statements": ["def main() raises:\n    var s = SK()\n    match s:\n        case [a, *_, b]: print(a, b)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["len", "get 0", "len", "get 2", "0 2"]}
+]}

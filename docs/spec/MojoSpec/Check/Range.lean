@@ -68,7 +68,8 @@ A typing error in any argument comes before the misfit, which gives
 `next(r)` gives an element. Both calls type their arguments before
 testing the number supplied. Each takes one. With another number,
 `iter` gives `noMatchingInit` and `next` gives `arityMismatch`.
-An integer, a Boolean or `None` fits no overload of `iter`.
+An integer, a Boolean or `None` fits no overload of `iter`, and the name of an
+overloaded function is `ambiguousCall`.
 Passing the result of a call through a function value follows
 the same rules as passing the result of a direct call.
 
