@@ -25,7 +25,7 @@ MojoGrimoire.Parse.caseValues 4197454880088065627
 
 MojoGrimoire.Parse.caseMember 7368218411233022195
 
-MojoGrimoire.Parse.valueType? 13742981384022191901
+MojoGrimoire.Parse.valueType? 6983388722419062675
 
 MojoGrimoire.Parse.caseValue 12176215244800433377
 ```

@@ -31,7 +31,7 @@ its name alone, and one before `/` by its position alone.
 :::
 
 ```pins
-MojoGrimoire.Check.tyKey 7272288245589720273
+MojoGrimoire.Check.tyKey 16283088885420786820
 
 MojoGrimoire.Check.functionKey 14594947524669283667
 

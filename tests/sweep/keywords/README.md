@@ -245,20 +245,19 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,222 of the 1,246 probes. This folder's own `behind.json`
-lists the others under #1740. It reports them as outside the subset, or as
-a syntax error, by cause:
+The model agrees with 1,236 of the 1,246 probes. This folder's own `behind.json`
+lists the others under #1740, by cause:
 
-- members and functions of the standard library that it lacks (`lb_*`), and a
-  `flush` that is no literal;
+- a member of a `String` that it lacks (`lb_string_more`), `Set[Int](copy=d)`
+  without an import of `Set` (`lk_cp_set`), and `next`, which may raise
+  (`lk_it_next`);
 - `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
   out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
-  getter gives another type than the setter takes (`mx_lib_s1`);
+  getter gives another type than the setter takes (`mx_lib_s1`), and two more
+  mixed calls (`mx_lib_m2`, `mx_lib_n6`);
 - a call of a function value whose keywords have effects out of the order of
-  the parameters (`va_order*`);
-- a parameter `*xs` (`vr_*`) and a default value other than a literal (`df_*`);
-- constructs of other features: `assert` and a result `ref[a, b]`.
+  the parameters (`va_order*`).
 
 One differs for a reason that needs no keyword: `ta_function` (a function where a type argument
 stands).

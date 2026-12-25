@@ -55,10 +55,7 @@ stand left of an `=`, after `var` and `ref`, and between `for` and `in`:
   the missing type (`na_13`, `ra_24`).
 - A part that is a new value of a struct is stored into on its own, not read
   with the whole tuple (`oa_38`).
-- The iterable of a `for` is an unknown name (`fr_12`, `od_3`, #1597), or a new value
-  under `for ref` (`od_7` to `od_9`, `pf_11`).
-- A line after the `:` of a `case` that has an error behind a complete statement
-  (`ty_*`, #1600).
+- The iterable of a `for ref` is a new value (`od_7` to `od_9`, `pf_11`).
 - The other programs in `behind.json` get another error class.
 
 `for [f(x), a] in xs` over a list of lists makes the pinned compiler crash, as

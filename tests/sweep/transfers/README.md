@@ -278,7 +278,7 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,391 of the 1,403 recorded probes here. The others are
+The model agrees with 1,409 of the 1,420 recorded probes here. The others are
 listed in `behind.json` files under #1594, by cause:
 
 - The old value of an element that a call's reference replaces, when the
@@ -286,10 +286,7 @@ listed in `behind.json` files under #1594, by cause:
   ends it when the new one is stored (`cr_raises`).
 - A `ref` to another part of the variable that a field moves out of, read by
   the same operation: the model moves the field once (`fl_ref_u`).
-- `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
-  and `Int(5)` is not read as a value (`rv_intctor`).
-- Syntax the model does not read yet: a method or a field of a call's
-  result (`dn_*_mk`, `cf_store_unread`, `rv_qcopy`, `rv_xfield`).
+- `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
 - A variable passed by its bare name at its last use, with a `ref` name

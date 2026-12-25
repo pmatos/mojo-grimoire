@@ -96,7 +96,6 @@ the loop takes an element (`Parse/IteratorSteps.lean`). The results as values
 owns, are in [iterator-values](../iterator-values/README.md). Left, in
 `behind.json`:
 
-- a text as an iterable, `take("hello", 2)` (`i_str`, #1820);
 - the held elements of a `product`, which die too early in a loop whose body
   always ends it (`iw_product_break`);
 - `product(take(ts, 1), product(ts, ts))`, which is `argumentExclusivity`

@@ -77,7 +77,7 @@ MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 9826652496784606152
+MojoGrimoire.Parse.bracesValue 12208941089504983397
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 

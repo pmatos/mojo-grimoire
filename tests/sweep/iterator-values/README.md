@@ -105,5 +105,5 @@ copy has 100 more than its original.
 - `gv_y2`: `(i, var x), var y` copies what the compiler moves.
 - `b_1`: `bounds()` of a range.
 - Functions with a parameter `I: Iterator` or `Iterable` (`x_param`, `x_paramiter`).
-- Which of two errors is first: `r_ty4`, `gv_t6`.
+- Which of two errors is first: `r_ty4`.
 - `b_optT` and `r_cycown2`: one move more, or an earlier death, of a value without a name.

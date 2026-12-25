@@ -97,7 +97,7 @@ MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
-MojoGrimoire.Parse.TyEnv.printArg 10673639474956964556
+MojoGrimoire.Parse.TyEnv.printArg 17564719785685355159
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
@@ -121,7 +121,7 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 3435105856103649640
+MojoGrimoire.Parse.receiverCall 16382496137722356585
 
 MojoGrimoire.Parse.plainFormat 4384138569538637216
 

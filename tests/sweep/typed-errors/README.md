@@ -247,10 +247,6 @@ design is in
 
 Left, by cause:
 
-- `next(it)` of an iterator over a list or a dictionary (`li_iter*`, `le_n*`, `le_stop_*`),
-  which is a part of [iterators](../iterators/README.md);
-- `repr` of the `StopIteration` of an iterator over a text, which is an `Error` there
-  (`le_ti1`, `le_ti6`);
 - a type of the library's errors whose argument is left out (`le_dk_raise_bare`,
   `le_make_noarg_type`);
 - a handler that names a generic struct of the program without its parameters,

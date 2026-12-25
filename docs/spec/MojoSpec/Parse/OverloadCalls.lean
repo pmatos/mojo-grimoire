@@ -72,7 +72,7 @@ MojoGrimoire.Parse.constantArg 17120495392814793013
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 4895703944727959993
+MojoGrimoire.Parse.TyEnv.resArg 9434667934184102485
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 7431757577821235845
 
@@ -90,7 +90,7 @@ MojoGrimoire.Parse.valueCandidates 6890989770498379648
 
 MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
 
-MojoGrimoire.Parse.TyEnv.typedArg 16477819497072032340
+MojoGrimoire.Parse.TyEnv.typedArg 15573877020906324358
 
 MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
 ```
