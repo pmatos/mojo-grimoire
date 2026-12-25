@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of a `;` that starts a line (#906). The pinned compiler takes it as
@@ -17,42 +16,7 @@ driver reports with exit 3; the first errors are listed in
 namespace MojoGrimoireTest.Parse.LineSemicolons
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- How the driver reads the program whose lines are `ls`. -/
-private def readLines (ls : List String) : Except ReadError Program :=
-  parseSubset ("\n".intercalate ls)
-
-/-- The outcome of a run of the program whose lines are `ls`, once read as
-the driver reads it; `none` when it is not read. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match readLines ls with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
-
-/-- Whether the program whose lines are `ls` is a syntax error at the line
-`n`. -/
-private def syntaxAt (ls : List String) (n : Nat) : Bool :=
-  match readLines ls with
-  | .error (.syntax e) => e.line == n
-  | _ => false
-
-/-- Whether the program whose lines are `ls` is a syntax error at the line
-`n` with the message `m`. -/
-private def syntaxErr (ls : List String) (n : Nat) (m : String) : Bool :=
-  match readLines ls with
-  | .error (.syntax e) => e == ⟨n, m⟩
-  | _ => false
-
-/-- Whether the program whose lines are `ls` is outside the subset as the
-construct `m`, at the line `n`. -/
-private def outside (ls : List String) (n : Nat) (m : String) : Bool :=
-  match readLines ls with
-  | .error e => e == .outside ⟨n, m⟩
-  | .ok _ => false
-
-/-- `main`, on line 1, whose body is `body`, from line 2. -/
-private def inMain (body : List String) : List String :=
-  "def main():" :: body.map ("    " ++ ·)
+open MojoGrimoireTest.SourceLines
 
 -- After a simple statement: alone, before statements, twice, after blank
 -- and comment lines, deeper or shallower than the block, at the end of
