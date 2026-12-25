@@ -62,7 +62,7 @@ MojoGrimoire.Comptime.reflectWord 1381641842827183842
 
 MojoGrimoire.Comptime.answerText 13770547610919618085
 
-MojoGrimoire.Comptime.fullName 15942981823426567673
+MojoGrimoire.Comptime.fullName 9942801299997301695
 
 MojoGrimoire.Comptime.baseOfName 10821680850846861220
 
@@ -70,13 +70,13 @@ MojoGrimoire.Comptime.qualifiedName 14128030587570142993
 
 MojoGrimoire.Comptime.libraryFieldCount 7888465391340420751
 
-MojoGrimoire.Comptime.fieldsOf 1414205912790762913
+MojoGrimoire.Comptime.fieldsOf 7417110686678314226
 
 MojoGrimoire.Comptime.isUnknownType 1686120325513399247
 
 MojoGrimoire.Comptime.intConstant 6706763680100903623
 
-MojoGrimoire.Comptime.fieldCount 6355522174718175519
+MojoGrimoire.Comptime.fieldCount 4380629214840837394
 
 MojoGrimoire.Comptime.constantIndex 6735008120873201450
 
@@ -94,7 +94,9 @@ MojoGrimoire.Comptime.fieldGetter 1988932947233903854
 
 MojoGrimoire.Comptime.rebound 3983942548004081126
 
-MojoGrimoire.Comptime.ask 466996460856666689
+MojoGrimoire.Comptime.ask 2896106263699937528
 
 MojoGrimoire.Comptime.askTypes 12450069178501182653
+
+MojoGrimoire.Comptime.holdsCases 5517341469350241079
 ```

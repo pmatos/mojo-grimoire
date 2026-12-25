@@ -30,5 +30,9 @@ they may change what they show,
 
 MojoGrimoire.Core.namedInModule 16652918576840486592
 
-MojoGrimoire.Core.typeText 12113547951515053947
+MojoGrimoire.Core.typeText 1797183170018042939
+
+MojoGrimoire.Core.preludeTypePaths 595509251582040182
+
+MojoGrimoire.Core.placeTypeText 14693303578661027608
 ```

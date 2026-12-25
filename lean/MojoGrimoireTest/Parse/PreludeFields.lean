@@ -102,7 +102,8 @@ private def missing : CheckError := .unknownAttribute "List" "x"
     ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"],
     ["List._len = 1"], ["List = 1"], ["print(List)"]].all syntaxError
 
--- A type that the elements give has no value without them (#1224).
-#guard [["List.T = 1"], ["_ = List.T"]].all fun ls => rejects ls (.arityMismatch "List" 1 0)
+-- A type that the elements give is compile-time code, whose errors the recorded
+-- programs `prelude-members/list_T_*` have (#1224).
+#guard [["List.T = 1"], ["_ = List.T"]].all fun ls => !syntaxError ls
 
 end MojoGrimoireTest.Parse.PreludeFields

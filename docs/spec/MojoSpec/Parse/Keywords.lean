@@ -62,7 +62,7 @@ is the end of the list, as if it were not given.
 method on a value or on its struct, and a call of a function value bind their
 arguments. So does `Codepoint.from_u32(n)`. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`. A static method called on a value is
-called on the value's struct, once the value is found. Static and other methods
+called on the value's struct, once the value is found. A struct that a call names with its origins keeps them. Static and other methods
 of one name compete in the same call. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
@@ -80,7 +80,7 @@ such a struct that gives an argument by name or leaves one out.
 ```pins
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 7304536416229085445
+MojoGrimoire.Parse.bindTo 3487722892045077039
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -98,7 +98,7 @@ MojoGrimoire.Parse.bindCall 16103844692190532920
 
 MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.bindMethod 14613335152320550952
+MojoGrimoire.Parse.bindMethod 8535633443700454456
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 

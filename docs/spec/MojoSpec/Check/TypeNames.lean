@@ -214,5 +214,5 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
-MojoGrimoire.Check.needlessBrackets 382439050198808140
+MojoGrimoire.Check.needlessBrackets 17983364782605503692
 ```

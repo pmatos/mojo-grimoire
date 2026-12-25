@@ -71,9 +71,9 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 11380519914983409812
+MojoGrimoire.Comptime.use 18211201832209011592
 
-MojoGrimoire.Comptime.callOpen 12901916455756562839
+MojoGrimoire.Comptime.callOpen 17741846150851811969
 
 MojoGrimoire.Comptime.methodOpen 11097169922631093408
 

@@ -19,7 +19,7 @@ when the Lean changes under it.
 
 A call binds its arguments to the parameters of the declaration that it runs, or of each of several.
 
-:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked MojoGrimoire.Parse.onDeclared MojoGrimoire.Parse.Callee.spreadPack MojoGrimoire.Parse.Callee.spread MojoGrimoire.Parse.Callee.packFirst
+:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked MojoGrimoire.Parse.onDeclared MojoGrimoire.Parse.Callee.argFor MojoGrimoire.Parse.Callee.spreadPack MojoGrimoire.Parse.Callee.spread MojoGrimoire.Parse.Callee.packFirst
 *Definition: the parameters that a call sees.* A declaration has its parameters
 with their kinds and default values. A call that gives each argument by
 position needs binding when a declaration it may run has a keyword-only
@@ -57,13 +57,13 @@ MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
-MojoGrimoire.Parse.Callee 7445134333403788140
+MojoGrimoire.Parse.Callee 12098840111553010344
 
 MojoGrimoire.Parse.formalParams 16003541989995627599
 
 MojoGrimoire.Parse.marked 16672704268649250000
 
-MojoGrimoire.Parse.funCallees 12195300917816633222
+MojoGrimoire.Parse.funCallees 6663960884406667929
 
 MojoGrimoire.Parse.methodCallees 12893045392879961489
 
@@ -84,4 +84,6 @@ MojoGrimoire.Parse.Callee.spreadPack 16490052412200579969
 MojoGrimoire.Parse.throughValue 12032849623448828833
 
 MojoGrimoire.Parse.foundFreely 12497585955435726106
+
+MojoGrimoire.Parse.Callee.argFor 16795919976166347684
 ```

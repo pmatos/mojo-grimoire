@@ -115,10 +115,11 @@ tuples that takes such arguments, as in `v.isa[Int]()`.
 `ref x` are read as expressions. No such expression is valid.
 :::
 
-:::readable MojoGrimoire.Parse.originCall?
+:::readable MojoGrimoire.Parse.ownCall? MojoGrimoire.Parse.originCall?
 *Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, and
 `V[o](x)` a value of a struct with an origin parameter. In such a struct `Self(x)` has the
-origins of `Self`.
+origins of `Self`. `V[o].m(x)` calls a static method of the struct with that origin, and `Self.m(x)` one with the
+origins of `Self`, while `V[_].m(x)` is the same call as `V.m(x)`.
 :::
 
 ```pins
@@ -128,7 +129,7 @@ MojoGrimoire.Parse.memberOfExpected 8572549951265438737
 
 MojoGrimoire.Parse.noArguments 13750557666787077219
 
-MojoGrimoire.Parse.pointerFrom 15535678932829654230
+MojoGrimoire.Parse.pointerFrom 3698324048007944868
 
 MojoGrimoire.Parse.viewFrom? 2941138764722041096
 
@@ -148,9 +149,9 @@ MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.memoryArguments 8646765609993870496
 
-MojoGrimoire.Parse.stackedType 6209162131279057537
+MojoGrimoire.Parse.stackedType 8441825354871671451
 
-MojoGrimoire.Parse.typedQuestion 13017182584711659197
+MojoGrimoire.Parse.typedQuestion 17963748446067534299
 
 
 MojoGrimoire.Parse.variantValues 1941355561996219395
@@ -165,9 +166,11 @@ MojoGrimoire.Parse.collectionValue 8951300320015419991
 
 MojoGrimoire.Parse.openCollection? 6961974900311022662
 
-MojoGrimoire.Parse.appliedTerm 10786081048943669563
+MojoGrimoire.Parse.appliedTerm 2994402821919108801
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 
-MojoGrimoire.Parse.originCall? 15889878355162305337
+MojoGrimoire.Parse.originCall? 17893461293303164840
+
+MojoGrimoire.Parse.ownCall? 15156619118631385450
 ```

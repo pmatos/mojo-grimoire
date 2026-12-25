@@ -211,9 +211,20 @@ def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
   let view := Expr.call "Span" (← args)
   if access == .reading then return some (.method (← callPlace view) "$reading" []) else return some view
 
+/-- Reads `Self.m(…)`, the call of a method of the struct being read, whose arguments `args` reads, when that
+is what comes next and the struct has origin parameters: each stands for itself there. The name of the struct
+says nothing of them, `V.m(…)`, which leaves them to the arguments. -/
+def ownCall? (args : P (List Expr)) : P (Option Expr) := do
+  if (← get).ownOrigins.isEmpty then return none
+  let next4 : List Tok := ((← get).toks.take 4).map (·.tok)
+  let [.ident "Self", .sym ".", .ident m, .sym "("] := next4 | return none
+  let .struct s ← selfType (← get).ownStruct | return none
+  for _ in [0:4] do discard next
+  return some (.method (.var s) m (← args))
+
 /-- Reads a call of the view or struct `x` that has its type, or an origin,
 before the arguments, when that is what comes next: `Span[T](x)`, `Self(x)` in a
-struct with origin parameters, and `V[o](x)` of one. `value` reads a value,
+struct with origin parameters, `V[o](x)` of one, and `V[o].m(x)` for a static method of one. `value` reads a value,
 `type` a type and `args` the arguments. -/
 def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr)) (fuel : Nat) : P (Option Expr) := do
   if let some access := viewName? x then
@@ -230,10 +241,19 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
     let _ ← next
     let _ ← next
     return some (.list (← selfType s) [.call s (← args)])
+  if let some r ← ownCall? args then return some r
   let some os := (← get).heldStructs.lookup x | return none
   unless ← bracketsFollow x do return none
   let _ ← next
   let t ← heldType? x os value type fuel (call := true)
+  if ← acceptSym "." then
+    let m ← memberName
+    expectSym "("
+    -- `V[_].m(x)` leaves each origin to the arguments, as `V.m(x)` does.
+    let named := match t with
+      | .struct s => namedReceiver s
+      | _ => x
+    return some (.method (.var named) m (← args))
   expectSym "("
   return some (.list t [.call (match t with | .struct s => heldStruct s | _ => x) (← args)])
 

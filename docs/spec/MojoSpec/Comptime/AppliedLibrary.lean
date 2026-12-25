@@ -20,4 +20,10 @@ a method or another member that has no value here is outside the subset.
 :::
 
 ```pins
+
+MojoGrimoire.Comptime.mayHaveMember 15065792796198509078
+
+MojoGrimoire.Comptime.appliedMember? 365642925340173636
+
+MojoGrimoire.Comptime.appliedLibrary 14099157829905126255
 ```

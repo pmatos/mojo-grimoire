@@ -34,9 +34,9 @@ the literal itself.
 ```pins
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
-MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
+MojoGrimoire.Comptime.matchOrConvert 16603922503265043208
 
 MojoGrimoire.Comptime.inferFrom 16696828286936368092
 
-MojoGrimoire.Comptime.inferDefaults 8297682441976373095
+MojoGrimoire.Comptime.inferDefaults 6534868791822217242
 ```

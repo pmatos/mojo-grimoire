@@ -36,7 +36,7 @@ MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 
 MojoGrimoire.Comptime.makeStruct 18100595637264436820
 
-MojoGrimoire.Comptime.runningDType 16248444654724472454
+MojoGrimoire.Comptime.runningDType 10374863923764843675
 
 MojoGrimoire.Comptime.makeCase 6213704347016544331
 

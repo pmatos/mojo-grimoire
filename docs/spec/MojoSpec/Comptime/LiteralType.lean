@@ -59,4 +59,6 @@ MojoGrimoire.Comptime.asksForType 4684370237881404331
 MojoGrimoire.Comptime.storedField 15311514150774905544
 
 MojoGrimoire.Comptime.madeLiteral 766526189803315223
+
+MojoGrimoire.Comptime.isFunctionType 8685806874943101515
 ```

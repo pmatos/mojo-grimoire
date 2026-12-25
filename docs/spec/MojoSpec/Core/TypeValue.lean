@@ -65,4 +65,6 @@ MojoGrimoire.Core.missingIter 11640734976606794880
 MojoGrimoire.Core.moduleValueName 4860176513622303244
 
 MojoGrimoire.Core.isModuleName 3482403789398034168
+
+MojoGrimoire.Core.elementPointer 7573859906177059041
 ```

@@ -46,4 +46,26 @@ with `@` right before its `def`.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.callerPlaces 4962133310303934930
+
+MojoGrimoire.Parse.callerFunction 1017375518831148422
+
+MojoGrimoire.Parse.callerParameters 11479998860866353060
+
+MojoGrimoire.Parse.PlacedCall 4311213075121088767
+
+MojoGrimoire.Parse.openingColumns 1097629119890690131
+
+MojoGrimoire.Parse.standings 14689108066447982148
+
+MojoGrimoire.Parse.Standing 9503283392089037175
+
+MojoGrimoire.Parse.StandingWalk 12389602136080365754
+
+MojoGrimoire.Parse.alwaysInlined 6899538892452631766
+
+MojoGrimoire.Parse.decoratorLines 16693281465825072295
+
+MojoGrimoire.Parse.bracketSpan 18272820916242379789
 ```

@@ -65,13 +65,25 @@ member that the text $`s` names, as `int8` or `DType.int8`, and none for another
 :::
 
 ```pins
-MojoGrimoire.Parse.dtypeSource 8523240204555111880
+MojoGrimoire.Parse.dtypeSource 2705950079106234159
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 
-MojoGrimoire.Parse.withDType 8309697258308674611
+MojoGrimoire.Parse.withDType 1505006637145565083
 
-MojoGrimoire.Parse.dtypeAnswer? 8294511425302636061
+MojoGrimoire.Parse.dtypeAnswer? 13299803546460698421
 
 MojoGrimoire.Parse.dtypeQuestions 14238606839566529253
+
+MojoGrimoire.Parse.floatAnswer? 5152496060788947495
+
+MojoGrimoire.Parse.floatWidths 5672324101668526498
+
+MojoGrimoire.Parse.floatWidth? 3324981659046642814
+
+MojoGrimoire.Parse.widthMethods 17187737342861290887
+
+MojoGrimoire.Parse.widthSource 17533882529400417782
+
+MojoGrimoire.Parse.namedSource 12661859828583317394
 ```

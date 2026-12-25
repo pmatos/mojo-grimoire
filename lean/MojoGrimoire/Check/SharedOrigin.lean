@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Fit
+import MojoGrimoire.Check.HeldCalls
 import MojoGrimoire.Check.PassedLoc
 
 /-!
@@ -48,15 +49,24 @@ the origin of its parameter, as a location to check after the arguments
 (`checkExclusive`). -/
 def sharedLocs (prog : Program) (key : Name) (sig : Signature) (self : Option Place) (args : List Expr) :
     CheckM (List PassedLoc) := do
-  let refs := refOrigins prog key
+  let named := match calleeMethod key with
+    | some (s, _, _) => if (heldParts s).2.isEmpty then [] else namedOrigins prog s
+    | none => []
+  let refs := refOrigins prog (match calleeMethod key with
+    | some (s, m, false) => heldStruct s ++ "." ++ m
+    | _ => key)
   if refs.isEmpty then return []
   let env := scopeOrigins (← get).vars
   let recv := match sig.self, self.bind (placeAt prog env) with
-    | some s, some l => [⟨s.name, l.ty, l.origin.places, passedKind s.conv (some l)⟩]
+    | some s, some l => [⟨s.name, l.ty, l.origin, passedKind s.conv (some l)⟩]
     | _, _ => []
   let passed := recv ++ passedArgs prog env sig.params args
   let outside (a : PassedOrigin) (os places : List OriginPart) : Option CheckError := do
-    let wanted ← os.mapM (sharedPlaces prog refs sig.allParams passed a.name)
+    let given := os.filterMap fun q => (named.lookup q.root).join
+    if given.any (·.2 == .any) then none
+    let wanted ← os.mapM fun q => match (named.lookup q.root).join with
+      | some g => some g.2.places
+      | none => sharedPlaces prog refs sig.allParams passed a.name q
     if !places.isEmpty && places.all fun q => wanted.flatten.any fun w => q.within w then none
       else some (.typeMismatch a.ty a.ty)
   let misfit := passed.findSome? fun a => match refs.lookup a.name with

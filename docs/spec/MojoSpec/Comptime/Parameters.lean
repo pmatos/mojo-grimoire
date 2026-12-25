@@ -43,7 +43,7 @@ parameter in brackets of the function counts as it is written.
 ```pins
 MojoGrimoire.Comptime.onlyOnce 8166044225239448937
 
-MojoGrimoire.Comptime.unknownParams 4873160385488658566
+MojoGrimoire.Comptime.unknownParams 12835120282709217195
 
 MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 

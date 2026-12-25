@@ -21,7 +21,9 @@ name, `Dict[V=Int, ...]`. So does a type that is a parameter of another value,
 :::
 
 ```pins
-MojoGrimoire.Parse.openVectorLine 14682276602277821403
+MojoGrimoire.Parse.openVectorLine 15814242512539866057
 
 MojoGrimoire.Parse.openTypeLine 556108922555612324
+
+MojoGrimoire.Parse.bracketsCall 5725965105147407539
 ```

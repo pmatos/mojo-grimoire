@@ -132,9 +132,10 @@ def isSequence (t : Ty) : Bool := (genericIn? t).any ["Deque", "LinkedList"].con
 
 /-- What the parameter `k` of the generic type of the library that `t` applies
 is, or the type of the pointer that a list keeps its elements by, or a flag of the
-type (#1224). -/
+type (#1224). A deque starts with room for 64 elements. -/
 def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
   if let .list u := t then if k == "_PointerType" then return .type (elementPointer u)
+  if k == "default_capacity" && isDequeTy t then return .value (.int 64) .int
   if Check.triviallyFlags.contains k then
     return .value (.bool (← triviallyFlag st.out k (st.out.structs.length + 20) t)) .bool
   (← valuesOf st (← genericIn? t) t).lookup k

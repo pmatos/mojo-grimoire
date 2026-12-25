@@ -45,6 +45,10 @@ structure Callee where
   /-- The names of its parameters of the type of a literal (`Markers`). -/
   literals : List Name := []
 
+/-- The argument `a` as it is given to the parameter `x` of `c`. -/
+def Callee.argFor (c : Callee) (x : Name) (a : ResArg) : ResArg :=
+  { a with inMemory := c.generic.contains x, asLiteral := c.literals.contains x }
+
 /-- The declaration that a call whose arguments have the names `names` runs, if
 it runs `c`: the copy that takes as many arguments for `*xs` as are left when
 the parameters before it have theirs (#1917). The parameters of `c` may leave

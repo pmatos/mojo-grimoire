@@ -70,13 +70,13 @@ MojoGrimoire.Comptime.filledBy 5485096787225968947
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 11225805325053522373
+MojoGrimoire.Comptime.paramTy 16957046044938500494
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
 MojoGrimoire.Comptime.checkBounds 4315657985592516433
 
-MojoGrimoire.Comptime.argumentFor 17565723141421037212
+MojoGrimoire.Comptime.argumentFor 2379409913577662546
 
 MojoGrimoire.Comptime.bindParams 10843689717971193456
 

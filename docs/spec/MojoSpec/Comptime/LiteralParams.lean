@@ -30,4 +30,28 @@ But `a` is a variable, so `comptime k = a` is `dynamicError`.
 :::
 
 ```pins
+
+MojoGrimoire.Comptime.literalApplied 17582323847480194519
+
+MojoGrimoire.Comptime.literalSlot 10474621351366278127
+
+MojoGrimoire.Comptime.namesLiterals 1515351461258591211
+
+MojoGrimoire.Comptime.literalParam? 14876787587369555804
+
+MojoGrimoire.Comptime.literalsIn? 17704999056454181613
+
+MojoGrimoire.Comptime.ordinaryOf 6390169758838850369
+
+MojoGrimoire.Comptime.literalAs? 2259077056155020941
+
+MojoGrimoire.Comptime.literalGiven? 9667862600760354408
+
+MojoGrimoire.Comptime.anyLiteral 5190259535165167177
+
+MojoGrimoire.Comptime.appliedLiteral? 8071795134131052921
+
+MojoGrimoire.Comptime.takenType 10316272288051970215
+
+MojoGrimoire.Comptime.literalNamed? 10822624844798467477
 ```

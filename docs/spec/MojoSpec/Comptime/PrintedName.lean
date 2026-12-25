@@ -40,9 +40,9 @@ variable, by what it holds (`traitParts`).
 :::
 
 ```pins
-MojoGrimoire.Comptime.valueText 8498185033785839905
+MojoGrimoire.Comptime.valueText 1845635650620741308
 
-MojoGrimoire.Comptime.printedName 13469802899791905555
+MojoGrimoire.Comptime.printedName 14787477923883827010
 
 MojoGrimoire.Comptime.writesNoName 469397283117725036
 
@@ -50,4 +50,6 @@ MojoGrimoire.Comptime.withLibraryTypes 15766580019170066824
 
 MojoGrimoire.Comptime.meetsBound 7003398108129392771
 
+
+MojoGrimoire.Comptime.lengthText 8178280225905775468
 ```

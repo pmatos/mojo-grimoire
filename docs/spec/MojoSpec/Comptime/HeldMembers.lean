@@ -27,4 +27,16 @@ which is not known of `T.E`: `unprovenConstraint`.
 :::
 
 ```pins
+
+MojoGrimoire.Comptime.moves 1312868438173211331
+
+MojoGrimoire.Comptime.givesAway 4633666919687299478
+
+MojoGrimoire.Comptime.refuseKept 7661337391549412830
+
+MojoGrimoire.Comptime.sourceOf 5770287054818659684
+
+MojoGrimoire.Comptime.refuseOther 7481952539478216010
+
+MojoGrimoire.Comptime.refuseOperands 5386968996278615255
 ```

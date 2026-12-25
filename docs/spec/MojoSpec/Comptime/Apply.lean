@@ -60,7 +60,7 @@ MojoGrimoire.Comptime.libraryWith 10572330646489495236
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.applied 3929283752129801866
+MojoGrimoire.Comptime.applied 6953290666623439935
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 

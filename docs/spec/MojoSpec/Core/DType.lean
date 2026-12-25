@@ -31,4 +31,8 @@ MojoGrimoire.Core.dtypeCodeValue 4685043488941326094
 MojoGrimoire.Core.dtypeField 11768532838486161227
 
 MojoGrimoire.Core.isLibraryDType 3331576697437077133
+
+MojoGrimoire.Core.namedOnlyDTypes 16490727891958601474
+
+MojoGrimoire.Core.dtypeCodes 12332365358090518367
 ```

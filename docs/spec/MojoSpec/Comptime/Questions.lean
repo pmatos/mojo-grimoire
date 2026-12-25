@@ -50,11 +50,13 @@ MojoGrimoire.Comptime.conforms 9873553976508323624
 
 MojoGrimoire.Comptime.sameType 1707496714607045528
 
-MojoGrimoire.Comptime.sameDType? 14035291346941999724
+MojoGrimoire.Comptime.sameDType? 7817534414138424910
 
 MojoGrimoire.Comptime.State.isOpenType 6016026553295353337
 
-MojoGrimoire.Comptime.askedDType? 1185683134005303539
+MojoGrimoire.Comptime.askedDType? 14383887338481923064
 
 MojoGrimoire.Comptime.laneMember? 12503673959923911647
+
+MojoGrimoire.Comptime.dtypeLayout 6355444816100564403
 ```

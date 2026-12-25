@@ -126,7 +126,8 @@ its first repeat.
 
 :::readable MojoGrimoire.Parse.callsElement
 *Definition: calls of an element.* $`e[i](\ldots)` calls a function value that
-is an element, unless `e` names a generic function, whose instance it calls.
+is an element, unless `e` names a generic function, whose instance it calls, a function of the library
+or one with origin parameters.
 A field or a method after the call of an element is outside the subset.
 :::
 
@@ -202,9 +203,9 @@ MojoGrimoire.Parse.thinValue 12787582704707248331
 
 MojoGrimoire.Parse.subsetProgram 9740410277791719892
 
-MojoGrimoire.Parse.callsElement 14740220505460551548
+MojoGrimoire.Parse.callsElement 15871546835143457512
 
-MojoGrimoire.Parse.comptimeLine 15551758529974808936
+MojoGrimoire.Parse.comptimeLine 4309767718779280603
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 

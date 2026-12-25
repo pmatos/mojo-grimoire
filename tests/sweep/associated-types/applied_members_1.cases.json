@@ -4,6 +4,7 @@
 {"name": "am_array", "statements": ["def main():\n    var p: Array[Int, 2].T = 3\n    print(p, Array[Int, 2].length)"], "outcome": "finished", "stdout": ["3 2"]},
 {"name": "am_call", "statements": ["def main():\n    print(List[Int].T(4) + 1)"], "outcome": "finished", "stdout": ["5"]},
 {"name": "am_constant", "statements": ["def main():\n    comptime L = List[Int]\n    var p: L.T = 3\n    print(p)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "am_deque_room", "statements": ["from std.collections import Deque\ndef main():\n    comptime n = Deque[Int].default_capacity\n    var a = Array[Int, Deque[String].default_capacity](fill=1)\n    print(n + 1, len(a))"], "outcome": "finished", "stdout": ["65 64"]},
 {"name": "am_dict", "statements": ["def main():\n    var p: Dict[String, Int].K = \"a\"\n    var q: Dict[String, Int].V = 4\n    print(p, q)"], "outcome": "finished", "stdout": ["a 4"]},
 {"name": "am_disc", "statements": ["def main():\n    _ = Optional[Int].T\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "am_eq", "statements": ["def main():\n    print(List[Int].T == Int, List[Int].T == Float64)"], "outcome": "finished", "stdout": ["True False"]},

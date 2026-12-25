@@ -206,7 +206,7 @@ MojoGrimoire.Parse.layoutLines 1574522906834745032
 
 MojoGrimoire.Parse.layout 18164303547620604763
 
-MojoGrimoire.Parse.lexAll 2352056378478856248
+MojoGrimoire.Parse.lexAll 16105203908249052067
 
 MojoGrimoire.Parse.lex 7842317872575579965
 

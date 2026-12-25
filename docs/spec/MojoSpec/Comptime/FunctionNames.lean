@@ -44,4 +44,18 @@ full name of a function with parameters in brackets has no text here.
 :::
 
 ```pins
+
+MojoGrimoire.Comptime.askFunction 10788831053457349001
+
+MojoGrimoire.Comptime.reflectedFunction 4483072501868920453
+
+MojoGrimoire.Comptime.reflectFunctionWord 2486173530550997289
+
+MojoGrimoire.Comptime.functionHandlePrefix 5080675251256842831
+
+MojoGrimoire.Comptime.handledFunction? 1887461288573779867
+
+MojoGrimoire.Comptime.linkageName 16693371120722575353
+
+MojoGrimoire.Comptime.linkageType 9102099312296888525
 ```

@@ -54,7 +54,7 @@ MojoGrimoire.Comptime.holdsFixed 14639421964727322822
 
 MojoGrimoire.Comptime.givenLiteral? 5715690197326923818
 
-MojoGrimoire.Comptime.refuseFixed 9370857733612423323
+MojoGrimoire.Comptime.refuseFixed 698658699069078080
 
 MojoGrimoire.Comptime.refuseAssigned 4153661427887776454
 

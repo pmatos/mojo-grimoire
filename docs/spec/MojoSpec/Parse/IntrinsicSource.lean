@@ -85,13 +85,13 @@ neighbours.
 
 ```pins
 
-MojoGrimoire.Parse.intrinsicSource 16628887499047357380
+MojoGrimoire.Parse.intrinsicSource 1666233811340004535
 
 MojoGrimoire.Parse.IntrinsicResult 7958779870035388642
 
 MojoGrimoire.Parse.laneWidth? 2674590132725260485
 
-MojoGrimoire.Parse.intrinsicBase 10975804104926204053
+MojoGrimoire.Parse.intrinsicBase 6653805545915105168
 
 MojoGrimoire.Parse.laneSource 9670616319778303661
 
@@ -102,4 +102,10 @@ MojoGrimoire.Parse.overflowSource 11765201765597980018
 MojoGrimoire.Parse.packSource 16899106140374185954
 
 MojoGrimoire.Parse.x86Source 14030866725707313239
+
+MojoGrimoire.Parse.floatLaneSource 1249409246879423360
+
+MojoGrimoire.Parse.laneFunctions 4595855314501079315
+
+MojoGrimoire.Parse.importedByLanes 1717612816712331179
 ```

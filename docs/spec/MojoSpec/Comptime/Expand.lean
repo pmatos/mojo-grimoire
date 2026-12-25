@@ -24,6 +24,11 @@ same calls as a default of its trait, but with another result. This
 specification does not cover calls of such a method.
 :::
 
+:::readable MojoGrimoire.Comptime.keptIn
+*Definition: a value that is never given away.* A variable whose type must be
+destroyed by a call and that no call destroys is an error of the declaration that holds it.
+:::
+
 :::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
@@ -74,7 +79,7 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 15946777417065043100
+MojoGrimoire.Comptime.checkDeclared 6285735953566485704
 
 MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
 
@@ -91,4 +96,6 @@ MojoGrimoire.Comptime.lackingWhere 14512158481159694954
 MojoGrimoire.Comptime.hidesDefault 6051419641741936593
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
+
+MojoGrimoire.Comptime.keptIn 2346567072734601565
 ```
