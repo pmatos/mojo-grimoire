@@ -117,6 +117,10 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
   let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
     isTextSpan u || u matches .num _ | .bool | .string
   if !list then other args else
+  let several := match t, names, typed.get with
+    | none, [none], [r] => if unsettled r.1 then some (unsettledElement r).1 else none
+    | _, _, _ => none
+  if let some e := several then e else
   (env.newList prog t names values typed).getD <|
     if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
       .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))

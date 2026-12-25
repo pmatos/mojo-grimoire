@@ -159,6 +159,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | targets => spreadPacks r sc targets args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let generic ← isOpenMethod m
+  let args ← if generic then args.mapM onlyPlain else pure args
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
     -- Two traits of a type parameter ask for this method.
     if let some (_, _, e) := (← get).missing.find? fun (y, n, e) => y == x && n == m && e == .ambiguousCall m then

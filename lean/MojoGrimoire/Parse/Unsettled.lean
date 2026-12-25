@@ -30,6 +30,18 @@ def unsettledName? : Expr → Option Name
 def takesFunction (prog : Program) (s m : Name) : Bool :=
   (findStruct prog s).any (·.methods.any fun fd => baseName fd.name == m && fd.params.any (·.ty matches .fn ..))
 
+/-- The operand `right` of the operation `op` on a value of the type `left`, where the
+name of several functions is the one that the method of the operator takes. -/
+def settledRight (prog : Program) (op : BinOp) (left : Option Ty) (right : Expr × Option Ty) : Expr × Option Ty :=
+  let found : Option (Expr × Option Ty) := do
+    let f ← unsettledName? right.1
+    let some (.struct s) := left | none
+    let sd ← findStruct prog s
+    let fd ← prog.funs.find? fun (fd : FunDecl) => baseName fd.name == markedBaseName f && sd.methods.any fun m =>
+      baseName m.name == binaryMethod op && m.params.any (nameConverts (funTy prog fd) ·.ty)
+    pure (.funRef fd.name, some (funTy prog fd))
+  found.getD right
+
 /-- What stands for the operation `op` on the value `left` and the name of
 several functions, `right`: a call that is the error of the operation. One that a
 struct has once, or a variable of a number type, takes a value of a known type;
@@ -89,6 +101,7 @@ unknown name in the index is the first error, and several functions named `x`
 are not told apart by it. -/
 def functionSubscript? (prog : Program) (env : TyEnv) (q : Place) (i : Expr × Option Ty) : Option (Expr × Option Ty) := do
   let .var x := q | none
+  if isAmbiguousName x then return (.funRef x, none)
   guard ((env.lookup x).isNone && (findFun prog x).isSome)
   if let (.place (.var _), none) := i then return i
   guard (overloadedFun prog x)
@@ -101,8 +114,8 @@ that nested subscripts are not inferred again at each level. -/
 def unsettledSubscript? (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
     (infer : Unit → Expr × Option Ty) : Option (Expr × Option Ty) :=
   let generic? := if let .var g := q then genericValue? prog env g (((indices? i).getD [i]).map writtenArgument) else none
-  let index := if i matches .place (.var _) then infer () else (i, none)
-  generic? <|> functionSubscript? prog env q index <|> unsettledIndex? prog t index
+  let index := if (splitKeyword i).2 matches .place (.var _) then infer () else (i, none)
+  generic? <|> functionSubscript? prog env q index <|> unsettledIndex? prog t ((splitKeyword index.1).2, index.2)
 
 /-- The statement that shows the errors of `e`, one of the arms `a` and `b` of a
 conditional whose arms have no type in common. An arm that names several

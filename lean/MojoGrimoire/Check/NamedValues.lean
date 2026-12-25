@@ -55,7 +55,8 @@ parameters, which these have none of; a trait takes none at all (#1597). A
 function has no members and no parameters either, one of the prelude too, and
 one of several of a name is `ambiguousCall`. -/
 def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
-  if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
+  if isAmbiguousName x then some (.ambiguousCall (markedBaseName x))
+  else if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
   else if (findFun prog x).isSome then
     some (if overloadedFun prog x then .ambiguousCall x
       else if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)

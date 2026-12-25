@@ -187,6 +187,14 @@ def borrowReturnedIn : List Stmt → List Stmt
   | s :: rest => borrowReturned s :: borrowReturnedIn rest
 end
 
+/-- Whether the function `fd` is an instance of one with parameters, `f[Int]` or
+`f__v1`, or a method of an instance of a struct. -/
+def FunDecl.isInstance (fd : FunDecl) : Bool :=
+  let named (x : Name) := x.endsWith "]" || ((x.splitOn "__v").drop 1).any (·.front.isDigit)
+  named fd.name || (fd.params ++ fd.resultOut.toList).any fun p => match p.ty with
+    | .struct s => p.name == "self" && named s
+    | _ => false
+
 /-- What inference starts the body of the function `fd` from: the type it
 expects of a returned value, the `out` parameter that is the result, if
 any, and the types of the parameters, of which those taken `read` or
@@ -204,7 +212,7 @@ def FunDecl.inferStart (prog : Program) (resolved : List Name) (fd : FunDecl) : 
       vars := fd.params.map fun p => (p.name, p.ty)
       origins := (fd.params.filter (·.conv == .ref)).map fun p => (p.name, .parts [⟨p.name, []⟩], .same [p.name])
       fixed := fixed.map (·.name), resolved
-      readParams := (fd.params.filter (·.conv == .read)).map (·.name), inInstance := fd.name.endsWith "]" })
+      readParams := (fd.params.filter (·.conv == .read)).map (·.name), inInstance := FunDecl.isInstance fd })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
 A function that returns a reference borrows the `p^` it returns

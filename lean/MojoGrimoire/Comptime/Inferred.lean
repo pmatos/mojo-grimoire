@@ -60,6 +60,13 @@ def matchOrConvert (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) 
   let g' ← matchConverted r own p u e { f with names := left f }
   if (left { g' with names := f.names }).isEmpty then pure { g' with names := f.names } else pure g
 
+/-- The function that the argument `e` names, when the program has several of that
+name and `onlyPlain` has chosen none of them. -/
+def severalNamed? (sc : Scope) (e : Expr) : M (Option Name) := do
+  let .place (.var x) := e | return none
+  if isAmbiguousName x then return some (markedBaseName x)
+  pure (if (← get).source.funs.countP (·.name == x) > 1 && (← typeOf sc e).isNone then some x else none)
+
 /-- What the arguments of a call, which stand in the scope `sc` beside the
 types of the parameters that they fill, tell of the parameters in brackets
 that these types name. -/
@@ -67,6 +74,7 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
   let mut f := { f with filled := filled.map (·.1) }
   for (p, e) in filled do
     if let some t := packTyName? p then
+      if (← severalNamed? sc e).isSome then reject sc (.typeMismatch p .unknown)
       f := f.addToPack (paramName t) (((← typeOf sc e).map settledTy).getD .unknown)
       continue
     let left := f.names.filter fun x => (f.got.lookup x).isNone
@@ -75,6 +83,8 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
     -- parameter comes after the one that gives the parameter.
     if (Ty.structNames p).any fun s => left.any fun x => s.startsWith (x ++ ".") then
       reject sc (.typeMismatch p .unknown)
+    if (Ty.structNames p).any (left.contains <| paramName ·) then
+      if let some g ← severalNamed? sc e then reject sc (.ambiguousCall g)
     if let some u ← typeOf sc e then
       -- A literal `[e₁, …]` is a list where a list is expected.
       let u := match p, e, u with

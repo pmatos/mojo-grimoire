@@ -72,6 +72,9 @@ def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → Lis
     let .family g given closed := m | outside "a call of what is not open"
     let start : Start := (given, closed)
     let source := (← get).source
+    -- A parameter `*xs` with a type for each argument takes no name of several functions.
+    let packs := source.funs.any fun fd => fd.name == g && fd.params.any fun p => (packTyName? p.ty).isSome
+    let args ← if packs then pure args else args.mapM onlyPlain
     if source.structs.any (·.name == g) then return ← constructOpen r sc g start call brackets args
     if let some ps := libraryParams? source g then
       if given.isEmpty && closed.isEmpty && brackets.isEmpty && !importedGenerics.contains g then return .call g args

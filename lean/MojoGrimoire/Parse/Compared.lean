@@ -1,6 +1,8 @@
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Core.Chain
+import MojoGrimoire.Parse.UnsettledArguments
 import MojoGrimoire.Check.Compare
 import MojoGrimoire.Check.String
 
@@ -150,7 +152,7 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
   else if let (true, [(e, te)]) := (numExpected && es.head?.any (·.2 == some expected), es) then
     (if e matches .num _ then e else .list expected [e], te)
   else
-    let es := if t == .unknown then mergedElems es else es
+    let es := if t == .unknown then (mergedElems es).map unsettledElement else es
     let t' := match t, es.head?.bind (·.2) with
       | .unknown, some u => .array (textual u) es.length
       | t, _ => t
@@ -303,7 +305,8 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Ex
       -- sole operand for own-expression errors, including subscripts.
       .list (.struct "$unresolvedMethod") [.place p]
     else e
-  | (e@(.list .unknown _), some t) =>
+  | (e@(.list .unknown es), some t) =>
+    if es.any namesSeveral then .call chainMisfit [] else
     if !holdsLiteral e then e else
     match env.literalFit prog t e with
     | some false => e

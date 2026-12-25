@@ -310,6 +310,10 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
+      if let .place (.var g) := v then
+        let f := if isAmbiguousName g then markedBaseName g else g
+        if t == .unknown && u == .unknown && library.funs.countP (·.name == f) > 1 then
+          reject sc (.ambiguousCall f)
       if ← isCheck v then
         let st ← get
         -- An unknown value has nothing to check, and its type may not say how to destroy it.

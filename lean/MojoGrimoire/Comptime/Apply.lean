@@ -30,10 +30,24 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
   pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
 
-/-- The value that a use of the function `g` of the program is. -/
+/-- The value that a use of the function `g` of the program is. A call may mean
+one of its functions with parameters too, so where there is one, the name is of
+several functions, which a type that is expected tells apart. -/
 def functionValue (r : Reader) (g : Name) : M Meaning := do
   requestPlain r g
-  pure (.value (.place (.var g)) .unknown)
+  let open_ := (← candidates g).any fun (_, _, sig) => sig != {}
+  pure (.value (.place (.var (if open_ then ambiguousName g else g))) .unknown)
+
+/-- The argument `e` of a call that takes a type from its arguments. The name of
+several functions is there the one that takes no parameters, if just one does. -/
+def onlyPlain (e : Expr) : M Expr := do
+  let (keyword, .place (.var x)) := splitKeyword e | pure e
+  if !isAmbiguousName x then return e
+  match (← candidates (markedBaseName x)).filter fun (_, _, sig) => sig == {} with
+  | [_] =>
+    let e := Expr.place (.var (markedBaseName x))
+    pure (keyword.elim e (keywordArg · e))
+  | _ => pure e
 
 /-- What the declaration `g` with the parameters `sig` is after the arguments
 `args` in brackets, where `start` says what it had before: `whole` of the
@@ -133,7 +147,11 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | none =>
     let one (c : Nat × FunDecl × CtSig) : M Meaning := boundTo r sc g c.2.2 start args fun params => do
       pure (.value (.place (.var (← requestFun r c.1 params))) .unknown)
-    firstOf (reject sc (.unknownVariable g)) one (← candidates g)
+    let all ← candidates g
+    -- Brackets that fit none of several functions leave the name of all of them.
+    let others := if all.length > 1 then [none] else []
+    let several := pure (.value (.place (.var (ambiguousName g))) .unknown)
+    firstOf (reject sc (.unknownVariable g)) (fun c => c.elim several one) (all.map some ++ others)
 
 /-- What the member `k` of the declaration `m` is, some of whose parameters are
 open: a parameter that has a value, or a constant that needs none that is

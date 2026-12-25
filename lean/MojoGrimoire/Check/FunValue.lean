@@ -48,7 +48,7 @@ of it. -/
 def valueAt (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Ty :=
   match e with
   | .funRef f => do
-    let parameter := if let .struct s := t then isArchetype prog s else false
+    let parameter := match t with | .struct s | .list (.struct s) => isArchetype prog s | _ => false
     if isAmbiguousName f && !(t matches .unknown) && !parameter then throw (.typeMismatch t .unknown)
     let u ← funRefTy prog f
     if nameConverts u t then rejectOpen prog e

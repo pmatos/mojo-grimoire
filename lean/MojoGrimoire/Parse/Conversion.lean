@@ -12,6 +12,7 @@ import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Parse.UnsettledArguments
 
 /-!
 The conversions that a program writes as calls of a type: `T(x)` for a
@@ -60,6 +61,7 @@ def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr)
 an optional value gives the one that it holds, or none, and anything else
 stands for itself. Copies that the program sees are more than the list makes. -/
 def listed (prog : Program) (r : Expr × Option Ty) : Expr :=
+  if unsettled r.1 then (unsettledElement r).1 else
   let sees := prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome
   if sees || (r.2.bind (heldTy? prog)).isNone then r.1 else
   match borrowedTransfer r.1 with
@@ -128,7 +130,7 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  if let some r := foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
+  if let some r := env.unsettledCall? prog f args <|> foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
   let args := if hashNames.contains f || f == "repr" then
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)

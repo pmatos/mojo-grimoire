@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.UnsettledArguments
 import MojoGrimoire.Parse.TupleValues
 import MojoGrimoire.Parse.OptionalTypes
 
@@ -107,7 +108,8 @@ have it, which tells whether they own the same value. An operand whose type is o
 values that no declaration has yet stays, so that inference finds the type
 (`programTuples`). -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
-  if let some r := noneTest prog full false a b then r
+  if let some e := [a.1, b.1].find? namesSeveral then (e, none)
+  else if let some r := noneTest prog full false a b then r
   else if let some (s, _) := declaredMethod prog a.2 sameValue then
     let same := .call (methodCallee s sameValue) [borrowedTransfer a.1, borrowedTransfer b.1]
     (if full then .unary .not same else same, some .bool)

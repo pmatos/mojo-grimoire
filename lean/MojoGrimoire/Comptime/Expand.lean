@@ -125,7 +125,8 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     let (again, late) := st.late.partition (·.error matches .duplicate _)
     if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
-    let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
+    let defaults := source.defaults.map fun (key, ds) => (key, ds.map fun (_, e) => Stmt.expr e)
+    let (reached, kept) := flowPart (lateOrder st terms) (st.unchosen ++ defaults)
     let abandoned := abandonedAtBody terms (Thunk.mk fun _ => edgedProgram terms)
     checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
       if declares source ((dotParts w).headD "") then abandoned w else none
