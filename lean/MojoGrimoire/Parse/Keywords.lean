@@ -201,7 +201,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
   if (boundName? m).isSome then .method p m args else
   let (views, m) := viaParts m
   let unbound := match p with
-    | .var x => if (env.lookup x).isNone then (findStruct prog x).map fun (sd : StructDecl) => sd.name else none
+    | .var x => if (env.lookup x).isNone then (findStruct prog x).map fun (sd : StructDecl) => if Core.heldParts x matches (_, []) then sd.name else x else none
     | _ => none
   if p == .var "Codepoint" && m == "ord" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
     .call "Codepoint" values else
@@ -214,7 +214,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     if cs.isEmpty then .method p m (unboundValues m args) else
     match bindTo prog env cs names values known with
     | .call g vs => let (ts, g) := calleeTurns g
-      .call (boundCallee (turnedCallee ts (methodCallee s g))) vs
+      .call (boundCallee (turnedCallee ts (namedCallee s g))) vs
     | .misbound why => .call (misboundCallee why) values
     | .noneFit => .call (noMatchName (methodCallee s m)) values
     | .ambiguous => .call (ambiguousName (methodCallee s m)) values
@@ -231,7 +231,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       let found := fun e => if foundFreely p then e else .call throughValueCall [.place p, e]
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length && !cs.any (·.cand.static) then .method p m args else
-      if plain && !marked cs && cs.length == 1 && held.isEmpty then found (.call (methodCallee s m) args) else
+      if plain && !marked cs && cs.length == 1 && held.isEmpty then found (.call (namedCallee s m) args) else
       if !held.isEmpty then
         match bindArgs (held.map (·.2)) names with
         | .ok filled => let (g, vs) := boundTo prog env m (held.zip filled) values
@@ -241,7 +241,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       else
       match bindTo prog env cs names values known (some (env.resArg prog recv t)) with
       | .call g vs => match calleeTurns g with
-        | (ts, g) => if static g then found (.call (boundCallee (turnedCallee ts (methodCallee s g))) vs) else
+        | (ts, g) => if static g then found (.call (boundCallee (turnedCallee ts (namedCallee s g))) vs) else
         match ts with
         | [] => .method p (boundCallee g) vs
         | ts =>
@@ -287,9 +287,8 @@ def bindReceiver (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : 
   | _, _ => bindValueCall prog env c args
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound. A
-callee that nothing declares takes the values alone, and the checker
-reports it. A function of the standard library keeps the keywords, which
-are outside the subset. -/
+callee that nothing declares takes the values alone. A function of the
+standard library keeps the keywords. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let f := pathCallee prog env f args
   let (names, values) := (args.map splitKeyword).unzip

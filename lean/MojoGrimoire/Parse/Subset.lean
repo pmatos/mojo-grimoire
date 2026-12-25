@@ -116,9 +116,11 @@ def thinValue (prog : Program) (x : Name) : Bool :=
   (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone && fd.params.all (·.conv != .ref)
 
 /-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
-generic function of the program. -/
+generic function of the program or of the library, `alloc[Int](…)`, and no call that gives a function its
+origins, `f[origin_of(a)](a)` (#1822). -/
 def callsElement (prog : Program) : Expr → Bool
-  | .callValue _ (.place (.index (.var g) _)) _ => (prog.generics.lookup g).isNone
+  | .callValue _ (.place (.index (.var g) _)) _ =>
+    (prog.generics.lookup g).isNone && !prog.imported.contains g && (Check.refOrigins prog g).isEmpty
   | _ => false
 
 mutual
