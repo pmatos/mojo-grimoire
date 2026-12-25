@@ -21,7 +21,7 @@ so `c` is a member of `x`.
 
 ```pins
 
-MojoGrimoire.Parse.beforeMember 920073128749768170
+MojoGrimoire.Parse.beforeMember 9484176274378363534
 
 MojoGrimoire.Parse.typeSubjectLine 14600364734090429669
 
