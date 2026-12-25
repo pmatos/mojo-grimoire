@@ -328,7 +328,7 @@ def primary (fuel : Nat) : P Term :=
         let t := typeArgument (← heldType (annotation n))
         let _ ← acceptSym ","
         expectSym "]"
-        if ← atVariantType then return .expr (typeValue (.list t))
+        if (← atVariantType) || (← atSym ":") then return .expr (typeValue (.list t))
         expectSym "("
         match ← argList n with
         | [] => return .expr (.list (.list t) [])

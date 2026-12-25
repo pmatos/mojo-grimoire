@@ -133,9 +133,11 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   | _, _, _, _ => mergedTy prog exp (← armTy? x) (← armTy? y)
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
-expected of: that type for a list literal, and nothing otherwise. -/
-def armExpected (exp : Ty) (a : Expr) : Ty :=
-  if a matches .list .unknown _ then exp else .unknown
+expected of: that type for a list literal, that or else the type `other` of the
+other arm for a member with no type, and nothing otherwise. -/
+def armExpected (exp : Ty) (a : Expr) (other : Option Ty := none) : Ty :=
+  if a matches .list .unknown _ then exp else
+  if !isUntypedMember a then .unknown else if exp != .unknown then exp else other.getD .unknown
 
 /-- The test for truth of the inferred condition `r` of an `if`, a loop or
 a conditional, which calls `__bool__` on a struct that declares it. A type
@@ -176,7 +178,11 @@ def TyEnv.conditional (prog : Program) (env : TyEnv) (exp : Ty) (args : List Exp
     (infer : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   match args with
   | [_, a, b] =>
-    match infer [.unknown, armExpected exp a, armExpected exp b] with
+    let types (t u : Option Ty) := infer [.unknown, armExpected exp a t, armExpected exp b u]
+    let found := if !(isUntypedMember a || isUntypedMember b) then types none none else
+      let ts := (types none none).map (·.2)
+      types (ts[2]?.getD none) (ts[1]?.getD none)
+    match found with
     | [c, x, y] =>
       match env.picked prog a b with
       | some (fixed, t) =>

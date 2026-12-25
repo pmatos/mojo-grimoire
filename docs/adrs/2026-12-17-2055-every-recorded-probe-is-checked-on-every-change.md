@@ -18,8 +18,7 @@ builds the probes too, and a move of the pin records them again, as it
 already did. The human ruled this on 2026-12-17.
 
 This extends ADR-2026-12-17-0750: a feature's probes are guarded from the
-moment they are recorded, not only once the feature settles and its
-probes join the suite.
+moment they are recorded, before and after the feature settles.
 
 ## Why
 
