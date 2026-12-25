@@ -59,11 +59,11 @@ MojoGrimoire.Elab.AlikeExits 10909910581168811625
 
 MojoGrimoire.Elab.SameExits 11576598461118345487
 
-MojoGrimoire.Elab.SameExits.atLoop 9638872551906898088
+MojoGrimoire.Elab.SameExits.atLoop 5025767276669102756
 
 MojoGrimoire.Elab.SameExits.noArm 3571043564263242364
 
-MojoGrimoire.Elab.SameExits.yesArm 4294140510549810300
+MojoGrimoire.Elab.SameExits.yesArm 1339024037880925986
 
 MojoGrimoire.Elab.withExits_atLoop 14424908973682773951
 
@@ -73,17 +73,17 @@ MojoGrimoire.Elab.withExits_yesArm 16727312138235528079
 
 MojoGrimoire.Elab.withExits_env 15942753250859515480
 
-MojoGrimoire.Elab.liveStmt_exits 14652993025848897729
+MojoGrimoire.Elab.liveStmt_exits 11179121751674989652
 
-MojoGrimoire.Elab.blockSum_exits 11774787638729734691
+MojoGrimoire.Elab.blockSum_exits 18228676013299448386
 
-MojoGrimoire.Elab.raiseDest_same 18005176879740623825
+MojoGrimoire.Elab.raiseDest_same 3325779688756648209
 
-MojoGrimoire.Elab.wayDest_same 14016165227580092700
+MojoGrimoire.Elab.wayDest_same 13711293914658897259
 
-MojoGrimoire.Elab.atReturn_same 6947933847982893535
+MojoGrimoire.Elab.atReturn_same 6663056908091318149
 
-MojoGrimoire.Elab.armExits_same 12498834426811003092
+MojoGrimoire.Elab.armExits_same 2553754356526928405
 
 MojoGrimoire.Elab.elabReturn_same 11217925530174668204
 
@@ -97,11 +97,11 @@ MojoGrimoire.Elab.AlikeBlocks 13442534816368779815
 
 MojoGrimoire.Elab.elabIfWith_same 12076804885543896734
 
-MojoGrimoire.Elab.heldBy_armParts 13040646770314362390
+MojoGrimoire.Elab.heldBy_armParts 12045324348046764584
 
-MojoGrimoire.Elab.edgesLive_armParts 2856582005720053365
+MojoGrimoire.Elab.edgesLive_armParts 3980930565285881272
 
-MojoGrimoire.Elab.edgesLive_exits 10965971674686914787
+MojoGrimoire.Elab.edgesLive_exits 4724412911142241547
 
 MojoGrimoire.Elab.edgesLive_same 1652124701950659973
 ```

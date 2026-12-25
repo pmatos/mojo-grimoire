@@ -61,7 +61,6 @@ No program here has it.
 ## Status
 
 Steps 1 to 4 of the loop are done, and the model follows the rule but for what
-`behind.json` lists: a list type after `==` (`cu_generic`, `ti_or`, #1814), a text
-given for an `Optional[StaticString]` (`ho_optstr`, `ho_ssct`, #1820), a list pattern
-on an `Int` (`hl_notlist`), and the class of two
-errors (`ht_tupct2`, `hx_dupassign2`).
+`behind.json` lists: a list type after `==` (`ti_or`, #1814), a list
+pattern on an `Int` (`hl_notlist`), and the class of two errors (`ht_tupct2`,
+`hx_dupassign2`).

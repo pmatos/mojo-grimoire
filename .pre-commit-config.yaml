@@ -171,6 +171,36 @@ repos:
         language: unsupported_script
         pass_filenames: false
         files: ^(tests/(conformance|sweep)/behind\.json|scripts/(install-mojo\.sh|conformance_lists\.py)|lean/MojoGrimoire/Reference\.lean)$
+      # Fails a change to the model that also changes a recorded result, or
+      # what counts as agreement with it. The base's copy of the script
+      # decides (docs/decisions/process-verification.md#a-change-does-not-edit-its-judge).
+      - id: judged-results
+        name: A change to the model does not edit the results it is judged by
+        entry: scripts/check_judged_results.py
+        language: unsupported_script
+        pass_filenames: false
+        files: ^(lean/MojoGrimoire/|tests/(conformance|sweep|gm)/|docs/conformance/compiler-bugs/|scripts/[a-z_]+\.py$)
+      - id: judged-results-test
+        name: The judged-results check passes its tests
+        entry: python scripts/run_unittests.py judged-results-test scripts/test_check_judged_results.py
+        language: python
+        pass_filenames: false
+        files: ^scripts/((test_)?check_judged_results|conformance(_cases|_compiler|_input|_lists)?|sweep|run_unittests)\.py$
+      # It needs the PR's body, so only .github/workflows/pr-title.yml runs it
+      # (docs/decisions/process-verification.md#verified-by).
+      - id: verified-by
+        name: The PR's body says how the change was verified
+        entry: python scripts/check_verified_by.py
+        language: python
+        stages: [manual]
+        pass_filenames: false
+        always_run: true
+      - id: verified-by-test
+        name: The verified-by check passes its tests
+        entry: python scripts/run_unittests.py verified-by-test scripts/test_check_verified_by.py
+        language: python
+        pass_filenames: false
+        files: ^(scripts/((test_)?check_verified_by|run_unittests)\.py|\.github/(pull_request_template|PULL_REQUEST_TEMPLATE/pinned-statements)\.md)$
       - id: conformance-test
         name: The conformance runner passes its tests
         entry: python scripts/run_unittests.py conformance-test scripts/test_conformance.py

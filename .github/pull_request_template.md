@@ -2,6 +2,15 @@
 
 Closes #
 
+## Verified by
+
+<!-- One line or more, each a judge of this change and what it judged:
+- proved: the theorems, by name
+- compiler-checked: the programs that pin the change, and where their results were recorded
+- tested: the tests or `#guard`s
+- none: the reason, such as a change to documents only
+-->
+
 ## Checklist
 
 - [ ] An ADR this PR adds or changes is cited on its area's page in `docs/decisions/`, and `docs/adrs/INDEX.md` is regenerated.
