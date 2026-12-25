@@ -38,7 +38,10 @@ is the one of the whole program.
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
 string, and a literal of its type for a list, an array, a tuple or an optional
-value. A function stands as its name. A value of a struct stands as its fields. No initializer and no copy
+value. A dictionary, a set, a variant, a static tuple and a vector are made again
+from what they hold (`libraryParts?`), and an `Error` from its text. A function
+stands as its name.
+A value of a struct stands as its fields. No initializer and no copy
 runs to make it, but its destructor runs when it dies.
 :::
 

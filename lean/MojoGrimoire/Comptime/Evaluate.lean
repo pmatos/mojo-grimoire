@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
+import MojoGrimoire.Comptime.LibraryConstants
 import MojoGrimoire.Comptime.Norm
 import MojoGrimoire.Comptime.Scope
 
@@ -123,6 +124,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .none, _ => pure (.call noneCall [])
     | .struct "StaticString[]" [(_, .string s)], _ => pure (.str s)
     | .fn f, _ => pure (.place (.var f))
+    | .error m, _ => pure (.call "Error" [.str m])
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
     | .struct s fs, t =>
@@ -131,6 +133,8 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
           | some f => pure (.place (.var f))
           | none => outside "a function that is not there"
         | _ => outside "a function that is not there"
+      else if let some parts := libraryParts? prog (writtenTy t) t fs then do
+        pure (parts.whole (← reifyAll (reify prog make n) (parts.values.map (·.1)) (parts.values.map (·.2))))
       else if isAppliedName s then do
         let ts := match tupleTypes? prog t, heldTy? prog t with
           | some ts, _ => ts

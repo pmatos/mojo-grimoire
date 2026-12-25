@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
+:::readable MojoGrimoire.Comptime.explicitGenerics MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
 *Rule: using a constant in the running program.* A use of a constant makes a
 fresh value of it where it stands. Only a value of a type that is copied
-implicitly is made so. For any other type, such as a list, the use is
+implicitly is made so. For any other type, such as a list, a dictionary, a set, or a
+variant that holds one of them, the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
@@ -67,7 +68,7 @@ without operations.
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
+MojoGrimoire.Comptime.madeImplicitly 2075143055072438550
 
 MojoGrimoire.Comptime.use 11380519914983409812
 
@@ -79,7 +80,7 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 3511166491275031691
+MojoGrimoire.Comptime.placeStep 11978684096877618604
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
@@ -94,4 +95,6 @@ MojoGrimoire.Comptime.partCall 12862360939194252060
 MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
+
+MojoGrimoire.Comptime.explicitGenerics 13935482869527634492
 ```
