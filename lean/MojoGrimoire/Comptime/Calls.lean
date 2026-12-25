@@ -198,8 +198,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         pure (.deref k (if kept then .call "StaticString" [.str s] else .str s))
       | q => pure q
     if (← get).checking && ["join", "interleave", "split", "deinterleave"].contains m then
-      if ((← typeOf sc (.place q)).bind Ty.lanes?).any (·.isOpen) then
-        outside "a vector of twice or half an unknown number of lanes"
+      if let some v := (← typeOf sc (.place q)).bind Ty.lanes? then
+        if v.isOpen then noteLanes m v.length
     if !(← get).closures.isEmpty then
       match ← typeOf sc (.place q) with
       | some (.struct x) =>
@@ -240,7 +240,7 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
       if t == dtypeTy then let _ ← dtypeMember sc g
   match bracketed? (.var m) with
   | some (m', brackets) => do
-    if vectorParameters.contains m' && !(← isOpenMethod m') then
+    if (vectorParameters ++ laneMoves).contains m' && !(← isOpenMethod m') then
       methodCall r sc p (← vectorCallee r sc m) [] args
     else methodCall r sc p m' brackets args
   | none => methodCall r sc p m [] args

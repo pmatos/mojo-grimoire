@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.OpenVariables
+import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Rounds
 import MojoGrimoire.Comptime.LocalConstants
 import MojoGrimoire.Comptime.ErrorExit
@@ -91,14 +92,17 @@ def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
 
 /-- Reads the `def` with the head `h` and the body `body` inside the function
 around `sc`: a plain function with no capture list, and else the statements
-that make a closure. -/
+that make a closure. The error of an unknown decorator comes after it
+(`placedHead`). -/
 def nestedStep (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt) : M Read := do
-  let h ← openedHead sc h
+  let (h, fault) ← placedHead sc (← openedHead sc h)
   match h.captures with
   | none | some [] =>
     let g ← declarePlain r sc h (.inl body)
-    pure { out := [], scope := { sc with names := (h.name, .nested g) :: sc.names } }
-  | some list => makeClosure r sc h list body
+    pure { out := fault, scope := { sc with names := (h.name, .nested g) :: sc.names } }
+  | some list => do
+    let done ← makeClosure r sc h list body
+    pure { done with out := done.out ++ fault }
 
 /-- Reads a statement with `read`, with a use after it of each variable that
 the closures in it refer to, unless a call passes it: any use of a closure

@@ -56,7 +56,8 @@ an element of a list does, and unpacking has rules of its own.
      and storing alike (`b_store_var`, `b_aug_var`). A function
      can be called there on constants: it runs when the program is
      compiled, so what it prints is not printed (`b_call`). An index of another type
-     is `typeMismatch` (`b_bool`, `b_string`, `b_slice`).
+     is `typeMismatch` (`b_bool`, `b_string`, `b_slice`), a second index
+     `arityMismatch` (`b_two`), and an index by keyword `unexpectedKeyword`.
    - `t[K]` has the type of element `K`. An index past the end or below
      zero is an error of instantiation: `constantIndexOutOfBounds` or
      `negativeIndex`, reported only in a function that the program can
@@ -235,6 +236,6 @@ output the rules here predict, and on 2,000 programs that mix tuples with
 - An error of a loop with a class of its own (`c_for_tuple`).
 - `in` for a type that no element has (`g_in_absent_type`), `.reverse()` and
   `.concat(u)` (`g_reverse`, `g_concat`), an index that calls a function
-  while the program is compiled (`b_call`), and `t[]` and `t[0, 1]`
-  (`b_none_index`, `b_two`).
+  while the program is compiled (`b_call`), and `t[]`
+  (`b_none_index`).
 - A conditional expression as an index (`b_cond_index`).

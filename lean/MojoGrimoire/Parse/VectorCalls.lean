@@ -236,7 +236,7 @@ def pointerLanes (m : Name) (self : Operand) (rest : List Operand) : Option Oper
     return misfit
   let some w := laneNumber args 0 "width" (some ((value.bind lanesOf).elim 1 (·.length))) | return outside
   let to := { v with length := w.toNat }
-  if !to.wellFormed || (v.lane == .bool && to.length != 1) then return outside
+  if !(to.wellFormed || to.isOpen) || (v.lane == .bool && to.length != 1) then return outside
   let name := laneMoveName fn to
   match value with
   | none => pure (.method p name [], some to.ty)

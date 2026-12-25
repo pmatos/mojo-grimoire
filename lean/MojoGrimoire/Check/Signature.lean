@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Closure
 import MojoGrimoire.Check.Shape
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.FreeFunctions
@@ -17,7 +18,7 @@ declaration by first declaration of each name, and each method's with its
 struct's members once the free functions are checked. A body that calls a
 function or a method, by name, by an operator or by a subscript, makes
 Mojo resolve its signature there, and an error in that signature is
-reported at that use, before the rest of the body (#231). A method's lookup resolves its struct's declaration first.
+reported at that use, before the rest of the body (#231). A method's lookup resolves its struct first.
 -/
 
 namespace MojoGrimoire.Check
@@ -195,7 +196,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   refsPresent prog (s ++ "." ++ fd.name) fd
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames
-  decoratorErrors prog .method (s ++ "." ++ fd.name)
+  decoratorErrors prog (if isClosureName s then .function else .method) (s ++ "." ++ fd.name)
   checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
   unknownDecorators prog .method (s ++ "." ++ fd.name)

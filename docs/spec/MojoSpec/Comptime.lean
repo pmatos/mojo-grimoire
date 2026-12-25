@@ -87,6 +87,7 @@ import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.Captures
 import MojoSpec.Comptime.CaptureList
 import MojoSpec.Comptime.Closures
+import MojoSpec.Comptime.NestedDecorators
 import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
@@ -306,6 +307,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.CaptureList "Capture lists" MojoSpec.Comptime.CaptureList (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Closures "Functions inside functions" MojoSpec.Comptime.Closures (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.NestedDecorators "Decorators of a function inside another" MojoSpec.Comptime.NestedDecorators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Lambdas "Functions without a name" MojoSpec.Comptime.Lambdas (level := 1)}
 

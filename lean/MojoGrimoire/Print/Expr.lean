@@ -322,7 +322,7 @@ def exprText (ctx : Nat) : Expr → String
     else tyText t ++ "(" ++ methodText (placeText p) m [] ++ ")"
   -- A call of an operation of the type `t` (`Parse.appliedCall`).
   | .list t [.call f args] =>
-    if f.startsWith staticMark then tyText t ++ "." ++ (f.drop staticMark.length).replace "$" "" ++ "(" ++ argsText args ++ ")"
+    if f.startsWith staticMark then methodText (tyText t) (operationName (f.drop staticMark.length).toString) (argTexts args)
     else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
     else if (match t with | .struct s => heldStruct s == f || s == "Self" | _ => false) then
       -- The type of the struct itself, which its own members name `Self`. Brackets that

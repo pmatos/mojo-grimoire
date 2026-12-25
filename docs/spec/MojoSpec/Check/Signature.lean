@@ -95,7 +95,7 @@ and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
 remaining register-passable origins, then the decorators that Mojo knows
-(`decoratorErrors`), then the receiver, then an operator
+(`decoratorErrors`), which are those of a function for the call of a closure, then the receiver, then an operator
 method's operand count and any result requirement, and finally the other
 decorators (`unknownDecorators`).
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
@@ -186,7 +186,7 @@ MojoGrimoire.Check.checkOrigin 4458845785160313461
 
 MojoGrimoire.Check.originNames 17064983855293281681
 
-MojoGrimoire.Check.methodSignature 3709124954484731043
+MojoGrimoire.Check.methodSignature 8069329353758203781
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

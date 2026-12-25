@@ -22,23 +22,49 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The type of the number of lanes of a vector. -/
 def lengthTy : Ty := .struct "SIMDLength"
 
-/-- The size that is the value of `e`, which is not known: a number that no
-array and no vector of the program has, the same for equal values. `what`
-says what it is the size of. -/
-def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
-  let st ← get
-  unless st.checking do outside what
-  let key := (norm st.table false e).key
-  if let some k := st.sizes.lookup key then return k
-  let k := unknownLength + st.sizes.length
-  set { st with sizes := (key, k) :: st.sizes }
-  pure k
-
 /-- The value that the size `k` of an array or a vector stands for. -/
 def State.sizeValue (st : State) (k : Nat) : Expr :=
   match st.sizes.find? (·.2 == k) with
   | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
   | none => .int k
+
+/-- The normal form of twice the size that `k` stands for, if that has one: `k` stands
+for the value of an expression, or for twice such a size, up to `fuel` times. -/
+def State.doubledKey? (st : State) (k : Nat) (fuel : Nat := 8) : Option String :=
+  (value fuel k).map fun e => (norm st.table false (.binary .mul (.int 2) e)).key
+where
+  /-- The value that `k` stands for. -/
+  value : Nat → Nat → Option Expr
+    | 0, _ => none
+    | n + 1, k => match st.sizeValue k with
+      | .int _ => if k ≥ 2 * unknownLength && k % 2 == 0 then (value n (k / 2)).map (.binary .mul (.int 2) ·) else none
+      | e => some e
+
+/-- The size that is the value of `e`, which is not known: a number that no
+array and no vector of the program has, the same for equal values. The number of
+twice an unknown size is twice its number. `what` says what it is the size of. -/
+def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
+  let st ← get
+  unless st.checking do outside what
+  let key := (norm st.table false e).key
+  if let some k := st.sizes.lookup key then return k
+  let k := match st.sizes.find? fun (_, k) => st.doubledKey? k == some key with
+    | some (_, k) => 2 * k
+    | none => unknownLength + st.sizes.length
+  set { st with sizes := (key, k) :: st.sizes }
+  pure k
+
+/-- Notes the size that the method `m` gives of a vector with the unknown number `k` of
+lanes: twice as many, for `join` and `interleave`. Half of them, for `split`, is
+outside the subset. -/
+def noteLanes (m : Name) (k : Nat) : M Unit := do
+  let st ← get
+  if m == "join" || m == "interleave" then
+    if let some key := st.doubledKey? k then
+      match st.sizes.lookup key with
+      | none => set { st with sizes := (key, 2 * k) :: st.sizes }; return
+      | some j => if j == 2 * k then return
+  outside "a vector of twice or half an unknown number of lanes"
 
 /-- The type of the values that name the type of a scalar, `DType.int8`. Only
 code of compile time has any. -/
@@ -59,6 +85,13 @@ def dtypeName? : Expr → Option Name
   | .call f [.str k] | .call f [.str k, .int _] => if f == expectedMember then some k else none
   | .call "$case" [.list .unknown [], .str k] => some k
   | _ => none
+
+/-- Whether `e` names a member with no type before it, as `.int8`, or picks one of
+two such. It is one of `DType` only where a `DType` is expected. -/
+def isShortMember : Expr → Bool
+  | .place _ => false
+  | .call "$if" [_, a, b] => isShortMember a && isShortMember b
+  | e => (dtypeName? e).isSome
 
 /-- The members of `DType` that the model does not have: types of numbers, and
 static methods. -/
@@ -88,13 +121,28 @@ def knownDType? : Expr → Option NumTy
 /-- The value `e` of `DType`, as the member that it is when that is known. -/
 def namedDType (e : Expr) : Expr := (knownDType? e).elim e fun t => dtypeValue t.dtypeName
 
-/-- The value that `e` has when it is a `DType`: a member that it names, or a
-constant or a parameter. -/
+/-- The value that `e` has when it is a `DType`: a member that it names, a
+constant or a parameter, or the arm of a conditional between two of these that
+its test picks. While the test is not known, the value is not either. -/
 def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
   if let some k := dtypeName? e then return some (← dtypeMember sc k)
-  let .place p := e | pure none
-  match ← r.known sc p with
-  | some (.value e t) => pure (if t == dtypeTy then some e else none)
+  match e with
+  | .call "$if" [c, a, b] => do
+    -- What the other arm is tells whose member a short one is.
+    if isShortMember a && (← dtypeOf? r sc b).isNone then return none
+    let some a ← dtypeOf? r sc a | pure none
+    let some b ← dtypeOf? r sc b | pure none
+    let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)
+    let st ← get
+    let key (e : Expr) := (norm st.table false e).key
+    if key a == key b then return some a
+    match (norm st.table false c).truth? with
+    | some c => pure (some (bif c then a else b))
+    | none => if st.checking then some <$> symbolFor (norm st.table false (.call "$if" [c, a, b])) dtypeTy else pure none
+  | .place p => do
+    match ← r.known sc p with
+    | some (.value e t) => pure (if t == dtypeTy then some e else none)
+    | _ => pure none
   | _ => pure none
 
 /-- The number type that the value `e` of `DType` names. One that is not known
@@ -161,10 +209,10 @@ def vectorApplied (r : Reader) (sc : Scope) (x : Name) (args : List BracketArg) 
 written out: `slice[2]` for `slice[n]`. -/
 def vectorCallee (r : Reader) (sc : Scope) (f : Name) : M Name := do
   let some (g, [.brackets args]) := nameParts f | pure f
-  unless vectorParameters.contains g do return f
+  unless (vectorParameters ++ laneMoves).contains g do return f
   let args ← args.mapM fun (x, e) => do
     let isType := g == "cast" || (← dtypeOf? r { sc with static := true } e).isSome
-    let text ← if isType then do pure s!"DType.{← (·.dtypeName) <$> laneTypeIn r sc e}"
+    let text ← if let .bool b := e then pure (if b then "True" else "False") else if isType then do pure s!"DType.{← (·.dtypeName) <$> laneTypeIn r sc e}"
       else toString <$> numberIn r sc e
     pure ((x.elim "" (· ++ "=")) ++ text)
   pure s!"{g}[{", ".intercalate args}]"

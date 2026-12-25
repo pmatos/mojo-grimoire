@@ -28,7 +28,9 @@ keyword.
 *Rule: reading.* A subscript that is read calls the getter with its indices, as
 a subscript with one index does. With a setter, it is read as late as that one is.
 A pointer names its index `unsafe_offset`. An attribute that a method answers is
-read in the same way, with its name as the one index.
+read in the same way, with its name as the one index. A tuple has one index, a
+number, and a variant one, a type: a second index is `arityMismatch`, and an index of
+a tuple by keyword is `unexpectedKeyword`.
 :::
 
 :::readable MojoGrimoire.Parse.elementIndex
@@ -99,11 +101,11 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 10458569549554172605
 
-MojoGrimoire.Parse.bindIndices 1397466073345916254
+MojoGrimoire.Parse.bindIndices 2783411424209104662
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 4022280614607093753
+MojoGrimoire.Parse.storeIndices 17540372073800986787
 
 MojoGrimoire.Parse.augmentIndices 1810811926123648079
 

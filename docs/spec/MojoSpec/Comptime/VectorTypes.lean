@@ -10,22 +10,26 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.lengthTy MojoGrimoire.Comptime.sizeOf MojoGrimoire.Comptime.numberIn MojoGrimoire.Comptime.State.sizeValue
+:::readable MojoGrimoire.Comptime.lengthTy MojoGrimoire.Comptime.State.doubledKey? MojoGrimoire.Comptime.sizeOf MojoGrimoire.Comptime.noteLanes MojoGrimoire.Comptime.numberIn MojoGrimoire.Comptime.State.sizeValue
 *Rule: numbers known at compile time.* The number of lanes of a vector, as the
 size of an array, is any value of type `Int` that is known at compile time. In a
 declaration with parameters it may depend on them. There, two arrays have one
 type when their sizes have one normal form, and so do two vectors with one type
-of lanes. A number of another type, a `Bool` and a floating-point number are
+of lanes. So for a vector `a` of `W` lanes, `a.join(a)` has the type of a vector of `2 * W` lanes. Half of an
+unknown number of lanes, as `split` gives, is outside the subset. A number of another type, a `Bool` and a floating-point number are
 `typeMismatch`, and a variable of the running program is `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
+:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.isShortMember MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
 *Definition: values of `DType`.* `DType.uint8` is a value at compile time that
 names the type of a scalar. A constant or a parameter may be one, and `.uint8`
 is short for it where a `DType` is expected: in the brackets of a vector type,
 of `pack_bits` and `bitcast`, and of a declaration with such a parameter.
 It may be computed, as any value of compile time: `Scalar[wide(a)]` for a
-function `wide` that gives a `DType`. A variable of the running program is no
+function `wide` that gives a `DType`. A conditional such as
+`DType.uint64 if W else DType.uint32` is the arm that its test picks. While `W` is an
+unknown parameter it is neither, unless both arms are the same. When one arm is short, the other
+tells whose member it is: `.MAX if c else Int.MIN` is no `DType`. A variable of the running program is no
 such value (`valueAsType`), and a name that is no member is `unknownAttribute`.
 The members that name types without a section here, such as `invalid`, are
 outside the subset, and so are the static methods of `DType`.
@@ -58,7 +62,7 @@ alone. One argument more or less is `arityMismatch`; `_` leaves one open.
 :::readable MojoGrimoire.Comptime.vectorCallee
 *Definition: numbers in the brackets of an operation.* `v.slice[k, offset=2 * k]()`
 is the operation with the values of its arguments: `v.slice[2, offset=4]()` for
-a `k` of 2.
+a `k` of 2. The same holds for `p.unsafe_load[width=W]()` and `p.unsafe_store[width=W](v)`.
 :::
 
 :::readable MojoGrimoire.Comptime.isStaticType MojoGrimoire.Comptime.lengthOperators MojoGrimoire.Comptime.lengthIn? MojoGrimoire.Comptime.asInt MojoGrimoire.Comptime.takesLength
@@ -74,7 +78,7 @@ printing it, is outside the subset.
 
 MojoGrimoire.Comptime.lengthTy 15525357633319312688
 
-MojoGrimoire.Comptime.sizeOf 16672518668857156394
+MojoGrimoire.Comptime.sizeOf 660044020862107742
 
 MojoGrimoire.Comptime.numberIn 648962548404121875
 
@@ -86,7 +90,7 @@ MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
 MojoGrimoire.Comptime.dtypeMember 6260103190241570996
 
-MojoGrimoire.Comptime.dtypeOf? 2967261372698388865
+MojoGrimoire.Comptime.dtypeOf? 14876421101509419388
 
 MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
@@ -94,7 +98,7 @@ MojoGrimoire.Comptime.vectorParams 14726237378990137570
 
 MojoGrimoire.Comptime.vectorApplied 5715140589927826025
 
-MojoGrimoire.Comptime.vectorCallee 254737003623789731
+MojoGrimoire.Comptime.vectorCallee 2146742237269919637
 
 MojoGrimoire.Comptime.isStaticType 14962170365166208575
 
@@ -118,5 +122,11 @@ MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 
 MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
+MojoGrimoire.Comptime.State.doubledKey? 10675055539115009542
+
+MojoGrimoire.Comptime.noteLanes 484739185926842250
+
 MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
+
+MojoGrimoire.Comptime.isShortMember 3638427815091698760
 ```

@@ -326,7 +326,11 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | none => do
     if let some e ← readPart? r sc p then return ← heldPlaceOf e
     match p with
-    | .var x => pure (.var x)
+    | .var x => do
+      if let some (h, parts) := nameParts x then
+        if (← r.known sc (.var h)).any (·.subscripts) then
+          if let some p := subscriptOf h parts then return ← r.place sc p
+      pure (.var x)
     | .field q k => do
       let q' ← r.place sc q
       -- `S.m` may name a method of the struct `S`, as a value that something calls.
@@ -338,6 +342,8 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
         return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
+      if let some (.value _ t) ← r.known sc q then
+        if let some err := unreadIndex? (← get).out t i then return ← heldPlaceOf (← erroneous sc err)
       if let some t ← typeOf sc (.place q) then
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
           return .index (← r.place sc q) (typeValue u)

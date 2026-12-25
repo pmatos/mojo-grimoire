@@ -204,6 +204,20 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     `__getitem__` that is the error, and with one `v` must have the type that it
     gives (`setter_*`).
 
+### A number type that a condition chooses
+
+28. `DType.uint64 if W else DType.uint32` is one of its arms once `W` is known,
+    in a constant, in the brackets of a type and in the parameters of a
+    method (`cd_*`). So `Scalar[K]` for `W = False` is `UInt32`, and takes
+    one with no conversion (`cd_field_false`, `cd_function`, `cd_literal_test`).
+    - In the body that all values of `W` share, the type is a third one,
+      which neither arm converts to (`cd_body_mix`), unless both arms are the
+      same (`cd_same_arms`).
+    - The arm that is not chosen is checked too (`cd_bad_unpicked`), and
+      the test may not use a variable (`cd_running_test`).
+    - What a call gives stays unknown: with `comptime K = pick(False)`, a
+      literal becomes a `Scalar[K]`, but no `UInt32` does (`cd_called*`).
+
 `random_*` are 50 of 750 random programs that bind the parameters of a random
 struct in one to three steps. The rule told the result of all but one, which
 is the bug below.
@@ -246,7 +260,8 @@ The probes in [behind.json](behind.json) need:
 `al_*`: names for open types and functions; `pa_*`: constants with
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
 variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
-`ne_*`: functions inside functions, and constants of a block; `co_*`: generic
+`ne_*`: functions inside functions, and constants of a block; `cd_*`: number
+types that a condition chooses; `co_*`: generic
 types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
 `where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the
 language calls.
