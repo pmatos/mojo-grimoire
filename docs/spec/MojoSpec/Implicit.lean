@@ -9,7 +9,6 @@ import MojoSpec.Parse.OptionalTypes
 import MojoSpec.Parse.IndexOperand
 import MojoSpec.Parse.HiddenTypes
 import MojoSpec.Parse.Shadows
-import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
 import MojoSpec.Parse.Numbers
 import MojoSpec.Parse.Range
@@ -156,7 +155,6 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.PreludeFields "Fields of the type List" MojoSpec.Parse.PreludeFields (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Shadows "Declarations that shadow a variable" MojoSpec.Parse.Shadows (level := 1)}
 

@@ -49,7 +49,7 @@ MojoGrimoire.Check.boolMembers 4015881050488000234
 
 MojoGrimoire.Check.dtypeMembers 14256399043281187377
 
-MojoGrimoire.Check.listMembers 7070058685797056601
+MojoGrimoire.Check.listMembers 7248347066074069979
 
 MojoGrimoire.Check.arrayMembers 8296164176569468871
 

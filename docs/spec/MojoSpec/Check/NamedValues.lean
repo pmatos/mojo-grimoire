@@ -48,10 +48,18 @@ library is like one of the program.
 
 :::readable MojoGrimoire.Check.lackedPart? MojoGrimoire.Check.lackedCall?
 *Rule: a part of a member of a type.* In `Int.clamp.x` the method `clamp` has no
-members, which is `unknownAttribute`, and in `DType.int8[0]` a constant has no
-subscript, which is `notAList`. A call `S.m()` on the name of a struct of the program
+members, which is `unknownAttribute`, and in `Int.clamp[0]` it takes no parameters in
+brackets, which is `arityMismatch`. In `DType.int8[0]` a constant has no
+subscript, which is `notAList`. `String.__len__` is `ambiguousStringLength` in every use. A call `S.m()` on the name of a struct of the program
 is checked as a member that $`S` may lack, and one on a type of the library follows
 the rule of a member named on a type.
+:::
+
+:::readable MojoGrimoire.Check.lackedTarget?
+*Rule: an assignment to a member of a type.* Nothing assigns to a method, whatever
+follows it in brackets: `Int.copy = 1` and `Int.copy[0] = 1` are both
+`immutablePlace`. That holds for `String.__len__ = 1` too, but `String.__len__[0] = 1`
+reads the method first, which is `ambiguousStringLength`.
 :::
 
 :::readable MojoGrimoire.Check.importedMisfit?
@@ -69,9 +77,9 @@ MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 7350897725106981742
+MojoGrimoire.Check.lackedError? 15205396830951357941
 
-MojoGrimoire.Check.lackedPart? 14991066121651149211
+MojoGrimoire.Check.lackedPart? 7136040802815351213
 
 MojoGrimoire.Check.lackedCall? 2011483609154305016
 
@@ -84,4 +92,6 @@ MojoGrimoire.Check.namesPreludeTrait 6428332737771826821
 MojoGrimoire.Check.importsGeneric 9570863971755608176
 
 MojoGrimoire.Check.importedMisfit? 1206706432904588468
+
+MojoGrimoire.Check.lackedTarget? 13246851666988775005
 ```

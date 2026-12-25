@@ -56,10 +56,12 @@ open MojoGrimoire.Core
 
 /-- `missingMethod` of the type `t` and the method `m`, when `t` is known
 and lacks `m`, or `violatedConstraint` when what it holds rules `m` out
-(`constrainedMethod`). -/
+(`constrainedMethod`). A method of the library that a variable keeps (`heldMethod?`)
+takes at least the value that it works on. -/
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none
     else if constrainedMethod t m then some (.violatedConstraint t m)
+    else if let some f := if m == "__call__" then heldMethod? t else none then some (.arityMismatch f 1 0)
     else some (lackedMethod prog t m)
   | none => none
 

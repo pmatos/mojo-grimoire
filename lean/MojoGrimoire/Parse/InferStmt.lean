@@ -184,7 +184,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
     (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
-    if env.namesMember prog q && (inferPlace prog env q).ty.all isTypeValueTy then (.assign (.index q i) (inferExpr prog env .unknown e).1, env) else
+    if env.namesMember prog q && (inferPlace prog env q).ty.all (fun t => (typeValueOf? t).isSome) then (.assign (.index q i) (inferExpr prog env .unknown e).1, env) else
     let ⟨q', qt, _⟩ := (inferPlace prog env q).shown
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else

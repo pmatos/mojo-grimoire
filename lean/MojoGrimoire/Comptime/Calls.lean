@@ -237,9 +237,7 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
   if args.isEmpty then
     if let some e ← askedDType? r sc p m then return e
   let g := ((bracketed? (.var m)).map (·.1)).getD m
-  if otherDTypes.contains g then
-    if let some (.type t) ← r.known sc p then
-      if t == dtypeTy then let _ ← dtypeMember sc g
+  checkDTypeCall r sc p g
   match bracketed? (.var m) with
   | some (m', brackets) => do
     if vectorParameters.contains m' && !(← isOpenMethod m') then
@@ -273,6 +271,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if (← r.known sc q) matches some (.pack ..) then return ← erroneous sc (.transferFromElement p)
     match ← r.known sc p with
     | some .dynamic | some (.held _) | none =>
+      if (← numberDType? sc p).isSome then return ← erroneous sc (.transferFromConstant p)
       let q ← r.place sc p
       if (← holdHere sc q) == .changing && (← isReferred q) then
         if let some t ← typeOf sc (.place q) then

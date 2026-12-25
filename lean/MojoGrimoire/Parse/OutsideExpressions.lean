@@ -283,7 +283,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .deref x e =>
     let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e) <|>
       if e matches .call .. | .method .. || writtenNumber e then none else (inferExpr sc.prog env .unknown e).2
-    if x == typeMemberMark && (memberValueOutside sc.prog e).isSome then (none, t) else
+    if x == typeMemberMark && (memberValueOutside e).isSome then (none, t) else
     let range := if let .copy q := e then ((env.placeTy sc.prog q).bind rangeType?).isSome else false
     (Expr.typedOutside sc env e <|> sc.boundValue env e <|> (if range then some outsideBuiltinValue else none), t)
 
@@ -312,7 +312,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    memberValueOutside sc.prog (.call f args) <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
+    memberValueOutside (.call f args) <|> env.keptCallOutside f args <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>

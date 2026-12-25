@@ -50,12 +50,6 @@ A heap and a `BitSet[n]` take no positional argument. Any other argument is
 `noMatchingInit`. After the name of such a type, a `.` begins the name of a member, as in `Counter[Int].fromkeys(xs, 1)`.
 :::
 
-:::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the prelude name `List`, a field is next when
-`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=` or an augmented assignment follows.
-:::
-
 :::readable MojoGrimoire.Parse.appliedCallee
 *Rule: brackets after a member.* The brackets in $`p.m[\mathit{args}](e^*)` hold
 arguments of the method $`m` where the arguments read as such. When no call follows,
@@ -100,7 +94,7 @@ the dot.
 types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
 other types, and no initializer fits `StaticTuple(x)`. With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. A type with
-neither a call nor a member after it stands for itself: in `v[List[Int]]` it is the
+no call after it stands for itself: in `v[List[Int]]` it is the
 index of a variant, and in `print(List[Int])` a value.
 :::
 
@@ -141,8 +135,6 @@ MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
 MojoGrimoire.Parse.Term.asPlace 10269752227837584337
 
-MojoGrimoire.Parse.atListField 1043956177739062074
-
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
@@ -171,7 +163,7 @@ MojoGrimoire.Parse.takesBrackets 6493939739242710510
 
 MojoGrimoire.Parse.originCall? 3951051653327629720
 
-MojoGrimoire.Parse.typeAlone? 4666199727724062224
+MojoGrimoire.Parse.typeAlone? 9652607452095454945
 
 MojoGrimoire.Parse.ownCall? 15156619118631385450
 ```

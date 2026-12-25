@@ -28,7 +28,8 @@ second. A parameter counts as declared in the block that is the body of its
 function, but not in the blocks inside it. The variable of a loop counts as
 declared in the block of the loop, and that of a `comptime for` is a constant
 there. The value of a constant is not looked at then, and that of a variable is,
-first. A constant of the file is `duplicate` beside any other declaration of its
+first, by the rule of two variables of one name. A function of the block takes its
+name in the same way. A constant of the file is `duplicate` beside any other declaration of its
 name, or when it is named `std`.
 :::
 
@@ -49,7 +50,7 @@ MojoGrimoire.Comptime.declaredBlock 9457157120498138452
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 
-MojoGrimoire.Comptime.repeatsIn 7088461924107479269
+MojoGrimoire.Comptime.repeatsIn 5417855552827238747
 
 MojoGrimoire.Comptime.withRepeats 4755212582118691927
 

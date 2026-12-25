@@ -1,4 +1,3 @@
-import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.DefaultInits
 import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Matching
@@ -267,13 +266,12 @@ writes out what its calls that never return use (`withNever`). -/
 def inferProgram (prog : Program) : Program := withNever (inferWithTuples prog).2
 
 /-- The program `raw`, as parsed, before the origins in its signatures are
-found: the types that a variable hides are marked (`markHidden`) and
-the fields of the type `List` (`markPreludeFields`), once each type
-parameter stands for its archetype (`withArchetypes`), then
+found: the types that a variable hides are marked (`markHidden`), once each
+type parameter stands for its archetype (`withArchetypes`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017). -/
 def unlocated (raw : Program) : Program :=
-  unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw))))
+  unshadow (resolveSelf (markHidden (withArchetypes raw)))
 
 /-- The program `prog` as the origins in the signatures of `fds` need it: with the owners that it
 names declared (`writtenTuples`) if one of them names what an owner holds, such as `origin_of(o[])`. -/
@@ -292,8 +290,7 @@ each `type_of(e)` in its signature, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.explicitCalls raw fd)
-  let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
-  let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
+  let fd := FunDecl.unshadow fd
   let fd := FunDecl.withTuples raw fd
   if FunDecl.namesPointer fd then FunDecl.origins (withOwners (if FunDecl.namesField fd then unlocated raw else raw) [fd]) fd else fd
 

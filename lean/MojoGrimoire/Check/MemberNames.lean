@@ -159,10 +159,10 @@ def listMembers : Members where
   overloaded :=
     ["__init__", "pop", "resize"]
   constants :=
-    ["__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable"]
+    ["__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable",
+     "_InteriorOrigin", "_kgen_niched_field_name"]
   types :=
-    ["IteratorOwnedType", "IteratorType", "T", "_InteriorOrigin", "_NichedField", "_PointerType",
-     "_kgen_niched_field_name"]
+    ["IteratorOwnedType", "IteratorType", "T", "_NichedField", "_PointerType"]
   fields :=
     ["_len", "_storage"]
 

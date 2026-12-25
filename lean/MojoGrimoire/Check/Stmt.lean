@@ -95,9 +95,12 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
           else valueOwn prog e
+      | some e@(.funRef _) => discard (checkExpr prog e)
       | some e => valueOwn prog e
       | none => pure ()
-    typedFirst own (throw (CheckError.duplicate x))
+    -- A method of a value is an error only once a variable keeps it.
+    let named (err : CheckError) : CheckM Unit := unless err matches .unsupportedBoundMethod _ do throw err
+    typedFirst (tryCatch own named) (throw (CheckError.duplicate x))
   -- What elaboration holds a pointer in may have a type that no program can write.
   unless declarableTy prog t || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
@@ -132,6 +135,7 @@ is the binding of one iteration of a `for` (#1029), and the current error may be
 missing (`State.holding`, #1918). The name of a type is no value of a variable
 (`typeAsValue`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
+  if let some e := openMember? t then throw e
   if isTypeValueTy t then throw (.typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]

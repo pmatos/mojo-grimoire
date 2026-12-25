@@ -31,6 +31,14 @@ The members that name types without a section here, such as `invalid`, are
 outside the subset, and so are the static methods of `DType`.
 :::
 
+:::readable MojoGrimoire.Comptime.numberDType? MojoGrimoire.Comptime.checkDTypeCall
+*Rule: `T.dtype`.* A type of numbers or of vectors names the type of its lanes:
+`Int.dtype` is `DType.int`, and `SIMD[DType.int8, 4].dtype` is `DType.int8`. It is a
+constant, so `Int.dtype^` is `transferFromConstant` and `Int.dtype += 1` is
+`immutablePlace`. A constant of `DType` is no function, so `DType.int8()` is
+`missingMethod`.
+:::
+
 :::readable MojoGrimoire.Comptime.laneOf MojoGrimoire.Comptime.State.dtypeOf
 *Rule: a number type that is a parameter.* In `def f[dt: DType](x: Scalar[dt])`
 the type `Scalar[dt]` is a number type of which nothing else is known. The
@@ -86,7 +94,7 @@ MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
 MojoGrimoire.Comptime.dtypeMember 6260103190241570996
 
-MojoGrimoire.Comptime.dtypeOf? 2967261372698388865
+MojoGrimoire.Comptime.dtypeOf? 13827478046658605382
 
 MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
@@ -119,4 +127,8 @@ MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
 MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
 MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
+
+MojoGrimoire.Comptime.numberDType? 13622000616956636332
+
+MojoGrimoire.Comptime.checkDTypeCall 7413524293008661061
 ```

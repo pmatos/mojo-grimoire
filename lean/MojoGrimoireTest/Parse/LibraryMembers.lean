@@ -2,19 +2,16 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the fields of the type `List` (#1039): a missing attribute is
-`unknownAttribute`, an assignment to a member is `immutablePlace`, and every
-other use of `List` without `[…]` stays a syntax error. Each verdict is the
-pinned compiler's.
+Tests of the members of the types of the library, named on the type (#1039, #1597):
+those of `List`, and a method that a variable, a list or a tuple keeps. Each verdict is
+the pinned compiler's.
 -/
 
-namespace MojoGrimoireTest.Parse.PreludeFields
+namespace MojoGrimoireTest.Parse.LibraryMembers
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 
 #guard unknownName "y" == .unknownVariable "y"
-#guard unknownName (missingAttrRoot "List" "x") == .unknownAttribute "List" "x"
-#guard unknownName (missingAttrRoot "List" "copy") == .immutablePlace (.field (.var "List") "copy")
 
 private def outcome (lines : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate lines) with
@@ -26,11 +23,6 @@ private def inMain (body : List String) : List String :=
 
 private def rejects (body : List String) (e : CheckError) : Bool :=
   outcome (inMain body) == some (.rejected ⟨"main", e⟩)
-
-private def syntaxError (body : List String) : Bool :=
-  match parse ("\n".intercalate (inMain body)) with
-  | .error _ => true
-  | .ok _ => false
 
 private def missing : CheckError := .unknownAttribute "List" "x"
 
@@ -100,14 +92,42 @@ private def missing : CheckError := .unknownAttribute "List" "x"
 -- The type alone, and a member that has no value without a list or its elements.
 #guard rejects ["_ = List.T"] (.arityMismatch "List" 1 0)
 #guard rejects ["List.T = 1"] (.arityMismatch "List" 1 0)
-#guard rejects ["List._len = 1"] (.unknownVariable "_len")
+#guard rejects ["List._len = 1"] (.unknownVariable "List")
 #guard rejects ["List = 1"] (.immutablePlace (.var "List"))
 
--- The model has no value for a method of the type.
-#guard [["_ = List.copy"], ["print(List.copy)"], ["List.copy()"], ["List.append(1)"],
-    ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"]].all syntaxError
+private def finishes (body : List String) (out : List String) : Bool :=
+  outcome (inMain body) == some (.finished out)
+
+-- A method of `List` lacks the parameters that the name lacks.
+#guard finishes ["_ = List.copy"] []
+#guard rejects ["List.copy()"] (.arityMismatch "copy" 1 0)
+#guard rejects ["var a = List.append"] (.arityMismatch "List" 1 0)
+#guard rejects ["List.append[0] = 1"] (.immutablePlace (.field (.var "List") "append"))
+#guard rejects ["List.copy.y = 1"] (.unknownAttribute (typeValueName (methodValueOf "List" "copy")) "y")
+#guard finishes ["var a = List[Int].append", "print(1)"] ["1"]
+
+-- A variable, a list and a tuple keep a method of a type.
+#guard finishes ["var a = Int.copy", "var b = a", "var c = (a, 1)", "var d = [a, b]", "print(c[1], len(d))"] ["1 2"]
+#guard rejects ["var a = Int.copy", "print(a[0])"] (.notAList (.struct (typeValueName (methodValueOf "Int" "copy"))))
+#guard rejects ["print(Int.copy[0])"] (.arityMismatch "Int.copy" 0 1)
+#guard rejects ["Int.copy[0] = 1"] (.immutablePlace (.field (.var "Int") "copy"))
+#guard rejects ["_ = String.__len__"] .ambiguousStringLength
+#guard rejects ["String.__len__ = 1"] (.immutablePlace (.field (.var "String") "__len__"))
+
+-- The type of the lanes.
+#guard finishes ["print(Int.dtype, SIMD[DType.int8, 4].dtype)"] ["int int8"]
+
+-- What a text converts to.
+#guard finishes ["var x: CallingConvention = \"C\"", "print(1)"] ["1"]
+#guard rejects ["var x = CallingConvention()"] (.noMatchingInit (.struct "CallingConvention"))
+
+-- A name declared again: the errors of the value's own type come first.
+#guard ["\"ab\".format", "s.upper", "g"].all fun e =>
+  outcome ["def g():", "    pass", "def main():", "    var s = \"x\"", "    var f = 1", "    var f = " ++ e]
+    == some (.rejected ⟨"main", .duplicate "f"⟩)
+#guard rejects ["var f = 1", "var f = max"] (.ambiguousCall "max")
 
 -- The name alone is a value of a type of its own (#1597).
 #guard rejects ["print(List)"] (.notPrintable (.struct "AnyStruct[List[_]]"))
 
-end MojoGrimoireTest.Parse.PreludeFields
+end MojoGrimoireTest.Parse.LibraryMembers

@@ -58,7 +58,8 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
-elements give no type, or of a tuple that holds the name of a type.
+elements give no type, or of a tuple that holds the name of a type. One that holds a
+method of a generic type without its parameters, `(List.append, 1)`, is `arityMismatch`.
 An `in` whose right operand cannot be searched is `missingMethod`, and so is
 the call of an origin, `MutAnyOrigin()`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
@@ -213,7 +214,7 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 3168155357576977716
+MojoGrimoire.Check.callSig 975250479818448221
 
 MojoGrimoire.Check.methodSig 4653345353707195924
 

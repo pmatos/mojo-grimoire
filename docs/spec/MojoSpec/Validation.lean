@@ -192,7 +192,7 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.LibraryFunctions "Functions of the library that a file imports" MojoSpec.Check.LibraryFunctions (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
+{includeReadable "." MojoGrimoire.Check.PreludeAttributes "A name that nothing declares" MojoSpec.Check.PreludeAttributes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
 

@@ -106,8 +106,8 @@ adds nothing. The name after `.` may be a keyword (`memberName`). `Scalar[DType.
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
 which is no longer part of Mojo, cannot start a primary expression
-(`fnRemoved`). The prelude name `List` starts a primary expression only before `[`
-or before a field (`atListField`).
+(`fnRemoved`). The prelude name `List` is a name like any other, and with its
+parameters, `List[Int]`, it is the name of a type whose members may follow.
 A `[` after a place opens an index, or a slice when a `:` follows the
 first expression or stands where it would (`sliceBound` reads each part
 that is written). A slice is the call that `sliceCall` makes, which is no
@@ -161,7 +161,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 9524881385109020150
 
-MojoGrimoire.Parse.primary 16110838754690404195
+MojoGrimoire.Parse.primary 7902378611885780987
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Binding
 import MojoGrimoire.Check.OperatorNames
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Check.PreludeAttributes
+import MojoGrimoire.Check.MemberNames
 import MojoGrimoire.Check.String
 
 /-!
@@ -270,7 +271,7 @@ def listOnly : List Name :=
 `m`, whatever the arguments of a call of it. -/
 def lacksMember (t : Ty) (m : Name) : Bool :=
   match t with
-  | .list _ => !listAttributes.contains m
+  | .list _ => (listMembers.kind? m).isNone
   | .array .. => listOnly.contains m
   | .string => !stringHasMember m
   | .str _ => !literalHasMember m

@@ -30,6 +30,20 @@ What a program does with the value is checked by the rules for any other value:
 Only a constant can hold such a value, so `var t = Int` is `typeAsValue`.
 :::
 
+:::readable MojoGrimoire.Core.methodValueOf MojoGrimoire.Core.methodValue? MojoGrimoire.Core.heldMethod?
+*Rule: a method of a type as a value.* `Int.copy` names a method and not a type, so it
+is a value like a function. Its type is its own, and is copied implicitly:
+
+```
+var a = Int.copy
+var b = a          # a copy
+var c = (a, 1)     # a tuple holds it
+```
+
+It is not `Writable`, has no members and no subscript, and no other type converts
+to it.
+:::
+
 :::readable MojoGrimoire.Core.openTypeName MojoGrimoire.Core.openTypeValue? MojoGrimoire.Core.wholeTypeValue?
 *Rule: the name of a generic type as a value.* `List[Int]` is the name of a type
 like `Int`. `List` alone is a value too, but of a type that is not
@@ -66,9 +80,9 @@ MojoGrimoire.Core.namedTy 12736243278602182729
 
 MojoGrimoire.Core.typeValueOf? 11825360269690688977
 
-MojoGrimoire.Core.isTypeValueTy 17146979905132894827
+MojoGrimoire.Core.isTypeValueTy 3074415598271298816
 
-MojoGrimoire.Core.typeValueDecl 15848086098066935001
+MojoGrimoire.Core.typeValueDecl 1703087716205231016
 
 MojoGrimoire.Core.missingIter 11640734976606794880
 
@@ -85,4 +99,10 @@ MojoGrimoire.Core.wholeTypeValue? 1693484005017389081
 MojoGrimoire.Core.genericMethods 16551704705193537450
 
 MojoGrimoire.Core.libraryMethods 9395222255870994992
+
+MojoGrimoire.Core.methodValueOf 11350938737028919897
+
+MojoGrimoire.Core.methodValue? 8084775366231148580
+
+MojoGrimoire.Core.heldMethod? 5827932860243462811
 ```

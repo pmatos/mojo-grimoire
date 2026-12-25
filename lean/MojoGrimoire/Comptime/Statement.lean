@@ -173,7 +173,11 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let read := simple (.decl x t init)
     let isText := t == .unknown && (← init_.elim (pure false) (isText r sc))
     let texts := if isText then x :: sc.texts else sc.texts.filter (· != x)
-    pure { read with scope := { read.scope.dynamics [x] with texts } }
+    -- The name of a function of the same block is taken, which the variable of the block says.
+    let taken := ((sc.names.take (sc.names.length - sc.around)).lookup x) matches some (.nested _)
+    pure { read with
+      out := if taken then .decl x .int none :: read.out else read.out
+      scope := { read.scope.dynamics [x] with texts } }
   | .refDecl x e =>
     if let .place p := e then
       match ← r.known sc p with
@@ -228,7 +232,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       -- A type is no variable, so nothing changes it.
       | some m => unless m.isVariable do
         return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
-      | none => pure ()
+      | none => if (← numberDType? sc p).isSome then return simple (.expr (← erroneous sc (.immutablePlace p)))
       if let some out ← updateStep r sc f p e then return { out, scope := out.foldl Scope.after sc }
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do

@@ -2,6 +2,7 @@ import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Core.Moves
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.TupleTypes
 
 /-!
 What a type alone gives, named on the type or on a value of it (#982, #1036):
@@ -37,7 +38,7 @@ def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
           else if m == "__unsafe_is_trivially_copyable" then sd.copyInit.isSome else sd.deinit.isSome
         if own then some false else (← sd.fields.mapM fun (_, u) => triviallyFlag prog m n u).all id
       | none =>
-        if s == "Error" then some moves
+        if s == "Error" || s == "List" then some moves
         else if ["DType", "Codepoint", "NoneType", "Slice"].contains s then some true else none
     | _ => none
 
@@ -60,7 +61,9 @@ def TyEnv.typeConstant (prog : Program) (env : TyEnv) : Place → Option (Expr �
   | .field (.var x) m => do
     let t ← match env.lookup x with
       | some t => some t
-      | none => if (findStruct prog x).isSome || preludeTypes.contains x && builtinName prog x then some (namedTy x) else none
+      | none =>
+        if (findStruct prog x).isSome || (preludeTypes.contains x || x == "List") && builtinName prog x then some (namedTy x)
+        else if openTypes.contains (genericHead x) then (appliedArguments prog (tupleName [x])).bind (·.head?) else none
     typeConstant? prog t m
   | .field q m => do
     guard q.isPath
@@ -71,9 +74,9 @@ def TyEnv.typeConstant (prog : Program) (env : TyEnv) : Place → Option (Expr �
 no variable hides its name. -/
 def TyEnv.namedKind (prog : Program) (env : TyEnv) : Place → Option MemberKind
   | .field (.var x) m => do
-    guard ((env.lookup x).isNone && (builtinName prog x || (findStruct prog x).any isLibraryDType))
+    guard ((env.lookup x).isNone && (builtinName prog (genericHead x) || (findStruct prog x).any isLibraryDType))
     let kind ← typeKind? prog x m
-    guard (kind != .field && !(openTypes.contains x && !kind.isMethod))
+    guard (kind != .field && !lacksParameters x kind)
     pure kind
   | _ => none
 
@@ -85,7 +88,9 @@ def TyEnv.typeMemberValue (prog : Program) (env : TyEnv) (p : Place) : Option (E
   match ← env.namedKind prog p with
   | .overloaded => some (.funRef (ambiguousName m), none)
   | .constrained | .constant | .field => none
-  | .method => if x == "String" && m == "__len__" then none else some (named (x ++ "." ++ m))
+  | .method =>
+    if x == "String" && m == "__len__" then none
+    else some (named (methodValueOf x m))
   | .type => some (named (x ++ "." ++ m))
 where
   /-- The value of the type of the name `x` (`typeValueName`). -/
@@ -95,17 +100,20 @@ where
 assignment nor a transfer reads its value. -/
 def TyEnv.namesMember (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.namedKind prog p).isSome
 
-/-- What the value `e` is outside the subset, where it is an origin or one that
-`TyEnv.typeMemberValue` gives, and the program keeps it. -/
-def memberValueOutside (prog : Program) : Expr → Option String
+/-- What the value `e` is outside the subset, where it is an origin and the
+program keeps it. -/
+def memberValueOutside : Expr → Option String
   | .call f [] => do
     let x ← typeValue? f
-    if isOriginName x then return s!"the origin `{x}` as a value"
-    let parts := x.splitOn "."
-    let kind ← typeKind? prog (".".intercalate parts.dropLast) (← parts.getLast?)
-    guard (parts.length > 1 && kind != .type)
-    some s!"the member `{parts.getLastD ""}` of the type `{".".intercalate parts.dropLast}`"
+    guard (isOriginName x)
+    some s!"the origin `{x}` as a value"
   | _ => none
+
+/-- What the call `f(args)` is outside the subset, where the variable `f` keeps a method
+of a type of the library: the model has no result for it. -/
+def TyEnv.keptCallOutside (env : TyEnv) (f : Name) (args : List Expr) : Option String := do
+  guard !args.isEmpty
+  some s!"a call of `{← heldMethod? (← env.lookup f)}` through a variable"
 
 /-- What the use of the member `m` of the name `p` of a type is, when the model
 does not have the value: a call that has a value to work on, and what only some
@@ -113,9 +121,11 @@ instances of the type have. A call is one with `args` arguments. -/
 def TyEnv.typeMemberOutside (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Option Nat) : Option String := do
   let .var x := p | none
   let flag := (env.lookup x).isNone && (findStruct prog x).any fun sd => triviallyFlags.contains m && (implicitMembers sd).contains m
+  guard !(x == "String" && m == "__len__")
   let kind ← if flag then some MemberKind.constant else env.namedKind prog (.field p m)
   if let some n := args then
-    guard (kind.isMethod && (n != 0 || ["__init__", "__len__", "get_type_name", "niche_count"].contains m))
+    guard (kind.isMethod && !(x == "List" && kind == .overloaded) &&
+      (n != 0 || x != "List" && ["__init__", "__len__", "get_type_name", "niche_count"].contains m))
   some s!"the member `{m}` of the type `{x}`"
 
 end MojoGrimoire.Parse

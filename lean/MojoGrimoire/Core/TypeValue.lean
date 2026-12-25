@@ -33,8 +33,23 @@ def typeValueOf? : Ty → Option Ty
   | .struct s => (typeValue? s).map namedTy
   | _ => none
 
+/-- The name that stands for the method `m` of the library's type `x` where a value
+is expected (`typeValueName`). Unlike the name of a type, a method is a value that a
+variable keeps, as a function is. No module of the library is named `method`. -/
+def methodValueOf (x m : Name) : Name := "method." ++ x ++ "." ++ m
+
+/-- The method that the name `x` stands for, if it is one of `methodValueOf`. -/
+def methodValue? (x : Name) : Option Name :=
+  if x.startsWith "method." then some (x.drop 7).toString else none
+
+/-- The method of a type of the library whose value has the type `t`, if there is one
+(`methodValueOf`). -/
+def heldMethod? : Ty → Option Name
+  | .struct s => (typeValue? s).bind methodValue?
+  | _ => none
+
 /-- Whether `t` is the type of the value that the name of a type is. -/
-def isTypeValueTy (t : Ty) : Bool := (typeValueOf? t).isSome
+def isTypeValueTy (t : Ty) : Bool := (typeValueOf? t).isSome && (heldMethod? t).isNone
 
 /-- The text of the generic type `g` with none of its parameters given, which
 the name `g` alone stands for as a value. -/
@@ -82,9 +97,11 @@ def moduleValueName (path : String) : Name := "$module$" ++ path.replace "." "/"
 def isModuleName (x : Name) : Bool := x.startsWith "$module$"
 
 /-- The struct that declares the type of the value that the name of the type
-`x` is. -/
+`x` is. That of a method (`methodValueOf`) has the traits of a function. -/
 def typeValueDecl (x : Name) : StructDecl :=
-  { name := typeValueName x, fields := [], copying := .none, fieldwiseInit := true
-    init := none, deinit := none, methods := [] }
+  let method := (methodValue? x).isSome
+  { name := typeValueName x, fields := [], copying := if method then .implicit else .none, fieldwiseInit := true
+    init := none, deinit := none, methods := [], registerPassable := method
+    conformances := if method then ["TrivialRegisterPassable"] else [] }
 
 end MojoGrimoire.Core

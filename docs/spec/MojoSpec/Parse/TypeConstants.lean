@@ -36,32 +36,34 @@ same as `Bool.MAX` for a `Bool` `x`, even after `x` was moved out.
 :::readable MojoGrimoire.Parse.TyEnv.namedKind MojoGrimoire.Parse.TyEnv.typeMemberValue MojoGrimoire.Parse.TyEnv.typeMemberValue.named MojoGrimoire.Parse.TyEnv.namesMember
 *Rule: a member of a type as a value.* A method or a type named on a type of the
 library, such as `Int.clamp` or `Int.device_type`, is a value of a type of its own. It
-may be discarded, but it cannot be printed and has no members. An overloaded method is
-`ambiguousCall`.
+may be discarded, but it cannot be printed and has no members. A variable keeps a method,
+but no type. An overloaded method is `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.memberValueOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
-*Excluded members of types.* A method of a type, or an origin, that a variable or an
-argument keeps is outside the subset. So are a call of a method through its type,
-such as `Int.clamp(5, 1, 3)`, and a constant that has no value here.
+:::readable MojoGrimoire.Parse.memberValueOutside MojoGrimoire.Parse.TyEnv.keptCallOutside MojoGrimoire.Parse.TyEnv.typeMemberOutside
+*Excluded members of types.* An origin that a variable or an argument keeps is outside
+the subset. So are a call of a method through a generic type, such as `List[Int].append(xs, 3)`, or
+through a variable that keeps the method, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 6340587547574077542
+MojoGrimoire.Parse.triviallyFlag 918107123172874189
 
 MojoGrimoire.Parse.typeConstant? 15366851745831550816
 
-MojoGrimoire.Parse.TyEnv.typeConstant 6755508806937534525
+MojoGrimoire.Parse.TyEnv.typeConstant 4365363989987473424
 
-MojoGrimoire.Parse.TyEnv.namedKind 3983910721515608392
+MojoGrimoire.Parse.TyEnv.namedKind 1121914904322009206
 
-MojoGrimoire.Parse.TyEnv.typeMemberValue 5888155994682608908
+MojoGrimoire.Parse.TyEnv.typeMemberValue 16439361553940530548
 
 MojoGrimoire.Parse.TyEnv.typeMemberValue.named 17406660255974056921
 
 MojoGrimoire.Parse.TyEnv.namesMember 5774541888152758969
 
-MojoGrimoire.Parse.memberValueOutside 8934879524228391779
+MojoGrimoire.Parse.memberValueOutside 3082782627813064954
 
-MojoGrimoire.Parse.TyEnv.typeMemberOutside 17469970785048325806
+MojoGrimoire.Parse.TyEnv.typeMemberOutside 12001396686558794883
+
+MojoGrimoire.Parse.TyEnv.keptCallOutside 11169180800883593629
 ```

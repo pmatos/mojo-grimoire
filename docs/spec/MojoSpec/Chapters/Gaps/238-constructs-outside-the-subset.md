@@ -40,10 +40,12 @@ def main():
   gives a type that its compiler makes for them
   ([#969](https://github.com/pmatos/mojo-grimoire/issues/969)).
 - Some members that the type of a number alone gives, such as
-  `x.device_type` or `x.is_tuple`, a method named on a type that a variable
-  or an argument keeps, as in `var f = Int.copy`, and `List` without the type
-  of its elements before a member, as in `List.append`
-  ([#1597](https://github.com/pmatos/mojo-grimoire/issues/1597)). An origin that a variable
+  `x.device_type` or `x.is_tuple`
+  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)), and a call of a method
+  named on a generic type with the value that it works on, as in
+  `List[Int].append(xs, 3)`, or of any method through a variable that keeps it, as in
+  `f(1)` after `var f = Int.copy`
+  ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)). An origin that a variable
   keeps, as in `var o = MutAnyOrigin`, is outside too
   ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
 - A member of an array that takes or gives a type the specification does

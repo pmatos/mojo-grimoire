@@ -34,11 +34,8 @@ is read as a call of `List`'s initializer, which the checker
 takes only with one argument, a list or an array of `T` that it copies
 (#103), or an integer range when `T` is `Int` (#121, #239).
 
-`List.a` without `[…]` is read as a field of the name `List` when the model
-gives the compiler's error for it (`atListField`, #1039): for a name `a` that
-`List` lacks, and for a member of `List` that is assigned to. Any other use
-of the prelude type without `[…]` is a syntax error. A local variable named
-`List` follows the ordinary rules for variables (#232).
+`List` without `[…]` is a name like any other, and `List.a` a member of it. A
+local variable named `List` follows the ordinary rules for variables (#232).
 
 `^` after a term is binary XOR when the next token of the logical line can
 start an expression and is not `.`, else a transfer.
@@ -293,8 +290,7 @@ def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
     | _ => some <$> valueExpr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
-expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
-(`atListField`) or a call, `List(x)`. -/
+expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` alone. -/
 def primary (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -327,11 +323,11 @@ def primary (fuel : Nat) : P Term :=
       if x == "List" && !(← get).locals.contains x then
         let _ ← next
         unless ← acceptSym "[" do
-          if (← atSym ".") && !(← atListField) then fail "a method of `List` as a value"
           return .place (.var "List")
         let t := typeArgument (← heldType (annotation n))
         let _ ← acceptSym ","
         expectSym "]"
+        if ← atSym "." then return .place (.var (Print.tyText (.list t)))
         unless (← acceptSym "(") do return .expr (typeValue (.list t))
         match ← argList n with
         | [] => return .expr (.list (.list t) [])
@@ -355,7 +351,7 @@ def primary (fuel : Nat) : P Term :=
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
       if x == "Array" && !(← get).locals.contains x && (← bracketsFollow x) then
-        if let some t ← typeAlone? applied then return .expr (typeValue t)
+        if let some t ← typeAlone? applied then return ← if ← atSym "." then pure (.place (.var (Print.tyText t))) else pure (.expr (typeValue t))
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next

@@ -94,7 +94,7 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
     if !hasMember sd m then some (lackedMember x m)
     else if triviallyFlags.contains m && (fieldTy sd m).isNone then some (.immutablePlace (.field (.var x) m))
     else none
-  | none => match typeMemberError? prog x m with
+  | none => if x == "String" && m == "__len__" then some .ambiguousStringLength else match typeMemberError? prog x m with
     | some e => some e
     | none =>
       if (genericParameters.lookup x).any (·.contains m) then some (.arityMismatch x 1 0)
@@ -114,9 +114,22 @@ where
 subscript, where the type gives `inner` alone: a method has no members, and a
 constant of a `DType` no subscript. -/
 def lackedPart? (prog : Program) (x inner m : Name) : Option CheckError :=
-  match if (findStruct prog x).any (!isLibraryDType ·) then none else typeKind? prog x inner with
-  | some .constant => if m == typeSubscript then some (.notAList (namedTy x)) else none
-  | some k => if k.isMethod && m != typeSubscript then some (.unknownAttribute inner m) else none
+  if x == "String" && inner == "__len__" then lackedError? prog x inner else match if (findStruct prog x).any (!isLibraryDType ·) then none else typeKind? prog x inner with
+  | some k =>
+    if k.isMethod then some (if m == typeSubscript then .arityMismatch inner 0 1 else .unknownAttribute inner m)
+    else if m == typeSubscript then
+      if lacksParameters x k then some (.arityMismatch x 1 0) else if k == .constant then some (.notAList (namedTy x)) else none
+    else none
+  | none => none
+
+/-- The error of an assignment to the member `m` of the name `x` of a type of the
+library, or to a subscript of it when `inner`. A method is not read first, so nothing
+says that it takes no subscript; `String.__len__` alone is an error to name with one. -/
+def lackedTarget? (prog : Program) (x m : Name) (inner : Bool) : Option CheckError :=
+  match if (findStruct prog x).any (!isLibraryDType ·) then none else typeKind? prog x m with
+  | some k =>
+    if x == "String" && m == "__len__" then some (if inner then .ambiguousStringLength else .immutablePlace (.field (.var x) m))
+    else if inner && (k.isMethod || k == .field) then typeMemberError? prog x m else none
   | none => none
 
 /-- The error of the call `x.m()` on the name of a type, if the type lacks the

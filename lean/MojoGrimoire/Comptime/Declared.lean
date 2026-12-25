@@ -133,8 +133,10 @@ def repeatsIn (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
       seen.any fun (y, d) => x == y && (c || d)
     let rest ← repeatsIn (names ++ seen) ss
     match names.find? fun (x, c) => twice x c with
-      | some (x, _) =>
+      | some (x, c) =>
         let (parts, rest) := rest.span fun s => (stmtPart? s).isSome
+        -- The check of a variable that is declared again knows which errors of its value come first.
+        if !c && !own.isEmpty && parts.isEmpty && (stmtPart? s).isNone && s matches .decl .. then return .decl x .int none :: s :: rest
         pure (own ++ parts ++ (← errorStmt (.duplicate x)) :: rest)
       | none => pure (s :: rest)
 

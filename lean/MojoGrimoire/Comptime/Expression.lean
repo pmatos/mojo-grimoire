@@ -309,6 +309,9 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
 /-- The call of the method with parameters in brackets that reads the place `p`, if one does. -/
 def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
   if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
+  if let some e ← numberDType? sc p then return some (← runningDType r e)
+  if let .index (.field (.var "DType") k) _ := p then
+    if (NumTy.ofDType? k).isSome && (← sourceStruct? "DType").all isLibraryDType then return some (← erroneous sc (.notAList dtypeTy))
   let some part ← openPart? r sc p | return none
   some <$> partCall r sc part (Print.exprText 0 (.place p))
 
