@@ -80,7 +80,7 @@ Both rejections are checks of the flow phase, which the type phase skips
 (`flowCheck`): there every variable is whole and no reference is
 invalidated.
 A method of an optional value named without a call is
-`unsupportedBoundMethod`. So is a method of a struct, static or not, or
+`unsupportedBoundMethod`, and so is one that gives a pointer to the elements of a list, an array or a view, such as `xs.unsafe_ptr`. So is a method of a struct, static or not, or
 `ambiguousCall` when the struct declares several of the name (`methodsNamed`).
 A view has element places too, which are places in what it shows. They may
 be changed when the view can change its elements.
@@ -198,7 +198,7 @@ MojoGrimoire.Check.requireInit 4401835159486752308
 
 MojoGrimoire.Check.readPlace 1457241651888432666
 
-MojoGrimoire.Check.memberTy 12392277368635125005
+MojoGrimoire.Check.memberTy 3802272474209788268
 
 MojoGrimoire.Check.rejectLackedMember 4033111727523030277
 

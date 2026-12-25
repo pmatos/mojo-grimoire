@@ -49,6 +49,12 @@ address.
 - The text of a pointer is its address (`addressText`).
 :::
 
+:::readable MojoGrimoire.Interp.elementPointer
+*Rule: a pointer to an element.* `xs.unsafe_ptr()` leads to the first element of a list or an array, to
+the first one that a view shows, or to the first byte of a String. `xs._storage_ptr()` of a list leads to the first
+element too, and `xs._unsafe_next_uninit_ptr()` to the place behind the last.
+:::
+
 :::readable MojoGrimoire.Interp.shownBytesName MojoGrimoire.Interp.shownPointer
 *Rule: a pointer to the bytes of a view.* `v.unsafe_ptr()` leads to the bytes that $`v` shows. In a
 `StaticString` a byte 0 follows them. The address of such a byte is outside the subset, and so

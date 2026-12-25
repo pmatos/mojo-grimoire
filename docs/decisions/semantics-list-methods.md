@@ -281,7 +281,7 @@ arrives. The members are `try_index` (an
 `write_to`, `write_repr_to`,
 `unsafe_take_allocation`, `deinit_with` (a closure), and the private
 methods, fields and parameters that Mojo does not hide: `_storage`,
-`_storage_ptr`, `_unsafe_next_uninit_ptr`, `_dangling_storage`,
+`_dangling_storage`,
 `_dealloc_storage`, `_write_self_to`, `_PointerType` and `_InteriorOrigin`
 (`MojoGrimoire.Parse.unmodelledListMembers`), each probed on the pin. A
 use is a call, a read, an assignment or a method named without a call,

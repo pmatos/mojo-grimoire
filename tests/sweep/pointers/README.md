@@ -166,6 +166,10 @@ four differences of rule 2.
 12. **The text of a pointer** (`tx_*`) is its address, as `hex` writes it, in `print`, `String`, a t-string, `format`,
     a list and an optional value. `repr(p)` is
     `Pointer[mut=True, SIMD[DType.int, 1], address_space=AddressSpace.generic](0x10)` for a pointer to an `Int`.
+13. **The storage of a list** (`sp_*`, `nu_*`). `xs._storage_ptr()` points to the first element, with the origin
+    `xs`: a change of the list does not end it. `xs._unsafe_next_uninit_ptr()` points behind the last element, with
+    the origin of the elements, as `xs.unsafe_ptr()`. No other type has the two, and a list, array or view that names
+    one of the three without a call is `unsupportedBoundMethod`.
 
 ## Not recorded
 
@@ -236,6 +240,8 @@ move.
   in `_set` have a setter too.
 - `dv_`: pointers and references to the values of dictionaries and other
   collections; `mv_1` to `mv_16`: one use each after the target moved.
+- `sp_`, `nu_`: the pointers to the storage of a list (#1219). `nu_raw`, `nu_cap` and `nu_mv` store a value in
+  its spare room.
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status

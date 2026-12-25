@@ -100,6 +100,7 @@ without a call is `unsupportedBoundMethod`, or `ambiguousCall` when it
 is overloaded (`boundTextMember`, #238), as is one of an optional value, a view or a
 struct (#1819), but a String's length needs a unit. -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
+  if (elementsPointer t f).isSome then .error (.unsupportedBoundMethod f) else
   match t with
   | .list _ =>
     if boundListMethod f then .error (.unsupportedBoundMethod f)

@@ -337,11 +337,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     pure res
   if m == pointerMaker then return ← give (.value (.pointer (.place r)))
   if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
-  if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
-    match ← readRef r (elements := false) with
-    | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
-    | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
-    | _ => pure ()
+  if let some made := ← elementPointer m r then return ← give (.value made)
   if seqMethodCall prog env p m && !(placeTy prog env p).any holdsCompared then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   if m == viewHeld || m == heldShown then

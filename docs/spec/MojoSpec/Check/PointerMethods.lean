@@ -27,6 +27,22 @@ the address $`n`. The type must give the origin, because a number does not.
 converted to a number.
 :::
 
+:::readable MojoGrimoire.Check.storagePointers
+*Rule: pointers to the storage of a list.* `xs._storage_ptr()` is a pointer to the first element of the list
+`xs`, and `xs._unsafe_next_uninit_ptr()` one to the place behind its last element. The origin
+of the first is `xs` itself, so it stays valid when `xs` grows, though its elements may move then.
+The origin of the second is the elements, as that of `xs.unsafe_ptr()` is, so it ends when `xs` grows:
+```
+var xs: List[Int] = [1, 2, 3]
+var p = xs._storage_ptr()
+var q = xs._unsafe_next_uninit_ptr()
+xs.append(4)
+print(Int(p) != 0)    # True
+print(Int(q) != 0)    # invalidatedReference
+```
+No other type has these methods.
+:::
+
 :::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer MojoGrimoire.Check.bytePointer
 *Rule: pointers to elements.* `xs.unsafe_ptr()` is a pointer to the first element of
 a list, an array or a view. Its origin is the elements of a list, or the array
@@ -138,7 +154,7 @@ MojoGrimoire.Check.danglingName 16081533698999480460
 
 MojoGrimoire.Check.danglingPointer 12058928834611158674
 
-MojoGrimoire.Check.elementsPointer 1330700582987872042
+MojoGrimoire.Check.elementsPointer 12460532836504670224
 
 MojoGrimoire.Check.textPointer 12389135322582095914
 
@@ -183,4 +199,6 @@ MojoGrimoire.Check.viewHeldSig 1755154761758130295
 MojoGrimoire.Check.pointerOnly 11607689418876455170
 
 MojoGrimoire.Check.pointerText 7408285378292199880
+
+MojoGrimoire.Check.storagePointers 11168879669073448895
 ```

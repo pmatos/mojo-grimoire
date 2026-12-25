@@ -121,7 +121,8 @@ list, an array or what a view shows where it is, by its move initializer, and ex
 elements, whose moves are steps of their own. An element that a loop made
 itself gets its name with no move. `unsafe_ptr()` gives a pointer to the
 first element of a list, an array or a view, or to the first byte of a String,
-which `as_c_string_span()` gives as a text for a C function.
+which `as_c_string_span()` gives as a text for a C function. `_storage_ptr()` of a list gives the first too, and
+`_unsafe_next_uninit_ptr()` a pointer to the place behind its last element.
 
 A method takes its receiver from the first input, skipping a leading
 result. It gets that input by reference, or a copy for a `var self` and,
@@ -169,7 +170,7 @@ MojoGrimoire.Interp.movedFrom 7547423013609794865
 
 MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 15739656961951991810
+MojoGrimoire.Interp.methodCallWith 10031900628345897314
 
 MojoGrimoire.Interp.heldAtTop 8383093634292865755
 
