@@ -18,12 +18,19 @@ def Part.solo {α : Type} : Part Signal Machine α → Except Signal α × Machi
 def Pausing.solo {α : Type} (x : Pausing Signal Machine α) (m : Machine) :
     Except Signal α × Machine := (x m).solo
 
+/-- Nothing is noted of an access before there is a second thread. -/
+theorem noteAccess_alone {m : Machine} (races : m.threads.races = none) (r : Ref) (k : AccessKind) (header : Bool) :
+    noteAccess r k header m = (.ok (), m) := by
+  unfold noteAccess
+  simp [bind, ExceptT.bind, ExceptT.mk, ExceptT.bindCont, StateT.bind, get, getThe, MonadStateOf.get, liftM, monadLift,
+    MonadLift.monadLift, ExceptT.lift, StateT.get, Functor.map, StateT.map, races, pure, ExceptT.pure, StateT.pure]
+
 /-- A thread that is proved to end otherwise than by a pause does not pause, and is the whole run. -/
 theorem runThreads_solo {prog : Core.Program} {fuel : Nat} {x : EvalM Result} {m : Machine} (raisedAt : m.raisedAt = none)
-    (deferred : m.deferred = []) (ends : (x.solo m).1 ≠ .error (.error (.exited 0))) :
+    (deferred : m.deferred = []) (races : m.threads.races = none) (ends : (x.solo m).1 ≠ .error (.error (.exited 0))) :
     runThreads prog fuel x m = x.solo m := by
   have alone : ∀ m' rest, x m ≠ .paused m' rest := fun m' rest h => ends (by unfold Pausing.solo; rw [h]; rfl)
-  rw [runThreads_alone prog fuel x m raisedAt deferred alone]
+  rw [runThreads_alone prog fuel x m raisedAt deferred races alone]
   unfold Pausing.solo Pausing.run
   cases h : x m with
   | done | stopped => rfl

@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.PassedReads
 import MojoGrimoireProofs.Soundness.ScalarWriteEffect
 import MojoGrimoireProofs.Check.StmtCases
 import MojoGrimoireProofs.Check.ConstructedReads
@@ -32,7 +33,7 @@ theorem wholeHeld (us : List Path) : initialized (uninitialize us []) [] = false
 checks that the value has the assigned place's type. A copy retry is
 used for diagnostics and cannot establish successful acceptance. -/
 theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e : Expr} {u : Ty}
-    {Q : Ty → Prop} (fixed : ∀ t, Q t → fixedTy t = true)
+    {Q : Ty → Prop} (fixed : ∀ t, Q t → fixedTy t = true) (plain : holdsPointer u = false)
     (target : CheckReads (placeTy prog p) s (· = u))
     (value : CheckReads (checkExpr prog e) s Q) :
     CheckReads (typedFirst (valueOwn prog e) <| copyLast do
@@ -41,7 +42,8 @@ theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e :
           expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
       let wanted ← placeTy prog p
-      unless wanted == t || converts t wanted do throw (misfitPointer wanted t)) s (fun _ => Q u) := by
+      unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+      convertPointer prog wanted e) s (fun _ => Q u) := by
   apply CheckReads.typedFirst
   apply CheckReads.copyLast
   apply CheckReads.bind (P := Q)
@@ -54,7 +56,12 @@ theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e :
     apply CheckReads.bind target
     intro actual actualType
     subst actual
-    exact (fitsAssigned u t (fixed t typed)).weaken (fun _ same => same ▸ typed)
+    have fits := fitsAssigned (s := s) u t (fixed t typed)
+    split
+    · next fit =>
+      rw [ite_eq_left fit] at fits
+      exact (convertPointerReads plain e s).weaken fun _ _ => (fits s.changes () s rfl).2 ▸ typed
+    · exact CheckReads.fail _
 
 /-- A variable of the function's frame is no view and walks over no list. -/
 theorem plainTarget {L R : List Name} {P : List (Name × Ty)} {vars : List VarState} {v : VarState}
@@ -122,7 +129,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
   have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
   have run := declarationPrefix x e _ ok
-  rw [bindOk _ marked] at run
+  rw [bindOk _ marked, bindOk _ marked] at run
   clear ok
   cases found : s.vars.find? (·.name == x) with
   | none =>
@@ -162,16 +169,16 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     generalize conv.changes = b at convEq
     subst conv
     obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
+    have noPointer : holdsPointer old.ty = false := locals.access.varOrigins.plain old mem
     have target : CheckReads (placeTy prog (.var x)) (booked s ⟨s.slotted, s.slotFrom, standingLiteral e⟩)
         (· = old.ty) := by
       intro c t s' ok
       rw [typeOf_var (s := {s with changes := c, standing := standingLiteral e}) found] at ok
       cases ok
       exact ⟨rfl, rfl⟩
-    obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed target checked) b () mid rightOk
+    obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed noPointer target checked) b () mid rightOk
     generalize mid.changes = c at midEq
     subst mid
-    have noPointer : holdsPointer old.ty = false := locals.access.varOrigins.plain old mem
     simp only [splitPlace, bind_pure_unit] at rest
     rw [bindOk _ (lookup_found (s := {s with changes := c}) found)] at rest
     split at rest

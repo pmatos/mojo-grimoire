@@ -36,7 +36,10 @@ theorem checkCopyField_eq (p : Program) (sd : StructDecl) :
 elaboration, so the checks of their names agree. -/
 theorem checkFieldNames_eq (p : Program) (sd : StructDecl) :
     checkFieldNames (elabStruct p sd) = checkFieldNames sd := by
-  simp [checkFieldNames, elabStruct, fieldTy, List.forIn_map]
+  have inits : (elabStruct p sd).init.isSome = sd.init.isSome := Option.isSome_map
+  have deinits : (elabStruct p sd).deinitDecls = sd.deinitDecls := rfl
+  simp only [checkFieldNames, inits, deinits, fieldTy_eq]
+  simp only [elabStruct, List.forIn_map]
   rfl
 
 /-- Complete metadata and its default fallback both retain every declaration
