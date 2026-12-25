@@ -80,16 +80,7 @@ theorem typeFirstReads (prog : Program) (f : Name) (recv : CheckM Unit)
 /-- Resolving the callee of a call reads the state. -/
 theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s : Check.State) :
     CheckReads (resolveCallee prog f recv) s (fun _ => True) := by
-  unfold resolveCallee
-  apply CheckReads.bind (findVarReads f s)
-  intro _ _
-  split
-  · apply CheckReads.bindGet
-    intro _
-    split
-    · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
-    · exact CheckReads.pure _ trivial
-  · exact CheckReads.pure _ trivial
+  exact CheckReads.ofReadOnly (Check.CallInput.resolve_callee_state prog f recv) s
 
 /-- Requiring that the receiver of an in-place method may change reads
 the state. -/
@@ -113,7 +104,7 @@ a length. -/
 theorem lenReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e : Expr} {Q : Ty → Prop}
     (fragment : OpFunctions prog) (h : opArg prog P e = true)
     (value : ∀ k ref, ((∃ p, e = .place p) → ref = true) → CheckReads (checkExprAs prog ref e) (booked s k) Q)
-    (hidden : Name) :
+    (plain : ∀ u, Q u → lenMisfit u = none → Check.reachesNothing u = true) (hidden : Name) :
     CheckReads (missingCall prog "len" [e] (.unknownVariable hidden)) s
       (fun t => t = .int ∧ ∃ u, Q u ∧ lenMisfit u = none) := by
   let s1 : Check.State := {s with slotted := true, slotFrom := s.deferred.size}
@@ -133,12 +124,12 @@ theorem lenReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e :
     CheckReads.bind (ScalarCheck.scalarLocOf fragment h notPlace) fun _ _ =>
       read _ fun ⟨p, eq⟩ => absurd eq (notPlace p)
   unfold missingCall
-  apply lenCallReads h
+  apply lenCallReads h (plain := plain)
   refine CheckReads.operation ?_ settled
   cases e with
   | place p =>
     have here := read true fun _ => rfl
-    rw [Check.checkExprAs_place, Check.usePlace_true] at here
+    rw [Check.checkExprAs_placeRef] at here
     exact here
   | list t es => exact absurd rfl (forms.2.2.1 _ _)
   | _ => exact other (by simp)
@@ -157,7 +148,8 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr}
     CheckReads (missingCall prog "len" [e] (.unknownVariable hidden)) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [e])) := by
   by_cases ok : opListUses prog L R e = true
-  · refine (lenReads fragment h (fun k ref _ => check ok k ref) hidden).weaken ?_
+  · refine (lenReads fragment h (fun k ref _ => check ok k ref)
+      (fun _ typed fits => by cases lenMisfit_typed typed fits; rfl) hidden).weaken ?_
     rintro _ ⟨rfl, u, typed, fits⟩
     cases lenMisfit_typed typed fits
     exact .len lenFree builtin unbound typed
@@ -170,7 +162,8 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr}
     have inL : x ∈ L := Classical.byContradiction fun out => ok (by simp [opListUses, out])
     cases found : s.vars.find? (·.name == x) with
     | none =>
-      refine (lenReads (Q := fun _ => False) fragment h (fun k ref place c t s' ok => ?_) hidden).weaken
+      refine (lenReads (Q := fun _ => False) fragment h (fun k ref place c t s' ok => ?_)
+        (fun _ never _ => never.elim) hidden).weaken
         fun _ ⟨_, _, never, _⟩ => never.elim
       rw [place ⟨_, rfl⟩] at ok
       cases (unknownVariable (s := {booked s k with changes := c}) found true).symm.trans ok
@@ -178,9 +171,9 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr}
       have mem := List.mem_of_find?_eq_some found
       have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
       have notP : P.lookup x = none := by simpa [opArg, opExpr] using h
-      obtain ⟨access, u, list, -⟩ := locals.list mem (name ▸ inL) (by rwa [name])
+      obtain ⟨access, u, list, scalar⟩ := locals.list mem (name ▸ inL) (by rwa [name])
       refine (lenReads (Q := fun t => t = v.ty ∧ (Strict s → initialized v.uninit [] = true)) fragment h
-        (fun k ref place => ?_) hidden).weaken ?_
+        (fun k ref place => ?_) (fun _ typed _ => by rw [typed.1, list]; rcases scalar with rfl | rfl <;> rfl) hidden).weaken ?_
       · rw [place ⟨_, rfl⟩]
         exact listVarReads (s := booked s k) ⟨mode.phase, mode.quiet⟩ found access
       · rintro _ ⟨rfl, _, ⟨-, init⟩, -⟩

@@ -49,9 +49,12 @@ theorem zipWith_same {f : VarState → VarState → VarState} (same : ∀ v, f v
     (vs : List VarState) → vs.zipWith f vs = vs :=
   fun vs => List.zipWith_self.trans (List.map_id'' same vs)
 
-/-- Joining two states with the same variables keeps them. -/
-theorem joinStates_vars {a b : State} (eq : a.vars = b.vars) : (joinStates a b).vars = b.vars := by
+/-- Joining two states with the same variables keeps them, where an error can reach one of them. -/
+theorem joinStates_vars {a b : State} (reached : (a.phantom && b.phantom) = false) (eq : a.vars = b.vars) :
+    (joinStates a b).vars = b.vars := by
   unfold joinStates
+  rw [reached]
+  simp only [Bool.false_eq_true, ite_false]
   split
   · rfl
   split
@@ -85,19 +88,24 @@ theorem checkLogicTemps_vars (prog : Program) (op : BinOp) (lhs rhs : Expr) (che
   obtain ⟨_, mid, ended, run⟩ := bind_success run
   cases ended
   obtain ⟨t, mid, checked, run⟩ := bind_success run
-  have keep : mid.vars = s.vars := right.vars _ _ _ checked
+  have reached : mid.phantom = s.phantom := right.phantom _ _ _ checked
   obtain ⟨after, mid', got, run⟩ := bind_success run
   cases got
   obtain ⟨_, last, set, run⟩ := bind_success run
   cases set
   cases run
-  refine Prod.ext ?_ (right.live _ _ _ checked)
+  have live : mid.live = s.live := right.live _ _ _ checked
+  cases quiet : s.phantom with
+  | true => simp only [keptVars, reached, quiet, live, ite_true]
+  | false =>
+  have keep : mid.vars = s.vars := right.vars _ _ _ quiet checked
+  refine keptVars_eq (reached.trans quiet) quiet ?_ live
   show List.zipWith _ mid.vars _ = s.vars
   rw [keep]
   cases lhs
   all_goals first
     | (show List.zipWith _ s.vars (joinStates mid s).vars = s.vars
-       rw [joinStates_vars keep]
+       rw [joinStates_vars (by rw [quiet, Bool.and_false]) keep]
        exact zipWith_same (fun v => by simp) _)
     | (show List.zipWith _ s.vars (if (_ : Bool) = true then s else mid).vars = s.vars
        split

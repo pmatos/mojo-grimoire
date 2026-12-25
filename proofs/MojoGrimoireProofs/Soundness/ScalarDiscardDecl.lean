@@ -219,7 +219,10 @@ theorem checkedDiscardDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog s
         · exact RunsStmt.discardExpr typed plain.1 fun q hq => place ⟨q, hq⟩
       · obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args pop
         exact finish (Q := fun e => ListMutation prog (Strict s) s.vars e t) known visible declarable
-          (by rintro _ ⟨⟩; exact checkedListMutationInit t (checkedOpListPop (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals pop true))
+          (by
+            rintro _ ⟨⟩
+            exact checkedListMutationInit t (checkedOpListPop (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals pop true)
+              (by rcases ty with rfl | rfl <;> rfl))
           fun strict given => RunsStmt.discardMutation (given _ rfl) strict
 
 end MojoGrimoire.Soundness

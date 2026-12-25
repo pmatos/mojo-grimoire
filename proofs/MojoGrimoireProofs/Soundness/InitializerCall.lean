@@ -52,12 +52,8 @@ theorem setterCallee_empty : setterCallee "" = false := by
 without changing the store. -/
 theorem readReceiver {prog : Program} {s : Name} {m : Machine} {loc : Nat} {v : Value}
     (slot : m.store[loc]? = some v) (whole : WholeValue prog (.struct s) v) :
-    ReadOnly (readRef ⟨loc, []⟩) m v := by
-  unfold readRef readValue
-  rw [lift_bind]
-  refine (inspectPart (r := ⟨loc, []⟩) slot (w := v) rfl).bind ?_
-  simp only [Ref.throughBytes, List.any_nil, Bool.and_false, whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
-  exact ReadOnly.pure _ _
+    ReadOnly (readRef ⟨loc, []⟩) m v :=
+  (inspectPart (r := ⟨loc, []⟩) slot (w := v) rfl).readRef whole.initialized _
 
 /-- Calling the initializer with the fresh receiver followed by the loaded
 arguments. The first read is part of the call itself. The finalizer sees
