@@ -88,7 +88,7 @@ MojoGrimoire.Parse.TyEnv.knownArg 3009530537281282232
 
 MojoGrimoire.Parse.Early 5097854831169754708
 
-MojoGrimoire.Parse.TyEnv.early 17101250895109816782
+MojoGrimoire.Parse.TyEnv.early 13529779468540467583
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 

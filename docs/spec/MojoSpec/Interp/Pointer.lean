@@ -83,4 +83,6 @@ MojoGrimoire.Interp.copyMemory 11647809584283908939
 MojoGrimoire.Interp.fillMemory 14005016853209425013
 
 MojoGrimoire.Interp.compareMemory 8251732428490885164
+
+MojoGrimoire.Interp.elementPointer 9772734241012867697
 ```
