@@ -60,7 +60,7 @@ and lacks `m`, or `violatedConstraint` when what it holds rules `m` out
 (`constrainedMethod`). -/
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none
-    else if constrainedMethod t m then some (.violatedConstraint t m)
+    else if constrainedMethod t m then some (constraintError prog t m)
     else some (lackedMethod prog t m)
   | none => none
 

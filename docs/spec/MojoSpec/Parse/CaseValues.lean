@@ -53,7 +53,7 @@ MojoGrimoire.Parse.casesOf? 7021417753564075047
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
 MojoGrimoire.Parse.expectedCase 12882263440120525305
-MojoGrimoire.Parse.besideBraces 0
+MojoGrimoire.Parse.besideBraces 11923196937899854764
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
 

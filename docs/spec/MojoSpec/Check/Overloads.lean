@@ -177,7 +177,7 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 6433024838866627968
+MojoGrimoire.Check.ResArg 1313262784586448262
 
 MojoGrimoire.Check.Score 6738584205347346156
 

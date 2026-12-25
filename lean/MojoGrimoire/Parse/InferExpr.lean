@@ -206,8 +206,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := calledCase prog p' pt m (inferArgs prog env · args) <|> env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
-    let m := typedMethodName prog pt m args typed
+    if let some r := variantCall? prog env p' pt m typed <|> staticCall? prog p' pt m then r else
+    let m := typedMethodName prog env pt m args typed
     let getter := env.stringGetter prog p'
     let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone) ||
       m == "unsafe_ptr" && (pt == some staticText || pt.any isTextSpan)

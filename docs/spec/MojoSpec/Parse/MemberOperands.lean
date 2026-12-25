@@ -61,7 +61,7 @@ MojoGrimoire.Parse.memberOperation 10719237593564615544
 
 MojoGrimoire.Parse.sameTypeMembers 14941934374093408330
 
-MojoGrimoire.Parse.leftOperandTy 0
+MojoGrimoire.Parse.leftOperandTy 12406119729051121777
 
-MojoGrimoire.Parse.rightOperand 0
+MojoGrimoire.Parse.rightOperand 11664872843814803329
 ```

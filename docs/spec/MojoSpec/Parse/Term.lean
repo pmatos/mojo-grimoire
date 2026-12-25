@@ -32,10 +32,11 @@ transfer reads from a place. Parentheses around a place change nothing:
 parentheses, it reads from the location that the value names.
 :::
 
-:::readable MojoGrimoire.Parse.variantValues
+:::readable MojoGrimoire.Parse.variantValues MojoGrimoire.Parse.bareVariant
 *Rule: arguments of a variant.* The
-value of a new variant may be named, `value=x`. A name that no initializer has
-is an argument too many.
+value of a new variant may be named, `value=x`, or given by a function, `init_with=f`. A name that no initializer has
+is an argument too many. `Variant(copy=v)` and `Variant(move=v^)` have the type of $`v`. One other value alone, as in
+`Variant(3)`, does not tell the types, a `violatedConstraint`, and more values or none are a `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.staticValues
@@ -97,17 +98,16 @@ the dot.
 :::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
-types in brackets. `Variant(x)` is outside the grammar, as nothing tells the
-other types, and no initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
+types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
 `Variant[Int, String](x)`, the call makes a value of that type. A type with
 neither a call nor a member after it stands for itself: in `v[List[Int]]` it is the
 index of a variant, and in `print(List[Int])` a value.
 :::
 
-:::readable MojoGrimoire.Parse.takesBrackets
+:::readable MojoGrimoire.Parse.namesVariant MojoGrimoire.Parse.takesBrackets
 *Definition: methods with arguments in brackets.* A call `x.m[…](…)` is a call of a
 method of the library when $`m` is a method of vectors, variants or static
-tuples that takes such arguments, as in `v.isa[Int]()`.
+tuples that takes such arguments, as in `v.isa[Int]()`, or the initializer of a type of variants, `V.__init__[Int](3)`.
 :::
 
 :::readable MojoGrimoire.Parse.declaredHere
@@ -153,24 +153,28 @@ MojoGrimoire.Parse.stackedType 6209162131279057537
 
 MojoGrimoire.Parse.typedQuestion 13017182584711659197
 
-MojoGrimoire.Parse.variantValues 1941355561996219395
+MojoGrimoire.Parse.variantValues 10781400251868121173
 
 MojoGrimoire.Parse.staticValues 6523938117059805805
 
 MojoGrimoire.Parse.collectionNames 11598741782179140922
 
-MojoGrimoire.Parse.memberTypes 8959211450393929506
+MojoGrimoire.Parse.memberTypes 5660360192872918802
 
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
-MojoGrimoire.Parse.openCollection? 5583417582407848113
-MojoGrimoire.Parse.appliedTerm 10790853242926188081
+MojoGrimoire.Parse.openCollection? 12701675993665274174
+MojoGrimoire.Parse.appliedTerm 7695856080140320345
 
-MojoGrimoire.Parse.takesBrackets 6493939739242710510
+MojoGrimoire.Parse.takesBrackets 5883470705294230954
 
 MojoGrimoire.Parse.originCall? 3951051653327629720
 
 MojoGrimoire.Parse.typeAlone? 4666199727724062224
 
 MojoGrimoire.Parse.ownCall? 15156619118631385450
+
+MojoGrimoire.Parse.bareVariant 9556812705961628548
+
+MojoGrimoire.Parse.namesVariant 16854536523498417511
 ```

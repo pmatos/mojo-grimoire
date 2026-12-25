@@ -50,10 +50,9 @@ is that of any function value, so `[f, f, g]` is a list.
 
 ```pins
 
-MojoGrimoire.Parse.inferConverted 1185273900914359879
+MojoGrimoire.Parse.inferConverted 9998309658540466608
 
-MojoGrimoire.Parse.TyEnv.inferPassed 600565875783334778
-MojoGrimoire.Parse.inferPassed 15508658519167816128
+MojoGrimoire.Parse.TyEnv.inferPassed 12608442017645736495
 
 MojoGrimoire.Parse.fitsParam 16804870019157641070
 

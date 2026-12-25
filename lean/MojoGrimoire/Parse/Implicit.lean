@@ -31,6 +31,8 @@ initializer may convert it (`converted?`), and a boolean scalar becomes a
 def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) (braces := false) :
     Expr × Option Ty :=
   let r := inferWrapped prog exp infer braces
+  -- A literal of a list calls an initializer that no variant has (#2059).
+  if (variantTypes? prog exp).isSome && r.1 matches .list .unknown _ then (.call (noMatchName (typeName exp)) [], some exp) else
   if exp == .bool && r.2 == some (.num .bool) then (.unary .truth (borrowedTransfer r.1), some .bool)
   else (converted? prog exp r).getD r
 

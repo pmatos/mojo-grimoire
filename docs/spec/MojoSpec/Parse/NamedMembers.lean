@@ -45,7 +45,7 @@ not have is an error.
 :::readable MojoGrimoire.Parse.TyEnv.namedMember
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
-not even used. `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
+not even used. A type of variants takes a type in brackets too (`chosenInit?`). `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
 `T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`.
 :::
 
@@ -72,7 +72,7 @@ MojoGrimoire.Parse.TyEnv.numberMethod 13594846712960030132
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15618430275570225891
 
-MojoGrimoire.Parse.TyEnv.namedMember 7526587712610249040
+MojoGrimoire.Parse.TyEnv.namedMember 4813394898450004627
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 ```

@@ -83,9 +83,9 @@ MojoGrimoire.Parse.TyEnv.fitAll 17346400832545409781
 
 MojoGrimoire.Parse.dictLiteral 3199793587013759731
 
-MojoGrimoire.Parse.appliedCreation 16163615790856639393
+MojoGrimoire.Parse.appliedCreation 17384094190553863793
 
-MojoGrimoire.Parse.bracesValue 12208941089504983397
+MojoGrimoire.Parse.bracesValue 13338780481515198767
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -101,13 +101,13 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 9349489492647957275
-MojoGrimoire.Parse.containsCall 3926479902851338802
+MojoGrimoire.Parse.setLiteral 4779976280101274118
+MojoGrimoire.Parse.containsCall 14206060713131977945
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 
 MojoGrimoire.Parse.listLiteral 11428585960388642433
 
-MojoGrimoire.Parse.sizedBraces? 0
+MojoGrimoire.Parse.sizedBraces? 17669241847726559825
 ```

@@ -83,5 +83,5 @@ MojoGrimoire.Parse.inTextOrder 14094360062463005344
 
 MojoGrimoire.Parse.staticBytes 7298404620516485471
 
-MojoGrimoire.Parse.unboundValues 11533307099403008220
+MojoGrimoire.Parse.unboundValues 8124515464392365243
 ```

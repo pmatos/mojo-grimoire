@@ -314,23 +314,23 @@ initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a value
 named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. Braces with
 names are no value that can be printed (#1810). -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
-  match shownForeign arg with
-  | (e@(.place (.field p m)), _) =>
+  let arg := shownForeign arg
+  match methodName? arg.1, arg with
+  | some (p, m), (e, _) =>
     let t : Option Ty := if let .deref _ (.str s) := p then some (.str s) else env.placeTy prog p
     if t.any fun t => (boundMethod? prog t m).isSome then
-      -- The argument pack is unresolved. Keep its receiver as the
-      -- sole operand for own-expression errors, including subscripts.
+      -- The receiver is the sole operand for own-expression errors.
       .list (.struct "$unresolvedMethod") [.place p]
     else e
-  | (e@(.list .unknown es), some t) =>
+  | _, (e@(.list .unknown es), some t) =>
     if es.any namesSeveral then .call chainMisfit [] else
     if !holdsLiteral e then e else
     match env.literalFit prog t e with
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
-  | (e@(.call _ es), _) => if isUntypedBraces e then .call chainMisfit es else e
-  | (e, _) => e
+  | _, (e@(.call _ es), _) => if isUntypedBraces e then .call chainMisfit es else e
+  | _, (e, _) => e
 
 /-- The literal `lit`, inferred with no type expected, and its type, once
 it is compared by `op` with an operand of type `t`, on the left when

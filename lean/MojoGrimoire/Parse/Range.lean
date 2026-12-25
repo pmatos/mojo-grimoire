@@ -75,7 +75,7 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     (infer : Ty → Expr) : InferredPlace :=
   let (p, t) := dequeEntries prog p t
   if let some (q, u) := tupleElement prog p t infer then ⟨q, u, false⟩ else
-  if let some (q, u) := variantPlace? prog p t (Thunk.mk fun _ => infer .unknown) then ⟨q, u, false⟩ else
+  if let some (q, u) := variantPlace? prog env p t (Thunk.mk fun _ => infer .unknown) then ⟨q, u, false⟩ else
   if let some (u, _) := (t.filter namesPlaces).bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
   let (result, computed) := env.indexInfo t
   let i := infer (if computed || t == some .string || t.any isTupleTy then .unknown else .int)

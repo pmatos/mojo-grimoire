@@ -111,7 +111,7 @@ MojoGrimoire.Parse.mapFuns 12855530497966901021
 
 MojoGrimoire.Parse.explicitCall 16277916925124600799
 
-MojoGrimoire.Parse.renameCall 3367039457025626862
+MojoGrimoire.Parse.renameCall 1759649243785384249
 
 MojoGrimoire.Parse.boundMethods 2109914333914403581
 

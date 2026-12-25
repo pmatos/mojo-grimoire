@@ -66,7 +66,8 @@ reference, are `MojoGrimoire.Check.Compare`'s.
 the method $`m` gives `missingMethod` of that type and $`m` (`lackedMethod`). Every type of
 tuples has the comparisons, but they require that each element has them, and
 give `violatedConstraint` otherwise, as a method of a dictionary does that
-needs copies of pairs that have none (`constrainedLookup`). A unary
+needs copies of pairs that have none (`constrainedLookup`), and `unprovenConstraint` when
+only a type parameter is in the way (`constraintError`). A unary
 operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
@@ -234,7 +235,7 @@ a place that may not change, and is `immutablePlace`.
 ```pins
 MojoGrimoire.Check.afterMethod 15668284759930542169
 
-MojoGrimoire.Check.lacks 9012265919347386733
+MojoGrimoire.Check.lacks 9183384132828861984
 
 MojoGrimoire.Check.missingGetter 12112801326739508876
 

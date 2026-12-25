@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
+import MojoGrimoire.Parse.VariantCreation
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.OverloadCalls
@@ -175,6 +176,7 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     let es := elements (List.replicate n u)
     if env.fitAll prog (List.replicate n u) elements then setValue prog exp u es
     else (.call setCall (es.map Prod.fst), none)
+  else if let some us := variantTypes? prog exp then variantCreation prog exp us (elements [])
   else if exp.isNum && n == 1 then (elements [exp]).headD (.call setCall [], none)
   else if let some r := openCreation? prog exp n elements then r
   else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst), some exp)
@@ -280,17 +282,7 @@ def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → Lis
   if let some us := tupleTypes? prog t then some (tupleCreation prog t us (typed us)) else
   if let some u := heldTy? prog t then
     some (optionalCreation t u n fun u => typed (List.replicate n u))
-  else if (variantTypes? prog t).isSome then
-    match typed [] with
-    -- A variant is a value too, which another of its type cannot hold.
-    | [r] => some <| if r.2 == some t then (otherType t, r.2) else
-      -- The type of a value is not known before the library declares its function.
-      if r.2.isNone then (.list t [r.1], some t) else
-      let r := match r with
-        | (.list .unknown es, some u) => (.list ((materialized r.1 r.2).getD u) es, materialized r.1 r.2)
-        | r => r
-      (converted? prog t r).getD (otherType t, some t)
-    | rs => some (.call (noMatchName (methodCallee (typeName t) "__init__")) (rs.map (borrowedTransfer ·.1)), some t)
+  else if let some us := variantTypes? prog t then some (variantCreation prog t us (typed []))
   else setOfType? prog t n typed <|> (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
 
 end MojoGrimoire.Parse

@@ -144,7 +144,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "StaticTuple" :: "IndexList" :: Parse.collectionNames
+def misfitNames : List Name := "Variant" :: "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
@@ -271,6 +271,7 @@ def exprText (ctx : Nat) : Expr → String
     else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
     else if f == elementsPart then "[" ++ argsText args ++ "]"
     else if f == setCall then "{" ++ argsText args ++ "}"
+    else if f == typeMissing then "Variant(0)"
     else if f == counterCall then "Counter(" ++ argsText args ++ ")"
     else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
     else if f == linkedListCall then "LinkedList(" ++ argsText args ++ ")"

@@ -16,10 +16,10 @@ be unrecognized.
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
   ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
-- Of `Variant` the methods `deinit_with` and `is_type_supported`, the
-  constructors with `copy=`, `move=` and `init_with=`, the type without its
-  arguments, and a constant or a default value that is one
-  ([#2059](https://github.com/pmatos/mojo-grimoire/issues/2059)).
+- A parameter of the type `Variant` without its arguments
+  ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)), and a
+  variant that is a constant or a default value
+  ([#1814](https://github.com/pmatos/mojo-grimoire/issues/1814)).
 - Of an array the methods `repeat` and `deinit_with`, the constructors with
   `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
   static tuple or a list of indices a constant or a default value that is one,

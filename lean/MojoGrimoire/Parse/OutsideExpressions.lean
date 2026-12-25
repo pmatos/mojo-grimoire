@@ -92,8 +92,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
-    if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
-      some s!"the member `{m}` of a variant" else vectorMemberOutside s m
+    vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value

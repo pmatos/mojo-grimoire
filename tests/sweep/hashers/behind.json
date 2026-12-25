@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/hashers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "hashers/b1_g": 2056,
-    "hashers/b1_k": 2056,
     "hashers/b2_conc": 2056,
     "hashers/dg_copy": 2056,
     "hashers/dg_ior": 2056,

@@ -20,6 +20,8 @@ declares `m`: the values alone. `fromkeys` of a dictionary has the parameters
 `keys` and `value`, and takes nothing when the arguments do not bind to them. -/
 def unboundValues (m : Name) (args : List Expr) : List Expr :=
   let (names, values) := (args.map splitKeyword).unzip
+  -- A variant's `set` has two initializers of its value (`variantCall?`).
+  if (m == "set" || m.startsWith "set[") && names != [some "value"] then args else
   if m != "fromkeys" || names.all (·.isNone) then values else
   match names, values with
   | [some "value", some "keys"], [v, k] => [k, v]

@@ -53,7 +53,7 @@ before the program runs, so that evaluating it does nothing.
 ```pins
 MojoGrimoire.Parse.answersName 13053587600325936039
 
-MojoGrimoire.Parse.TyEnv.getterCall 15354917028893793774
+MojoGrimoire.Parse.TyEnv.getterCall 1861503973674536431
 
 MojoGrimoire.Parse.TyEnv.getterSelf 11028570763838146369
 

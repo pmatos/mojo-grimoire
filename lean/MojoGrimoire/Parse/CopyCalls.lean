@@ -63,6 +63,7 @@ def ofBareType (f : Name) (t : Ty) : Bool :=
   | "Array" => (t matches .array ..)
   | "Optional" => isOptionalTy t
   | "Tuple" => isTupleTy t
+  | "Variant" => (typeName t |> isVariantName)
   | "Span" => !(t matches .list _) && isView t
   | "Dict" => isDictTy t
   | _ => false
@@ -88,7 +89,7 @@ def TyEnv.libraryCopy (prog : Program) (env : TyEnv) (written : Option Ty) (f x 
   let r := inferExpr prog env .unknown e
   let written := written <|> writtenType? prog f
   let bare := (materialized r.1 r.2).any (ofBareType f)
-  guard (written.isSome || ["List", "Array", "Optional", "Tuple", "Span", "Dict"].contains f)
+  guard (written.isSome || ["List", "Array", "Optional", "Tuple", "Span", "Dict", "Variant"].contains f)
   let made := if written.isNone && !bare then none else env.copyOrMove prog written x e
   pure (made.getD (.call (noMatchName f) [borrowedTransfer e]))
 

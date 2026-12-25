@@ -2,6 +2,9 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.TypeArity
 import MojoSpec.Check.HeldTypes
+import MojoSpec.Check.HeldBounds
+import MojoSpec.Check.CollectionMembers
+import MojoSpec.Parse.VariantCreation
 import MojoSpec.Parse.Library
 import MojoSpec.Core.AnyTrait
 import MojoSpec.Core.Hash
@@ -91,6 +94,8 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Parse.VariantTypes "Declaring the types of variants" MojoSpec.Parse.VariantTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.VariantCreation "Making a variant" MojoSpec.Parse.VariantCreation (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.StaticTupleTypes "What static tuples have" MojoSpec.Parse.StaticTupleTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DequeSource "The methods of deques" MojoSpec.Parse.DequeSource (level := 1)}
@@ -108,3 +113,7 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.HeldTypes "What a type holds" MojoSpec.Check.HeldTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.HeldBounds "Methods that need a bound of what a type holds" MojoSpec.Check.HeldBounds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CollectionMembers "The members of the collections" MojoSpec.Check.CollectionMembers (level := 1)}
