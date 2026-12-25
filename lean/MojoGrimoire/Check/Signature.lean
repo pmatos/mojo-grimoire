@@ -104,7 +104,7 @@ def partsPresent (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
     let _ ← o.steps.foldlM (init := prm.ty) fun t s => match s, t with
       | .field f, t => fieldOf prog t f
       | .element, .list t => pure t
-      | .indexBy path, _ => throw ((indexError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) path).getD
+      | .indexBy parts, _ => throw ((indexError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) parts).getD
           (.noMatchingMethod "__getitem__"))
       | .mut _, t => pure t
       | .pointee, .list _ => throw (.noMatchingMethod "__getitem__")

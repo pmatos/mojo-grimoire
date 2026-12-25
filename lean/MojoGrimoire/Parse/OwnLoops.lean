@@ -98,7 +98,7 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
   let root := "$iterable" ++ suffix
   let env := if kept then env.push root t else env
   let (start, u) := inferExpr prog env .unknown (if kept then
-    env.readingValue prog [some ⟨.ref, root, t⟩] (bindMethod prog env (.var root) "__iter__" [])
+    env.readingValue prog true [] (bindMethod prog env (.var root) "__iter__" [])
     else given?.getD (asked place))
   let u := u.getD .unknown
   let outer := env.push it u

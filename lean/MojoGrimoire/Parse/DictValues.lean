@@ -158,7 +158,7 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
 `__contains__` of a struct, a search among the elements of a list, an array, a
 view or a tuple, or for a text in another. A number holds itself alone. The
 elements must be comparable, which the comparison of `b` with itself
-tests. -/
+tests. One of pointers calls the method of the list or the array. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
@@ -170,6 +170,9 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
       let [a, b] := elements [t, row] | none
+      if holdsPointer t then
+        let p := match b.1 with | .place p => p | e => .deref "$refView" e
+        return (.method p "__contains__" [borrowedTransfer a.1], some .bool)
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with

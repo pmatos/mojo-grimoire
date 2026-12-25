@@ -43,9 +43,9 @@ MojoGrimoire.Parse.hasherCall 11298051072253073499
 
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
-MojoGrimoire.Parse.hashConversion 14931564954956036263
+MojoGrimoire.Parse.hashConversion 1039250843440444182
 
-MojoGrimoire.Parse.hashUpdate 15562133111384226825
+MojoGrimoire.Parse.hashUpdate 18217549971811599979
 
 MojoGrimoire.Parse.placeValue 15498059477092665006
 

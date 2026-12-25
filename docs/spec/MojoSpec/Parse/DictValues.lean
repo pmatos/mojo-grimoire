@@ -97,7 +97,7 @@ MojoGrimoire.Parse.setLiteral 7942242912185412616
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 3926479902851338802
+MojoGrimoire.Parse.containsCall 2516034474143550585
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

@@ -131,7 +131,7 @@ MojoGrimoire.Parse.noArguments 13750557666787077219
 
 MojoGrimoire.Parse.pointerFrom 15535678932829654230
 
-MojoGrimoire.Parse.viewFrom? 2941138764722041096
+MojoGrimoire.Parse.viewFrom? 8557826663777107850
 
 MojoGrimoire.Parse.appliedCall 18224812896737548835
 
@@ -169,7 +169,7 @@ MojoGrimoire.Parse.appliedTerm 10790853242926188081
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 
-MojoGrimoire.Parse.originCall? 3951051653327629720
+MojoGrimoire.Parse.originCall? 1365861005613769723
 
 MojoGrimoire.Parse.typeAlone? 4666199727724062224
 

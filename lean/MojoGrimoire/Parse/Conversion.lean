@@ -123,6 +123,24 @@ def TyEnv.typedSpanOf (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (L
   else if access == .reading && own != .reading then some (readingView view, some t)
   else some (view, some w)
 
+/-- The view `Span[T, origin_of(p)](x)` of the elements of the inferred `x` (`typedSpan`), whose origin
+must be the one written, or `StringSpan[o](x)` of a text (#1822). -/
+def heldSpanOf (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  guard (f == typedSpan)
+  let (typed, _) :: xs := args.get | none
+  -- Inference reads the empty value of the type as a view (`shownView`).
+  let .list t@(.listIter u (.held ..)) [] := (match typed with
+    | .method (.deref _ e) _ [] => e
+    | e => e) | none
+  let misfit := some (.call (noMatchName "Span") (xs.map (borrowedTransfer ·.1)), some t)
+  let [(e, some v)] := xs | misfit
+  let made := if u == .struct "$text" then givenText (heldViewTy t) (e, some v)
+    else match elementsConversion prog "Span" [(e, some v)] with
+      | some (view, some (.listIter w k)) => if w == u then some (view, some (.listIter w k)) else none
+      | _ => none
+  let some (view, _) := made | misfit
+  return (.list t [heldView view], some t)
+
 /-- An `Error` of values that write themselves: that of the `String` of them,
 which writes each twice, as it does (#2056). -/
 def TyEnv.errorOfValues (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
@@ -150,7 +168,8 @@ def TyEnv.valueConversion (prog : Program) (env : TyEnv) (f : Name)
   if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
   -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
   if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
-  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|> sliceCreation prog f args then some r else
+  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|>
+      heldSpanOf prog f args <|> sliceCreation prog f args then some r else
   let held := args.map (·.map (env.heldElement prog))
   if let some r := tupleConversion prog f held <|> optionalConversion prog f held <|> ownerConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>

@@ -33,11 +33,11 @@ def reachedBy (prog : Program) (t : Ty) (e : Expr) : CheckM (List Place) := do
   -- An empty list holds no pointer.
   if e matches .list _ [] then return []
   if holdsPointer t then
-    pure (reachedPlaces ((exprTyAt prog (scopeOrigins (← get).vars) e).getD t))
+    pure (reachedPlaces ((exprTyAt prog (scopeOrigins prog (← get).vars) e).getD t))
   else match t with
     | .listIter u (.view _) =>
       if isTextSpan t || byValueIn prog u || u == .string then return []
-      match exprAt prog (scopeOrigins (← get).vars) e with
+      match exprAt prog (scopeOrigins prog (← get).vars) e with
       | some l => pure (if l.kind == .reading then [] else l.origin.places.map (·.place))
       | none => pure []
     | _ => pure []
@@ -135,7 +135,7 @@ those of what it leads to (`looksOnly`). -/
 def reachedReceiver (prog : Program) (t : Ty) (m : Name) (e : Expr) : CheckM (List Place) := do
   unless looksOnly t m do return ← reachedBy prog t e
   if m == "__iter__" then return []
-  match t, exprTyAt prog (scopeOrigins (← get).vars) e with
+  match t, exprTyAt prog (scopeOrigins prog (← get).vars) e with
   | .listIter .., some (.listIter u _) => pure (reachedPlaces u)
   | _, _ => pure []
 
@@ -158,7 +158,7 @@ def reachedCall (prog : Program) (t : Ty) (m : Name) (sig : Signature) (p : Plac
 of one that may change its target by a call. -/
 def convertPointer (prog : Program) (t : Ty) (e : Expr) : CheckM Unit := do
   if readsOnly t then
-    if let some u := exprTyAt prog (scopeOrigins (← get).vars) e then
+    if let some u := exprTyAt prog (scopeOrigins prog (← get).vars) e then
       unless readsOnly u do reachThrough prog u e
 
 /-- The type `t` of the value of `e`, whose making is a call when `calls` says so of `t`: what its

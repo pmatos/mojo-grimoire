@@ -78,7 +78,7 @@ def main():
 - A use of a member of `List` whose types the specification does not
   define yet, such as `xs.try_index(2)`,
   `xs.write_to(w)`, or a private member such as
-  `xs._storage` or `xs._storage_ptr()`
+  `xs._storage`
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). So is a keyword
   argument whose parameter the specification does not name, or one with an
   effect out of the order of the parameters

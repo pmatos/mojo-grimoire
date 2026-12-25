@@ -188,7 +188,7 @@ MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
 
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
-MojoGrimoire.Parse.hiddenView 9118168847895431899
+MojoGrimoire.Parse.hiddenView 7742943259494736522
 
 MojoGrimoire.Parse.TyEnv.viewList 5988034476714359447
 ```

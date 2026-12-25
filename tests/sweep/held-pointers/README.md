@@ -73,13 +73,23 @@ hold a pointer, a view, or a struct with an origin parameter.
      when `t` is a tuple for a `var` parameter. `print(a[0], t[1])` is an error, since `t[1]`
      is called after `a[0]` is located, and `print(t[1], a[0])` is none. `a[t[1]] = 5` is fine, since the
      element is located after its index.
-7. **A value that holds a pointer moves at its last use** as any other does (`gl_*`), but for one that is
-   copied bit by bit (`bits_*`). When a call or a list takes `v` for the last time, the value moves there and
-   dies there. What it points to lives until the call is done, since the call may read it: `var s = v.into()`
-   prints `del` for `v` and then for the variable under it. When another argument uses `v` too, the call gets a copy
-   (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
-8. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
-   of the inner variable ends only what reads through the inner pointer.
+7. **Hashes** (`hv_*`). A view of a list gives a hasher the number of its elements as an `Int`, then the elements. So
+   `hash(Span(xs)) == hash((2, 1, 2))` for `xs = [1, 2]`, and the hash of the list is another one. A view of a
+   text has the hash of the text. Tuples and `Optional`s take in the hash of a view as that of any
+   value. The origins in a type do not matter for a hash, and pointers have none.
+8. **`RegisterPassable`** (`rp_*`). `Optional[T]` has it exactly when `T` does, also as a field and as an
+   argument for a type parameter. It never has `TrivialRegisterPassable`.
+9. **Lists and arrays of pointers** (`cq_*`, `cm_*`). They compare by the addresses. An array has all six comparisons, a
+   list only `==` and `!=`. By rule 6 the pointers count for the exclusivity of arguments too. Let `xs` be a list of pointers that
+   may change `a`. Then `xs == xs`, `p in xs`, `xs.count(p)`, `xs.extend(ys)` and `f(xs, xs)` are errors
+   (`argumentExclusivity`), and `xs.append(p)`, `xs.insert(0, p)`, `xs[0] = p` and `xs[0] == p` are fine.
+10. **A value that holds a pointer moves at its last use** as any other does (`gl_*`), but for one that is
+    copied bit by bit (`bits_*`). When a call or a list takes `v` for the last time, the value moves there and
+    dies there. What it points to lives until the call is done, since the call may read it: `var s = v.into()`
+    prints `del` for `v` and then for the variable under it. When another argument uses `v` too, the call gets a copy
+    (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
+11. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
+    of the inner variable ends only what reads through the inner pointer.
 
 ## Probes
 
@@ -90,25 +100,28 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `r_TRAIT_*`, `c_TRAIT_*`: traits. In `c_`, the two last letters are the container's parts.
 - `k_FORM_USE`: rule 6. `FORM` is what holds the pointer and how it is used, and `USE` where the reference
   to `a[0]` stands: `ref` a variable, `arg` and `rev` the same `print`, `own` a copy, `bin` a sum.
-- `q_`: the other operations of rule 6. `gl_`: rule 7. `np_`: rule 8.
+- `q_`: the other operations of rule 6. `gl_`: rule 10. `np_`: rule 11.
 - `nN_`: what counts as a call in rule 6. `n1` who is given the pointer and what ends, `n2` the
   operations of pointers, tuples and optional values, `n3` arguments, lists of pointers and conditions, `n4` views,
   `n5` assignments and closures, `n6` and `n7` copies and moves, `n8` pointers to pointers, `n9` loops
   over views and indices of what is assigned.
+- `hv_`, `rp_`, `cq_`, `cm_`: rules 7 to 9.
 - `bits_`: the last use of a struct with a destructor whose field is a pointer, a view or another value
   that is copied bit by bit; `bits_tups` holds a `String` and moves.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 8. It agrees on 1,200 of the 1,257
-probes. The other 57 are in `behind.json` under #1822:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 11. It agrees on 1,320 of the 1,361
+probes. The other 41 are in `behind.json` under #1822:
 
-- the trait `Hashable` of values that hold a view, `Iterable` and `RegisterPassable` of optional values, `None`
+- views as the elements of a list literal, of a set, or as keys (`cq_spans`, `hv_set`), and the hash of a struct with
+  an origin parameter (`hv_field`);
+- `+` and `+=` of lists of pointers (`cm_sum`, `cm_iadd`);
+- a loop over an optional value (`n4_o_it`), `None`
   as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`), and a pointer
   to the variable of a comprehension (`f_enu`);
-- a tuple that holds an array of pointers, which the model cannot compare (`k_tln_*`);
 - pointers and views that a closure takes from the scope around it (`n3_cl_*`, `n2_u_cap`);
 - operations that the model lacks, such as `unsafe_get` and `as_imm` of a view, `Bool(s)`, `s.copy()`,
   `List[Pointer[…]](capacity=…)`, and `reversed` and `enumerate` of a view;
-- another class of error for a pointer compared with itself or passed twice, where the compiler names the two
-  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, `n5_ad7`).
+- another class of error for a pointer compared with itself, where the compiler names the two
+  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`).

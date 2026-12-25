@@ -243,11 +243,11 @@ def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (e
         (root e).any fun x => es.any (root · == some x))
     | _ => false
 
-/-- A value that holds a view and is no list, tuple or optional value is outside the subset (#1820): the
+/-- A value that holds a view and is no list, tuple, optional value or hasher is outside the subset (#1820): the
 text that names its type hides what the view shows. A text for C points to what
 it shows, so it is none. -/
 def hiddenView (f : Name) : Option String :=
-  if !f.startsWith "$" && !(f.startsWith "_" || f.startsWith "Tuple[" || f.startsWith "Optional[") && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
+  if !f.startsWith "$" && !(["_", "Tuple[", "Optional[", "Hasher["].any (f.startsWith ·)) && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a collection that holds a view" else none
 
 mutual
 /-- The first construct outside the subset and the type of the place.

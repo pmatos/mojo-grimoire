@@ -129,6 +129,12 @@ def checkGivenOrigins (r : Reader) (sc : Scope) (params : List (Name × Meaning)
     let t ← r.ty { sc with names := params, static := true } t
     unless holdsPointer t do continue
     let some u ← typeOf sc e | continue
+    -- The origin of a view is not in its type, so a declaration compares them.
+    if isHeldView t && isView u then
+      if (← get).checking then
+        addExtra (.decl s!"check__v{(← get).fresh}" t (some e))
+        modify fun st => { st with fresh := st.fresh + 1 }
+      continue
     -- The type as a declaration there has it, which finds the places it names.
     let some (t, _) ← typeWhere (← get).out sc.within sc.wrap t e | continue
     let t := match t, pointerTy? u with
