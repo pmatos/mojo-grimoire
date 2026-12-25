@@ -6,7 +6,6 @@
     "allocations/al_new_T": 1822,
     "allocations/am_isnone": 1822,
     "allocations/an_cond": 1822,
-    "allocations/an_infer": 1822,
-    "allocations/an_ret": 1822
+    "allocations/an_infer": 1822
   }
 }

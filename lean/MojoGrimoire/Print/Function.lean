@@ -178,8 +178,8 @@ def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
     "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ type)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
-returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
-view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
+returns a reference, `-> Span[T, o.origin]` for one that returns a
+view of what `o` views, or `-> StringSpan[o.origin]` for a view of a text, nothing for
 one that returns `None`, and `-> T` otherwise. The parameters of an origin
 that have a part of the rest for their own, in `refs`, are not written. -/
 def resultText (refs : List (Name × List OriginPart)) (fd : FunDecl) : String :=
@@ -188,15 +188,16 @@ def resultText (refs : List (Name × List OriginPart)) (fd : FunDecl) : String :
     match originName? o.root with
     | some x => if fd.params.any (·.name == x) then x ++ ".origin" else x
     | none => originPartText o
+  -- A view has the origin of another one, or one that names no variable. A place that `origin_of` names is in
+  -- the type itself (`originText`).
+  let viewed (os : List OriginPart) := ", ".intercalate <| os.map fun o =>
+    if (originName? o.root).isSome || Check.isOriginName o.root then given o else o.root ++ ".origin"
   let shared (os : List OriginPart) (o : OriginPart) := (refs.lookup o.root).any
     (·.all fun p => os.any fun q => q.root != o.root && p.within q)
   let origin := fd.origin.map fun os => os.filter (!shared os ·)
   match origin, fd.result with
-  | some os, .listIter (.struct "$text") _ =>
-    let places := os.map fun o => if view o.root then given o else o.root ++ "[0]"
-    " -> StringSpan[origin_of(" ++ ", ".intercalate places ++ ")]"
-  | some os, .listIter t (.view _) =>
-    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (·.root ++ "[0]")) ++ ")]"
+  | some os, .listIter (.struct "$text") _ => " -> StringSpan[" ++ viewed os ++ "]"
+  | some os, .listIter t (.view _) => " -> Span[" ++ tyText t ++ ", " ++ viewed os ++ "]"
   | some os, _ => " -> ref [" ++ ", ".intercalate (os.map given) ++ "] " ++ tyText fd.result
   | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
