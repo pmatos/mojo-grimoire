@@ -40,13 +40,15 @@ MojoGrimoire.Parse.hasherSource 13643845763984021609
 
 MojoGrimoire.Parse.hasherDecl 10839014413173682934
 
-MojoGrimoire.Parse.hashable 5687222711704880127
+MojoGrimoire.Parse.hashable 17327269545331537766
 
-MojoGrimoire.Parse.hashParts 3989165132993226985
+MojoGrimoire.Parse.hashParts 11155038445964407452
 
 MojoGrimoire.Parse.hashSource 6738393493002757500
 
 MojoGrimoire.Parse.hashDecl 10724557182640091477
 
 MojoGrimoire.Parse.hashPart 13743385716503908704
+
+MojoGrimoire.Parse.hashedTy 15614569490078859298
 ```

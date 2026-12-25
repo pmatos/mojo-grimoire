@@ -150,7 +150,8 @@ receiver is passed before the arguments are matched, a misfit of the
 receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
-checked last (`callOrder`); a generic index, which the `unsafe_get` of an
+checked last (`callOrder`). The places that the pointers in a list, an array or a struct lead to count as
+such locations when it is the receiver, unless the method only stores or looks at a pointer (`looksOnly`); a generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list or a
@@ -240,11 +241,11 @@ MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
 
 MojoGrimoire.Check.unaryMisfit 14443246769438191089
 
-MojoGrimoire.Check.seqCompare 2643615476913704828
+MojoGrimoire.Check.seqCompare 1200932354546201470
 
 MojoGrimoire.Check.seqCompare.modelled 11496640084383522750
 
-MojoGrimoire.Check.seqCompare.conforms 4042610480565490925
+MojoGrimoire.Check.seqCompare.conforms 16911391488559074657
 
 MojoGrimoire.Check.seqMisfit 3188310630961921415
 
@@ -254,7 +255,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 4999611427272163294
+MojoGrimoire.Check.methodCall 12990282490621740231
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
