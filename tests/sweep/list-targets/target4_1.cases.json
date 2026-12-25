@@ -1,0 +1,3 @@
+{"template": "target4.template", "cases": [
+{"name": "ea_restnestfail", "statements": ["def main():\n    var xs = [1, 2, 3, 4]\n    try:\n        var [a, *[b, c]] = xs\n        print(a, b, c)\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["list pattern does not match value length"]}
+]}

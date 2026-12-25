@@ -1,0 +1,28 @@
+import VersoManual
+import MojoGrimoire.Parse.PatternLines
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Patterns that need compile-time code" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.beforeMember MojoGrimoire.Parse.typeSubjectLine MojoGrimoire.Parse.expectedMemberLine
+*Definition: code of compile time without a word for it.* A `match` whose subject
+is a type, and a member `.c` that is no case of an `enum`, no member of `DType`
+and not called, are decided when the program is built. So a program with one of
+them has compile-time code. The value of a call `T.m()` is no type, and the
+members in a decorator have their own meaning.
+:::
+
+```pins
+
+MojoGrimoire.Parse.beforeMember 920073128749768170
+
+MojoGrimoire.Parse.typeSubjectLine 14600364734090429669
+
+MojoGrimoire.Parse.expectedMemberLine 12939461850529335732
+```
