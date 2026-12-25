@@ -80,5 +80,5 @@ MojoGrimoire.Check.arityMisfit 183623437602831817
 
 MojoGrimoire.Check.turnLiteral 16557516624300001907
 
-MojoGrimoire.Check.rejectSliceReceiver 12938266152970270456
+MojoGrimoire.Check.rejectSliceReceiver 4722655474178086263
 ```

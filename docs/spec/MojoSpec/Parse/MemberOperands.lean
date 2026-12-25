@@ -54,13 +54,13 @@ MojoGrimoire.Parse.isUntypedFault 12310616609156998809
 
 MojoGrimoire.Parse.memberMethods 1715834082243495893
 
-MojoGrimoire.Parse.besideMember 1651393857922961047
+MojoGrimoire.Parse.besideMember 18349789480155889787
 
 MojoGrimoire.Parse.memberOperation 10719237593564615544
 
 MojoGrimoire.Parse.sameTypeMembers 14941934374093408330
 
-MojoGrimoire.Parse.leftOperandTy 12406119729051121777
+MojoGrimoire.Parse.leftOperandTy 11442997185196316687
 
 MojoGrimoire.Parse.rightOperand 11664872843814803329
 ```

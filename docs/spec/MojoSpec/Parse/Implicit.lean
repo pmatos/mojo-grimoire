@@ -50,7 +50,7 @@ is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
-MojoGrimoire.Parse.inferConverted 11141130852314391936
+MojoGrimoire.Parse.inferConverted 9998309658540466608
 
 MojoGrimoire.Parse.TyEnv.inferPassed 12608442017645736495
 

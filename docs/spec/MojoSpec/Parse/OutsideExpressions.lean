@@ -124,11 +124,11 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 10526410845063635158
+MojoGrimoire.Parse.TypedScope.memberOutside 13278056680470033309
 
 MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 13084645539854929494
+MojoGrimoire.Parse.TypedScope.sliceOutside 17697299362021884397
 
 MojoGrimoire.Parse.refBindingOutside 16101844093419346974
 
@@ -164,7 +164,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 6300452427392241717
+MojoGrimoire.Parse.inferSimpleStmt 3036609003022377181
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

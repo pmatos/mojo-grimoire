@@ -101,11 +101,11 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 7942242912185412616
+MojoGrimoire.Parse.setLiteral 4086546790209382443
 
 MojoGrimoire.Parse.openCreation? 17840241697684239527
 
-MojoGrimoire.Parse.containsCall 2516034474143550585
+MojoGrimoire.Parse.containsCall 2072670310661443064
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 
