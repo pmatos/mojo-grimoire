@@ -282,6 +282,10 @@ check, which follow from the ruling on #1427. Before the list existed, every
 PR rated low, and the quick reviews missed soundness regressions that the
 deep reviews later found (#91, #92, #94).
 
+`REVIEW.md` also has rules by path: what a review checks when a diff touches
+the interpreter, a recorded result, an excuse, a theorem or a check. The human
+approves that list too (#290). They hold for every depth of review.
+
 Rejected: only the four semantic directories, which would have given parser
 changes and changes to what counts as agreement a quick review. Also rejected:
 every model, build, toolchain and conformance file, which would have sent

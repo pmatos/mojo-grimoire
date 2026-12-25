@@ -2,14 +2,15 @@
 
 The pm-risk skill reads this file from the PR's base branch, never from the
 PR itself, and pm-cr reads it as review instructions. AGENTS.md holds the
-rules; this file only names the paths that need a deeper review. The human
-chose this list on 2026-11-18 (see `docs/decisions/process.md`).
+rules; this file names the paths that need a deeper review, and what a review
+checks for the paths that a diff touches (see `docs/decisions/process.md`).
 
 ## High-stakes paths
 
 A change to any of these paths rates at least `high` for merge risk, so it
-gets a deep review. The list covers the model's semantics, and the files that
-decide what it means for the model to agree with the compiler.
+gets a deep review. The human chose the list on 2026-11-18. It covers the
+model's semantics, and the files that decide what it means for the model to
+agree with the compiler.
 
 - `lean/MojoGrimoire/Core/` (the core syntax)
 - `lean/MojoGrimoire/Check/` (the checker)
@@ -34,3 +35,24 @@ decide what it means for the model to agree with the compiler.
 - `.github/rulesets/` (the merge gate on main)
 - `.mergify.yml` (how the queue merges into main)
 - `.pre-commit-config.yaml` (every check the project runs)
+
+## Rules by path
+
+A review of a diff that touches these paths checks what the rule asks, and
+says in the review what it found. A rule that is broken sends the PR back.
+The human approves this list, as the one above (#290).
+
+| When the diff touches | The review checks |
+| --------------------- | ----------------- |
+| `lean/MojoGrimoire/Interp/` | Every new way to fail is an explicit run-time error or the end of the fuel. It is never a panic, a default value, or a result that looks like a normal one. |
+| `lean/MojoGrimoire/Check/`, `Elab/`, `Parse/` | The change states the feature's rule. It is no special case that fits only the programs that were wrong. |
+| A new or changed recorded result in `tests/` | It came from `scripts/conformance.py record` through the wrapper at the pin. Where the compiler runs, record a few of them again: nothing changes. |
+| `tests/conformance/known.json`, `docs/conformance/compiler-bugs/` | Each program excused has a decision-log entry that the human ruled, and the program shows that very bug. |
+| A `behind.json` | Each new entry names the issue of the feature whose rule the program breaks, and the PR says why the model is behind. |
+| A new `theorem` | Its statement is not vacuous: some program meets the hypotheses, which a test shows, and the conclusion does not follow from them alone. |
+| `.pre-commit-config.yaml`, `.github/workflows/`, a script that a hook runs | No check runs on fewer files, passes more, or stops being required, unless the PR says so and why. |
+
+One rule goes with a result, not a path. When the model and the compiler print
+different output, the program was also built at `-O0` before the model
+changed. When the levels disagree, it is a likely compiler bug, and the model
+does not follow it (the human's ruling of 2026-11-21, #242).
