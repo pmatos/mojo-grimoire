@@ -241,8 +241,9 @@ def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
   let r : Ref := { home with path := home.path ++ path }
   let some v := (← get).store[r.loc]? | stuck "no such location"
   let some w := v.get r.path | if vacant && r.throughBytes then return r else noValue address was
-  -- Memory from `alloc` and `malloc` may hold no value yet, and some bytes belong to no number.
-  let mayLack := vacant || e.block || r.path.getLast?.any (fun s => s matches .bytes { full := false, .. }) || (← inMemory r)
+  -- Memory from `alloc` and `malloc` and the elements of a list may hold no value yet, and
+  -- some bytes belong to no number.
+  let mayLack := vacant || e.block || e.buffer || r.path.getLast?.any (fun s => s matches .bytes { full := false, .. }) || (← inMemory r)
   if w.empty && !mayLack then noValue address was else pure r
 
 end MojoGrimoire.Interp

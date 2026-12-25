@@ -152,6 +152,13 @@ private def loud : List String :=
 -- The variable has ended.
 #guard stops ["var s = String(\"a\")", "var a = Int(Pointer(to=s))", "_ = s^",
    "print(Pointer[String, MutUntrackedOrigin](unsafe_from_address=a)[])"]
+-- An element that has no value yet takes one from an assignment, and cannot be read before.
+#guard prints ["var xs = List[Int](unsafe_uninit_length=2)",
+   "var p = Pointer[Int, MutUntrackedOrigin](unsafe_from_address=Int(xs.unsafe_ptr()))",
+   "p[] = 4", "p[unsafe_offset=1] = p[] + 1", "print(xs)"] ["[4, 5]"]
+#guard outcome [] ["var xs = List[Int](unsafe_uninit_length=2)",
+   "var p = Pointer[Int, MutUntrackedOrigin](unsafe_from_address=Int(xs.unsafe_ptr()))", "print(p[])",
+   "print(len(xs))"] matches some (.outside ..)
 -- Past the last element.
 #guard stops ["var xs: List[Int] = [1]", "print(xs.unsafe_ptr()[5])"]
 -- No memory at all.

@@ -67,9 +67,10 @@ of the wanted type at that address, or to its bytes. The program stops
 when there is no value of the program: when the address is not that of
 any memory, when the value was moved, destroyed or replaced by a list with other
 memory, or when the value there needs fewer bytes than the wanted type. This holds for a
-write too. `unsafe_write` is an exception: it may write to memory of a list or an array that has room for a
-value and holds none, and it makes a place for a value that the bytes there cannot show. In memory from `alloc` or `malloc` any write may do so, at any type of
-numbers, while a read of what was never written is outside the subset.
+write too, with two exceptions. An element of a list that holds no value yet, or no longer, takes one from any write,
+and so does memory from `alloc` or `malloc`, at any type of numbers; a read of what was never written is
+outside the subset. And `unsafe_write` may write to memory of an array that has room for a value and
+holds none, and makes a place for a value that the bytes there cannot show.
 
 Real programs have no defined meaning in these cases, so the end of
 the program is no prediction of what they do.
@@ -106,7 +107,7 @@ MojoGrimoire.Interp.bufferHome 14564538666360951010
 
 MojoGrimoire.Interp.noValue 5635338432059573114
 
-MojoGrimoire.Interp.placeAt 9047964271983310294
+MojoGrimoire.Interp.placeAt 2585269453839149409
 
 MojoGrimoire.Interp.heldIn 10382374609733437218
 
