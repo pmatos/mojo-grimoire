@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.IteratorGenerics
 import MojoGrimoire.Core.Syntax
 
 /-!
@@ -44,20 +45,20 @@ def maybeOwner : Name := "MaybeUninit"
 /-- The generic types that hold a hash table, the pairs of one, the hash of
 a value, the search for a value in another, a shared owner and what such owners
 share, memory and a request for it, a place for a value, an atomic value, a fixed number of values,
-and the collections of #2061, with the number of their arguments. -/
+the collections of #2061 and the iterators, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
    (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1), (maybeOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
-   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)]
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)] ++ iteratorGenerics
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether the generic type `g` of the library takes `n` types: as many as
-`libraryGenerics` says, and a variant any number (#2059). -/
-def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g == "Variant" && n != 0
+`libraryGenerics` says, and a variant or a `zip` any number (#2059). -/
+def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || (g == "Variant" || g == "_ZipIterator") && n != 0
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
 type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
@@ -71,6 +72,7 @@ def isLibraryName (s : Name) : Bool :=
     s.startsWith "Variant[" || s.startsWith "StaticTuple[" || s.startsWith "IndexList[" ||
     s.startsWith "Counter[" || s.startsWith "CountTuple[" || s.startsWith "CounterLiteral[" ||
     s.startsWith "Deque[" || s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[" ||
+    s.startsWith "_" && iteratorGenerics.any (fun (g, _) => s.startsWith (g ++ "[")) ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/

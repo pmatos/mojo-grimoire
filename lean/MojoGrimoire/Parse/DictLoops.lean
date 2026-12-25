@@ -95,7 +95,10 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
   let place := match field with
     | some f => Place.field entry f
     | none => entry
-  let free := b == .ref && env.freePlace prog p
+  -- A hidden variable that is no reference holds a value of no place, whose parts only a `ref` may read.
+  let root := (splitPlace p).1
+  let kept := root.startsWith condMark && !env.localRefs.contains root
+  let free := b == .ref && env.freePlace prog p && !kept
   let pairs := visitedName ++ toString env.vars.length
   let pair := "$pair" ++ toString env.vars.length
   let read := Expr.method (.var pairs) "$element" [position]
