@@ -51,6 +51,7 @@ import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.TextViews
 import MojoSpec.Interp.ListMethods
+import MojoSpec.Interp.UnsetElements
 import MojoSpec.Interp.ListMoves
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.View
@@ -187,6 +188,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.ListMoves "The moves inside a list" MojoSpec.Interp.ListMoves (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ListMethods "The methods of a list" MojoSpec.Interp.ListMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.UnsetElements "Elements that hold no value" MojoSpec.Interp.UnsetElements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Slices "Strided slices of a list" MojoSpec.Interp.Slices (level := 1)}
 

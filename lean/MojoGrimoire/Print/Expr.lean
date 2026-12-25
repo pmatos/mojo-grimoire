@@ -218,6 +218,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
+  | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
@@ -256,7 +257,6 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
-  | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"

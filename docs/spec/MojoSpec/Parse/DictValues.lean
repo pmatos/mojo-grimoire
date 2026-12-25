@@ -45,7 +45,8 @@ different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
-is expected. `Set(…)` takes the type of its
+is expected. Where a pointer is expected, `{to = x}` and `{unsafe_from_address = n}` call its type
+with the same arguments, and names that fit no initializer are `noMatchingInit`. `Set(…)` takes the type of its
 elements from its arguments.
 :::
 

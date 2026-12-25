@@ -21,11 +21,11 @@ mutual
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => if v.empty then stuck "destroying an uninitialized value" else nested 3 do
+  | n + 1 => if v.empty && !v.settled then stuck "destroying an uninitialized value" else nested 3 do
     match v with
     | .struct s fs => do
-      unless v.initialized || isTupleName s do stuck s!"destroying a partly built {s}"
-      let some sd := dataStruct prog s | stuck s!"unknown struct {s}"
+      unless v.settled || isTupleName s do stuck s!"destroying a partly built {s}"
+      let some sd := dataStruct prog s | endUnset s
       match sd.deinit with
       | some body => do
         let r ← alloc v

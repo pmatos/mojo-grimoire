@@ -12,6 +12,7 @@
     "view-types/sl_cslice_value_i": 1225,
     "view-types/sl_cslice_value_ty": 1225,
     "view-types/sl_fnname": 1225,
-    "view-types/sl_range": 1225
+    "view-types/sl_range": 1225,
+    "view-types/ug_imm": 1225
   }
 }

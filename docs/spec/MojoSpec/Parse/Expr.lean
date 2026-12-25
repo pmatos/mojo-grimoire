@@ -60,7 +60,7 @@ e & ::= & p \mathrel{:=} e \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
- & \mid & \{(e : e)^*\} \mid \{e^+\} \mid \mathsf{Set}[\mathit{type}](e^*) \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
+ & \mid & \{(e : e)^*\} \mid \{e^+\} \mid \{(x = e)^+\} \mid \mathsf{Set}[\mathit{type}](e^*) \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \mid .c \mid .c(e^*) \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
@@ -181,7 +181,7 @@ MojoGrimoire.Parse.argList 7279052581599568592
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 
-MojoGrimoire.Parse.braces 8247059922310483049
+MojoGrimoire.Parse.braces 3126860031587954998
 
 MojoGrimoire.Parse.assignRest 11619950056637455950
 

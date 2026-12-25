@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.OverloadCalls
+import MojoGrimoire.Parse.PointerInfer
 
 /-!
 Dictionary literals, and the operators `in` and `not in` (#1770).
@@ -194,15 +195,19 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
 
 /-- What the callee `f` of a literal in braces, of `in` or of the type `Set`
 stands for, with `n` arguments that `elements` gives, where the type `exp`
-is expected, if it is one. An argument that a request for memory names keeps
-its name (`layoutValue`). -/
+is expected, if it is one. An argument that a request for memory or a pointer names
+keeps its name (`layoutValue`, `typedArguments`). -/
 def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
   -- The argument of `hash` has the type that it has by itself.
   let exp := if exp == .struct "Hashable" then .unknown else exp
   if (keywordName? f).isSome then (elements [exp]).head?.map fun (e, t) => (.call f [e], t)
   else if f == layoutCall then
-    if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int))) else none
+    if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int)))
+    -- A pointer is made in braces as by the name of its type.
+    else if namesPlaces exp then
+      some (env.settle prog (.list exp (typedArguments exp ((elements (List.replicate n .int)).map (·.1))), some exp))
+    else none
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == setCall then some (setLiteral prog env exp n elements)
   else if f == inCall then containsCall prog elements

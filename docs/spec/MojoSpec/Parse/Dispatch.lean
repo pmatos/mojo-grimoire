@@ -91,7 +91,7 @@ permits a mutable reference bound directly to it. The discard pattern
 a parameter for the resolution of a collection name in a type.
 A subscript has the type of the receiver's elements, or for a struct that of
 the result of its getter. In a call to
-a range's `__getitem__` or an array's `unsafe_get`, an index is
+a range's `__getitem__`, an array's `unsafe_get` or a pointer's `unsafe_offset`, an index is
 inferred without an expected type. A range constructor
 called with the wrong number of arguments supplies no result type.
 This fact follows its uses, including subscripts, when identifying
@@ -255,7 +255,7 @@ MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
 MojoGrimoire.Check.subscriptType 2738321715179322728
 
-MojoGrimoire.Parse.genericIndexArg 15788135673309832092
+MojoGrimoire.Parse.genericIndexArg 5120624866204708582
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 
