@@ -147,7 +147,8 @@ is a value behind a subscript, not a place of its own.
       `abs`, `round`, `divmod`, `min(a, b)`, `max(a, b)` and the functions
       of `std.math` work lane by lane (`s_*`, `f_*`, `u_clampswap`). In
       `min(a, b)` only the second argument converts to the type of the
-      first (`z_minlit*`). There is no `sum` of a vector (`f_sum`).
+      first (`z_minlit*`). There is no `sum` of a vector (`f_sum`). More on the
+      functions of numbers is in [vector-functions](../vector-functions/README.md).
 
 11. **Printing.** `[1, 2]`, each lane as the scalar prints; `String(v)`,
     `format` and a t-string give the same (`p_kinds`, `p_fmt`,
@@ -231,7 +232,7 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-659 of the 705 probes, and with 1,000 more random programs that the rule
+666 of the 705 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others under #1813:
 
 - `Scalar[DType.t](v)` of a vector, which the model reads as
@@ -248,8 +249,8 @@ predicts. This folder's own `behind.json` lists the others under #1813:
   parameter (`w_l_mul*`, `w_s_split`), and a `SIMDLength` in a variable or an
   argument (`w_o_var*`, `w_o_user`). The model says that both are outside its
   subset.
-- The functions of `std.math` (`f_math`, `f_sqrti`, `k_nan_int`), `round` to a
-  number of digits (`f_builtin`), and the hash of a vector (`n_hash`).
+- A float out of range cast to an integer in one lane, where only another lane
+  is read (`k_nan_int`).
 - Other features inside a probe: `in`, chained comparisons, t-strings, braces
   for a list, default values, a `for` loop over a value without `__iter__`.
 

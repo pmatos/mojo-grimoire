@@ -13,9 +13,9 @@ open MojoSpecSite
 :::readable MojoGrimoire.Check.hashCall MojoGrimoire.Check.hashNumber MojoGrimoire.Check.rawHash MojoGrimoire.Check.hashFinish MojoGrimoire.Check.takeNumber MojoGrimoire.Check.takeBytes MojoGrimoire.Check.takeHash MojoGrimoire.Check.hashBytes MojoGrimoire.Check.hashedTy? MojoGrimoire.Check.hashParams MojoGrimoire.Check.readingSig MojoGrimoire.Check.hashSig
 *Definition: the operations on a hasher.* Three operations hash a value: one
 gives the state in which a hasher starts, one gives the hash from the last state, and one takes
-a number, a `Bool`, a `String` or a view of bytes into a hasher that it is passed `mut`. No
-program can name them. A fourth reads any hasher and gives its hash. The hasher may be
-one of the program, which then has a hidden method for each type of number, for bytes and
+a number, a vector, a `Bool`, a `String` or a view of bytes into a hasher that it is passed
+`mut`. No program can name them. A fourth reads any hasher and gives its hash. The hasher may
+be one of the program, which then has a hidden method for each type of number, for bytes and
 for its hash.
 :::
 
