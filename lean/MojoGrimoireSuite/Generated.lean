@@ -118,10 +118,11 @@ def rare (texts : List String) : List String :=
   let kinds := named ++ [("a tuple taken apart", unpacks), ("a list comprehension", comprehends)]
   (kinds.filter fun (_, uses) => (texts.filter uses).length * 20 < texts.length).map (·.1)
 
-/-- The first generated program that has the property `printsNegative`. -/
+/-- The first generated program of at most 50 lines that has the
+property `printsNegative`: shrinking a larger one can take minutes. -/
 def withNegative : Unit → Option Program := fun _ =>
   (List.range 20).findSome? fun seed => (runG Full.genProgram seed).filter fun p =>
-    (defined p).any (printsNegative p)
+    size p ≤ 50 && (defined p).any (printsNegative p)
 
 /-- Whether shrinking a generated program for `printsNegative` keeps it
 defined and with the property, and makes it smaller. -/
