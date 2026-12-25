@@ -39,6 +39,13 @@ each case that holds values, a place that holds none or one, as an `Optional`
 does. `Program.cases` lists these types and their cases, for printing, for
 errors and for coverage. The values and the interpreter needed nothing new.
 
+The parser keeps what a declaration writes that no case can hold, a name, a
+default, a `var` or a value, in the body of the function that makes the case, and
+`MojoGrimoire.Parse.CaseErrors` finds the first error there. So the program can
+still be printed, and the order of the errors stands in one module. The room that
+`@align` leaves in a type is an error of instantiation: only a function that runs
+meets it.
+
 A name that may not change its part is a `ref` through a private function that
 gives the reference on without the right to change it. A variable of a tuple
 that a case takes apart has a hidden name with a mark, since the parts that no

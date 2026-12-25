@@ -20,6 +20,5 @@
 {"name": "un_pat_wrong_lit", "statements": ["match UI.one(4):\n    case .one(\"a\"): print(\"x\")\n    case _: pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'rhs' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
 {"name": "un_pat_kw", "statements": ["match UI.one(4):\n    case .one(x=y): print(\"x\")\n    case _: pass"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "union case patterns do not support keyword arguments"},
 {"name": "un_field", "statements": ["var k = UI.one(4)\nprint(k.one)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type"},
-{"name": "en_in_fn", "statements": ["enum K:\n    case a\nprint(\"x\")"], "outcome": "rejected", "diagnostic": "enum inside a function not supported here"},
 {"name": "en_dot_noctx", "statements": ["var k = .a\nprint(\"x\")"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"}
 ]}

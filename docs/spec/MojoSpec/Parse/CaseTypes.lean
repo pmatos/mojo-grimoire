@@ -28,9 +28,18 @@ cases has no other initializer, unless it declares one: `E()` is a
 arguments: `B[Int].full(3)` makes a `B[Int]`.
 :::
 
+:::readable MojoGrimoire.Parse.hasRoom
+*Rule: a larger alignment.* `@align(n)` may not leave room in a type with cases that
+no case fills. That is so for an `enum` when $`n` is more than 1, and for a
+`union` when it is more than the alignment of every value that its cases hold. A
+running program is rejected with `violatedConstraint` where it makes a value of
+such a `union`, or asks which case a value of such an `enum` has.
+:::
+
 :::readable MojoGrimoire.Parse.StructDecl.withCases MojoGrimoire.Parse.completeCases
 *Rule: the traits of a type with cases.* An `enum` is `Movable`, `Copyable`,
-`ImplicitlyCopyable` and `Equatable` without saying so, and is used by value.
+`ImplicitlyCopyable`, `Equatable` and `Hashable` without saying so, and is used by
+value. Its hash is that of the number of its case.
 A `union` can be moved, and the rest only when it says so. Its copy copies
 what its case holds, and its end ends that.
 :::

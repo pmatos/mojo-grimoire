@@ -89,7 +89,7 @@ type that is expected where they stand. `.c` is written the same as any other
 member of that type, such as `.uint32` where a `DType` is expected.
 :::
 
-:::readable MojoGrimoire.Core.makeCall MojoGrimoire.Core.makerBody MojoGrimoire.Core.isMakerBody MojoGrimoire.Core.payloadName
+:::readable MojoGrimoire.Core.makeCall MojoGrimoire.Core.makerBody MojoGrimoire.Core.heldBy? MojoGrimoire.Core.caseKey MojoGrimoire.Core.isMakerBody MojoGrimoire.Core.payloadName
 *Definition: making a value of a case.* `E.c` or `U.c(e)` calls a static
 method of the type, which moves its arguments into the value. They cannot be
 given by keyword, as a case names no value that it holds.
