@@ -74,7 +74,7 @@ def nestedLine (d : Nat) (members : Bool) (before : Tok) : List Token → Option
 def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
 
 /-- Range operations not yet covered (#239, #1387). -/
-def outsideRange : String := "a range length, reversal or overloaded type name"
+def outsideRange : String := "a range length or reversal"
 
 /-- A loop whose iterable has no supported traversal. -/
 def outsideFor : String := "a `for` loop over an iterable other than `range`, a list, an array or a list iterator"

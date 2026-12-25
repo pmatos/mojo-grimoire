@@ -5,7 +5,9 @@
   "decision_log": "D-0008",
   "suite_programs": [
     "ranges/length_after_step",
-    "ranges/length_wide"
+    "ranges/length_wide",
+    "ranges/list_distance_abort",
+    "ranges/list_distance_abort_narrow"
   ],
   "reference": {
     "release": "1.3.0.dev2026111905",
