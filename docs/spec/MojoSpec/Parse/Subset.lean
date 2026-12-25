@@ -82,9 +82,8 @@ parameter in scope hides, and that a function of the program has, is that
 function used as a value wherever it is the root of a place. A call of the
 function is no such use, nor is the target of an assignment, where the
 name denotes a declaration that may not change: validation rejects it as
-an immutable place. The subset covers the value of a function that has no
-`ref` parameter and, if its result is a reference, no overload (`thinValue`):
-such a function's bare name is a value of its function type.
+an immutable place. The subset covers the value of a function, unless its result is a reference and it is
+overloaded (`thinValue`): such a function's bare name is a value of its function type.
 :::
 
 :::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside
@@ -192,7 +191,7 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12422654080193206142
 
-MojoGrimoire.Parse.thinValue 14885463035483025022
+MojoGrimoire.Parse.thinValue 12426060030774683910
 
 MojoGrimoire.Parse.subsetProgram 9740410277791719892
 

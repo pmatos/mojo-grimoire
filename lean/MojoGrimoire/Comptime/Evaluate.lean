@@ -191,6 +191,14 @@ def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
     structs := prog.structs.filter fun sd =>
       sd.trait || sd.archetype || found.contains sd.name || found.contains (familyOf sd.name) }
 
+/-- The type of a constant of the type `u` of functions with a `ref` parameter, where `t` is expected: its value
+is the name `e` of a function whose type converts to `u`, and stays that name (#934). -/
+def namedConstant (prog : Program) (sc : Scope) (t : Ty) (e : Expr) (u : Ty) : M Ty := do
+  let .funRef f := e | reject sc .failedEvaluation
+  if let some fd := findFun prog f then
+    unless t == .unknown || nameConverts (functionTy prog fd) t do reject sc (.typeMismatch t (functionTy prog fd))
+  pure u
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
 nothing left to look up. What `e` does not need is left out, since
@@ -201,6 +209,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
   let some (u, e') ← typeWhere prog (main [] .noneType askedVariable) id t e
     | reject sc .failedEvaluation
+  if takesReference u then return (e, ← namedConstant prog sc t e' u)
   match e', t with
   | .int _, .unknown => return (e', u)
   | .num _, _ | .bool _, _ => if u matches .num _ | .bool then return (e', u)

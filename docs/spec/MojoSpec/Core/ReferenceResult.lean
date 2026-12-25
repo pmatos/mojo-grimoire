@@ -33,6 +33,11 @@ parameters do not matter, nor the order of several places, nor which element of 
 `ref[a, b]` and `ref[b, a]` are one result.
 :::
 
+:::readable MojoGrimoire.Core.takesReference
+*Definition: functions with a `ref` parameter.* The type of such a function says `ref` before the type of the
+parameter. The function has a hidden parameter in brackets, the origin of the argument, which each call gives.
+:::
+
 :::readable MojoGrimoire.Core.resultConverts
 *Rule: conversion of the result.* A reference converts to one into more places: `ref[s.n]` to `ref[s]`, and
 `ref[a]` to `ref[a, b]`, never the other way. What a call then borrows is what the type says. An element of a list is
@@ -54,4 +59,6 @@ MojoGrimoire.Core.positionName 1329263554183413951
 MojoGrimoire.Core.resultByPosition 3277839734256056448
 
 MojoGrimoire.Core.resultConverts 650488355387841130
+
+MojoGrimoire.Core.takesReference 14989437161734059477
 ```

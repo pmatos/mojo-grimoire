@@ -103,6 +103,12 @@ def heldArgument? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
   | .type (.struct x) => pure (some (.type (.struct (withOrigins x origins))))
   | _ => pure none
 
+/-- The type of the value `e` of compile time, when it is the name of a function of the program `out`. -/
+def namedFunctionTy? (out : Program) (e : Expr) : Option Ty :=
+  match e with
+  | .place (.var f) => (findFun out f).map (functionTy out)
+  | _ => none
+
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
 bounds are read in the scope `own`. -/
 def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meaning := do
@@ -202,7 +208,8 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
       let names := (unnamed.map (·.name)).filter fun x => (bound.lookup x).isNone
       let text := p.bounds.headD (Print.tyText p.ty)
       if names.any (mentions · text) then
-        if let .value _ u ← r.meaning static .unknown e then
+        if let .value v u ← r.meaning static .unknown e then
+          let u := (namedFunctionTy? (← get).out v).getD u
           let lengths := (unnamed.filter (·.bounds == ["SIMDLength"])).map (·.name)
           let t := if p.ty == .unknown then .struct text else p.ty
           bound := bound ++ (← matchTy r (own bound) 100 t (settledTy u) { names, lengths }).got
@@ -231,6 +238,8 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     let m ← match bound.lookup p.name, found.got.lookup p.name, p.default with
       | some m, _, _ => pure m
       | none, some (.type t), _ =>
+        -- Only a function type as a bound takes a function with a `ref` parameter (#934).
+        if takesReference t && (calledAs? p).isNone then reject sc (.arityMismatch g 1 0)
         match lost with
         | none => checkBounds r (own all) p t true
         | some e => if ((checkBounds r (own all) p t true).run (← get)) matches .error (.rejected _) then reject sc e

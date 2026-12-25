@@ -9,7 +9,7 @@ returns are in [lifetimes](../lifetimes/README.md).
 
 ## Rule
 
-### A function with a `ref` parameter (`rp_*`)
+### A function with a `ref` parameter (`rp_*`, `g*`)
 
 Such a function has a hidden parameter in brackets, the origin of the
 argument. So it behaves as any function with parameters whose brackets are not
@@ -21,24 +21,34 @@ filled in:
    `rp_opt`, `rp_any*`). The same holds for a method with `ref self`
    (`rp_method`) and for a constant that names the function (`rp_ct_var`).
    A function that nothing calls is checked too (`rp_uncalled`), and the error
-   takes its turn in the order of the text (`rp_order*`).
+   takes its turn in the order of the text (`rp_order*`). So is a field, a
+   result or a variable whose type is that of such functions, but a list or an
+   `Optional` of them, which can only be empty, is fine (`rp_refty`,
+   `gx_ann_*`).
 2. **It converts to no function type.** Where a type is expected, the use is
    `typeMismatch`, whatever the type's convention for the parameter is: none,
    `mut` or `var` (`rp_imm`, `rp_mut`, `rp_varty`, `rp_arg`, `rp_ret`,
    `rp_kwarg`). Of several functions of one name the type still picks another
    one that fits (`rp_over*`).
 3. **At compile time it is whole.** It can be a constant (`rp_ct*`,
-   `rp_method_ct`), an argument in brackets for a parameter of the type
-   `def(ref s: S) thin -> Int` or of a type parameter (`rp_bracket`,
-   `rp_bracket_infer`), and an argument whose type is a type parameter bound by
-   a function type, with `ref`, `mut` or no convention there (`rp_bound*`,
-   `rp_method_bound`). A call of it then takes the origin from its argument. An
-   argument in brackets does not change the convention (`rp_bracket_imm`,
-   `rp_bracket_mut`).
-4. **Nothing else can be done with it.** `f == f` and `if f` are
-   `missingMethod`, `print(f)` is `notPrintable`, `f.x` is `unknownAttribute`,
-   `ref h = f` is `escapingReference` and `f = g` is `immutablePlace`. A
-   statement that only names it, or `_ = f`, is fine (`rp_discard`, `rp_stmt`).
+   `rp_method_ct`, `gx_ct_*`), an argument in brackets for a parameter of the
+   type `def(ref s: S) thin -> Int` or of a type parameter (`rp_bracket`,
+   `rp_bracket_infer`, `gx_infer`), and an argument whose type is a type
+   parameter bound by a function type (`rp_bound*`, `rp_method_bound`). A call
+   of it then takes the origin from its argument.
+4. **The conventions decide which types take it.** This is the same for a bound
+   `F: def(ref s: S) -> Int` (`gb_*`) and for a type in brackets (`gk_*`). A
+   type with `ref` takes functions whose parameter is `ref` or only read. A type
+   with `mut`, `var` or no convention takes functions of the same convention or
+   whose parameter is only read, never one with `ref`. The rule holds for each
+   parameter alone (`gx_two1`). A function that raises fits none of these types
+   (`gb_*_fra`). A method `S.m` follows the convention of its `self`
+   (`g*_Sz*`), and a nested function that of its parameter (`gx_nested*`).
+5. **Nothing else can be done with it.** `f == f`, `f + 1`, `not f` and `if f`
+   are `missingMethod`, `print(f)` is `notPrintable`, `f.x` is
+   `unknownAttribute`, `f[0]` is `arityMismatch`, `ref h = f` is
+   `escapingReference` and `f = g` is `immutablePlace`. A statement that only
+   names it, or `_ = f`, is fine (`rp_discard`, `rp_stmt`).
 
 ### A function whose result is a reference (`rr_*`)
 
@@ -85,17 +95,24 @@ dies (`fm_el_x`, `fm_fld`, `fm_tup`, `fm_nested`). It cannot be changed
 
 | Program | Message | Probes |
 |---|---|---|
-| a function type with a `ref` parameter as the type of a parameter | parametric functions must not be used as arguments; pass as a parameter instead | `rp_refty_alone`, `rp_refty_param` |
+| a function type with a `ref` parameter as the type of a parameter, or inside it | parametric functions must not be used as arguments; pass as a parameter instead | `rp_refty_alone`, `rp_refty_param`, `gx_ann_nest`, `gx_ann_param_unused` |
+| a constant whose type is written and does not take the function | cannot implicitly convert ... in comptime initializer | `gx_ct_type_mut` |
 | a function with a `ref` parameter as a default value | cannot implicitly convert ... in default argument | `rp_default` |
 | `ref` with no places in a function type | 'ref' result requires an origin specifier | `rr_ty_empty` |
 | a place in a signature that ends before the call does | origin in origin specifier must outlive the expression naming it | `rr_esc` |
 | a reference to a parameter of a type parameter's type | cannot return 'a's origin, because it might expand to a RegisterPassable type | `rr_generic` |
 
+The bound `F: def(ref q: S) -> Int` given a function that returns
+`ref[q.n] Int` stops the compiler with an internal error, so no probe records it
+([the record](../../../docs/conformance/compiler-bugs/issue-937-reference-result.json)
+has the same error).
+
 ## Status
 
-Functions that return references (`rr_*`) and members of what a called value
-gives (`fm_*`) are in the model. [behind.json](behind.json) lists six `rr_*`
-programs, among them an overloaded function (`rr_overl`), a method
-(`rr_method`, `rr_static`) and two of the rejections without a class, and the `rp_*`
-programs that differ: functions with a `ref` parameter are not values of the
-model yet.
+All steps of the loop are done. [behind.json](behind.json) lists nine of the 326
+programs under #934: six `rr_*` programs, among them an overloaded function
+(`rr_overl`), a method that returns a reference (`rr_method`, `rr_static`) and two
+of the rejections without a class; a function with a parameter for its origin
+(`rp_var_origin`); an empty `Optional` of functions with a `ref` parameter
+(`gx_ann_opt`); and the moment when an argument dies that a reference result, read
+as a value, came from (`gk_ref_fr`).

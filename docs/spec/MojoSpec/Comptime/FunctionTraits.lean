@@ -21,7 +21,8 @@ moved and destroyed. `F: def() & Copyable` asks for a copy too.
 and a struct that declares the trait have it when they take as many arguments, of
 the same types, and give the same type. A function that does not raise fits where
 the trait says `raises`, and none that raises fits where it does not. A parameter
-that is only read fits one that the trait passes by `var` or `mut`. The names of
+that is only read fits one that the trait passes by `var`, `mut` or `ref`. No other convention fits a different
+one: a function with a `ref` parameter meets only a trait with `ref` there. The names of
 parameters matter only where one of the two takes an argument by its name alone.
 A function that returns a reference fits a trait whose result is one into as many places or more, and one whose
 result is the value.
@@ -45,7 +46,7 @@ MojoGrimoire.Comptime.traitOf 12543726033027669563
 
 MojoGrimoire.Comptime.readTrait 1394838552975469055
 
-MojoGrimoire.Comptime.fits 8211294877185030514
+MojoGrimoire.Comptime.fits 13116608646070580964
 
 MojoGrimoire.Comptime.callTypes 16891459871180580026
 

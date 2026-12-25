@@ -93,8 +93,8 @@ def fits (want have_ : Ty) : Bool :=
   | .fn ps r effect, .fn qs r' effect' =>
     let ps := ps.toList
     let qs := qs.toList
-    let conv (want have_ : Conv) : Bool := have_ != .ref &&
-      (want == have_ || (have_ == .read && (want == .mutable || want == .owned)))
+    let conv (want have_ : Conv) : Bool :=
+      want == have_ || have_ == .read
     let result (ps : List (Option Name × Conv × Ty)) (r : Ty) := resultByPosition (ps.map fun (x, _) => bareName (typeFormal x).name) r
     ps.length == qs.length && resultConverts (result qs r') (result ps r) && (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
       (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c'

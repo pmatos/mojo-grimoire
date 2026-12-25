@@ -145,7 +145,8 @@ parameters bind no names.
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
 the error of its parameter order or the first error of its names (`typeNameError`), including `duplicate`
-for a repeated parameter, and with `invalidType` otherwise.
+for a repeated parameter, with `arityMismatch` for the type of functions with a `ref` parameter, or a list of them, whose origin
+nothing gives, and with `invalidType` otherwise.
 :::
 
 ```pins
@@ -171,7 +172,7 @@ MojoGrimoire.Check.typeNameError 12858279880125092598
 
 MojoGrimoire.Check.repeatedParam 6314885133095317404
 
-MojoGrimoire.Check.typeError 9931197800123927204
+MojoGrimoire.Check.typeError 4234186246594220466
 
 MojoGrimoire.Check.dataStruct 3979353048950635737
 

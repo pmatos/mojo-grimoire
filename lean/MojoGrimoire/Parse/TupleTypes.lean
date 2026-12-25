@@ -37,7 +37,7 @@ def elementTy (prog : Program) : Ty → Bool
   | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
   | .listIter t (.pointer ..) | .listIter t (.held ..) | .listIter t (.view _) =>
     t == .struct "$text" || t == foreignText || elementTy prog t
-  | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
+  | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t true
   | _ => false
 
 /-- Whether values of the type `t` are ordered by `<`. -/

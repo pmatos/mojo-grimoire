@@ -31,8 +31,8 @@ outside the subset:
 - some uses of a function of the program as a value, by the ruling of
   2026-11-30 on #197 (#409), which the ruling of 2026-12-10 on #418
   narrows: its name with `^`, a subscript, a field or a method, tracked
-  by #932 and #933, and the value of a function that has a `ref`
-  parameter, or that is overloaded with a reference result (`thinValue`). Its
+  by #932 and #933, and the value of a function that is overloaded with
+  a reference result (`thinValue`). Its
   bare name is the function as a value, and an assignment's target is
   `immutablePlace` (#431). `List[T](…)` of a function type `T`, with
   arguments, is outside too: Mojo gives its elements a type that the
@@ -107,11 +107,11 @@ def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
 
 /-- Whether the function `x` of the program, used as a value, has a value
-of a function type that the subset covers: it has no `ref` parameter, and
-is not overloaded if it returns a reference (`isNamedValue`). Which of several
+of a function type that the subset covers: it is not overloaded if it
+returns a reference (`isNamedValue`). Which of several
 functions of a name it is follows from the type expected of it. -/
 def thinValue (prog : Program) (x : Name) : Bool :=
-  (prog.funs.filter (·.name == x)).all fun fd => if fd.origin.isSome then isNamedValue prog fd else fd.params.all (·.conv != .ref)
+  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone || fd.params.any (·.conv == .ref) || isNamedValue prog fd
 
 mutual
 /-- The first construct outside the subset in the place `p`, where the

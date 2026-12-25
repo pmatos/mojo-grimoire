@@ -328,8 +328,12 @@ def repeatedParam (seen : List Name) : FnParams → Option Name
 type `t`, which no value may have: `valueAsType` when a variable hides a
 name in it, `unknownVariable` when it names a struct that the program does
 not declare, `duplicate` for repeated parameter names in a function type,
-and `invalidType` otherwise. -/
+`arityMismatch` for functions with a `ref` parameter, whose origin nothing
+gives (`takesReference`), and a list or an array of them, and `invalidType` otherwise. -/
 def typeError (prog : Program) (t : Ty) : CheckError :=
-  (typeNameError prog t).getD (.invalidType t)
+  let held := match t with
+    | .list u | .array u _ => u
+    | _ => t
+  (typeNameError prog t).getD (if takesReference held then .arityMismatch "def" 1 0 else .invalidType t)
 
 end MojoGrimoire.Check

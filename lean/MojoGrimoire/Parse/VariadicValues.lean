@@ -58,13 +58,20 @@ def calledName? : Ty → Option Name
   | .fn ps r effect => some (typeMark ++ namePart (functionTrait (packType false ps r effect)))
   | _ => none
 
+/-- Whether the parameters `ps` and `qs` are the same but for `ref` ones among `qs`, for which `ps` has
+`read` ones too. -/
+def readsForRefs : FnParams → FnParams → Bool
+  | .nil, .nil => true
+  | .cons x c t ps, .cons y d u qs => x == y && (c == d || c == .read && d == .ref) && t == u && readsForRefs ps qs
+  | _, _ => false
+
 /-- Whether functions of the type `t` can stand where one of the type `u` is expected: only the names of
-the parameters and default values differ, or the result `t` is a reference and that of `u` one that it
-converts to (`resultConverts`). -/
+the parameters and default values differ, `read` parameters stand for `ref` ones (#934), or the result `t`
+is a reference and that of `u` one that it converts to (`resultConverts`). -/
 def typeConverts (t u : Ty) : Bool :=
   match t, u with
   | .fn ps r e, .fn qs s f => match packType true ps r e, packType true qs s f with
-    | .fn ps r e, .fn qs s f => ps == qs && e == f && resultConverts r s
+    | .fn ps r e, .fn qs s f => (ps == qs || readsForRefs ps qs) && e == f && resultConverts r s
     | _, _ => false
   | _, _ => false
 
@@ -77,23 +84,40 @@ def sameResult (t u : Ty) : Bool :=
   | _, _ => false
 
 /-- Whether the function `fd` is one whose name can be a value: it is not overloaded and has no parameters in
-brackets, none for an origin either. -/
-def isNamedValue (prog : Program) (fd : FunDecl) : Bool :=
+brackets, none for an origin either, but where `refs` says that a bound takes such a function. -/
+def isNamedValue (prog : Program) (fd : FunDecl) (refs := false) : Bool :=
   (prog.generics.lookup fd.name).isNone && prog.funs.countP (·.name == fd.name) == 1 &&
-    fd.params.all (fun p => p.conv != .out && p.conv != .ref) &&
+    fd.params.all (fun p => p.conv != .out && (refs || p.conv != .ref)) &&
     (fd.origin.getD []).all fun o => fd.params.any (·.name == o.root)
 
-/-- The types of the functions of the program that return references and that can be values. -/
+/-- Whether `f` is the name of an instance that compile-time code makes: that of its declaration, `__v` and
+a number. -/
+def isMadeInstance (f : Name) : Bool :=
+  match (f.splitOn "__v").reverse with
+  | n :: _ :: _ => n.isNat
+  | _ => false
+
+/-- The types of functions with a `ref` parameter that a function type bounds: each is the type of a
+parameter of an instance, since no other parameter has one (`takesReference`, #934). -/
+def boundReferences (prog : Program) : List Ty :=
+  prog.funs.flatMap fun fd => if isMadeInstance fd.name then (fd.params.map (·.ty)).filter takesReference else []
+
+/-- The types of functions that go by reference: those of the functions of the program that return references
+and that can be values, and `boundReferences`. -/
 def referenceTypes (prog : Program) : List Ty :=
-  (prog.funs.filter fun fd => fd.origin.isSome && isNamedValue prog fd).map (functionTy prog)
+  (prog.funs.filter fun fd => fd.origin.isSome && isNamedValue prog fd).map (functionTy prog) ++ boundReferences prog
+
+/-- Whether a value of the type `t` can hold a function of the type `u`, one of `referenceTypes`, or `u` a function
+of the type `t` in a `ref` parameter's place. -/
+def meetsReference (u t : Ty) : Bool := typeConverts u t || (takesReference u && typeConverts t u)
 
 /-- Whether the function type `t` takes any number of arguments, or has a reference as its result, or is one
-that a function of one of the types `refs` converts to; and is one that the checks accept: the program `prog` or
+that goes with one of the types `refs` (`meetsReference`); and is one that the checks accept: the program `prog` or
 the language has each type that it names. -/
 def standsForStruct (prog : Program) (refs : List Ty) (t : Ty) : Bool :=
   match t with
   | .fn ps r _ => (appliedGeneric? r).isNone &&
-    (ps.formals.any (·.takesMany) || (referenceResult? r).isSome || refs.any (typeConverts · t)) &&
+    (ps.formals.any (·.takesMany) || (referenceResult? r).isSome || refs.any (meetsReference · t)) &&
     !badParamOrder t && (repeatedParam [] ps).isNone && (placesError prog ps r).isNone && (Ty.structNames t).all fun s =>
       (findStruct prog s).isSome || preludeTypes.contains s || !s.all fun c => c.isAlphanum || c == '_'
   | _ => false
@@ -156,8 +180,12 @@ def programTypes (prog : Program) : List Ty :=
 arguments or return a reference, or that stand beside one of the latter: neither overloaded nor generic. -/
 def calledValues (prog : Program) : List FunDecl :=
   let refs := referenceTypes prog
-  let many := prog.funs.filter fun fd => (fd.origin.isSome || fd.params.any (fun p => (packOf? p.name).isSome ||
-    (keywordsOf? p.name).isSome) || refs.any (typeConverts · (functionTy prog fd))) && isNamedValue prog fd
+  let bounds := boundReferences prog
+  let many := prog.funs.filter fun fd =>
+    let t := functionTy prog fd
+    let bounded := bounds.any (typeConverts t)
+    (fd.origin.isSome || fd.params.any (fun p => (packOf? p.name).isSome || (keywordsOf? p.name).isSome) ||
+      bounded || refs.any (typeConverts · t)) && isNamedValue prog fd bounded
   if many.isEmpty then [] else
     let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
       sd.deinit.toList ++ (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (·.body)
@@ -252,7 +280,9 @@ def withCalledValues (prog : Program) : Program :=
   let makers := numbered.filterMap fun (i, fd, t) => (calledName? t).map fun s =>
     ({ name := valueMaker fd.name, params := [], result := .struct s
        body := [.ret (some (.call s [.int i]))] } : FunDecl)
-  let prog' := mapFuns prog (FunDecl.mapIn (Ty.called stands) id)
+  -- Only a parameter of an instance may have a type of functions with a `ref` parameter.
+  let prog' := mapFuns prog fun fd =>
+    FunDecl.mapIn (Ty.called fun t => (isMadeInstance fd.name || !takesReference t) && stands t) id fd
   let structs := prog'.structs.map fun sd => { sd with fields := sd.fields.map fun (x, t) => (x, Ty.called stands t) }
   let key (sd : StructDecl) := sd.name ++ ".__call__"
   let prog' : Program := { prog' with

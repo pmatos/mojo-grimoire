@@ -20,7 +20,8 @@ variable in scope hides, written with no call, is the function as a
 value, of its function type. When several functions have the name, it is
 the first whose type converts to the function type expected.
 A function that takes any number of arguments, or that returns a reference, is
-a value of the struct that stands for its type.
+a value of the struct that stands for its type. One with a `ref` parameter is so only where that struct is
+expected.
 The name of a type or of a module is a value of a type of its own.
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
@@ -46,7 +47,7 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 11273394495788898435
+MojoGrimoire.Parse.nameValue 8817996906699196926
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 ```

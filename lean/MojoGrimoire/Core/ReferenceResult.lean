@@ -52,4 +52,10 @@ def resultConverts (r u : Ty) : Bool :=
   | some (_, t), none => t == u
   | none, _ => false
 
+/-- Whether `t` is the type of functions with a `ref` parameter. It has a hidden parameter in brackets, the
+origin of the argument, so no value of a program that runs has it (#934). -/
+def takesReference : Ty → Bool
+  | .fn ps _ _ => ps.toList.any (·.2.1 == .ref)
+  | _ => false
+
 end MojoGrimoire.Core

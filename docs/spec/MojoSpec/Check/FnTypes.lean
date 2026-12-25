@@ -21,7 +21,7 @@ what a caller may do with it.
 used as a value has `f`'s parameters, but an `out` one, each with its
 name, convention, type, kind and default value, then `f`'s result, which an `out` parameter
 gives when there is one, and `f`'s effect. Where `f` returns a reference, the result says into which places
-(`functionTy`). A value of a function
+(`functionTy`), but not that of a function with a `ref` parameter. A value of a function
 type is called with the parameters of its type, where a parameter written
 with no name has the empty name, and the call gives a value of the
 type's result, never a reference. Every type is larger than nothing, so a
@@ -115,5 +115,5 @@ MojoGrimoire.Check.implicitlyFits 9236775379614201571
 
 MojoGrimoire.Check.viewConverts 8589682530174220722
 
-MojoGrimoire.Check.functionTy 9634882627759997281
+MojoGrimoire.Check.functionTy 13687136922334212124
 ```

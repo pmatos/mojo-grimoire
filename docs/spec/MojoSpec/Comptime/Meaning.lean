@@ -29,6 +29,7 @@ be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
 A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
+A method after a type, `S.m`, is a function (`methodConstant?`).
 The `length` of an array type is its size, and so is that of an array, `a.length`,
 also where `a` itself has no value at compile time. In the running program, an array
 that a call or a subscript finds is found first, and its length is read then.
@@ -64,13 +65,13 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 :::
 
 ```pins
-MojoGrimoire.Comptime.unknownValue 6104400488838238890
+MojoGrimoire.Comptime.unknownValue 758714898845132179
 
 MojoGrimoire.Comptime.valueOf 9395984501737470565
 
 MojoGrimoire.Comptime.headOf 11487119198390308102
 
-MojoGrimoire.Comptime.knownStep 3237485278438466314
+MojoGrimoire.Comptime.knownStep 9926392998898979761
 
 MojoGrimoire.Comptime.memberMeaning 6200275018119354452
 

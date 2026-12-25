@@ -1,6 +1,7 @@
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.TypeOf
+import MojoGrimoire.Comptime.MethodConstants
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -32,6 +33,7 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | none => pure (.value (.call (← marked .failedEvaluation) []) t)
   | some (u, _) =>
     let u := settledTy u
+    if takesReference u then return .value e u
     let n := match norm st.table false e, u with
       | .other k, .num (.int j) => .atom j k
       | n@(.int ..), .num _ | n@(.bool _), .bool | n@(.bool _), .num .bool => n
@@ -250,6 +252,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       | none => pure none
     | some m => do
       let found ← memberMeaning r sc m k
+      if found.isNone && m matches .type _ then return ← methodConstant? r m k
       if found.isNone && m matches .family .. then
         if !(← get).source.structs.any fun sd => sd.methods.any (·.name == k) then reject sc (.unknownAttribute (placeRoot q) k)
       pure found

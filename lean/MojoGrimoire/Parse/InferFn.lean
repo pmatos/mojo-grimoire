@@ -36,14 +36,17 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The name `x` read as an expression, where the variables of `env` are
 in scope: a function of the program that no variable hides is the
 function as a value, of its type (`funTy`), or of the struct that stands for it
-when it takes any number of arguments (`valueMaker`), `None` is the value of its
+when it takes any number of arguments (`valueMaker`), but for a function with a `ref`
+parameter only where such a struct is expected, by its type `t` (#934), `None` is the value of its
 type, and any other the variable, of its type in `env`. -/
 def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : Expr × Option Ty :=
   match env.lookup x with
   | some t => (.place (.var x), some t)
   | none => match findFun prog x with
     | some fd =>
-      if let some made := findFun prog (valueMaker x) then (.call made.name [], some made.result) else
+      let made := (findFun prog (valueMaker x)).filter fun _ =>
+        fd.params.all (·.conv != .ref) || calledTy t
+      if let some made := made then (.call made.name [], some made.result) else
       if !overloadedFun prog x then (.funRef x, some (functionTy prog fd)) else
       match prog.funs.find? fun fd => baseName fd.name == x && nameConverts (functionTy prog fd) t with
       | some fd => (.funRef fd.name, some (functionTy prog fd))

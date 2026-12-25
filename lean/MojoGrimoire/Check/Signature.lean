@@ -85,7 +85,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
   if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
-  unless fd.result == .noneType || validTy prog fd.result do
+  unless validResult prog fd do
     throw ⟨fd.name, typeError prog fd.result⟩
   let started ← resolveArguments prog started fd.result
   if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩

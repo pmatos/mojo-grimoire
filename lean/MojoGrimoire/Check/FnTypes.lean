@@ -29,10 +29,11 @@ def funTy (prog : Program) (fd : FunDecl) : Ty :=
   let ps := formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) fd.params
   .fn (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result fd.effect
 
-/-- The type of the function `fd` as a value, with its result as a reference if it is one. -/
+/-- The type of the function `fd` as a value, with its result as a reference if it is one.
+One with a `ref` parameter is no value of a program that runs, whatever its result (#934). -/
 def functionTy (prog : Program) (fd : FunDecl) : Ty :=
   match funTy prog fd, fd.origin with
-  | .fn ps r effect, some os => .fn ps (referenceResult os r) effect
+  | t@(.fn ps r effect), some os => if takesReference t then t else .fn ps (referenceResult os r) effect
   | t, _ => t
 
 /-- The parameters of a function type as those of a signature: a parameter
