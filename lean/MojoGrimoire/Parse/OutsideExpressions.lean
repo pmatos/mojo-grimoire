@@ -307,6 +307,9 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     if shown.any (·.any MojoGrimoire.Check.isView) && !env.knownViews sc.prog a b then
       some outsideViewConditional
     else Expr.listTypedOutside sc env [c, a, b] []
+  -- What a method takes for the closures in its receiver is written nowhere.
+  | .call "$enter" (m :: _) => Expr.typedOutside sc env m
+  | .call "$onExit" _ => none
   | .call f args =>
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string

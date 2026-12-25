@@ -1,10 +1,6 @@
 {
   "note": "Probes of tests/sweep/vectorize/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "vectorize/v_floatwidth": 2054,
-    "vectorize/v_inline": 2054,
-    "vectorize/v_lambda": 2054,
-    "vectorize/v_literal": 2054,
-    "vectorize/v_struct": 2054
+    "vectorize/v_inline": 2054
   }
 }

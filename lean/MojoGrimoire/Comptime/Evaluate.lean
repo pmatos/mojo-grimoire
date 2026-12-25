@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Comptime.BuiltValues
@@ -187,6 +188,14 @@ def neededBy (prog : Program) (t : Ty) (e : Expr) : Program :=
     structs := prog.structs.filter fun sd =>
       sd.trait || sd.archetype || found.contains sd.name || found.contains (familyOf sd.name) }
 
+/-- The program `prog` as a computation of compile time runs it: it ends at an
+instruction that holds a value back (`heldInstruction`), of which it has none. -/
+def withoutHeld (prog : Program) : Program :=
+  let held (f : FunDecl) := heldBackFunctions.any (heldInstruction · == f.name)
+  let ending : List Stmt := [.expr (.call "$outside" [.str crashReport])]
+  let funs := prog.funs.map fun f => if held f then { f with body := ending } else f
+  if prog.funs.any held then { prog with funs } else prog
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
 nothing left to look up. What `e` does not need is left out, since
@@ -194,6 +203,7 @@ each value would check all of it again. An error is that of the whole
 program. -/
 def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (sc : Scope) (t : Ty) (e : Expr) :
     M (Expr × Ty) := do
+  let prog := withoutHeld prog
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
   let some (u, e') ← typeWhere prog (main [] .noneType askedVariable) id t e
     | reject sc .failedEvaluation

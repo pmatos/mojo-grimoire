@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "kl_clobber", "statements": ["from std.benchmark import keep, black_box, clobber_memory\n\n\ndef f() -> Int:\n    clobber_memory()\n    return 1\n\n\ndef g() -> Int:\n    return black_box(4) + 1\n\n\ndef main():\n    comptime K = f()\n    print(K)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "kl_box", "statements": ["from std.benchmark import keep, black_box, clobber_memory\n\n\ndef f() -> Int:\n    clobber_memory()\n    return 1\n\n\ndef g() -> Int:\n    return black_box(4) + 1\n\n\ndef main():\n    comptime K = g()\n    print(K)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"},
+{"name": "kl_unreached", "statements": ["from std.benchmark import keep\n\n\ndef f(b: Bool) -> Int:\n    if b:\n        keep(3)\n    return 1\n\n\ndef main():\n    comptime K = f(False)\n    print(K)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "kl_branch", "statements": ["from std.benchmark import keep\n\n\ndef f[b: Bool]() -> Int:\n    comptime if b:\n        keep(3)\n    return 1\n\n\ndef main():\n    comptime K = f[False]()\n    print(K, f[True]())"], "outcome": "finished", "stdout": ["1 1"]}
+]}
