@@ -16,6 +16,8 @@ What a call needs to know of what it calls.
 *Rule: the error of arguments that do not bind.* A missing argument and a
 positional argument too many are `arityMismatch`, and a keyword that fills no
 parameter is `unexpectedKeyword`. `*e` that the call cannot take is `badUnpack`.
+A function that does not convert to the type chosen for it is `typeMismatch`, or `immutablePlace` where the
+conversion would change a value that cannot change.
 :::
 
 :::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.Signature.originNames MojoGrimoire.Check.funSig MojoGrimoire.Check.isView MojoGrimoire.Core.Param.passesOn
@@ -35,7 +37,7 @@ A list of views of a text counts as a view, since it refers to that text.
 :::
 
 ```pins
-MojoGrimoire.Core.Misbinding.error 983652418434540116
+MojoGrimoire.Core.Misbinding.error 14282536010613255899
 
 MojoGrimoire.Check.Signature.originNames 15598595201139807371
 

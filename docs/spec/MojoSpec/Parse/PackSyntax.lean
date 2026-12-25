@@ -13,8 +13,9 @@ open MojoSpecSite
 What a function type may write before the type of a parameter.
 
 :::readable MojoGrimoire.Parse.fnConv
-*Definition: the convention.* A parameter of a function type may be `mut`, `var` or `imm`, and
-is read when no convention is written. `ref`, `out` and `deinit` are not allowed.
+*Definition: the convention.* A parameter of a function type may be `mut`, `var`, `ref` or `imm`, and
+is read when no convention is written. `out` and `deinit` are not allowed, and neither is `ref`
+before a `*`.
 :::
 
 :::readable MojoGrimoire.Parse.atNamed MojoGrimoire.Parse.atPack MojoGrimoire.Parse.fnPack
@@ -31,9 +32,9 @@ def(var **k: Int) thin
 :::
 
 ```pins
-MojoGrimoire.Parse.fnConv 5507441143185307144
+MojoGrimoire.Parse.fnConv 6875224036314421343
 
-MojoGrimoire.Parse.atNamed 3557928141940332973
+MojoGrimoire.Parse.atNamed 9850731695414746430
 
 MojoGrimoire.Parse.atPack 16942057242472366069
 

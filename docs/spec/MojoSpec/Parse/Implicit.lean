@@ -26,7 +26,8 @@ places a boolean scalar becomes a $`\mathsf{Bool}`.
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
 registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
-returns, and not from a place, a tuple or what a function that raises gives. A member `.c` and
+returns, and not from a place, a tuple or what a function that raises gives. A value that two
+initializers would convert equally well is not converted. A member `.c` and
 braces with names, `{x=1}`, get their type from the parameter whatever its convention is. Nothing
 converts to a view there but a string literal.
 :::
@@ -53,9 +54,9 @@ is that of any function value, so `[f, f, g]` is a list.
 ```pins
 MojoGrimoire.Parse.inferConverted 9998309658540466608
 
-MojoGrimoire.Parse.TyEnv.inferPassed 12608442017645736495
+MojoGrimoire.Parse.TyEnv.inferPassed 7685392981343900072
 
-MojoGrimoire.Parse.fitsParam 16804870019157641070
+MojoGrimoire.Parse.fitsParam 12792659099893244828
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 

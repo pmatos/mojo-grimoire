@@ -258,25 +258,20 @@ copy and `M` can only move.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 1,147 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 1,212 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 1,098 of them. The others
+each result. The model has the rule: it agrees on 1,176 of them. The others
 are in the two folders' `behind.json`, each under the issue it waits for:
 
-- structs with several getters
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)), and the types
-  `ContiguousSlice` and `StridedSlice`, which need `import` (`sl_*`, `cv_*`);
+- a `ContiguousSlice` made by a call (`sl_cslice_value_*`, #1225);
 - conditional expressions with a slice of a slice as an arm, with a view beside a
   whole list in an operand, or whose condition is a conditional expression
   itself (`ct_19`, `ct_21`, `cn_7`, `co_9`, #1753);
-- lists of views (`hu_list_of_span*`), and `repr` of a view parameter with an
-  open origin (`rp_5`, #1820);
+- `repr` of a view parameter with an open origin (`rp_5`, #1820);
 - which of two errors of one call comes first (`er_uninit_vs_inval`,
   `qd_uninit_vs_inval_ref`, #1596);
-- a store into what a getter gives by value (`mx_late_list_elem_store`, #1740);
-- a view whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
-  the type `ImmutAnyOrigin` for a view, `Span[T, o]()`, `ref [s]` of a view
-  parameter, and `origin_of(xs["element"])` in the type of a view (`wo_*`,
-  `cv_ctor_empty`, `mt_ty_origin_interior`, `qd_ret_elem_span_self`, #1822);
+- an arm whose type names a whole variable as its origin (`cn_3`, `co_5`, `co_6`),
+  the type `ImmutAnyOrigin` for a view, `Span[T, o]()` and `ref [s]` of a view
+  parameter (`wo_*`, `cv_ctor_empty`, `qd_ret_elem_span_self`, #1822);
 - slices of a `range` (`sl_range`, `sl_rg_*`, #1599);
 - a slice given to a value parameter (`sl_fn_6`, #1814).

@@ -57,7 +57,6 @@ has the trait `K`. A question that `reflect` does not know is
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.reflectWord 1381641842827183842
 
 MojoGrimoire.Comptime.answerText 13770547610919618085

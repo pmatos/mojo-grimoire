@@ -112,7 +112,7 @@ MojoGrimoire.Parse.BodyScope.valueNow 10769227737150925599
 
 MojoGrimoire.Parse.TyEnv.readAgain 3013297905520832165
 
-MojoGrimoire.Parse.TyEnv.indexAgain 1081156624367164844
+MojoGrimoire.Parse.TyEnv.indexAgain 871542541051658314
 
 MojoGrimoire.Parse.TyEnv.takesIndex 4697203542874447401
 
@@ -136,7 +136,7 @@ MojoGrimoire.Parse.TyEnv.wholeLate 12563819735424986104
 
 MojoGrimoire.Parse.TyEnv.indicesAgain 203062835609383433
 
-MojoGrimoire.Parse.BodyScope.readIndexFirst 273870964372077010
+MojoGrimoire.Parse.BodyScope.readIndexFirst 12398231185100884054
 
 MojoGrimoire.Parse.Place.splits 11925069291733630814
 

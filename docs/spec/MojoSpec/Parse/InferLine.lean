@@ -59,7 +59,7 @@ MojoGrimoire.Parse.inferWrites 3792576760452086928
 
 MojoGrimoire.Parse.offsetTarget 1420825432373076744
 
-MojoGrimoire.Parse.bindPointed 15859683316146980026
+MojoGrimoire.Parse.bindPointed 14727410789414862793
 
 MojoGrimoire.Parse.BodyScope 2867947178542042326
 

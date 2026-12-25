@@ -31,9 +31,7 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use, as is that of a literal
-or of the result of an operator (#238, #2056). A call `f[a](…)` is one of a
-value only when `f` is no function with parameters in brackets, and is then
-outside the subset (`outsideValueCall`). -/
+or of the result of an operator (#238, #2056). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
   | .expr (.transfer p) => pure (.transferred p)

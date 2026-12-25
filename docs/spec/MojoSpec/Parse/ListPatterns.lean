@@ -38,7 +38,6 @@ also when the name is not used. In a `case`, `*_` takes none.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.sequenceElement? 13892438204528114514
 
 MojoGrimoire.Parse.lengthOf 9781763983107023134

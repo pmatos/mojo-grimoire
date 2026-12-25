@@ -35,12 +35,14 @@ def assignView (prog : Program) (v : VarState) (e : Expr) : CheckM Unit := do
   let listed : Bool := match e with
     | .method _ m _ => m == convertedSlice.name
     | _ => false
-  let converted := listed || m && !changes
+  -- Only a view has conversions, not a list of views.
+  let reads : Bool := !changes && v.ty matches .listIter ..
+  let converted := listed || m && reads
   unless names.all may.contains && (!converted || may.all names.contains) && (m || !changes) do
     -- A view that only reads can be made from any view, and any view from a list that may change,
     -- but nothing shows that the origin is the one needed. Nor is it that which a caller gives.
     let given := old.all (·.1 == v.name)
-    let unproven := if listed then m || !changes && !given else !changes || given
+    let unproven := if listed then m || reads && !given else reads || given
     throw (if unproven then .unprovenConstraint "__init__" else .typeMismatch v.ty t)
   setVar { v with uninit := [], moved := [] }
   modify fun s => { s with stale := s.stale.erase v.name }

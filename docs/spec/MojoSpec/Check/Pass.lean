@@ -257,7 +257,7 @@ MojoGrimoire.Check.recheckBack 307081129616273442
 
 MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
-MojoGrimoire.Check.shownAs 8930358588225640470
+MojoGrimoire.Check.shownAs 6992270082130963145
 
 MojoGrimoire.Check.readIndex 8737884291039568078
 ```

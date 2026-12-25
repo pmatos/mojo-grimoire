@@ -2,6 +2,7 @@ import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Check.ViewConversions
 import MojoGrimoire.Core.TextView
+import MojoGrimoire.Check.Registers
 import MojoGrimoire.Check.Traits
 
 /-!
@@ -74,12 +75,14 @@ structure ResArg where
   given : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
-is the internal name of an overloaded declaration (`overloadName`), and
-whether it is a static method. -/
+is the internal name of an overloaded declaration (`overloadName`),
+whether it is a static method, and whether it is an initializer declared
+`@implicit`. -/
 structure Candidate where
   name : Name
   fd : FunDecl
   static : Bool := false
+  implicit : Bool := false
 
 /-- How well a candidate fits a call: the halves of the implicit conversions
 it needs, among which count its parameters `*xs` and `**k` when none of them takes
@@ -87,7 +90,8 @@ an argument, one half each; whether one of them does (`Given.rank`); the convent
 mismatches of its arguments; whether it has a `*xs`; its number of bound
 parameters; and whether it is a static method that a value calls. Such a method
 binds the value too, though it does not use it, and loses to a method that fits
-equally well (#1819). `fails` says that the candidate competes but cannot be called
+equally well (#1819), as an initializer declared `@implicit` loses to one that is
+not (#1917). `fails` says that the candidate competes but cannot be called
 (`rejectsLiteral`). -/
 structure Score where
   conversions : Nat
@@ -97,6 +101,7 @@ structure Score where
   bindings : Nat
   static : Bool := false
   fails : Bool := false
+  implicit : Bool := false
   deriving DecidableEq, Repr
 
 /-- What picking among the candidates of a call gives: the one it runs, no
@@ -122,11 +127,6 @@ def textConversions? (t u : Ty) : Option Nat :=
   | t =>
     if t == staticText then (if isTextSpan u then some 0 else if u == .string then some valueConversion else none)
     else if isTextSpan t && isTextSpan u then some 0 else none
-
-/-- Whether a value of the type `t` is passed by register: one used by value, a
-view or a `StaticString`. -/
-def inRegister (prog : Program) (t : Ty) : Bool :=
-  byValueIn prog t || t == staticText || t matches .listIter _ (.view _)
 
 /-- What the conversion of the argument `a` counts: once for a literal of a number
 or of a text, and as `valueConversion` says for any other value. -/
@@ -277,10 +277,6 @@ no type of its own of `args`: the declaration competes, but it cannot be called
 def rejectsLiteral (ps : List Param) (args : List ResArg) : Bool :=
   (ps.zip args).any fun (p, a) => a.untypedLiteral && p.conv == .ref && p.ty matches .listIter _ (.view _)
 
-/-- The convention mismatch that the declaration `fd` has of its own: one when it
-may raise (#1819). -/
-def ownMismatch (fd : FunDecl) : Nat := if fd.raises then 1 else 0
-
 /-- How well the candidate `c` fits the arguments `args`, or none when one
 does not fit: the sums of each argument's implicit conversions and
 convention mismatches, with that of `ownMismatch`, and the candidate's bound
@@ -292,14 +288,15 @@ def candidateScore (prog : Program) (args : List ResArg) (received : Bool) (c : 
   let ps := (funSig c.fd false).params
   let args := if static then args.tail else args
   (scoreArgs prog ps args).map fun (conv, mism) =>
-    ⟨conv, 0, mism + ownMismatch c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩
+    ⟨conv, 0, mism + ownMismatch prog c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then no argument for `*xs` or `**k`, then fewer convention
-mismatches, then no `*xs`, then fewer bound parameters, and then a method rather than a
-static one. -/
+mismatches, then no `*xs`, then fewer bound parameters, then a method rather than a
+static one, and then an initializer without `@implicit` rather than one with it. -/
 def Score.better (s t : Score) : Bool :=
-  let ranks := fun (u : Score) => [u.conversions, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0]
+  let ranks := fun (u : Score) => [u.conversions, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0,
+    if u.implicit then 1 else 0]
   ranks s < ranks t
 
 /-- The candidate a call runs among those that fit it, each with its score:
@@ -347,8 +344,8 @@ def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List 
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
       let static := received && c.static
-      (c, ⟨conv + any.empty, any.rank, mism + ownMismatch c.fd, if any.xs.isSome then 1 else 0,
-        brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩))
+      (c, ⟨conv + any.empty, any.rank, mism + ownMismatch prog c.fd, if any.xs.isSome then 1 else 0,
+        brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args, c.implicit⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

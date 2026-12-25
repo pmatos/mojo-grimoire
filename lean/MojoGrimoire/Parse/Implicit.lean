@@ -39,23 +39,30 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
 passed in registers, or from a literal, but a member or braces with no type before them take that of
-the parameter, and never to a view (#1225). -/
+the parameter, and never to a view (#1225). One that two initializers would convert
+equally well is not converted (`ambiguousConversion?`). -/
 def TyEnv.inferPassed (prog : Program) (env : TyEnv) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
   if (prm.conv == .mutable || prm.conv == .ref) && isHeldView exp && a matches .place _ then infer .unknown else
   if (prm.conv == .mutable || prm.conv == .ref) && isView exp && !(a matches .str _) then infer .unknown else
+  let tied (e : Expr) (t : Ty) := match e, t with
+    | .call f _, .struct s => f == ambiguousName (methodCallee s "__init__")
+    | _, _ => false
+  let converted (t : Ty) (r : Expr × Option Ty) := (converted? prog t r).filter (!tied ·.1 t)
   if exp == .unknown then
     let r := infer exp
     if (prm.conv == .mutable || prm.conv == .ref) && env.inMemory prog r then r else
-    (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r
+    (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted prm.ty r).getD r
   else if (prm.conv == .mutable || prm.conv == .ref) && !isUntypedMember a && exp matches .struct _ then
     let r := infer .unknown
     if env.inMemory prog r || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
     else if let some u := heldTy? prog exp then (wrapped exp u r).getD r
     -- A literal of a text becomes a view of it.
-    else (converted? prog exp r).getD (if r.2 matches some (.str _) then infer exp else r)
-  else infer exp
+    else (converted exp r).getD (if r.2 matches some (.str _) then infer exp else r)
+  else
+    let r := infer exp
+    if tied r.1 exp then infer .unknown else r
 
 /-- The inferred operand `r` passed to the parameter `prm` of a method that an
 operator calls: an optional value that holds it, a conversion that the

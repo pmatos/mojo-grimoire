@@ -82,13 +82,13 @@ def TyEnv.getterBuild (prog : Program) (env : TyEnv) (q : Place) (s : Name) (fd 
   else .call (methodCallee s n) (env.getterSelf prog q fd :: as)
 
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
-several indices, which `infer` infers for its parameters and `typed` with nothing
+the several indices `i`, which `infer` infers for its parameters and `typed` with nothing
 expected, with its result and its declaration (`TyEnv.getterCall`, #1599). Of several
 getters it is the one that fits best. -/
-def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty)
+def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
     (infer : List Param → List Expr) (typed : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty × FunDecl) := do
-  let m := "__getitem__"
+  let m := getterOf i
   let (s, fd) ← declaredMethod prog t m
   let build := env.getterBuild prog q s fd
   match methodCandidates prog (.struct s) m with

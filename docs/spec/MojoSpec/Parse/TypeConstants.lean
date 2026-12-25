@@ -48,9 +48,9 @@ such as `Int.clamp(5, 1, 3)`, and a constant that has no value here.
 :::
 
 ```pins
-MojoGrimoire.Parse.triviallyFlag 17990403525568692094
+MojoGrimoire.Parse.triviallyFlag 15053206534788201553
 
-MojoGrimoire.Parse.typeConstant? 16798763072447076714
+MojoGrimoire.Parse.typeConstant? 274221035411126545
 
 MojoGrimoire.Parse.TyEnv.typeConstant 165583800883286575
 

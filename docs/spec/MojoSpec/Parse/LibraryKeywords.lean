@@ -72,7 +72,7 @@ is `arityMismatch`. A literal has no method `__hash__`, so `(3).__hash__()` is `
 :::
 
 ```pins
-MojoGrimoire.Parse.lacksArguments 0
+MojoGrimoire.Parse.lacksArguments 14372640814551313464
 
 MojoGrimoire.Parse.leading 10698552636184227038
 

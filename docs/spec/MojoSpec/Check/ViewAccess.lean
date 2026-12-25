@@ -37,7 +37,8 @@ the assignment `q = a[:]` is valid and `q = a` is `unprovenConstraint`.
 
 The error is `typeMismatch` where no conversion exists: for a variable that can change its elements,
 which takes no other view and no list that cannot change. It is `unprovenConstraint` where one exists,
-but nothing shows that it gives the origin that the variable needs.
+but nothing shows that it gives the origin that the variable needs. A list of views has no
+conversion.
 
 Two origins that a caller gives are not known to be the same. So in a function with the
 parameters `var a: Span[T, _]` and `b: Span[T, _]`, `a = b` is `unprovenConstraint`, while
@@ -45,7 +46,7 @@ a view with an origin that the function does know is `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Check.namedOrigin 0
+MojoGrimoire.Check.namedOrigin 18191672582920413092
 
-MojoGrimoire.Check.assignView 4615706977139214064
+MojoGrimoire.Check.assignView 14064193905895759573
 ```

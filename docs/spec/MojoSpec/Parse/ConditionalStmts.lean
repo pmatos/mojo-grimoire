@@ -34,7 +34,8 @@ they do in `p = e` when `e` needs statements and is not a conditional made in pl
 number, `s[i, j] += v` calls the getter once and then the setter once, and an index that
 a getter gives is read again for each of them, as it is in `s[r[k].n] += v`. A
 store whose setter converts makes its value first too (see storing a
-converted value), and so does one to a part of a subscript read late, which is
+converted value). In `s[i, j] = v`, where `v` first takes the type that the getter
+gives, the indices come before `v`. A store makes its value first too when it goes to a part of a subscript read late, which is
 then stored back (see changing a part of a subscript).
 :::
 
@@ -54,11 +55,11 @@ statement. One in the condition of a `while` is evaluated before each round.
 ```pins
 MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 10423207411146846643
+MojoGrimoire.Parse.BodyScope.lowerStmt 11914469521892940512
 
 MojoGrimoire.Parse.BodyScope.inferSimple 15483283605069701533
 
-MojoGrimoire.Parse.Stmt.splits 10829359840504412877
+MojoGrimoire.Parse.Stmt.splits 10461690810067045000
 
 MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 
@@ -70,7 +71,7 @@ MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
 
 MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
 
-MojoGrimoire.Parse.TyEnv.storesNumber 16025644200709734380
+MojoGrimoire.Parse.TyEnv.storesNumber 7205863791798721974
 
 MojoGrimoire.Parse.declaredView? 17227390957239487160
 ```

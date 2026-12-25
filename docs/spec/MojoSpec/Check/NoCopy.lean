@@ -33,7 +33,7 @@ is rejected first, and so is `S.copy()` where $`S` names a type that has
 :::
 
 ```pins
-MojoGrimoire.Check.noAttributes 12058907674797419424
+MojoGrimoire.Check.noAttributes 13119397231051116522
 
 MojoGrimoire.Check.rejectNamedCopy 7220461481506756320
 

@@ -17,10 +17,15 @@
     "struct-subscripts/wg_u27": 1599,
     "struct-subscripts/wl_ctor": 1599,
     "struct-subscripts/wl_opt": 1599,
-    "struct-subscripts/wm_r_kn": 1599,
     "struct-subscripts/wm_rd_mv": 1599,
-    "struct-subscripts/wm_w_kn": 1599,
     "struct-subscripts/wr_jc": 1594,
-    "struct-subscripts/wr_tr": 1594
+    "struct-subscripts/wr_tr": 1594,
+    "struct-subscripts/xo_4_0_ev": 1740,
+    "struct-subscripts/xo_4_0_lit": 1740,
+    "struct-subscripts/xo_4_0_var": 1740,
+    "struct-subscripts/xo_5_0_aug": 1740,
+    "struct-subscripts/xo_conv_condval": 1740,
+    "struct-subscripts/xo_conv_inc": 1740,
+    "struct-subscripts/xo_conv_sum": 1740
   }
 }
