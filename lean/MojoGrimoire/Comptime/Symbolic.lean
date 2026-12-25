@@ -246,7 +246,7 @@ def declared (r : Reader) : M Program := do
           declaredConstants r (some sd.name) names fun _ => true
           let (traits, conformed) ← possibleTraits r sd
           declaredBounds r sd.name sig fun _ => true
-          (← doubleDefaults sd).forM (addLate sd)
+          declareDoubles sd
           declaredMembers r sd conformed
           declaredIteration sd traits
           declaredRequirements r sd ms conformed

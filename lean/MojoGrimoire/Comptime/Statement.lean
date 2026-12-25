@@ -158,6 +158,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
     let init := init.map (withTypes t)
     let init_ := init
+    if let some e := init then refuseFixed r sc t e
+    let written := t
     let (t, init) ← match init with
       | none => do pure (← r.ty { sc with static := true } t, none)
       | some e => (fun (t, e) => (t, some e)) <$> openVariable r sc t e
@@ -168,7 +170,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let read := simple (.decl x t init)
     let isText := t == .unknown && (← init_.elim (pure false) (isText r sc))
     let texts := if isText then x :: sc.texts else sc.texts.filter (· != x)
-    pure { read with scope := { read.scope.dynamics [x] with texts } }
+    pure { read with scope := ← withSeen r { read.scope.dynamics [x] with texts } x written init_ init }
   | .refDecl x e =>
     if let .place p := e then
       match ← r.known sc p with
@@ -190,6 +192,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let read := simple (if made then .decl x .unknown (some e') else .refDecl x e')
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
+    refuseAssigned r sc p e
     let known ← r.known sc p
     if let some (.value v t) := known then
       if isLiteralType t then
@@ -266,15 +269,13 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let es ← writtenArgs r sc es
     for e in es do if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
     let es ← es.mapM (r.expr sc)
+    -- What only another trait asks of the member is not known of this value.
     for e in es do
-      if let .method q m _ := e then
-        if let some (.struct a) ← typeOf sc (.place q) then
-          let st ← get
-          -- What only another trait asks of the member is not known of this value.
-          if (findStruct st.out a).any fun sd => sd.archetype && (hiddenBounds st.source sd m).contains "Writable" then
-            reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
+      if (← lackedBy r sc e).contains "Writable" then reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
     pure (simple (.print es))
-  | .ret e => do pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
+  | .ret e => do
+    if let some e := e then refuseFixed r sc (seenAs sc "").1 e
+    pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
   | .ifElse (.call "$def" head) body _ => do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
     nestedStep r sc h body

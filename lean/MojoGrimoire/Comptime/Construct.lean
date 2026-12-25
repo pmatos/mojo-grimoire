@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Expression
 import MojoGrimoire.Comptime.LiteralType
+import MojoGrimoire.Comptime.MemberValues
 
 /-!
 The calls that create a value of a struct of the program.
@@ -100,6 +101,7 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
   let source := (← get).source
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
+    let given := given.map fun (t, a) => (heldMembers source sd 100 t, a)
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom r sc (structScope s) given f >>= inferDefaults r init.1 init.2 [] args)
       (some (.noMatchingInit (.struct s))) start
     initOpen r sc (← reachStruct r sc s params) call [] args

@@ -30,6 +30,13 @@ that the head names as well. A trait that two others of the head inherit under
 different conditions must be named itself. Anything else is `traitConformance`.
 :::
 
+:::readable MojoGrimoire.Comptime.declareDoubles
+*Rule: one method from two traits.* A struct that has no method of its own where two
+of its traits give one, a trait of the library included, is `traitConformance`. The
+error stands where the struct does among the bodies of the methods of traits, after
+the free functions.
+:::
+
 :::readable MojoGrimoire.Comptime.addLate MojoGrimoire.Comptime.declaredConformances
 *Rule: requirements where the condition holds.* A struct is checked once against
 each of its traits, with the condition of the trait known, whether or not the

@@ -299,7 +299,7 @@ def readTask (r : Reader) (t : Task) : M Unit := do
     reading := t.slot :: st.reading, places := [], refs, kept := [],
     current := s!"{owner}.{t.source.name}({types})" }
   let sc : Scope :=
-    { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length }
+    { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length, seen := seenIn t.source }
   let (names, ss) ← withPackNames r sc t.source.params t.source.body
   let body ← r.block { sc with names } ss
   modify fun st' => { st' with

@@ -20,6 +20,13 @@ is `arityMismatch`. A call on a value of the struct itself takes the struct's
 own default values.
 :::
 
+:::readable MojoGrimoire.Comptime.receiverTy MojoGrimoire.Comptime.withTraitBrackets
+*Rule: brackets of a call through a type parameter.* The same holds for parameters
+in brackets. When `Tr` asks for `m[n: Int = 2](self)`, the call `x.m()` takes 2,
+whatever default value the struct's `m` has. Named arguments in brackets have the names
+that `Tr` gives, and the struct may name its parameters otherwise.
+:::
+
 :::readable MojoGrimoire.Comptime.fitsTwo
 *Rule: default values of two traits.* When `P` asks for `h(self, a: Int)` and `Q`
 for `h(self, a: Int, b: Int = 3)`, the call `x.h(1)` for `x` of the type `X: P & Q`

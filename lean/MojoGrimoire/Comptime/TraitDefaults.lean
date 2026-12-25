@@ -99,6 +99,46 @@ def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (ar
   let receiver := !tr.statics.contains m
   filledFrom r tr req [("Self", .type (.struct x))] (if receiver then own.drop 1 else own) receiver args
 
+/-- The type of the receiver `p` of a call: that of the value there, or `p` itself. -/
+def receiverTy (r : Reader) (sc : Scope) (p : Place) : M (Option Ty) := do
+  match ← r.known sc p with
+  | some (.type t) => pure (some t)
+  | _ => typeOf sc (.place (← r.place sc p))
+
+/-- The brackets of a call of the method `m` of `p` as the struct of `p` takes them
+where `p` is of a type parameter: the trait gives the order of the parameters and
+the default values of those left open, and the struct their names. As for
+arguments, the default values of the struct count for its own calls alone. -/
+def withTraitBrackets (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg) :
+    M (List BracketArg) := do
+  let st ← get
+  let sigOf (sd : StructDecl) : CtSig := (signature? st.source (signatureKey (some sd.name) m 0)).getD {}
+  if !st.source.structs.any fun sd => sd.trait && !(sigOf sd).params.isEmpty then return brackets
+  let some (.struct x) ← receiverTy r sc p | return brackets
+  let call := s!"{st.current} {Print.placeText p}.{m}"
+  if st.checking then
+    if let some sd := (findStruct st.out x).filter (·.archetype) then
+      if let some tr := (conformedTraits st.source sd).find? (·.methods.any (·.name == m)) then
+        modify fun st => { st with viaTrait := (call, tr.name) :: st.viaTrait }
+    return brackets
+  let some k := st.viaTrait.lookup call | return brackets
+  let some tr ← sourceStruct? k | return brackets
+  let some own ← ((st.structs.lookup (heldStruct x)).map (·.1)).elim (pure none) sourceStruct? | return brackets
+  let pairs := (sigOf tr).params.zip (sigOf own).params
+  let mut out : List BracketArg := []
+  for (a, i) in brackets.zipIdx do
+    let pair := if a.1.isNone then pairs[i]? else pairs.find? fun (q, _) => a.1 == some q.name
+    let named := pair.filter fun (_, own) => a.1.isSome || own.kind == .inferred
+    out := out ++ [(named.elim a.1 fun (_, own) => some own.name, a.2)]
+  for (q, own) in pairs.drop (brackets.countP (·.1.isNone)) do
+    let some e := q.default | continue
+    if brackets.any (·.1 == some q.name) then continue
+    match ← r.meaning { names := [("Self", .type (.struct x))], within := declScope tr.name, static := true } .unknown e with
+    | .value e _ => out := out ++ [(some own.name, e)]
+    | .type t => out := out ++ [(some own.name, typeValue t)]
+    | _ => pure ()
+  pure out
+
 /-- The name by which a call of the method `m` of `p`, a value of the type that
 `ty` finds, runs the method that the trait of a type parameter asks for
 (`viaMethod`), where the struct has a static one of that name and another. -/

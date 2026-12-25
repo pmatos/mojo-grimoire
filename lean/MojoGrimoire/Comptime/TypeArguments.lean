@@ -26,6 +26,11 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
       | some v => pure (some (.type v.ty))
       | none => known p
     | _ => known p
+  | .binary .bitAnd a b => do
+    let some (.traits ks) ← typeOrTraits? r sc a | pure none
+    let .traits ls ← r.meaning sc .unknown b
+      | reject sc (.missingMethod (.struct s!"AnyTrait[{" & ".intercalate ks}]") "__and__")
+    pure (some (.traits (ks ++ ls)))
   | .call "$type" [.list t []] => if (openApplied? t).isSome then pure none else some <$> .type <$> r.ty sc t
   | _ => pure none
 

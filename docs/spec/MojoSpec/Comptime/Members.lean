@@ -24,7 +24,7 @@ there and in the list of what a trait or a struct conforms to. A member
 `comptime k: Int` is a value of the type `Int`.
 :::
 
-:::readable MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.signature? MojoGrimoire.Comptime.methodKey MojoGrimoire.Comptime.openMethods MojoGrimoire.Comptime.takingMethods
+:::readable MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.signature? MojoGrimoire.Comptime.methodKey MojoGrimoire.Comptime.openMethods MojoGrimoire.Comptime.takingMethods MojoGrimoire.Comptime.seenIn
 *Definition: methods with open types.* A method of a trait is open when its
 signature names a member of `Self`, holds `Self` inside another type, or has
 parameters in brackets. What such a method is depends on the type that has

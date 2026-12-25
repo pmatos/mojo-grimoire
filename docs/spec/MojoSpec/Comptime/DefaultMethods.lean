@@ -19,11 +19,12 @@ its name with other parameters. In it, `Self` is the struct, and what it calls
 is what the struct has.
 :::
 
-:::readable MojoGrimoire.Comptime.Default.clash MojoGrimoire.Comptime.asDeclared MojoGrimoire.Comptime.doubleDefaults MojoGrimoire.Comptime.takingInit MojoGrimoire.Comptime.withDefaults
+:::readable MojoGrimoire.Comptime.Default.clash MojoGrimoire.Comptime.asDeclared MojoGrimoire.Comptime.libraryDefaults MojoGrimoire.Comptime.doubleDefaults MojoGrimoire.Comptime.takingInit MojoGrimoire.Comptime.withDefaults
 *Rule: two defaults.* When two traits of a struct give a method for the same
 calls, and the struct has none of its own there, it is `traitConformance`. It is
 no matter whether one trait inherits the other, or whether the bodies are
-alike. One default that comes by two ways is one. The default values and
+alike. Some traits of the library give methods too, as `Writable` gives `write_to`
+and `Equatable` gives `__eq__`, and they count as any other. One default that comes by two ways is one. The default values and
 decorators of a default come with it. An initializer with a body in a trait is
 a default too. What dies in the body of a default is looked at in its trait
 alone, where `Self` has only what the trait gives.

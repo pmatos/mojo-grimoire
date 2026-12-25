@@ -76,7 +76,9 @@ neither the trait of the method nor a parent of it asks for
 (`tests/sweep/associated-types/README.md`). -/
 def hiddenBounds (p : Program) (sd : StructDecl) (m : Name) : List Name := Option.getD (dflt := []) do
   let tr ← (conformedTraits p sd).find? (·.methods.any (·.name == m))
-  let .struct t ← (tr.methods.find? (·.name == m)).map (·.result) | none
+  let t ← match (← tr.methods.find? (·.name == m)).result with
+    | .struct t | .list (.struct t) => some t
+    | _ => none
   let [_, x] := t.splitOn "Self." | none
   let bounds (ts : List StructDecl) := boundNames p (p.structs.length + 1) <| List.flatten <|
     (p.constants.filter fun c => c.name == x && ts.any fun q => c.owner == some q.name).filterMap (memberBounds p)

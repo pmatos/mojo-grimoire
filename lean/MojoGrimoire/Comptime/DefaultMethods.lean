@@ -55,15 +55,25 @@ its traits give it. -/
 def asDeclared (sd : StructDecl) : M StructDecl := do
   pure { sd with methods := sd.methods.take (((← get).declaredMethods.lookup sd.name).getD sd.methods.length) }
 
-/-- The error of the struct `sd` for each method that two of its traits give
-it. -/
-def doubleDefaults (sd : StructDecl) : M (List CheckError) := do
+/-- The traits of the library that have a default for methods which a trait of
+the program may have a default for as well, each with these methods. -/
+def libraryDefaults : List (Name × List Name) :=
+  [("Writable", ["write_to", "write_repr_to"]), ("Equatable", ["__eq__", "__ne__"]),
+   ("Comparable", ["__gt__", "__le__", "__ge__"]), ("Hashable", ["__hash__"]), ("Copyable", ["copy"])]
+
+/-- The methods that two traits of the struct `sd` give it, one of which may be a
+trait of the library (`libraryDefaults`), each with its error. -/
+def doubleDefaults (sd : StructDecl) : M (List (Name × CheckError)) := do
   let p := (← get).source
   let given := offeredDefaults p (← asDeclared sd)
+  let names := boundNames p (p.structs.length + 1) sd.conformances
+  let library := given.filterMap fun d =>
+    (libraryDefaults.find? fun (k, ms) => names.contains k && ms.contains d.source.name).map fun (k, _) =>
+      (d.source.name, .traitConformance sd.name k)
   let result (d : Default) := typeIn p sd (Ty.renameStruct d.trait.name sd.name d.source.result)
-  pure <| (given.zipIdx.filter fun (d, k) => (given.take k).any fun e =>
+  pure <| library ++ (given.zipIdx.filter fun (d, k) => (given.take k).any fun e =>
       Default.clash p sd d e && result d == result e).map
-    fun (d, _) => .traitConformance sd.name d.trait.name
+    fun (d, _) => (d.source.name, .traitConformance sd.name d.trait.name)
 
 /-- The program `p` and the declaration `sd` with the initializer `d` of a trait,
 last among those that `sd` declares. -/
