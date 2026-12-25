@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Calls
+import MojoGrimoire.Comptime.FunctionTypes
 import MojoGrimoire.Comptime.TypeOf
 
 /-!
@@ -342,10 +343,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
   | .struct s =>
     if s.startsWith "$" then return t
-    if let some u := traitType? s then
-      -- A name in it that nothing declares is the first error.
-      if let some x := unknownIn (← get) (← r.ty sc u) then reject sc (.unknownVariable x)
-      reject sc (.typeMismatch t .unknown)
+    if let some u := traitType? s then refuseTrait r sc t u
     -- The origins of a struct are no parameters of the copy (#1822).
     if let (b, o :: os) := heldParts s then
       if let some x := ownCopy? (← get) sc b (o :: os) then return .struct (withOrigins x (o :: os))
@@ -370,7 +368,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
     let raised ← ps.raised.mapM (r.ty sc)
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
-    pure (.fn ((raised.filter (· != errorType)).elim (.ofList ps) ((FnParams.ofList ps).raising ·)) (← r.ty sc u) effect)
+    functionTy r sc raised ps u effect
   | t => pure t
 
 end MojoGrimoire.Comptime
