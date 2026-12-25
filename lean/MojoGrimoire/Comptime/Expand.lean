@@ -170,10 +170,6 @@ def hidesDefault (p : Program) : Bool :=
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
   let source := withNamedTraits (withLiteralTexts (numbered source))
-  for sd in source.structs do
-    -- Which argument such an initializer converts is known only after this pass.
-    if (initSignatures source sd).zipIdx.any fun ((_, sig), i) => sig != {} && sd.implicitInits.contains i then
-      throw (.outside "a conversion by an initializer with parameters in brackets")
   let found ← checkDeclared uncovered source
   if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run

@@ -109,7 +109,7 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
-:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes
+:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.valueLacks
 *Rule: the instance a call runs.* A call of a generic function or method
 with as many arguments as parameters binds each type parameter to the type
 argument written for it, or else to a type that the arguments give. It
@@ -117,7 +117,8 @@ matches the type of each parameter with its argument's, in order, and the
 first argument that has a type where the type parameter stands binds it. The
 type parameter may be the whole type, the element of a list, an array, a view
 or an optional value, one of the elements of a tuple, or a parameter or the
-result of a function type, at any depth. A list, an array or a view given
+result of a function type, at any depth. The value `None` binds it to `NoneType`, but
+meets no bound `Writable` or `Defaultable`, which `NoneType` in brackets does. A list, an array or a view given
 for a view binds the type of its elements, and a value given for an optional
 value binds what it holds. An integer literal is an `Int`.
 
@@ -143,7 +144,7 @@ MojoGrimoire.Check.conformsTo.meets 9233978035089465986
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 12107539151270095902
+MojoGrimoire.Check.tyKey 4646807601695094992
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
@@ -155,7 +156,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 4455457580894645008
+MojoGrimoire.Check.genericCall 1265353672578911748
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -186,4 +187,6 @@ MojoGrimoire.Check.typeTextTy 15249924115222325508
 MojoGrimoire.Check.typeNameTy 6725672960068211749
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
+
+MojoGrimoire.Check.valueLacks 8946709772196966343
 ```

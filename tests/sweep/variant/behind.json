@@ -19,7 +19,6 @@
     "variant/gen_pack": 2059,
     "variant/get_list_paren": 2059,
     "variant/get_value_expr": 2059,
-    "variant/infer_array_implicit": 2059,
     "variant/infer_param": 2059,
     "variant/initwith": 2059,
     "variant/initwith_U": 2059,

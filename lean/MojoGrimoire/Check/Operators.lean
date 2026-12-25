@@ -188,10 +188,11 @@ def literalNumber : Expr → Bool
   | .binary op a b => (op.intOp?.isSome || op == .div) && literalNumber a && literalNumber b
   | _ => false
 
-/-- Whether nothing in the constant `e` is a float of a type of its own or
-converted from another type of number, as in `Float64(2.5)` and `Int(Int8(3))`. -/
+/-- Whether nothing in the constant `e` is a float of a type of its own, converted
+from another type of number, as in `Float64(2.5)` and `Int(Int8(3))`, or made a `Bool`
+by name, as in `Bool(True)`. -/
 def plainConstant : Expr → Bool
-  | .num (.float ..) | .unary (.cast _) _ => false
+  | .num (.float ..) | .unary (.cast _) _ | .unary .truth _ => false
   | .unary _ a => plainConstant a
   | .binary _ a b => plainConstant a && plainConstant b
   | _ => true

@@ -85,7 +85,7 @@ cause:
 - the name of a generic type or function with no parameters given, and `List[Int]`
   or `Optional` as a value;
 - `Self` and a type parameter as a value;
-- a function (`generic_*`, `bound_fn`) or `None` (`bound_none`) given to a generic
+- a function (`generic_*`, `bound_fn`) given to a generic
   function;
 - calling a method of `Int` or `String` through the type's name, as in
   `Int.__add__(1, 2)`;

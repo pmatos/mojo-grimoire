@@ -77,7 +77,7 @@ The human ruled on 2026-12-07 that preservation in general is tested, not
 proved (ADR-2026-12-07-0953). Every build checks that `checkElaborated`
 accepts the elaboration of each source program that `checkSource` accepts:
 every such program under `tests/` (`MojoGrimoireSuite`) and every
-generated program of `MojoGrimoireTest.Gen.Full` and
+generated program of `MojoGrimoireSuite.Generated` and
 `MojoGrimoireTest.Gen.Scalar`. The results proved under #38 and listed
 below stay. Where one of them names a step that remains, that step is not
 planned. Soundness for structs (#34) and destruction (#35) proves what

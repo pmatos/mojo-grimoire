@@ -34,7 +34,7 @@ theorem opDrops_congr (owned : List Place) (direct : List (List Place × Bool)) 
     congr 1
     exact List.filter_congr fun x _ => by rw [h]
   · refine congrArg (·.contains d) (List.filter_congr fun q _ => ?_)
-    simp only [h _]
+    simp only [h _, List.any_filter]
     exact any_congr_contains hw _
 
 /-- What an index releases depends on the members of the slots it keeps. -/

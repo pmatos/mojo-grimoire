@@ -52,6 +52,7 @@ the bodies that this may run, before the others.
 
 ```pins
 MojoGrimoire.Comptime.selfName 6851403333555694376
+
 MojoGrimoire.Comptime.addTask 4793986816783476889
 
 MojoGrimoire.Comptime.bodyNames 6479891159022934070
@@ -62,7 +63,7 @@ MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
 MojoGrimoire.Comptime.installMethod 17948023112400985845
 
-MojoGrimoire.Comptime.requestStruct 11001246246355959141
+MojoGrimoire.Comptime.requestStruct 16133397620143989578
 
 MojoGrimoire.Comptime.requestMethod 3374690134039433586
 

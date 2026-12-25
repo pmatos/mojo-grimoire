@@ -65,9 +65,10 @@ def chooseArm (r : Reader) (sc : Scope) : List Arm × List Stmt → M (List Stmt
     if ← truth r sc c then
       let rec rest : List Arm → M (List (List Stmt))
         | [] => pure [last]
-        | (n, _, b) :: arms => do
+        | (n, c, b) :: arms => do
           match ← decided? (some n) none with
-          | some true => pure [b]
+          -- No path takes the block after cases that cover every value.
+          | some true => pure (if c matches .call "$covers" _ then [] else [b])
           | some false => rest arms
           | none => (b :: ·) <$> rest arms
       let others ← if known.isSome then pure [] else rest arms
@@ -213,17 +214,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     unless ← truth r sc c do reject sc (.violatedConstraint .bool "comptime assert")
     pure { out := [], scope := sc }
   | .expr (.call "$beyond" [.str what]) => outside what
-  | .expr (.call "$parts" [e, .int n]) => do
-    if let .value e t ← r.meaning { sc with static := true } .unknown e then
-      let made := (← get).out
-      let length : Option Nat := match e with
-        | .call f es => if f == tupleCall then some es.length else none
-        | _ => (tupleTypes? made t).map (·.length)
-      let isTuple := t matches .unknown || match t with
-        | .struct s => isTupleName s
-        | _ => false
-      if !isTuple || length.any (· != n.toNat) then
-        reject sc (.invalidPattern "a tuple pattern for a value that is no tuple of its length")
+  | .expr (.call "$fits" [e, p]) => do
+    checkFits r sc e p
     pure { out := [], scope := sc }
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then

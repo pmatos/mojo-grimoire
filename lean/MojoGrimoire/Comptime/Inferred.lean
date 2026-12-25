@@ -65,6 +65,10 @@ types of the parameters that they fill, tell of the parameters in brackets
 that these types name. -/
 def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found := do
   let mut f := { f with filled := filled.map (·.1) }
+  -- The errors of the arguments come before that of `None`, which may lack a trait (`valueLacks`).
+  if filled.any (·.2 == .place (.var "None")) then
+    for (_, e) in filled do
+      if let some why ← r.wrong sc e then reject sc why
   for (p, e) in filled do
     if let some t := packTyName? p then
       f := f.addToPack (paramName t) (((← typeOf sc e).map settledTy).getD .unknown)

@@ -12,6 +12,7 @@ import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.Operators
 import MojoGrimoire.Comptime.CasePatterns
+import MojoGrimoire.Comptime.PatternValues
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -25,6 +26,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
   if f == unpackCall then return .call f (← args.mapM (r.expr sc))
+  if let some e ← patternAnswer? r sc f args then return e
   if let ([.place q], true) := (args, ["len", "repr", "String"].contains f && (sc.names.lookup f).isNone) then
     if let some m@(.pack p n _) ← r.known sc q then
       if f == "String" then return ← (← writtenArgs r sc args).headD (.int 0) |> r.expr sc
@@ -299,11 +301,10 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
   | .binary op a b =>
+    if compares op then if let some e ← typesCompared? r sc op a b then return e
     if op == .eq || op == .ne then
-      if let some (.type t) ← typeOrTraits? r sc a then
-        if let some (.type u) ← typeOrTraits? r sc b then return ← sameType t u (op == .eq)
       if let some e ← sameDType? r sc a b (op == .eq) then return e
-    if ← standsForValues r sc a then return ← erroneous sc (.missingMethod (.struct "ParameterList") (binaryMethod op))
+    if let some e ← operatorOnValues r sc op a then return ← erroneous sc e
     -- The comparison and the shift of a number of lanes are those of an `Int`.
     let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a
     let b ← asInt r sc b

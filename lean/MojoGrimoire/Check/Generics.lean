@@ -142,6 +142,7 @@ def tyKey : Ty → String
   | .array t n => s!"Array[{tyKey t}, {n}]"
   | t@(.listIter u (.view _)) =>
     if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
+  | .noneType => "NoneType"
   | _ => "?"
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
@@ -266,6 +267,11 @@ def FnParams.substStructs (σ : List (Name × Ty)) : FnParams → FnParams
   | .cons x c t ps => .cons x c (Ty.substStructs σ t) (FnParams.substStructs σ ps)
 end
 
+/-- Whether an argument of the type `t` lacks the trait `k` although the type in
+brackets has it: the value `None` is neither `Writable` nor `Defaultable`, and
+`NoneType` is both. -/
+def valueLacks (t : Ty) (k : Name) : Bool := t == .noneType && ["Writable", "Defaultable"].contains k
+
 /-- The archetypes of the type parameters of the generic function `g`,
 in order. -/
 def archetypesOf (prog : Program) (g : Name) : List Name :=
@@ -356,6 +362,7 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
       | .listIter u (.view _) => Ty.listIter u (.view .reading)
       | u => u
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
+    guard ((tps.zip (arch.zip us)).all fun ((_, bs), (a, u)) => (given.lookup a).isSome || !bs.any (valueLacks u))
     let σ := arch.zip us
     pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
       Ty.substStructs σ fd.result)

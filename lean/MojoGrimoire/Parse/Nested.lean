@@ -18,10 +18,14 @@ open MojoGrimoire.Core
 /-- The words that start an entry of a capture list. -/
 def captureModes : List Name := ["imm", "mut", "ref", "var", "read"]
 
-/-- Skips the rest of a capture list, up to its `}`. -/
-def restOfCaptures : Nat → P Unit
+/-- Skips the rest of a capture list, up to its `}`, and tells whether there is one. -/
+def restOfCaptures : Nat → P Bool
   | 0 => fail "a capture list too long"
-  | n + 1 => do unless ← acceptSym "}" do if (← peek).isNone then expectSym "}" else let _ ← next; restOfCaptures n
+  | n + 1 => do
+    if ← acceptSym "}" then return true
+    if (← peek).isNone then return false
+    let _ ← next
+    restOfCaptures n
 
 /-- The capture list of the one entry `c`, which is no variable: the list has no other error. -/
 def notCaptures (c : Capture) : Bool := !(c.target matches none | some (.place _))
@@ -54,7 +58,10 @@ def captures (value : P Expr) : Nat → P (List Capture)
       let cs ← captures value n
       return if cs.any notCaptures && !notCaptures c then cs.filter notCaptures else c :: cs
     unless ← atSym "}" do
-      restOfCaptures n
+      let here ← get
+      unless ← restOfCaptures n do
+        set here
+        expectSym "}"
       return [{ mode := "imm", target := some (.call "len" []) }]
     expectSym "}"
     return [c]
