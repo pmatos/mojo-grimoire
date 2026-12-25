@@ -84,7 +84,7 @@ def requireWhole (t : Ty) : CheckM Unit := do
 /-- The error of an index in the origins of the type `t` (`indexError`). -/
 def originIndexError (prog : Program) (look : Name → Option Ty) (t : Ty) : Option CheckError :=
   (originParts t).findSome? fun p => p.steps.findSome? fun
-    | .indexBy path => indexError prog look path
+    | .indexBy parts => indexError prog look parts
     | _ => none
 
 /-- The error of an origin in a type of the signature of `fd` that names no

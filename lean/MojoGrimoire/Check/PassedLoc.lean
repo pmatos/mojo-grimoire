@@ -68,7 +68,7 @@ change when neither the pointer nor the parameter's type only reads it
 (`pointerConv`, #1822). -/
 def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedLoc) := do
   if !holdsPointer prm.ty then return []
-  let env := scopeOrigins (← get).vars
+  let env := scopeOrigins prog (← get).vars
   let some t := exprTyAt prog env a | return []
   (heldPairs prm.ty t).filterMapM fun ((declared, wanted), (kind, given)) => do
     let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted

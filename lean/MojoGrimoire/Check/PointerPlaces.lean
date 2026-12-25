@@ -267,7 +267,7 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
   (env p.root).bind fun l => p.steps.foldlM (init := l) fun l s => match s with
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
     | .index => l.element
-    | .indexBy path => if (indexError prog (fun x => (env x).map (·.ty)) path).isNone then l.element else none
+    | .indexBy parts => if (indexError prog (fun x => (env x).map (·.ty)) parts).isNone then l.element else none
     | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
     | .pointee => l.pointee prog
     | .mut can => some { l with kind := if can then l.kind else .reading }

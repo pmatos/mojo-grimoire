@@ -6,9 +6,11 @@ These rules go on from those in [README.md](README.md), which says how they were
    literal, a function or `None` is `typeMismatch`, a name that nothing has `unknownVariable`, and a
    variable that is no origin `valueAsType`. In `origin_of(…)` a type, a literal and a function are
    `escapingReference`. The error is the same in a signature, in the type of a variable and in a call.
-19. **An index in an origin** (`ix_*`), `origin_of(xs[i])`. The index is not read, and the origin is that
-   of every element, as for a number. It must have a type that an index may have (`noMatchingMethod`), its name
-   must be known (`unknownVariable`), and so must its fields (`unknownAttribute`).
+19. **An index in an origin** (`ix_*`, `oi_*`), `origin_of(xs[i + 1])`. The index never runs, and the origin is that
+   of every element, as for a number. Its value must have a type that an index may have, a number of any type
+   (`oi_r_div`, `oi_r_conv`), and any other is `noMatchingMethod` (`oi_r_cmp`, `oi_r_fns`). Its names
+   must be known (`unknownVariable`), also in the arguments of a call (`oi_r_lenz`), and so must its fields (`unknownAttribute`).
+   A slice has no origin there: `escapingReference` (`oi_r_slice`).
 20. **Methods called on a struct with origins** (`st_*`, `sm_*`). In `V[origin_of(a)].make(p)` the
    origin is `Self.o` in the types of the parameters and of the result, so a pointer to `b` is
    `typeMismatch` (`st_makeb`, `st_ofb`), and `V[origin_of(a, b)].make(Pointer(to=a))` has the type
