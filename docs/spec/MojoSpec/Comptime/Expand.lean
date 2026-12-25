@@ -54,6 +54,12 @@ body uses it after that, and else `uninitializedAtExit`. This specification does
 not say what it means for a body to change a variable that it captures by `var`.
 :::
 
+:::readable MojoGrimoire.Comptime.signatureFirst
+*Rule: the signature of a function used as no function.* Where the name of a function stands for
+a type, or is assigned to, the types and the default values of its parameters are
+read before that use is rejected, so their errors come first.
+:::
+
 ```pins
 MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
@@ -65,7 +71,7 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 14684461092689775492
 
-MojoGrimoire.Comptime.checkDeclared 15946777417065043100
+MojoGrimoire.Comptime.checkDeclared 1605121629471311530
 
 MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
 
@@ -80,4 +86,6 @@ MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
+
+MojoGrimoire.Comptime.signatureFirst 10400605434268109316
 ```

@@ -1,7 +1,7 @@
 import MojoGrimoire.Comptime.DefaultValues
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
-import MojoGrimoire.Comptime.Reach
+import MojoGrimoire.Comptime.RepeatedNames
 import MojoGrimoire.Comptime.SystemCall
 
 /-!
@@ -187,6 +187,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
   let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← r.ty sc t))
+  let fields := fields ++ (← repeatedFields sd (params.map (·.1)))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Core.TypeValue
@@ -37,33 +38,50 @@ open MojoGrimoire.Core MojoGrimoire.Check
 in scope: a function of the program that no variable hides is the
 function as a value, of its type (`funTy`), or of the struct that stands for it
 when it takes any number of arguments (`valueMaker`), `None` is the value of its
-type, and any other the variable, of its type in `env`. -/
+type, and any other the variable, of its type in `env`. A name of the prelude
+that stands for several functions is like one of the program that does, and one
+with type arguments, `g[A, B]`, is an instance of `g` (`instanceValue?`). `Self`
+is the name of the type of `self`. -/
 def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : Expr × Option Ty :=
   match env.lookup x with
   | some t => (.place (.var x), some t)
-  | none => match findFun prog x with
+  | none => if let some r := instanceValue? prog env x then r else if isAmbiguousName x then overloadValue x else
+    match findFun prog x with
     | some fd =>
       if let some made := findFun prog (valueMaker x) then (.call made.name [], some made.result) else
-      if !overloadedFun prog x then (.funRef x, some (funTy prog fd)) else
-      match prog.funs.find? fun fd => baseName fd.name == x && nameConverts (funTy prog fd) t with
-      | some fd => (.funRef fd.name, some (funTy prog fd))
-      | none => (.funRef (ambiguousName x), none)
+      if overloadedFun prog x then overloadValue (ambiguousName x) else (.funRef x, some (funTy prog fd))
     | none =>
       if x == "None" then (.call noneCall [], some .noneType)
       else if namesType prog x || isOriginName x && builtinName prog x then
         (.call (typeValueName x) [], some (.struct (typeValueName x)))
-      else if preludeOverloaded.contains x && builtinName prog x then (.funRef (ambiguousName x), none)
-      else (.place (.var x), none)
+      else if namesGeneric prog x then
+        (.call (typeValueName (openTypeName x)) [], some (.struct (typeValueName (openTypeName x))))
+      else if namesPreludeTrait prog x || (VectorTy.ofName? x).isSome then
+        (.call (typeValueName x) [], some (.struct (typeValueName x)))
+      else if preludeOverloaded.contains x && builtinName prog x || importsSeveral prog x then (.funRef (ambiguousName x), none)
+      else match x, env.lookup "self" with
+        | "Self", some (.struct s) => (.call (typeValueName s) [], some (.struct (typeValueName s)))
+        | _, _ => (.place (.var x), none)
+where
+  /-- The one of the functions that `f` marks whose type fits the type expected. -/
+  overloadValue (f : Name) : Expr × Option Ty :=
+    match prog.funs.find? fun fd => baseName fd.name == markedBaseName f && nameConverts (funTy prog fd) t with
+    | some fd => (.funRef fd.name, some (funTy prog fd))
+    | none => (.funRef f, none)
 
-/-- The value that a type with its parameters, such as `List[Int]`, is where a program that runs
-has one: `args` hold it (`typeValue`). It is that of the name of any other type (`nameValue`).
-A type with an error stays, and is checked as that of a literal. -/
-def typeAlone (prog : Program) (args : List Expr) : Expr × Option Ty :=
+/-- A type that the program writes in full where a value stands, `List[Int]`, as
+the call `f` of `args` that the parser makes of it: the value that the name of a
+type is. One whose arguments are wrong is the error of its first wrong part. -/
+def writtenTypeValue (prog : Program) (f : Name) (args : List Expr) : Expr × Option Ty :=
   match args with
-  | [.list t es] =>
-    if (annotationErrorIn prog false t).isSome then (.list t es, none) else
-    let x := typeValueName (Print.tyText t); (.call x [], some (.struct x))
-  | _ => (.call typeCall args, none)
+  | [.list t []] => match typeNameError prog t with
+    | none =>
+      let x := typeValueName (Print.tyText t)
+      (.call x [], some (.struct x))
+    | some (.unknownVariable x) => (.place (.var x), none)
+    | some (.typeMismatch ..) => (.call chainMisfit [], none)
+    | some _ => (.call f args, none)
+  | _ => (.call f args, none)
 
 /-- The type of the callee `c` of a call that inference has read, when it is a
 C function called for a result of the type that `t` gives: what the arguments

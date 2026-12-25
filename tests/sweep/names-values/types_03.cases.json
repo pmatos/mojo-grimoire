@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "type_gen_neg", "statements": ["struct A[T: AnyType]: pass\ndef main() raises:\n    print(-A)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'AnyStruct[A[_]]' does not implement the '__neg__' method"},
+{"name": "type_gen_and", "statements": ["struct A[T: AnyType]: pass\ndef main() raises:\n    print(A and True)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'AnyStruct[A[_]]' does not implement the '__bool__' method"},
+{"name": "type_gen_str", "statements": ["struct A[T: AnyType]: pass\ndef main() raises:\n    var s = t\"{A}\""], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
+{"name": "type_gen_meth", "statements": ["struct A[T: AnyType]: pass\ndef main() raises:\n    A.foo()"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'A[_]' value has no attribute 'foo'"}
+]}

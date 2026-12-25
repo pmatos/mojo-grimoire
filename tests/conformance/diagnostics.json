@@ -104,7 +104,7 @@
     {"pattern": "^cannot implicitly convert '.*' value to '.*'( in '.*' initializer| in return value| in raised value| in assignment| in '.*' argument| in collection literal)?$", "class": "typeMismatch"},
     {"pattern": "^ambiguous merge: left value has type '.*' and right value has type '.*', and both convert to each other$", "class": "typeMismatch"},
     {"pattern": "^value of type '.*' is not compatible with value of type '.*'$", "class": "typeMismatch"},
-    {"pattern": "^invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '.*': (could not infer type of .* with unresolved type|value .* from unknown overload to '.*')$", "class": "typeMismatch"},
     {"pattern": "^use of invalidated interior reference '.*'$", "class": "invalidatedReference"},
     {"pattern": "^attempt to resolve a recursive reference to declaration '.*'$", "class": "recursiveStruct"},
     {"pattern": "^field '.*' has non-'Deinitable' type '.*'$", "class": "recursiveStruct"},

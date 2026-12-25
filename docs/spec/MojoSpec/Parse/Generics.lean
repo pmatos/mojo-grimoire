@@ -26,11 +26,12 @@ change of the types and of the expressions of a declaration reaches every
 type and expression its body holds, inner ones first.
 :::
 
-:::readable MojoGrimoire.Parse.takesWriter MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.instanceDefaults MojoGrimoire.Parse.construct MojoGrimoire.Parse.renameCall
+:::readable MojoGrimoire.Parse.takesWriter MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.FunDecl.explicitCalls MojoGrimoire.Parse.instanceDefaults MojoGrimoire.Parse.construct MojoGrimoire.Parse.renameCall
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
 instance `g[S]`, with the default values of `g` for the arguments it leaves out,
-and `g[](x)` is `g(x)`. A function that takes any writer by its
+and `g[](x)` is `g(x)`. Where a variable named `g` hides the
+function, the call is one of the element `g[S]` of that variable. A function that takes any writer by its
 only type parameter has no instances, so `g[Buf](b)` is `g(b)`. A type's name in a call, a construction, a type
 argument of an instance, the type of an element of a tuple, a type that
 a variant is asked for or the type of a static call `T.m(…)`, is
@@ -73,7 +74,7 @@ name, the call runs the one of the kind that the bound requires.
 
 :::readable MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds
 *Rule: the instances a program has.* A program has each instance that one
-of its bodies or one of its instances' bodies calls, found round by
+of its bodies or one of its instances' bodies calls or names as a value, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct, also when an operator calls it. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
@@ -118,7 +119,7 @@ MojoGrimoire.Parse.archetype 526690057715942328
 
 MojoGrimoire.Parse.withArchetypesOf 1328301127575163583
 
-MojoGrimoire.Parse.withArchetypes 6743388546316833733
+MojoGrimoire.Parse.withArchetypes 11901366128554918801
 
 MojoGrimoire.Parse.programCallNames 11445934551251913747
 
@@ -135,4 +136,6 @@ MojoGrimoire.Parse.markVia 4879615571725788181
 MojoGrimoire.Parse.Program.adding 11717016425435840309
 
 MojoGrimoire.Parse.instanceDefaults 16444072820839235319
+
+MojoGrimoire.Parse.FunDecl.explicitCalls 6164679354659108269
 ```

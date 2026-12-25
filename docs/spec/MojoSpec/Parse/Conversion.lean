@@ -36,7 +36,7 @@ Any other value has no conversion, and the program is rejected.
 writes its arguments as often as that does.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
+:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
 zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
@@ -102,5 +102,4 @@ MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 14006080194925017334
 
-MojoGrimoire.Parse.TyEnv.listMade 17026985141644704438
 ```

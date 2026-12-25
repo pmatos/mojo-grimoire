@@ -37,10 +37,14 @@ takes `2`. In `1 == a` the comparison is that of `a` with `1`, so `1`
 converts, while in `2 + a` nothing does.
 :::
 
-:::readable MojoGrimoire.Parse.mergedValues
+:::readable MojoGrimoire.Parse.clashingFunctions MojoGrimoire.Parse.mergedValues
 *Rule: elements that convert to another.* In a list literal of which no type
 is expected, an element whose type the others convert to gives the list its
-type: `[C(1), 2]` is a list of `C`.
+type: `[C(1), 2]` is a list of `C`. Two functions whose parameters have different
+names have no type in common, although each would fit where the other is expected, and
+neither do an instance `g[Int]` and another function. As the first two elements they are a
+`typeMismatch`, unless a type is expected of them. When the first two agree, their type
+is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
@@ -53,5 +57,7 @@ MojoGrimoire.Parse.fitsParam 16804870019157641070
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 
-MojoGrimoire.Parse.mergedValues 7053043029704096323
+MojoGrimoire.Parse.mergedValues 7572118895259015876
+
+MojoGrimoire.Parse.clashingFunctions 13480433804285173810
 ```

@@ -139,4 +139,14 @@ def TyEnv.listMethodCall (prog : Program) (env : TyEnv) (pt : Option Ty) (p : Pl
       ((true, .list t, self) :: args.get.map fun r => (false, .unknown, r))
   | _ => none
 
+/-- The list `List[u](x)` of the inferred arguments `rs`. An iterator that a
+variable could hold is walked for it (#1825). -/
+def TyEnv.listMade (prog : Program) (env : TyEnv) (u : Ty) (rs : List (Expr × Option Ty)) : Expr × Option Ty :=
+  let walked : Option (Expr × Option Ty) := do
+    let [(_, some t)] := rs | none
+    guard (isIteratorTy t)
+    env.iterValue? prog (appliedName "List" [Print.tyText u]) rs
+  walked.getD
+    (.listInit u (env.listSource prog (some u) (rs.map fun r => listed prog (iterPieces true r))), some (.list u))
+
 end MojoGrimoire.Parse

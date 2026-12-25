@@ -47,7 +47,14 @@ are `Deinitable`.
 The comparisons can be called by name too, also on an array.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.listMade
+*Rule: a list made from other elements.* `List[T](x)` copies the elements of $`x`. An iterator that
+a variable could hold is walked instead, and gives its elements.
+:::
+
 ```pins
+MojoGrimoire.Parse.TyEnv.listMade 10000000
+
 
 MojoGrimoire.Parse.TyEnv.listMethodCall 8543010966622953666
 

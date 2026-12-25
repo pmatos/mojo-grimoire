@@ -105,6 +105,9 @@ structure TyEnv where
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
+  /-- Whether the statements are those of an instance of a generic function,
+  which were checked before for every type (#1597). -/
+  inInstance : Bool := false
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -298,12 +301,6 @@ the left operand of a mixed `and` or `or` (#84), and an `Int`, String or list th
 def borrowedTransfer : Expr → Expr
   | .transfer p => .place (.transferred p)
   | e => e
-
-/-- The arguments `as` of a call, the one argument of `__init__` on a list
-of the elements `init` borrowed, as that of `List[T](…)` is. -/
-def borrowedSource (init : Option Ty) : List Expr → List Expr
-  | [a] => if init.isSome then [borrowedTransfer a] else [a]
-  | as => as
 
 /-- The operand `e` of type `t` of a mixed `and` or `or`, or a condition,
 converted with `__bool__` when a struct declares it. For an `Int`, a

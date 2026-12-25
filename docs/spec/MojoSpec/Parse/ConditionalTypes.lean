@@ -108,6 +108,11 @@ error. Where the rule above makes it a reference it is the choice between
 the two places. Elsewhere it stays a conditional, with the type of its arms.
 :::
 
+:::readable MojoGrimoire.Parse.misfitArms
+*Rule: arms with nothing in common.* A conditional whose two arms have no common type is a
+`typeMismatch`. When both arms name types, neither is a value, which is `typeAsValue`.
+:::
+
 ```pins
 MojoGrimoire.Parse.ArmTy 7722033421151984872
 
@@ -144,4 +149,6 @@ MojoGrimoire.Parse.mergedFunction 10989792607203610709
 MojoGrimoire.Parse.functionLiteral? 6386132425520856509
 
 MojoGrimoire.Parse.functionList? 2164729485574174744
+
+MojoGrimoire.Parse.misfitArms 5030408294630500797
 ```

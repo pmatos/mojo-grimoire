@@ -354,6 +354,8 @@ def primary (fuel : Nat) : P Term :=
       if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
+      if x == "Array" && !(← get).locals.contains x && (← bracketsFollow x) then
+        if let some t ← typeAlone? (annotation n) then return .expr (typeValue t)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next

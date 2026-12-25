@@ -1,7 +1,7 @@
 {
   "note": "Probes of tests/sweep/modules/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "modules/mod_tick": 1817,
-    "modules/star_prelude_struct": 1817
+    "modules/mod_tick": 1600,
+    "modules/star_prelude_struct": 1598
   }
 }

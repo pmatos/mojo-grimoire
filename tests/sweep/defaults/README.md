@@ -189,7 +189,6 @@ probes on which the model disagrees, by cause:
   `Some[...]` (`ge_some*`), `ex_iter`, `mi_ct_in_type`;
 - `X()` for a bound that promises an initializer, and the initializer that
   `Defaultable` gives (`tr_init`, `ex_defaultable`);
-- a function with a default that is no literal as a value (`fv_keep`);
 - single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`.
 
 `random_*` and two more generators gave 1,490 calls and programs that the model

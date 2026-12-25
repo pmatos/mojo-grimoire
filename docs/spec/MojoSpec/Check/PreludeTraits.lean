@@ -38,6 +38,11 @@ with the length 1, and a `Bool` is `Intable` and
 `Bool` and `StaticString` are `TrivialRegisterPassable`.
 :::
 
+:::readable MojoGrimoire.Check.lackedTrait
+*Rule: a type without the trait asked for.* It is `typeMismatch` of the trait and the type. The name
+of a generic type alone, `List`, gives a parameter no type at all, `typeAsValue`.
+:::
+
 ```pins
 MojoGrimoire.Check.preludeParents 9842795713309622639
 
@@ -52,4 +57,6 @@ MojoGrimoire.Check.errorTraits 18312651608359429847
 MojoGrimoire.Check.staticStringTraits 15819012429600606402
 
 MojoGrimoire.Check.mathTraitNames 1523033894448283516
+
+MojoGrimoire.Check.lackedTrait 18164061492562926757
 ```

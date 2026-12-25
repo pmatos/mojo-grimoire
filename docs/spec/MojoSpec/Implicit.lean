@@ -48,6 +48,8 @@ import MojoSpec.Parse.IteratorLoops
 import MojoSpec.Parse.StaticTuples
 import MojoSpec.Parse.Deques
 import MojoSpec.Parse.Counters
+import MojoSpec.Parse.Unsettled
+import MojoSpec.Parse.UnsettledArguments
 import MojoSpec.Parse.VariantValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
@@ -83,6 +85,7 @@ import MojoSpec.Parse.WrittenOrigins
 import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.GetterCalls
 import MojoSpec.Parse.InferExpr
+import MojoSpec.Parse.GenericValues
 import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.BorrowedArgs
 import MojoSpec.Parse.RefValues
@@ -244,6 +247,12 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.NamedMembers "Members called by their names" MojoSpec.Parse.NamedMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.GenericValues "Generic functions as values" MojoSpec.Parse.GenericValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Unsettled "Names of several functions as operands" MojoSpec.Parse.Unsettled (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnsettledArguments "Names of several functions as arguments" MojoSpec.Parse.UnsettledArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
 

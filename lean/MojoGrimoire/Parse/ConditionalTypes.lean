@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.Initializers
+import MojoGrimoire.Parse.Implicit
 
 /-!
 The type of a conditional expression (#1753).
@@ -123,7 +124,7 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   let fits (t u : Ty) := implicitlyFits t u || (implicitInit? prog t u).isSome
   match functionArm? prog x.1, functionArm? prog y.1, x.2, y.2 with
   | some f, some g, some t, some u =>
-    if t == u && f.params.map (·.name) == g.params.map (·.name) then some t
+    if t == u && !clashingFunctions prog x y && f.params.map (·.name) == g.params.map (·.name) then some t
     else match t != u && fits t u, t != u && fits u t with
       | true, false => some u
       | false, true => some t
@@ -183,6 +184,13 @@ def functionList? (prog : Program) (t exp : Ty) (es : List Expr) (infer : List T
   if t == .unknown && exp == .unknown && es.all nameable then
     functionLiteral? prog (infer (List.replicate es.length .unknown))
   else none
+
+/-- The declaration of the variable `h` that is the error of a conditional whose
+inferred arms have no type in common: two names of types are no values at all. -/
+def misfitArms (h : Name) : List (Expr × Option Ty) → Stmt
+  | [(e, some t), (_, some u)] =>
+    if isTypeValueTy t && isTypeValueTy u then .decl h t (some e) else .decl h .noneType (some (.int 0))
+  | _ => .decl h .noneType (some (.int 0))
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal, that or else the type `other` of the

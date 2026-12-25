@@ -133,13 +133,16 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   | .fieldTypes t =>
     if k == "length" then return some (.value (← fieldCount sc t) .int)
     reject sc (.unknownAttribute "TypeList" k)
-  | .type t => match ← memberOf t k, t with
+  | .type t => do
+    if let some x ← repeatedIn? t then reject sc (.duplicate x)
+    match ← memberOf t k, t with
     | some m, _ => some <$> forceOf r sc (← memberKey t k) m (← isGiven sc t)
     | none, .array _ n =>
       if k == "length" then return some (.value ((← get).sizeValue n) .int)
       pure none
     | none, _ => if isLiteralType t then reject sc (.unknownAttribute (Print.tyText t) k) else pure none
   | .value e t =>
+    noMember sc e k
     if t == dtypeTy && (← sourceStruct? "DType").all isLibraryDType then reject sc (.unknownAttribute "DType" k)
     if let some m ← memberOf t k then return some (← forceOf r sc (← memberKey t k) m)
     let out := (← get).out
@@ -315,6 +318,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
     | some m@(.value v u) =>
+      if t == .unknown && u == .unknown then rejectSeveral library sc v
       if ← isCheck v then
         let st ← get
         -- An unknown value has nothing to check, and its type may not say how to destroy it.
@@ -350,7 +354,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.type t) => pure t
     | some (.family ..) => reject sc (.invalidType t)
     | some (.types ..) => reject sc (.valueAsType s)
-    | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
+    | some (.value e _) => .struct <$> valueInType sc s e
     | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
     | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else
       pure (if s == "Never" && (← sourceStruct? s).isNone then neverType else t)

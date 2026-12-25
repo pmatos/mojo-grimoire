@@ -135,9 +135,9 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   let t := (inferBase prog env q).ty
   guard (textTy t || viewsText t)
   let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
-  let i := (i, (inferExpr prog env .unknown i).2)
-  let item := part (textItemMethod unit) [intIndex .int (indexedBy prog "_one_index" i, i.2)]
-  let i := i.1
+  let r := inferExpr prog env .unknown i
+  if unsettled r.1 then return .deref "$refPart" (unsettledElement r).1
+  let item := part (textItemMethod unit) [intIndex .int (indexedBy prog "_one_index" (i, r.2), r.2)]
   let .call f vs := i | return item
   let some s := sliceOf f | return item
   let ts := vs.map fun v => (inferExpr prog env .unknown v).2

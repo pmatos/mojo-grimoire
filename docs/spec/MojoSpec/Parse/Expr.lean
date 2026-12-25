@@ -36,7 +36,7 @@ integer range when `T` is `Int`. Other iterables are outside the subset.
 
 `List` alone is the name of the type, a value of its own, and `List.a` a member of
 that. A type with its parameters, `List[Int]` or `Dict[Int, Int]`, that no call
-follows is a value too (`typeAlone`). A local variable
+follows is a value too (`writtenTypeValue`). A local variable
 named `List` follows the ordinary rules for variables.
 
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start

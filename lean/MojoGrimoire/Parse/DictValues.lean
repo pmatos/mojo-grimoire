@@ -145,7 +145,8 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
   else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
   else
-    let es := mergedElems (elements (List.replicate n .unknown))
+    let es := (mergedElems (elements (List.replicate n .unknown))).map unsettledElement
+    if es.any (namesSeveral ·.1) then (.list .unknown (es.map Prod.fst), none) else
     let own := (elements []).map fun r => materialized r.1 r.2
     let mixedTuples := (own.head?.join.any isTupleTy) && own.any (some · != own.head?)
     if mixedNumbers es || mixedTuples then (.list .unknown (es.map Prod.fst), none) else

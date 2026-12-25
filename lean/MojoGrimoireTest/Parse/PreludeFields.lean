@@ -107,4 +107,7 @@ private def missing : CheckError := .unknownAttribute "List" "x"
 #guard [["_ = List.copy"], ["print(List.copy)"], ["List.copy()"], ["List.append(1)"],
     ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"]].all syntaxError
 
+-- The name alone is a value of a type of its own (#1597).
+#guard rejects ["print(List)"] (.notPrintable (.struct "AnyStruct[List[_]]"))
+
 end MojoGrimoireTest.Parse.PreludeFields
