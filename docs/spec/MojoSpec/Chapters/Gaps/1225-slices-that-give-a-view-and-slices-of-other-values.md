@@ -20,15 +20,11 @@ a program that holds one of these as outside the subset:
 - The members `apply`, `count` and `as_ref` of a view, and its private members
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813),
   [#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
-- A list, a tuple or another generic value whose parts are views
-  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)), and the
-  origin of a whole variable, `origin_of(xs)`, in the type of a view
-  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
+- A dictionary whose values are views of a list
+  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - The representation, `repr(s)`, of a parameter `s: Span[T, _]`, which tells
   whether the view that the caller gives may change its elements
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
-- A `ref` bound to the list that a slice gives, as in `ref r = xs[::2]`
-  ([#124](https://github.com/pmatos/mojo-grimoire/issues/124)).
 
 A contiguous positional slice of a stored String, read or assigned,
 gives `ambiguousStringSlice`. A strided read gives `noMatchingMethod`
