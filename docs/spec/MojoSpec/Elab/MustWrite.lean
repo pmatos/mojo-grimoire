@@ -32,7 +32,7 @@ variable where the slots it assigns on every path are found: at its top,
 or in a branch of an `if`, at any depth of `if`s.
 :::
 
-:::readable MojoGrimoire.Elab.mustWrite_scope MojoGrimoire.Elab.mustWriteBlock_scope MojoGrimoire.Elab.isSlot_bind MojoGrimoire.Elab.mustWriteBlock_refDecl
+:::readable MojoGrimoire.Elab.mustWrite_scope MojoGrimoire.Elab.mustWriteBlock_scope MojoGrimoire.Elab.isSlot_bind MojoGrimoire.Elab.mustWriteBlock_refDecl MojoGrimoire.Elab.mustWriteBlock_reach
 *Theorem: binding a reference.* Two scopes with the same assigned parts
 that tell the same places from slots, but perhaps those of one variable,
 find the same slots assigned on every path by a statement or a block that
@@ -40,7 +40,7 @@ assigns no place of that variable. Binding a reference changes no slot but
 those of its name, and none when the name already denotes a reference. So
 what the rest of a block assigns on every path is the same before and
 after a `ref` binding, unless the rest assigns a place of the new
-reference.
+reference. Neither what a pointer to any origin may point to nor which variables hold a value changes it.
 :::
 
 :::readable MojoGrimoire.Elab.mustWriteJoin MojoGrimoire.Elab.mustWriteBlockJoin MojoGrimoire.Elab.mustWriteJoin_eq MojoGrimoire.Elab.mustWriteBlockJoin_eq
@@ -75,9 +75,9 @@ MojoGrimoire.Elab.mustWrite_scope 17985824705667525411
 
 MojoGrimoire.Elab.mustWriteBlock_scope 3646278763944427568
 
-MojoGrimoire.Elab.isSlot_bind 11439814964924170321
+MojoGrimoire.Elab.isSlot_bind 10547384779037897255
 
-MojoGrimoire.Elab.mustWriteBlock_refDecl 17840778803969330955
+MojoGrimoire.Elab.mustWriteBlock_refDecl 5633808174736361051
 
 MojoGrimoire.Elab.mustWriteJoin 12176776130342502621
 
@@ -90,4 +90,6 @@ MojoGrimoire.Elab.mustWriteBlockJoin_eq 17083137481319866304
 MojoGrimoire.Elab.mustStep 12918928538240148442
 
 MojoGrimoire.Elab.mustStep_eq 7270888462921513913
+
+MojoGrimoire.Elab.mustWriteBlock_reach 1654626997274386484
 ```

@@ -86,7 +86,8 @@ These are recorded without a class, until the model step gives them one.
 `type_of x`, `type_of(*[1])`, `type_of(q := 3)`, `type_of(x=x)` and a lambda
 without types are errors of syntax (`ta_noparen`, `ta_star`, `ta_walrus`,
 `use_kw`, `use_lambda`), and so is `var y: type_of = 4`
-(`syntax_prose_ta_name_only` in `tests/parse/`).
+(`syntax_prose_ta_name_only` in `tests/parse/`). `ta_noparen`, `ta_star` and
+`use_kw` are in `tests/parse/comptime.cases.json`, with the line of the error.
 
 ## Probes
 

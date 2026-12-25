@@ -48,27 +48,26 @@ def printPart (env : Env) (v : Var) : List Stmt :=
   | some (p, _) => [.print [.place p]]
   | none => if (heldTy? v.ty).isSome then [.print [isNone (.var v.name)]] else []
 
-/-- The function that `e` calls, if its value has parts or is a string. -/
-def wholeCall? (env : Env) (e : Expr) : Option FInfo :=
-  let find (f : Name) := env.funs.find? fun fi => fi.name == f && (showsEnd fi.result || fi.result == .string)
+/-- Whether `e` is a call that returns a reference: of a function, or
+`setdefault` of a dictionary. -/
+def refers (env : Env) (e : Expr) : Bool :=
+  let named (f : Name) := env.funs.any fun fi => fi.name == f && fi.origin.isSome
   match e with
-  | .call "$if" [_, a, b] => match wholeCall? env a, wholeCall? env b with
-    | some f, some g => some (if f.raises then f else g)
-    | f?, g? => f? <|> g?
-  | .call f _ | .callValue _ (.place (.index (.var f) _)) _ => find f
-  | _ => none
+  | .call "$if" [_, a, b] => refers env a || refers env b
+  | .call f _ | .callValue _ (.place (.index (.var f) _)) _ => named f
+  | .method _ m _ => m == "setdefault"
+  | _ => false
 
-/-- What follows a statement that gives the variable `x` the value of `e`:
-a `print` of a part of `x` when `e` is a call of a function. When such a
-value is never read, the model destroys it after the temporaries of the
-call (`u_call_temp` in `tests/sweep/destruction/`), and gets stuck when the
-call raises (`a_unread_result` in `tests/sweep/raising/`), as `o[]` does
-(`optionalStmt`). It also destroys too late the unread value of a comprehension
-(`ur_*` in `tests/sweep/comprehensions/`). -/
-def readResult (env : Env) (x : Name) (e : Expr) : GC (List Stmt) := do
+/-- What follows a statement that gives the variable `x` the value of `e`: a
+`print` of a part of `x` in two cases where the model is behind when nothing
+reads `x`. It destroys the value of a comprehension too late (`ur_*` in
+`tests/sweep/comprehensions/`), and it does not copy a value that holds an
+`Optional` out of a reference that a call returns, as for a place
+(`filling`). -/
+def readFilled (env : Env) (x : Name) (e : Expr) : GC (List Stmt) := do
   let some v := (← get).var? x | pure []
-  let comprehension := showsEnd v.ty && e matches .call "$comp" _
-  pure (if comprehension || (wholeCall? env e).isSome then printPart env v else [])
+  let behind := e matches .call "$comp" _ || holdsOptional env 4 v.ty && refers env e
+  pure (if showsEnd v.ty && behind then printPart env v else [])
 
 /-- `var x: T = e`, or `var x = e`, which inference types; a list is
 declared with a literal of a few elements, whose number it then has. -/
@@ -87,7 +86,7 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     else
       let e ← genE env t sh.exprDepth
       let x ← declareFresh "xs" t true
-      pure (.decl x t (some e) :: (← readResult env x e))
+      pure (.decl x t (some e) :: (← readFilled env x e))
   | _ => do
     if t == .string && (← lift (chance 1 4)) then
       let annot ← if ← lift (chance 1 2) then pure t else pure .unknown
@@ -107,11 +106,11 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     if (heldTy? t).isSome && (← lift (chance 3 4)) then
       let (e, held) ← optionalFor env t sh.exprDepth
       let x ← declareFresh "v" t true (if held then 1 else 0)
-      return .decl x t (some e) :: (← readResult env x e)
+      return [.decl x t (some e)]
     let e := filling env t (← genE env t sh.exprDepth)
     let annot ← if ← lift (chance 2 3) then pure t else pure .unknown
     let x ← declareFresh "v" t true
-    pure (.decl x annot (some e) :: (← readResult env x e))
+    pure (.decl x annot (some e) :: (← readFilled env x e))
 
 /-- `var v = e` for a value `e` out of an optional place (`heldOf`), or
 `_ = o.take()`, also after the declaration of `o`, or `o = None`. -/
@@ -133,11 +132,7 @@ def optionalStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     return some [.decl x t (some e), .decl y .unknown (some (.method (.var x) "take" []))]
   let some e ← heldOf env u (sh.exprDepth - 1) | pure none
   let y ← declareFresh "v" u true
-  let c ← get
-  let read := match e with
-    | .method _ "__getitem__" _ => (c.var? y).map (printPart env ·)
-    | _ => none
-  pure (some (.decl y (if ← lift (chance 1 2) then u else .unknown) (some e) :: read.getD []))
+  pure (some [.decl y (if ← lift (chance 1 2) then u else .unknown) (some e)])
 
 /-- A value of the type `t` for the variable `v` or a part of it. A string
 from outside the loop is given no text that another string goes into, or a
@@ -165,7 +160,7 @@ def assignVar (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
         pure (← genE env u sh.exprDepth, true)
     | none => do pure (filling env v.ty (← valueFor env sh v v.ty), false)
   modifyVar v.name fun w => { w with init := true, minLen := if held then 1 else 0, reset := true }
-  pure (some (.assign (.var v.name) e :: (← readResult env v.name e)))
+  pure (some (.assign (.var v.name) e :: (← readFilled env v.name e)))
 
 /-- Whether the compiler may crash on an assignment to the place `p` of type
 `t`: a tuple in a field of a field, when the outer field is assigned later
@@ -176,19 +171,19 @@ def crashes (p : Place) (t : Ty) : Bool := match p with
 
 /-- `p.f = e`, `p.f.g = e` or `xs[k] = e` for a place whose root may
 change, locked first. No part that has parts itself is replaced where the
-variable is `kept`, or in a function that takes values in brackets
-(`par_part_uncalled` in `tests/sweep/comptime-params/`), no part on which the compiler may crash, and none is given the
-value of a call that may raise, as for `readResult`. -/
+variable is `partsKept`, or in a function that takes values in brackets
+(`par_part_uncalled` in `tests/sweep/comptime-params/`), and no part on which
+the compiler may crash. -/
 def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let fields := c.vars.flatMap fun v =>
     if alterable c v && !gone c v && readable c v && lockable c v then
       ((paths env v).drop 1).filterMap fun (p, t) =>
-        if (v.kept || c.valued) && hasParts t || crashes p t then none else some (p, t, v)
+        if (v.partsKept || c.valued) && hasParts t || crashes p t then none else some (p, t, v)
     else []
   let elements := c.vars.filterMap fun v => match rowTy? v.ty with
     | some u => if alterable c v && !gone c v && readable c v && lockable c v && v.minLen > 0 &&
-        !((v.kept || c.valued) && hasParts u) then
+        !((v.partsKept || c.valued) && hasParts u) then
         some (Place.index (.var v.name) (.int 0), u, v) else none
     | _ => none
   let some (p, t, v) ← choose? (fields ++ elements) | pure none
@@ -201,7 +196,7 @@ def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   for x in v.roots do if t == .string then markLocked x else markBusy x
   if !isList v.ty || p matches .field .. then modifyVar v.name fun w => { w with stored := true }
   let e ← valueFor env sh v t
-  pure (if (wholeCall? env e).any (·.raises) then none else some [.assign p e])
+  pure (some [.assign p e])
 
 /-- `p += e` for a number or a string in a place whose root may change, or
 `-=` or `*=` for a number. -/
@@ -280,12 +275,8 @@ def unpackStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     pure (some (unpackStmts .assign (names.map (.place ∘ .var)) .unknown e))
   else
     let e ← value
-    -- The model gets stuck when a call raises and no part of its result is read.
-    let read := (wholeCall? env e).any (·.raises)
     let names ← ts.mapM fun et => do
-      if !read && (← lift (chance 1 8)) then pure "_" else declareFresh "v" et true
-    let c ← get
-    let reads := if read then (names.filterMap c.var?).flatMap (printPart env) else []
-    pure (some (unpackStmts .var (names.map (.place ∘ .var)) .unknown e ++ reads))
+      if ← lift (chance 1 8) then pure "_" else declareFresh "v" et true
+    pure (some (unpackStmts .var (names.map (.place ∘ .var)) .unknown e))
 
 end MojoGrimoireGen.Full

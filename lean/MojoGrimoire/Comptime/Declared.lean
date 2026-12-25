@@ -112,8 +112,9 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
 
 /-- The statements `ss` of a block, where one that declares again a constant
 of `seen`, or a constant with the name of a variable of `seen`, stands for that
-error, after the value of a variable, which the name of a pattern has none of. Each name of `seen` tells whether it is a
-constant. -/
+error, after the value of a variable, which the name of a pattern has none of, and after
+the other names that take the same tuple apart. Each name of `seen` tells whether
+it is a constant. -/
 def repeatsIn (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
   | [] => pure []
   | s :: ss => do
@@ -129,10 +130,12 @@ def repeatsIn (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
       | _ => []
     let twice (x : Name) (c : Bool) := (c && (names.filter (·.1 == x)).length > 1) ||
       seen.any fun (y, d) => x == y && (c || d)
-    let read ← match names.find? fun (x, c) => twice x c with
-      | some (x, _) => pure (own ++ [← errorStmt (.duplicate x)])
-      | none => pure [s]
-    pure (read ++ (← repeatsIn (names ++ seen) ss))
+    let rest ← repeatsIn (names ++ seen) ss
+    match names.find? fun (x, c) => twice x c with
+      | some (x, _) =>
+        let (parts, rest) := rest.span fun s => (stmtPart? s).isSome
+        pure (own ++ parts ++ (← errorStmt (.duplicate x)) :: rest)
+      | none => pure (s :: rest)
 
 /-- The statements `ss` of a block with the errors of `repeatsIn`. The variable
 of a loop counts as declared in the block of the loop, as a constant in a
@@ -185,11 +188,13 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
     readOperations r
+    if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
     let before ← takeExtra
-    let (read, places) ← withPlaces <| caught (do
-        match ← declaredStep r sc s with
-        | some read => pure read
-        | none => stmtStep r sc s)
+    let step (sc : Scope) (s : Stmt) : M Read := do
+      match ← declaredStep r sc s with
+      | some read => pure read
+      | none => stmtStep r sc s
+    let (read, places) ← withPlaces <| caught (withMembers step sc s)
       fun e => do
         let error ← errorStmt e
         let bound ← match s with

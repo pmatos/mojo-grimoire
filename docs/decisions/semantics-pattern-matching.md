@@ -53,6 +53,44 @@ model builds the tree of tests as the rule says
 compiler goes by the spelling of the literals, since that is a likely bug
 ([record](../conformance/compiler-bugs/issue-1810-literal-order.json)).
 
+## Patterns of compile-time code
+
+A pattern of `comptime match` means what it means in a `match` (probed). One that
+compares becomes a condition of `comptime if` before the pass for
+[compile-time code](semantics-compile-time.md) runs. One that looks inside the
+constant, for what a case holds, a struct or a list, becomes a question that
+the pass answers with a `match` of its own: a hidden function that matches the
+constant, or gives the value that a name stands for. So there is one meaning of
+patterns, and compile-time code borrows it. The check of a declaration puts the
+same `match` beside the statement, which finds every error of the pattern, and
+asks the coverage rule of `match` with the type that the constant has there.
+The other way, a second reading of patterns for constants, would repeat the
+rules for types, coverage and errors.
+
+## A pattern reads what a getter makes
+
+An element of a program's own sequence is a new value, and the program sees when
+its getter runs. So the analysis of a pattern
+(`MojoGrimoire.Parse.PatternReads`) puts a *reading* among the tests: it declares
+a hidden variable where a test or a name first needs the element. All that
+follows from this, the deaths in a failed case and the second reading in the other
+side of `|`, is what the rules for variables say. Places are looked at where they
+are, as before.
+
+## Members of the expected type and types as subjects
+
+`.c` for a constant of the expected type stands for `T.c`, and only inference
+knows `T`. Constants are the work of the pass for compile-time code, which runs
+before inference. So that pass asks: it numbers the members of a statement, reads
+its head, lets inference tell the types, and then reads the statement again with
+`T.c` in their place (`MojoGrimoire.Comptime.ExpectedMembers`). Inference could
+have looked constants up itself, but it would have repeated how they are computed.
+
+A `match` whose subject turns out to be a type is a chain of `comptime if`
+(`MojoGrimoire.Comptime.typeChain`), since a type is no value of a running
+program. A program with either form goes through the pass even when no `comptime`
+stands in it (`MojoGrimoire.Parse.PatternLines`).
+
 ## Error classes
 
 Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
@@ -61,14 +99,7 @@ Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
 
 ## What waits
 
-- In a pattern of `comptime match`: what a case of a `union` or of an `Optional`
-  holds, struct patterns and list patterns. They are outside the subset, with
-  their line. The other patterns become conditions of `comptime if` before the
-  pass for [compile-time code](semantics-compile-time.md) runs, so that pass
-  knows nothing of patterns.
+- `.c` for a constant in a default value and as an argument of a method.
 - A struct pattern left of an assignment or in a `for`.
 - A literal compared by a program's own `__eq__` with a parameter of a
-  literal's type. How often it is called waits for the bug above.
-- A type, or a union's case without its call, used as a value.
-- A list pattern on a program's own type takes the elements after all tests,
-  where the compiler takes each when its test is reached.
+  literal's type (#1814).

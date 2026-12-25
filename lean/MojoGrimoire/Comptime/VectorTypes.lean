@@ -56,13 +56,18 @@ def isStaticType (k : Name) : Bool := .struct k == lengthTy || .struct k == dtyp
 one is expected. -/
 def dtypeName? : Expr → Option Name
   | .place (.field (.var "DType") k) => some k
-  | .call f [.str k] => if f == expectedMember then some k else none
+  | .call f [.str k] | .call f [.str k, .int _] => if f == expectedMember then some k else none
+  | .call "$case" [.list .unknown [], .str k] => some k
   | _ => none
 
 /-- The members of `DType` that the model does not have: types of numbers, and
 static methods. -/
 def otherDTypes : List Name := ["invalid", "uint1", "uint2", "uint4", "float8_e3m4", "float6_e2m3fn", "float6_e3m2fn",
   "mantissa_width", "exponent_width", "max_exponent", "exponent_bias", "get_dtype", "_from_str"]
+
+/-- Whether `k` is a method of `DType`, which its name alone does not call. -/
+def isDTypeMethod (k : Name) : Bool :=
+  !otherDTypes.contains k && (Check.dtypeMembers.kind? k).any (·.isMethod)
 
 /-- The member `k` of `DType` as a value, when it has numbers. -/
 def dtypeMember (sc : Scope) (k : Name) : M Expr := do

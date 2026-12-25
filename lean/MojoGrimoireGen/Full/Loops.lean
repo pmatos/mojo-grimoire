@@ -17,10 +17,7 @@ neither changes the length of the list nor moves it.
 since nothing checks the dead code after one that always runs. A `continue`
 in a `while` first counts the step. Before a `break`, the branch may also
 move a variable from the loop around, which then holds no value after the
-loop. No `finally` leaves a loop around it. In the body of a `try` with a
-handler, nothing in such a branch raises: the model destroys too early what
-the handler reads (`e_handler_value_used_break.mojo.held` in
-`tests/sweep/finally/`).
+loop. No `finally` leaves a loop around it.
 -/
 
 namespace MojoGrimoireGen.Full
@@ -222,11 +219,11 @@ def exitStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   let c ← testOf env sh (always := true)
   let saved ← get
   let breaks ← lift (chance 1 2)
-  modify fun c => { c with leaving := breaks, raises := c.raises && !c.caught }
+  modify fun c => { c with leaving := breaks }
   let ss ← (List.range (← lift (below 3))).mapM fun _ => simpleStmt env sh
   let post := (← get).vars
   if breaks then modify fun c => { c with breaks := post :: c.breaks }
-  modify fun c => { c with leaving := saved.leaving, raises := saved.raises, vars := (restrict saved.vars post).zip saved.vars |>.map fun (v, p) =>
+  modify fun c => { c with leaving := saved.leaving, vars := (restrict saved.vars post).zip saved.vars |>.map fun (v, p) =>
     { v with init := p.init, minLen := p.minLen, pinned := p.pinned, frozen := p.frozen } }
   newStatement
   let last := if breaks then [Stmt.loopExit .breakLoop] else step ++ [.loopExit .continueLoop]

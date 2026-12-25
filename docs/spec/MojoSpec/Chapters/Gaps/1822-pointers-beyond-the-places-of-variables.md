@@ -25,10 +25,9 @@ of these
   places apart, `strided_load` and `gather`.
 - A pointer to places of variables in a dictionary or in another collection that is no list, array,
   tuple or optional value.
-- The references that end when a call is given a pointer that may change a list. With
-  `var t = (Pointer(to=xs), 3)`, a reference `ref x = xs[0]` is invalid after `t[1]` or `len(t)`, since
-  these are calls that are given `t`. The specification lets `x` stay valid. The same holds for a pointer
-  or a struct that holds one as the argument for a parameter of any convention.
+- Some of the calls that end a reference to an element of a list: `Bool(s)` and `s.copy()` for a
+  view `s` of lists, a loop over `reversed` or `enumerate` of a view that no variable holds, and a call that
+  is given a parameter `s: Span[List[T], _]` of the function. The specification lets the reference stay valid.
 - A static method that is called with the origins of its struct, `V[origin_of(x)].make(x)`.
 - A type of a struct that names some of its parameters, some of them origins, and leaves the
   rest open with `...`, as in `V[n=3, ...]`.
@@ -37,9 +36,9 @@ of these
   argument for `mut x: T` with a type parameter `T`.
 - A list of `StringSpan` values as the argument for `xs: List[T]`, as in
   `f([s[byte=0:2]])`.
-- A pointer with an origin of any value, such as `MutAnyOrigin`, in a function
-  with a variable whose destruction runs code. Each use of the pointer keeps
-  every variable in scope alive.
+- In a function with a variable whose destruction runs code, an expression that only looks at a
+  pointer with an origin of any value, such as `MutUnsafeAnyOrigin`, as `p == q` does, and a call that is given
+  such a pointer when no variable holds it.
 - A parameter of the type `Pointer` with no argument in brackets.
 - An index in an origin that is no number, as in `ref [self.xs[i]] T`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.

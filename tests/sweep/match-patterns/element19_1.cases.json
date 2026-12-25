@@ -1,0 +1,4 @@
+{"template": "element19.template", "cases": [
+{"name": "da_list", "statements": ["def main():\n    var s = SL()\n    match s:\n        case [[0, a], [b, *_]]: print(\"x\", a, b)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "get 1", "x 1 1"]},
+{"name": "da_liststar", "statements": ["def main():\n    var s = SL()\n    match s:\n        case [[*r, a], _]: print(\"x\", len(r), a)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["get 0", "x 1 1"]}
+]}
