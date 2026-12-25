@@ -51,6 +51,7 @@ import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
+import MojoSpec.Comptime.UnknownValues
 import MojoSpec.Comptime.TraitParts
 import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Levels
@@ -234,6 +235,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.UnknownValues "Values that are not known" MojoSpec.Comptime.UnknownValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitParts "Traits of types that hold values" MojoSpec.Comptime.TraitParts (level := 1)}
 

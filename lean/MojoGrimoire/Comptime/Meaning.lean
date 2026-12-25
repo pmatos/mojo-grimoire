@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.Conversions
 import MojoGrimoire.Comptime.FunctionTypes
 import MojoGrimoire.Comptime.TypeExpressions
+import MojoGrimoire.Comptime.UnknownValues
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -15,29 +16,6 @@ a constant is a constant too, and takes no value of the whole
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The value of the expression `e` in the pass that checks every declaration,
-which computes nothing: what its normal form tells of it. A statement of the
-program checks the expression where it stands. -/
-def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
-  let st ← get
-  let checks (t : Ty) : Stmt := if t == .unknown then .discard e else .decl s!"check__v{st.fresh}" t (some e)
-  if let .call f [] := e then
-    if let some _ := st.table f then
-      if let some fd := findFun st.out f then
-        if t == .unknown || t == fd.result then return .value e fd.result
-  addExtra (checks t)
-  modify fun st => { st with fresh := st.fresh + 1 }
-  if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
-  match ← typeWhere st.out (declScope sc.within.name) id t e with
-  | none => pure (.value (.call (← marked .failedEvaluation) []) t)
-  | some (u, _) =>
-    let u := settledTy u
-    let n := match norm st.table false e, u with
-      | .other k, .num (.int j) => .atom j k
-      | n@(.int ..), .num _ | n@(.bool _), .bool | n@(.bool _), .num .bool => n
-      | n, _ => .other n.key
-    pure (.value (← symbolFor n u) u)
 
 /-- The value of the expression `e`, which names nothing of compile-time code
 any more, where the type `t` is expected. The bodies that it may run are read

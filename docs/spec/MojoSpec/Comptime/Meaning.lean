@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf
+:::readable MojoGrimoire.Comptime.valueOf
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
 variable is, also by an initializer with brackets. Where the values of parameters
@@ -68,8 +68,6 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 :::
 
 ```pins
-MojoGrimoire.Comptime.unknownValue 6104400488838238890
-
 MojoGrimoire.Comptime.valueOf 14573588854983813271
 
 MojoGrimoire.Comptime.headOf 5793016519296434914

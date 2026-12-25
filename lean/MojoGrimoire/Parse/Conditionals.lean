@@ -1,8 +1,6 @@
 import MojoGrimoire.Parse.WriteBack
 import MojoGrimoire.Parse.ComprehensionKinds
-import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.OwnLoops
-import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns

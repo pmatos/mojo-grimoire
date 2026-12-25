@@ -1,6 +1,4 @@
-import MojoGrimoire.Comptime.Called
 import MojoGrimoire.Comptime.Clauses
-import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.PackTargets

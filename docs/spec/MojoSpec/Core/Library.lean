@@ -67,12 +67,6 @@ an empty text. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
-:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
-*Definition: the small names of the library.* These are functions, types and
-constants of the library that a file must import, each with the module that has
-it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
-:::
-
 :::readable MojoGrimoire.Core.crashReport
 *Definition: a crash.* A program ends by a crash at a call of `abort` or
 `breakpoint`, at a `debug_assert` that is on and fails, and after a critical
@@ -289,10 +283,6 @@ MojoGrimoire.Core.orderings 18274635318381213109
 MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
-
-MojoGrimoire.Core.smallNames 7327918836199414205
-
-MojoGrimoire.Core.randomNames 4558647430156373534
 
 MojoGrimoire.Core.crashReport 6986266872778612960
 
