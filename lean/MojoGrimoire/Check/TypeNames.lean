@@ -87,6 +87,7 @@ def indexCallError (x : Name) : Option CheckError := do
   | ["origin", n] => pure (.invalidOrigin n)
   | ["escape", n] => pure (.escapingReference n)
   | ["manager", n] => pure (.consumingManager n)
+  | ["exclusive", n] => pure (.argumentExclusivity (.var n))
   | _ => none
 
 /-- Carry a malformed type from a callee's signature to the point
@@ -123,6 +124,7 @@ def indexErrorType : CheckError → Ty
   | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
   | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
   | .consumingManager s => hiddenTy (indexCall ++ "manager:" ++ s)
+  | .argumentExclusivity (.var x) => hiddenTy (indexCall ++ "exclusive:" ++ x)
   | .invalidType t => indexInvalidType t
   | _ => hiddenTy "$indexType"
 

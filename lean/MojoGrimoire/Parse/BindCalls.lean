@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Subscripts
+import MojoGrimoire.Parse.IteratorNames
 import MojoGrimoire.Parse.NamedMembers
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.WholeValues
@@ -149,12 +150,26 @@ def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Ex
     | .place (.var f) => bindCall prog env f args
     | c => bindReceiver prog env c args
 
+/-- The call `f(args)`, whose operands are bound, when it is `reversed` of elements in braces: they
+stand for a sequence there, not for a set, and each stays where it is (#1825). -/
+def reversedBraces? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Option Expr := do
+  let [.call c es@(_ :: _)] := args | none
+  guard (f == "reversed" && c == setCall && (env.lookup f).isNone && libraryNames prog f)
+  pure (.call f [.call "List" [.list .unknown es]])
+
+/-- The call `c(args)` that no declaration takes, when `c` gives an iterator function a parameter in
+brackets, which it has not (#1825). -/
+def bracketedIterator? (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Option Expr := do
+  let .place (.index (.var f) _) := c | none
+  guard (iteratorFunctions.contains f && builtinName prog f && (env.lookup f).isNone)
+  pure (.call (noMatchName f) (args.map borrowedTransfer))
+
 /-- The call or the literal `e`, whose operands are bound. What makes a value from
 another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
 that is given it needs (`unmoved`). -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
   | .call f args =>
-    if let some e := askedMethod? prog env f args then e else
+    if let some e := askedMethod? prog env f args <|> reversedBraces? prog env f args then e else
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
@@ -221,7 +236,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       | _ => none
     match turn with
     | some (f, k) => bindTurn prog env f k args
-    | none => bindCalled prog env (bindExpr prog env c) args
+    | none => (bracketedIterator? prog env c args).getD <| bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => unmoved (bindMade prog env (.list t (bindList prog env es)))
   | .listInit t es => unmoved (bindMade prog env (.listInit t (bindList prog env es)))

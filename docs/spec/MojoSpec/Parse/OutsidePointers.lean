@@ -21,14 +21,14 @@ array, tuple or optional value, is outside the subset, unless its origin is `Mut
 use of such a pointer keeps every variable in scope alive.
 :::
 
-:::readable MojoGrimoire.Parse.passesOrigins
+:::readable MojoGrimoire.Parse.iterates MojoGrimoire.Parse.passesOrigins
 *Definition: pointers for type parameters.* A program that has type parameters and also
-pointers or views may give a type parameter the type of one, which names an origin. Such
+pointers, views or iterators outside the head of a loop may give a type parameter the type of one, which names an origin. Such
 a program is read as one with compile-time code.
 :::
 
 ```pins
-MojoGrimoire.Parse.passesOrigins 6391250332148008101
+MojoGrimoire.Parse.passesOrigins 9617175059316152848
 
 MojoGrimoire.Parse.outsideHeldPointer 5738527258721383503
 
@@ -43,4 +43,6 @@ MojoGrimoire.Parse.endShows 5150095364245875905
 MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
 
 MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
+
+MojoGrimoire.Parse.iterates 10064015144121257765
 ```

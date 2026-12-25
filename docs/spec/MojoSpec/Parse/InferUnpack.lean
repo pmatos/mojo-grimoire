@@ -75,6 +75,12 @@ of a value. An element that the loop owns gets its name with no further move
 only when a statement of the body reads the name itself.
 :::
 
+:::readable MojoGrimoire.Parse.takesElement
+*Rule: a tuple that the loop owns, without `var` before the pattern.* When each part of the pattern is `var x`, `_` or a pattern in
+parentheses, as in `for var a, _ in zip(xs, ys)`, the parts move out of the tuple. One plain name stands for its part instead,
+and the tuple stays whole. A `var` beside such a name copies its part.
+:::
+
 :::readable MojoGrimoire.Parse.ownParts?
 *Rule: a tuple with a view, taken apart.* No tuple holds a view here, so `var a, b = p[0], p[1]` first gives each
 element a variable of its own, in order, and then names them. The other elements may be numbers, `Bool`s, texts or
@@ -84,7 +90,7 @@ characters. A pattern inside the pattern, and a transfer among the elements, are
 ```pins
 MojoGrimoire.Parse.heldPart 3032723508181287943
 
-MojoGrimoire.Parse.takeApart 17008287475164747128
+MojoGrimoire.Parse.takeApart 11997633064311606994
 
 MojoGrimoire.Parse.bindPart? 7514999988963355878
 
@@ -94,11 +100,11 @@ MojoGrimoire.Parse.placesOnly 4112385039885040919
 
 MojoGrimoire.Parse.placeOrPlaces 8949342649543201570
 
-MojoGrimoire.Parse.takenPart 5487466442820162040
+MojoGrimoire.Parse.takenPart 17802708084872010166
 
 MojoGrimoire.Parse.holdTuple 8481153565451604758
 
-MojoGrimoire.Parse.unpackStmt 17873618932854420602
+MojoGrimoire.Parse.unpackStmt 6750954544968958483
 
 MojoGrimoire.Parse.inferUnpack 18314487751506912019
 
@@ -112,7 +118,7 @@ MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
 MojoGrimoire.Parse.TyEnv.loopTuple 7503450506096286831
 
-MojoGrimoire.Parse.nameElement 5089041516550470285
+MojoGrimoire.Parse.nameElement 14220482561048263721
 
 MojoGrimoire.Parse.TyEnv.gotten 570680178991439409
 
@@ -124,5 +130,7 @@ MojoGrimoire.Parse.ownParts? 1433537381472760419
 
 MojoGrimoire.Parse.giveName 18342953606280606901
 
-MojoGrimoire.Parse.openTuple 6695000914001892196
+MojoGrimoire.Parse.openTuple 15630833388288353764
+
+MojoGrimoire.Parse.takesElement 15278093848145836902
 ```

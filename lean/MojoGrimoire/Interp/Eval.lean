@@ -269,15 +269,16 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     fin r args
     pure r.narrow
 
-/-- Evaluates a call, releasing what it made (#199). -/
+/-- Evaluates a call, releasing what it made. -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
+    let discard := discard && diesFirst prog env e
     let hid := callTemps e post
     let (late, due) := lateDrops (writesBack prog env e) (post.filter (!(hid.filled ++ hid.shown).flatten.contains ·))
-    let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) (fun ps => do dropAll prog n env (← ps.filterM (diesRaised env))) e early late due discard hid
+    let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) (·.filterM (diesRaised env) >>= dropAll prog n env) e early late due discard hid
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let r ← match e with
     | .call f args =>
@@ -306,7 +307,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     dropAll prog n env due
     pure (if discard && r matches .value _ then .value .none else r)
 
-/-- What `len` reads, or the iterable whose elements a new list takes. -/
+/-- What `len` reads, or the iterable that a new list copies. -/
 def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements := true) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel

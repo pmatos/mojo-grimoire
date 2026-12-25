@@ -29,13 +29,16 @@ first to the last: the version that reads copies each, and the one that owns mov
 `zip(it, f())` is copied after `f()` returns, and an iterator without a name that is only read dies after the call.
 When the version that reads is given `it^`, it borrows `it`, which stays initialized. The type of a `zip` names the
 iterators that it copied by `copy()`, and they live as long as the `zip` does.
+
+An `Optional` is given as it is. The function makes the iterator over it, once all arguments are there, from a copy
+or from the `Optional` that it owns. A `zip` that copies one names it, so it lives as long as the `zip`.
 :::
 
 :::readable MojoGrimoire.Parse.unboundedRange MojoGrimoire.Parse.entriesMethods MojoGrimoire.Parse.TyEnv.entriesCall?
 *Rule: methods that make an iterator.* `d.keys()`, `d.values()` and `d.items()` give an iterator over the
 dictionary `d`, whose elements may change when `d` may. `r.__reversed__()` of a range is `reversed(r)`. The
 iterator `reversed(r)` of a range of floating-point numbers has no bounds: to ask for them is
-`violatedConstraint`.
+`violatedConstraint`. So it is for the range itself. Both bounds of a range of integers are its length.
 :::
 
 :::readable MojoGrimoire.Parse.walkedPlace MojoGrimoire.Parse.iterCall MojoGrimoire.Parse.TyEnv.iterValue?
@@ -53,13 +56,13 @@ MojoGrimoire.Parse.TyEnv.iteratorOver 5514918786565280043
 
 MojoGrimoire.Parse.iteratorKinds 17033352169875297647
 
-MojoGrimoire.Parse.TyEnv.iteratorValue 15720467620430964441
+MojoGrimoire.Parse.TyEnv.iteratorValue 3535269608239303312
 
 MojoGrimoire.Parse.unboundedRange 1890763754774463103
 
 MojoGrimoire.Parse.entriesMethods 8359637419769544974
 
-MojoGrimoire.Parse.TyEnv.entriesCall? 3552126653942826825
+MojoGrimoire.Parse.TyEnv.entriesCall? 18281948296616704296
 
 MojoGrimoire.Parse.walkedPlace 383376770327080640
 
@@ -67,9 +70,9 @@ MojoGrimoire.Parse.iterCall 4599930450959354962
 
 MojoGrimoire.Parse.TyEnv.iterValue? 4053672552381752607
 
-MojoGrimoire.Parse.TyEnv.pointerTo 17558604895133205546
+MojoGrimoire.Parse.TyEnv.pointerTo 7730599194976946958
 
-MojoGrimoire.Parse.TyEnv.givenIterator 13065683101191784470
+MojoGrimoire.Parse.TyEnv.givenIterator 13858738893573199544
 
-MojoGrimoire.Parse.givenIterators 12312189709518771578
+MojoGrimoire.Parse.givenIterators 4826943502849119376
 ```

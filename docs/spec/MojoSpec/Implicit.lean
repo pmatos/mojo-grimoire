@@ -84,6 +84,7 @@ import MojoSpec.Parse.BorrowedArgs
 import MojoSpec.Parse.RefValues
 import MojoSpec.Parse.Loops
 import MojoSpec.Parse.LoopElse
+import MojoSpec.Parse.LoopRounds
 import MojoSpec.Parse.RunsCall
 import MojoSpec.Parse.BareTypes
 import MojoSpec.Parse.InferStmt
@@ -296,6 +297,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.OwnLoops "Loops over iterators of the program" MojoSpec.Parse.OwnLoops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LoopElse "The else block of a loop" MojoSpec.Parse.LoopElse (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LoopRounds "How long a loop needs its iterator" MojoSpec.Parse.LoopRounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BareTypes "Types written without parameters" MojoSpec.Parse.BareTypes (level := 1)}
 

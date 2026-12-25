@@ -16,7 +16,7 @@ place that the pointer `p` points to.
 :::readable MojoGrimoire.Check.pointerMaker MojoGrimoire.Check.pointerTo MojoGrimoire.Check.pointedSelf MojoGrimoire.Check.pointerMakerSig
 *Rule: making a pointer.* `Pointer(to=p)` takes any place. The pointer has the
 origin of the place and can change its target when the place can change. It does
-not copy the value.
+not copy the value. The pointer that an iterator function makes of an argument that it borrows only reads.
 :::
 
 :::readable MojoGrimoire.Check.fromAddress MojoGrimoire.Check.fromAddressSig MojoGrimoire.Check.pointerAddress MojoGrimoire.Check.danglingName MojoGrimoire.Check.danglingPointer
@@ -114,7 +114,7 @@ MojoGrimoire.Check.pointerTo 11412819247209104617
 
 MojoGrimoire.Check.pointedSelf 13270186223724055293
 
-MojoGrimoire.Check.pointerMakerSig 12855742028036885355
+MojoGrimoire.Check.pointerMakerSig 14623242108682314891
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 

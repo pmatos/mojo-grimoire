@@ -112,10 +112,12 @@ def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stm
 /-- The value of the element that `e` names, which a pattern takes from the
 hidden variable `h`: moved out of a tuple of its own, and read otherwise, or
 from the variable that stands for it when there is no tuple (`sharedPart`,
-`ownPart`). -/
+`ownPart`), or from a tuple that stays whole (`wholeMark`). -/
 def takenPart (env : TyEnv) (h : Name) (k : Nat) : Expr × Bool :=
   let own := ownedUnpack h
-  if (env.lookup own).isSome then (.transfer (.index (.var own) (.int k)), true)
+  if (env.lookup own).isSome then
+    if (env.lookup (wholeMark h)).isSome then (.place (.index (.var own) (.int k)), false)
+    else (.transfer (.index (.var own) (.int k)), true)
   else if (env.lookup (sharedPart h k)).isSome then (.place (.var (sharedPart h k)), false)
   else if let some t := env.lookup (ownPart h k) then
     (if isView t then .place (.var (ownPart h k)) else .transfer (.var (ownPart h k)), false)
@@ -136,9 +138,9 @@ apart the hidden tuple `h`, a value of its own, before the statements `rest`:
 they move the whole tuple, element by element, an element that is taken apart in
 turn as one. A name that the statements themselves read gets its element by this
 move alone, unless it waits for its turn (`TyEnv.partWaits`), as each part of an
-assignment does. -/
+assignment does. No tuple among the elements dies before they all have moved. -/
 def takeApart (env : TyEnv) (h : Name) (ps rest : List Stmt) : List Stmt :=
-  ps.filterMap fun s => (stmtPart? s).bind fun (_, k) =>
+  let moves := ps.filterMap fun s => (stmtPart? s).bind fun (_, k) =>
     let e := Expr.transfer (.index (.var (ownedUnpack h)) (.int k))
     match s with
     | .decl x t _ => some <|
@@ -148,6 +150,9 @@ def takeApart (env : TyEnv) (h : Name) (ps rest : List Stmt) : List Stmt :=
         if env.partWaits x || !rest.any (Stmt.reads x) then .decl (heldPart h k) t (some e) else .assign (.var x) e
       else .decl (if x == "_" || (env.lookup x).isNone && !rest.any (Stmt.reads x) then heldPart h k else x) t (some e)
     | .assign .. | .discard _ => if env.partWaits h then some (.decl (heldPart h k) .unknown (some e)) else none
+    | _ => none
+  moves ++ ps.dropLast.filterMap fun
+    | .decl x .. => if isUnpacked x then some (.discard (.place (.var (ownedUnpack x)))) else none
     | _ => none
 
 /-- What a `var` pattern does for the name `x` of the element `k` of the tuple
@@ -211,7 +216,7 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
 /-- What comes before the statement `s` of a pattern, before the statements
 `rest`, when it is the first that takes a part of its tuple: what the pattern
 declares ahead (`TyEnv.planPattern`), and the move of the whole tuple when it is
-a value of its own (`takeApart`). -/
+a value of its own (`takeApart`) and no name stands for a part of it (`wholeMark`). -/
 def openTuple (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : List Stmt × TyEnv :=
   match stmtPart? s with
   | some (h, 0) =>
@@ -219,6 +224,7 @@ def openTuple (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Lis
     let (ms, after) := patternSplit (s :: rest)
     let ps := partsOf h ms
     let (names, env) := env.planPattern prog ms h owned
+    if owned && ps.any (· matches .refDecl ..) then (names, env.push (wholeMark h) .noneType) else
     (names ++ if owned then takeApart env h ps after else [], env)
   | _ => ([], env)
 
@@ -242,7 +248,7 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
   | .decl x t (some e) =>
     let bound := do
       let (h, k) ← unpackPart? e
-      guard (env.lookup (ownedUnpack h)).isSome
+      guard ((env.lookup (ownedUnpack h)).isSome && (env.lookup (wholeMark h)).isNone)
       bindPart? env h k x t
     if let some ss := bound then
       let own := ownedUnpack x
@@ -284,6 +290,12 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       else [.assign q part]
   | _ => none
 
+/-- Whether the pattern of the loop variable `h`, whose statements start `body`, takes the parts of a
+tuple that the loop owns out of it, without a `var` before the whole pattern (`takesParts`). -/
+def takesElement (h : Name) (body : List Stmt) : Bool :=
+  let ps := partsOf h (patternSplit body).1
+  !ps.isEmpty && ps.all (· matches .decl ..)
+
 /-- The variable that holds each element `h` of a `for`, which the loop `owns` or not,
 and its binding, where `body` names the element as `b` says (`loopTuple`). -/
 def nameElement (h : Name) (owns : Bool) (b : LoopBinding) (body : List Stmt) : Name × LoopBinding :=
@@ -291,7 +303,7 @@ def nameElement (h : Name) (owns : Bool) (b : LoopBinding) (body : List Stmt) : 
   else if !isUnpacked h then
     (if !owns || h == "_" || body.any (Stmt.reads h) then h
       else if Stmt.blockNames h body then lateName h else unusedName h, b)
-  else if owns && b == .var then (ownedUnpack h, .var) else (h, .plain)
+  else if owns && (b == .var || takesElement h body) then (ownedUnpack h, .var) else (h, .plain)
 
 /-- The variable and the binding of a `for` over `source`, of the type `t`,
 whose `body` names each element `h`, as `b` says. The parts of an element that

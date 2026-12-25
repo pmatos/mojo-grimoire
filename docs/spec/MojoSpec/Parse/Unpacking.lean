@@ -41,11 +41,12 @@ each part. `a` takes the first element and `c` the last. `*b`, which stands at
 most once, takes the elements between.
 :::
 
-:::readable MojoGrimoire.Parse.unpackInto MojoGrimoire.Parse.elementsInto MojoGrimoire.Parse.partInto MojoGrimoire.Parse.unpackDepth MojoGrimoire.Parse.unpackStmts MojoGrimoire.Parse.elementStmts
+:::readable MojoGrimoire.Parse.unpackInto MojoGrimoire.Parse.elementsInto MojoGrimoire.Parse.partInto MojoGrimoire.Parse.unpackDepth MojoGrimoire.Parse.unpackStmts MojoGrimoire.Parse.takesParts MojoGrimoire.Parse.elementStmts
 *Definition: nested patterns.* In `var a, (b, c) = e` the second element is
 taken into a hidden variable of its own, and `b` and `c` are the parts of
 that one. The parts of a nested pattern are taken where it stands, before the
 part that follows it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
+In the pattern of a `for`, a `_` beside parts that all leave the tuple leaves it too.
 :::
 
 ```pins
@@ -66,7 +67,7 @@ MojoGrimoire.Parse.PatternKind.bind 16710540365558773094
 
 MojoGrimoire.Parse.assigns 7140273803455567890
 
-MojoGrimoire.Parse.unpackInto 6825420355012413682
+MojoGrimoire.Parse.unpackInto 12102369809528781263
 
 MojoGrimoire.Parse.unpackDepth 2000401905097686928
 
@@ -95,4 +96,6 @@ MojoGrimoire.Parse.elementsInto 13003309795514995064
 MojoGrimoire.Parse.partInto 5341564289976863722
 
 MojoGrimoire.Parse.elementStmts 9130390213761867866
+
+MojoGrimoire.Parse.takesParts 10751569577149141136
 ```

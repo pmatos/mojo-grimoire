@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Exit
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Parse.Shadows
 
 /-!
@@ -97,10 +98,6 @@ def loopParts (byCase : Bool) (c : Expr) (body : List Stmt) : List Stmt × Expr 
   match c, hidden, rest with
   | .bool true, true, .ifElse test _ _ :: rest => (first, test, rest)
   | _, _, _ => ([], c, body)
-
-/-- What starts the name of the variable that holds the iterator of a loop over a
-struct of the program. No program can write it. -/
-def iteratorName : Name := "$iterator"
 
 /-- Whether `e` asks the iterator of a loop (`iteratorName`) for an element. -/
 def asksIterator : Expr → Bool

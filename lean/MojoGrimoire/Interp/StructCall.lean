@@ -206,10 +206,10 @@ where
 /-- Stores the value `v` that the assignment `p = e` makes into its target
 `r`, and then destroys the value that `r` held, if any. The value is built in
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
-or is a call that may raise and gives a value (`raisesAtTop`), but that of
-`__next__` in a loop (`isNextElement`), or the target
+or is a call that may raise and gives a value (`raisesAtTop`), or the target
 held its old value until `e` was done, as in `a = f(a)` and `a = f(a^)`
-(`heldAtTop`): it then moves there last. A bit copy (`bitCopied`) through the
+(`heldAtTop`): it then moves there last, but not that of
+`__next__` in a loop (`isNextElement`). A bit copy (`bitCopied`) through the
 reference that a call returns never moves: the store makes it in the target. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
     (v : Value) (r : Ref) : EvalM Unit := do
@@ -218,8 +218,8 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
   unless old.empty || (← keepsBytes r old) do ev.destroy old
   let refers := refersAtTop prog (placeTy prog env) e
   let t := placeTy prog env p
-  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p refers e ||
-      !refers && raisesAtTop prog (placeTy prog env) e && !isNextElement p) && !(refers && t.any (bitCopied prog)) then
+  if ownsInits prog false && (takesValue e || !old.empty || !isNextElement p e &&
+      (heldAtTop p refers e || !refers && raisesAtTop prog (placeTy prog env) e)) && !(refers && t.any (bitCopied prog)) then
     writeRef r (← moved prog fuel ev t (← take r))
 
 /-- The result of an operation that may raise, after which the values in `pre`

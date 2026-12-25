@@ -55,7 +55,7 @@ and its `__next__` a value and no reference. It may raise `StopIteration` only. 
 ```pins
 MojoGrimoire.Parse.TyEnv.ownLoop? 763269306729688032
 
-MojoGrimoire.Parse.TyEnv.loopOver 16410636264524325380
+MojoGrimoire.Parse.TyEnv.loopOver 17095682466910729736
 
 MojoGrimoire.Parse.notAsked? 15687874943692254977
 

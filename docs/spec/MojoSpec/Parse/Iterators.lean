@@ -50,12 +50,13 @@ in the subset, and is rejected there as a call of the missing method. So is one 
 call that takes no such arguments. A loop with `for ref` over an iterator that makes its elements names a value of the round's own.
 :::
 
-:::readable MojoGrimoire.Parse.changingIterator
+:::readable MojoGrimoire.Parse.changingIterator MojoGrimoire.Parse.Steps.changing
 *Rule: `enumerate` changes its list.* `enumerate(xs)` takes $`xs` as a list that may change,
-so the loop invalidates the references into $`xs`. A loop over a view changes nothing. `zip`, `map` and `filter` do not.
+so the loop invalidates the references into $`xs`. So do `cycle(xs)` and `product(xs, ys)`. `zip`, `map`, `filter`, `take` and `drop` do not,
+and a loop over a view changes nothing.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace?
+:::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace? MojoGrimoire.Parse.sharedPlace MojoGrimoire.Parse.TyEnv.clash MojoGrimoire.Parse.failsFirst
 *Rule: one list twice.* An iterator refers to the places that it walks. That
 of `enumerate(xs)`, `cycle(xs)`, `product(xs, ys)`, `reversed(xs)` or of a slice
 can change `xs`, if `xs` can change; the other functions only read it. An iterator made of
@@ -63,7 +64,8 @@ others refers to what they refer to. Two arguments of one `zip` that refer to
 places that overlap are `argumentExclusivity` when one of them can change its
 place. So `zip(xs, enumerate(xs))` is an error, and `zip(xs, xs)` is not. The same
 holds for `product`, which also takes no list beside another iterator over it:
-`product(xs, xs)` has a meaning and `product(xs, take(xs, 1))` is an error.
+`product(xs, xs)` has a meaning, where both only read `xs`, and `product(xs, take(xs, 1))` is an error. A parameter that is a view of a list
+that may change counts as that list, so `zip(p, p)` is an error too. An argument that fits no declaration comes before this error.
 :::
 
 :::readable MojoGrimoire.Parse.namedElement MojoGrimoire.Parse.TyEnv.anyLoop MojoGrimoire.Parse.TyEnv.forLoop
@@ -82,7 +84,7 @@ to the name from there.
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.anyLoop 4889522519408563542
+MojoGrimoire.Parse.TyEnv.anyLoop 13764133816663012531
 
 MojoGrimoire.Parse.TyEnv.valueLoop 2683457437546544407
 
@@ -90,7 +92,7 @@ MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
 MojoGrimoire.Parse.iterated? 9983428792546604273
 
-MojoGrimoire.Parse.TyEnv.steps 4986023724632406859
+MojoGrimoire.Parse.TyEnv.steps 9340368550184703911
 
 
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862
@@ -101,11 +103,11 @@ MojoGrimoire.Parse.iteratorOutside 14138070042290240420
 
 MojoGrimoire.Parse.TyEnv.heldPlaces 11116042771903262515
 
-MojoGrimoire.Parse.TyEnv.sharedPlace? 17361598562592137377
+MojoGrimoire.Parse.TyEnv.sharedPlace? 1807287580121799687
 
 MojoGrimoire.Parse.TyEnv.walkable 15798806042684985778
 
-MojoGrimoire.Parse.TyEnv.bindable 16853001838871898238
+MojoGrimoire.Parse.TyEnv.bindable 1103183459091891368
 
 MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
@@ -120,4 +122,11 @@ MojoGrimoire.Parse.lacksIter 1404098583168371367
 
 MojoGrimoire.Parse.changingIterator 16719668944225530837
 
+MojoGrimoire.Parse.Steps.changing 423175832816389550
+
+MojoGrimoire.Parse.sharedPlace 17770696312716831499
+
+MojoGrimoire.Parse.TyEnv.clash 320378659456490479
+
+MojoGrimoire.Parse.failsFirst 4402041139184127890
 ```

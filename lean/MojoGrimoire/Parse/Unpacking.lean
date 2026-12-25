@@ -92,6 +92,14 @@ def lengthTest (h : Name) (n : Nat) (more : Bool) : Stmt :=
 /-- The place of the `*` among the parts `ps` of a pattern in brackets. -/
 def starIndex (ps : List Expr) : Option Nat := ps.findIdx? (· matches .call "$star" _)
 
+/-- Whether a loop that owns a tuple takes the parts `ps` of its pattern out of it without a `var`
+before the whole pattern: each part has a `var` of its own, is a pattern itself or is `_`. One plain
+name is enough to leave the tuple whole (#1825). -/
+def takesParts (ps : List Expr) : Bool :=
+  ps.all fun
+    | .call "$var" _ | .call "$tuple" _ | .call "$elements" _ => true
+    | p => p == .place (.var "_")
+
 mutual
 /-- The statements that take apart the hidden variable `h` into the parts
 `ps` of a tuple, depth first in the order of the text. `fuel` bounds how deep
@@ -99,7 +107,11 @@ patterns nest. -/
 def unpackInto (kind : PatternKind) (fuel : Nat) (h : Name) (ps : List Expr) : List Stmt :=
   match fuel with
   | 0 => []
-  | fuel + 1 => ps.zipIdx.flatMap fun (p, i) => partInto kind fuel h i p (unpackPart h i)
+  | fuel + 1 =>
+    -- A `_` beside parts that are taken out is taken out too.
+    let own := if kind == .ref && takesParts ps then .var else kind
+    ps.zipIdx.flatMap fun (p, i) =>
+      partInto (if p == .place (.var "_") then own else kind) fuel h i p (unpackPart h i)
 
 /-- The statements that take the elements of the sequence `h` into the parts
 `ps`, after the test of its length: each element, and what is nested in it, in

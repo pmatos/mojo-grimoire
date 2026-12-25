@@ -8,7 +8,6 @@
     "allocations/al_new_T": 1822,
     "allocations/al_span": 1822,
     "allocations/al_thin": 1822,
-    "allocations/am_generic": 1822,
     "allocations/am_isnone": 1822,
     "allocations/am_noarg": 1822,
     "allocations/an_cond": 1822,

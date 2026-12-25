@@ -76,12 +76,17 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 `r.__iter__()`.
 :::
 
+:::readable MojoGrimoire.Parse.reversedBraces? MojoGrimoire.Parse.bracketedIterator?
+*Rule: `reversed({…})`, and brackets.* Elements in braces are no set for `reversed` but a sequence, so one that stands there twice is given twice.
+`enumerate`, `zip` and the other iterator functions have no parameters in brackets: `map[f](xs)` is `noMatchingInit`.
+:::
+
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
 MojoGrimoire.Parse.bindPlace 5953038359572777232
 
-MojoGrimoire.Parse.bindExpr 9090611933021156751
+MojoGrimoire.Parse.bindExpr 16295610434664385049
 
 MojoGrimoire.Parse.bindCalled 17745970495781031896
 
@@ -103,7 +108,7 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 
 MojoGrimoire.Parse.bindGiven 9140001103614025800
 
-MojoGrimoire.Parse.bindMade 15226003764492189797
+MojoGrimoire.Parse.bindMade 16569210602552546723
 
 MojoGrimoire.Parse.ownIterable? 11822751605835115387
 
@@ -112,4 +117,8 @@ MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 MojoGrimoire.Parse.askedMethod? 17771551766514498807
 
 MojoGrimoire.Parse.calledField 7421387775655761971
+
+MojoGrimoire.Parse.reversedBraces? 4189059839533715164
+
+MojoGrimoire.Parse.bracketedIterator? 15740682426908212887
 ```

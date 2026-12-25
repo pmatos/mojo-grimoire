@@ -57,9 +57,12 @@ def anyPointer (t : Ty) (x : Name) : Param :=
 write this name, so no origin in the type of the receiver is it. -/
 def pointedSelf : Name := "$self"
 
-/-- The method `pointerMaker` of a value of type `t`. -/
-def pointerMakerSig (t : Ty) : Signature :=
-  ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo t pointedSelf, none, false⟩
+/-- The method `pointerMaker` of a value of type `t`. With an argument, the pointer only reads: a
+function that borrows its argument makes one (#1825). -/
+def pointerMakerSig (t : Ty) (reads := false) : Signature :=
+  if reads then ⟨some ⟨.ref, pointedSelf, t⟩, [⟨.read, "reads", .bool⟩],
+    .listIter t (.pointer .reading (.parts [⟨pointedSelf, []⟩])), none, false⟩
+  else ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo t pointedSelf, none, false⟩
 
 /-- The method of a pointer that gives a view of the values from its target on,
 Mojo's `Span(unsafe_ptr=p, length=n)` (#1903). -/

@@ -47,10 +47,26 @@ the points of destruction: without them, the block is the one that was
 written.
 :::
 
+:::readable MojoGrimoire.Elab.raisesResult MojoGrimoire.Elab.fillsStmt MojoGrimoire.Elab.fillsBlock MojoGrimoire.Elab.shiftedDrop
+*Rule: a result of a call that may raise, which nothing uses.* The call builds the value in its variable when a statement
+of the same block uses or assigns the variable. When none does, the value moves once more, after the arguments without a name
+have died, and dies there.
+:::
+
+:::readable MojoGrimoire.Elab.callParts MojoGrimoire.Elab.givesValue MojoGrimoire.Elab.endsBefore
+*Rule: a result that no name takes.* `next(it)` as a statement of its own gives a value that nothing keeps. When the call may raise, this value
+dies after the arguments of the call, and after the variables whose last use is the call. The result of a call
+that cannot raise dies before them.
+:::
+
+:::readable MojoGrimoire.Elab.stripBlock_shiftedDrop MojoGrimoire.Elab.stripBlock_dropWhile MojoGrimoire.Elab.stripBlock_endsBefore
+*Theorem: these keep the program too.* Without the points of destruction, the block is the one that was written.
+:::
+
 ```pins
 MojoGrimoire.Elab.withoutDrop 17999205680192902051
 
-MojoGrimoire.Elab.unmadeCopy 9383496847890614075
+MojoGrimoire.Elab.unmadeCopy 17514914691268936006
 
 MojoGrimoire.Elab.buildsResult 7582924028306723275
 
@@ -61,4 +77,24 @@ MojoGrimoire.Elab.stripBlock_unmadeCopy 13988976940392890788
 MojoGrimoire.Elab.copiesItself 16734709289272506187
 
 MojoGrimoire.Elab.outlivesCopy 18165137722714255944
+
+MojoGrimoire.Elab.raisesResult 13530087377328888857
+
+MojoGrimoire.Elab.fillsStmt 7025368893375369558
+
+MojoGrimoire.Elab.fillsBlock 14434823429561130438
+
+MojoGrimoire.Elab.shiftedDrop 9795747042177805311
+
+MojoGrimoire.Elab.callParts 14673100732496774407
+
+MojoGrimoire.Elab.givesValue 18125033496598391975
+
+MojoGrimoire.Elab.endsBefore 9659381352743177287
+
+MojoGrimoire.Elab.stripBlock_shiftedDrop 8223555535718023108
+
+MojoGrimoire.Elab.stripBlock_dropWhile 3746902550493577535
+
+MojoGrimoire.Elab.stripBlock_endsBefore 12790750649280070317
 ```

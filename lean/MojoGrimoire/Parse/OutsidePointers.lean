@@ -53,13 +53,30 @@ for the pointers that it holds. -/
 def TyEnv.pointerArgOutside (env : TyEnv) (prm : Option Param) : Option String :=
   if prm.any (pointsAnywhere ·.ty) && env.vars.any (endShows ·.2) then some outsideAnyPointer else none
 
+/-- Whether some line of the tokens `toks` without a `for` calls what makes an iterator of the library
+(#1825). The functions that the program declares are none of these. -/
+def iterates (toks : List Token) : Bool :=
+  let pairs := toks.zip (toks.drop 1)
+  let declared := pairs.filterMap fun (t, u) => match t.tok, u.tok with
+    | .ident "def", .ident x => some (x, u.line)
+    | _, _ => none
+  let calls := pairs.filterMap fun (t, u) => match t.tok, u.tok with
+    | .ident x, .sym "(" =>
+      if ["keys", "values", "items"].contains x && !declared.contains (x, t.line) ||
+          (["iter", "reversed", "range"] ++ iteratorFunctions ++ iterationFunctions).contains x && (declared.lookup x).isNone
+        then some t.line else none
+    | _, _ => none
+  !calls.isEmpty &&
+    let loops := toks.filterMap fun t => if t.tok == .ident "for" then some t.line else none
+    calls.any (!loops.contains ·)
+
 /-- Whether the program `prog` with the tokens `toks` may pass a pointer or a
 view for a type parameter: it has one, and names a type of these or makes a
-view. The type names places, which only compile-time code takes out of it
-(`MojoGrimoire.Comptime.closedParams`, #1822). -/
+view, or an iterator elsewhere than on the line of a `for` (`iterates`). The type names places,
+which only compile-time code takes out of it (`MojoGrimoire.Comptime.closedParams`, #1822). -/
 def passesOrigins (prog : Program) (toks : List Token) : Bool :=
   !prog.generics.isEmpty &&
-    (toks.any (fun t => match t.tok with
+    (iterates toks || toks.any (fun t => match t.tok with
       | .ident x => ["Span", "StringSpan"].contains x || (Check.pointerNames.lookup x).isSome
       | _ => false) ||
     (programCallNames prog).any fun m => (Check.ViewOp.ofMethod m).isSome || (m.startsWith "__getitem__["))
