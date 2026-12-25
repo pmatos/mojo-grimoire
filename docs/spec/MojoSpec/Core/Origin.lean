@@ -13,14 +13,16 @@ open MojoSpecSite
 A pointer's type says which values the pointer may point to. It names them
 by an origin.
 
-:::readable MojoGrimoire.Core.OriginStep MojoGrimoire.Core.OriginPart MojoGrimoire.Core.OriginStep.key MojoGrimoire.Core.OriginPart.key
+:::readable MojoGrimoire.Core.OriginStep MojoGrimoire.Core.IndexPart MojoGrimoire.Core.OriginPart MojoGrimoire.Core.OriginStep.key MojoGrimoire.Core.OriginPart.key
 *Definition: places in an origin.* A place in an origin is a variable and a
 path of steps to a part of its value. A step is a field or an element of a
 list. The position of the element is not recorded, so every element of a list
 has the same place. An element of an array has the place of the array itself.
 
-A program may also write a subscript, whose index is a number, a variable or a field of one, the target of a pointer, `p[]`, and the
-origin of a pointer, `p.origin`. They stand for the places that they lead to. An
+A program may also write a subscript, the target of a pointer, `p[]`, and the
+origin of a pointer, `p.origin`. They stand for the places that they lead to. Of the index of
+the subscript only the names in it are kept, each with what it stands for there: a number, a value with elements,
+a function, or an argument. An
 origin parameter `[o: MutOrigin]` or `[o: ImmOrigin]` also says whether the place
 may change.
 :::
@@ -89,7 +91,7 @@ untracked origin adds no place.
 ```pins
 MojoGrimoire.Core.sharedOrigin 13061852760326365911
 
-MojoGrimoire.Core.OriginStep 1663654281265979005
+MojoGrimoire.Core.OriginStep 17765225267869432154
 
 MojoGrimoire.Core.originRoots 8103913034186189651
 
@@ -133,4 +135,6 @@ MojoGrimoire.Core.PointerOrigin.join 3561543175849544154
 MojoGrimoire.Core.untrackedResults 1151407391860701247
 
 MojoGrimoire.Core.readsUntracked 3378537165149793701
+
+MojoGrimoire.Core.IndexPart 8405690628730569409
 ```

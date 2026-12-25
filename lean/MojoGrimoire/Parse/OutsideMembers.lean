@@ -16,7 +16,7 @@ open MojoGrimoire.Check (findStruct triviallyFlags memberKind?)
 has and whose types the model does not have yet (#911). -/
 def unmodelledListMembers : List Name :=
   ["__hash__", "write_to", "write_repr_to", "unsafe_take_allocation",
-   "_storage", "_storage_ptr", "_unsafe_next_uninit_ptr", "_dangling_storage",
+   "_storage", "_dangling_storage",
    "_dealloc_storage", "_write_self_to"]
 
 /-- The methods of a number that the pinned compiler has and the model does

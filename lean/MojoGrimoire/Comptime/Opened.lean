@@ -174,6 +174,8 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
           match assignArgs h ps args with
           | .error _ => (t, [])
           | .ok given =>
+            -- Only `_` or `...` leaves the number of lanes open beside their type.
+            if isSimdName h && args.length < ps.length && !args.any isRest then (t, []) else
             let parts := given.zipIdx.map fun ((q, es), i) => match es.head? with
               | none =>
                 let x := s!"{pre}_{q.name}{end_}"

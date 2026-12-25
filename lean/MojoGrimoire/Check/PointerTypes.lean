@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.PointerConvert
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Program
 
 /-!
@@ -196,11 +197,19 @@ it only reads. -/
 def pointerConv (declared actual : PointerKind) : Conv :=
   if declared == .reading || actual == .reading then .read else .mutable
 
+/-- The origin of a dictionary in place of that of its hidden list of pairs. -/
+def _root_.MojoGrimoire.Core.PointerOrigin.withoutEntries : PointerOrigin → PointerOrigin
+  | .parts ps => .parts (ps.map fun q =>
+      if q.steps.getLast? == some (.field entriesField) then { q with steps := q.steps.dropLast } else q)
+  | o => o
+
 /-- The list or array that the place `p` takes the next element of, when it is
-what the name of a `for ref` stands for. -/
+what the name of a `for ref` stands for, and the dictionary when it stands for a pair of one, its key or its value. -/
 def loopedOver? (p : Place) : Option Place :=
   match p with
   | .index q (.call rangeNext _) | .index q (.binary .sub _ (.call rangeNext _)) => some q
+  | .index (.field q _) (.call "$tableAt" [_, .call rangeNext _])
+  | .field (.index (.field q _) (.call "$tableAt" [_, .call rangeNext _])) _ => some q
   | _ => none
 
 end MojoGrimoire.Check

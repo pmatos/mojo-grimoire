@@ -24,7 +24,7 @@ struct ContiguousSlice(ImplicitlyCopyable, Writable):
     var start: Optional[Int]
     var end: Optional[Int]
 
-    def __init__(out self, start: Optional[Int], end: Optional[Int], step: Optional[Int]):
+    def __init__(out self, start: Optional[Int], end: Optional[Int], step: NoneType):
         self.start = start
         self.end = end
 

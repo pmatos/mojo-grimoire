@@ -4,11 +4,11 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- Of `SIMD` vectors the functions of `std.math`, and the hash
-  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - A parameter of the type of one literal, `b: type_of(3)`, and `call_location()` where
   no call of a function by its name stands, as in an operator or an initializer
   ([#1946](https://github.com/pmatos/mojo-grimoire/issues/1946)).
+- A `SIMD` vector given to a hasher of the program where no brackets end in its
+  number of lanes ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - A constant with parameters inside a function, and a bare `Tuple` as the type
   of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the
@@ -17,7 +17,7 @@ be unrecognized.
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - A dictionary with a hasher of its own, `Dict[K, V, DefaultHashBuilder[H]]`,
   and the hash of a `Deque`
-  ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
+  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - Of `Variant` the methods `deinit_with` and `is_type_supported`, the
   constructors with `copy=`, `move=` and `init_with=`, the type without its
   arguments, and a constant or a default value that is one
@@ -94,4 +94,4 @@ be unrecognized.
   `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`,
   `List(r)` of such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
-  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).
+  ([#1825](https://github.com/pmatos/mojo-grimoire/issues/1825)).

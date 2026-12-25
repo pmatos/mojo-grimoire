@@ -18,6 +18,12 @@ its left: `P`, then its arguments, then its member. A type of the library that
 the program cannot name, such as that of an open file, is one name.
 :::
 
+:::readable MojoGrimoire.Comptime.Meaning.subscripts MojoGrimoire.Comptime.subscriptOf
+*Rule: brackets after a constant.* Where `m` is a constant with a value, `m[at=3]` and
+`m[1, 2]` are subscripts of that value, whose indices may change while the program
+runs. After a function, brackets hold the arguments for its parameters.
+:::
+
 :::readable MojoGrimoire.Comptime.assignArgs
 *Rule: which parameter an argument in brackets fills.* Arguments without a
 name fill the parameters in order, but for those after `*` and those before
@@ -61,4 +67,7 @@ MojoGrimoire.Comptime.indexArgs 9951400967890006161
 MojoGrimoire.Comptime.isRest 3606526062406978202
 
 MojoGrimoire.Comptime.leftOpen 15061666142212462272
+MojoGrimoire.Comptime.Meaning.subscripts 3840919410639345512
+
+MojoGrimoire.Comptime.subscriptOf 10475364379921930219
 ```

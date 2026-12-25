@@ -128,15 +128,12 @@ def usesDType (toks : List Token) : Bool :=
     | _, _, [] => false
   go .newline .newline toks
 
-/-- The program `prog`, parsed from the tokens `toks`, with the struct `DType`
-after its own when it uses one as a value and declares none. -/
-def withDType (toks : List Token) (prog : Program) : Program :=
+/-- The program `prog` with the struct `s` of the library, whose text is
+`source`, after its own, unless it declares the name. -/
+def _root_.MojoGrimoire.Core.Program.withOwnStruct (prog : Program) (s : Name) (source : String) : Program :=
   let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
-  if own.contains "DType" || !usesDType toks then prog else
-  let named := toks.filterMap fun t => match t.tok with
-    | .ident x => some x
-    | _ => none
-  match parseRaw (dtypeSource named) with
+  if own.contains s then prog else
+  match parseRaw source with
   | .error _ => prog
   | .ok own =>
     { prog with
@@ -147,5 +144,13 @@ def withDType (toks : List Token) (prog : Program) : Program :=
           | d => d
       generics := prog.generics ++ own.generics
       signatures := prog.signatures ++ own.signatures }
+
+/-- The program `prog`, parsed from the tokens `toks`, with the struct `DType`
+after its own when it uses one as a value and declares none. -/
+def withDType (toks : List Token) (prog : Program) : Program :=
+  let named := toks.filterMap fun t => match t.tok with
+    | .ident x => some x
+    | _ => none
+  if usesDType toks then prog.withOwnStruct "DType" (dtypeSource named) else prog
 
 end MojoGrimoire.Parse

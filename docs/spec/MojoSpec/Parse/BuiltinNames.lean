@@ -57,7 +57,14 @@ inference's and is not bound.
 bound, and those of the statements it holds.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.bindBuiltin MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
+:::readable MojoGrimoire.Parse.lateNames MojoGrimoire.Parse.FunDecl.hidesLate MojoGrimoire.Parse.FunDecl.bindBuiltin
+*Rule: names that a variable hides.* `Byte`, `Codepoint`, `NoneType`,
+`StaticString` and `StringSlice` stay names in a function that has a parameter or
+a variable of that name, as the name of a struct does. The types after the variable
+are then hidden by it, and the name is the builtin type elsewhere.
+:::
+
+:::readable MojoGrimoire.Parse.FunDecl.bindNames MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
 *Definition: binding a program.* Each function's parameter, result, error and
 body types are bound; the field types of each struct, its initializers, its
 destructor's and its methods' types too. A whole program is bound before
@@ -79,11 +86,17 @@ MojoGrimoire.Parse.Stmt.bindBuiltin 7477810457156924894
 
 MojoGrimoire.Parse.Stmt.blockBindBuiltin 4820738976500536047
 
-MojoGrimoire.Parse.FunDecl.bindBuiltin 5199339747619138453
+MojoGrimoire.Parse.FunDecl.bindBuiltin 8910411108562559128
 
 MojoGrimoire.Parse.StructDecl.bindBuiltin 2057038629020376703
 
 MojoGrimoire.Parse.bindBuiltinNames 8704590078849616201
 
 MojoGrimoire.Parse.FnParams.bindBuiltin 5082136475935463040
+
+MojoGrimoire.Parse.lateNames 7078599883747281463
+
+MojoGrimoire.Parse.FunDecl.hidesLate 5686610691100811281
+
+MojoGrimoire.Parse.FunDecl.bindNames 17322895513106232772
 ```

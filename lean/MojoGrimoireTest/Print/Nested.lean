@@ -73,5 +73,11 @@ private def readAs (ls as : List String) : Bool :=
 #guard errorLine ["def main():", "    def f() {imm x:", "        pass"] == some 2
 #guard errorLine ["def main():", "    def f() {3}:", "        pass"] == some 2
 #guard errorLine ["def f() {}:", "    pass", "def main():", "    pass"] == some 1
+-- Decorators, on a plain function and on a closure.
+#guard body ["var x = 1", "@inline(.always)", "@deprecated(\"old\")", "def f(a: Int) -> Int:", "    return a",
+  "@no_inline", "def g() {imm x}:", "    print(x)", "g()"]
+#guard body ["var x = 1", "@unavailable(\"no\")", "def f(n: Int) {imm} -> Int:", "    ...", "print(x)"]
+#guard body ["@unavailable(\"no\")", "def f(n: Int) -> Int:", "    return n", "print(1)"]
+
 
 end MojoGrimoireTest.Print.Nested

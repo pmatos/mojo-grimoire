@@ -4,7 +4,6 @@
     "reflection/cl_prefix": 1946,
     "reflection/cl_print": 1946,
     "reflection/cp_as_value": 1946,
-    "reflection/cp_closure": 1946,
     "reflection/cp_in_ctor": 1946,
     "reflection/cp_in_op": 1946,
     "reflection/cp_over": 1946,

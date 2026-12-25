@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.conforms 9873553976508323624
 
 MojoGrimoire.Comptime.sameType 1707496714607045528
 
-MojoGrimoire.Comptime.sameDType? 7817534414138424910
+MojoGrimoire.Comptime.sameDType? 5669213146325665170
 
 MojoGrimoire.Comptime.State.isOpenType 6016026553295353337
 

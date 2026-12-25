@@ -33,7 +33,8 @@ holds once the memory was given back. `reserved` memory is what a program asked
 the system for: it can be given back in parts, `gaps`, each from an address on
 and before another one, and its type is `unknown` until it is used. A `block` is
 memory of C's `malloc`, and one that is `vacant` holds no values at first
-rather than zero bytes. -/
+rather than zero bytes. A value that a program put into the memory of another entry
+(`placed`) lies `inside` that one. -/
 structure AddressEntry where
   start : Nat
   size : Nat
@@ -45,6 +46,7 @@ structure AddressEntry where
   gaps : List (Nat × Nat) := []
   block : Bool := false
   vacant : Bool := false
+  inside : Option Nat := none
 
 /-- The first address that a value gets, as systems keep the memory of a program
 far from its start. -/

@@ -1,0 +1,9 @@
+def f[W: SIMDLength]():
+    var k = 3
+#each
+    $body
+#end
+
+
+def main():
+    f[4]()

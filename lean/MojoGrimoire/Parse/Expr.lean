@@ -52,8 +52,8 @@ def expr (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do assignRest n (← valueExpr n)
 
-/-- Reads the rest of a chain of `:=`, which binds more loosely than any
-operator, and from the left (#1819). -/
+/-- Reads the rest of a chain of `:=`, which binds loosest, and from the left
+(#1819). -/
 def assignRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
@@ -125,8 +125,8 @@ def comparand (fuel : Nat) : P Expr :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do if ← atKw "not" then notExpr n else arith n binaryLevels
 
-/-- Reads the comparison whose first operand is `a`, or the chain of them
-(#1819), if a comparison operator is next. -/
+/-- Reads the rest, if any, of a comparison that begins with `a`, or of a chain
+of them (#1819). -/
 def compareRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -222,7 +222,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← castNext f then
         let u ← simdArguments "Scalar"
         noArguments
-        return ← trailers n (.expr (.call u.name [t.toExpr]))
+        return ← trailers n (.expr (.call (anyLengthPrefix ++ u.lane.dtypeName) [t.toExpr]))
       let p ← t.asPlace
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next

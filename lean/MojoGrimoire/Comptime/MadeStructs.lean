@@ -72,6 +72,12 @@ def runningDType (r : Reader) (e : Expr) : M Expr := do
   | some (_, n) => makeStruct x [(dtypeField, .num (.ofInt (.int .uint8) n))]
   | none => symbolFor (norm (← get).table false e) dtypeTy
 
+/-- The number of lanes `e` as the running program has it, a value of
+`SIMDLength`. -/
+def runningLength (r : Reader) (e : Expr) : M Expr := do
+  unless (← sourceStruct? "SIMDLength").any isLibraryLength do outside "a number of lanes as a value"
+  pure (.call (← requestStruct r "SIMDLength" []) [e])
+
 /-- The field `k` of the value `e` of the type `t`, when `e` shows it. -/
 def shownField? (prog : Program) (e : Expr) (t : Ty) (k : Name) : Option (Expr × Ty) := do
   let .struct x := t | none

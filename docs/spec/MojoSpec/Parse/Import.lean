@@ -89,7 +89,7 @@ place asks for. A file that also gives such a name to a variable, a parameter
 or a field reads it as that name.
 :::
 
-:::readable MojoGrimoire.Parse.withBuildImports
+:::readable MojoGrimoire.Parse.namesLevels MojoGrimoire.Parse.computesLevel MojoGrimoire.Parse.withBuildImports
 *Definition: the imported declarations.* A program records the names that it
 imports of `std.sys`, `Reflected` and `reflect_fn`, and those of small functions of the library,
 of test suites, of measurements and of the functions that hold a value back,
@@ -128,7 +128,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 4373112467755406494
+MojoGrimoire.Parse.withBuildImports 15930103760022425874
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
@@ -139,6 +139,10 @@ MojoGrimoire.Parse.memoryOwn 1829562043275103188
 MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
 
 MojoGrimoire.Parse.structNames 15497095894489452394
+
+MojoGrimoire.Parse.computesLevel 4120895798242228585
+
+MojoGrimoire.Parse.namesLevels 8877634617384136104
 
 MojoGrimoire.Parse.memberGenerics 16845549266309967717
 ```

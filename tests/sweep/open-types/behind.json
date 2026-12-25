@@ -17,7 +17,7 @@
     "open-types/co_op_dict_literal": 2052,
     "open-types/co_ov_list_kw": 2052,
     "open-types/io_not_only_bad": 2052,
-    "open-types/setter_several_getter": 2047,
+    "open-types/setter_several_getter": 1596,
     "open-types/va_tuple_dots": 2052
   }
 }

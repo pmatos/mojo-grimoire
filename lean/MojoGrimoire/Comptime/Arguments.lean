@@ -65,7 +65,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
       | .traits _ => pure none
       | .type t => pure (some t)
       | _ => reject sc (.valueAsType k)
-    | none => if isStaticType k && (← sourceStruct? k).all isLibraryDType then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+    | none => if isStaticType k && (← sourceStruct? k).all (fun sd => isLibraryDType sd || isLibraryLength sd) then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
 /-- The traits that bound the type parameter `p`: a bound may be a constant
@@ -328,9 +328,10 @@ def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | _ => .arityMismatch g k n
 
 /-- The error of a call of the function `g`, which has no parameters in
-brackets, with `brackets`, where `several` says whether the program has more than one of the name. -/
+brackets, with `brackets`, by the first of these, where `several` says whether the
+program has more than one of the name. -/
 def noBrackets (g : Name) (several : Bool) (brackets : List BracketArg) : CheckError :=
-  if several then .noMatchingInit (.struct g) else match brackets.findSome? (·.1) with
+  if several then .noMatchingInit (.struct g) else match brackets.head?.bind (·.1) with
   | some x => .unexpectedKeyword x
   | none => .arityMismatch g 0 brackets.length
 

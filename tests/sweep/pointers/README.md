@@ -115,8 +115,12 @@ four differences of rule 2.
    - A pointer to the value of a dictionary, `d[k]`, ends when `d[j] = v`, `pop`, `clear`, `update`
      or `setdefault` changes the dictionary, whichever key they name, and at a loop over it, over its
      `keys()`, `values()` or `items()`. It stays at `d[j] += v`, `len(d)`, `d.get(k)`,
-     `k in d` and `d == d` (`dv_*`). A loop does not end what the variable of another loop refers to, a key, a
-     value or a pair, so nested loops over one dictionary run, but it ends `ref r = d[k]` in the outer one (`dl_*`).
+     `k in d` and `d == d` (`dv_*`).
+   - The start of a loop over a dictionary or a deque is a call that is given a pointer to all of it. It ends pointers into the
+     dictionary only where that can change: not for a `read` parameter or through a pointer that only reads. The
+     variable of a loop has the origin of the dictionary, `d`, not of its values. So neither another loop over `d` nor
+     a change of `d` ends it, and nested loops run, but both end `ref r = d[k]` and `ref r = x[0]` for
+     a loop variable `x` that is a list. A change through `x` is one of `d` and ends `ref r = d[k]` (`dl_*`, `vl_*`).
    - Any use of an invalid pointer is `invalidatedReference`, also one that
      does not touch the target: a copy, `==`, `Int(p)`, `_ = p`,
      `p.unsafe_offset(1)`, `p.as_imm()` (`lt_45` to `lt_53`).
@@ -174,6 +178,10 @@ four differences of rule 2.
 12. **The text of a pointer** (`tx_*`) is its address, as `hex` writes it, in `print`, `String`, a t-string, `format`,
     a list and an optional value. `repr(p)` is
     `Pointer[mut=True, SIMD[DType.int, 1], address_space=AddressSpace.generic](0x10)` for a pointer to an `Int`.
+13. **The storage of a list** (`sp_*`, `nu_*`). `xs._storage_ptr()` points to the first element, with the origin
+    `xs`: a change of the list does not end it. `xs._unsafe_next_uninit_ptr()` points behind the last element, with
+    the origin of the elements, as `xs.unsafe_ptr()`. No other type has the two, and a list, array or view that names
+    one of the three without a call is `unsupportedBoundMethod`.
 
 ## Not recorded
 
@@ -244,7 +252,9 @@ move.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
   in `_set` have a setter too.
 - `dv_`: pointers and references to the values of dictionaries and other
-  collections; `mv_1` to `mv_16`: one use each after the target moved.
+  collections; `dl_`, `vl_`: beside loops over them; `mv_1` to `mv_16`: one use each after the target moved.
+- `sp_`, `nu_`: the pointers to the storage of a list (#1219). `nu_raw`, `nu_cap` and `nu_mv` store a value in
+  its spare room.
 - `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status

@@ -78,6 +78,30 @@ def release (low high : Nat) : EvalM Unit := do
     let e := if whole then { e with gone := true } else { e with gaps := (low, high) :: e.gaps }
     modify fun m => { m with book := { m.book with entries := m.book.entries.set! i e } }
 
+/-- Makes the numbers in the bytes from `low` on and before `high` of the value
+`v` zero, whose entry is `e`: all of a number, or the bytes of it that lie
+there. -/
+def zeroNumbers (book : AddressBook) (e : AddressEntry) (low high : Nat) (v : Value) : Option Value := do
+  if high ≤ low then return v
+  (← book.numbersIn low low high partDepth [] e.ty e.start).foldlM (init := v) fun v p => do
+    let bits ← (← v.get p.steps).bits?
+    v.set p.steps (← Value.ofBits p.ty (withBytes bits p.skip p.count 0))
+
+/-- The same for a value that holds more than numbers. The elements of an
+array that lie there as a whole get one new value, which they share, so that a
+program can empty much memory that it hardly used. -/
+def zeroBytes (book : AddressBook) (e : AddressEntry) (low high : Nat) (v : Value) : Option Value := do
+  let .array t _ := e.ty | zeroNumbers book e low high v
+  let .list es n := v | none
+  let size ← book.stride t
+  let some zero := if size == 0 then none else zeroOf book partDepth t | zeroNumbers book e low high v
+  -- The whole elements are those from `first` on and before `last`.
+  let first := (low - e.start + (size - 1)) / size
+  let last := min es.length ((high - e.start) / size)
+  if last ≤ first then zeroNumbers book e low high v else
+  let v ← zeroNumbers book e low (e.start + first * size) (.list (es.setMany first (last - first) zero) n)
+  zeroNumbers book e (e.start + last * size) high v
+
 /-- Makes the bytes from `low` on and before `high` what they were at first, in
 memory that a program asked for. -/
 def clear (low high : Nat) : EvalM Unit := do
@@ -88,13 +112,8 @@ def clear (low high : Nat) : EvalM Unit := do
       -- All of it is as it was at first.
       modify fun m => { m with book := { m.book with entries := m.book.entries.set! i { e with ty := .unknown } } }
     else
-      let book := (← get).book
-      let some pieces := book.numbersIn low low (min high (e.start + e.size)) partDepth [] e.ty e.start
-        | throw (.outside "making memory that holds no numbers zero")
       let some v := (← get).store[e.home.loc]? | stuck "no such location"
-      let some v := pieces.foldlM (init := v) fun v p => do
-          let bits ← (← v.get p.steps).bits?
-          v.set p.steps (← Value.ofBits p.ty (withBytes bits p.skip p.count 0))
+      let some v := zeroBytes (← get).book e (max low e.start) (min high (e.start + e.size)) v
         | throw (.outside "making memory that holds no numbers zero")
       writeRef e.home v
 

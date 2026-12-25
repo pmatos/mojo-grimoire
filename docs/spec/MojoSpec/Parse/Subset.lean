@@ -153,7 +153,7 @@ its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 The declarations of the questions about the build that the file imports
-are added first. Those of the library that read the surroundings are part of the
+are added first, and the type of a number of lanes where the file names it (`withLength`). Those of the library that read the surroundings are part of the
 program from the start too (`withLibrary`), and no construct in them is outside
 the subset.
 In the absence of an error or exclusion the result is the program
@@ -201,5 +201,5 @@ MojoGrimoire.Parse.declaredOn 4143870658671404627
 
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
-MojoGrimoire.Parse.withLibrary 16528546652831748889
+MojoGrimoire.Parse.withLibrary 16678337923545122727
 ```

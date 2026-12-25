@@ -71,7 +71,8 @@ and an element with no move initializer of its own moves its fields
      copyable. `v` is converted to `T` as an argument is (`ci_f64`, `ci_im`,
      `ci_opt`, `ci_empty`).
    - `List[T](unsafe_uninit_length=k)` has `k` elements without a value
-     (`ct_un*`).
+     (`ct_un*`). An assignment gives one its value, also through a raw address
+     (`un_*`, `ur_*`).
    - `List[T](e)` with a list, an array, a view, a range, a dictionary or a
      set copies every element. Each copy moves three times on its way in, and the next
      element is copied only after that (`ct_pos*`, `mc_*`). `e` is borrowed, so `ys^` and
