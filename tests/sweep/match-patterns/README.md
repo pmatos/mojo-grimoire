@@ -64,6 +64,11 @@ and [enums](../enums/README.md) the types with cases, point 9.
      `None` included, is "expression is not a valid match pattern" (`p_plus`,
      `p_expr`, `p_eq_expr`, `p_eq_and`, `p_eq_cmp`, `p_tstring`,
      `op_none_lit`).
+   - **`.c` for a type without cases** is `== T.c`, where `T` is the type of the
+     subject: a member of `DType`, `Int.MAX`, or a constant of the program's own
+     struct (`rd_dt*`, `re_*`). It is tested again in each case that has it
+     (`re_own`), and `.c()` is `caseWithoutType` (`re_mk`).
+   - A type can be the subject too, `match T: case ==Int:` (`ti_matchrt*`).
    - **A bare name always binds**, even one that already names a variable
      or a type (`p_name_shadow`, `p_type_name`). One name twice in a pattern
      is `duplicate` (`p_name_twice`), and a value after `==` does not see the
@@ -82,7 +87,8 @@ and [enums](../enums/README.md) the types with cases, point 9.
    - A list pattern works on any type that is `Sized` and has a subscript,
      and calls `len`, then the subscript for each element it needs
      (`li_custom`, `li_array*`). `String` and `Set` are out (`li_string`,
-     `li_set`).
+     `li_set`). A number that is no literal is a list of itself: `[a]` matches
+     an `Int`, and `[a, *b]` is `typeMismatch` (`hl_*`).
    - **`*a` in a list pattern** is a view of the elements that the others
      leave, a `Span`, made in the order of the elements even when the name is
      not used. The name cannot be assigned, but its elements can be changed
