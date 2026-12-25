@@ -239,7 +239,7 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-712 of the 719 probes, and with 1,000 more random programs that the rule
+713 of the 719 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others:
 
 - A lane passed to a `ref` parameter (`e_refparam`): the result of any getter
