@@ -150,7 +150,9 @@ program with its decision-log entry, a compiler bug, or when
 [since the pin moved](conformance-pin.md#programs-on-which-the-model-is-behind). The first results were recorded on
 2026-11-16 (#25), with every program agreeing, and the hook no longer
 passes `--allow-unrecorded`: a program with no recorded result fails it, so
-a new program is recorded before it is committed.
+a new program is recorded before it is committed. A PR that changes the model
+[cannot change a recorded result](process-verification.md#a-change-does-not-edit-its-judge)
+(`judged-results`).
 
 The `conformance-test` hook classifies every recorded rejection of the
 suite and of the probe sweep (#868) again with the current
