@@ -25,6 +25,11 @@ def namesGeneric (prog : Program) (x : Name) : Bool :=
   (x == "List" || preludeGenerics.contains x && x != "reflect") &&
     (findStruct prog x).isNone && (findFun prog x).isNone
 
+/-- Whether the name `x` is that of a generic type of the library that the program
+imports. -/
+def importsGeneric (prog : Program) (x : Name) : Bool :=
+  prog.imported.contains x && (collectionGenerics ++ ["ArcPointer", "Atomic", "OwnedPointer", "Variant"]).contains x
+
 /-- Whether the name `x`, with nothing of the program in scope, names a trait of
 the prelude. -/
 def namesPreludeTrait (prog : Program) (x : Name) : Bool :=
@@ -84,7 +89,8 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
     else none
   | none => match typeMemberError? prog x m with
     | some e => some e
-    | none => if preludeFunctions.contains x || (typeKind? prog x m).isNone && namesGeneric prog x || namesPreludeTrait prog x then
+    | none => if preludeFunctions.contains x || (typeKind? prog x m).isNone && (namesGeneric prog x || importsGeneric prog x) ||
+        namesPreludeTrait prog x then
         some (.unknownAttribute x m) else none
 where
   /-- How many methods the callee `f` names, if it names any, and their name. -/

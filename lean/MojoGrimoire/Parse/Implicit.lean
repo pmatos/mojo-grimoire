@@ -72,10 +72,11 @@ def clashingFunctions (prog : Program) (x y : Expr × Option Ty) : Bool :=
 
 /-- The elements of a literal that no type is expected of, where one that is
 an optional value, or whose type has conversions, gives the others its type
-(`mergedOptionals`, `converted?`). Functions with no type in common
-(`clashingFunctions`) are a mismatch of types, unless `expected` gives them one. -/
+(`mergedOptionals`, `converted?`). When the first two are functions with no type in
+common (`clashingFunctions`), that is a mismatch of types, unless `expected` gives them
+one. Two that have one give their literal a type to which any later function converts. -/
 def mergedValues (prog : Program) (expected : Ty) (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
-  if expected == .unknown && es.all (·.2.isSome) && (es.zip (es.drop 1)).any (fun (x, y) => clashingFunctions prog x y) then
+  if expected == .unknown && es.all (·.2.isSome) && (match es with | x :: y :: _ => clashingFunctions prog x y | _ => false) then
     [(.call chainMisfit [], none)] else
   let target := es.findSome? fun (_, t) => t.filter fun t =>
     es.any fun (_, u) => u.any fun u => (implicitInit? prog u t).isSome

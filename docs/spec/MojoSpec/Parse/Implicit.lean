@@ -42,8 +42,9 @@ converts, while in `2 + a` nothing does.
 is expected, an element whose type the others convert to gives the list its
 type: `[C(1), 2]` is a list of `C`. Two functions whose parameters have different
 names have no type in common, although each would fit where the other is expected, and
-neither do an instance `g[Int]` and another function. Such elements are a
-`typeMismatch`, unless a type is expected of them.
+neither do an instance `g[Int]` and another function. As the first two elements they are a
+`typeMismatch`, unless a type is expected of them. When the first two agree, their type
+is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins

@@ -88,9 +88,10 @@ This rule explains the recorded result of every probe of the grid.
      accepted only by `_ =`; a variable, a list and a type parameter that would hold
      it are `arityMismatch`, and where a function type is expected it is
      `typeMismatch`.
-   - Two functions have a common type in a list or a conditional only when their types
-     are the same, with the same parameter names. An instance `ident[Int]` beside another
-     function has none. Both are `typeMismatch` (`merged_a*`). A variable named like a
+   - Two functions have a common type in a conditional, or as the first two elements of a
+     list, only when their types are the same, with the same parameter names. An instance
+     `ident[Int]` beside another function has none. Both are `typeMismatch` (`merged_a*`).
+     Once the first two agree, a third of another name fits (`merged_list_*`). A variable named like a
      generic function hides it, also before brackets (`merged_b*`).
    - A function of the library that is declared once is a value like one of the
      program; one that is declared several times is an overloaded name (point 4).
@@ -121,9 +122,9 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. Of the 1,175 probes here the model agrees with
-1,124, all 210 of the grid among them. The others wait for another feature, whose
+Steps 1 to 5 of the loop are done. Of the 1,219 probes here the model agrees with
+1,172, all 210 of the grid among them. The others wait for another feature, whose
 issue is beside each in this folder's `behind.json`: a function or method of the
-library used as a value (`library_*`, `single_e*`), a member of a library type with its
+library used as a value (`library_abs_*`, `library_chr_*`, `single_e*`), a member of a library type with its
 parameters (`type_list_int_*`, `type_simd_two_*`), a constant of a library type, a type as
 the value of a `match` (`match_on_type_*`), and forms that the model does not read yet.

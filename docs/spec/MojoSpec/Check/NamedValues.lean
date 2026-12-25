@@ -17,11 +17,11 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.namesGeneric MojoGrimoire.Check.namesPreludeTrait MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
+:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.namesGeneric MojoGrimoire.Check.namesPreludeTrait MojoGrimoire.Check.importsGeneric MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
 *Definition: names that are no variables.* With no variable of the name in
 scope, a name is that of a type when the program declares such a struct or
 trait, or when it is a type of the prelude that no function of the program
-hides. The same holds for the name of a generic type of the library, `Optional`,
+hides. The same holds for the name of a generic type of the library, `Optional`, or an imported `Set`,
 and for a trait of the prelude, `Copyable`. A name that several functions of the program share is overloaded. A
 `for` over the name of a type that has `__iter__` is `typeMismatch`, since the
 name is no value of that type (`noMatchingMethod` for a type of the library with
@@ -51,6 +51,12 @@ is checked as a member that $`S` may lack, and one on a type of the library foll
 the rule of a member named on a type.
 :::
 
+:::readable MojoGrimoire.Check.importedMisfit?
+*Rule: a call of an imported function that fits nothing.* A function of the library that is
+declared once takes a fixed number of arguments, `arityMismatch`, and one that is
+declared several times has no form that fits, `noMatchingInit`.
+:::
+
 ```pins
 MojoGrimoire.Check.namesType 1151888783367964666
 
@@ -68,5 +74,5 @@ MojoGrimoire.Check.namesPreludeTrait 6428332737771826821
 
 MojoGrimoire.Check.lackedPart? 14991066121651149211
 
-MojoGrimoire.Check.lackedCall? 13053138761399635472
+MojoGrimoire.Check.lackedCall? 2011483609154305016
 ```
