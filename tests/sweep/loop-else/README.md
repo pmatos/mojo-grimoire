@@ -147,11 +147,11 @@ prints its argument and returns it, so it shows when the target is evaluated.
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 16
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 14
 probes on which it is behind:
 
-- targets that start with an operator or hold one, which it does not read
-  (`tf_lit_neg`, `tf_tern`, `tf_val_add`, `tf_val_elem`);
+- a conditional or an element of a literal as the target, which it does not read
+  (`tf_tern`, `tf_val_elem`);
 - several places that take the values of a new tuple, which it copies instead of
   moving them (`tp_T`), a tuple of another length, for which it gives another error
   (`tp_wrong_len`), and a place that `enumerate` reads (`tp_enum_place`, #1822);
