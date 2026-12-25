@@ -71,7 +71,8 @@ private def rejected (ls : List String) (e : CheckError) : Bool :=
   "ConversionToPythonErrorType"
 #guard runLines ["def main():", "    var b = False", "    print(b.MAX, b.MIN, Bool.max, Bool.min)"] ==
   some (.finished ["True False True False"])
-#guard ["DTYPE", "length", "ParamListType",
+#guard runLines ["def main():", "    var x = 1", "    print(Int(x.length))"] == some (.finished ["1"])
+#guard ["DTYPE", "ParamListType",
     "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>
   compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m
 #guard reads ["def main():", "    var b = True", "    _ = b.length"]

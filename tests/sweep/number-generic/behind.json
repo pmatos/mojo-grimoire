@@ -6,7 +6,6 @@
     "number-generic/dt_from_str2": 2052,
     "number-generic/dt_mix_dunder": 2052,
     "number-generic/dt_size": 2052,
-    "number-generic/dt_static": 2052,
-    "number-generic/ve_reduce_doc": 2052
+    "number-generic/dt_static": 2052
   }
 }

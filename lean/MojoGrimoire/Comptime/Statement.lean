@@ -272,7 +272,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure (simple (.print es))
   | .ret e => do
     if let some e := e then refuseFixed r sc (seenAs sc "").1 e
-    pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
+    pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }
   | .ifElse (.call "$def" head) body _ => do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
     nestedStep r sc h body

@@ -37,7 +37,7 @@ the member stays in the subset.
 
 :::readable MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
 *Definition: slices outside the subset.* A slice of a user-defined struct
-that declares `__getitem__` is outside the subset. A $`\mathsf{Bool}`, a struct with no getter
+that declares `__getitem__` is outside the subset. A number, a vector, a $`\mathsf{Bool}`, a struct with no getter
 and an undeclared variable have errors of their own. Slicing a range
 gives `typeMismatch`, even in a reference binding. String slices
 also have their own diagnostics. A contiguous slice needs an explicit
@@ -128,7 +128,7 @@ MojoGrimoire.Parse.TypedScope.memberOutside 13821478971174664922
 
 MojoGrimoire.Parse.rangeMemberOutside 2735356397247803245
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 8378910655570589739
+MojoGrimoire.Parse.TypedScope.sliceOutside 13084645539854929494
 
 MojoGrimoire.Parse.refBindingOutside 16101844093419346974
 
@@ -164,7 +164,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 3442129315688095519
+MojoGrimoire.Parse.inferSimpleStmt 6300452427392241717
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 

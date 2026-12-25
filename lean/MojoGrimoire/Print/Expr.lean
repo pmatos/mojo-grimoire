@@ -115,12 +115,12 @@ def partTexts : List SlicePart → List String → List String
   | _ :: ps, [] => "" :: partTexts ps []
 
 /-- The text of a slice that stands beside other indices, whose parts have the texts
-`ps`, `None` for one that is not written (#2047). -/
+`ps`, `None` for one that is not written. -/
 def sliceText (ps : List String) : String :=
   let shown := ps.map fun p => if p == "None" then "" else p
   ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
 
-/-- The text of the ordering whose number has the text `k` (#2069). -/
+/-- The text of the ordering whose number has the text `k`. -/
 def orderingText (k : String) : String :=
   "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
 
@@ -188,9 +188,8 @@ when a field or a method follows it. -/
 def placeText : Place → String
   | .var x => x
   | .field p f => placeText p ++ "." ++ f
-  -- The written type is the whole subscript on a local collection
-  -- name. A call or another index can follow this place (#232). The space
-  -- after a name such as `Set` keeps it from needing its import (`usesGeneric`).
+  -- The written type is the whole subscript on a local collection name. The
+  -- space after one such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
   | .index p i => placeText p ++ (match p with
@@ -281,6 +280,8 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == templateCall then templateText args (argTexts args)
+    else if let some t := anyLengthOf? f then
+      (if args matches [.place _] then argsText args else "(" ++ argsText args ++ ")") ++ s!".cast[DType.{t.dtypeName}]()"
     else if fillingFunctions.contains f then
       let (inside, given) := (argTexts args).partition (·.startsWith "[")
       let inside := inside.map fun s => (s.drop 1).toString.replace "]=" "="
@@ -326,7 +327,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
     else if (match t with | .struct s => heldStruct s == f || s == "Self" | _ => false) then
       -- The type of the struct itself, which its own members name `Self`. Brackets that
-      -- leave all open tell the type from a call of the struct (#1822).
+      -- leave all open tell the type from a call of the struct.
       tyText t ++ (if !Check.holdsPointer t || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
     else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
   | .list t es => tyText t ++ "(" ++ argsText es ++ ")"

@@ -67,13 +67,13 @@ def callOrder {α β : Type} (typing : CheckM Unit) (arity : Option CheckError)
 
 /-- Rejects a slice of a value of type `t` that has no method for it
 (#1225), once `typing` has typed its parts: an array and a view have other getters, so
-`noMatchingMethod`, a slice is no index of a tuple, `typeMismatch`, and any
+`noMatchingMethod`, a slice is no index of a tuple, a number or a vector, `typeMismatch`, and any
 other value takes no slice, `notAList`. -/
 def rejectSliceReceiver (t : Ty) (m : Name) (typing : CheckM Unit) : CheckM Unit :=
   if (sliceOf m).isSome then
     rejectAfter typing
       (if t matches .array .. | .listIter _ (.view _) then .noMatchingMethod (getterName m)
-        else if isTupleTy t then .typeMismatch .int .unknown else .notAList t)
+        else if isTupleTy t || t.vector?.isSome then .typeMismatch .int .unknown else .notAList t)
   else pure ()
 
 end MojoGrimoire.Check

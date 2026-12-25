@@ -45,7 +45,7 @@ A view is one of these: `for ref` goes through the elements that it shows.
 
 :::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
 *Definition: the loops in the subset.* A loop over a value whose type has no
-`__iter__` (`lacksIter`), such as a number, a function or the name of a type, is
+`__iter__` (`lacksIter`), such as a number, a vector, a function or the name of a type, is
 in the subset, and is rejected there as a call of the missing method. So is one over a
 call that takes no such arguments. A loop with `for ref` over an iterator that makes its elements names a value of the round's own.
 :::
@@ -83,7 +83,6 @@ to the name from there.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.TyEnv.anyLoop 13764133816663012531
 
 MojoGrimoire.Parse.TyEnv.valueLoop 2683457437546544407
@@ -93,7 +92,6 @@ MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 MojoGrimoire.Parse.iterated? 9983428792546604273
 
 MojoGrimoire.Parse.TyEnv.steps 9340368550184703911
-
 
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862
 
@@ -111,14 +109,13 @@ MojoGrimoire.Parse.TyEnv.bindable 1103183459091891368
 
 MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
-
 MojoGrimoire.Parse.namedElement 1040071708660889007
 
 MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 
 MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
 
-MojoGrimoire.Parse.lacksIter 1404098583168371367
+MojoGrimoire.Parse.lacksIter 2459604125069964998
 
 MojoGrimoire.Parse.changingIterator 16719668944225530837
 

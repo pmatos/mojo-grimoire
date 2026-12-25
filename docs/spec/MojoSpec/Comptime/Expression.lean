@@ -18,8 +18,8 @@ implicitly is made so. For any other type, such as a list, the use is
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
 holds a type gives the running program the value that the name of the type is.
-A number of lanes of the type `SIMDLength` makes no value of the running program
-here, and a `DType` makes one of the struct `DType`.
+A number of lanes makes a value of the struct `SIMDLength`, and a `DType` one of
+the struct `DType`.
 :::
 
 :::readable MojoGrimoire.Comptime.bracketChecks
@@ -70,7 +70,7 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 2111454711867669857
+MojoGrimoire.Comptime.use 5787033312731648668
 
 MojoGrimoire.Comptime.callOpen 12901916455756562839
 
@@ -84,7 +84,7 @@ MojoGrimoire.Comptime.placeStep 18220668427219503249
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
-MojoGrimoire.Comptime.packPart? 1733393391077709053
+MojoGrimoire.Comptime.packPart? 14139416083291656177
 
 MojoGrimoire.Comptime.bracketChecks 17300495593147591410
 

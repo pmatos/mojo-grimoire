@@ -39,8 +39,9 @@ def memberMethods (prog : Program) (op : BinOp) (reflected : Bool) (t : Option T
 
 /-- The type that the operand `e` of `op` is expected to have, beside another of
 the type `t`; `reflected` says that `e` is the left one. It is known only for
-a member with no type of its own. -/
+a member with no type of its own, and for values in braces beside a vector. -/
 def besideMember (prog : Program) (op : BinOp) (reflected : Bool) (t : Thunk (Option Ty)) (e : Expr) : Ty :=
+  if (match e with | .call f _ => f == setCall | _ => false) && (t.get.bind Ty.lanes?).isSome then t.get.getD .unknown else
   if !isUntypedMember e || op == .and || op == .or then .unknown else
   match memberMethods prog op reflected t.get with
   | some (_, _, [c]) => ((otherParam c).map (·.ty)).getD .unknown

@@ -42,7 +42,7 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
   match m with
   | .value e t =>
-    if t == lengthTy then outside "a number of lanes as a value"
+    if t == lengthTy && !sc.static then return ← runningLength r e
     if t == dtypeTy then return ← runningDType r e
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
@@ -296,7 +296,7 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
   let read (m : Name) : M (Option Expr) := do
     callMethod r (some s) m
     pure (some (.method q m []))
-  let i' ← asInt r sc i
+  let i' ← r.expr sc i
   match (plainNorm i').int? with
   | some 0 => read "_read0"
   | some 1 => read "_read1"
@@ -349,7 +349,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
           return .index (← r.place sc q) (typeValue u)
       if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
       let i ← ownIndex r sc (← r.place sc q) i
-      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
+      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do
       let e ← r.expr sc e

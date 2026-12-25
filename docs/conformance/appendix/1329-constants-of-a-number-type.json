@@ -1,8 +1,8 @@
 {
-  "program": 199013163601625,
+  "program": 271209073583019,
   "outcome": "finished",
   "stdout": [
-    "[1.5, 2.0]"
+    "False"
   ],
   "class": null,
   "diagnostic": null

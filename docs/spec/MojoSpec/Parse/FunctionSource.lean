@@ -50,6 +50,11 @@ integer of a type with a sign is its own `abs`. For a struct, `abs(x)` is
 0 and exactly one of the numbers is negative.
 :::
 
+:::readable MojoGrimoire.Parse.reflectedSource
+*Rule: reflected operators.* `x.__rsub__(a)` is `a - x`, and so for each other
+operator, but $`x` runs before $`a`.
+:::
+
 :::readable MojoGrimoire.Parse.powModSource
 *Rule: `pow` with a modulus.* The result is the power by a modulus of the
 section on functions of numbers. Where there is none, the program ends at run
@@ -151,7 +156,7 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 5857949500030530911
+MojoGrimoire.Parse.functionSource 15010248970022939051
 
 MojoGrimoire.Parse.functionNames 12918740780902136247
 
@@ -170,4 +175,6 @@ MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 MojoGrimoire.Parse.holdSource 2195033726228239033
 
 MojoGrimoire.Parse.blockSource? 12920676881849052684
+
+MojoGrimoire.Parse.reflectedSource 3240417223148854984
 ```

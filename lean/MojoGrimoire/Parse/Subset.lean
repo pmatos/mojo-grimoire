@@ -12,6 +12,7 @@ import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
 import MojoGrimoire.Parse.HasherSource
 import MojoGrimoire.Parse.IndexerSource
+import MojoGrimoire.Parse.LengthSource
 import MojoGrimoire.Parse.MathTraits
 import MojoGrimoire.Parse.SliceKinds
 import MojoGrimoire.Comptime.Expand
@@ -82,11 +83,11 @@ parameter passed as a location, or an operator method of the wrong number
 of operands. A later free function of the name of an earlier one that is
 no overload of it, a second `main` included, is rejected where the first
 of its name stands: as a redefinition, or a second `main` that takes
-anything but `out` parameters with its shape, `noMain` (#852).
+anything but `out` parameters with its shape, `noMain`.
 
 Whether `print` is the standard library's depends on the names in
 scope. A variable, parameter, struct or function named `print` makes the
-statement a call of it (#176, #244). A destructor's
+statement a call of it. A destructor's
 body has `self` alone in scope. This needs no types, so it runs on the
 program as parsed, before inference, which rewrites `p += e` and a `print`
 statement that is a call. Docstrings are skipped and are no string
@@ -120,7 +121,7 @@ def thinValue (prog : Program) (x : Name) : Bool :=
 
 /-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
 generic function of the program or of the library, `alloc[Int](…)`, and no call that gives a function its
-origins, `f[origin_of(a)](a)` (#1822). -/
+origins, `f[origin_of(a)](a)`. -/
 def callsElement (prog : Program) : Expr → Bool
   | .callValue _ (.place (.index (.var g) _)) _ =>
     (prog.generics.lookup g).isNone && !prog.imported.contains g && (Check.refOrigins prog g).isEmpty
@@ -137,7 +138,7 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .deref _ e => (if callsElement prog e then some outsideValueCall else none) <|> Expr.outside prog vs e
 
 /-- The target `p` of an assignment: a name is none, since the checker
-rejects a declaration there (#431); another place as usual. -/
+rejects a declaration there; another place as usual. -/
 def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option String
   | .var _ => none
   | p => Place.outside prog vs p
@@ -317,7 +318,7 @@ def withLibrary (toks : List Token) (raw : Program) (bodies : List (Declared × 
     Program × List (Declared × List Nat) × List Name :=
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let (whole, bodies) := withInput toks raw bodies
-  let whole := withSliceKinds toks (withMathTraits toks (withIndexer toks (withHasher toks (withDType toks whole))))
+  let whole := withSliceKinds toks (withMathTraits toks (withLength toks (withIndexer toks (withHasher toks (withDType toks whole)))))
   (whole, bodies, (names whole).filter (!(names raw).contains ·))
 
 /-- The construct outside the subset of the program `p`, which stands for one

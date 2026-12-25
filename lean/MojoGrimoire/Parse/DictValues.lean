@@ -131,7 +131,7 @@ def openCreation? (prog : Program) (exp : Ty) (n : Nat) (elements : List Ty → 
 type `exp` is expected: a value of that type, made as a call of it is, or a
 set whose elements take one type together. Those that cannot, among them
 tuples of different types, are an error as in a list, and empty braces of no
-expected type have none, as an empty list has. -/
+expected type have none, as an empty list has. Where a list is expected they are an empty one. -/
 def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   if let some u := setType? prog exp then
@@ -142,7 +142,7 @@ def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
   else if let some r := openCreation? prog exp n elements then r
   else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst), some exp)
   else if n == 0 then
-    if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
+    if exp matches .list _ then (.list exp [], some exp) else if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
   else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
   else
     let es := (mergedElems (elements (List.replicate n .unknown))).map unsettledElement

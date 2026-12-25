@@ -13,9 +13,11 @@ import MojoSpec.Parse.Shadows
 import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
 import MojoSpec.Parse.Numbers
+import MojoSpec.Parse.NumberOfList
 import MojoSpec.Parse.Range
 import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.VectorValues
+import MojoSpec.Parse.LengthValues
 import MojoSpec.Parse.VectorCalls
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
@@ -32,6 +34,7 @@ import MojoSpec.Parse.ErrorSource
 import MojoSpec.Parse.TemporarySource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.VectorSource
+import MojoSpec.Parse.VectorInits
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
@@ -140,45 +143,27 @@ method that an operator on a struct calls. This chapter makes them
 explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.SelfType "Self in fields and methods" MojoSpec.Parse.SelfType (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.Dispatch "Operators on structs" MojoSpec.Parse.Dispatch (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.BuiltinNames "Builtin names that a struct takes" MojoSpec.Parse.BuiltinNames (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.TupleTypes "Declarations of tuple types" MojoSpec.Parse.TupleTypes (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.TupleMethods "Methods of tuples" MojoSpec.Parse.TupleMethods (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.VectorTypes "Declarations of vector types" MojoSpec.Parse.VectorTypes (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.OptionalTypes "The members of optional values" MojoSpec.Parse.OptionalTypes (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.PreludeFields "Fields of the type List" MojoSpec.Parse.PreludeFields (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.Shadows "Declarations that shadow a variable" MojoSpec.Parse.Shadows (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.Numbers "The types of integer literals" MojoSpec.Parse.Numbers (level := 1)}
-
+{includeReadable "." MojoGrimoire.Parse.NumberOfList "Numbers from list literals" MojoSpec.Parse.NumberOfList (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.Range "Inference of range values" MojoSpec.Parse.Range (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.TupleValues "Tuple values" MojoSpec.Parse.TupleValues (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.VectorValues "Values that become vectors" MojoSpec.Parse.VectorValues (level := 1)}
-
+{includeReadable "." MojoGrimoire.Parse.LengthValues "Conversions of a number of lanes" MojoSpec.Parse.LengthValues (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.VectorCalls "Expressions with vectors" MojoSpec.Parse.VectorCalls (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.OptionalValues "Optional values" MojoSpec.Parse.OptionalValues (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.FunctionSource "The functions of the prelude" MojoSpec.Parse.FunctionSource (level := 1)}
-
 {includeReadable "." MojoGrimoire.Parse.InputSource "Files, paths, input and arguments" MojoSpec.Parse.InputSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files, and the output streams" MojoSpec.Parse.SystemSource (level := 1)}
@@ -274,7 +259,7 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ShownBytes "Changes of bytes that a text shows" MojoSpec.Parse.ShownBytes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
-
+{includeReadable "." MojoGrimoire.Parse.VectorInits "Numbers and vectors in braces" MojoSpec.Parse.VectorInits (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Binary "Choosing a binary operation" MojoSpec.Parse.Binary (level := 1)}

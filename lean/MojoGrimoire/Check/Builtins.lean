@@ -38,11 +38,11 @@ def iterationResult (f : Name) (t : Ty) : Option Ty := do
   let method := if f == "next" then "__next__" else "__iter__"
   return (← rangeMethod r method 0).result
 
-/-- A scalar or `None` is never an iterator. Other iterables have
+/-- A scalar, a vector or `None` is never an iterator. Other iterables have
 their own rules, such as a list's (#1214). -/
 def iterationMisfit : Ty → Bool
   | .num _ | .bool | .noneType => true
-  | _ => false
+  | t => t.lanes?.isSome
 
 /-- Whether the program declares no struct and no function named `print`,
 so that a call of `print` on a line of its own is the `print` statement,

@@ -118,10 +118,9 @@ them.
 
 ## What the model does not do
 
-267 of the 274 probes agree with the model. The others, in
+268 of the 274 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
-- a number of lanes that is a value (`ve_reduce_doc`);
 - a literal as an operand of an operator of the program's own struct
   (`dt_mix_dunder`);
 - the static methods of `DType`, `size_of`, three more types of numbers, and

@@ -3,7 +3,6 @@
   "behind": {
     "small-forms/dc_o_method_dup": 1819,
     "small-forms/dc_q_fun_conv_known": 1819,
-    "small-forms/dc_r_and_const": 1819,
     "small-forms/nest_c_builtin": 1819,
     "small-forms/nest_n_use_self": 1819,
     "small-forms/p_mut_clear": 1819,

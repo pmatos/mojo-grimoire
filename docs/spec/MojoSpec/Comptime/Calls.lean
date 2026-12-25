@@ -18,8 +18,7 @@ is called, as in `Self.T()`. A function or a method that takes no parameters in
 brackets has no brackets: `arityMismatch`, or `unexpectedKeyword` when they name
 one. The index in `t.get[i]()` of a static tuple is a
 constant. The numbers in the brackets of a method of vectors
-may be constants or parameters. A method that doubles or halves a number of
-lanes that is not known, such as `join`, is outside the subset.
+may be constants or parameters.
 A closure has no method that the program can name, and a member of one is a variable that it
 captures by `var`. A constant or a parameter that is declared as a `StaticString`
 has the method `unsafe_ptr` of that type, which a literal lacks.
@@ -46,7 +45,7 @@ MojoGrimoire.Comptime.methodCall 14039332990572610389
 
 MojoGrimoire.Comptime.methodStep 5203937930884680676
 
-MojoGrimoire.Comptime.callStep 11124822968341492675
+MojoGrimoire.Comptime.callStep 5484571541348551411
 
-MojoGrimoire.Comptime.exprStep 11707256309293909514
+MojoGrimoire.Comptime.exprStep 8753071692763369291
 ```

@@ -22,8 +22,8 @@ def main():
   `Optional[type_of(range(3))]`
   ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
 - A range of floating-point numbers whose number of elements no `Int`
-  holds, once an element is asked for, and its `len` when no `Int` holds its start, its end or its step
-  ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).
+  holds, once an element is asked for
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
   field or a method of its name
@@ -92,9 +92,6 @@ def main():
   zero divisor, and, as the program runs, a division of the least value of a
   signed type by -1 at the widths that `IntDivision.settled` names. In code
   that never runs it has no effect
-  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
-- A method of a number called by its name, such as `x.__add__(1)` or
-  `x.reduce_max()`
-  ([#1114](https://github.com/pmatos/mojo-grimoire/issues/1114)), and a
-  number made of several values, such as `Int8(1, 2)`
-  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
+- A number made of several values, such as `Int8(1, 2)`
+  ([#1329](https://github.com/pmatos/mojo-grimoire/issues/1329)).
