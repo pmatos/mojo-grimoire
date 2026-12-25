@@ -14,7 +14,8 @@ open MojoGrimoire.Core
 
 /-- Reads the convention of a parameter of a function type, if one is
 next: `mut`, `var`, `imm` or `ref`. As in a declaration, `read` is an error.
-A parameter that is `ref` makes the type one with parameters in brackets (#934). The
+A parameter that is `ref` makes the type one with parameters in brackets (#934), and
+cannot take any number of arguments, `ref *a`. The
 model reads no other convention there: the compiler rejects `out` beside a
 result and `deinit` (#418). -/
 def fnConv : P (Option Conv) := do
@@ -23,7 +24,10 @@ def fnConv : P (Option Conv) := do
   | some (.ident "imm") => let _ ← next; pure (some .read)
   | some (.ident "mut") => let _ ← next; pure (some .mutable)
   | some (.ident "var") => let _ ← next; pure (some .owned)
-  | some (.ident "ref") => let _ ← next; pure (some .ref)
+  | some (.ident "ref") =>
+    let _ ← next
+    if (← peek) == some (.sym "*") then fail "variadic isn't supported with this convention"
+    pure (some .ref)
   | some (.ident k) =>
     if ["out", "deinit"].contains k then fail s!"a function type with a `{k}` parameter"
     else pure none

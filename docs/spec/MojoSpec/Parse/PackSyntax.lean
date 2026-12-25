@@ -14,7 +14,8 @@ What a function type may write before the type of a parameter.
 
 :::readable MojoGrimoire.Parse.fnConv
 *Definition: the convention.* A parameter of a function type may be `mut`, `var`, `ref` or `imm`, and
-is read when no convention is written. `out` and `deinit` are not allowed.
+is read when no convention is written. `out` and `deinit` are not allowed, and neither is `ref`
+before a `*`.
 :::
 
 :::readable MojoGrimoire.Parse.atNamed MojoGrimoire.Parse.atPack MojoGrimoire.Parse.fnPack
