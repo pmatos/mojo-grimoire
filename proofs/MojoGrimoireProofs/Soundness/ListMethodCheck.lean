@@ -25,7 +25,8 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     (fields : ∀ e ∈ args, opArg prog P e = true)
     (changed : changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args) = pure [.var x])
     (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
-    (checked : ∀ fit k, CheckReads (check fit) (booked s k) Q) (plain : Check.PlainListMethod name) :
+    (checked : ∀ fit k, CheckReads (check fit) (booked s k) Q) (plain : Check.PlainListMethod name)
+    (noMethod : calleeMethod name = none) :
     CheckReads (methodCall prog ref (.var x) (.list u) name args
       ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩ typing check) s
       (fun t => t = r ∧ (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ ∃ ks, Q ks) := by
@@ -35,7 +36,9 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
   have clean : gettersHaveCleanup prog args = false :=
     scalarGettersCleanup prog
       (opActuals_of_args ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fields)) [])
-  rw [Check.methodCall_listRoot prog ref x name args u r params generic typing check plain (fragment.2.2.2.refs name) clean noDrops
+  rw [Check.methodCall_listRoot prog ref x name args u r params generic typing check plain noMethod
+    (list ▸ whole.plain v (List.mem_of_find?_eq_some found) : holdsPointer (.list u) = false)
+    (fun prm mem => Check.reachesNothing_of (parameter prm mem).2.2.2 (parameter prm mem).2.2.1) (fragment.2.2.2.refs name) clean noDrops
     (scalarTakenArgs params places)]
   apply CheckReads.bind (CheckReads.ofReadOnly (Check.passedPlace_readonly prog .mutable (.var x)) s)
   intro recv _
@@ -145,7 +148,7 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
     params.length args.length params args (fun prm mem => (parameter prm mem).1)
     (fun prm mem => (parameter prm mem).2) fields noMutable fun a mem k' ref => typed a mem k' ref
   have facts := methodCall_listReads (v := v) (r := r) (generic := generic) (ref := ref)
-    mode fragment locals.varOrigins found list access (fun prm mem => (parameter prm mem).1) fields changed (ownArgs prog args) check checked plain c t s' ok
+    mode fragment locals.varOrigins found list access (fun prm mem => (parameter prm mem).1) fields changed (ownArgs prog args) check checked plain ordinary.noMethod c t s' ok
   obtain ⟨state, type, init, _, length, argument⟩ := facts
   exact ⟨state, type, init, length, fun a prm mem => (argument a prm mem).1⟩
 

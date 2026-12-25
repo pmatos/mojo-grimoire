@@ -158,6 +158,9 @@ def Value.ofNumber : Number → Value
 @[inline] def integerValue (k : IntKind) (n : Int) : Value :=
   if k == .int then .int n else .num (.int (.ofInt k n))
 
+/-- The text of the address `n`, a machine word: its hexadecimal digits after `0x`. -/
+def addressText (n : Int) : String := "0x" ++ String.ofList (Nat.toDigits 16 (n % 2 ^ 64).toNat)
+
 /-- The number that a value is, a literal narrowed to an `Int`. -/
 def Value.number? : Value → Option Number
   | .num x => some x

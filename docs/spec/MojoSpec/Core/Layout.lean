@@ -25,7 +25,7 @@ offset up gives the least aligned offset at or beyond it.
 the other. So an offset aligned for the greater one is aligned for both.
 :::
 
-:::readable MojoGrimoire.Core.Layout MojoGrimoire.Core.Layout.number MojoGrimoire.Core.Layout.int MojoGrimoire.Core.Layout.bool MojoGrimoire.Core.Layout.pointer MojoGrimoire.Core.Layout.view MojoGrimoire.Core.Layout.string MojoGrimoire.Core.Layout.list
+:::readable MojoGrimoire.Core.Layout MojoGrimoire.Core.Layout.number MojoGrimoire.Core.Layout.int MojoGrimoire.Core.Layout.bool MojoGrimoire.Core.Layout.pointer MojoGrimoire.Core.Layout.view MojoGrimoire.Core.Layout.string MojoGrimoire.Core.Layout.list MojoGrimoire.Core.Layout.table MojoGrimoire.Core.Layout.error
 *Definition: size and alignment.* The size of a value is the distance
 in bytes between successive elements of its type in an array. This
 distance is a multiple of the alignment. A number is aligned to its own
@@ -33,7 +33,8 @@ size: a `Bool` takes one byte, a `UInt16` two and an `Int` eight. A pointer
 takes eight bytes. A view, such as a `Span`, takes 16: where its elements
 start, and how many they are. A `String` and a list each take 24 bytes,
 whatever the length of the text or the list, whose elements are stored
-separately. Pointers, views, `String`s and lists have word alignment.
+separately. A `Dict` and a `Set` take 64 bytes, and an `Error` takes 40. All of
+these have word alignment.
 :::
 
 :::readable MojoGrimoire.Core.Layout.array MojoGrimoire.Core.Layout.array_element
@@ -41,6 +42,12 @@ separately. Pointers, views, `String`s and lists have word alignment.
 one element. Each element starts at an aligned offset and fits within
 the array. Even an empty array has the alignment of its element type.
 For example, `Array[Int, 0]` occupies zero bytes and has word alignment.
+:::
+
+:::readable MojoGrimoire.Core.Layout.vector
+*Rule: vectors.* A vector takes the bytes of its lanes, like an array of them, but it lies at a
+multiple of its own size. `SIMD[DType.uint32, 4]` takes 16 bytes and has an alignment of 16, where
+an `Array[UInt32, 4]` has one of four. So a tuple of a `UInt8` and a `SIMD[DType.uint64, 4]` takes 64 bytes.
 :::
 
 :::readable MojoGrimoire.Core.Layout.fieldAlignment MojoGrimoire.Core.Layout.fieldAlignment_cons MojoGrimoire.Core.Layout.endOf MojoGrimoire.Core.Layout.endOf_append MojoGrimoire.Core.Layout.le_endOf MojoGrimoire.Core.Layout.fieldOffset MojoGrimoire.Core.Layout.disjoint
@@ -78,6 +85,12 @@ zero, and then a flag of one byte that says whether there is one. So an
 never use all patterns of their bytes, such as a list, whose elements are
 never at address zero. An `Optional` of such a type has no flag and takes no
 more room than its value.
+:::
+
+:::readable MojoGrimoire.Core.Layout.variant
+*Rule: values of one of several types.* A `Variant` holds its value at offset zero, in room for the
+largest of its types at the greatest alignment of any. One byte after that room says which type the value
+has. `Variant[Int, String]` takes 32 bytes and `Variant[UInt8, Bool]` two.
 :::
 
 :::readable MojoGrimoire.Core.Layout.occupiedBytes MojoGrimoire.Core.Layout.occupiedBytes_eq (pin := MojoGrimoire.Core.wrap)
@@ -165,4 +178,12 @@ MojoGrimoire.Core.Layout.occupiedBytes 2982361893450054610
 MojoGrimoire.Core.Layout.occupiedBytes_eq 15119040549258125506
 
 MojoGrimoire.Core.wrap 7298779235526811806
+
+MojoGrimoire.Core.Layout.table 8693411980981120786
+
+MojoGrimoire.Core.Layout.error 14594301337326519800
+
+MojoGrimoire.Core.Layout.vector 7769207757143161980
+
+MojoGrimoire.Core.Layout.variant 5210280223139253888
 ```

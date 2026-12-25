@@ -36,7 +36,7 @@ its type.
 
 :::readable MojoGrimoire.Interp.AddressBook.stride MojoGrimoire.Interp.AddressBook.alignment MojoGrimoire.Interp.AddressBook.field
 *Definition: sizes and offsets.* `size_of[T]()`, `align_of[T]()` and the place
-of each field follow from the layout of the type. What an `Optional` may hold
+of each field follow from the layout of the type. What an `Optional` or a `Variant` may hold
 lies at its start.
 :::
 
@@ -92,7 +92,7 @@ MojoGrimoire.Interp.AddressBook.stride 8016048956071042742
 
 MojoGrimoire.Interp.AddressBook.alignment 5378394268137989319
 
-MojoGrimoire.Interp.AddressBook.field 2431448744831747935
+MojoGrimoire.Interp.AddressBook.field 13778929205007621225
 
 MojoGrimoire.Interp.AddressBook.bisect 6964777580311759568
 

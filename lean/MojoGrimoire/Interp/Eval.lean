@@ -104,9 +104,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalOf prog n (evaluators prog n env) (literalTy prog env (.list t es)) os
     | .funRef f => pure (.fn f)
-    | e => do match ← evalResult prog n env e (standing := standing) with
-      | .ref r => copied prog n (evaluators prog n env) (← readRef r)
-      | .value v => pure v
+    | e => do
+      (← evalResult prog n env e (standing := standing)).taken (copied prog n (evaluators prog n env))
 
 /-- What `e` gives: a call's return (a reference for one), or its value,
 where a literal may be `standing` (`evalExpr`). -/
@@ -263,7 +262,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| if isGather fd.name then gathered fd args fin else releasingBacks (destroy prog n) args do
-    let bound ← bindParams prog n fd.params args
+    let bound ← bindParams prog n fd.params (← registerArgs prog fd args)
     let r ← outResult prog fd bound (← releasing (raised args)
       (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args

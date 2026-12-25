@@ -33,8 +33,8 @@ parentheses, it reads from the location that the value names.
 :::
 
 :::readable MojoGrimoire.Parse.atVariantType MojoGrimoire.Parse.variantValues
-*Rule: brackets and arguments of a variant.* In a file that imports `Variant`, a
-type such as `List[Int]` may stand alone in brackets, as in `v[List[Int]]`. The
+*Rule: brackets and arguments of a variant.* In a file that imports `Variant` or `alloc`, a
+type such as `List[Int]` may stand alone in brackets, as in `v[List[Int]]` and `alloc[List[Int]](2)`. The
 value of a new variant may be named, `value=x`. A name that no initializer has
 is an argument too many.
 :::
@@ -116,7 +116,7 @@ tuples that takes such arguments, as in `v.isa[Int]()`.
 :::
 
 :::readable MojoGrimoire.Parse.ownCall? MojoGrimoire.Parse.originCall?
-*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, and
+*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, while `Span[T]` alone in brackets is the type, and
 `V[o](x)` a value of a struct with an origin parameter. In such a struct `Self(x)` has the
 origins of `Self`. `V[o].m(x)` calls a static method of the struct with that origin, and `Self.m(x)` one with the
 origins of `Self`, while `V[_].m(x)` is the same call as `V.m(x)`.
@@ -153,7 +153,7 @@ MojoGrimoire.Parse.stackedType 6209162131279057537
 
 MojoGrimoire.Parse.typedQuestion 13017182584711659197
 
-MojoGrimoire.Parse.atVariantType 1739162804754270839
+MojoGrimoire.Parse.atVariantType 14813999751202332107
 
 MojoGrimoire.Parse.variantValues 1941355561996219395
 
@@ -171,7 +171,7 @@ MojoGrimoire.Parse.appliedTerm 12121750673597205708
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 
-MojoGrimoire.Parse.originCall? 17893461293303164840
+MojoGrimoire.Parse.originCall? 3951051653327629720
 
 MojoGrimoire.Parse.ownCall? 15156619118631385450
 ```

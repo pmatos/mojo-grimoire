@@ -38,9 +38,9 @@ def Term.asPlace : Term → P Place
 
 /-- Whether the applied type just read ends an index in brackets, where the
 file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked
-for (#2059). -/
+for (#2059). Or where it imports `alloc`, which takes a type there. -/
 def atVariantType : P Bool := do
-  pure ((← get).imports.contains "Variant" && ((← atSym "]") || (← atSym ",")))
+  pure (("Variant" :: allocationFunctions).any (← get).imports.contains && ((← atSym "]") || (← atSym ",")))
 
 /-- The arguments `args` of the construction of a variant, whose value may be
 given by its name, `value` (#2059). A name that no initializer has makes one
@@ -238,6 +238,8 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
         | [.ident "mut", .sym "=", .ident b] => if b == "True" then .changing else .reading
         | _ => access
       let t := viewApplied written (← type)
+      -- The type itself, among the arguments of a declaration.
+      if (← atSym "]") || (← atSym ",") then return some (typeValue t)
       expectSym "("
       return some (.call typedSpan (.list t [] :: (← args)))
   if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then

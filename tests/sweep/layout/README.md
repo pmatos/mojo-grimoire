@@ -157,6 +157,8 @@ a text from an address (`ts_*`).
 byte by byte, and calls `alloc` without an import (`fr_*`). `order` has the
 targets of assignments through a pointer: `p[unsafe_offset=i] = e` finds the
 target before it evaluates `e`, also for `+=` (`or_*`).
+`library` holds the sizes of more types of the library: collections, ranges,
+`Variant`, `Slice` and optional values of them (`li_*`).
 `elements` prints how many bytes the elements of a list take, with
 `byte_length()`, which needs no address (`el_*`).
 
