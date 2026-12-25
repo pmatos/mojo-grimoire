@@ -82,7 +82,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 11917996415965474433
+MojoGrimoire.Parse.TyEnv.conversion 1015314453520270227
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
@@ -98,5 +98,5 @@ MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 
 MojoGrimoire.Parse.writtenLength 6010075089592506747
 
-MojoGrimoire.Parse.listed 14006080194925017334
+MojoGrimoire.Parse.listed 6873866025772149690
 ```

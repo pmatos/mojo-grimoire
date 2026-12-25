@@ -26,6 +26,7 @@ import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.NamedValues
+import MojoSpec.Check.LibraryFunctions
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
@@ -194,6 +195,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LibraryFunctions "Functions of the library that a file imports" MojoSpec.Check.LibraryFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
 

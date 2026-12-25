@@ -287,6 +287,23 @@ def TyEnv.retypeList (prog : Program) (env : TyEnv) (u : Ty) :
   | e :: es => env.retype prog u e :: env.retypeList prog u es
 end
 
+/-- The argument `e` of `List[u](e)`. A literal whose first element is a `u` has
+elements of that type, so a literal after it, `[x]`, makes one `u` as it does
+where a `u` is expected. -/
+def TyEnv.nestedInList (prog : Program) (env : TyEnv) (u : Ty) (e : Expr) : Expr :=
+  match e with
+  | .list .unknown (x :: es) =>
+    if !(x matches .list ..) && es.any (· matches .list ..) && env.leafTy prog x == some u &&
+        env.literalFit prog (.list u) e == some true then (env.retype prog (.list u) e).1 else e
+  | _ => e
+
+/-- The arguments `as` of a call, the one argument of `List[u](…)` and of `__init__`
+on a list of the elements `init` borrowed (`borrowedTransfer`). -/
+def TyEnv.listSource (prog : Program) (env : TyEnv) (init : Option Ty) (as : List Expr) : List Expr :=
+  match init, as with
+  | some u, [a] => [borrowedTransfer (env.nestedInList prog u a)]
+  | _, as => as
+
 /-- A nested literal passed to the built-in `print` or `String`. The first element
 supplies the type for the others at each depth, even for an empty
 literal (#1158). A misfit stays open. When a conversion to `Bool` is

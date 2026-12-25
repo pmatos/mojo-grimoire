@@ -132,7 +132,7 @@ MojoGrimoire.Check.synthesizesFieldwise 12592860181417405521
 
 MojoGrimoire.Check.PendingStruct 6802589160569996315
 
-MojoGrimoire.Check.fieldwiseCycle 12252178194615057500
+MojoGrimoire.Check.fieldwiseCycle 6188943249819411972
 
 MojoGrimoire.Check.resolveStruct 17725375648338917181
 

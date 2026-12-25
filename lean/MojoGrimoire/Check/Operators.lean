@@ -108,6 +108,14 @@ def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
       throw (.typeMismatch a b)
     pure a
 
+/-- The misfit of a struct on the right of the operator `op` of a number, whose
+types `ta` and `tb` are known. It comes before the left operand is read. -/
+def structOperand (op : BinOp) (ta tb : Option Ty) : Option CheckError := do
+  let some t@(.num _) := ta | none
+  let some u@(.struct _) := tb | none
+  guard (computes op || compares op)
+  pure (if op == .pow then .noMatchingMethod (binaryMethod op) else .typeMismatch t u)
+
 /-- The error of the operator `op` on two numbers of the types `a` and `b`
 whose type lacks it (`hasOperator`). The compiler finds it once it builds
 the function for the program to call. -/

@@ -59,7 +59,7 @@ MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
 MojoGrimoire.Parse.filledArray 4896424817387315946
 
-MojoGrimoire.Parse.bindNewList 11062237369858829543
+MojoGrimoire.Parse.bindNewList 17553280167187391452
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```

@@ -41,6 +41,7 @@ import MojoSpec.Parse.StaticTuples
 import MojoSpec.Parse.Deques
 import MojoSpec.Parse.Counters
 import MojoSpec.Parse.Unsettled
+import MojoSpec.Parse.UnsettledArguments
 import MojoSpec.Parse.VariantValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
@@ -223,6 +224,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.GenericValues "Generic functions as values" MojoSpec.Parse.GenericValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Unsettled "Names of several functions as operands" MojoSpec.Parse.Unsettled (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnsettledArguments "Names of several functions as arguments" MojoSpec.Parse.UnsettledArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
 

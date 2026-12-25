@@ -118,6 +118,13 @@ statement right after it. The shortest beginning of a body that has an error
 ends in the statement that holds it.
 :::
 
+:::readable MojoGrimoire.Check.gettersIn
+*Definition: getters in a type.* In the signature
+`def __getitem__(self, List: B) -> List[1]` the parameter `List` hides the type of that
+name, so `List[1]` is a subscript of the parameter, and the type needs the
+`__getitem__` of `B`.
+:::
+
 ```pins
 
 MojoGrimoire.Check.Need 7843021524781155607
@@ -165,4 +172,6 @@ MojoGrimoire.Check.choiceNeeds 5987528179008018152
 MojoGrimoire.Check.namedStruct? 8013782700130406663
 
 MojoGrimoire.Check.methodNeed? 3909131024062325084
+
+MojoGrimoire.Check.gettersIn 15285003819577180641
 ```

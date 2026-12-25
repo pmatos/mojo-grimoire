@@ -170,7 +170,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else if inPlaceCallee f then .missingMethod (.struct s) m
         else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
-    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD (.unknownVariable f))
+    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f <|> importedMisfit? prog f).getD (.unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
 `len` or `String` when nothing hides it. The form of a range depends on its bounds

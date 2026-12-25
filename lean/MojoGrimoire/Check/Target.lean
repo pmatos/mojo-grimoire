@@ -52,9 +52,9 @@ def declarationTarget (prog : Program) (x : Name) : Bool :=
     x == "List"
 
 /-- Whether `e` is the value `x op e'` that the augmented assignment
-`x op= e'` stands for, `op` one of `+`, `-` and `*`. -/
+`x op= e'` stands for. -/
 def augmentsSelf (x : Name) : Expr → Bool
-  | .binary op (.place (.var y)) _ => y == x && [BinOp.add, .sub, .mul].contains op
+  | .binary op (.place (.var y)) _ => y == x && computes op
   | _ => false
 
 /-- Types the value `e` of an assignment to a name that no value can be

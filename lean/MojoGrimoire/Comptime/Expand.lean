@@ -46,6 +46,28 @@ def lateOrder (st : State) (terms : Program) : Program :=
       st.nestedFuns.reverse.filterMap (fun g => terms.order.find? (name · == g)) ++
       terms.order.filter (st.headCopies.contains ∘ name) }
 
+/-- The rejection that comes before `r`, the first one that `check` finds in the
+program `terms`. A function named as a type or as the target of an assignment has
+its signature and its default values read first (#1595), whose code of compile time
+the functions of which `isCheck` holds check. -/
+def signatureFirst (isCheck : Name → Bool) (check : Program → Except Rejection Unit) (terms : Program) (r : Rejection) : Rejection :=
+  let read (g : Name) : Rejection :=
+    let isRead (d : Decl) : Bool := match d with
+      | .func i => (terms.funs[i]?).any (·.name == g)
+      | .struct .. => false
+    if !terms.funs.any (·.name == g) then r else
+    let alone := { terms with
+      funs := terms.funs.map fun fd => if isCheck fd.name then fd else if fd.name == g then { fd with body := stubBody } else
+        { fd with params := [], result := .noneType, body := stubBody }
+      structs := terms.structs.map fun sd => if sd.name == r.decl then { sd with fields := [], init := none } else sd
+      order := terms.order.filter isRead ++ terms.order.filter (!isRead ·) }
+    match check alone with
+    | .error first => if first.decl == g then first else r
+    | .ok () => r
+  match r.error with
+  | .valueAsType g | .immutablePlace (.var g) => read g
+  | _ => r
+
 /-- The closure whose body, the declaration `d`, has an error at the variable
 at `p` that it captures by `var`, a field of the closure, if one does. -/
 def closureOf? (st : State) (d : Name) (p : Place) : Option Name :=
@@ -139,7 +161,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
           | .ok () => .error { r with error := .immutablePlace p }
           | e => e
         | none => .error r
-      | _ => .error r
+      | _ => .error (signatureFirst (fun f => st.checks.turns.any (·.1 == f)) (fun p => (checks st p).mapError (unmarked st)) terms (unmarked st r))
     | .ok () => .ok ()
   checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
   pure st

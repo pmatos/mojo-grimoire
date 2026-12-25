@@ -72,7 +72,7 @@ have one type.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleLiteral 16522891948359201685
+MojoGrimoire.Parse.tupleLiteral 13225107331360237108
 
 MojoGrimoire.Parse.fitsElement 15196590554618663583
 

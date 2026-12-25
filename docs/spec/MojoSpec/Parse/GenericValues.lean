@@ -17,6 +17,13 @@ variable hides, `g[A]` and `g[A, B]` are values: the instance that a call
 type parameters as in a call, by position or by keyword.
 :::
 
+:::readable MojoGrimoire.Parse.instanceBase MojoGrimoire.Parse.methodBase
+*Rule: members and brackets of a function.* A function has no members, whether its type
+arguments are written or not, so `g[Int].x` is an error of the name `g[Int]`.
+Brackets after a method, `s.m[3]`, give its parameters, so for a method without any they are
+an error of the method and not a subscript of a value.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.writtenArgument 591499626569050071
@@ -24,4 +31,8 @@ MojoGrimoire.Parse.writtenArgument 591499626569050071
 MojoGrimoire.Parse.genericValue? 9952977971257196865
 
 MojoGrimoire.Parse.instanceValue? 893277299596010694
+
+MojoGrimoire.Parse.instanceBase 12272067123374597952
+
+MojoGrimoire.Parse.methodBase 15577221613691190687
 ```

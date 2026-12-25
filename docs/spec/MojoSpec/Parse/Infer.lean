@@ -112,8 +112,13 @@ own (`renameInits`), and is read as a method is. The constructs outside the subs
 are found apart, by `parseSubset`.
 :::
 
+:::readable MojoGrimoire.Parse.FunDecl.isInstance
+*Definition: an instance.* A function is an instance when it was made from a declaration with
+parameters, for one choice of them, or is a method of a struct made so.
+:::
+
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 6535142892109354710
+MojoGrimoire.Parse.FunDecl.inferStart 7578706585084293579
 
 MojoGrimoire.Parse.inferBlock 14222884383399042191
 
@@ -131,7 +136,7 @@ MojoGrimoire.Parse.inferRaw 6168603920247392898
 
 MojoGrimoire.Parse.lowered 441460508494787634
 
-MojoGrimoire.Parse.loweredFun 3861361059434643922
+MojoGrimoire.Parse.loweredFun 17267800005718594317
 
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
@@ -152,4 +157,6 @@ MojoGrimoire.Parse.inferCases 9207745486848029040
 MojoGrimoire.Parse.BodyScope.inferStmt 3459346805577936194
 
 MojoGrimoire.Parse.loopKept 16753278150689624895
+
+MojoGrimoire.Parse.FunDecl.isInstance 7100509522416097046
 ```

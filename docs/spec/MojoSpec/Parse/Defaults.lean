@@ -68,5 +68,5 @@ MojoGrimoire.Parse.comparisonNames 14556801257091309351
 
 MojoGrimoire.Parse.TyEnv.operandCall 7287815386955517378
 
-MojoGrimoire.Parse.TyEnv.identity 11380668972906489985
+MojoGrimoire.Parse.TyEnv.identity 9760842525560491477
 ```

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Subscripts
+import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.NamedMembers
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.WholeValues
@@ -173,7 +174,7 @@ mutual
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
   | .field p f =>
-    let p := memberBase prog env (bindPlace prog env p)
+    let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
     let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
@@ -182,7 +183,7 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .index p i =>
-    let (p, i) := (memberBase prog env (bindPlace prog env p), bindExpr prog env i)
+    let (p, i) := (methodBase prog env (memberBase prog env (bindPlace prog env p)), bindExpr prog env i)
     if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .transferred p =>
     let p := bindPlace prog env p
@@ -198,7 +199,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .copy p => .copy (memberBase prog env (bindPlace prog env p))
   | .call f args => unmoved (bindMade prog env (.call f (bindList prog env args)))
   | .method p m args =>
-    let p := memberBase prog env (bindPlace prog env p)
+    let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     let args := env.numberArgs prog p m (bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
     if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then

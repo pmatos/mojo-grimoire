@@ -161,13 +161,6 @@ condition tests. Any other expression
 stays as it is.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedSource
-*Definition: the argument of a list's initializer.* The one argument of
-$`p.\mathsf{\_\_init\_\_}(e)` on a list $`p` is a borrowed transfer, as
-the argument of $`\mathsf{List}[u](e)` is. The arguments of any other call
-are unchanged.
-:::
-
 :::readable MojoGrimoire.Parse.toBool
 *Definition: converting to a Bool.* An operand of $`\mathsf{not}`,
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
@@ -246,8 +239,6 @@ MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 MojoGrimoire.Parse.seqTy 7856330407999173995
 
 MojoGrimoire.Parse.unsignedResult 15049359835650521024
-
-MojoGrimoire.Parse.borrowedSource 15993921599820255839
 
 MojoGrimoire.Parse.TyEnv.counter 928994284871395172
 

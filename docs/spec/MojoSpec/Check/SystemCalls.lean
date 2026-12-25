@@ -15,7 +15,8 @@ open MojoSpecSite
 and `unsetenv` give a `Bool`. These own the name and the text that they take.
 `perf_counter_ns` and `monotonic` give an `Int`, `global_perf_counter_ns` a
 `UInt64`, and `perf_counter` a `Float64`. `sleep` has two declarations, one for an
-`Int` and one for a `Float64`, and gives nothing.
+`Int` and one for a `Float64`, and gives nothing. `argv` takes no argument and gives the
+arguments of the program.
 :::
 
 :::readable MojoGrimoire.Check.systemCallee MojoGrimoire.Check.systemCall? MojoGrimoire.Check.systemSig
@@ -26,7 +27,7 @@ such an operation.
 
 ```pins
 
-MojoGrimoire.Check.systemFunctionSig 2078690461006844641
+MojoGrimoire.Check.systemFunctionSig 11896948620255057458
 
 MojoGrimoire.Check.systemFunctionSig.taking 16368816968193820797
 

@@ -26,10 +26,11 @@ change of the types and of the expressions of a declaration reaches every
 type and expression its body holds, inner ones first.
 :::
 
-:::readable MojoGrimoire.Parse.takesWriter MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.construct MojoGrimoire.Parse.renameCall
+:::readable MojoGrimoire.Parse.takesWriter MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.FunDecl.explicitCalls MojoGrimoire.Parse.construct MojoGrimoire.Parse.renameCall
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
-instance `g[S]`, and `g[](x)` is `g(x)`. A function that takes any writer by its
+instance `g[S]`, and `g[](x)` is `g(x)`. Where a variable named `g` hides the
+function, the call is one of the element `g[S]` of that variable. A function that takes any writer by its
 only type parameter has no instances, so `g[Buf](b)` is `g(b)`. A type's name in a call, a construction, a type
 argument of an instance, the type of an element of a tuple, a type that
 a variant is asked for or the type of a static call `T.m(…)`, is
@@ -107,7 +108,7 @@ MojoGrimoire.Parse.FunDecl.mapIn 2443045533299949456
 
 MojoGrimoire.Parse.mapFuns 12855530497966901021
 
-MojoGrimoire.Parse.explicitCall 3516853046931444635
+MojoGrimoire.Parse.explicitCall 14429033563526185201
 
 MojoGrimoire.Parse.renameCall 3367039457025626862
 
@@ -117,7 +118,7 @@ MojoGrimoire.Parse.archetype 526690057715942328
 
 MojoGrimoire.Parse.withArchetypesOf 1328301127575163583
 
-MojoGrimoire.Parse.withArchetypes 6743388546316833733
+MojoGrimoire.Parse.withArchetypes 11901366128554918801
 
 MojoGrimoire.Parse.programCallNames 11445934551251913747
 
@@ -132,4 +133,6 @@ MojoGrimoire.Parse.boundMarkers 9547228752930563086
 MojoGrimoire.Parse.markVia 4879615571725788181
 
 MojoGrimoire.Parse.Program.adding 11717016425435840309
+
+MojoGrimoire.Parse.FunDecl.explicitCalls 6164679354659108269
 ```

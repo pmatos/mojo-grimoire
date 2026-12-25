@@ -121,7 +121,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       ta₀.any (env.literalFit prog · b₀ == some false)))
   let (a', ta) := if a matches .list .. then
       let t := tb₀.getD .unknown
-      if t.isNum && !(env.heldCopy prog a && env.literalFit prog t a₀ == some false) then
+      if t.isNum && !((!compares op || env.heldCopy prog a) && env.literalFit prog t a₀ == some false) then
         atA t
       else if before then left
       else env.compared prog op tb₀ true left

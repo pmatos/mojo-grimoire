@@ -23,7 +23,7 @@ and its three companion pages, put in two sentences:
    that an expression gives no reference (`notAReference`), in a `ref`
    binding and where a field, subscript or method needs a place.
 
-Five points follow from the two, each found with the probes below:
+Nine points follow from the two, each found with the probes below:
 
 - **An assignment to a name.** `z = e`, where nothing declares `z`, and `None = e`
   report the errors of `e` first, those of the implicit copies inside it too. A
@@ -43,6 +43,19 @@ Five points follow from the two, each found with the probes below:
   that can't be printed, also those in the index of a number, `print(n, r[zz])`
   (#1515).
 
+- **An operand that does not fit.** The misfit of an operand comes before the copy that
+  it would need. A struct on the right of a number's operator is a misfit before the left
+  side is copied. `**` has several methods, so its misfit is `noMatchingMethod`, and
+  that of `**=` is `typeMismatch` (`operand_*`).
+- **A literal in a constructor.** The elements of an inner literal in `List[Int]([[zz]])`
+  are typed before the literal is found not to fit (`i1429_*`, `operand_b*`).
+- **A type in a getter's signature.** A type in brackets after the name of a parameter,
+  as in `def __getitem__(self, List: B) -> List[1]`, needs the getter of that
+  parameter's type. Two getters that need each other are `recursiveStruct`
+  (`i1543_*`, `getter_*`).
+- **Fixed names set together.** In `f, x = 1, 2` the values come first, then the
+  names from left to right. In `None /= e` the errors of `e` come first (`fixed_*`).
+
 Before part 2 was applied to references, 1,909 of the 1,994 agreed; after
 it, 1,933, and the conformance suite still agrees on every program
 (15,267, with 53 known disagreements). Part 2 fixed the 24 `__NI`
@@ -52,44 +65,33 @@ initializer sits under a field access, and the examples of #887,
 It replaced the checker's special cases for iterator and range calls
 and for getter results with one check of the whole expression.
 
-Of the 61 programs that still disagree, these belong to this feature:
-
-- `generated/error_*` (26): the first error of a statement whose
-  subscripts call getters that copy their index (#1427). The model
-  reports the getter's type error before the compiler's implicit copy,
-  or the other way round. This is where part 2 meets the late getters of
-  operand order (#1582), and waits for that rule.
-- `order11/decl_review_r02`: a type mismatch that the compiler reports
-  before a duplicate declaration.
-
-The others are other features' gaps: `generated/run_sweep_*` (28) are
-runtime orders of late getters (operand order, #1582);
-`literal/literal_deferred_cleanup_wrapped` is a destruction order
-(#1592); `iterable/iterable_nested_transfer` a transfer (#1594);
-`dlprobe/assign_imm_target_value_UV` a parse gap (#1600); and `p96/a3`,
-`b1` and `c6` use a field of a call's value, outside the subset.
-
 ## Probes
 
 The `iNNNN.mojo` programs are the examples of the folded issues, copied as
 they were. The cases files hold 285 more, written for the issues that had no whole
-program and for the five points above: `assigned` and `operands` have one setup each,
+program and for the first five points above: `assigned` and `operands` have one setup each,
 and `whole_*` are whole programs. The other recorded probes of this feature
 are the older folders of the sweep: `pairs/`, `pairs2/`, `nested/`,
 `siblings/`, `singles/`, `order6/` to `order12/`, `samecall*/` and the
 rest ([the sweep's README](../README.md)).
 
-20 of the 285 are in this folder's `behind.json`:
+Later probes, 218 more, fitted the points about operands, literals and names set
+together: `operand_*`, `order_*`, `getter_*` and `fixed_*`.
 
-- `i1543_*` (8): two getters whose parameters are named `List` and whose results
-  need each other's getter. The compiler reports the cycle, whatever the operands.
-- `i1429_*` (8): a literal of values of several types, such as `[ri[h], [zz]]`. The
-  compiler types the elements of an inner literal before it finds that the types
-  don't fit.
-- `assign_28` and `print_operand_25`: `None /= 1 + True`, and an index of a type
-  that can't be copied for a number.
-- `origin_two_lit_*` (2): a number as an origin, which the model does not read
-  (#1600).
+## Status
+
+Steps 1 to 5 of the loop are done. The model agrees with 511 of the 527 probes here and
+with all but five of the `generated/error_*` programs. The others wait for another
+feature, whose issue is beside each in the `behind.json`:
+
+- three `i1429_*`, two `operand_*` and four `generated/error_implicit_copy_*`: a function
+  where a value of another function type is expected, which the compiler rejects late (#937);
+- `getter_a2`, `getter_a8`, `getter_b1` and `getter_b4`: a value that is no constant in the
+  brackets of a getter's type, and `operand_b42`: a literal whose type breaks a rule of the
+  library (#1596);
+- four `order_c*` and `generated/error_type_mismatch_357`: a wrong value set through the
+  index of a list of structs (#1599);
+- `origin_two_lit_*`: a number as an origin, which the model does not read (#1600).
 
 ## Folded issues
 

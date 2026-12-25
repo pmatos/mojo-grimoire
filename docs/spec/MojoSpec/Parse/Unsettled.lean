@@ -46,6 +46,12 @@ functions has none of its own beside an arm that has a type, so
 `ko if b else 1` is the error of the two arms.
 :::
 
+:::readable MojoGrimoire.Parse.settledRight
+*Rule: several functions as the operand of a struct.* When the left operand is a struct whose
+one method for the operator takes a function, the right operand is the function whose type
+fits, as it is for an argument of a call.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.unsettledName? 13781147039355083413
@@ -56,11 +62,13 @@ MojoGrimoire.Parse.unsettledRight? 15834156959147276888
 
 MojoGrimoire.Parse.unsettledIndex? 7574250285675371295
 
-MojoGrimoire.Parse.functionSubscript? 17859305768058123533
+MojoGrimoire.Parse.functionSubscript? 10408575250054376561
 
-MojoGrimoire.Parse.unsettledSubscript? 2428957912624458588
+MojoGrimoire.Parse.unsettledSubscript? 4183807725396580140
 
 MojoGrimoire.Parse.discardedArm 2349743886642595706
 
 MojoGrimoire.Parse.updateValue 4091029844517484252
+
+MojoGrimoire.Parse.settledRight 11142147028983901385
 ```

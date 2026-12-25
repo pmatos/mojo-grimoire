@@ -34,4 +34,26 @@ def instanceValue? (prog : Program) (env : TyEnv) (x : Name) : Option (Expr × O
   let (g, args) ← decodeInstance x
   genericValue? prog env g (args.filter (· != ""))
 
+/-- The place `p` where a member of it is used: an instance of a generic function,
+which has no members, stands there by its name. -/
+def instanceBase (prog : Program) (env : TyEnv) (p : Place) : Place :=
+  match p with
+  | .index (.var g) i =>
+    match genericValue? prog env g (((indices? i).getD [i]).map writtenArgument) with
+    | some (.funRef f, _) => .var f
+    | _ => p
+  | _ => p
+
+/-- The place `p` where brackets follow it: a method of a struct, whose parameters
+they would give, stands there by its name as a callee. -/
+def methodBase (prog : Program) (env : TyEnv) (p : Place) : Place :=
+  match p with
+  | .field (.var x) m =>
+    let s := match env.lookup x with
+      | some (.struct s) => s
+      | some _ => ""
+      | none => x
+    if (findStruct prog s).any fun sd => sd.methods.any (baseName ·.name == m) then .var (methodCallee s m) else p
+  | _ => p
+
 end MojoGrimoire.Parse

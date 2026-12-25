@@ -55,7 +55,7 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 13668606482202442898
+MojoGrimoire.Parse.nameValue 794001626823084740
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 

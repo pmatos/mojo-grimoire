@@ -132,7 +132,9 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | .fieldTypes t, [(none, e)] => return .type (← fieldTypeAt r sc t e)
   | .types _ ts texts, [(none, i)] => return ← typeAt r sc ts texts i
   | _, _ => pure ()
-  let .family g given closed := m | reject sc (.arityMismatch "" 0 args.length)
+  let .family g given closed := m
+    -- Brackets after a value that is no function are no type.
+    | reject sc (if m matches .value (.place _) _ | .type _ then .arityMismatch "" 0 args.length else .valueAsType "")
   if g == reflectWord then return ← reflected r sc args
   if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args
   let start : Start := (given, closed)
@@ -152,6 +154,23 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
     let others := if all.length > 1 then [none] else []
     let several := pure (.value (.place (.var (ambiguousName g))) .unknown)
     firstOf (reject sc (.unknownVariable g)) (fun c => c.elim several one) (all.map some ++ others)
+
+/-- The mark of the error of the constant `s`, whose value is `e`, where a type
+stands. A function whose own signature names the constant cannot have its type
+before the constant has its value. -/
+def valueInType (sc : Scope) (s : Name) (e : Expr) : M Name := do
+  let f := match e with
+    | .place (.var x) => x
+    | _ => ""
+  let needs (fd : FunDecl) := fd.name == f && (fd.result :: fd.params.map (·.ty)).any fun t => (Ty.structNames t).contains s
+  markedUse sc e (if (← get).source.funs.any needs then .recursiveStruct s else .valueAsType s)
+
+/-- Rejects the member `k` of the value `e` when that is a function that brackets
+made from one of the program. One that is written so has its error where it is used. -/
+def noMember (sc : Scope) (e : Expr) (k : Name) : M Unit := do
+  let .place (.var f) := e | pure ()
+  let st ← get
+  if (findFun st.out f).isSome && (findFun st.source f).isNone then reject sc (.unknownAttribute (baseName f) k)
 
 /-- What the member `k` of the declaration `m` is, some of whose parameters are
 open: a parameter that has a value, or a constant that needs none that is

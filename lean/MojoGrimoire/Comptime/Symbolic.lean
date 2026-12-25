@@ -158,7 +158,7 @@ def declared (r : Reader) : M Program := do
       let fields ← sd.fields.mapM fun (f, t) => do
         pure (f, ← noting (.fields sd.name) f do storedField sd.name sd f (← r.ty sc t))
       let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
-      let twice := (repeatedMember source (← asDeclared sd) (outer.map (·.1))).toList.flatMap fun x => [(x, .int), (x, .int)]
+      let twice ← repeatedFields ((source.structs[i]?).getD sd) (outer.map (·.1))
       -- The conditions of its head have their errors at the turn of the struct.
       let around ← takeExtra
       let sd ← conditioned r sd.name sd outer

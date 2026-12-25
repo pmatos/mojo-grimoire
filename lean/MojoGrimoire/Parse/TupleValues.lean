@@ -43,7 +43,7 @@ def typeElement (prog : Program) : Expr × Option Ty → Bool
 `elements ts` gives the elements, with their types, inferred where the
 types `ts` are expected of them. It is the construction of its type, or
 stays a literal when an element has no type. An element expected to have
-a type is read as it is converted, so a subscript read late is read in its
+a type, which the name of a type does not fit, is read as it is converted, so a subscript read late is read in its
 turn there (`eagerValue`). -/
 def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
@@ -51,6 +51,7 @@ def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
   let placed := (tupleTypes? prog exp).bind fun us =>
     if us.length != n then none else
     let es := elements us
+    if es.length == n && (us.zip es).any fun (u, _, t) => t.any isTypeValueTy && !isTypeValueTy u then some (.call chainMisfit [], none) else
     if es.length == n && (us.zip es).all fun (u, _, t) => fitsElement u t then some (construction exp (es.map (eagerValue prog ·.1)), some exp)
     else none
   match placed with

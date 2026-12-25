@@ -11,7 +11,10 @@ showed, `generic_*` for functions and `bound_*` for types given to a generic fun
 `simd_two`, a struct `gen`) and a trait of the prelude in 23 uses, `overloaded_*` for the
 name of several functions as an operand, an index or an element, `function_*` for
 functions given to generic ones, `instance_*` for a generic function with its type
-arguments as a value, and
+arguments as a value,
+`merged_*` for functions in a list or a conditional, `several_*` for several names set
+at once, `typed_*` for the parts of a list with a type, `member_*` for members of functions,
+`library_*` and `single_*` for functions of the library, and
 `value_random_*`, forty programs of a generator that uses such names in one or
 two statements beside structs with random methods.
 
@@ -85,6 +88,12 @@ This rule explains the recorded result of every probe of the grid.
      accepted only by `_ =`; a variable, a list and a type parameter that would hold
      it are `arityMismatch`, and where a function type is expected it is
      `typeMismatch`.
+   - Two functions have a common type in a list or a conditional only when their types
+     are the same, with the same parameter names. An instance `ident[Int]` beside another
+     function has none. Both are `typeMismatch` (`merged_a*`). A variable named like a
+     generic function hides it, also before brackets (`merged_b*`).
+   - A function of the library that is declared once is a value like one of the
+     program; one that is declared several times is an overloaded name (point 4).
 4. **An overloaded function's name** must be settled first. Where a function
    type is expected, the overload whose type converts to it is chosen. A failed
    choice is `typeMismatch` where one type is expected: the operand of a number
@@ -96,6 +105,8 @@ This rule explains the recorded result of every probe of the grid.
    `t += ko` for a text `ambiguousCall`, and where the type lacks the method of the
    operator that is the error, `missingMethod`. An
    overloaded name of the prelude, `len`, behaves in the same way.
+   Several names set at once, `f, x = 1, 2`, read the values first, and then each fixed
+   name is `immutablePlace` (`target_*`).
 5. **A module's name** behaves as a type's, except that a member it lacks
    has a message of its own, with no class, and `[0]` is `notAList`.
 6. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
@@ -110,23 +121,9 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Of the 853 probes here the model agrees with 812, all 210 of the grid among them.
-The rest are in this folder's `behind.json`. They are, by cause:
-
-- two different functions of one type in a list or a conditional, which the compiler
-  calls ambiguous (`instance_list_mixed`, `instance_ternary`); a variable named like a
-  generic function and called by index (`instance_shadow_call`); a member of a function
-  (`instance_member`); a keyword for a function type written without names
-  (`instance_fn_arg_named`); `NoneType` printed as `T` (`instance_none_expl`); a generic
-  function of the library given to a generic one (`function_lib_val`);
-- an overloaded function beside `max` or `abs`, as the operand of a struct
-  whose method takes a function, after `raise`, in a constant or in a list
-  (`overloaded_*`);
-- a member of a type with its parameters (`type_list_int_*`, `type_simd_two_*`), and
-  the name of a generic type of the program in `with` (`type_gen_with`, #1821);
-- a value that a type of the library has as a member, such as
-  `AddressSpace.GENERIC` or `FloatLiteral.infinity`;
-- a type as the value that a `match` looks at (`match_on_type_*`, #1810);
-- a parameter of the type `SIMDLength` as a constant of another type
-  (`lanes_as_bool`);
-- forms that the model does not read yet, such as a trait on one line and `del`.
+Steps 1 to 5 of the loop are done. Of the 1,175 probes here the model agrees with
+1,124, all 210 of the grid among them. The others wait for another feature, whose
+issue is beside each in this folder's `behind.json`: a function or method of the
+library used as a value (`library_*`, `single_e*`), a member of a library type with its
+parameters (`type_list_int_*`, `type_simd_two_*`), a constant of a library type, a type as
+the value of a `match` (`match_on_type_*`), and forms that the model does not read yet.

@@ -59,6 +59,12 @@ kind stands for where the call is. This must then be all: `g[5, *ns]` is
 `badUnpack`, and so is `*ns` for a single parameter.
 :::
 
+:::readable MojoGrimoire.Comptime.structsOf MojoGrimoire.Comptime.neededStructs MojoGrimoire.Comptime.selfNeeding?
+*Rule: a struct in its own parameters.* The type and the traits of a parameter in brackets
+have to be known before the struct is. So `struct S[n: List[S]]`, or two structs whose
+parameters name each other, are `recursiveStruct`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.libraryName 12153364278985541004
 
@@ -68,7 +74,7 @@ MojoGrimoire.Comptime.filledBy 5485096787225968947
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 11225805325053522373
+MojoGrimoire.Comptime.paramTy 3581444212748931680
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
@@ -89,4 +95,10 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 MojoGrimoire.Comptime.givenValues 2655983684306048800
 
 MojoGrimoire.Comptime.noBrackets 5651061183947958534
+
+MojoGrimoire.Comptime.structsOf 8251957908710366852
+
+MojoGrimoire.Comptime.neededStructs 18140255692799183329
+
+MojoGrimoire.Comptime.selfNeeding? 3400713520979763496
 ```

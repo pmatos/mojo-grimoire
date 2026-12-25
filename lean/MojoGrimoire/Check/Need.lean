@@ -311,4 +311,16 @@ def firstStmts : Nat → List Stmt → List Stmt × Nat
     let (b, n) := firstStmts n b
     (s :: b, n)
 
+/-- The getters that the written type `t` calls, where its brackets follow the
+name of one of the parameters `seen` and not of a type: those of the struct that
+the parameter is, each the struct and the index of the method. -/
+def gettersIn (prog : Program) (seen : List Param) (t : Ty) : List (StructDecl × Nat) :=
+  let head := match t with
+    | .list _ => "List"
+    | .array .. => "Array"
+    | .struct s => if s.contains '[' then ((s.splitOn "[").headD "") else ""
+    | _ => ""
+  ((seen.find? (·.name == head)).bind fun p => findStruct prog (typeName p.ty)).elim [] fun sd =>
+    (sd.methods.zipIdx.filter (baseName ·.1.name == "__getitem__")).map fun (_, j) => (sd, j)
+
 end MojoGrimoire.Check

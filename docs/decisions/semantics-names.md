@@ -137,25 +137,14 @@ outside the subset.
 A constant or a parameter in brackets that repeats a member of its struct is
 found where a repeated field is. So the pass over compile-time code writes the
 repeated name into the struct as two fields, and the check of fields finds it
-at its moment. In a trait, which has no such moment, it is a check with a turn of
+at its moment. A use that reads the member before that moment asks
+`Comptime.RepeatedNames` itself. In a trait, which has no such moment, it is a check with a turn of
 its own (`Turn.twice`).
 
 ## Known differences
 
-- A constant that is a field declared twice, `comptime C = S.x`, or a use of a
-  struct with parameters in brackets one of which repeats a member, reports the
-  later error first when the repeated name is a parameter (`twice_ct_use_p*`,
-  `twice_use_val_before_p*`).
-
 - Two overloads that differ only in the size of an array, where a constant
   gives the size, are one declaration too many (`duplicate`).
-- Overloaded static methods are one declaration too many as soon as one is
-  called (`duplicate`, `choice_static_1`).
-- A trait whose method has a constant in its signature is not compared with a
-  struct that lacks the method (`constant_trait_size`).
 - A call that gives no value, stored in an `Optional`, is not among the needs.
-- An overloaded function's name as the right operand, or as an element of a tuple
-  or an argument of `max`, is given the other class of `ambiguousCall` and
-  `typeMismatch` or `noMatchingInit` (`fnover_add`, `value_w8`).
-- A call through a type's name of a method of `Int` or `String` is
-  `unknownAttribute` (`value_v3`, `more_19`).
+- A function of the library that has one declaration, such as `chr`, is no value yet
+  (`library_*`, #934).

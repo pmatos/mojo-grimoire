@@ -95,6 +95,10 @@ needed it.
    that a container cannot be made of, as in `var v: List[S] = 3`, is an error
    before what `S` holds, but not when the elements are containers too, as in
    `List[List[S]]` (`given_*`).
+
+   A conformance with a condition, `Copyable where conforms_to(T, Copyable)`, asks for the
+   whole of `T`: a use that copies a value of `G[S]` needs level (b) of `S`, while one that
+   only names `G[S]` does not (`cond_*`).
 4. **A cycle** is reported at the declaration that is entered twice, so
    where it is depends on which one the rounds reach first (`cyc_*`). A trait
    that inherits from itself is one (`trait_cycle_*`), and so is a constant
@@ -109,7 +113,7 @@ needed it.
    - *in a struct*, where what it holds is needed, after the types of its
      fields. A field, a method, a constant and a parameter in brackets are
      alike in this, so a constant declared twice is an error before its
-     value;
+     value. A use that reads such a member through the struct needs the check too;
    - *in a trait*, when a constant is one of the two, at the turn of the
      trait or of a struct that has it, and not where a signature names it.
      Two methods of one name wait for round 2;
@@ -163,13 +167,9 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 1,582 probes here the model agrees with 1,552. The others are in this
-folder's `behind.json`. They are, by cause: the type of a function with a
-default value (`fn_*_default`), a field of a function type in a struct that
-needs more than that type (`*_ftype`), a type of a trait that a constant gives
-(`constant_trait_*`), the choice between overloads (`choice_*`), a repeated name
-in a use of a struct (`twice_*`), a
-name that a generic function and another one share as a value
-(`overload_generic_*`), a type with brackets that is raised (`*raise_list`), and forms that the model does not read yet. In `operator_ever_more` an operator
+Steps 1 to 5 of the loop are done. Of the 1,684 probes here the model agrees with
+1,671. The others wait for another feature, whose issue is beside each in this folder's
+`behind.json`: a `Span` in a function type (`*_ftype`), errors with a type in a function
+type (`*raise*`), and methods that exist only for some types (`cond_*`). In `operator_ever_more` an operator
 of `S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator
 to be reached with its struct, so there would be no last one.

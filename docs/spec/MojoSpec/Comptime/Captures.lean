@@ -67,4 +67,6 @@ MojoGrimoire.Comptime.referredPlace 347062075705833427
 MojoGrimoire.Comptime.closuresIn 468434338383245604
 
 MojoGrimoire.Comptime.clauseNames 8743764450978886159
+
+MojoGrimoire.Comptime.nameInFile 14179214286090789705
 ```

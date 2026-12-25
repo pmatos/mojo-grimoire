@@ -51,7 +51,7 @@ kind: it gives the type parameters, by the rule of members of a type's name.
 
 :::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.checkAlone MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
 *Rule: rejecting a declaration as a target.* A value augments the
-name $`x` when it is $`x + e'`, $`x - e'` or $`x * e'`, as an augmented
+name $`x` when it is $`x` with an arithmetic or a bitwise operator and $`e'`, as an augmented
 assignment reads. When a declaration $`x` is assigned the
 value $`e`, where $`x` is a name of the prelude whose value comes first and
 $`e` does not augment it, the errors of $`e` come first (`checkAlone`): those of
@@ -72,7 +72,7 @@ MojoGrimoire.Check.declarationTarget 8947021872086756143
 
 MojoGrimoire.Check.rejectSubscriptTarget 11543417981652651882
 
-MojoGrimoire.Check.augmentsSelf 1877564158832971932
+MojoGrimoire.Check.augmentsSelf 7026846143061095372
 
 MojoGrimoire.Check.typeValueFirst 17347954842423678520
 

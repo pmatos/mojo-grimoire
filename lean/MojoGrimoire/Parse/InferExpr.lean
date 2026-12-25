@@ -243,7 +243,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       match sig, callableCall? prog (inferArgs prog env · args) (.place (.field p' m)) ft with
       | none, some r => r
       | _, _ => listSubscript prog env typed pt p' m (env.methodResult pt sig args.length) args
-        (Thunk.mk fun _ => borrowedSource (pt.bind (listInitElem · m))
+        (Thunk.mk fun _ => env.listSource prog (pt.bind (listInitElem · m))
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
@@ -252,11 +252,11 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
-    literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
+    literalResult t exp (fun u => mergedValues prog u (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map fun r => listed prog (iterPieces true r)
-    (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
+    let args' := (inferList prog env [] args).map fun r => listed prog (iterPieces true r)
+    (.listInit u (env.listSource prog (some u) args'),
       some (.list u))
   | .withDrops e pre early post =>
     let (e', t) := inferExpr prog env exp e
