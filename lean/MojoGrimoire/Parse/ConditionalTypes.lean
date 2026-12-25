@@ -131,11 +131,6 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   | none, some _, some t, some u => if fits u t then some t else none
   | _, _, _, _ => mergedTy prog exp (← armTy? x) (← armTy? y)
 
-/-- Whether the expression is a member written with no type, `.c` (#1810). -/
-def isUntypedMember : Expr → Bool
-  | .call f _ => f == caseOfExpected true || f == caseOfExpected false
-  | _ => false
-
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal, that or else the type `other` of the
 other arm for a member with no type, and nothing otherwise. -/

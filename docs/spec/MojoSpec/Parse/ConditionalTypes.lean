@@ -29,7 +29,7 @@ another type as it does in a call. Each converts to the `Optional` of what
 it is, and `None` to every `Optional`.
 :::
 
-:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected MojoGrimoire.Parse.isUntypedMember
+:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected
 *Rule: the type of a conditional.* Two arms that bring the same have the
 type of either. Two literals bring the same when their values are equal, so
 `1 if c else 1` is an `Int`. When exactly one arm converts
@@ -117,6 +117,4 @@ MojoGrimoire.Parse.TyEnv.conditional 10640868401568340285
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 
 MojoGrimoire.Parse.armsTy 15727548989159506491
-
-MojoGrimoire.Parse.isUntypedMember 13017940404103501085
 ```
