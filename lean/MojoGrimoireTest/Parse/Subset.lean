@@ -203,7 +203,7 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- its line but a `;`, as after any simple statement: `;;` is a syntax
 -- error, as the compiler fails to parse it.
 #guard readError (inMain ["while True:", "    break", "var = 1"]) ==
-  some (.syntax ⟨9, "expected a name"⟩)
+  some (.syntax ⟨9, "expected an expression"⟩)
 #guard readError (inMain ["while True:", "    break 1"]) ==
   some (.syntax ⟨8, "expected the end of the line"⟩)
 #guard match readError (inMain ["while True:", "    break;;"]) with

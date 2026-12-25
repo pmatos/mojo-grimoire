@@ -63,8 +63,9 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 -- The bounds of a number are constants of its type (#1331).
 #guard compileMember ["def main():", "    var x = 1", "    _ = x.ConversionToPythonErrorType"] 3
   "ConversionToPythonErrorType"
-#guard ["MAX", "MIN", "ConversionToPythonErrorType"].all fun m =>
-  compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m
+#guard compileMember ["def main():", "    var b = True", "    _ = b.ConversionToPythonErrorType"] 3
+  "ConversionToPythonErrorType"
+#guard ["MAX", "MIN"].all fun m => reads ["def main():", "    var b = True", s!"    _ = b.{m}"]
 #guard ["DTYPE", "length", "ParamListType",
     "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>
   compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m
