@@ -115,7 +115,7 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
   cands.map fun c =>
     let key := (decodeInstance c.name).elim c.name (·.1)
     let m := (prog.markers.lookup key).getD {}
-    { cand := c, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, size := m.pack.map (·.2) }
+    { cand := { c with implicit := m.implicit }, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, size := m.pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, the receiver among their parameters. -/

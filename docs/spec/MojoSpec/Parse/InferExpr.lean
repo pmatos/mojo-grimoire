@@ -294,7 +294,7 @@ MojoGrimoire.Parse.literalResult 15780159645619119737
 
 MojoGrimoire.Parse.inferArgs 9662830012869568668
 
-MojoGrimoire.Parse.inferArg 16523110934652199327
+MojoGrimoire.Parse.inferArg 224640268920459504
 
 MojoGrimoire.Parse.inferLenArgs 6584396952503481550
 

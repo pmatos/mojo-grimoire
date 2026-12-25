@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
+:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.calledForReference MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -66,8 +66,6 @@ MojoGrimoire.Parse.untypedList 2971266419241208922
 MojoGrimoire.Parse.TyEnv.knownLeaves 10668272936315030910
 
 MojoGrimoire.Parse.TyEnv.knownLeavesAll 4079804601524022496
-
-MojoGrimoire.Parse.constantArg 17120495392814793013
 
 MojoGrimoire.Parse.TyEnv.refResult 14681861349058650260
 

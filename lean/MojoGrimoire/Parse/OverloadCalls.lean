@@ -32,16 +32,6 @@ def TyEnv.knownLeavesAll (prog : Program) (env : TyEnv) : List Expr → Bool
   | e :: es => env.knownLeaves prog e && env.knownLeavesAll prog es
 end
 
-/-- Whether the expression `e` is a constant: an `Int` or a `Bool`
-literal, `None`, or an operator but `and` and `or` on constants, which a `read`
-parameter takes as it is (`MojoGrimoire.Check.ResArg`). -/
-def constantArg : Expr → Bool
-  | .int _ | .num _ | .bool _ => true
-  | .call f [] => f == noneCall
-  | .unary _ a => constantArg a
-  | .binary op a b => op != .and && op != .or && constantArg a && constantArg b
-  | _ => false
-
 /-- Whether the `__call__` of a value of the type `t` returns a reference. -/
 def calledForReference (prog : Program) (t : Option Ty) : Bool :=
   (declaredMethod prog t "__call__").any (·.2.origin.isSome)

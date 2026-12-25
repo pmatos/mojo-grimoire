@@ -107,8 +107,10 @@ destructor may have any name too.
 
 :::readable MojoGrimoire.Parse.checkImplicit
 *Rule: implicit initializers.* `@implicit` stands only before an `__init__`
-that a call with one positional argument can run: it has a parameter after
-`out self`, and any others have default values.
+that a call with one positional argument can run: some parameter after
+`out self` takes it, which may be `*xs`, and any other has a default value or
+takes any number of arguments. One that can be given only by keyword needs a
+default value.
 :::
 
 :::readable MojoGrimoire.Parse.markStatic
@@ -125,7 +127,7 @@ MojoGrimoire.Parse.withShared 7201669554107178135
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
-MojoGrimoire.Parse.checkImplicit 15466481973213147702
+MojoGrimoire.Parse.checkImplicit 2238975956743315409
 
 MojoGrimoire.Parse.takeOrigins 4007202715278478917
 

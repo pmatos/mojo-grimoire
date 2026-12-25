@@ -295,8 +295,8 @@ def indexGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : 
   | i => env.getterCall prog q t i fun t => inferExpr prog env t i
   termination_by (sizeOf i, 2)
 
-/-- `inferArgs`, but each argument that `done` already holds inferred
-(`TyEnv.reusedArgs`) is taken from it, not inferred again. -/
+/-- `inferArgs`, with the arguments that are inferred already
+(`TyEnv.reusedArgs`) taken as they are. -/
 def inferArgsWith (prog : Program) (env : TyEnv) :
     List Param → List Expr → List (Expr × (Param → Option Expr)) → List Expr
   | [], _, ds => ds.map (·.1)
@@ -308,18 +308,18 @@ def inferArgsWith (prog : Program) (env : TyEnv) :
 
 /-- Infers inside the argument `a` passed to the parameter `prm`
 (`inferArgs`): passed `mut` or `ref`, a place is not read, but a function's
-name is still the function as a value and `None` its value (`nameValue`), and a subscript of a
+name gives the function and `None` its value (`nameValue`), and a subscript of a
 struct that declares `__getitem__`, passed `mut`, is a call of its getter,
 whose result the setter stores back, or which is the reference it returns,
 or else a value that may not change (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
-    if prm.keepsPlace then (inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
-    else (inferExpr prog env prm.ty (.place (.var x))).1
+    (inferPassed prog prm (.place (.var x)) fun exp =>
+      if prm.keepsPlace then nameValue prog env x else inferExpr prog env exp (.place (.var x))).1
   | .place p =>
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
     else if prm.keepsPlace then (inferPlace prog env p).read
-    else (inferExpr prog env prm.ty (.place p)).1
+    else (inferPassed prog prm (.place p) fun exp => inferExpr prog env exp (.place p)).1
   | a => indexArg (some prm) a (inferPassed prog prm a fun exp => inferExpr prog env exp a).1
   termination_by a => (sizeOf a, 2)
 

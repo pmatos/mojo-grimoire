@@ -24,7 +24,9 @@ declaration has in brackets, one that takes any number of values counting as
 two, and `generic` names the parameters whose type is one of those and may be
 any type (#1917). `pack` tells how many
 parameters are written before `*a: *Ts`, and how many arguments stand for it.
-`keywords` is the type of the values that the last parameter, `var **k: X`, takes. -/
+`keywords` is the type of the values that the last parameter, `var **k: X`, takes.
+`implicit` says that the declaration stands for an initializer declared `@implicit`
+where a call chooses among some with parameters in brackets. -/
 structure Markers where
   slash : Option Nat := none
   star : Option Nat := none
@@ -33,6 +35,7 @@ structure Markers where
   generic : List Name := []
   pack : Option (Nat × Nat) := none
   keywords : Option Ty := none
+  implicit : Bool := false
   deriving BEq, Repr
 
 /-- Whether the parameter at the index `i` stands after `*`, so that only

@@ -26,7 +26,7 @@ places a boolean scalar becomes a $`\mathsf{Bool}`.
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
 registers that is no place, such as a literal or the `Int` that a call
-returns.
+returns. A value that two initializers would convert equally well is not converted.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
@@ -44,10 +44,9 @@ type: `[C(1), 2]` is a list of `C`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.inferConverted 11141130852314391936
 
-MojoGrimoire.Parse.inferPassed 6824093932739670224
+MojoGrimoire.Parse.inferPassed 13494377298986389361
 
 MojoGrimoire.Parse.fitsParam 16804870019157641070
 

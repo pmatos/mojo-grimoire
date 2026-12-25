@@ -42,7 +42,7 @@ without arguments. The initializers of that instance then compete as above.
 :::
 
 ```pins
-MojoGrimoire.Comptime.initOpen 6198793778718221558
+MojoGrimoire.Comptime.initOpen 2639340827914890127
 
 MojoGrimoire.Comptime.constructed 7580184189868201826
 

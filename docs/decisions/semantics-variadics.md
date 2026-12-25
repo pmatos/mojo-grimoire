@@ -135,8 +135,9 @@ checker, the calculus and the proofs know what an initializer is by its place in
 struct, and each of them would have needed a second kind.
 
 A conversion by an `@implicit` initializer is found by inference, which runs after this
-pass. The model says that it does not cover a struct that has such an initializer with
-parameters in brackets.
+pass. For one with parameters in brackets, inference leaves a marked call
+(`Parse.openConversion?`), and the pass then runs once more and declares the
+initializers that such calls ask for (`Comptime.settleConversions`).
 
 ## Arguments by other names, `var **k: X`
 
