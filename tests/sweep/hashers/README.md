@@ -111,7 +111,7 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 249 of the 272 probes and [behind.json](behind.json) lists the
+The model agrees with 252 of the 275 probes and [behind.json](behind.json) lists the
 other 23:
 
 - `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`, `hh_dict_h`,

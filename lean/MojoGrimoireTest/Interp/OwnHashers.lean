@@ -47,17 +47,17 @@ private def rejection (body : List String) (decls : List String := []) : Option 
 -- A number is given with its type, a floating-point number as its bits, and a text as
 -- its bytes, an empty one too.
 #guard shown ["var h = Hs()", "(1, True).__hash__(h)", "\"ab\".as_bytes()[0:].__len__().__hash__(h)", "print(h.s)"] ==
-  some ["int64 1,bool True,int64 2,"]
+  some ["int 1,bool True,int 2,"]
 #guard shown ["var h = Hs()", "Float32(1.5).__hash__(h)", "Float64(-0.0).__hash__(h)", "print(h.s)"] ==
   some ["uint32 1069547520,uint64 0,"]
 #guard shown ["var h = Hs()", "P(1, \"abc\").__hash__(h)", "String().__hash__(h)", "print(h.s, h.finish())"] ==
-  some ["int64 1,b3,b0, 14"]
+  some ["int 1,b3,b0, 12"]
 
 -- A number that the program passes itself stays what it is.
 #guard shown ["var h = Hs()", "h._update_with_simd(Float64(-0.0))", "print(h.s)"] == some ["float64 -0.0,"]
 
 -- `hash` makes a hasher of the type in brackets.
-#guard shown ["print(hash[HasherType=Hs](P(1, \"abc\")), hash[Hs](3))"] == some ["11 8"]
+#guard shown ["print(hash[HasherType=Hs](P(1, \"abc\")), hash[Hs](3))"] == some ["9 6"]
 #guard shown ["print(hash[HasherType=DefaultHasher](3) == hash(3))"] == some ["True"]
 #guard rejection ["print(hash[HasherType=P](3))"] matches some (.typeMismatch ..)
 
