@@ -84,6 +84,9 @@ def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (O
     let .nested g := m | return some m
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g [] []))
   if isTypeOf x then return some (← typeOfMeaning r sc x)
+  -- A parameter of the struct is `Self.x`, and hides what the file declares as `x`.
+  if let some (.type (.struct s)) := sc.names.lookup "Self" then
+    if (((← get).structs.lookup (heldStruct s)).bind (·.2.lookup x)).isSome then reject sc (.unknownVariable x)
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then

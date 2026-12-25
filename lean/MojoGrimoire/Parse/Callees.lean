@@ -132,8 +132,10 @@ def methodCallees (prog : Program) (s m : Name) : List Callee :=
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, where `views` gives the archetype that `s` stands for, if any: the
 one that meets the archetype's requirement, with the names of the
-archetype's parameters. -/
+archetype's parameters. A case of an `enum` is a value and runs none
+(`calledCase`, #1810). -/
 def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : List Callee :=
+  if (caseOfEnum prog (.struct s) m).isSome then [] else
   let cs := methodCallees prog s m
   match (views.lookup s).map fun a => (a, methodCallees prog a m) with
   | some (a, [r]) =>

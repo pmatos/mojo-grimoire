@@ -16,6 +16,11 @@ open MojoSpecSite
 whatever `e` holds.
 :::
 
+:::readable MojoGrimoire.Parse.calledCase
+*Rule: a call of a case.* `E.a` is a value already, so `E.a(x)`, `e.a(x)` and
+`.a(x)` call its `__call__`. A type that declares none gives a `missingMethod`.
+:::
+
 :::readable MojoGrimoire.Parse.expectedCase MojoGrimoire.Parse.isUntypedMember MojoGrimoire.Parse.besideCase MojoGrimoire.Parse.memberQuestion
 *Rule: a case of the expected type.* `.a` and `.a(x)` are cases of the type
 that is expected where they stand: that of a declared variable, a parameter, a
@@ -41,7 +46,7 @@ MojoGrimoire.Parse.casesOf? 7021417753564075047
 
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
-MojoGrimoire.Parse.expectedCase 14371670884331774073
+MojoGrimoire.Parse.expectedCase 12882263440120525305
 
 MojoGrimoire.Parse.besideCase 9269502561253074534
 
@@ -50,6 +55,8 @@ MojoGrimoire.Parse.memberOfDType 11228369372762739137
 MojoGrimoire.Parse.memberQuestion 13822863893756011388
 
 MojoGrimoire.Parse.declaredValue? 5180596525482967236
+
+MojoGrimoire.Parse.calledCase 5073304323404273312
 
 MojoGrimoire.Parse.isUntypedMember 13017940404103501085
 ```

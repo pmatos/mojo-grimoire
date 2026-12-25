@@ -21,7 +21,9 @@ function is a value too.
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
-functions of the file. What follows it is read from the left. When several
+functions of the file. A parameter of the struct around is `Self.x` and never `x`,
+which is an `unknownVariable` there even if the file declares an `x`.
+What follows a name is read from the left. When several
 functions share a name, brackets after it name one that has parameters in
 brackets: `f[Int]`. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
@@ -68,7 +70,7 @@ MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 15489646729635910200
 
-MojoGrimoire.Comptime.headOf 11487119198390308102
+MojoGrimoire.Comptime.headOf 7628174393848728442
 
 MojoGrimoire.Comptime.knownStep 3237485278438466314
 

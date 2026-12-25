@@ -19,7 +19,10 @@ their written-out form, and all behaved alike (`random_*`, 50 of them). The
 points below are what the written-out form does not show.
 
 1. **Declaring.** Inside the struct a parameter is `Self.T` or `Self.n`; the
-   bare name is rejected (`bare_T`, `value_bare`). It has the name of no
+   bare name is rejected (`bare_T`, `value_bare`), also where the file
+   declares that name: it stands for the parameter in a type, a value and a
+   call (`qa_4` to `qa_6`, `qa_11`). A variable, a parameter of a method or one
+   in its brackets may not have it (`qa_1` to `qa_3`). It has the name of no
    field (`field_shadow`). A field of type `T` needs a `T` that can be
    destroyed (`no_deinit`), and a type written without its parameters is no
    type of a field or of a result (`ann_unbound_in_field`,

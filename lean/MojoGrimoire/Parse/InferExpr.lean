@@ -27,22 +27,22 @@ compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
 (`inferArg`), and a function that returns a reference expects no `Int` of what
 it returns, which must be a place. A literal of any other length where an `Int`
 is expected is typed `Int` too, and so is each of its elements; the checker
-rejects it (#153, #154). An `Int` is also expected by a list, array or `Int`
+rejects it (#153). An `Int` is also expected by a list, array or `Int`
 index, and by either operand of an operator other than `and` and `or` whose
-other operand is an `Int` (#160), but for a literal on the left of a comparison
+other operand is an `Int`, but for a literal on the left of a comparison
 or arithmetic operation that holds a place whose value is not implicitly
 copyable and an element that does not fit `Int`: it keeps its own type, so its
-copies come first (#338, #763). A literal compared with an array or a list takes
+copies come first (#338). A literal compared with an array or a list takes
 that operand's type when it fits (`Compared`). Where none is expected, it is an
 `Array[t, n]` of its `n` elements, with the type `t` of the first: inference
 gives it to what holds the literal, and leaves the literal's own type `unknown`,
-which tells it from a literal that initializes an expected type (#46). Passed to
+which tells it from a literal that initializes an expected type. Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
 element's type; an empty literal, or one whose first element is, has none
 (#341). What inference
-cannot find stays `unknown`, which the checker rejects (#123). Nothing is
+cannot find stays `unknown`, which the checker rejects. Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
-`ref`, which borrows `p^`. Calls of values are in `InferFn`. A method call
+`ref`, which borrows `p^`. A method call
 whose receiver names a struct and no variable in scope is a call of the function
 `S.m` (#387); `Self` in a struct's own methods is its name (`resolveSelf`).
 
@@ -205,7 +205,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | _ => none
     if let some r := element then r else
     let ⟨p', pt, _⟩ := inferBase prog env p
-    if let some r := env.earlyCall prog p' pt m typed then r else
+    if let some r := calledCase prog p' pt m (inferArgs prog env · args) <|> env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else

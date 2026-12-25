@@ -1,0 +1,5 @@
+{"template": "declared4.template", "cases": [
+{"name": "pb_3", "statements": ["def f[T: Hashable](x: T) -> Bool: return hash(x) == hash(x)\n\n\nenum E:\n    case a\n\n\ndef main(): print(f(E.a))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "pb_4", "statements": ["def f[T: Hashable & Equatable & ImplicitlyCopyable](x: T) -> Bool:\n    var y = x\n    return y == x\n\n\nenum E:\n    case a\n\n\ndef main(): print(f(E.a))"], "outcome": "rejected", "class": "missingExplicitDestruction", "diagnostic": "'y' abandoned without being explicitly destroyed: unhandled explicitly destroyed type 'Equatable'"},
+{"name": "pb_6", "statements": ["def f[T: KeyElement](x: T) -> Bool: return x == x\n\n\nenum E:\n    case a\n\n\ndef main(): print(f(E.a))"], "outcome": "finished", "stdout": ["True"]}
+]}

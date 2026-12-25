@@ -28,6 +28,17 @@ def caseOfEnum (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option Ty)
   guard (!k.union && k.cases.any (·.1 == c))
   pure (.call (methodCallee k.name c) [], some t)
 
+/-- The call `p.m(args)` where `m` is a case of the `enum` that `p` names or that
+the value at `p`, of the type `pt`, has: a call of that case, which is a value.
+`infer` gives the arguments where the parameters it takes are expected. -/
+def calledCase (prog : Program) (p : Place) (pt : Option Ty) (m : Name) (infer : List Param → List Expr) :
+    Option (Expr × Option Ty) := do
+  let t ← pt <|> (match p with | .var x => some (.struct x) | _ => none)
+  let (e, _) ← caseOfEnum prog t m
+  match (findStruct prog (typeName t)).bind (findMethod · "__call__") with
+  | some fd => pure (.method (.deref "$refCase" e) "__call__" (infer (fd.params.drop 1)), some fd.result)
+  | none => pure (.callValue t e (infer []), none)
+
 /-- The value of the library's `DType` that its member `c` is, if `t` is that
 type (`MojoGrimoire.Comptime.runningDType`). -/
 def memberOfDType (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option Ty) := do
@@ -53,7 +64,8 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
       some (.call memberQuestion [.int i, .list exp []], some exp)
   asked.or <| some <| match exp, args with
     | .struct s, .str c :: _ =>
-      let made := if f == caseOfExpected false then (caseOfEnum prog exp c).or (memberOfDType prog exp c) else do
+      let made := if f == caseOfExpected false then (caseOfEnum prog exp c).or (memberOfDType prog exp c) else
+        calledCase prog (.var s) (some exp) c (fun ps => (infer (⟨.read, "case", .string⟩ :: ps)).tail) <|> do
         let sd ← findStruct prog s
         guard (sd.statics.contains c)
         let fd ← findMethod sd c

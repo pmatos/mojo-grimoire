@@ -1,0 +1,6 @@
+{"template": "bare2.template", "cases": [
+{"name": "qa_2", "statements": ["struct K[X: Int]:\n    def __init__(out self): pass\n    def f(self, X: Int): print(X)\n\n\ndef main(): K[2]().f(4)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'X'"},
+{"name": "qa_3", "statements": ["struct K[X: Int]:\n    def __init__(out self): pass\n    def f[X: Int](self): print(X)\n\n\ndef main(): K[2]().f[5]()"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'X'"},
+{"name": "qa_5", "statements": ["comptime X = Int\n\n\nstruct K[X: Copyable & Deinitable]:\n    def __init__(out self): pass\n    def f(self) -> List[X]: return []\n\n\ndef main(): print(len(K[String]().f()))"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'X'"},
+{"name": "qa_12", "statements": ["struct K[X: Copyable & Deinitable, Y: List[X]]:\n    def __init__(out self): pass\n\n\ndef main(): print(\"x\")"], "outcome": "finished", "stdout": ["x"]}
+]}

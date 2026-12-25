@@ -78,11 +78,19 @@ def earlierNamed (ds : List FunDecl) (i : Nat) : Nat :=
 def casesOf (prog : Program) (s : Name) : List (Name × Bool) :=
   ((prog.cases.find? (·.name == s)).map (·.cases)).getD []
 
-/-- The text of the case that the static method `fd` of `sd` makes. -/
-def caseDeclText (prog : Program) (sd : StructDecl) (fd : FunDecl) : String :=
-  let parens := ((casesOf prog sd.name).lookup fd.name).getD false
-  let values := fd.params.zipIdx.map fun (p, i) =>
-    (if p.name == payloadName (i + 1) then "" else p.name ++ ": ") ++ tyText p.ty
+/-- The text of the `k`th case of `sd`, which the static method `fd` makes. -/
+def caseDeclText (prog : Program) (sd : StructDecl) (k : Nat) (fd : FunDecl) : String :=
+  let parens := (casesOf prog sd.name)[k]?.any (·.2)
+  let values := (fd.params.zip (heldBy? fd.body)).zipIdx.map fun ((p, held), i) =>
+    let typed := (if p.name == payloadName (i + 1) then "" else p.name ++ ": ") ++ tyText p.ty
+    let given : Expr → String
+      | .transfer _ => typed
+      | .call "$set" [_, e] => typed ++ " = " ++ exprText 0 e
+      | e => exprText 0 e
+    match held with
+    | .call "$var" [e] => "var " ++ given e
+    | .call "$ref" [e] => "ref " ++ given e
+    | e => given e
   "case " ++ fd.name ++ (if parens then "(" ++ ", ".intercalate values ++ ")" else "")
 
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
@@ -112,7 +120,9 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
-      if isMakerBody fd.body then line 1 (caseDeclText prog sd fd) else
+      if isMakerBody fd.body then
+        let k := (sd.methods.take i).countP (isMakerBody ·.body)
+        decoratedLines prog 1 (caseKey sd.name k) 0 (line 1 (caseDeclText prog sd k fd)) else
       let earlier := earlierNamed sd.methods i
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
