@@ -61,11 +61,18 @@ def holdsThinFunction (sc : Scope) (e : Expr) : M Bool := do
     pure (((← sourceStruct? (familyOf s)).bind (·.fields.lookup a)).any (· matches .fn ..))
   | _ => pure false
 
+/-- Whether a function of the type `t` is declared `raises`, whatever it raises, and returns a reference. The call that
+a function type as a trait asks for gives a value then, so no such trait takes it (#1918). -/
+def raisesWithReference (t : Ty) : Bool :=
+  match t with
+  | .fn _ r _ => (Raising.ofFnTy t).written && (referenceResult? r).isSome
+  | _ => false
+
 /-- The error of a function of the type `t` given for the type parameter `p`, which a function type bounds,
 where the conversion to it fails (`MojoGrimoire.Parse.conversion?`), or a place holds the function (`held`). -/
 def boundConversionError? (p : CtParam) (t : Ty) (held : Bool) : Option CheckError := do
   let want ← calledAs? p
-  if held then some (.typeMismatch want t) else
+  if held || raisesWithReference t then some (.typeMismatch want t) else
   match conversion? t want with
   | some (.broken changes) => some (Misbinding.broken changes).error
   | _ => none

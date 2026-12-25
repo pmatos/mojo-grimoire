@@ -93,7 +93,7 @@ MojoGrimoire.Comptime.loopOf 10270253286626401182
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.makeClosure 10560300259650551493
+MojoGrimoire.Comptime.makeClosure 8174885083771174370
 
 MojoGrimoire.Comptime.addHeadCopy 11020945643561741198
 ```

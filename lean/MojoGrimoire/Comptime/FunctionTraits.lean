@@ -128,7 +128,7 @@ def callTypes (st : State) (t : Ty) : List Ty :=
     | some sd =>
       match st.closures.lookup s, sd.methods.find? (·.name == "__call__") with
       | some _, some fd =>
-        [fd.raises.fnTy (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) fd.result]
+        [fd.raises.fnTy (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) (fd.origin.elim fd.result (referenceResult · fd.result))]
       | _, _ => (boundNames st.out (st.out.structs.length + 1) sd.conformances).filterMap traitType?
   | _ => []
 

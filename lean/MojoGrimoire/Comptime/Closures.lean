@@ -297,7 +297,7 @@ def makeClosure (r : Reader) (sc : Scope) (h : NestedHead) (list : List Capture)
     names := counters.map (fun x => (x, .held (.var s!"{x}__m{n}"))) ++ sc.names }
   let later := blockUses [] (sc.next.filter (· != .expr (.place (.var h.name))))
   let used := (← get).checking || later.contains h.name || cs.all (·.way.refers)
-  let c ← declareClosure r sc h (.inl body) cs used (← unreached sc h list cs)
+  let c ← declareClosure r sc h (.inl (← withRaisingResult sc h body)) cs used (← unreached sc h list cs)
   let args := (cs.filter (!·.way.refers)).map fun v =>
     if v.way == .copy then Expr.place v.place else .transfer v.place
   let uses ← usesFor sc c

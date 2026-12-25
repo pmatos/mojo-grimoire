@@ -33,6 +33,13 @@ closure has no such variable, whatever its body returns lies outside the origin
 `notCaptured`.
 :::
 
+:::readable MojoGrimoire.Comptime.withRaisingResult
+*Rule: a closure that raises returns no reference.* A closure that is declared `raises`, with any
+type of errors, `raises Never` too, cannot have a reference as its result. That is `typeMismatch`, after
+the errors of its body and whether or not anything calls it. A nested function that is no closure can
+return one.
+:::
+
 ```pins
 MojoGrimoire.Comptime.outerNames 487330975802744181
 
@@ -49,4 +56,6 @@ MojoGrimoire.Comptime.takenAway 11706088072438580407
 MojoGrimoire.Comptime.resultOrigin 3272383999575787545
 
 MojoGrimoire.Comptime.originMarkers 12938621418807144277
+
+MojoGrimoire.Comptime.withRaisingResult 10128007325804813004
 ```

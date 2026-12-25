@@ -163,6 +163,7 @@ initializer's missing argument (`mk_nomove`).
 | `read x` | 'read' was removed; use 'imm' | `de_a17` |
 | an entry followed by something else, such as `deinit x`, `x: Int` or `x = 3` | expected ',' or '}' in capture list | `cl_deinit`, `cl_typed`, `cx_*` |
 | a function that calls itself | recursive references to nested functions are not supported; define 'f' at file scope | `de_recursive` |
+| `raises` and a reference as the result, in a closure or in a function given for a trait `def(…) raises -> …` | cannot implicitly convert 'Int' value to 'ref[x] Int' in return value | `ra_kd_*`, `ra_kb_*` |
 | a `lambda` whose parameter types are not known | lambda is not fully typed, add missing type annotations on arguments and parameters | `lam_untyped` |
 | a `lambda` with a list where a `thin` type is expected | cannot implicitly convert lambda with captures to a thin function | `lam_imm_nothing` |
 | a `lambda` with the wrong number of parameters | value passed to 'f' cannot be converted from lambda | `lam_infer_few` |
@@ -184,5 +185,5 @@ A syntax error has no class, so these are not recorded here.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 689 probes here, the
-model agrees with 686. The others are in this folder's `behind.json`.
+See [closures](../closures/README.md#status). Of the 914 probes here, the
+model agrees with 911. The others are in this folder's `behind.json`.

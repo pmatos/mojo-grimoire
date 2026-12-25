@@ -75,4 +75,11 @@ whatever its type, unlike a `mut` parameter, unless the closure has its value al
 def originMarkers (taken : List Taken) : List (Name × List OriginPart) :=
   (taken.filter (·.conv != .read)).map fun t => (t.param, [⟨openRoot t.param, []⟩])
 
+/-- The statements `body` of a closure with the head `h`. The call of a closure that is declared
+`raises`, whatever it raises, gives a value: a reference as its result is an error after those of
+the body (#1918). -/
+def withRaisingResult (sc : Scope) (h : NestedHead) (body : List Stmt) : M (List Stmt) := do
+  if h.origin.isNone || !h.raises.written then return body
+  pure (body ++ [.expr (← erroneous sc (.typeMismatch h.result h.result))])
+
 end MojoGrimoire.Comptime

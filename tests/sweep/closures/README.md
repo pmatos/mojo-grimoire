@@ -131,6 +131,11 @@ to.
      not captured, and returning anything else is `escapingReference`
      (`rf_*_imm_dflt`, `ru_uncap`, `ru_other`, `ru_const`). So it is in a plain
      nested function (`ru_none`).
+   - A closure that is declared `raises`, with any type of errors and `Never` too,
+     cannot return a reference (`typeMismatch`), used or not. The error follows
+     those of its body. A function that captures nothing can, but not where it is given for a
+     function type as a trait, `[G: def(mut s: S) raises E -> ref[s.n] Int](g: G)`
+     (`closures-types/ra_*`).
    - The expression of a `lambda` is a value, so its result is no reference:
      `typeMismatch` (`rl_*`).
 8. **The closure as a value** follows the settled rules for a struct with
@@ -252,7 +257,7 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,523 of the 1,530
+Steps 1 to 5 of the loop are done. The model agrees with 1,748 of the 1,755
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).

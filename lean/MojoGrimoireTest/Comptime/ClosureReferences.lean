@@ -152,6 +152,25 @@ def main():
 "
   "missingMethod" "main"
 
+-- One that is declared `raises` returns no reference, whatever it raises.
+#guard rejected "def main():
+    var x = 1
+    def g() raises Never {mut x} -> ref[x] Int:
+        return x
+    print(1)
+"
+  "typeMismatch" "closure__c2.body"
+
+-- A function that captures nothing returns one.
+#guard prints "def main() raises:
+    var x = String('a')
+    def g(mut a: String) raises -> ref[a] String:
+        return a
+    g(x) = String('b')
+    print(x)
+"
+  ["b"]
+
 -- A function inside another takes the decorators of a function.
 #guard prints "def main():
     for i in range(2):
