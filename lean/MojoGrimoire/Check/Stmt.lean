@@ -179,8 +179,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let k ← mark
   checkIndices prog (← bareIntElemIndices prog p)
   if let .field q m := p then
-    if boundListMethod m then
-      if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
+    if (← operandTy prog (.place q)).any (fixedMember prog · m) then throw (.immutablePlace p)
   if let .var x := p then
     let v ← lookup x
     if isView v.ty then return ← assignView prog v e

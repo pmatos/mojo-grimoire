@@ -39,32 +39,38 @@ private def runLines (ls : List String) : Option Outcome :=
 private def withList (body : List String) : List String :=
   ["def main():", "    var xs: List[Int] = [1, 2, 3]"] ++ body.map ("    " ++ ·)
 
-/-- A public compile-time member is outside the subset only on a value
-that has it (#977). Report the line of the enclosing statement. -/
+/-- A compile-time member that the model has no value for is outside the subset
+only on a value that has it (#977). Report the line of the enclosing statement. -/
 private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
   outside ls n s!"the compile-time member `{m}`"
 
+/-- Whether the program whose lines are `ls` is rejected in `main` with `e`. -/
+private def rejected (ls : List String) (e : CheckError) : Bool :=
+  runLines ls == some (.rejected ⟨"main", e⟩)
+
+-- What the type of a list or an array alone gives is a value, or a type that
+-- nothing can print or change (#982). The value it is named on may be gone.
 #guard ["T", "IteratorType", "IteratorOwnedType", "__unsafe_is_trivially_copyable",
     "__unsafe_is_trivially_movable", "__unsafe_is_trivially_deinitable"].all fun m =>
-  compileMember (withList [s!"_ = xs.{m}"]) 3 m &&
-  compileMember ["def main():", "    var a = [1, 2]", s!"    _ = a.{m}"] 3 m
-#guard compileMember (withList ["xs.T = 1"]) 3 "T"
-#guard compileMember (withList ["xs.IteratorType()"]) 3 "IteratorType"
-#guard compileMember (withList ["print(xs.__unsafe_is_trivially_deinitable)"]) 3 "__unsafe_is_trivially_deinitable"
-#guard compileMember (withList ["if xs.__unsafe_is_trivially_deinitable:", "    pass"]) 3 "__unsafe_is_trivially_deinitable"
-#guard compileMember (withList ["ref y = xs[0]", "print(y.__unsafe_is_trivially_movable)"]) 4
-  "__unsafe_is_trivially_movable"
-#guard compileMember (withList ["var ys: List[List[Int]] = [[1]]", "_ = ys[0].T"]) 4 "T"
-#guard compileMember (withList ["_ = xs^.__unsafe_is_trivially_deinitable"]) 3 "__unsafe_is_trivially_deinitable"
-#guard compileMember (withList ["print(xs.T)", "var s = reversed(range(1))"]) 3 "T"
+  runLines (withList [s!"_ = xs.{m}"]) == some (.finished []) &&
+  runLines ["def main():", "    var a = [1, 2]", s!"    _ = a.{m}"] == some (.finished []) &&
+  (runLines (withList [s!"xs.{m} = 1"]) matches some (.rejected ⟨_, .immutablePlace _⟩))
+#guard runLines (withList ["print(xs.T)"]) matches some (.rejected ⟨_, .notPrintable _⟩)
+#guard runLines (withList ["print(xs.__unsafe_is_trivially_copyable, xs.__unsafe_is_trivially_movable,",
+    "    xs.__unsafe_is_trivially_deinitable)"]) == some (.finished ["False True False"])
+#guard runLines ["def main():", "    var a = [1, 2]", "    print(a.__unsafe_is_trivially_copyable)"] ==
+  some (.finished ["True"])
+#guard runLines (withList ["ref y = xs[0]", "print(y.__unsafe_is_trivially_movable)"]) == some (.finished ["True"])
 #guard outside (withList ["print(xs._storage)", "print(xs.T)"]) 3 (outsideListMember "_storage")
 
 -- These names also denote compile-time values or types on scalars.
 -- The bounds of a number are constants of its type (#1331).
 #guard compileMember ["def main():", "    var x = 1", "    _ = x.ConversionToPythonErrorType"] 3
   "ConversionToPythonErrorType"
-#guard ["MAX", "MIN", "ConversionToPythonErrorType"].all fun m =>
-  compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m
+#guard compileMember ["def main():", "    var b = True", "    _ = b.ConversionToPythonErrorType"] 3
+  "ConversionToPythonErrorType"
+#guard runLines ["def main():", "    var b = False", "    print(b.MAX, b.MIN, Bool.max, Bool.min)"] ==
+  some (.finished ["True False True False"])
 #guard ["DTYPE", "length", "ParamListType",
     "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>
   compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m
@@ -75,23 +81,22 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 -- The flags belong to scalars and to structs too. The copy flag needs
 -- a copyable struct, even when the flag's value would be false.
 #guard ["__unsafe_is_trivially_movable", "__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable"].all fun m =>
-  compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m &&
-  compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m &&
-  compileMember ["struct S(Copyable, Movable):", "    var x: Int", "    def f(self):",
-    s!"        _ = self.{m}", "def main():", "    pass"] 4 m
-#guard compileMember ["struct S:", "    var x: Int", "def f(s: S):",
-  "    print(s.__unsafe_is_trivially_deinitable)", "def main():", "    pass"] 4 "__unsafe_is_trivially_deinitable"
-#guard compileMember ["struct S(Movable):", "    var x: Int", "def f(xs: List[S]):",
-  "    _ = xs.__unsafe_is_trivially_copyable", "def main():", "    pass"] 4 "__unsafe_is_trivially_copyable"
-#guard reads ["struct S(Movable):", "    var x: Int", "def f(s: S):",
-  "    print(s.__unsafe_is_trivially_copyable)", "def main():", "    pass"]
--- Even with a missing copy flag first, the move flag puts the whole
--- program outside the subset. Neither struct declares copying.
-#guard ["struct S:", "struct S(Movable):"].all fun decl =>
-  compileMember ["@fieldwise_init", decl, "    var v: Int", "", "def main():",
-    "    var x = S(1)",
-    "    print(x.__unsafe_is_trivially_copyable, x.__unsafe_is_trivially_movable, x.__unsafe_is_trivially_deinitable)"]
-    7 "__unsafe_is_trivially_movable"
+  runLines ["def main():", "    var x = 1", "    var b = True", s!"    print(x.{m}, b.{m}, Int.{m})"] ==
+    some (.finished ["True True True"])
+#guard rejected ["@fieldwise_init", "struct S(Movable):", "    var x: Int", "def main():",
+    "    var s = S(1)", "    print(s.__unsafe_is_trivially_movable, S.__unsafe_is_trivially_copyable)"]
+  (.unknownAttribute "S" "__unsafe_is_trivially_copyable")
+
+/-- The flag `m` of a copyable struct `S` with the members `body`. -/
+private def flagOf (m : String) (body : List String) : Option Outcome :=
+  runLines (["struct S(Copyable):"] ++ body.map ("    " ++ ·) ++ ["def main():", s!"    print(S.__unsafe_is_trivially_{m})"])
+
+#guard ["copyable", "movable", "deinitable"].all (flagOf · ["var x: Int", "var b: Bool"] == some (.finished ["True"]))
+-- A String is moved by its bytes alone, but its copy and its death do more.
+#guard flagOf "copyable" ["var s: String"] == some (.finished ["False"])
+#guard flagOf "movable" ["var s: String"] == some (.finished ["True"])
+#guard flagOf "deinitable" ["var s: String"] == some (.finished ["False"])
+#guard flagOf "deinitable" ["var x: Int", "def __deinit__(deinit self):", "    pass"] == some (.finished ["False"])
 #guard reads ["def main():", "    var n = print(1)", "    _ = n.__unsafe_is_trivially_deinitable"]
 #guard reads ["def main():", "    var x = 1", "    _ = x.T"]
 #guard reads ["def main():", "    var x: Undeclared", "    _ = x.__unsafe_is_trivially_deinitable"]
@@ -106,24 +111,20 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard reads (withList ["print(xs.index(2))"])
 #guard outside (withList ["print(xs.unsafe_take_allocation(2))"]) 3 (outsideListMember "unsafe_take_allocation")
 #guard reads (withList ["_ = xs.__iter__()", "_ = xs.__reversed__()"])
--- `byte_length` is modelled when it is called (#1218); a use without a
--- call is a bound method, which is not (#935).
-#guard outside (withList ["print(xs.byte_length)"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["var f = xs.byte_length"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["ref f = xs.byte_length"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["_ = xs.byte_length"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["xs.byte_length"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["xs.byte_length = 1"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["xs.byte_length += 1"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0].byte_length)"]) 4
-  (outsideListMember "byte_length")
+-- A method that is not called is no value, and nothing changes it (#935).
+#guard runLines (withList ["print(xs.byte_length)"]) matches some (.rejected ⟨_, .typeMismatch _ _⟩)
+#guard ["var f = xs.byte_length", "ref f = xs.byte_length", "_ = xs.byte_length", "xs.byte_length"].all fun l =>
+  rejected (withList [l]) (.unsupportedBoundMethod "byte_length")
+#guard ["xs.byte_length = 1", "xs.byte_length += 1", "xs.byte_length = zz"].all fun l =>
+  runLines (withList [l]) matches some (.rejected ⟨_, .immutablePlace _⟩)
+#guard rejected (withList ["_ = xs.pop"]) (.ambiguousCall "pop")
 -- String elements occupy a known slot. An unknown type has no layout.
 #guard reads ["def f(xs: List[String]):", "    print(xs.byte_length())", "def main():", "    pass"]
 #guard outside ["def f(xs: List[Unknown]):", "    print(xs.byte_length())", "def main():", "    pass"] 2
   (outsideListMember "byte_length")
 #guard reads (withList ["_ = xs.__init__()"])
-#guard outside (withList ["print(xs.__init__)"]) 3 (outsideListMember "__init__")
-#guard outside (withList ["xs^.__deinit__"]) 3 (outsideListMember "__deinit__")
+#guard runLines (withList ["print(xs.__init__)"]) matches some (.rejected ⟨_, .typeMismatch _ _⟩)
+#guard rejected (withList ["xs^.__deinit__"]) (.unsupportedBoundMethod "__deinit__")
 #guard reads (withList ["var n = 0", "n.__init__(range(1))"])
 #guard outside (withList ["print(xs._storage)"]) 3 (outsideListMember "_storage")
 #guard outside (withList ["xs._storage = 2"]) 3 (outsideListMember "_storage")

@@ -185,13 +185,18 @@ private def gives (arg out : String) : Bool :=
 #guard argRejects "\"a\"" noMethod
 #guard argRejects "[\"a\"]" noMethod
 
+/-- Whether `main`, running `body`, is rejected for an assignment to the member `m`. -/
+private def assignsMember (body : List String) (m : Name) : Bool :=
+  match runLines (inMain body) with
+  | some (.rejected ⟨_, .immutablePlace (.field _ n)⟩) => n == m
+  | _ => false
+
 -- Neither name is a field, so neither may be assigned.
 #guard ["__init__", "__deinit__"].all fun m =>
-  rejects [ints, "xs." ++ m ++ " = 1"] (.immutablePlace (.var m)) &&
-  rejects [ints, "xs." ++ m ++ " = zz"] (.immutablePlace (.var m)) &&
-  rejects ["var xs: List[Int]", "xs." ++ m ++ " = 1"] (.immutablePlace (.var m)) &&
-  rejects ["var xss: List[List[Int]] = [[1]]", "xss[0]." ++ m ++ " = 1"]
-    (.immutablePlace (.var m)) &&
+  assignsMember [ints, "xs." ++ m ++ " = 1"] m &&
+  assignsMember [ints, "xs." ++ m ++ " = zz"] m &&
+  assignsMember ["var xs: List[Int]", "xs." ++ m ++ " = 1"] m &&
+  assignsMember ["var xss: List[List[Int]] = [[1]]", "xss[0]." ++ m ++ " = 1"] m &&
   rejects ["var xss: List[List[Int]] = [[1]]", "xss[True]." ++ m ++ " = 1"]
     (.noMatchingMethod "__getitem__")
 #guard rejects [ints, "xs.__foo__ = 1"] (.unknownAttribute "List" "__foo__")

@@ -76,7 +76,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         if writesText f then checkWriter prog f w ps (ownArgs prog ps) (printArgs prog ps) else builtin
       | _, _, _ => builtin
   | .method p m args => do
-    rejectLackedMember prog p m
+    rejectLackedCall prog p m
     checkMethodCall prog asRef p m args project (checkIndices prog p) (typeArgs prog args) (ownArgs prog args)
       (fun fit load prms => checkArgs prog fit m load prms args prms.length args.length)
       fun u => match args with

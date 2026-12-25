@@ -1,0 +1,121 @@
+import MojoGrimoire.Check.NamedValues
+import MojoGrimoire.Core.TypeValue
+import MojoGrimoire.Core.Moves
+import MojoGrimoire.Parse.Dispatch
+
+/-!
+What a type alone gives, named on the type or on a value of it (#982, #1036):
+the flags `__unsafe_is_trivially_copyable`, `__unsafe_is_trivially_movable` and
+`__unsafe_is_trivially_deinitable`, the bounds of `Bool`, and the types that a
+list or an array names. The value is not read, only its type is.
+
+A copy of a value is trivial when it copies the bytes alone: that of a number or
+a `Bool`, and of an array or a struct all of whose parts have one, unless the
+struct declares a copy initializer. A move is trivial likewise, also that of a
+`String` or a list, and a destruction, unless the struct declares `__deinit__`.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether the flag `m` (`triviallyFlags`) of the type `t` holds, where the type
+has the flag and the model knows its parts. The number bounds how deep they
+nest. -/
+def triviallyFlag (prog : Program) (m : Name) : Nat → Ty → Option Bool
+  | 0, _ => none
+  | n + 1, t =>
+    let moves := m == "__unsafe_is_trivially_movable"
+    match t with
+    | .num _ | .bool => some true
+    | .string | .list _ => some moves
+    | .array u _ => triviallyFlag prog m n u
+    | .struct s => match findStruct prog s with
+      | some sd => do
+        guard (Name.isStructName s && !sd.trait && !sd.archetype && (fieldTy sd m).isNone && (implicitMembers sd).contains m)
+        let own := if moves then sd.moveInit.isSome
+          else if m == "__unsafe_is_trivially_copyable" then sd.copyInit.isSome else sd.deinit.isSome
+        if own then some false else (← sd.fields.mapM fun (_, u) => triviallyFlag prog m n u).all id
+      | none =>
+        if s == "Error" then some moves
+        else if ["DType", "Codepoint", "NoneType", "Slice"].contains s then some true else none
+    | _ => none
+
+/-- What the member `m` of the type `t` is where the type alone gives it. -/
+def typeConstant? (prog : Program) (t : Ty) (m : Name) : Option (Expr × Option Ty) :=
+  let named (x : Name) : Option (Expr × Option Ty) := some (.call (typeValueName x) [], some (.struct (typeValueName x)))
+  if triviallyFlags.contains m then (triviallyFlag prog m (prog.structs.length + 20) t).map (.bool ·, some .bool)
+  else match t, m with
+    | .bool, "MIN" | .bool, "min" => some (.bool false, some .bool)
+    | .bool, "MAX" | .bool, "max" => some (.bool true, some .bool)
+    | .array u _, "T" | .array u _, "type" | .list u, "T" => named (Print.tyText u)
+    | .array .., "device_type" => named (Print.tyText t)
+    | .array .., "IteratorType" | .array .., "IteratorOwnedType"
+    | .list _, "IteratorType" | .list _, "IteratorOwnedType" => named (Print.tyText t ++ "." ++ m)
+    | _, _ => none
+
+/-- `typeConstant?` for the place `p`, a member of a variable, a field of one, or
+the name of a type that no variable hides. -/
+def TyEnv.typeConstant (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
+  | .field (.var x) m => do
+    let t ← match env.lookup x with
+      | some t => some t
+      | none => if (findStruct prog x).isSome || preludeTypes.contains x && builtinName prog x then some (namedTy x) else none
+    typeConstant? prog t m
+  | .field q m => do
+    guard q.isPath
+    typeConstant? prog (← env.placeTy prog q) m
+  | _ => none
+
+/-- The kind of the member that the place `p` names on a type of the library, where
+no variable hides its name. -/
+def TyEnv.namedKind (prog : Program) (env : TyEnv) : Place → Option MemberKind
+  | .field (.var x) m => do
+    guard ((env.lookup x).isNone && (builtinName prog x || (findStruct prog x).any isLibraryDType))
+    let kind ← typeKind? prog x m
+    guard (kind != .field && !(openTypes.contains x && !kind.isMethod))
+    pure kind
+  | _ => none
+
+/-- A member named on a type, whose value the model does not have, as a value of a
+type of its own (`typeValueName`), which lacks fields and methods and is not
+printable. One of several methods of a name is `ambiguousCall`. -/
+def TyEnv.typeMemberValue (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) := do
+  let .field (.var x) m := p | none
+  match ← env.namedKind prog p with
+  | .overloaded => some (.funRef (ambiguousName m), none)
+  | .constrained | .constant | .field => none
+  | .method => if x == "String" && m == "__len__" then none else some (named (x ++ "." ++ m))
+  | .type => some (named (x ++ "." ++ m))
+where
+  /-- The value of the type of the name `x` (`typeValueName`). -/
+  named (x : Name) : Expr × Option Ty := (.call (typeValueName x) [], some (.struct (typeValueName x)))
+
+/-- Whether the place `p` is a member named on a type of the library: neither an
+assignment nor a transfer reads its value. -/
+def TyEnv.namesMember (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.namedKind prog p).isSome
+
+/-- What the value `e` is outside the subset, where it is an origin or one that
+`TyEnv.typeMemberValue` gives, and the program keeps it. -/
+def memberValueOutside (prog : Program) : Expr → Option String
+  | .call f [] => do
+    let x ← typeValue? f
+    if isOriginName x then return s!"the origin `{x}` as a value"
+    let parts := x.splitOn "."
+    let kind ← typeKind? prog (".".intercalate parts.dropLast) (← parts.getLast?)
+    guard (parts.length > 1 && kind != .type)
+    some s!"the member `{parts.getLastD ""}` of the type `{".".intercalate parts.dropLast}`"
+  | _ => none
+
+/-- What the use of the member `m` of the name `p` of a type is, when the model
+does not have the value: a call that has a value to work on, and what only some
+instances of the type have. A call is one with `args` arguments. -/
+def TyEnv.typeMemberOutside (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Option Nat) : Option String := do
+  let .var x := p | none
+  let flag := (env.lookup x).isNone && (findStruct prog x).any fun sd => triviallyFlags.contains m && (implicitMembers sd).contains m
+  let kind ← if flag then some MemberKind.constant else env.namedKind prog (.field p m)
+  if let some n := args then
+    guard (kind.isMethod && (n != 0 || ["__init__", "__len__", "get_type_name", "niche_count"].contains m))
+  some s!"the member `{m}` of the type `{x}`"
+
+end MojoGrimoire.Parse

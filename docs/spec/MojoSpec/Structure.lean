@@ -100,11 +100,13 @@ import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.OpenTypeLines
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
+import MojoSpec.Parse.TypeConstants
 import MojoSpec.Parse.OutsidePointers
 import MojoSpec.Parse.OutsideKeywords
 import MojoSpec.Parse.LibraryKeywords
 import MojoSpec.Parse.FileWrites
 import MojoSpec.Parse.OutsideExpressions
+import MojoSpec.Parse.OutsideStatements
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
@@ -331,6 +333,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.OutsideMembers "Members not specified yet" MojoSpec.Parse.OutsideMembers (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TypeConstants "What a type alone gives" MojoSpec.Parse.TypeConstants (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.OutsidePointers "Pointers outside the subset" MojoSpec.Parse.OutsidePointers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideKeywords "Keywords outside the subset" MojoSpec.Parse.OutsideKeywords (level := 1)}
@@ -340,6 +344,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.FileWrites "Writing to a file" MojoSpec.Parse.FileWrites (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideExpressions "Members and calls that the types find" MojoSpec.Parse.OutsideExpressions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OutsideStatements "One statement outside the subset by its types" MojoSpec.Parse.OutsideStatements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Statements outside the subset by their types" MojoSpec.Parse.SubsetTyped (level := 1)}
 

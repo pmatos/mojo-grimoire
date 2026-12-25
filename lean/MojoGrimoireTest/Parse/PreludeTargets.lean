@@ -76,8 +76,9 @@ private def prints (ls out : List String) : Bool :=
     "__mlir_deferred_type", "__mlir_op", "__mlir_type", "all", "alloc", "any", "ascii", "atof",
     "atol", "bin", "breakpoint", "debug_assert", "deinit", "divmod", "doc_hidden", "filter", "hash_bytes",
     "hex", "index", "iter", "map", "materialize", "next", "oct", "open", "partition", "rebind",
-    "rebind_var", "reflect", "round", "slice", "sort", "std"].all preludeNonTraits.contains
-#guard preludeNonTraits.length == 139
+    "rebind_var", "reflect", "round", "slice", "sort", "std", "CallingConvention", "ImmAnyOrigin",
+    "ImmUnsafeUntrackedOrigin", "MutUnsafeUntrackedOrigin", "UnsafeUntrackedOrigin"].all preludeNonTraits.contains
+#guard preludeNonTraits.length == 144
 #guard unsubscriptablePreludeNames.all fun (x, _) => preludeNonTraits.contains x
 -- `List` reads as a type, so its assignment is outside the subset, where
 -- the compiler reports `immutablePlace`.

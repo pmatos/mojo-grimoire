@@ -68,7 +68,8 @@ A typing error in any argument comes before the misfit, which gives
 `next(r)` gives an element. Both calls type their arguments before
 testing the number supplied. Each takes one. With another number,
 `iter` gives `noMatchingInit` and `next` gives `arityMismatch`.
-An integer, a Boolean or `None` fits no overload of `iter`.
+An integer, a Boolean or `None` fits no overload of `iter`, and the name of an
+overloaded function is `ambiguousCall`.
 Passing the result of a call through a function value follows
 the same rules as passing the result of a direct call.
 
@@ -127,7 +128,7 @@ MojoGrimoire.Check.checkRaises 13548150950006310715
 
 MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.checkIteration 1360138368851402836
+MojoGrimoire.Check.checkIteration 18142451791155084985
 
 MojoGrimoire.Check.passIntElem 10712395266683458033
 
