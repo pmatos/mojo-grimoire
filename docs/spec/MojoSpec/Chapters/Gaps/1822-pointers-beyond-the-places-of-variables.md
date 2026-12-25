@@ -25,11 +25,11 @@ of these
   places apart, `strided_load` and `gather`.
 - A pointer to places of variables in a dictionary or in another collection that is no list, array,
   tuple or optional value.
-- The references that end when a call is given a pointer that may change a list. With
-  `var t = (Pointer(to=xs), 3)`, a reference `ref x = xs[0]` is invalid after `t[1]` or `len(t)`, since
-  these are calls that are given `t`. The specification lets `x` stay valid. The same holds for a pointer
-  or a struct that holds one as the argument for a parameter of any convention.
-- A static method that is called with the origins of its struct, `V[origin_of(x)].make(x)`.
+- Some of the calls that end a reference to an element of a list: `Bool(s)` and `s.copy()` for a
+  view `s` of lists, a loop over `reversed` or `enumerate` of a view that no variable holds, and a call that
+  is given a parameter `s: Span[List[T], _]` of the function. The specification lets the reference stay valid.
+- A loop over a dictionary, which ends references to its values: after `ref r = d[1]` and `for k in d`, a use of
+  `r` is an error. The specification lets the reference stay valid.
 - A type of a struct that names some of its parameters, some of them origins, and leaves the
   rest open with `...`, as in `V[n=3, ...]`.
 - A view in brackets whose type names a whole variable, as in
@@ -37,14 +37,12 @@ of these
   argument for `mut x: T` with a type parameter `T`.
 - A list of `StringSpan` values as the argument for `xs: List[T]`, as in
   `f([s[byte=0:2]])`.
-- A pointer with an origin of any value, such as `MutAnyOrigin`, in a function
-  with a variable whose destruction runs code. Each use of the pointer keeps
-  every variable in scope alive.
+- In a function with a variable whose destruction runs code, an expression that only looks at a
+  pointer with an origin of any value, such as `MutUnsafeAnyOrigin`, as `p == q` does, and a call that is given
+  such a pointer when no variable holds it.
 - A parameter of the type `Pointer` with no argument in brackets.
-- An index in an origin that is no number, as in `ref [self.xs[i]] T`, and a
+- An index in an origin that is an operation or a call, as in `ref [self.xs[i + 1]] T`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
 - An origin that the call writes, as in `f[origin_of(x)](x)`.
 - An index into what a call or an operator gives, such as `(p + 1)[]` and
   `[1, 2][0]` ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
-- The origin of a literal, `origin_of(3)`, which the compiler rejects as
-  `escapingReference`.

@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Members
-import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.MemberKinds
 import MojoGrimoire.Core.TypeValue
 
 /-!
@@ -37,19 +37,21 @@ def missingIterError (prog : Program) (s : Name) : CheckError :=
 /-- What stands for a member in the subscript of the name of a type. -/
 def typeSubscript : Name := "[]"
 
-/-- The parameters of the generic types of the prelude that programs name most. -/
+/-- The parameters of the generic types of the prelude that programs name most,
+but those whose members are known (`openTypes`). -/
 def genericParameters : List (Name × List Name) :=
-  [("List", ["T"]), ("Array", ["T", "length"]), ("Optional", ["T"]), ("Dict", ["K", "V"]),
-   ("Span", ["T", "origin", "mut"]), ("Pointer", ["T", "origin", "address_space"]),
-   ("SIMD", ["dtype", "length"])]
+  [("List", ["T"]), ("Dict", ["K", "V"]), ("Span", ["T", "origin", "mut"]),
+   ("Pointer", ["T", "origin", "address_space"])]
 
 /-- The error of the member `m` of the type named `x` when that type lacks it
-(`lackedMember`): a struct of the program, or a type of the prelude, none of
-whose members is a value here. The members of a trait belong to the types that have
-it, and none is one of its name. A subscript (`typeSubscript`) gives a type its
-parameters, which these have none of; a trait takes none at all (#1597). A
-function has no members and no parameters either, and one of several of a name
-is `ambiguousCall`. -/
+(`lackedMember`): a struct of the program, or a type of the prelude, whose
+members are values only where nothing assigns to them (`typeMemberError?`). No
+assignment changes a flag that every struct has (`triviallyFlags`). A subscript
+(`typeSubscript`) gives a type its parameters, which these have none of, but some
+origins, which take theirs by name; a trait takes none at all (#1597). A function
+has no members and no parameters either, and one of several of a name is
+`ambiguousCall`. A parameter of a generic type
+has no value while nothing gives it one (`genericParameters`). -/
 def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
   if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
   else if (findFun prog x).isSome then
@@ -57,14 +59,32 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
       else if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
   else if m == typeSubscript then
     if (findStruct prog x).any (·.trait) then some (.notAList (.struct x))
-    else if (findStruct prog x).isSome || namedTy x != .struct x
+    else if (findStruct prog x).isSome || preludeTypes.contains x && x != "Never" || openOrigins.contains x
     then some (.arityMismatch x 0 1) else none
-  else match findStruct prog x with
-  | some sd => if hasMember sd m then none else some (lackedMember x m)
-  | none =>
-    if (preludeTypes ++ preludeTraits ++ preludeFunctions).contains x then some (.unknownAttribute x m)
-    -- A parameter that nothing gives has no value.
+  else match (findStruct prog x).filter (!isLibraryDType ·) with
+  | some sd =>
+    if !hasMember sd m then some (lackedMember x m)
+    else if triviallyFlags.contains m && (fieldTy sd m).isNone then some (.immutablePlace (.field (.var x) m))
+    else none
+  | none => typeMemberError? prog x m <|>
+    if preludeFunctions.contains x then some (.unknownAttribute x m)
     else if (genericParameters.lookup x).any (·.contains m) then some (.arityMismatch x 1 0)
     else none
+
+/-- The error of the member `m` of a member of the type named `x`, or of its
+subscript, where the type gives `inner` alone: a method has no members, and a
+constant of a `DType` no subscript. -/
+def lackedPart? (prog : Program) (x inner m : Name) : Option CheckError :=
+  match if (findStruct prog x).any (!isLibraryDType ·) then none else typeKind? prog x inner with
+  | some .constant => if m == typeSubscript then some (.notAList (namedTy x)) else none
+  | some k => if k.isMethod && m != typeSubscript then some (.unknownAttribute inner m) else none
+  | none => none
+
+/-- The error of the call `x.m()` on the name of a type, if the type lacks the
+member `m`, or has it for a value only (`typeCallError?`). -/
+def lackedCall? (prog : Program) (x m : Name) : Option CheckError :=
+  if (findStruct prog x).any (!isLibraryDType ·) || (findFun prog x).isSome || isModuleName x || preludeFunctions.contains x
+  then lackedError? prog x m
+  else typeCallError? prog x m
 
 end MojoGrimoire.Check

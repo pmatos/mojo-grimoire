@@ -1,8 +1,6 @@
 import MojoGrimoire.Core.Vector
-import MojoGrimoire.Core.Tuple
-import MojoGrimoire.Check.HashCalls
+import MojoGrimoire.Check.MathTypes
 import MojoGrimoire.Check.OperatorNames
-import MojoGrimoire.Print.Type
 
 /-!
 What the operations on vectors take and give (#1813,
@@ -37,13 +35,9 @@ def maskMethods : List (Name × BinOp) :=
 def reductions : List (Name × BinOp) :=
   [("reduce_add", .add), ("reduce_mul", .mul), ("reduce_and", .bitAnd), ("reduce_or", .bitOr)]
 
-/-- The type of a tuple of two vectors `v`. -/
-def pairTy (v : VectorTy) : Ty :=
-  let t := Print.tyText v.ty
-  .struct (tupleName [t, t])
-
 /-- The types of the arguments and of the result of the operation `c`, if
-there is one of its name. -/
+there is one of its name. A function of numbers is one where it is not defined
+on the type of the lanes (`mathConstrains`), and a call of its text otherwise. -/
 def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty × Ty) :=
   let (n, v, t, to) := (c.self.length, c.self.ty, Ty.num c.self.lane, c.to.ty)
   if let some op := binaryNamed? c.fn then some ([v, to], if compares op then .bool else v)
@@ -73,7 +67,7 @@ def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty
   | "min" | "max" => some (List.replicate (c.args.headD 2).toNat v, v)
   | "clamp" | "fma" => some ([v, v, v], v)
   | "is_power_of_two" => some ([v], c.self.mask.ty)
-  | _ => none
+  | f => mathTypes? f c.self
 
 /-- Whether the condition that the operation `c` puts on its types and its
 numbers holds. -/
@@ -104,7 +98,7 @@ def _root_.MojoGrimoire.Core.VectorCall.holds (c : VectorCall) : Bool :=
   | "fma" | "divmod" => t != .bool
   | "bitcast" => t.bits?.any fun a => c.to.lane.bits?.any fun b => a * n == b * c.to.length
   | "pack_bits" => c.to.lane.bits?.any fun b => unsignedOf? b == some c.to.lane && b * c.to.length == n
-  | _ => true
+  | f => !mathConstrains f
 
 /-- The signature of the callee `f` when it is an operation on vectors: it
 reads its arguments. -/

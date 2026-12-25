@@ -41,7 +41,7 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
     match findStruct prog v, nameError prog param v with
     | some fd, none => (checkConformances prog fd).mapError (⟨v, ·⟩)
     | _, some err => throw ⟨sd.name, err⟩
-    | none, none => unless Ty.struct v == errorTy prog do throw ⟨sd.name, typeError prog t⟩
+    | none, none => unless Ty.struct v == errorTy prog || (dataStruct prog v).isSome do throw ⟨sd.name, typeError prog t⟩
   | .listIter (.struct "$text") _ | .listIter (.struct "C text") _ => pure ()
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
   | .fn ps r effect => do
@@ -189,7 +189,8 @@ Each field must satisfy the register trait its struct declares
 and before going on to the next field (#1402). A direct struct field
 needs only its declared traits here. Then each field's values must be ones that
 the struct can destroy (`checkFieldEnds`, #2051).
-Second, field by field, a synthesized fieldwise initializer needs each
+Second, a struct whose only field is of its own type has a fieldwise
+initializer like the one that copies or moves, `duplicate`. Then, field by field, a synthesized fieldwise initializer needs each
 field to move (`fieldwiseCycle`). An array leading back without a list
 to `s` or to a waiting struct rejects `s`. A direct field of a struct
 type that is not register-passable resolves that struct now. If the
@@ -246,6 +247,7 @@ def resolveStruct (prog : Program) :
         (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
       (checkFieldEnds prog sd).mapError (⟨s, ·⟩)
       if synthesizesFieldwise sd then
+        if sd.fields.map (·.2) == [.struct s] then throw ⟨s, .duplicate "__init__"⟩
         for (_, t) in sd.fields do
           if let some v ← fieldwiseCycle prog s pending t then
             r ← resolveStruct prog fuel chain true r v

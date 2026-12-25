@@ -3,7 +3,7 @@ import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.FunctionDefaults
 import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Parse.Hashing
-import MojoGrimoire.Parse.IteratorCalls
+import MojoGrimoire.Parse.IteratorValues
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Core.TypeValue
@@ -30,6 +30,7 @@ def argumentFor (prog : Program) (env : TyEnv) (t : Ty) (r : TypedArg) : Option 
   if materialized r.1 r.2 == some t then read (given t r).1
   else if let .num _ := t then
     if (literalNumber? r.1).isSome then read (given t r).1 else none
+  else if t.lanes?.isSome && (given t r).2 == some t then read (given t r).1
   else if let some r := converted? prog t r then read r.1
   else if let some r := (heldTy? prog t).bind (wrapped t · r) then read r.1
   else match untypedList r.1 with
@@ -88,33 +89,31 @@ def TyEnv.sortCall (prog : Program) (env : TyEnv) (t : Ty) (rs : List TypedArg) 
   let name := if stable then "sort_stable" else "sort"
   pure (.call (functionName name (Print.tyText row :: texts)) (rs.dropLast.map (borrowedTransfer ·.1)), some .noneType)
 
+/-- The call of the function `f` of numbers (`mathShape?`) on the inferred
+arguments `rs`, the first of the type `t`, a number or a vector, when a
+declaration takes them. Where `f` is not defined on such numbers, the call
+breaks a condition of its instance (`mathConstrains`), or fits none. -/
+def TyEnv.numbersCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
+    Option (Expr × Option Ty) := do
+  let v ← t.vector?
+  guard (v.length == 1 || mathOnVectors f)
+  let (ts, u) ← mathTypes? f v
+  if mathTakes f v.lane then callFor prog env f ts rs u else do
+    guard (mathConstrains f)
+    let (call, _) ← callFor prog env f ts rs u
+    let .call _ es := call | none
+    pure (vectorCall { fn := f, self := v } es)
+
 /-- The call of the function `f` of `std.math` on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them. -/
 def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
     Option (Expr × Option Ty) :=
-  let float := t matches .num (.float _)
-  let integer := t matches .num (.int _)
-  let pair := Ty.struct (tupleName [Print.tyText t, Print.tyText t])
-  let same (n : Nat) (u : Ty) (fits : Bool) := if fits then callFor prog env f (List.replicate n t) rs u else none
+  let same (n : Nat) (fits : Bool) := if fits then callFor prog env f (List.replicate n t) rs .int else none
   match f with
-  | "sqrt" | "floor" | "ceil" | "trunc" => same 1 t (float || integer)
-  | "copysign" => same 2 t (float || integer)
-  | "remainder" => same 2 t float
-  | "exp" | "log" | "sin" | "cos" => same 1 t float
-  | "ceildiv" => same 2 t (float || integer)
-  | "align_up" | "align_down" => same 2 t integer
-  | "fma" | "clamp" => same 3 t (float || integer)
-  | "isclose" => if float then callFor prog env f ([t, t] ++ mathSig.closeness) rs .bool else none
-  | "isnan" | "isinf" | "isfinite" => same 1 .bool (float || integer)
-  | "modf" => same 1 pair (float || integer)
-  | "frexp" => same 1 pair float
-  | "ldexp" => if float then callFor prog env f [t, .num (.int .int32)] rs t else none
-  | "gcd" | "lcm" => if t matches .list .int then same 1 .int true else same rs.length .int (t == .int)
-  | "factorial" => same 1 .int (t == .int)
-  | "comb" | "perm" => same 2 .int (t == .int)
-  | "rotate_bits_left" | "rotate_bits_right" =>
-    if integer then callFor prog env f [t, .int] rs t else none
-  | f => same 1 t (integer && bitFunctions.contains f)
+  | "gcd" | "lcm" => if t matches .list .int then same 1 true else same rs.length (t == .int)
+  | "factorial" => same 1 (t == .int)
+  | "comb" | "perm" => same 2 (t == .int)
+  | f => env.numbersCall prog f t rs
 
 /-- The call of the assert `f` of `std.testing` on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them: two values
@@ -175,7 +174,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       let (_, fd) ← declaredMethod prog (some t) "__abs__"
       callFor prog env f [t] rs fd.result
   | "round", n =>
-    if number && n ≤ 2 then callFor prog env f ([t, .int].take n) rs t else do
+    if number && n ≤ 2 then callFor prog env f ([t, .int].take n) rs t
+    else if n == 2 && t.vector?.isSome then env.numbersCall prog f t rs else do
       guard (n == 1 && conformsTo prog t "Roundable")
       let (_, fd) ← declaredMethod prog (some t) "__round__"
       callFor prog env f [t] rs fd.result
@@ -250,17 +250,17 @@ def divisorOfNone : Name → Option Int
 a type for which `f` is not declared (`MojoGrimoire.Check.numbersOfKind`). -/
 def unmet (f : Name) (rs : List TypedArg) : Bool :=
   let ts := (if f == "isclose" || f == "assert_almost_equal" then rs.take 2 else rs).map fun r => materialized r.1 r.2
-  (mathSig f).any (·.params.length == rs.length) && ts.all (·.any (· matches .num _)) &&
-    ts.head?.join.any fun t => (numbersOfKind f).any fun float =>
-      if float then !(t matches .num (.float _)) else !(t matches .num (.int _))
+  (mathSig f).any (·.params.length == rs.length) && ts.all (·.any (·.vector?.isSome)) &&
+    (ts.head?.join.bind Ty.vector?).any fun v => (numbersOfKind f).any fun float =>
+      if float then !(v.lane matches .float _) else !v.lane.isInt
 
 /-- The call of the library's function that `callee` names (`givenCallee`,
 `libraryNames`) on the inferred arguments `args`: that of the declaration that takes them. One that
 none takes is a call of a function that no overload fits, or of the one
 declaration (`MojoGrimoire.Check.unfitSig`). An argument without a type has an
-error of its own. -/
-def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg)) :
-    Option (Expr × Option Ty) := do
+error of its own. An iterator that a loop is `walking` is no value. -/
+def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg))
+    (walking : Bool := false) : Option (Expr × Option Ty) := do
   let (given, f) := givenNames callee
   guard (f == Core.assertCall || libraryNames prog f)
   let some rs := settled f given args.get
@@ -271,7 +271,9 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then return r
+  if let some r := env.systemCall prog f rs <|> fitting then return r
+  if let some r := env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then
+    return if walking then r else env.iteratorValue prog r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
@@ -279,7 +281,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
     guard (iterationFunctions.contains f)
     return (.call f (rs.map (borrowedTransfer ·.1)), none)
   -- An iterator among the arguments is no value, but what it walks is.
-  let values := if (iteratorFunctions ++ iterationFunctions).contains f then rs.flatMap (iteratorLeaves 64 ·.1) else rs.map (·.1)
+  let values := if ("reversed" :: iteratorFunctions ++ iterationFunctions).contains f then rs.flatMap (iteratorLeaves 64 ·.1) else rs.map (·.1)
   pure (.call (noMatchName f) (values.map borrowedTransfer), none)
 
 /-- The functions of the prelude whose one type a call may write in

@@ -32,9 +32,8 @@ transfer reads from a place. Parentheses around a place change nothing:
 parentheses, it reads from the location that the value names.
 :::
 
-:::readable MojoGrimoire.Parse.atVariantType MojoGrimoire.Parse.variantValues
-*Rule: brackets and arguments of a variant.* In a file that imports `Variant`, a
-type such as `List[Int]` may stand alone in brackets, as in `v[List[Int]]`. The
+:::readable MojoGrimoire.Parse.variantValues
+*Rule: arguments of a variant.* The
 value of a new variant may be named, `value=x`. A name that no initializer has
 is an argument too many.
 :::
@@ -115,10 +114,11 @@ tuples that takes such arguments, as in `v.isa[Int]()`.
 `ref x` are read as expressions. No such expression is valid.
 :::
 
-:::readable MojoGrimoire.Parse.originCall?
+:::readable MojoGrimoire.Parse.ownCall? MojoGrimoire.Parse.originCall?
 *Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, and
 `V[o](x)` a value of a struct with an origin parameter. In such a struct `Self(x)` has the
-origins of `Self`.
+origins of `Self`. `V[o].m(x)` calls a static method of the struct with that origin, and `Self.m(x)` one with the
+origins of `Self`, while `V[_].m(x)` is the same call as `V.m(x)`.
 :::
 
 ```pins
@@ -152,8 +152,6 @@ MojoGrimoire.Parse.stackedType 6209162131279057537
 
 MojoGrimoire.Parse.typedQuestion 13017182584711659197
 
-MojoGrimoire.Parse.atVariantType 1739162804754270839
-
 MojoGrimoire.Parse.variantValues 1941355561996219395
 
 MojoGrimoire.Parse.staticValues 6523938117059805805
@@ -170,5 +168,7 @@ MojoGrimoire.Parse.appliedTerm 10790853242926188081
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 
-MojoGrimoire.Parse.originCall? 15889878355162305337
+MojoGrimoire.Parse.originCall? 17893461293303164840
+
+MojoGrimoire.Parse.ownCall? 15156619118631385450
 ```

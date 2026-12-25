@@ -109,9 +109,8 @@ last point says what no rule covers yet.
 
 The model follows points 1 to 9. Where point 9 leaves the last digit of a sine
 open, the program is outside it (`ma_s_close`). It does not have the functions of
-point 10, vectors as arguments of points 8 and 9,
-`inf` and `nan`, a function of `std.math` used as a value, `import std.math`, or a struct with a `floor` of its
-own. Where a result is not recorded because it is not predictable, such as
+point 10, `inf` and `nan`, a function of `std.math` used as a value, `import std.math`, or a
+struct with a `floor` of its own. Where a result is not recorded because it is not predictable, such as
 `factorial(21)`, the model ends the program. The list is in `behind.json`.
 
 ## Predictions

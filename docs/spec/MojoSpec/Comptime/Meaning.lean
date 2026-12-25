@@ -43,7 +43,7 @@ type needs a member that a trait of this type asks for and the type lacks, it is
 `traitConformance` of the type.
 :::
 
-:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.elementTy MojoGrimoire.Comptime.tyStep
+:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
@@ -74,15 +74,13 @@ MojoGrimoire.Comptime.headOf 5793016519296434914
 
 MojoGrimoire.Comptime.knownStep 3237485278438466314
 
-MojoGrimoire.Comptime.memberMeaning 6200275018119354452
+MojoGrimoire.Comptime.memberMeaning 12355323408128752596
 
-MojoGrimoire.Comptime.meaningStep 9357807455700299095
+MojoGrimoire.Comptime.meaningStep 11398832432383028331
 
-MojoGrimoire.Comptime.tyStep 6940918552022199306
+MojoGrimoire.Comptime.tyStep 4936626508914763721
 
 MojoGrimoire.Comptime.memberKey 13573109357443811778
-
-MojoGrimoire.Comptime.elementTy 14588287340698057998
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

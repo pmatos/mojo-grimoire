@@ -97,6 +97,7 @@ def patternText (kind : PatternKind) (ms : List Stmt) (inner : Bool := false) : 
         | .decl x _ _ =>
           if isUnpacked x || isHeldSequence x then patternText kind ms true fuel x else partMark kind s ++ x
         | .refDecl x _ => partMark kind s ++ x
+        | .assign (.deref x e) _ => if isHeldSequence h && x != "$refNone" then exprText 0 e else placeText (.deref x e)
         | .assign p _ => placeText p
         | s => partMark kind s ++ "_"
     if isHeldSequence h then "[" ++ ", ".intercalate (withSkipped h ms parts) ++ "]" else
@@ -118,12 +119,38 @@ def patternWord (ms : List Stmt) : String × PatternKind :=
   else if bound.any (· matches .decl ..) then ("var ", .var)
   else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else ("", .assign)
 
-/-- The text of `var a, b: T = e`, `ref a, b = e` or `a, b = e`, whose
-pattern is the statements `ms`. -/
-def unpackText (ms : List Stmt) (h : Name) (t : Ty) (e : Expr) : String :=
+/-- The text of `var a, b: T`, `ref a, b` or `a, b`, whose pattern is the
+statements `ms`. -/
+def unpackTarget (ms : List Stmt) (h : Name) (t : Ty) : String :=
   let (word, kind) := patternWord ms
-  word ++ wholePattern (patternText kind ms false unpackDepth h) ++ (if t == .unknown then "" else ": " ++ tyText t) ++
-    " = " ++ exprText 0 e
+  word ++ wholePattern (patternText kind ms false unpackDepth h) ++ (if t == .unknown then "" else ": " ++ tyText t)
+
+/-- The text of `unpackTarget` with the value `e`. -/
+def unpackText (ms : List Stmt) (h : Name) (t : Ty) (e : Expr) : String :=
+  unpackTarget ms h t ++ " = " ++ exprText 0 e
+
+/-- The target of the statement `s` that stores the value of a chain
+(`chainedName`), before the statements `rest`, if it does. -/
+def chainTarget? (s : Stmt) (rest : List Stmt) : Option String :=
+  let typed (x : String) (t : Ty) := x ++ if t == .unknown then "" else ": " ++ tyText t
+  match s, rest with
+  | .decl x t (some e), rest => if e != chainedValue then none else
+    if x == unpackName || x == sequenceName then some (unpackTarget (patternSplit rest).1 x t) else
+    match rest with
+    | .assign p (.transfer (.var "$typed")) :: _ => some (typed (placeText p) t)
+    | _ => some (typed ("var " ++ x) t)
+  | .refDecl x e, _ => if e == chainedValue then some ("ref " ++ x) else none
+  | .assign p e, _ => if e == chainedValue then some (placeText p) else none
+  | .discard e, _ => if e == chainedValue then some "_" else none
+  | _, _ => none
+
+/-- The targets of the statements `ss` at the start of which those of a chain
+stand, up to the first that is no pattern, the last written first. -/
+def chainTargets : List Stmt → List String
+  | [] => []
+  | s :: rest => match chainTarget? s rest with
+    | some x => x :: if s matches .decl "$unlist" .. then chainTargets rest else []
+    | none => if (patternOwner? s).isSome then chainTargets rest else []
 
 /-- The type of names that are declared together, with one type that is not that of a
 tuple of as many (`declareOnly`). -/
@@ -134,9 +161,13 @@ statements `rest`, if it is one: those of the whole pattern stand on the
 line of the tuple that it takes apart, or in the head of a `for`. A place
 with a type and its value are two statements too (`typedName`), and so are
 the place that a `for` stores into (`targetName`), a place of which only the type is
-written (`mutableCall`), and names whose one type is not that of a tuple of as many. -/
+written (`mutableCall`), and names whose one type is not that of a tuple of as many.
+A chain with a list pattern stands on the line of its value (`chainTargets`). -/
 def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
+  if (chainTarget? s rest).isSome then some [] else
   match s, rest with
+  | .decl "$chained" _ (some e), rest =>
+    some (line d (" = ".intercalate ((chainTargets rest).reverse ++ [exprText 0 e])))
   | .decl "$unpack" t (some e), rest => some (line d (unpackText (patternSplit rest).1 unpackName t e))
   | .decl "$unlist" t (some e), rest => some (line d (unpackText (patternSplit rest).1 sequenceName t e))
   | .decl "$typed" t (some e), .assign p _ :: _ =>

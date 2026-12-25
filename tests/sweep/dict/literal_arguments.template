@@ -1,0 +1,37 @@
+"""When the literal of a dictionary dies beside the other temporaries of a call (#1770)."""
+
+
+@fieldwise_init
+struct S1(Copyable, Movable):
+    var f0: Int
+    def __deinit__(deinit self):
+        print("~S1", self.f0)
+@fieldwise_init
+struct S2(ImplicitlyCopyable):
+    var f0: Int
+    def __deinit__(deinit self):
+        print("~S2", self.f0)
+def f(p: Dict[Int, S1], q: S2, r: S2) -> S1:
+    print("f")
+    return S1(4)
+def f3(p: Dict[Int, S1], q: S2, r: S2, var s: S2) -> S1:
+    print("f")
+    return S1(4)
+def late(q: S2, p: Dict[Int, S1], r: S2) -> S1:
+    print("f")
+    return S1(4)
+def two(p: Dict[Int, S1], q: Dict[Int, S1]) -> S1:
+    print("f")
+    return S1(4)
+def g(p: List[S1], q: S2, r: S2) -> S1:
+    print("f")
+    return S1(4)
+def fg[T: Copyable & Deinitable](p: Dict[Int, S1], q: S2, r: S2, var s: T) -> S1:
+    print("f")
+    return S1(4)
+def mk() -> Dict[Int, S1]:
+    return {1: S1(10)}
+def main() raises:
+#each
+    $body
+#end

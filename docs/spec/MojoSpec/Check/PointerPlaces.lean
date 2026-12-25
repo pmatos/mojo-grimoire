@@ -48,15 +48,19 @@ A pointer to a `ref` parameter can do what the caller can do. A value that the
 call takes over is gone when the call ends. A reference with the origin
 `ref [a.x]` is into the field `x` of what is passed for `a`, and one with the
 origin of a pointer parameter is into what the pointer points to. One with an
-untracked origin names no place, whatever is passed.
+untracked origin names no place, whatever is passed, and neither does one into an argument that has an
+untracked origin itself.
 :::
 
-:::readable MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
+:::readable MojoGrimoire.Check.Located.pointee MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
 *Rule: a written origin.* `origin_of(p, …)` is the set of the origins of the
 places that it names. A reference in it stands for what it is bound to,
-`q[]` for the target of the pointer `q`, and `q.origin` for the origin of `q`.
+`q[]` for the target of the pointer `q`, and `q.origin` for the origin of `q`. An index names every element, once
+it is one that a subscript may have.
 Unless the type says otherwise, the pointer can change its target when each of
-these places can change.
+these places can change. For the owner of a value, `o[]` is the place that its method `__getitem__`
+refers to: the value that an `OwnedPointer` owns is a part of `o`, and the origin of the value that an
+`ArcPointer` shares is that of `o` itself.
 :::
 
 ```pins
@@ -74,25 +78,25 @@ MojoGrimoire.Check.isIterator 678780413462419971
 
 MojoGrimoire.Check.Located.join 2515578781658185622
 
-MojoGrimoire.Check.placeAt 214915262205749410
+MojoGrimoire.Check.placeAt 16292192627838219787
 
-MojoGrimoire.Check.exprAt 10649710072806754832
+MojoGrimoire.Check.exprAt 3584728333193254770
 
 
-MojoGrimoire.Check.exprTyAt 5691054926684282337
+MojoGrimoire.Check.exprTyAt 17107837134950058855
 
 MojoGrimoire.Check.elemTyAt 12184528933862307497
 
 MojoGrimoire.Check.passedKind 9882600311808043552
 
-MojoGrimoire.Check.passedArgs 8782072872706991326
+MojoGrimoire.Check.passedArgs 1329130523985543431
 
-MojoGrimoire.Check.referred 4586702209141078026
+MojoGrimoire.Check.referred 9952606184077978756
 
 
-MojoGrimoire.Check.Signature.settled 10656749491851507859
+MojoGrimoire.Check.Signature.settled 11445628793695975776
 
-MojoGrimoire.Core.OriginPart.resolve 1445811518806512667
+MojoGrimoire.Core.OriginPart.resolve 3170583271664040463
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
@@ -105,4 +109,6 @@ MojoGrimoire.Check.PassedOrigin.viewed 11045625731139599760
 MojoGrimoire.Check.partAt 10238747113167944497
 
 MojoGrimoire.Check.Located.givenTo 7063966435239946915
+
+MojoGrimoire.Check.Located.pointee 4114851766406153075
 ```

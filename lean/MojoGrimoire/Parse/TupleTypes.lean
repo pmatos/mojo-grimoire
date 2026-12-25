@@ -86,7 +86,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
   | .struct "Codepoint" => if builtinName prog "Codepoint" then codepointTy else .struct "Codepoint"
   | .fn ps r effect =>
     let keys := ps.types.head?.any (Ty.writtenKey prog)
-    -- What such a type holds decides, though its struct may not be declared yet.
+    -- What such a type holds decides, though its struct may come later.
     let known := ps.types.head?.any fun | .fn _ r _ => keyGenerics.contains ((appliedGeneric? r).getD "") | _ => false
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
@@ -105,6 +105,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(keys || !known && ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
       else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
         hiddenTy "$indexType"
+      else if g.startsWith "_" then iteratorOf g ps.types
       else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t
@@ -292,7 +293,7 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
 
 /-- The program `prog` with the tuples or the optional values named `s`
 declared after its other declarations, the types of what they hold first; `fuel` bounds how deep
-the types nest. `beside` are declarations that the program will have too, which these types may
+the types nest. `beside` are declarations that the program will have, which these types may
 name. -/
 def declareTuple (beside : List StructDecl := []) : Nat → Program → Name → Program
   | 0, prog, _ => prog
@@ -310,12 +311,12 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
       else appliedArguments { prog with structs := prog.structs ++ beside } s with
     | none => prog
     | some ts =>
-      let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
+      let inner := ((ts.flatMap Ty.structNames).map heldStruct).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple beside fuel) prog
       let all := { prog with structs := prog.structs ++ beside }
       -- Two types may name each other.
       let held := heldTyText all (ts.headD .unknown)
-      if prog.structs.any (·.name == s) || isStaticTupleName s && (libraryDecl all s ts held).isNone then prog else
+      if prog.structs.any (·.name == s) || unfitDecl all s ts held then prog else
       let sd := if isOptionalName s then
           let sd := optionalDecl all s (ts.headD .unknown) held
           if ts.all (hashable all) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd

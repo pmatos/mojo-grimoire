@@ -124,6 +124,7 @@ def patternPart (k : BindingKind) (fuel : Nat) : P Expr :=
       let e ← unaryExpr n
       if (← peek).all endsPattern then pure (.call "$equals" [e])
       else pure (.call "$value" [← exprAfter n e])
+    | some (.sym "...") => let _ ← next; pure (.call "$value" [.place (.var "...")])
     | some (.sym ".") =>
       let _ ← next
       patternCase k .unknown (← memberName) n

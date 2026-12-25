@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Calls
+import MojoGrimoire.Comptime.FunctionTypes
 import MojoGrimoire.Comptime.TypeExpressions
 
 /-!
@@ -111,7 +112,7 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   let t : Ty := match m with
     | .type t | .value _ t => t
     | _ => .unknown
-  if m matches .type _ && t == dtypeTy then
+  if m matches .type _ && t == dtypeTy && !isDTypeMethod k then
     if (← sourceStruct? "DType").all isLibraryDType then return some (.value (← dtypeMember sc k) t)
   if let some m ← laneMember? t k then return some m
   if m matches .type _ then
@@ -282,8 +283,9 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       return .value e' (if t == .unknown then lengthTy else t)
   if t == .unknown || t == dtypeTy then
     if let some e ← dtypeOf? r sc e then return .value e dtypeTy
-  if let .call f [.str k] := e then
-    if f == expectedMember then
+  if let .call f (.str k :: number) := e then
+    -- A member has a number while its type is asked (`numberMembers`).
+    if f == expectedMember && number.all (· matches .int _) then
       if t == .unknown then outside "a member of the type that is expected"
       if let some m ← memberMeaning r sc (.type t) k then return m
       -- A case of an `enum` is a value, which evaluation gives (#1810).
@@ -329,21 +331,12 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | _ => pure ()
   valueOf r sc t (← r.expr sc e)
 
-/-- The type `t` where it is an argument in brackets itself: one with open
-parameters is none there. -/
-def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
-  if let .struct s := t then
-    if isTypeExpression s then rejectValue r sc s
-    if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then
-      reject sc (.typeMismatch (.struct "AnyType") t)
-  r.ty sc t
-
 /-- One step of the reading of a type. -/
 def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
   | .struct s =>
     if s.startsWith "$" then return t
-    if isFunctionTrait s then reject sc (.typeMismatch t .unknown)
+    if let some u := traitType? s then refuseTrait r sc t u
     -- The origins of a struct are no parameters of the copy (#1822).
     if let (b, o :: os) := heldParts s then
       if let some x := ownCopy? (← get) sc b (o :: os) then return .struct (withOrigins x (o :: os))
@@ -357,7 +350,8 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.types ..) => reject sc (.valueAsType s)
     | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
     | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
-    | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else pure t
+    | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else
+      pure (if s == "Never" && (← sourceStruct? s).isNone then neverType else t)
     | _ => pure t
   | .list u => .list <$> ordinaryType <$> elementTy r sc u
   | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u
@@ -366,8 +360,9 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
+    let raised ← ps.raised.mapM (r.ty sc)
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
-    pure (.fn (.ofList ps) (← r.ty sc u) effect)
+    functionTy r sc raised ps u effect
   | t => pure t
 
 end MojoGrimoire.Comptime

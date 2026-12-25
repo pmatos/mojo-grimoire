@@ -3,7 +3,6 @@
   "behind": {
     "syntax-forms/al_f1": 1600,
     "syntax-forms/cv_elem_getitem_ref": 1600,
-    "syntax-forms/cv_list_target": 1600,
     "syntax-forms/dp_dotted_order": 1600,
     "syntax-forms/el_arg": 1600,
     "syntax-forms/el_eq": 1600,

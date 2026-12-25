@@ -67,7 +67,7 @@ MojoGrimoire.Parse.callErrors 12070198109350807654
 
 MojoGrimoire.Parse.methodErrors 6346648241858349915
 
-MojoGrimoire.Parse.exprErrors 267948149635308168
+MojoGrimoire.Parse.exprErrors 17728539158927138760
 
 MojoGrimoire.Parse.listErrors 16339261856647456529
 

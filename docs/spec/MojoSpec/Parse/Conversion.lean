@@ -36,7 +36,7 @@ Any other value has no conversion, and the program is rejected.
 writes its arguments as often as that does.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
+:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion MojoGrimoire.Parse.TyEnv.listMade (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
 zero, $`\mathsf{Bool}` gives $`\mathsf{False}` and `NoneType` gives `None`. A call that is an
@@ -48,7 +48,8 @@ $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads i
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, which may be a list literal, and `List(x)` a list of copies
 of them, where $`x` is a list, an array, a view, a range or an optional value,
-which has one element or none. Other iterables give theirs to a loop
+which has one element or none. An iterator that a variable holds has a rule of its own (`TyEnv.iterValue?`), and
+`List[T](x)` walks one too. Other iterables give theirs to a loop
 (`TyEnv.gathers`), and any other $`x`, a parameter `*xs` among them, is
 `noMatchingInit`. `repr(xs)` names the type of a parameter `*xs`.
 :::
@@ -64,7 +65,8 @@ $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
 `v.length` is the number of lanes. `Array[T, n].length` is $`n`. The cases of an
 `enum` are read in the same two ways, and so are the constants of `String` (`TyEnv.textMember`). `S.m` is the
-method `m` of the struct `S` as a value.
+method `m` of the struct `S` as a value, and what else a type alone gives is read
+in the same way (`TyEnv.typeConstant`, `TyEnv.typeMemberValue`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.typedSpanOf
@@ -82,11 +84,11 @@ MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 11917996415965474433
+MojoGrimoire.Parse.TyEnv.conversion 16089884937139576163
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 2872430794021583769
+MojoGrimoire.Parse.TyEnv.typeMember 15998138164239030778
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
@@ -99,4 +101,6 @@ MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 MojoGrimoire.Parse.writtenLength 6010075089592506747
 
 MojoGrimoire.Parse.listed 14006080194925017334
+
+MojoGrimoire.Parse.TyEnv.listMade 17026985141644704438
 ```

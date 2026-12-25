@@ -21,7 +21,9 @@ value, of its function type. When several functions have the name, it is
 the first whose type converts to the function type expected.
 A function that takes any number of arguments is a value of the struct that
 stands for its type.
-The name of a type or of a module is a value of a type of its own.
+The name of a type, of an origin or of a module is a value of a type of its own.
+The name of an overloaded function of the prelude, such as `range`, is a value only
+where one type is expected, as that of an overloaded function of the program is.
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
@@ -53,7 +55,7 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 950315318081250850
+MojoGrimoire.Parse.nameValue 14403480310793702398
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 

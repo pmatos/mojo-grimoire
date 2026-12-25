@@ -328,8 +328,8 @@ Steps 1 to 3 of the loop are done, with 1338 probes here and 563 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 52 of the probes here, listed in `behind.json`, and
-reports another line for 13 of those in `tests/parse/`, marked `excused`.
+The model disagrees with 50 of the probes here, listed in `behind.json`, and
+reports another line for 15 of those in `tests/parse/`, marked `excused`.
 The model never copies point 4's dropped text (`sl_*`, `mb_*`, `ma_*_1line_deeper`), which
 D-0024 rules a compiler bug. Others need features that are modelled elsewhere.
 

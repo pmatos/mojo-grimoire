@@ -51,19 +51,19 @@ operator destination", but `List`, which the parser reads as a type and not
 as a name. -/
 def preludeNonTraits : List Name :=
   ["AddressSpace", "AnyOrigin", "Array", "BFloat16", "Bool", "BorrowedFileDescriptor", "Byte",
-   "Codepoint", "DType", "Dict", "Error", "FileHandle", "Float16", "Float32", "Float4_e2m1fn",
+   "CallingConvention", "Codepoint", "DType", "Dict", "Error", "FileHandle", "Float16", "Float32", "Float4_e2m1fn",
    "Float64", "Float8_e4m3fn", "Float8_e4m3fnuz", "Float8_e5m2", "Float8_e5m2fnuz",
-   "Float8_e8m0fnu", "FloatLiteral", "ImmOpaquePointer", "ImmOrigin", "ImmPointer", "ImmSpan",
-   "ImmStaticOrigin", "ImmStringSlice", "ImmStringSpan", "ImmUnsafeAnyOrigin",
-   "ImmUntrackedOrigin", "ImmutAnyOrigin", "InlineLevel", "Int", "Int128", "Int16", "Int256",
+   "Float8_e8m0fnu", "FloatLiteral", "ImmAnyOrigin", "ImmOpaquePointer", "ImmOrigin", "ImmPointer",
+   "ImmSpan", "ImmStaticOrigin", "ImmStringSlice", "ImmStringSpan", "ImmUnsafeAnyOrigin",
+   "ImmUnsafeUntrackedOrigin", "ImmUntrackedOrigin", "ImmutAnyOrigin", "InlineLevel", "Int", "Int128", "Int16", "Int256",
    "Int32", "Int64", "Int8", "IntLiteral", "List", "MutAnyOrigin", "MutOpaquePointer", "MutOrigin",
-   "MutPointer", "MutSpan", "MutUnsafeAnyOrigin", "MutUntrackedOrigin", "Never", "None",
+   "MutPointer", "MutSpan", "MutUnsafeAnyOrigin", "MutUnsafeUntrackedOrigin", "MutUntrackedOrigin", "Never", "None",
    "NoneType", "OpaquePointer", "Optional", "OptionalImmPointer", "OptionalMutPointer",
    "OptionalPointer", "Origin", "OriginSet", "ParameterList", "Pointer", "RawFileDescriptor",
    "SIMD", "SIMDLength", "Scalar", "Slice", "Some", "SomeTypeList", "Span", "StaticString",
    "StopIteration", "String", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
    "UInt", "UInt128", "UInt16", "UInt256", "UInt32", "UInt64", "UInt8", "UnsafeAnyOrigin",
-   "UntrackedOrigin", "VariadicList", "VariadicPack", "__is_run_in_comptime_interpreter",
+   "UnsafeUntrackedOrigin", "UntrackedOrigin", "VariadicList", "VariadicPack", "__is_run_in_comptime_interpreter",
    "__mlir_attr", "__mlir_deferred_attr", "__mlir_deferred_type", "__mlir_op", "__mlir_type",
    "abs", "all", "alloc", "any", "ascii", "atof", "atol", "bin", "breakpoint", "chr",
    "debug_assert", "deinit", "divmod", "doc_hidden", "enumerate", "filter", "hash", "hash_bytes",
@@ -76,7 +76,7 @@ the pinned compiler takes them, each probed as a variable's annotation
 and as `List`'s element type, both of which it accepts (#1596). The model
 has values of `Int`, `Bool`, `String` and `Error` among them. -/
 def preludeTypes : List Name :=
-  ["AddressSpace", "BFloat16", "Bool", "Byte", "Codepoint", "DType", "Error", "FileHandle",
+  ["AddressSpace", "BFloat16", "Bool", "Byte", "CallingConvention", "Codepoint", "DType", "Error", "FileHandle",
    "Float16", "Float32", "Float4_e2m1fn", "Float64", "Float8_e4m3fn", "Float8_e4m3fnuz",
    "Float8_e5m2", "Float8_e5m2fnuz", "Float8_e8m0fnu", "InlineLevel", "Int", "Int128", "Int16",
    "Int256", "Int32", "Int64", "Int8", "Never", "NoneType", "OriginSet", "RawFileDescriptor",
@@ -107,8 +107,8 @@ def collectionGenerics : List Name :=
 such as `Int` and `StringSlice`, are other names for a type. Only these name a
 type where they stand alone after `except`, each probed there (#1918). -/
 def preludeStructs : List Name :=
-  ["AddressSpace", "Array", "Bool", "BorrowedFileDescriptor", "Codepoint", "DType", "Dict", "Error",
-   "FileHandle", "FloatLiteral", "InlineLevel", "IntLiteral", "List", "NoneType", "Optional",
+  ["AddressSpace", "Array", "Bool", "BorrowedFileDescriptor", "CallingConvention", "Codepoint", "DType", "Dict",
+   "Error", "FileHandle", "FloatLiteral", "InlineLevel", "IntLiteral", "List", "NoneType", "Optional",
    "Origin", "ParameterList", "Pointer", "RawFileDescriptor", "SIMD", "SIMDLength", "Slice", "Span",
    "StopIteration", "String", "StringLiteral", "StringSpan", "Tuple", "TypeList", "VariadicList",
    "VariadicPack"]
@@ -118,9 +118,18 @@ function: the origins, `SomeTypeList` and the package `std`. Each is
 "expected a type, not a value", `valueAsType`, as a variable's annotation,
 and `typeMismatch` as `List`'s element type (#1596). -/
 def preludeValues : List Name :=
-  ["AnyOrigin", "ImmStaticOrigin", "ImmUnsafeAnyOrigin", "ImmUntrackedOrigin", "ImmutAnyOrigin",
-   "MutAnyOrigin", "MutUnsafeAnyOrigin", "MutUntrackedOrigin", "SomeTypeList", "UnsafeAnyOrigin",
-   "UntrackedOrigin", "std"]
+  ["AnyOrigin", "ImmAnyOrigin", "ImmStaticOrigin", "ImmUnsafeAnyOrigin", "ImmUnsafeUntrackedOrigin",
+   "ImmUntrackedOrigin", "ImmutAnyOrigin", "MutAnyOrigin", "MutUnsafeAnyOrigin",
+   "MutUnsafeUntrackedOrigin", "MutUntrackedOrigin", "SomeTypeList", "UnsafeAnyOrigin",
+   "UnsafeUntrackedOrigin", "UntrackedOrigin", "std"]
+
+/-- The origins that take the parameter `mut` by its name, and no other. -/
+def openOrigins : List Name :=
+  ["AnyOrigin", "UnsafeAnyOrigin", "UnsafeUntrackedOrigin", "UntrackedOrigin"]
+
+/-- Whether the name `x` of the prelude is one of an origin, a value that only
+compile time has. -/
+def isOriginName (x : Name) : Bool := preludeValues.contains x && x.endsWith "Origin"
 
 /-- The functions of the prelude declared once: each is a value where a
 type is expected, `valueAsType`, as a variable's annotation, and
@@ -159,16 +168,16 @@ def preludeNames : List Name :=
 /-- The names of `preludeNonTraits` that are values whose type has neither
 `__getitem__` nor `__setitem__`, each with its type where the model has
 one: `None`; `__is_run_in_comptime_interpreter`, a `Bool`; the origins
-`ImmStaticOrigin`, `ImmUnsafeAnyOrigin`, `ImmUntrackedOrigin`,
-`ImmutAnyOrigin`, `MutAnyOrigin`, `MutUnsafeAnyOrigin` and
-`MutUntrackedOrigin`; and the package `std`. The compiler reports a
+that take no parameter; the type `Never`; and the package `std`. The compiler reports a
 subscript of one, assigned to, as "'T' is not subscriptable", before the
 subscript's indices and the value. -/
 def unsubscriptablePreludeNames : List (Name × Ty) :=
   [("None", .noneType), ("__is_run_in_comptime_interpreter", .bool),
-   ("ImmStaticOrigin", .unknown), ("ImmUnsafeAnyOrigin", .unknown),
-   ("ImmUntrackedOrigin", .unknown), ("ImmutAnyOrigin", .unknown), ("MutAnyOrigin", .unknown),
-   ("MutUnsafeAnyOrigin", .unknown), ("MutUntrackedOrigin", .unknown), ("std", .unknown)]
+   ("ImmAnyOrigin", .unknown), ("ImmStaticOrigin", .unknown), ("ImmUnsafeAnyOrigin", .unknown),
+   ("ImmUnsafeUntrackedOrigin", .unknown), ("ImmUntrackedOrigin", .unknown),
+   ("ImmutAnyOrigin", .unknown), ("MutAnyOrigin", .unknown), ("MutUnsafeAnyOrigin", .unknown),
+   ("MutUnsafeUntrackedOrigin", .unknown), ("MutUntrackedOrigin", .unknown), ("Never", .struct "Never"),
+   ("std", .unknown)]
 
 /-- The names of `preludeNonTraits` whose assignment types its value before
 it reports that the name may not change: `None` and

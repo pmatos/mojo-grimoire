@@ -38,8 +38,17 @@ that its name gives, not even one that it asks for: `Writer.write` is
 `unknownAttribute`. A parameter of a generic type has no value while nothing gives it one, so
 `Optional.T` is `arityMismatch`. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
-none, and `notAList` for a trait or a module. Any member or subscript of the
+none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
+parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
 name of several functions is `ambiguousCall`.
+:::
+
+:::readable MojoGrimoire.Check.lackedPart? MojoGrimoire.Check.lackedCall?
+*Rule: a part of a member of a type.* In `Int.clamp.x` the method `clamp` has no
+members, which is `unknownAttribute`, and in `DType.int8[0]` a constant has no
+subscript, which is `notAList`. A call `S.m()` on the name of a struct of the program
+is checked as a member that $`S` may lack, and one on a type of the library follows
+the rule of a member named on a type.
 :::
 
 ```pins
@@ -51,7 +60,11 @@ MojoGrimoire.Check.missingIterError 2596521214693755164
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 13431391022538357687
+MojoGrimoire.Check.lackedError? 16196268342082253302
 
-MojoGrimoire.Check.genericParameters 16737038166610676387
+MojoGrimoire.Check.lackedPart? 14991066121651149211
+
+MojoGrimoire.Check.lackedCall? 16980496875387834836
+
+MojoGrimoire.Check.genericParameters 422736439424383365
 ```

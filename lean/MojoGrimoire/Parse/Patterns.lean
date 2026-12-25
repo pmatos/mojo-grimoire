@@ -23,9 +23,10 @@ def targetPlace (calls : Bool) (e : Expr) : P Place := do
 
 /-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
 tells, before which a comma may stand: a name, or a pattern `a, (b, c), _` as the tuple literal of its
-parts. The compiler has no pattern `*b`: its part is a name that no element
+parts. In brackets a part may be any expression, which finds a place only where it
+is one. The compiler has no pattern `*b`: its part is a name that no element
 of a tuple is bound to, but for a pattern in brackets. `value` reads a place that exists already, as `s.a`. -/
-def namePattern (value : P Expr) (stop : Tok → Bool) : Nat → P Expr
+def namePattern (value expression : P Expr) (stop : Tok → Bool) : Nat → P Expr
   | 0 => fail "a pattern too long"
   | n + 1 => do
     let first ← part n
@@ -42,7 +43,7 @@ where
   /-- Reads one part after a `var` of its own. -/
   bare (n : Nat) : P Expr := do
     if ← acceptSym "(" then
-      let p ← namePattern value (· == .sym ")") n
+      let p ← namePattern value expression (· == .sym ")") n
       expectSym ")"
       pure p
     else if ← atSym "[" then
@@ -57,6 +58,11 @@ where
     else if (← peek2) == some (.sym ".") || (← peek2) == some (.sym "[") then
       value
     else pure (.place (.var (← declName)))
+  /-- Reads one part of a pattern in brackets. -/
+  inBrackets (n : Nat) : P Expr := do
+    let opens := (← peek).any fun t => [.sym "(", .sym "[", .sym "*", .ident "var", .ident "ref"].contains t
+    let named := (← peek) matches some (.ident _) && (← peek2).any fun t => [.sym ",", .sym "]"].contains t
+    if opens || named then part n else expression
   /-- Reads the parts after the first, where a comma may follow the last. -/
   rest : Nat → P (List Expr)
     | 0 => fail "a pattern too long"
@@ -72,7 +78,7 @@ where
     | 0 => fail "a pattern too long"
     | n + 1 => do
       if ← atSym "]" then return []
-      let p ← if ← acceptSym "*" then pure (.call starPart [← part n]) else part n
+      let p ← if ← acceptSym "*" then pure (.call starPart [← part n]) else inBrackets n
       if ← acceptSym "," then return p :: (← elements n)
       return [p]
 

@@ -25,7 +25,7 @@ the body may copy and print `x`, and `f[True]` takes an `Int`.
 `invalidType`.
 :::
 
-:::readable MojoGrimoire.Comptime.rejectMarked MojoGrimoire.Comptime.rejectValue
+:::readable MojoGrimoire.Comptime.rejectMarked MojoGrimoire.Comptime.rejectValue MojoGrimoire.Comptime.elementTy
 *Rule: a value in the place of a type.* A value is `valueAsType` where the type
 of a variable, an argument, a result or a field is expected, and a `typeMismatch`
 as an argument of another type: `x: 1 + 1` against `Optional[1 + 1]`. An error of
@@ -34,6 +34,8 @@ the expression itself comes before both. A value that only the running program h
 :::
 
 ```pins
+MojoGrimoire.Comptime.elementTy 14588287340698057998
+
 
 MojoGrimoire.Comptime.writtenExpression? 4584673815444171027
 

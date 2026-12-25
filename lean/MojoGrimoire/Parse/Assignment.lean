@@ -126,6 +126,9 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   | .value (.call "$tuple" ps), some op =>
     -- A tuple has no such operator, whether it is written in place or not.
     pure (typeOnly l.ty ++ [.expr (.binary op (.call tupleCall ps) v)])
+  | .value (.call "$elements" ps), some op | .value (.list .unknown ps), some op =>
+    -- A list literal is a new value, which nothing changes in place.
+    pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place (← callPlace (.list .unknown ps)), v])])
   | .value (.place (.var "_")), none =>
     pure [if l.ty == .unknown then .discard v else .decl "_" l.ty (some v)]
   | .value e, op =>
@@ -158,12 +161,21 @@ def linkValue (l : ChainLink) (v : Expr) (outer : Target) : P (List Stmt × Opti
     pure (← storeInto l v, some (if bindsRef then .int 0 else value))
   | _, none => pure (← storeInto l v, none)
 
+/-- Whether the target of the link is a list pattern. -/
+def ChainLink.takesElements (l : ChainLink) : Bool :=
+  l.op.isNone && (l.target matches .names _ (.call "$elements" _) | .value (.call "$elements" _) | .value (.list .unknown _))
+
 /-- The statements that the chain of the targets `ls`, the last first,
-stands for, with the value `v` for its last. -/
+stands for, with the value `v` for its last. The value of a list pattern is what
+it takes apart. -/
 def chainStmts : List ChainLink → Expr → P (List Stmt)
   | [], _ => pure []
   | [l], v => storeInto l v
   | l :: k :: ls, v => do
+    if l.takesElements then
+      let ss ← storeInto l chainedValue
+      return (if v == chainedValue then [] else [.decl chainedName .unknown (some v)]) ++ ss ++
+        (← chainStmts (k :: ls) chainedValue)
     let (ss, value) ← linkValue l v k.target
     match value with
     | some v => pure (ss ++ (← chainStmts (k :: ls) v))
