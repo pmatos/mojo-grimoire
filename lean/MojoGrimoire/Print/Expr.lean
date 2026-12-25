@@ -268,6 +268,8 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else if f == templateCall then templateText args (argTexts args)
+    else if let some t := anyLengthOf? f then
+      (if args matches [.place _] then argsText args else "(" ++ argsText args ++ ")") ++ s!".cast[DType.{t.dtypeName}]()"
     else if fillingFunctions.contains f then
       let (inside, given) := (argTexts args).partition (·.startsWith "[")
       let inside := inside.map fun s => (s.drop 1).toString.replace "]=" "="
