@@ -22,7 +22,11 @@ theorem opDrops_no_owned (d : List (List Place × Bool)) (after : List Place) :
 theorem out_no_drops (ctx : Ctx) (top : Bool) (src e : Expr)
     (u inner moved : List Place) :
     (Elaborated.opAt ctx top src e u [] [] inner moved).out = e := by
-  cases top <;> rfl
+  cases top
+  · rfl
+  · have none : diff [] (locSlots ctx.prog ctx.sl ctx.env src) = [] := rfl
+    simp only [Elaborated.opAt, splitPost, ite_true, none]
+    split <;> rfl
 
 /-- Assignment with no owned slots has no destruction to schedule before the store. -/
 theorem split_no_owned (ctx : Ctx) (owned : ctx.owned = []) (p : Place) (e out : Expr) :

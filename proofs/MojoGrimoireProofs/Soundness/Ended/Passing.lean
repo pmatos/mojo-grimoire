@@ -31,7 +31,7 @@ variable {prog : Program} [NoCopies prog] {callee : Name} {rest : List Expr} {lo
   {made : List Pending} {prm : Param} {a : Expr}
 
 omit [NoCopies prog] in
-theorem prepare_frame (plain : calleeMethod callee = none) (conv : prm.conv ≠ .ref) (still : a.movedVar? = none) :
+theorem prepare_frame (plain : calleeMethod callee = none) (conv : prm.conv ≠ .ref) (still : a.moved? = none) :
     prepareCallArg prog env callee rest locate eval opd result copyResult load made prm a =
       (if made.isEmpty then id else releasing (made.forM (dropPendingArg defer)))
         (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) := by
@@ -80,14 +80,14 @@ theorem Valued.facts (is : Valued prog env a) : a.asTransfer = a ∧ lateOperand
   cases is with
   | plain is =>
     cases is with
-    | call late => simp [Expr.asTransfer, lateOperand, Expr.dyingAfter?, Interp.lateCall, lateElem, lateTemp, late]
-    | _ => simp [Expr.asTransfer, lateOperand, Expr.dyingAfter?, Interp.lateCall, lateElem, lateTemp]
+    | call late => simp [Expr.asTransfer, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem, lateTemp, late]
+    | _ => simp [Expr.asTransfer, lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem, lateTemp]
   | ends is same =>
     refine ⟨same, ?_⟩
     cases is with
-    | call late => simp [lateOperand, Expr.dyingAfter?, Interp.lateCall, lateElem, lateTemp, late]
-    | _ => simp [lateOperand, Expr.dyingAfter?, Interp.lateCall, lateElem, lateTemp]
-  | place same elem => exact ⟨same, by simp [lateOperand, Expr.dyingAfter?, Interp.lateCall, elem], by simp [lateTemp],
+    | call late => simp [lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem, lateTemp, late]
+    | _ => simp [lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, lateElem, lateTemp]
+  | place same elem => exact ⟨same, by simp [lateOperand, Expr.dyingAfter?, Expr.movedApart?, Interp.lateCall, elem], by simp [lateTemp],
       by simp [Interp.lateCall], elem, by simp⟩
 
 omit [NoCopies prog] in
@@ -129,11 +129,11 @@ def lowerResult (prog : Program) (n : Nat) (env : Env) (e : Expr) : EvalM Result
 omit [NoCopies q] in
 /-- No argument that the check follows is a variable given at its last use by a move. -/
 theorem operand_still {l : Option Late} (acc : operand q h a = some (h', l)) :
-    a.movedVar? = none ∧ (stripExpr a).movedVar? = none := by
+    a.moved? = none ∧ (stripExpr a).moved? = none := by
   have computed {p : Program} {b : Expr} (is : Computed p b) (pre early post : List Place) :
-      b.movedVar? = none ∧ (Expr.withDrops b pre early post).movedVar? = none := by cases is <;> exact ⟨rfl, rfl⟩
-  have moved {e : Expr} (same : e.asTransfer = e) : e.movedVar? = none := by
-    unfold Expr.movedVar?
+      b.moved? = none ∧ (Expr.withDrops b pre early post).moved? = none := by cases is <;> exact ⟨rfl, rfl⟩
+  have moved {e : Expr} (same : e.asTransfer = e) : e.moved? = none := by
+    unfold Expr.moved?
     split
     · split
       · rename_i eq; simp [Expr.asTransfer, eq] at same

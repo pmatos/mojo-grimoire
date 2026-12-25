@@ -220,7 +220,7 @@ theorem discardStep {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : 
     (k : Ended.discard q h e = some h') (g : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (execStmt q (n + 1) false env (.discard e)) (fun N => evalExpr (stripProgram q) N env (stripExpr e) st') s S
       fun a w s' S' => a = env ∧ Flat w ∧ Moves h h' env s.store S.store s'.store S'.store := by
-  simp only [execStmt, Stmt.unmade?]
+  simp only [execStmt, Stmt.unmade?, seqRight_eq_bind]
   by_cases isV : ∃ x, e = .place (.var x)
   · obtain ⟨x, rfl⟩ := isV
     simp only [Ended.discard, Option.ite_none_right_eq_some, Option.some.injEq] at k

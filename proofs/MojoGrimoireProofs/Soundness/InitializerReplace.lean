@@ -81,11 +81,11 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
     rw [execStmt_decl (by decide) (fun _ eq => by cases eq; exact plain.1)]
     let tmp := fun i => ("%init", Binding.mk ⟨i, []⟩ true .unknown false none) :: receiverEnv name loc rest
     have declare : Executes (declareWith (fun e => do
-          movedFrom prog j (evaluators prog j (receiverEnv name loc rest)) e (← evalExpr prog j (receiverEnv name loc rest) e true))
+          bound prog j (evaluators prog j (receiverEnv name loc rest)) (receiverEnv name loc rest) "%init" e (← evalExpr prog j (receiverEnv name loc rest) e true))
         (blankOf prog j .unknown) (receiverEnv name loc rest) "%init" .unknown (some e)) m
         (fun result store => ∃ base : Array Value, ∃ w, result = tmp base.size ∧
           store = base.push w ∧ WholeValue prog (.struct name) w ∧ Overwrites rest m.store base) := by
-      simp only [declareWith, plain.1.moved, bind_pure, plain.1.standing plain.2]
+      simp only [declareWith, plain.1.bound, bind_pure, plain.1.standing plain.2]
       apply (value m val (.inl rfl) (by simp [reads]) j (by omega)).bind
       rintro w state ⟨whole, grown⟩
       apply (allocRoot w.narrow state).bind
