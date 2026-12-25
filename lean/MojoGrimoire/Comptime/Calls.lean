@@ -263,7 +263,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     | none =>
       if let some part ← openPart? r sc p then return ← partCall r sc part (Print.exprText 0 e)
       if let some k := dtypeName? e then
-        if (← sourceStruct? "DType").isNone then return ← runningDType r (← dtypeMember sc k)
+        if (← sourceStruct? "DType").isNone && !isDTypeMethod k then return ← runningDType r (← dtypeMember sc k)
       let q ← r.place sc p
       keep sc q
       pure (.place q)

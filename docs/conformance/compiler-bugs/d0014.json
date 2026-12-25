@@ -6,7 +6,11 @@
   "suite_programs": [
     "arrays/or_unevaluated_literal_length",
     "arrays/or_unevaluated_literal_length_nested",
-    "arrays/or_unevaluated_literal_length_call"
+    "arrays/or_unevaluated_literal_length_call",
+    "functions/value_unused_conversion_instantiated",
+    "functions/value_unused_conversion_parameter",
+    "functions/value_unused_instantiated",
+    "functions/value_unused_parameter_instantiated"
   ],
   "reference": {
     "release": "1.3.0.dev2026111905",
