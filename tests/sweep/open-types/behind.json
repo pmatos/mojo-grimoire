@@ -24,7 +24,7 @@
     "open-types/pa_default_val_bare": 2052,
     "open-types/pa_local": 2052,
     "open-types/pa_local_param": 2052,
-    "open-types/setter_several_getter": 2047,
+    "open-types/setter_several_getter": 1596,
     "open-types/va_tuple_dots": 2052,
     "open-types/va_tuple_star": 2052
   }

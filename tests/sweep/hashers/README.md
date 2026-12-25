@@ -112,7 +112,7 @@ the hasher gives at the end.
 ## In the model
 
 The model agrees with 253 of the 275 probes and [behind.json](behind.json) lists the
-other 22:
+other 22, those about dictionaries under #1770:
 
 - `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`, `hh_dict_h`,
   `ho_dict*`);

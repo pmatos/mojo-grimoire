@@ -187,6 +187,7 @@ mutual
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
   | .field p f =>
+    if let some e := env.typeAttribute? prog p f then .deref "$refPart" (bindMade prog env e) else
     let p := memberBase prog env (bindPlace prog env p)
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
@@ -209,14 +210,18 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .transfer p =>
     let p := memberBase prog env (bindPlace prog env p)
     (env.wholeValue? prog p).getD (.transfer p)
-  | .copy p => .copy (memberBase prog env (bindPlace prog env p))
+  | .copy p =>
+    let p := memberBase prog env (bindPlace prog env p)
+    if lacksCopy prog (inferBase prog env p).ty then bindCalled prog env (readIndices prog env (.index p (attributeIndex "copy"))) []
+    else .copy p
   | .call f args => unmoved (bindMade prog env (.call f (bindList prog env args)))
   | .method p m args =>
     let p := memberBase prog env (bindPlace prog env p)
     let args := env.numberArgs prog p m (bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
     if let some (.index q i) := sliceSubscript? prog env p m args then readIndices prog env (bindIndices prog env q [i]) else
-    if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
+    if let some e := env.typeAttribute? prog p m then bindCalled prog env (bindMade prog env e) args else
+    if answersName prog (inferBase prog env p).ty m && !givenByTrait prog (inferBase prog env p).ty m then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
     else if let some e := env.namedMember prog p m args then e
     else
@@ -271,10 +276,12 @@ def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTa
   | .assign p e => match p with
     | .index q i => match indices? i, bindsIndex prog with
       | some args, _ =>
+        let args := storedSlices prog env q args e
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
-      | none, true =>
-        storeIndices prog env (memberBase prog env (bindPlace prog env q)) [bindExpr prog env i] (bindExpr prog env e)
-      | none, false => .assign (bindPlace prog env p) (bindGiven prog env e)
+      | none, binds =>
+        if !(binds || slicesApart prog env q) then .assign (bindPlace prog env p) (bindGiven prog env e) else
+        let args := storedSlices prog env q [i] e
+        storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
     | p => .assign (bindPlace prog env p) (bindGiven prog env e)
   | .expr (.call f [.place (.index q (.call i args)), e]) =>
     match augOps.lookup f with

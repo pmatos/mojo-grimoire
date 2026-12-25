@@ -59,11 +59,12 @@ def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except Chec
 /-- Rejects the struct `sd` at a field whose values it cannot destroy, as they
 lack `Deinitable`: a struct that is `Deinitable` and declares no destructor has
 one that destroys each field. The initializer that `@fieldwise_init` gives
-needs each field to move or to be copied as well (#2051). -/
+needs each field to move or to be copied as well (#2051). A type of tuples may name
+elements that do neither: only making one needs that (#2047). -/
 def checkFieldEnds (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   if sd.trait then return
   let ends := sd.optsOut "Deinitable" || sd.deinit.isSome
-  let unmoved (t : Ty) := lacksBound prog t "Movable" && copyingOf prog t != .implicit
+  let unmoved (t : Ty) := !isTupleName sd.name && lacksBound prog t "Movable" && copyingOf prog t != .implicit
   if sd.fields.any fun (_, t) => (!ends && lacksBound prog t "Deinitable") || (sd.fieldwiseInit && unmoved t) then
     throw (.recursiveStruct sd.name)
 

@@ -5,8 +5,6 @@
     "comptime-if/assert_file": 1814,
     "comptime-if/assert_struct": 1814,
     "comptime-if/for_else": 1814,
-    "comptime-if/if_list_cond": 1814,
-    "comptime-if/if_str_cond": 1814,
     "comptime-if/known_rt_chain": 1814,
     "comptime-if/range_end": 1814,
     "comptime-if/range_end_constant": 1814,

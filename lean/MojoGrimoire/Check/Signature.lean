@@ -172,8 +172,8 @@ then the signature (`checkSignature`), then the names of its origin
 holds, and then other register-passable origins (`registerOrigins`), then the
 decorators that the language knows (`decoratorErrors`), its receiver
 (`checkMethodShape`), an operator method's operand count and result
-requirement (`operatorMisfit`), and last its other decorators
-(`unknownDecorators`). So `def other(a: Nope)` reports the
+requirement (`operatorMisfit`), that no operator method but an in-place one is
+static (#2047), and last its other decorators (`unknownDecorators`). So `def other(a: Nope)` reports the
 unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
@@ -185,8 +185,10 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames
   decoratorErrors prog .method (s ++ "." ++ fd.name)
-  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+  let static := (findStruct prog s).any (·.statics.contains fd.name)
+  checkMethodShape s fd static
   if let some err := operatorMisfit fd then throw err
+  if static && methodOnlyOperator fd.name then throw (.invalidDecorator "staticmethod")
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 
 /-- The structs whose declarations the declarations resolve in their order

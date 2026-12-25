@@ -1,7 +1,5 @@
-import MojoGrimoire.Parse.EntryNeeds
 import MojoGrimoire.Parse.IndexerSource
-import MojoGrimoire.Parse.Keywords
-import MojoGrimoire.Parse.SliceKinds
+import MojoGrimoire.Parse.SliceChoice
 
 /-!
 The binding of the indices of a subscript to the parameters of the getter
@@ -52,23 +50,31 @@ the receiver among their parameters. -/
 def indexCallees (prog : Program) (s m : Name) : List Callee :=
   throughValue (methodCallees prog s m)
 
-/-- The parts of the slice named `m`, whose written ones are `args`, as the
-`Slice` that they make. -/
-def slicePart? (m : Name) (args : List Expr) : Option Expr :=
-  (sliceOf m).map fun s => .call sliceMaker (sliceArgs (.place (.var "None")) s args)
-
 /-- The indices `args` of a subscript of the struct `s`, with each slice as the value
-that it is for the getters and the setters of `s` (`ofKind`, #2047). -/
-def slicesFor (prog : Program) (s : Name) (args : List Expr) : List Expr :=
-  if !args.any (fun e => match (splitKeyword e).2 with | .call f _ => f == sliceMaker || (sliceOf f).isSome | _ => false)
-  then args else
-  let ts := ["__getitem__", "__setitem__"].flatMap fun m => (indexCallees prog s m).flatMap (·.params.map (·.1.ty))
-  args.map fun e =>
-    let (x, v) := splitKeyword e
-    let v := ofKind ts (match v with | .call f vs => (slicePart? f vs).getD v | v => v)
-    match x with
-    | some x => keywordArg x v
-    | none => v
+that it is for the method `m` of `s`, or for its getters and setters together if it has
+no such method (`chooseSlices`, #2047). -/
+def slicesFor (prog : Program) (env : TyEnv) (s : Name) (args : List Expr) (m : Name := "__getitem__")
+    (value : Option Expr := none) : List Expr :=
+  if !args.any (writtenSlice? · |>.isSome) then args else
+  let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+  let stores := !sets.isEmpty && (m == "__setitem__" || gets.isEmpty)
+  chooseSlices prog env (if stores then sets else gets) (if stores then some value else none) args
+
+/-- Whether the setters of `q` take other types of slices than its getters. -/
+def slicesApart (prog : Program) (env : TyEnv) (q : Place) : Bool :=
+  match (inferBase prog env q).ty with
+  | some (.struct s) =>
+    let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+    let taken (cs : List Callee) (last : Nat) := cs.map fun c => (c.params.take (c.params.length - last)).map (·.1.ty)
+    !gets.isEmpty && !sets.isEmpty && takesKinds (gets ++ sets) && taken gets 0 != taken sets 1
+  | _ => false
+
+/-- The indices `args` of an assignment of `e` to a subscript of `q`, with each slice as the
+value that it is for the setter. -/
+def storedSlices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : List Expr :=
+  match (inferBase prog env q).ty with
+  | some (.struct s) => if slicesApart prog env q then slicesFor prog env s args "__setitem__" e else args
+  | _ => args
 
 /-- The slice `q[a:b:c]` of a struct as a subscript with one index, a `Slice`: one
 that has several getters, or whose getter takes something else (#2047). -/
@@ -78,8 +84,9 @@ def sliceSubscript? (prog : Program) (env : TyEnv) (q : Place) (m : Name) (args 
   let t := some (Ty.struct s)
   let gets := indexCallees prog s "__getitem__"
   guard ((rangeType? (.struct s)).isNone && !isTupleName s && !isLibraryName s && !gets.isEmpty &&
-    (gets.length > 1 || (takesSlice prog t "__getitem__").isNone))
-  pure (.index q ((slicesFor prog s [e]).headD e))
+    (gets.length > 1 || (takesSlice prog t "__getitem__").isNone || slicesApart prog env q))
+  -- Where setters take other slices than getters, the statement tells which one is meant.
+  pure (.index q (if slicesApart prog env q then e else (slicesFor prog env s [e]).headD e))
 
 /-- The assignment or the augmented one `st` to a slice of a struct, as one to a
 subscript with one index (`sliceSubscript?`), and one to `q[]`, as one to a subscript with
@@ -152,7 +159,7 @@ them (`indices`). An index that does not bind names the reason. -/
 def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Place :=
   if let some p := textSubscript prog env q args then p else
   let args := match (inferBase prog env q).ty with
-    | some (.struct s) => slicesFor prog s args
+    | some (.struct s) => slicesFor prog env s args
     | _ => args
   let (names, values) := (args.map splitKeyword).unzip
   let kept := Place.index q (indices args)
@@ -274,7 +281,7 @@ def misfit? (gets sets : List Callee) (names : List (Option Name)) (values : Lis
 all of whose own calls are bound. -/
 def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : Stmt :=
   let args := match (inferBase prog env q).ty with
-    | some (.struct s) => slicesFor prog s args
+    | some (.struct s) => slicesFor prog env s args "__setitem__" e
     | _ => args
   let (names, values) := (args.map splitKeyword).unzip
   match (inferBase prog env q).ty with
@@ -290,6 +297,9 @@ def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (
       match misfit? gets sets names values e, sets, values with
       | some call, _, _ => .expr call
       | none, [c], values =>
+        let valueTy := (c.params.getLast?.map (·.1.ty)).getD .unknown
+        if slicesApart prog env q && gets.any (·.cand.fd.result == valueTy) then
+          .expr (bindMethod prog env q "__setitem__" (args ++ [e])) else
         if values.length == 1 && oneIndex gets false && oneIndex sets true then
           .assign (.index q (values.headD e)) e else
         let p := memberBase prog env (.index q (indices args))
@@ -330,7 +340,7 @@ that does something is evaluated once (`BodyScope.lowerStmt`). -/
 def augmentIndices (prog : Program) (env : TyEnv) (f : Name) (op : BinOp) (q : Place)
     (args : List Expr) (e : Expr) : Stmt :=
   let args := match (inferBase prog env q).ty with
-    | some (.struct s) => slicesFor prog s args
+    | some (.struct s) => slicesFor prog env s args
     | _ => args
   let (names, values) := (args.map splitKeyword).unzip
   let place := bindIndices prog env q args

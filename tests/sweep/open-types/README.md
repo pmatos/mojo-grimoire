@@ -230,7 +230,7 @@ for a variadic parameter (`va_tuple_part`,
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
 - the class of the error when none of several setters fits
-  (`setter_several_getter`);
+  (`setter_several_getter`, #1596);
 - a struct with a variadic parameter as the type of an argument
   (`ar_star_params*`);
 - a constant with parameters in a block (`pa_local*`), and an open `Tuple`
