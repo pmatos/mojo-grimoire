@@ -108,7 +108,7 @@ def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rej
 with: each struct has the default methods of its traits (`withDefaults`), whose
 bodies are checked where the traits stand. -/
 def checkedState (source : Program) : State :=
-  { source := withOpened (withDefaults source true), checking := true
+  { source := (withOpened (withDefaults source true)).indexed, checking := true
     declaredMethods := source.structs.map fun sd => (sd.name, sd.methods.length) }
 
 /-- The first error of the program `source` that its declarations have, for
@@ -177,7 +177,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let found ← checkDeclared uncovered source
   if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := withAnyWriters (withOpened (withDefaults source false)), checking := false, decided := found.decided, viaTrait := found.viaTrait
+    { source := (withAnyWriters (withOpened (withDefaults source false))).indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
   let prog := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
   if let some r := usedMark prog st.marks then throw (.rejected r)

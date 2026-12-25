@@ -129,7 +129,7 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
   let i := st.source.funs.length
   let k := st.source.funs.countP (·.name == g)
   modify fun st => { st with
-    envs := (g, { names }) :: st.envs, source := { st.source with funs := st.source.funs ++ [fd] } }
+    envs := (g, { names }) :: st.envs, source := Program.indexed { st.source with funs := st.source.funs ++ [fd] } }
   addHead h (signatureKey none g k) (overloadName g k) h.markers
   if !st.checking then return g
   inOrder sc do
@@ -242,7 +242,7 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   modify fun st => { st with
     closures := (c, taken.map fun t => (t.param, t.conv, t.ty)) :: st.closures
     passes := (key, taken.zipIdx.map fun (t, index) => { param := t.param, closure := c, index }) :: st.passes
-    source := { st.source with structs := st.source.structs ++ [sd call] } }
+    source := Program.indexed { st.source with structs := st.source.structs ++ [sd call] } }
   let (names, call) ← match body with
     | .inl body => pure (names, { call with body })
     | .inr e => do
@@ -254,7 +254,7 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   addHead h (signatureKey (some c) "__call__" 0) key { slash := shift h.markers.slash, star }
   modify fun st => { st with
     envs := (c, { names, refs := inner }) :: st.envs, made := c :: st.made
-    source := { st.source with structs := st.source.structs.map fun s => if s.name == c then sd call else s } }
+    source := Program.indexed { st.source with structs := st.source.structs.map fun s => if s.name == c then sd call else s } }
   let c ← inOrder sc do
     let c ← requestStruct r c []
     if !(← get).checking then return (c, .func 0)
@@ -312,7 +312,7 @@ def declareUnused (r : Reader) (c : Name) (cs : List Captured) : M Name := do
   let names := (← envOf c).names
   let i := (← get).source.funs.length
   modify fun st => { st with
-    envs := (g, { names }) :: st.envs, source := { st.source with funs := st.source.funs ++ [fd] } }
+    envs := (g, { names }) :: st.envs, source := Program.indexed { st.source with funs := st.source.funs ++ [fd] } }
   requestFun r i []
 
 /-- Whether the place `p` is the variable of a loop over a range. -/

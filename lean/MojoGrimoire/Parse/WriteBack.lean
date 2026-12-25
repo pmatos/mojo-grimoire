@@ -202,7 +202,7 @@ def TyEnv.changesPart (prog : Program) (env : TyEnv) (prm : Param) : Expr → Bo
 
 /-- Whether the call `e` changes a part of a subscript read late. -/
 def TyEnv.writesPart (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
-  hasLateSubscripts prog &&
+  readsLate prog &&
     let part (e : Expr) : Bool := match e with | .place p => env.partOfLate prog p | _ => false
     (match e with | .method p _ es => env.partOfLate prog p || es.any part | .call _ es => es.any part | _ => false) &&
     let (es, prms) := env.operands prog e

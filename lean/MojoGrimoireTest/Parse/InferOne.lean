@@ -28,7 +28,8 @@ private def agrees (ls : List String) : Bool := Id.run do
 
 /-- As `agrees`, among declarations that are made ready one after another: each
 struct first has no methods, then each of them in turn, and the functions
-follow. Also whether it never had to start again, unless `restarts`. -/
+follow. A default value is `0` until its function is there, and then moves
+before those that wait (`withLaterDefaults`). Also whether it never had to start again, unless `restarts`. -/
 private def growing (ls : List String) (restarts : Bool := false) : Bool := Id.run do
   let .ok raw := parseRaw ("\n".intercalate ls) | return false
   let whole := bodiless raw
@@ -42,7 +43,8 @@ private def growing (ls : List String) (restarts : Bool := false) : Bool := Id.r
   for k in List.range (whole.funs.length + 1) do
     steps := steps ++ [{ whole with funs := whole.funs.take k }]
   for step in steps do
-    now := step
+    let (known, later) := whole.defaults.partition fun (key, _) => step.funs.any (·.name == key)
+    now := { step with defaults := known ++ later.map fun (key, ds) => (key, ds.map fun (x, _) => (x, .int 0)) }
     let some r' := if restarts || (r.grown now).isSome then some (r.follow now) else none | return false
     r := r'
     for fd in raw.funs do
@@ -75,6 +77,17 @@ private def structs : List String := [
   "def f(p: P, x: Int) -> Int:", "    return f(p) + x",
   "def h() -> Int:", "    var t = (1, True)", "    var o = Optional(P(1, [2]))", "    return f(o.value(), 2)",
   "def main():", "    var xs = [f(P(1, [2])), 3]", "    for x in xs:", "        print(x)"])
+
+-- The types of the library that a signature names stay, and so do the default
+-- values that were there, though others come before them.
+#guard growing [
+  "@fieldwise_init", "struct Q(Copyable):", "    var d: Dict[Int, String]", "    var n: Int",
+  "    def at(self, k: Int = 1) raises -> String:", "        return self.d[k]",
+  "def last(x: Int, y: Int = 7) -> Int:", "    return x + y",
+  "def f(q: Q, k: Int = 2) raises -> String:", "    var s = q.d[k]", "    return s + q.at(k)",
+  "def g(d: Dict[String, Q]) raises -> Int:", "    var n = d[\"a\"].n", "    return last(n)",
+  "def first(s: String = \"b\") -> String:", "    var t = s + \"c\"", "    return t^",
+  "def main() raises:", "    var q = Q({2: \"x\"}, 3)", "    print(f(q), first(), last(1))"]
 
 -- A type in a signature may be that of an expression, which names other
 -- declarations.

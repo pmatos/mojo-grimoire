@@ -167,7 +167,11 @@ theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List Var
   have calls := ctx.mono calls (Nat.le_succ k)
   exact evalConstruct (F := fun s => ScalarFrameAt ctx.parts prog s vars env building)
     (Q := fun t o s => FieldOperand prog t o s) (constructs_ordinary cons) frame.structs found noInit arity
-    (fun _ _ frame ext => frame.overwrite ext (.inr (ctx.accepted calls))) keepQ (each k calls) (load k) frame
+    (fun _ _ frame ext => frame.overwrite ext (.inr (ctx.accepted calls))) keepQ (each k calls) (load k)
+    (fun _ _ _ h => by
+      rcases h with ⟨-, op⟩ | ⟨_, -, _, rfl, -⟩
+      · cases op <;> rfl
+      · rfl) frame
 
 /-- An eligible initializer call supplies a whole struct.
 The smaller budget covers the arguments and construction of the receiver. -/

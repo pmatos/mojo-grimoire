@@ -6,6 +6,7 @@ import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Core.TypeValue
+import Std.Data.HashSet
 
 /-!
 The declarations that only inference finds a program to need.
@@ -66,6 +67,19 @@ def declarePick (q prog : Program) (f : Name) : Program :=
       funs := prog.funs ++ [fd]
       order := if prog.order.isEmpty then [] else prog.order ++ [.func prog.funs.length] }
 
+/-- The program `prog` with the functions named `names` declared, each in its
+turn (`declarePick`). A name that declares nothing is not tried again before
+another declares something. -/
+def declarePicks (q prog : Program) (names : List Name) : Program :=
+  -- A table of all names helps only where many are looked up.
+  let declared := if (names.drop 32).isEmpty then ∅ else Std.HashSet.ofList (prog.funs.map (·.name))
+  let start : Program × Std.HashSet Name := (prog, ∅)
+  ((names.filter (!declared.contains ·)).foldl (init := start) fun (prog, tried) f =>
+    if tried.contains f then (prog, tried) else
+    let next := declarePick q prog f
+    if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, tried.insert f)
+    else (next, ∅)).1
+
 /-- The program `prog` with the library's types and tuples `names`, which `q`, what inference
 made of it, uses, declared. These may name the archetypes of the copies of functions with `*xs` or
 `**k` (#1917), which only `q` has: then their overloaded methods take their internal names here,
@@ -91,7 +105,7 @@ def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program
   | fuel + 1 =>
     let q := infer prog
     let next := declareTypes q prog (programTuples q)
-    let next := (programCallNames q).foldl (declarePick q) next
+    let next := declarePicks q next (programCallNames q)
     if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, joinLoopElses q)
     else inferRounds infer next fuel
 

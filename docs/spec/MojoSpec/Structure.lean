@@ -44,6 +44,7 @@ import MojoSpec.Core.Foreign
 import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
+import MojoSpec.Core.ProgramFacts
 import MojoSpec.Core.OptOut
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.Getters
@@ -219,6 +220,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ProgramFacts "Facts about a whole program" MojoSpec.Core.ProgramFacts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.OptOut "Traits that a struct opts out of" MojoSpec.Core.OptOut (level := 1)}
 
