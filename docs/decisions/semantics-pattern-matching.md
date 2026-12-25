@@ -53,6 +53,20 @@ model builds the tree of tests as the rule says
 compiler goes by the spelling of the literals, since that is a likely bug
 ([record](../conformance/compiler-bugs/issue-1810-literal-order.json)).
 
+## Patterns of compile-time code
+
+A pattern of `comptime match` means what it means in a `match` (probed). One that
+compares becomes a condition of `comptime if` before the pass for
+[compile-time code](semantics-compile-time.md) runs. One that looks inside the
+constant, for what a case holds, a struct or a list, becomes a question that
+the pass answers with a `match` of its own: a hidden function that matches the
+constant, or gives the value that a name stands for. So there is one meaning of
+patterns, and compile-time code borrows it. The check of a declaration puts the
+same `match` beside the statement, which finds every error of the pattern, and
+asks the coverage rule of `match` with the type that the constant has there.
+The other way, a second reading of patterns for constants, would repeat the
+rules for types, coverage and errors.
+
 ## Error classes
 
 Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
@@ -61,11 +75,8 @@ Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
 
 ## What waits
 
-- In a pattern of `comptime match`: what a case of a `union` or of an `Optional`
-  holds, struct patterns and list patterns. They are outside the subset, with
-  their line. The other patterns become conditions of `comptime if` before the
-  pass for [compile-time code](semantics-compile-time.md) runs, so that pass
-  knows nothing of patterns.
+- A `match` on a type, `.c` for a member of the subject's type that is no case,
+  and a list pattern on a number.
 - A struct pattern left of an assignment or in a `for`.
 - A literal compared by a program's own `__eq__` with a parameter of a
   literal's type. How often it is called waits for the bug above.

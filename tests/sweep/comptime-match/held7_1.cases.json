@@ -1,0 +1,6 @@
+{"template": "held7.template", "cases": [
+{"name": "ht_tupct3", "statements": ["def f[T: AnyType, U: AnyType]():\n    comptime a = (T, U)\n    print(\"x\")\n\n\ndef main(): f[Int, Bool]()"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ti_as", "statements": ["def f[T: AnyType]():\n    comptime match T:\n        case ==Int as U: print(\"a\")\n        case U: print(\"b\")\n\n\ndef main():\n    f[Int]()\n    f[Bool]()"], "outcome": "finished", "stdout": ["a", "b"]},
+{"name": "ti_name", "statements": ["def f[T: Defaultable & Writable & ImplicitlyDeletable]():\n    comptime match T:\n        case ==Int: print(\"a\")\n        case U:\n            var x = U()\n            print(\"b\", x)\n\n\ndef main():\n    f[Int]()\n    f[Bool]()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'ImplicitlyDeletable'"},
+{"name": "ti_nameany", "statements": ["def f[T: AnyType]():\n    comptime match T:\n        case ==Int as U:\n            var x: U = 3\n            print(\"a\", x)\n        case U: print(\"b\")\n\n\ndef main():\n    f[Int]()\n    f[Bool]()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'T' in 'var' initializer"}
+]}
