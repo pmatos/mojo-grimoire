@@ -52,6 +52,12 @@ hold a pointer, a view, or a struct with an origin parameter.
      or to a field that is no element of a list or a byte of a text.
    - In one call, `f(a[0], t)` is fine for a parameter `Int`. `print(a[0], t[1])` is an error, since `t[1]`
      is called after `a[0]` is located, and `print(t[1], a[0])` is none.
+7. **A value that holds a pointer moves at its last use** as any other does (`gl_*`). When a call or a list takes `v`
+   for the last time, the value moves there and dies there. What it points to lives until the call is done, since
+   the call may read it: `var s = v.into()` prints `del` for `v` and then for the variable under it. When another argument
+   uses `v` too, the call gets a copy (`gl_add_self`). A `v` that nothing uses dies before what it points to (`gl_unused`).
+8. **A pointer to a value that holds a pointer** has the origins of both in its type (`np_*`). A change
+   of the inner variable ends only what reads through the inner pointer.
 
 ## Probes
 
@@ -62,7 +68,7 @@ hold a pointer, a view, or a struct with an origin parameter.
 - `r_TRAIT_*`, `c_TRAIT_*`: traits. In `c_`, the two last letters are the container's parts.
 - `k_FORM_USE`: rule 6. `FORM` is what holds the pointer and how it is used, and `USE` where the reference
   to `a[0]` stands: `ref` a variable, `arg` and `rev` the same `print`, `own` a copy, `bin` a sum.
-- `q_`: the other operations of rule 6.
+- `q_`: the other operations of rule 6. `gl_`: rule 7. `np_`: rule 8.
 
 ## Status
 

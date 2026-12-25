@@ -22,6 +22,7 @@ A subscript of a struct whose getter gives a value, as in `f(h[4])`, is such an
 argument, and so is a part of it, as `h[4].w`. When the getter gives a
 reference, `h[4]` is a part of `h`, and the pointer points into `h`.
 An iterator points to what it only reads: the dictionary $`d` of `d.values()` and the list $`e` of `cycle(e)` are such values.
+So is an iterator that `zip` copies by `copy()`.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.viewedValue?

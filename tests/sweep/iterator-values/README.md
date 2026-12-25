@@ -83,13 +83,27 @@ copy has 100 more than its original.
     `xs` as it is (`u_ref1`, `u_ref2`, `u_ref5`). The names of a pattern after one `ref` do not change (`u_ref3`), and after
     `var` those that have a `var` do (`u_var1`, `u_var2`, `u_var3`).
 
+11. **An iterator given to a function** (`gv_*`, `e_*`). The function first evaluates all its arguments. Then it takes the
+    iterators among them one after the other: the version that reads copies each, and the one that owns moves each.
+    - `enumerate`, `map`, `filter`, `take`, `cycle` and the like copy it and move the copy once, or move it twice. `zip` copies
+      it and moves the copy twice, or moves it three times.
+    - `product` takes all of them before it makes the first pair, from the last two to the first. Its copy of the second iterator
+      ends, and the next copy is made, before it asks the first for an element.
+    - So an iterator without a name that is only read dies after the call. `zip` is the exception: its type
+      names the iterators that it copied, and they live as long as it.
+    - `it^`, given to the version that reads, is only borrowed, as anywhere
+      ([transfers](../transfers/README.md), rule 5). `it` may be used again.
+12. **When the tuple of a round dies.** In `for i, var x in …` the variable `x` is copied out of the tuple. When both
+    are used no more, the tuple dies first (`u_varT`, `d_2`, `d_5`).
+
 ## What is left
 
-- **An iterator that owns a value, given to another function** (`e_ziprep`, `e_ziprepl`, `e_enitrep`, `e_prodrep*`,
-  `e_ziprange`, `e_cycrep`): the elements move and copy as often as they do in the model, but the first copy of a `repeat` dies later.
-- **When the tuple of a round dies**: it goes before a variable that is copied out of it (`u_varT`, `d_2`, `d_5`), and
-  `product` of three moves a round's elements in a different order (`b_prod3`).
+- **An `Optional` given to `zip`** (`gv_k7` to `gv_k10`, `gv_t8`): the function makes the iterator of an `Optional` itself, so
+  its copy comes later than in the model.
+- **When a value without a name dies**: a list in the head of a loop that never uses its element dies before the first round
+  (`gv_w1`), and a `break` out of a loop over a `product` ends its values in another order (`gv_m7`).
+- `gv_y2`: `(i, var x), var y` copies what the compiler moves.
 - `b_1`: `bounds()` of a range.
 - Functions with a parameter `I: Iterator` or `Iterable` (`x_param`, `x_paramiter`).
-- Which of two errors is first: `x_iterown_copy`, `y_mapval`, `r_ty4`.
+- Which of two errors is first: `y_mapval`, `r_ty4`, `gv_t6`.
 - `b_optT` and `r_cycown2`: one move more, or an earlier death, of a value without a name.

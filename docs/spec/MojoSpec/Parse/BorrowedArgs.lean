@@ -31,11 +31,12 @@ initializer borrows the transfer and copies it into the field. A `mut`
 parameter keeps the transfer, which it cannot take.
 :::
 
-:::readable MojoGrimoire.Parse.borrowPlace MojoGrimoire.Parse.borrowExpr MojoGrimoire.Parse.borrowExprs MojoGrimoire.Parse.borrowStmt MojoGrimoire.Parse.borrowBlock MojoGrimoire.Parse.borrowFun MojoGrimoire.Parse.borrowProgram
+:::readable MojoGrimoire.Parse.namedTy MojoGrimoire.Parse.borrowPlace MojoGrimoire.Parse.borrowExpr MojoGrimoire.Parse.borrowExprs MojoGrimoire.Parse.borrowStmt MojoGrimoire.Parse.borrowBlock MojoGrimoire.Parse.borrowFun MojoGrimoire.Parse.borrowProgram
 *Rule: borrowed transfers in a program.* Each transfer that a call
 borrows is the borrowed place `p^` (`Place.transferred`), in every
-expression of every body, with the types of the variables declared before
-it.
+expression of every body, with the types of the variables and references declared before
+it. The call may be the receiver's own place or name one, as in `f(x^).n`, and its receiver may be
+a reference, whose type is that of what it names (`namedTy`).
 :::
 
 ```pins

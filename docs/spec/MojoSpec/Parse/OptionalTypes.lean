@@ -17,7 +17,8 @@ element, and empty when it has none.
 
 :::readable MojoGrimoire.Parse.heldSlotsIn MojoGrimoire.Parse.slotsOf MojoGrimoire.Parse.holderTy
 *Definition: the origin parameters of the type.* A type of optional values or of tuples that hold pointers has
-an origin parameter for each origin in what they hold (`holdingTy`), and `self` in its
+an origin parameter for each origin in what they hold (`holdingTy`), that of a pointer before those of the value
+that it points to, and `self` in its
 methods has the type with these parameters.
 :::
 

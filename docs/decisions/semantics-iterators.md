@@ -40,5 +40,14 @@ program with an iterator of its own are in
   the origin of the view in it.
 - **The parts only read the text**, also where the program could change it: `StringSpan` has an origin that only reads.
 
-Left for later: functions with a parameter `I: Iterator`, the order in which some values without a name
-die.
+- **A function that is given iterators copies or moves them after it has all arguments.** The struct therefore has two more
+  initializers, one for each version of the function (`functionInits`), beside the plain one, which gets iterators that are already its
+  own. The text of these says how often each iterator moves. Rejected: to write the copy at the
+  call, since it then dies, and prints, before the other arguments are evaluated.
+- **`zip` holds a pointer to each iterator that it copies** (`borrowedIterator?`), since the compiler names their origins in its type:
+  they live as long as the `zip`, and may still be used.
+- **The hidden tuple of a round has its own place in the order of deaths** (`takenAfter`). Rejected: to declare the variable before the tuple,
+  which would change what each may refer to.
+
+Left for later: functions with a parameter `I: Iterator`, an `Optional` given to `zip`, the order in which some values
+without a name die.

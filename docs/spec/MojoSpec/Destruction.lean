@@ -16,6 +16,8 @@ import MojoSpec.Elab.LiveTreeInputs
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.KeepTemps
 import MojoSpec.Elab.Late
+import MojoSpec.Elab.GivenLast
+import MojoSpec.Elab.PatternDeaths
 import MojoSpec.Elab.Mark
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.LoadUses
@@ -108,6 +110,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.KeepTemps "Temporaries that stay" MojoSpec.Elab.KeepTemps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Late "Subscripts read late" MojoSpec.Elab.Late (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.GivenLast "Values with pointers at their last use" MojoSpec.Elab.GivenLast (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.PatternDeaths "When the variables of a pattern die" MojoSpec.Elab.PatternDeaths (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Mark "Elements of an Int read late" MojoSpec.Elab.Mark (level := 1)}
 

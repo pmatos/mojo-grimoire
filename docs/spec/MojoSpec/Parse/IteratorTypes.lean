@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.iteratorOf MojoGrimoire.Parse.isIteratorTy MojoGrimoire.Parse.ownsElements
+:::readable MojoGrimoire.Parse.iteratorOf MojoGrimoire.Parse.isIteratorTy MojoGrimoire.Parse.borrowedIterator? MojoGrimoire.Parse.ownsElements
 *Definition: the type of an iterator.* It names the kind of iterator and the
 types of what it holds: the iterators it asks, a function, or a value. What
 points to a list, an array or a dictionary names its origin too, so the iterators over
 two lists have two types, and one variable cannot hold first the one and then the other.
-A range is an iterator itself. An iterator owns elements when one that it holds does.
+A range is an iterator itself. A `zip` names the iterators that it
+copied by `copy()` in the same way. An iterator owns elements when one that it holds does.
 :::
 
 :::readable MojoGrimoire.Parse.referenceIterators MojoGrimoire.Parse.givesReferences MojoGrimoire.Parse.reversedWalk?

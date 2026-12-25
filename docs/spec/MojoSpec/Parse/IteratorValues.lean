@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
+:::readable MojoGrimoire.Parse.TyEnv.pointerTo MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
 *Rule: the iterator over an argument.* Over a place it holds a pointer to it, over a view the view, and over a value the
 elements themselves. An iterator that a variable holds is copied when the variable gives it by name to the version that reads,
 and moved after `^`. The version that owns copies it only if its type can be copied implicitly. A struct that declares `Iterable` gives its own iterator.
@@ -21,6 +21,14 @@ and moved after `^`. The version that owns copies it only if its type can be cop
 which holds the iterators over its arguments. The function has a version that reads and one that owns, and the call
 chooses between them as in a loop. `product` walks a place as one that may change, unless another
 argument is the same place.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.givenIterator MojoGrimoire.Parse.givenIterators
+*Rule: iterators as arguments.* The function evaluates all its arguments first. Then it takes the iterators among them, from the
+first to the last: the version that reads copies each, and the one that owns moves each. So `it` in
+`zip(it, f())` is copied after `f()` returns, and an iterator without a name that is only read dies after the call.
+When the version that reads is given `it^`, it borrows `it`, which stays initialized. The type of a `zip` names the
+iterators that it copied by `copy()`, and they live as long as the `zip` does.
 :::
 
 :::readable MojoGrimoire.Parse.unboundedRange MojoGrimoire.Parse.entriesMethods MojoGrimoire.Parse.TyEnv.entriesCall?

@@ -51,7 +51,8 @@ it walks those of a list.
   only iterators after the first iterable, and none of these owns elements. The
   version that reads copies each element, also that of a list that no place
   holds. So `product(xs^, count())` moves the elements of `xs` out, and
-  `product(xs^, ys^)` copies all elements.
+  `product(xs^, ys^)` copies all elements,
+and borrows `xs` and `ys`, which die when nothing uses them any more.
 - `count` takes an `Int` to start from and one for the step, which are 0 and 1
   when they are left out. `repeat` takes a value that can be copied, and the
   number of copies by the name `times`. Each has one declaration, so an

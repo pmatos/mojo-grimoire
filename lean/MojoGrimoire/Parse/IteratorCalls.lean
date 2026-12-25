@@ -176,9 +176,10 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
     let elems ← rs.mapM fun (_, t) => iterated? prog t
     let owns ← env.productOwned prog rs
     -- An element is copied from a list that is only read, also from one that
-    -- no place holds.
+    -- no place holds. It borrows a transfer.
     let given := rs.map fun (e, t) => if owns then env.iterableFor prog true e t else typedArgument t
-      (if env.ownsIterable prog (e, t) && (iteratorElement? prog t).isNone then .call keptArgument [e] else e)
+      (if env.ownsIterable prog (e, t) && (iteratorElement? prog t).isNone then
+        match borrowedTransfer e with | .place p => .place p | e => .call keptArgument [e] else e)
     pure (.call (iteratorCallee f) given, some (iteratorTy false (.struct (tupleName (elems.map Print.tyText)))))
   | "reversed", [(e, some t)] =>
     if backwardRange e t then return (.call (unmetMark ++ f) [borrowedTransfer e], none)

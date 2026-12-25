@@ -139,7 +139,8 @@ getter's result. A *transfer* is a place followed by `^`.
    the place: nothing moves, `p` stays initialized (`ic_rd_xT_u`,
    `ic_rb_fT_u`, i1412, i1559), and passing it `mut` is
    `immutablePlace` (`ic_mu_xT`). The call is still a use of `p`, so
-   `p` dies after it when it is not used later (`ic_rd_xT`).
+   `p` dies after it when it is not used later (`ic_rd_xT`), also where the
+   call names a place, `f(p^).n`, or its receiver is a reference (`bt_*`).
 6. Only a variable, a parameter or a field can be transferred. A
    transfer out of an element of a list, a `ref` binding or a call that
    returns a reference is `transferFromElement`, whatever the

@@ -58,11 +58,17 @@ one element,
 - `repeat(x, times=n)` holds a copy of `x`, moved once, and gives copies of that.
 :::
 
+:::readable MojoGrimoire.Parse.functionInits
+*Rule: what a function does with an iterator that it is given.* It copies the iterator when it reads, and moves it
+when it owns. The iterator that it makes takes this value by one more move, and in a `zip` by two.
+:::
+
 :::readable MojoGrimoire.Parse.productIterSource MojoGrimoire.Parse.flatIterSource
 *Rule: `product`.* `product(a, b)` holds one element of `a`, which it moved twice, and walks a
 copy of `b`. Each tuple gets a copy of the held element, made after that of `b` was taken and moved. When the copy
-of `b` ends, the held element dies once `a` has given the next one. `product(a, b, c)` is
+of `b` ends, the product makes the next copy of `b` and then asks `a`. The held element dies once `a` has given the next one. `product(a, b, c)` is
 `product(a, product(b, c))` with the elements of its tuples in one.
+It copies or moves all three before it makes the first pair.
 :::
 
 :::readable MojoGrimoire.Parse.copiedIterSource MojoGrimoire.Parse.movedIterSource
