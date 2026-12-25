@@ -155,7 +155,7 @@ theorem copiedWhole {prog : Program} {t : Ty} {w : Value} (structs : ∀ sd ∈ 
     simp [structs sd mem]
   unfold copied
   rw [none]
-  intro depth
+  intro depth _
   left
   simp only [Bool.false_eq_true, ite_false]
   unfold ownMemory
@@ -165,7 +165,7 @@ theorem copiedWhole {prog : Program} {t : Ty} {w : Value} (structs : ∀ sd ∈ 
 
 /-- A scalar has no memory of its own that a copy would need anew. -/
 theorem ownScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (m : Machine) : ReadOnly (ownMemory w) m w := by
-  intro depth
+  intro depth _
   left
   unfold ownMemory
   rw [runReadBind, runGet]
