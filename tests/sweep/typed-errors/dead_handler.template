@@ -1,0 +1,48 @@
+@fieldwise_init
+struct EA(Copyable, Writable):
+    var n: Int
+@fieldwise_init
+struct EB(Copyable, Writable):
+    var s: String
+def ra(n: Int) raises EA -> Int:
+    if n < 0: raise EA(n)
+    return n
+def rb(n: Int) raises EB -> Int:
+    if n < 0: raise EB("b")
+    return n
+struct MM(Movable):
+    var r: Bool
+    def __init__(out self, r: Bool): self.r = r
+    def __enter__(self) -> Int: return 1
+    def __exit__(self): print("plain")
+    def __exit__(self, e: EA) -> Bool:
+        print("err", e)
+        return self.r
+struct EM(Movable):
+    var r: Bool
+    def __init__(out self, r: Bool): self.r = r
+    def __enter__(self) -> Int: return 1
+    def __exit__(self): print("plain")
+    def __exit__(self, e: EB) -> Bool:
+        print("err", e)
+        return self.r
+struct PM:
+    def __init__(out self): pass
+    def __enter__(self) -> Int: return 1
+    def __exit__(self): print("pm")
+struct NM:
+    var n: Int
+    def __init__(out self): self.n = 1
+    def __enter__(var self) -> Self: return self^
+
+
+def main():
+    try:
+        raise EB("s")
+    except EB as e:
+        print("B")
+    except EA as e:
+        var m = MM(True)
+#each
+        $body
+#end
