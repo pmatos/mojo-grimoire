@@ -1,0 +1,4 @@
+{"template": "held3.template", "cases": [
+{"name": "hu_enumparen", "statements": ["def f[e: E]():\n    comptime match e:\n        case .a(): print(\"a\")\n        case _: print(\"o\")\n\n\ndef main():\n    f[E.a]()"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "enum case 'a' has no associated value"},
+{"name": "hc_struct", "statements": ["@fieldwise_init\nstruct C2(ImplicitlyCopyable):\n    var e: E\n    var o: Optional[Bool]\n\n\ndef f[s: C2]() -> Int:\n    comptime match s:\n        case {e=.a}: return 1\n        case {e=.b, o=.none}: return 2\n        case {e=.b, o=.some(_)}: return 3\n        case {e=.c}: return 4\n\n\ndef main(): print(f[C2(E.b, None)]())"], "outcome": "finished", "stdout": ["2"]}
+]}
