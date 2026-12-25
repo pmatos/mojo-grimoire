@@ -52,14 +52,14 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
     if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
     else Expr.typedOutside sc env e
   | .decl _ (.listIter _ (.view _)) none => some outsideLateView
-  | .decl _ t init => env.pointersOutside t <|> init.bind (Expr.typedOutside sc env)
+  | .decl _ t init => pointersOutside t <|> init.bind env.heldCopyOutside <|> init.bind (Expr.typedOutside sc env)
   | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e@(.call f (.place p :: _)) =>
     (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
-  | .expr e | .discard e => Expr.typedOutside sc env (resultUnused e)
+  | .expr e | .discard e => env.pointerValueOutside e <|> Expr.typedOutside sc env (resultUnused e)
   | .assign p e =>
-    writeOutside p <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
+    writeOutside p <|> env.pointerAssignOutside p e <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none

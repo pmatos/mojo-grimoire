@@ -153,9 +153,9 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 3991064468430965701
 
-MojoGrimoire.Parse.Expr.typedOutside 12287507421448296996
+MojoGrimoire.Parse.Expr.typedOutside 2091539976131886409
 
-MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
+MojoGrimoire.Parse.Expr.listTypedOutside 13056433677980237415
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
@@ -169,7 +169,7 @@ MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
 MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
-MojoGrimoire.Parse.TypedScope.methodOutside 4854740270056626001
+MojoGrimoire.Parse.TypedScope.methodOutside 16332913783133512013
 
 MojoGrimoire.Parse.inferSimpleStmt 1761455629384433441
 

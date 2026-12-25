@@ -1,4 +1,6 @@
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Elab.Origins
+import MojoGrimoire.Check.PointerCalls
 
 /-!
 The pointers that a program may hold where the model does not follow them
@@ -26,14 +28,11 @@ def hidesPointer : Ty → Bool
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 
-/-- A pointer to any origin beside a value whose end shows is outside the
-subset (#1822): each use of the pointer keeps every variable in scope
-alive. -/
-def outsideAnyPointer := "a pointer to any origin beside a value that is destroyed"
-
-/-- Whether the type `t` is that of a pointer that may point to any
-variable. -/
-def pointsAnywhere (t : Ty) : Bool := t matches .listIter _ (.pointer _ .any)
+/-- What a pointer to any origin does outside the subset beside a value whose end shows
+(#1822). Each use of a variable that holds one counts as a use of every variable in scope, but
+one that only looks at the pointer is none, and a call that is given such a pointer that no
+variable holds is one. -/
+def outsideAnyPointer := "this use of a pointer to any origin beside a value that is destroyed"
 
 /-- Whether the end of a value of the type `t` runs code. -/
 def endShows : Ty → Bool
@@ -41,17 +40,47 @@ def endShows : Ty → Bool
   | .list t | .array t _ => endShows t
   | _ => false
 
-/-- What is outside the subset in a new variable of the type `t`, for the
-pointers that it or a variable in scope holds. -/
-def TyEnv.pointersOutside (env : TyEnv) (t : Ty) : Option String :=
-  if hidesPointer t then some outsideHeldPointer
-  else if pointsAnywhere t && env.vars.any (endShows ·.2) || endShows t && env.vars.any (pointsAnywhere ·.2)
-  then some outsideAnyPointer else none
+/-- Whether the end of a variable of `env` shows. -/
+def TyEnv.endsShow (env : TyEnv) : Bool :=
+  env.vars.any fun (x, t) => endShows t && !env.readParams.contains x
 
-/-- What is outside the subset in an argument passed for the parameter `prm`,
+/-- Whether `e` is a variable that holds a pointer to any origin, or a part of one. -/
+def TyEnv.holdsAny (env : TyEnv) : Expr → Bool
+  | .place p | .copy p | .transfer p => (env.lookup (Elab.rootOf p)).any Elab.namesAny
+  | _ => false
+
+/-- What is outside the subset in a new variable of the type `t`, for the pointers that it holds. -/
+def pointersOutside (t : Ty) : Option String := if hidesPointer t then some outsideHeldPointer else none
+
+/-- What is outside the subset in the value `e` that a statement only looks at when a pointer
+to any origin is in it. -/
+def TyEnv.pointerValueOutside (env : TyEnv) (e : Expr) : Option String :=
+  if env.holdsAny e && env.endsShow then some outsideAnyPointer else none
+
+/-- What is outside the subset in the assignment of `e` to the place `p`, for a pointer to any origin. A
+variable whose type names an origin takes none, which is an error of the program. -/
+def TyEnv.pointerAssignOutside (env : TyEnv) (p : Place) (e : Expr) : Option String :=
+  if (env.lookup (Elab.rootOf p)).any (!Elab.namesAny ·) then none else env.pointerValueOutside e
+
+/-- What is outside the subset in the value `e` of a new variable, for a pointer to any origin that another
+value holds. The copy of the pointer itself is no use of what it may point to. -/
+def TyEnv.heldCopyOutside (env : TyEnv) (e : Expr) : Option String :=
+  match e with
+  | .place (.var x) | .copy (.var x) => if (env.lookup x).any Elab.pointsAnywhere then none else env.pointerValueOutside e
+  | e => env.pointerValueOutside e
+
+/-- What is outside the subset in a call of the method `m` of a value of the type `t`, which may only
+look at a pointer to any origin (`MojoGrimoire.Check.looksOnly`). -/
+def TyEnv.pointerLookOutside (env : TyEnv) (t : Option Ty) (m : Name) : Option String :=
+  if t.any (fun t => Elab.namesAny t && Check.looksOnly t m && !Check.pointeeMethod m) && env.endsShow then
+    some outsideAnyPointer else none
+
+/-- What is outside the subset in the operand `e` of a call, passed for the parameter `prm`,
 for the pointers that it holds. -/
-def TyEnv.pointerArgOutside (env : TyEnv) (prm : Option Param) : Option String :=
-  if prm.any (pointsAnywhere ·.ty) && env.vars.any (endShows ·.2) then some outsideAnyPointer else none
+def TyEnv.pointerArgOutside (env : TyEnv) (prog : Program) (prm : Option Param) (e : Expr) : Option String :=
+  let given : Bool := prm.any (Elab.namesAny ·.ty) || (e matches .call .. | .method ..) &&
+    (inferExpr prog env .unknown e).2.any Elab.namesAny
+  if !env.holdsAny e && env.endsShow && given then some outsideAnyPointer else none
 
 /-- Whether the program `prog` with the tokens `toks` may pass a pointer or a
 view for a type parameter: it has one, and names a type of these or makes a
