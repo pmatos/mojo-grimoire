@@ -6,6 +6,7 @@ import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.Foreign
 import MojoGrimoire.Comptime.PackTargets
+import MojoGrimoire.Comptime.RefusedCalls
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
@@ -36,6 +37,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if let some e := ((← r.known sc q).bind heldValues?).bind fun (t, es) => callOnValues f t es then return ← r.expr sc e
     if f == "len" then
       if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
+  if let some e ← lackedByValues r sc f args then return ← erroneous sc e
   let args ← if !args.any (· matches .call "$spread" _) then pure args else
     let g := (bracketed? (.var f)).elim f (·.1)
     match ← nameTargets g with
@@ -107,11 +109,11 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | some (.held p) => if ← isOpenClosure sc p then return ← callValueAt r sc p brackets args
     | _ => pure ()
     if let some e ← open_ then return e
-    if (sc.names.lookup g).isNone && !(← candidates g).isEmpty then
-      return ← erroneous sc (noBrackets g brackets)
+    if let some e ← refusedBrackets sc g brackets then return ← erroneous sc e
   | none =>
     if ← callsForeign sc f then return ← foreignCall r sc [] args
     if ← callsGlobal sc f then return ← globalCall r sc [] args
+    if ← needsDictionary sc f then return ← erroneous sc (dynamicError f)
     if let some e ← open_ then return e
   match ← r.known sc (.var f) with
   | some (.value (.place (.var g)) t) => do
@@ -301,6 +303,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let some (.type t) ← typeOrTraits? r sc a then
         if let some (.type u) ← typeOrTraits? r sc b then return ← sameType t u (op == .eq)
       if let some e ← sameDType? r sc a b (op == .eq) then return e
+    if ← standsForValues r sc a then return ← erroneous sc (.missingMethod (.struct "ParameterList") (binaryMethod op))
     -- The comparison and the shift of a number of lanes are those of an `Int`.
     let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a
     let b ← asInt r sc b
@@ -324,15 +327,15 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       | .list (.struct x) [.call b args] => pure (.list (.struct (withOrigins x os)) [.call b args])
       | e => pure (.list (← r.ty sc t) [e])
     | _, _ => pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
-  | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
+  | .listInit t es =>
+    if let some e ← lackedByValues r sc "List" es then return ← erroneous sc e
+    pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
     if let .place (.index (.field q m) i) := c then
       if (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then
         return ← methodCall r sc q m (indexArgs i) args
       if ← isOpenMethod m then return ← methodCall r sc q m (indexArgs i) args
-      let structs := (← get).source.structs
-      if structs.any (fun sd => sd.methods.any (·.name == m)) && !structs.any (fun sd => (sd.fields.lookup m).isSome) then
-        return ← erroneous sc (.arityMismatch m 0 1)
+      if let some e := refusedMethodBrackets (← get).source m then return ← erroneous sc e
     if let .place (.field q m) := c then return ← methodStep r sc q m args
     if let .place (.var g) := c then return ← callStep r sc g args
     if let .place p := c then
@@ -353,8 +356,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
         let args ← args.mapM (r.expr sc)
         return ← (markIn? args).elim (callFamily r sc (Print.exprText 0 e) 100 m brackets args) pure
       if let some (g, brackets) := bracketed? p then
-        if (sc.names.lookup (sc.real g)).isNone && !(← candidates (sc.real g)).isEmpty then
-          return ← erroneous sc (noBrackets g brackets)
+        if let some e ← refusedBrackets sc g brackets then return ← erroneous sc e
       match ← r.known sc p with
       | some (.handle _) => return ← erroneous sc (.arityMismatch reflectWord 0 args.length)
       | some m => unless m.isVariable do return ← callOf r sc "" (Print.exprText 0 e) m (← args.mapM (r.expr sc))

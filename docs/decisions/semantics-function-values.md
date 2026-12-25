@@ -212,11 +212,11 @@ A method used as a value, `S.m`, is an unknown name (#935). A call of a
 value takes keywords by the names of its function type
 ([keyword arguments](semantics-keyword-arguments.md)).
 
-## Known gaps
+## A list of functions
 
-- A list literal of function values with no type expected merges the
-  types of its elements in the compiler: `[inc, boom]`, with `boom`
-  raising, has `boom`'s type, and `[inc, neg]`, whose types differ only in
-  their parameter names, is "ambiguous merge". The model takes the first
-  element's type and converts the others to it, so it rejects the first
-  and accepts the second (#936, Appendix A).
+A list literal of function values with no type expected merges the types of
+its elements from the left, two at a time: the result is the type that the
+other converts to. So `[inc, boom]`, with `boom` raising, has `boom`'s type,
+and `[inc, neg]`, whose types differ only in their parameter names, is
+`typeMismatch`, for each converts to the other (#936). Then each element
+converts to the merged type.

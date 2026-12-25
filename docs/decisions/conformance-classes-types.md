@@ -226,9 +226,9 @@ matched whole, by the human's ruling on 2026-12-12
 In an ordinary instance method the receiver can omit its type. A later
 input cannot, even if named `self`. The model retains the missing type as
 `Ty.unknown` until signature checking, where it reports `invalidType`
-(#1128). The printer keeps the annotation absent. The free-function
-syntax case in [parse rejections](conformance-parse-rejections.md)
-is unchanged.
+(#1128). The printer keeps the annotation absent. The same holds for a
+free function, a nested one and a trait's method, and for `*xs` and
+`var **k` (probes `variadics/nt_*`).
 
 ## Parameter order in a function type
 

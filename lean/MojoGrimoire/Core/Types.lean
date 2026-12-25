@@ -24,6 +24,17 @@ def Name.isStart (c : Char) : Bool := c.isAlpha || c == '_'
 /-- The remaining characters of an identifier may also be digits. -/
 def Name.isContinue (c : Char) : Bool := c.isAlphanum || c == '_'
 
+/-- The character that stands for `c` in a name between backticks: `c` itself if it may continue a name
+or is not ASCII, and otherwise one of Unicode's private characters. -/
+def Name.hidden (c : Char) : Char :=
+  if isContinue c || c.toNat ≥ 128 then c else Char.ofNat (0xE000 + c.toNat)
+
+/-- The name `n` as a program that asks for it sees it: without backticks, and with the
+characters that `Name.hidden` replaces. -/
+def Name.shown (n : String) : String :=
+  let plain (c : Char) : Char := if c.toNat ≥ 0xE000 && c.toNat < 0xE080 then Char.ofNat (c.toNat - 0xE000) else c
+  if n.startsWith "`" then ((n.drop 1).dropEnd 1).toString.map plain else n
+
 /-- Whether a name can be written as an ordinary source identifier. -/
 def Name.isIdentifier (n : Name) : Bool := match n.toList with
   | [] => false

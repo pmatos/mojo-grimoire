@@ -22,13 +22,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Why the indices of the names `names` do not bind to the only getter or
 setter of `cs`, whose last parameter takes the value of an assignment when
-`sets`; none when they bind or there are several. -/
+`sets`; none when they bind or there are several. The value goes by keyword, beside which no `**e` may stand. -/
 def misboundIndices (cs : List Callee) (names : List (Option Name)) (sets : Bool) :
     Option Misbinding :=
   match cs.map (·.spread names) with
   | [c] =>
     let ps := c.params.map (·.2)
     let value := if sets then ps.getLast?.map (·.name) else none
+    if sets && names.contains (some keywordsMark) then some .unpack else
     if let some x := value.filter (names.contains <| some ·) then some (.unexpected x) else
     match bindArgs ps (names ++ (value.map some).toList) with
     | .error why => some why

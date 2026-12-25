@@ -65,9 +65,9 @@ patterns.
 :::
 
 :::readable MojoGrimoire.Parse.reservedNames MojoGrimoire.Parse.quotedName
-*Definition: names in backticks.* A word of letters, digits and `_` between
-backticks is a name, whatever the word is: a keyword, `True`, `_` or a word that
-starts with a digit. Around a word that is not reserved the backticks change
+*Definition: names in backticks.* Any characters between two backticks on a
+line are a name: a keyword, `True`, `_`, a word that
+starts with a digit, or `a b`. There must be at least one. Around a word that is not reserved the backticks change
 nothing, so `mut` in backticks is still the convention where one may stand.
 :::
 
@@ -211,7 +211,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 7571822025872161314
+MojoGrimoire.Parse.lexChars 13192345826941905231
 
 MojoGrimoire.Parse.Lexed 10729615270817283507
 
@@ -239,7 +239,7 @@ MojoGrimoire.Parse.Spot.mixes 5211303168820393405
 
 MojoGrimoire.Parse.joinedLine 13899254675806699478
 
-MojoGrimoire.Parse.quotedName 16002720314085189188
+MojoGrimoire.Parse.quotedName 6503133282587410821
 
 MojoGrimoire.Parse.reservedNames 9282424629528557192
 

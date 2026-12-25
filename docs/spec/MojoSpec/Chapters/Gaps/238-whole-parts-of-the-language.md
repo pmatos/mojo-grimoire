@@ -62,9 +62,8 @@ be unrecognized.
 - Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
-- Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
-  with a call among the indices, and names in backticks with other characters than
-  letters, digits and `_`
+- Type arguments in a call of a method, a member of `s[i, j]`, and `s[i, j] op= v`
+  with a call among the indices
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): a function

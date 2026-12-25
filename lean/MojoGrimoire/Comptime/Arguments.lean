@@ -278,9 +278,9 @@ def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | _ => .arityMismatch g k n
 
 /-- The error of a call of the function `g`, which has no parameters in
-brackets, with `brackets`. -/
-def noBrackets (g : Name) (brackets : List BracketArg) : CheckError :=
-  match brackets.findSome? (·.1) with
+brackets, with `brackets`, where `several` says whether the program has more than one of the name. -/
+def noBrackets (g : Name) (several : Bool) (brackets : List BracketArg) : CheckError :=
+  if several then .noMatchingInit (.struct g) else match brackets.findSome? (·.1) with
   | some x => .unexpectedKeyword x
   | none => .arityMismatch g 0 brackets.length
 

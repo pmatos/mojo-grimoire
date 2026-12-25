@@ -10,14 +10,14 @@ import MojoGrimoire.Parse.GetterCalls
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
 
-Inference follows the program's declarations: the types of the parameters, of
-the variables declared so far, of the fields of each struct, and the signature
+Inference follows the program's declarations: the types of the parameters,
+the variables so far and the fields of each struct, and the signature
 of each call and method call; a call of an overloaded name names the declaration
 that fits its arguments best (`TyEnv.overloadCall`, #417). A variable takes the
 type of its initial value, `None` for a call that returns nothing, unless
 it declares one. A literal takes the type expected there: the declared type of
-its variable, the type of the place assigned to, the function's result
-when it is returned, the parameter it is passed to, or the element type of the
+its variable, the place assigned to, the function's result
+when it is returned, the parameter it is passed to, or the elements of the
 literal or list that holds it. A literal `[e]` of one `Int` element where an
 `Int` is expected is an `Int`, the value of `e`, read as the operand `e`
 is: a place in it once every operand of the operation is evaluated. So inference
@@ -36,7 +36,7 @@ copies come first (#338, #763). A literal compared with an array or a list takes
 that operand's type when it fits (`Compared`). Where none is expected, it is an
 `Array[t, n]` of its `n` elements, with the type `t` of the first: inference
 gives it to what holds the literal, and leaves the literal's own type `unknown`,
-which tells it from a literal that initializes an expected type (#46). Passed to
+unlike a literal that initializes an expected type (#46). Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
 element's type; an empty literal, or one whose first element is, has none
 (#341). What inference
@@ -167,7 +167,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | some r => r
       | none =>
       let pad := if hidden then [] else
-        defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
+        instanceDefaults prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (inferredCallee prog f).isNone then none
           else env.genericCall prog f typed.get pad with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
@@ -251,7 +251,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
-    if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
+    if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) <|>
+      functionList? prog t exp es (inferList prog env · es) then r else
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u

@@ -155,10 +155,11 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if let some c := constName? x then
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
-      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (withTypes t (init.getD (.bool false)))
+      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c (expectedOf t (init.map (withTypes t))) (withTypes t (init.getD (.bool false)))
       return { out := [], scope := { sc with names := ms ++ sc.names } }
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
     let init := init.map (withTypes t)
+    let t := expectedOf t init
     let init_ := init
     let (t, init) ← match init with
       | none => do pure (← r.ty { sc with static := true } t, none)

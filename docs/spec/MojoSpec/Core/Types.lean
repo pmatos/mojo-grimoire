@@ -25,9 +25,12 @@ abstract syntax, which the next sections build from them.
 The core calculus has its own names for its constructs; Mojo's own
 spelling of each construct is given beside it.
 
-:::readable MojoGrimoire.Core.Name
+:::readable MojoGrimoire.Core.Name MojoGrimoire.Core.Name.hidden MojoGrimoire.Core.Name.shown
 *Definition: names.* A name $`x` is a string. Variables, fields, functions,
-methods and structs are all named by names, and the context says which.
+methods and structs are all named by names, and the context says which. In a name
+that a program writes in backticks, an ASCII character that no plain name can have, such as a space or
+`*`, stands as a character of its own, so that it is never taken for a part of a
+name that this specification makes up. The text of a value shows it as written.
 :::
 
 :::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier
@@ -282,7 +285,6 @@ MojoGrimoire.Core.Effect 2730019298056416347
 
 MojoGrimoire.Core.ListTraversal 14809375822709497423
 
-
 MojoGrimoire.Core.Name 1001555193360169021
 
 MojoGrimoire.Core.Name.isStart 2222413559883163121
@@ -380,4 +382,8 @@ MojoGrimoire.Core.ViewAccess 6625130843439500168
 MojoGrimoire.Core.isFunctionTrait 10880191887877660559
 
 MojoGrimoire.Core.isFunctionTrait_hidden 17294979018476109602
+
+MojoGrimoire.Core.Name.hidden 17894118361816213594
+
+MojoGrimoire.Core.Name.shown 17334040007328276788
 ```

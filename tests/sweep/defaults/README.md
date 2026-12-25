@@ -79,6 +79,8 @@ where the declaration itself is rejected.
    argument works (`rs_ref_given`), but a call that uses the default is a
    compiler bug (below). A parameter without a default may not follow one
    that has it, unless it is keyword-only or variadic (`er_mut_after`).
+   Brackets before the arguments change nothing: `f[Int]()` uses the defaults of
+   `f` (`br_*`).
 
 6. **Where.** In functions, methods, static methods, `__init__`,
    `__getitem__`, `__setitem__`, `__call__`, `__next__`, nested functions
@@ -188,8 +190,7 @@ probes on which the model disagrees, by cause:
 - `X()` for a bound that promises an initializer, and the initializer that
   `Defaultable` gives (`tr_init`, `ex_defaultable`);
 - a function with a default that is no literal as a value (`fv_keep`);
-- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`,
-  `ty_notype`.
+- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`.
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
 runs as the compiler does.

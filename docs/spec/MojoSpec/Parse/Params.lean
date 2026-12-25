@@ -24,12 +24,12 @@ parameter that takes any number of arguments has such a type.
 `var` is $`\mathsf{owned}`. At the start of a parameter `read` is a
 syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
 after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
-mutable parameter `mut`. A parameter cannot be named `_`. The name
-`owned` in `owned xs: T` lacks a type. A method's first input may omit its
+mutable parameter `mut`. A parameter cannot be named `_`. The word
+`owned` is no convention, so `owned xs: T` is a syntax error. A method's first input may omit its
 type even when a result comes first. An `out` parameter may omit its type too:
 it is the type of the struct in an initializer and `None` in any other
-function. Omitting the type of a later method input gives
-`invalidType`, even when that input is named `self`.
+function. Any other parameter without a type gives
+`invalidType`, even a later one that is named `self`, a parameter of a function or a nested one, `*xs` and `var **k`.
 A parameter may have a default value
 $`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
 too; the program records the values with the function. The parameters of a
@@ -58,7 +58,7 @@ or end with `*`.
 ```pins
 MojoGrimoire.Parse.conv 14001180501247976811
 
-MojoGrimoire.Parse.params 10728552293786723192
+MojoGrimoire.Parse.params 17752616977084698697
 
 MojoGrimoire.Parse.refConv 15125306067078703035
 

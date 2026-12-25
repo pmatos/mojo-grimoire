@@ -80,11 +80,11 @@ MojoGrimoire.Core.keywordName? 16904487811905388006
 
 MojoGrimoire.Core.splitKeyword 17489638240860132040
 
-MojoGrimoire.Core.Misbinding 1756407288111789363
+MojoGrimoire.Core.Misbinding 1431230689609012606
 
-MojoGrimoire.Core.misboundCallee 3581267023135757158
+MojoGrimoire.Core.misboundCallee 16265161790295212170
 
-MojoGrimoire.Core.misbinding? 11919251293741635646
+MojoGrimoire.Core.misbinding? 6451437230380834895
 
 MojoGrimoire.Core.viaMethod 5686676972107286868
 

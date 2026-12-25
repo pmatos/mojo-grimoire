@@ -183,7 +183,7 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
         return (reprCasesSource (prog.shownName s) k sd, parts (sd.fields.map fun (f, u) => heldBy f u) ++
           sd.fields.zipIdx.map fun ((f, _), i) => (s!"A{i}", Ty.struct f))
       pure (reprPartsSource (head ++ ["("])
-          (sd.fields.zipIdx.map fun ((f, u), k) => ([f, "="], if printable prog u then some s!".A{k}" else none)) [")"],
+          (sd.fields.zipIdx.map fun ((f, u), k) => ([Name.shown f, "="], if printable prog u then some s!".A{k}" else none)) [")"],
         ("L", Ty.struct (lacking "Writable")) :: parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (plain, [])
 

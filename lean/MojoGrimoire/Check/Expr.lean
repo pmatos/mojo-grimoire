@@ -4,11 +4,10 @@ import MojoGrimoire.Check.NoCopy
 /-!
 The checking of expressions and of the arguments of calls.
 
-The recursion follows the operands from left to right. The rules
-for taking locations and passing references are in `Pass`, those for
-transfers in `Transfer` and those for late reads in `Change`. A function
-name as a value and a call through such a value use `ValueCall`, and
-a call of an undeclared name and a method call `CallArms`.
+The recursion follows the operands from left to right. `Pass` has the rules
+for locations and references, `Transfer` for transfers, `Change` for late
+reads, `ValueCall` for names of functions as values and their calls, and
+`CallArms` for calls of undeclared names and of methods.
 `print` as a value has type `None`.
 -/
 
@@ -156,13 +155,14 @@ def printArg (prog : Program) (e : Expr) (construct := false) : CheckM Unit :=
   | e => writableArg prog construct e (checkExprAs prog true e true)
   termination_by (sizeOf e, 4)
 
-/-- Check and mark each argument of a writing operation. -/
-def printArgs (prog : Program) (es : List Expr) (construct := false) : CheckM (List Nat) :=
+/-- Check and mark each argument of a writing operation, with `sep` and `end`
+(`checkLayout`) at the places `ends`. -/
+def printArgs (prog : Program) (es : List Expr) (construct := false) (ends : List Nat := []) : CheckM (List Nat) :=
   match es with
   | [] => pure []
   | e :: es => do
-    printArg prog e construct
-    pure ((← mark) :: (← printArgs prog es construct))
+    if ends.contains 0 && !construct then discard (checkExprAs prog true e true) else printArg prog e construct
+    pure ((← mark) :: (← printArgs prog es construct (placesAfter ends e)))
   termination_by (sizeOf es, 3)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as

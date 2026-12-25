@@ -10,14 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.captureModes MojoGrimoire.Parse.captures
+:::readable MojoGrimoire.Parse.captureModes MojoGrimoire.Parse.captures MojoGrimoire.Parse.restOfCaptures MojoGrimoire.Parse.notCaptures
 *Definition: capture lists.*
 $$`\begin{array}{lcl}
 \mathit{captures} & ::= & \{\,(\mathit{capture}~,)^*~\mathit{capture}^?\,\} \\
 \mathit{capture} & ::= & \mathit{mode}~x\,\hat{}^{\,?} \mid \mathit{mode} \mid \mathsf{var}\,\hat{}~x^? \mid x\,\hat{}^{\,?} \\
 \mathit{mode} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{ref} \mid \mathsf{var} \mid \mathsf{read}
 \end{array}`
-`x` alone is `imm x`, and `x^` alone is `var x^`.
+`x` alone is `imm x`, and `x^` alone is `var x^`. A list in which something else
+follows an entry, such as `{x: Int}` or `{deinit x}`, has the error `invalidCapture`
+where the function stands, whatever its other entries are.
 :::
 
 :::readable MojoGrimoire.Parse.withOwnParams MojoGrimoire.Parse.nestedRest MojoGrimoire.Parse.nestedHead
@@ -38,16 +40,19 @@ body knows a parameter `*xs` as `xs`.
 ```pins
 MojoGrimoire.Parse.captureModes 5689708897018944513
 
-MojoGrimoire.Parse.captures 9802516972614678411
+MojoGrimoire.Parse.captures 13957324275748942788
 
 MojoGrimoire.Parse.withOwnParams 9510285066001483666
 
 MojoGrimoire.Parse.nestedRest 5874687227929811953
 
-MojoGrimoire.Parse.nestedHead 1956565645714618947
-
+MojoGrimoire.Parse.nestedHead 989750767601217484
 
 MojoGrimoire.Parse.bareParams 14536777340411631128
 
-MojoGrimoire.Parse.lambdaRest 16697549953142222871
+MojoGrimoire.Parse.lambdaRest 3761512504542180177
+
+MojoGrimoire.Parse.restOfCaptures 7441003785044074273
+
+MojoGrimoire.Parse.notCaptures 320492584103611882
 ```

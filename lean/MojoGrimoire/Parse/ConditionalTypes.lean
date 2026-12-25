@@ -24,7 +24,8 @@ expected by an argument, an operand or an arm of another conditional.
 The name of a function has a type of its own, which tells the names and the default values of its
 parameters and converts to a type `def(…) thin`, but no such type converts to it. So the name beside another value
 gives the type of that value. The names of two functions give one type only when these agree, or
-when one alone converts to the other, which may raise.
+when one alone converts to the other, which may raise. The functions in a list literal merge from
+the left in the same way.
 
 Two pointers to one type of value give one that may point to what either does
 (#1822).
@@ -130,6 +131,58 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   | some _, none, some t, some u => if fits t u then some u else none
   | none, some _, some t, some u => if fits u t then some t else none
   | _, _, _, _ => mergedTy prog exp (← armTy? x) (← armTy? y)
+
+/-- Whether the inferred value `r` is a function or the name of one. -/
+def isFunction (prog : Program) (r : Expr × Option Ty) : Bool :=
+  (r.2 matches some (.fn ..)) || (functionArm? prog r.1).isSome
+
+/-- Whether the element `e` of a literal may be a function: a place, or a conditional. Only then is
+the literal read as one of functions, so that the elements of others are inferred once. -/
+def nameable : Expr → Bool
+  | .place _ | .funRef _ => true
+  | .call f _ => f == condCall
+  | _ => false
+
+/-- What two functions merge to, each a type and, for a function's name, the names of the parameters:
+the type that both have, or the one that the other converts to, where a value counts as a name does. Of two
+that convert to each other it is the one that is no name. The result is no name. -/
+def mergedFunction (prog : Program) (a b : Ty × Option (List Name)) : Option (Ty × Option (List Name)) :=
+  let fits (t u : Ty) := implicitlyFits t u || (implicitInit? prog t u).isSome
+  if a.1 == b.1 then if a.2.isSome && b.2.isSome && a.2 != b.2 then none else some (a.1, none) else
+  match fits a.1 b.1, fits b.1 a.1 with
+  | true, true => if a.2.isSome == b.2.isSome then none else some (if a.2.isSome then b.1 else a.1, none)
+  | true, false => some (b.1, none)
+  | false, true => some (a.1, none)
+  | false, false => none
+
+/-- The literal of the inferred elements `es`, where no type is expected and all are functions. The
+elements merge from the left (`mergedFunction`), and then each converts to the type that comes
+out, a value only when the types differ in names. Where two have no type in common, or a value does not convert, the
+last element of the literal is one that fits no function type. A literal of functions that take
+any number of arguments is left to `mergedValues`. -/
+def functionLiteral? (prog : Program) (es : List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+  let some ((t, name) :: rest) := es.mapM fun r => r.2.map (·, (functionArm? prog r.1).map (·.params.map (·.name))) | none
+  guard (!rest.isEmpty && es.all (isFunction prog))
+  let merged := rest.foldlM (mergedFunction prog) (t, name)
+  let fits (u : Ty) := ((t, name) :: rest).all fun (t, name) => t == u || name.isSome || fnConverts t u
+  match merged with
+  | some (u@(.fn ..), _) =>
+    if fits u then some (.list (.array u es.length) (es.map (·.1)), some (.array u es.length)) else misfit t
+  | some _ => none
+  | none => misfit t
+where
+  /-- The literal with one more element, which is no function. -/
+  misfit (t : Ty) : Option (Expr × Option Ty) :=
+    let literal := Ty.array t (es.length + 1)
+    some (.list literal (es.map (·.1) ++ [.bool true]), some literal)
+
+/-- The literal of the elements `es` as one of functions (`functionLiteral?`), where neither the literal
+nor its place gives a type `t` or `exp`. `infer` gives the elements for the types expected of them. -/
+def functionList? (prog : Program) (t exp : Ty) (es : List Expr) (infer : List Ty → List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) :=
+  if t == .unknown && exp == .unknown && es.all nameable then
+    functionLiteral? prog (infer (List.replicate es.length .unknown))
+  else none
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal, and nothing otherwise. -/

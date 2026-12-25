@@ -88,5 +88,5 @@ MojoGrimoire.Comptime.namesAround 5183501685315468305
 
 MojoGrimoire.Comptime.givenValues 2655983684306048800
 
-MojoGrimoire.Comptime.noBrackets 5651061183947958534
+MojoGrimoire.Comptime.noBrackets 11661325734112750656
 ```

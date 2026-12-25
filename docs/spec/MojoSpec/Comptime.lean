@@ -27,6 +27,7 @@ import MojoSpec.Comptime.Choice
 import MojoSpec.Comptime.PackUses
 import MojoSpec.Comptime.Packs
 import MojoSpec.Comptime.PackTargets
+import MojoSpec.Comptime.RefusedCalls
 import MojoSpec.Comptime.Construct
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.OpenCalls
@@ -175,6 +176,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Packs "Arguments of several types" MojoSpec.Comptime.Packs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PackTargets "What takes the arguments of several types" MojoSpec.Comptime.PackTargets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.RefusedCalls "Calls that nothing takes" MojoSpec.Comptime.RefusedCalls (level := 1)}
 {includeReadable "." MojoGrimoire.Comptime.OpenCalls "Calls of open declarations" MojoSpec.Comptime.OpenCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Choice "Which of several declarations a call runs" MojoSpec.Comptime.Choice (level := 1)}
