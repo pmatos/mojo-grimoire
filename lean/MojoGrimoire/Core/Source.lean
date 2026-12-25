@@ -106,12 +106,12 @@ def FunDecl.sourceSyntax (fd : FunDecl) : Bool :=
 /-- All the recorded parts of a source struct are source, including
 earlier initializer declarations retained for diagnosis. A struct is bound
 by an identifier token, distinct from internal names for hidden type uses,
-or is a type of the prelude applied to its arguments, such as one of tuples,
+or has a name in backticks, or is a type of the prelude applied to its arguments, such as one of tuples,
 that the program uses (`isAppliedName`), or a library type that it cannot name
 (`hiddenFileTypes`), or the type of a type's name that it uses as a value
 (`typeValueName`). -/
 def StructDecl.sourceSyntax (sd : StructDecl) : Bool :=
-  (Name.isStructName sd.name || isAppliedName sd.name || hiddenFileTypes.contains sd.name || (typeValue? sd.name).isSome) &&
+  (Name.isStructName sd.name || sd.name.startsWith "`" || isAppliedName sd.name || hiddenFileTypes.contains sd.name || (typeValue? sd.name).isSome) &&
   sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
   sd.init.all FunDecl.sourceSyntax && sd.deinit.all sourceBlock &&
   sd.methods.all FunDecl.sourceSyntax && sd.replacedInits.all FunDecl.sourceSyntax
@@ -138,7 +138,7 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
     all_goals intro h; simpa using congrArg String.toList h
   have named : (typeValue? ("$" ++ x)).isSome = false := by
     simp [typeValue?, String.startsWith_string_iff]
-  simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start,file,named] at source
+  simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,String.startsWith_string_iff,start,file,named] at source
 
 /-- The syntactic domain of inputs to a single elaboration. It includes
 ill-typed programs and does not consult the checker or interpreter. -/

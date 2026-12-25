@@ -68,26 +68,27 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 #guard rejectsWith (rangeOf "[u, nope]") (.unknownVariable "nope")
 -- Then the misfits of `range`: an argument of another type, a literal of
 -- other elements, a wrong number of arguments, or another element type. A misfit comes before a use
--- of an uninitialized value and a constant index out of range.
-#guard rejectsWith (rangeOf "[True, 1]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[1, True]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[1], [True]]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "u, b") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "u, [True]") (.noMatchingInit (.list .int))
+-- of an uninitialized value and a constant index out of range. An argument that `range` does not take
+-- is an error of the call of `range`, which is typed before the list.
+#guard rejectsWith (rangeOf "[True, 1]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[1, True]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[[1], [True]]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "u, b") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "u, [True]") (.noMatchingInit (RangeType.mk .sequential .int).ty)
 #guard rejectsWith "print(List[Bool](range(u)))" (.noMatchingInit (.list .bool))
 -- A place is typed before it is read, and an open literal's elements too.
 #guard rejectsWith "var c: Bool\n    print(List[Int](range(c)))" (.noMatchingInit (.list .int))
-#guard rejectsWith "var q: P\n    print(List[Int](range(1, q)))" (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[True, u]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[True, xs[-1]]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[True], u]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[1, [True]], u") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[1, [[True]]], u") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[], [1]], u") (.noMatchingInit (.list .int))
+#guard rejectsWith "var q: P\n    print(List[Int](range(1, q)))" (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "[True, u]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[True, xs[-1]]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[[True], u]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[1, [True]], u") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "[1, [[True]]], u") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "[[], [1]], u") (.noMatchingInit (RangeType.mk .sequential .int).ty)
 -- A place that is not an `Int`, in a literal or in a range, is a misfit, not
 -- an implicit copy.
-#guard rejectsWith (rangeOf "[p]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[1, p], u") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[p]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[1, p], u") (.noMatchingInit (RangeType.mk .sequential .int).ty)
 -- Then a use of an uninitialized value, before a literal of `Int`s of the
 -- wrong length, or an empty one, and before a constant index out of range.
 #guard rejectsWith (rangeOf "[1, 2], u") (.uninitializedUse (.var "u"))
@@ -114,8 +115,8 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 -- nightly: an uninitialized element is read, a `Bool` element is a misfit,
 -- and an empty literal is `noMatchingInit`, as `[1, 2]` is above.
 #guard rejectsWith "var z: Int\n    print(List[Int](range([z, 2])))" (.uninitializedUse (.var "z"))
-#guard rejectsWith (rangeOf "[1, True]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[]") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[1, True]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[]") (.noMatchingInit (RangeType.mk .zero .int).ty)
 -- A literal's elements are read late, as an operation's operands: a later
 -- argument that changes the list invalidates an element read before it.
 #guard rejectsWith (rangeOf "[xs[0], 1], xs.pop()")
@@ -124,7 +125,7 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 #guard rejectsWith (rangeOf "[xs[-1], 1], u") (.uninitializedUse (.var "u"))
 #guard rejectsWith (rangeOf "[h(p^), p.x]") (.uninitializedUse (.field (.var "p") "x"))
 #guard rejectsWith (rangeOf "[[1, 2], 3]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[], 3]") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[[], 3]") (.noMatchingInit (RangeType.mk .zero .int).ty)
 -- An index is checked once: `h(p^)` in it moves `p` once.
 #guard prints ["var p = P(1)", "var xs: List[Int] = [1, 2]", "print(List[Int](range(xs[h(p^)])))"]
   ["[0, 1]"]
@@ -133,22 +134,22 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 #guard rejectsWith (rangeOf "[xs[h(p^)], 1]") (.noMatchingInit (.list .int))
 -- An argument that is no `Int` is a misfit, though it reads an
 -- uninitialized value or has a constant index out of range.
-#guard rejectsWith (rangeOf "P(u)") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[P(u)]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "P(xs[-1])") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "P(u)") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[P(u)]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "P(xs[-1])") (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejectsWith (rangeOf "b == (u == 1)") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[P(u), 1]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[1, b == (u == 1)], u") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[P(u), 1]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[1, b == (u == 1)], u") (.noMatchingInit (RangeType.mk .sequential .int).ty)
 #guard rejectsWith (rangeOf "P(u), nope") (.unknownVariable "nope")
 -- A non-`Int` argument that is uninitialized, or moved, is a misfit.
-#guard rejectsWith "var q: P\n    print(List[Int](range(q^)))" (.noMatchingInit (.list .int))
-#guard rejectsWith "var q: P\n    print(List[Int](range(q.copy())))" (.noMatchingInit (.list .int))
+#guard rejectsWith "var q: P\n    print(List[Int](range(q^)))" (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith "var q: P\n    print(List[Int](range(q.copy())))" (.noMatchingInit (RangeType.mk .zero .int).ty)
 -- A literal whose first element, at any depth, is an empty literal fits no
 -- form of `range` as the first argument; after it, it is a literal of `Int`s
 -- that fails only when the call is instantiated.
-#guard rejectsWith (rangeOf "[], u") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[]], u") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[], 1], [], u") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[], u") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "[[]], u") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "[[], 1], [], u") (.noMatchingInit (RangeType.mk .strided .int).ty)
 #guard rejectsWith (rangeOf "1, [], u") (.uninitializedUse (.var "u"))
 #guard rejectsWith (rangeOf "u, [[], 1]") (.uninitializedUse (.var "u"))
 #guard rejectsWith (rangeOf "1, [[], 1], u") (.uninitializedUse (.var "u"))
@@ -170,7 +171,7 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 -- before the value would be copied.
 #guard runLines' ["def getp(ref q: P) -> ref [q] P:", "    return q"]
   ["var p = P(1)", "var u: Int", "print(List[Int](range(u, getp(p))))"] ==
-  some (.rejected ⟨"main", .noMatchingInit (.list .int)⟩)
+  some (.rejected ⟨"main", .noMatchingInit (RangeType.mk .sequential .int).ty⟩)
 
 -- An implicit copy inside an argument is a typing error, before any misfit.
 #guard rejectsWith (rangeOf "h(p) + 0, b") (.implicitCopy (.struct "P"))
@@ -218,19 +219,19 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 #guard rejectsWith (rangeOf "range(nope)") (.unknownVariable "nope")
 #guard rejectsWith (rangeOf "[p.y, \"a\"]") (.unknownAttribute "P" "y")
 #guard rejectsWith (rangeOf "\"a\", f(p)") (.typeMismatch .int (.struct "P"))
-#guard rejectsWith (rangeOf "\"a\"") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[\"a\"]]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[[range(3)]]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "\"a\" + \"b\"") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "\"a\"") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[[\"a\"]]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[[range(3)]]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "\"a\" + \"b\"") (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejectsWith (rangeOf "\"a\" == \"b\"") (.noMatchingInit (.list .int))
 #guard rejectsWith (rangeOf "not \"a\"") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "1, [range(3)]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "u, \"a\"") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "xs[-1], \"a\"") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[xs, \"a\"]") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "1, [range(3)]") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "u, \"a\"") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "xs[-1], \"a\"") (.noMatchingInit (RangeType.mk .sequential .int).ty)
+#guard rejectsWith (rangeOf "[xs, \"a\"]") (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejectsWith (rangeOf "range(xs)") (.noMatchingInit (RangeType.mk .zero .int).ty)
-#guard rejectsWith (rangeOf "[\"a\", []]") (.noMatchingInit (.list .int))
-#guard rejectsWith (rangeOf "[range(3), [True, 1]]") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[\"a\", []]") (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejectsWith (rangeOf "[range(3), [True, 1]]") (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejectsWith (rangeOf "p.x + range(2)") (.typeMismatch .int (RangeType.mk .zero .int).ty)
 #guard rejectsWith (rangeOf "u + \"a\"") (.typeMismatch .int (.str "a"))
 

@@ -30,6 +30,11 @@ which must be copied. `Set[T](xs)` of one list or array holds the elements of
 $`xs`, and of other arguments those arguments. With none it is empty.
 :::
 
+:::readable MojoGrimoire.Parse.openCreation?
+*Rule: one value in braces for a struct.* Where a struct is expected whose `@implicit`
+initializer has parameters in brackets, `{e}` is what `e` converts to.
+:::
+
 :::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it. Where a struct of the program is expected,
@@ -40,7 +45,8 @@ different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
-is expected. `Set(…)` takes the type of its
+is expected. Where a pointer is expected, `{to = x}` and `{unsafe_from_address = n}` call its type
+with the same arguments, and names that fit no initializer are `noMatchingInit`. `Set(…)` takes the type of its
 elements from its arguments.
 :::
 
@@ -71,7 +77,7 @@ MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 15419027125087469573
+MojoGrimoire.Parse.bracesValue 9826652496784606152
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -87,7 +93,9 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 14465016731147412017
+MojoGrimoire.Parse.setLiteral 9349489492647957275
+
+MojoGrimoire.Parse.openCreation? 17840241697684239527
 
 MojoGrimoire.Parse.containsCall 15749712963644652748
 

@@ -52,7 +52,8 @@ that field, and the construction $`S()` is an error, `violatedConstraint`.
 :::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
-parameter of the type `T` itself, and nothing else then. A literal has its
+parameter of the type `T` itself, or else by one with parameters in brackets (`openConversion?`),
+and nothing else then. A literal has its
 default type here, so `1` converts through an `Int` and not through a
 `Float64`. The conversion of `e` is the construction `S(e)`, with the default
 values of any other parameter. A transfer `e` that the parameter only borrows
@@ -75,9 +76,9 @@ MojoGrimoire.Parse.derivesInit 7093665985431544500
 
 MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
-MojoGrimoire.Parse.implicitInit? 9489190089786814721
+MojoGrimoire.Parse.implicitInit? 15464766411312533415
 
-MojoGrimoire.Parse.converted? 18089168134950302415
+MojoGrimoire.Parse.converted? 16767408514467464903
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 

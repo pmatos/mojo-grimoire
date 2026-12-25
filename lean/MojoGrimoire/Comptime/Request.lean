@@ -1,7 +1,7 @@
 import MojoGrimoire.Comptime.DefaultValues
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
-import MojoGrimoire.Comptime.Reach
+import MojoGrimoire.Comptime.RepeatedNames
 import MojoGrimoire.Comptime.SystemCall
 
 /-!
@@ -39,13 +39,6 @@ instance of the declaration `written`. -/
 def signature (r : Reader) (names : List (Name × Meaning)) (key : Name) (fd : FunDecl) (written : Name := key) :
     M FunDecl := do
   withHidden key written (← stub r names fd)
-
-/-- The names in scope at the top of the body of `fd`: its arguments, then
-`names`. The receiver of a closure has no name there, since `self` is that of
-the method around it. -/
-def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
-  let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
-  (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (bareName p.name, .dynamic)) ++ names
 
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. The type `type_of(e)` of an expression that has no type yet is no
@@ -168,6 +161,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   unless params.isEmpty do
     let name := (printedName (← get).out s params).getD ""
     modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
+  let written := sd
   let (sd, inits) := withPlainInits source sd
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
@@ -187,6 +181,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
   let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← r.ty sc t))
+  let fields := fields ++ (← repeatedFields sd (params.map (·.1)))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
@@ -194,6 +189,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ own)
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
+  tellOpenInits x written
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
   let st ← get
   let kept (k : Nat) := (st.keptMethods.lookup (x, k)).isSome

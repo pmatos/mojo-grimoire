@@ -101,13 +101,14 @@ of which only `Writer` is known.
 
 ### Which `write_to` counts
 
-16. A `write_to` stands for the default of `Writable` when it takes one more
+16. A call that returns a reference to a writer is a place to write to (`tw_ref*`).
+17. A `write_to` stands for the default of `Writable` when it takes one more
     argument by position, a writer of any type, may not raise and gives
     nothing. The names are free (`eo_selfname`). One with the writer by keyword
     alone does not fit, and the default is used beside it (`eo_kwonly`). Two that fit are `duplicate` (`eo_two_write_to*`). What
     happens beside one that does not fit is in
     [writing](../writing/README.md).
-17. **The body is checked once, where it stands**, used or not
+18. **The body is checked once, where it stands**, used or not
     (`eo_body_err`, `eo_body_unknown`, `eo_body_ret`, `eo_raising_call`).
     `print(a, b)` checks the types of all its arguments before it writes any
     (`eo_print_two`, `eo_print_moved`, `eo_print_uninit`).

@@ -113,6 +113,12 @@ def partTexts : List SlicePart → List String → List String
   | _ :: ps, a :: args => a :: partTexts ps args
   | _ :: ps, [] => "" :: partTexts ps []
 
+/-- The text of a slice that stands beside other indices, whose parts have the texts
+`ps`, `None` for one that is not written (#2047). -/
+def sliceText (ps : List String) : String :=
+  let shown := ps.map fun p => if p == "None" then "" else p
+  ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
+
 /-- The text of the ordering whose number has the text `k` (#2069). -/
 def orderingText (k : String) : String :=
   "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
@@ -212,10 +218,12 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
+  | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
-    if f == isCall || f == isNotCall || f == inCall || f == notInCall then
+    if f == noOperator then parenIf (ctx > 0) (exprText 0 a ++ " var " ++ exprText 0 b)
+    else if f == isCall || f == isNotCall || f == inCall || f == notInCall then
       let (l, r) := operandPrecs .eq
       parenIf (ctx > binOpPrec .eq)
         (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
@@ -231,6 +239,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
     else callText f [exprText 0 a, exprText 0 b]
+  | .call "$slice" [a, b, c] => sliceText [exprText 0 a, exprText 0 b, exprText 0 c]
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   -- A name declared where a value stands, which the checker rejects.
@@ -238,6 +247,8 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$ref" [e] => "(ref " ++ exprText 14 e ++ ")"
   -- The part `*p` of a list pattern in a comprehension.
   | .call "$star" [e] => "*" ++ exprText 14 e
+  -- A name after `*` outside a list, and `var` between two operands, which no type has.
+  | .call "$operator" [e] => "*" ++ exprText 14 e
   | .call "$comp" [e] =>
     let (element, clauses) := compText e
     if compMethod e == "append" then "[" ++ element ++ clauses ++ "]" else "{" ++ element ++ clauses ++ "}"
@@ -249,7 +260,6 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
-  | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"

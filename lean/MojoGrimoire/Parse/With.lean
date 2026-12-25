@@ -128,10 +128,13 @@ def TyEnv.enteringBody (env : TyEnv) : TyEnv :=
       goal := (some t).filter fun _ => env.errors.allowed, guarded := false, exits := none } }
   | none => env
 
-/-- Why the manager at the place `m` cannot be entered, if it cannot: its type
-has no `__enter__`, or only one that consumes it and an `__exit__` too, which
+/-- Why the manager at the place `m` cannot be entered, if it cannot: it is the
+name of a type, which nothing can hold, or its type has no `__enter__`, or only one that consumes it and an `__exit__` too, which
 would then have nothing to leave. -/
 def TyEnv.notEntered? (prog : Program) (env : TyEnv) (m : Place) : Option CheckError := do
+  if let .var x := m then
+    if (env.lookup x).isNone && (namesType prog x || namesGeneric prog x || namesPreludeTrait prog x) then
+      return .typeAsValue x
   let t ← (env.placeTy prog m).filter (· != .unknown)
   let ds := env.managerMethods prog m "__enter__"
   if ds.isEmpty then return .missingMethod t "__enter__"

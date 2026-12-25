@@ -2,7 +2,9 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Layout
+import MojoSpec.Parse.PlainLines
 import MojoSpec.Parse.Decimal
+import MojoSpec.Core.Names
 import MojoSpec.Core.Types
 import MojoSpec.Core.Origin
 import MojoSpec.Core.Held
@@ -72,6 +74,7 @@ import MojoSpec.Parse.WrittenIndex
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
+import MojoSpec.Parse.SliceKinds
 import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.Orderings
 import MojoSpec.Parse.StructSlices
@@ -84,6 +87,8 @@ import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
 import MojoSpec.Parse.Assignment
 import MojoSpec.Parse.PatternSyntax
+import MojoSpec.Parse.PlainType
+import MojoSpec.Parse.TypeExpression
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.Import
 import MojoSpec.Parse.LibraryFiles
@@ -110,6 +115,7 @@ import MojoSpec.Parse.LibraryKeywords
 import MojoSpec.Parse.FileWrites
 import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.OutsideStatements
+import MojoSpec.Parse.UndeclaredNames
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
@@ -144,9 +150,13 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Layout "Lines, statements and blocks" MojoSpec.Parse.Layout (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.PlainLines "Lines that mean nothing" MojoSpec.Parse.PlainLines (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Decimal "Decimal floating-point literals" MojoSpec.Parse.Decimal (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
+{includeReadable "." MojoGrimoire.Core.Names "Names" MojoSpec.Core.Names (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Types "Types, conventions and operators" MojoSpec.Core.Types (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Origin "Origins" MojoSpec.Core.Origin (level := 1)}
 
@@ -259,6 +269,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Words "Names and keywords" MojoSpec.Parse.Words (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TypeExpression "Expressions in the place of a type" MojoSpec.Parse.TypeExpression (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Parser "The syntax of types" MojoSpec.Parse.Parser (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewSyntax "The syntax of views" MojoSpec.Parse.ViewSyntax (level := 1)}
@@ -283,6 +295,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.SliceKinds "Contiguous and strided slices" MojoSpec.Parse.SliceKinds (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Orderings "The syntax of orderings" MojoSpec.Parse.Orderings (level := 1)}
@@ -304,6 +318,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Assignment "The syntax of assignments" MojoSpec.Parse.Assignment (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PlainType "Types that nothing goes on from" MojoSpec.Parse.PlainType (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PatternSyntax "The syntax of patterns" MojoSpec.Parse.PatternSyntax (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Nested "The syntax of functions inside functions" MojoSpec.Parse.Nested (level := 1)}
@@ -355,6 +371,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.OutsideExpressions "Members and calls that the types find" MojoSpec.Parse.OutsideExpressions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideStatements "One statement outside the subset by its types" MojoSpec.Parse.OutsideStatements (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UndeclaredNames "Names that nothing declares" MojoSpec.Parse.UndeclaredNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Statements outside the subset by their types" MojoSpec.Parse.SubsetTyped (level := 1)}
 

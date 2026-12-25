@@ -16,6 +16,20 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The name `n` of a declaration inside the function around `sc`. In another
+file than the main one it holds the number of that file, as the names of the
+declarations around it do, so that its body too is looked at only where a call
+reaches it (#1817). -/
+def nameInFile (sc : Scope) (n : Name) : M Name := do
+  let mark := (← get).source.mark
+  let around := match sc.names.lookup "Self" with
+    | some (.type (.struct s)) => s
+    | _ => sc.within.name
+  if !ofOtherFile mark around then return n
+  let number := ((around.splitOn mark).drop 1).findSome? fun s =>
+    (String.ofList (s.toList.takeWhile (·.isDigit))).toNat?
+  pure (n ++ mark ++ toString (number.getD 0))
+
 /-- The names of the parameters of the head whose expressions are `es`, and
 those that its capture list names. -/
 def headNames (es : List Expr) : List Name × List Name :=
