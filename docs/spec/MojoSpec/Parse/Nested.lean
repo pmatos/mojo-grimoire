@@ -40,7 +40,7 @@ body knows a parameter `*xs` as `xs`.
 ```pins
 MojoGrimoire.Parse.captureModes 5689708897018944513
 
-MojoGrimoire.Parse.captures 13957324275748942788
+MojoGrimoire.Parse.captures 2785205087568758734
 
 MojoGrimoire.Parse.withOwnParams 9510285066001483666
 
@@ -52,7 +52,7 @@ MojoGrimoire.Parse.bareParams 14536777340411631128
 
 MojoGrimoire.Parse.lambdaRest 3761512504542180177
 
-MojoGrimoire.Parse.restOfCaptures 7441003785044074273
+MojoGrimoire.Parse.restOfCaptures 4438121139780347839
 
 MojoGrimoire.Parse.notCaptures 320492584103611882
 ```
