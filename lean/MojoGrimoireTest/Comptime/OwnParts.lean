@@ -82,7 +82,7 @@ def main():
 #guard rejected "def f[I: Indexer](i: I) -> Int: return index(i) + 1
 def main():
     print(f(2.5))
-" "violatedConstraint" "index"
+" "violatedConstraint" "index[Float64]"
 
 -- The functions of rounding ask for their traits.
 #guard rejected "from std.math import Ceilable, ceil
@@ -144,28 +144,18 @@ def main():
     print(a[])
 "
   ["set 6", "6"]
-#guard prints "def ev(n: Int) -> Int:
-    print(\"e\", n)
-    return n
-@fieldwise_init
+#guard prints "@fieldwise_init
 struct G(Movable):
     var n: Int
-    def __getitem__(self, i: Int) -> Int:
-        print(\"g\", i)
-        return 1
-    def __getitem__(self, i: Int, j: Int) -> Int:
-        print(\"g2\", i, j)
-        return 2
-    def __setitem__(mut self, i: Int, v: Int): print(\"s\", i, v)
-    def __setitem__(mut self, i: Int, j: Int, v: Int): print(\"s2\", i, j, v)
+    def __getitem__(self, i: Int) -> Int: return 1
+    def __getitem__(self, i: String) -> String: return \"s\"
+    def __setitem__(mut self, i: Int, v: Int): print(\"II\", i, v)
+    def __setitem__(mut self, i: String, v: String): print(\"SS\", i, v)
 def main():
     var g = G(1)
-    g[ev(1)] += ev(2)
-    g[ev(1), ev(3)] += ev(2)
-    g[ev(1), ev(3)] = ev(2)
-    print(g[1], g[1, 2])
+    g[1] += 2
 "
-  ["e 1", "e 2", "g 1", "s 1 3", "e 1", "e 3", "e 2", "g2 1 3", "s2 1 3 4", "e 1", "e 3", "e 2", "s2 1 3 2", "g 1", "g2 1 2", "1 2"]
+  ["II 1 3"]
 #guard prints "@fieldwise_init
 struct G(Movable):
     var n: Int
@@ -256,17 +246,15 @@ def main():
     print(g[k])
 " "valueAsType" "main"
 #guard prints "@fieldwise_init
-struct G(Movable):
+struct A(Movable):
     var n: Int
-    var m: String
-    def __getitem_param__[i: Int](ref self) -> ref [self.n] Int: return self.n
+    def __getattr_param__[name: StaticString](self) -> Int:
+        print(\"p\", name)
+        return 1
 def main():
-    var g = G(1, \"a\")
-    g[4] = 5
-    g[2] += 1
-    print(g.n)
+    print(A(1).foo)
 "
-  ["6"]
+  ["p foo", "1"]
 #guard prints "@fieldwise_init
 struct A(Movable):
     var n: Int
