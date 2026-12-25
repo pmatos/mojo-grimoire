@@ -45,10 +45,11 @@ termination_by p => sizeOf p
 
 /-- Whether the name `x`, with no variable in scope, names a declaration
 that an assignment may not change: a struct or a function of the program, a
-module, or a name of the standard library's prelude that the program does not hide
-with a struct or a function of its own. -/
+module, or a name of the standard library's prelude, `List` among them, that the
+program does not hide with a struct or a function of its own. -/
 def declarationTarget (prog : Program) (x : Name) : Bool :=
-  (findStruct prog x).isSome || (findFun prog x).isSome || isModuleName x || builtinName prog x
+  (findStruct prog x).isSome || (findFun prog x).isSome || isModuleName x || builtinName prog x ||
+    x == "List"
 
 /-- Whether `e` is the value `x op e'` that the augmented assignment
 `x op= e'` stands for, `op` one of `+`, `-` and `*`. -/

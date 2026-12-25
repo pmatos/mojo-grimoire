@@ -79,9 +79,9 @@ private def prints (ls out : List String) : Bool :=
     "rebind_var", "reflect", "round", "slice", "sort", "std"].all preludeNonTraits.contains
 #guard preludeNonTraits.length == 139
 #guard unsubscriptablePreludeNames.all fun (x, _) => preludeNonTraits.contains x
--- `List` reads as a type, so its assignment is outside the subset, where
--- the compiler reports `immutablePlace`.
-#guard runLines (mainOf ["List = 1", "print(1)"]) == none
+-- `List` reads as a type, but it is a name like the others here.
+#guard rejects ["List = 1"] (.immutablePlace (.var "List"))
+#guard rejects ["List += 1"] (.immutablePlace (.var "List"))
 -- `deinit` is a name of the prelude as well as a convention (#78).
 #guard rejects ["deinit = 1"] (.immutablePlace (.var "deinit"))
 #guard rejects ["deinit += 1"] (.immutablePlace (.var "deinit"))
@@ -151,10 +151,8 @@ private def prints (ls out : List String) : Bool :=
   (.immutablePlace (.var "Sized"))
 #guard rejects ["Sized = zz"] (.immutablePlace (.var "Sized"))
 #guard rejects ["print(zz)", "Sized = 5"] (.unknownVariable "zz")
--- A subscript of a trait is a subscript of a prelude name, as for
--- `Copyable[0] = 1`; the compiler's "types are not subscriptable" has no
--- class.
-#guard rejects ["Sized[0] = 1"] (.immutablePlace (.index (.var "Sized") (.int 0)))
+-- A trait takes no subscript: "types are not subscriptable".
+#guard rejects ["Sized[0] = 1"] (.notAList (.struct "Sized"))
 #guard rejects ["len -= 1"] (.immutablePlace (.var "len"))
 #guard rejects ["min *= 2"] (.immutablePlace (.var "min"))
 -- Before the value's own errors, after an earlier statement's.
