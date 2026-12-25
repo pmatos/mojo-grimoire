@@ -22,6 +22,7 @@ import MojoSpec.Interp.MadeCopies
 import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Foreign
+import MojoSpec.Interp.ForeignValues
 import MojoSpec.Interp.ForeignMemory
 import MojoSpec.Core.SystemCall
 import MojoSpec.Interp.SystemCall
@@ -132,6 +133,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Range "Range values" MojoSpec.Interp.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Thunk "Running a call of a value" MojoSpec.Interp.Thunk (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignValues "What crosses to C and back" MojoSpec.Interp.ForeignValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Foreign "What C functions do" MojoSpec.Interp.Foreign (level := 1)}
 
