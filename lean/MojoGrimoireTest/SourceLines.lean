@@ -64,13 +64,13 @@ def inMain (body : List String) : List String :=
 #guard !syntaxErr ["fn main():", "    print(1)"] 1 "another message"
 
 -- A construct outside the subset is no syntax error, and the reverse.
-#guard outside (inMain ["for i in \"abc\": pass"]) 2 outsideFor
-#guard !outside (inMain ["for i in \"abc\": pass"]) 3 outsideFor
-#guard !syntaxAt (inMain ["for i in \"abc\": pass"]) 2
-#guard !outside ["fn main():", "    print(1)"] 1 outsideFor
+#guard outside (["def f(out self: Int):", "    self = 1"] ++ inMain ["pass"]) 1 outsideOutSelf
+#guard !outside (["def f(out self: Int):", "    self = 1"] ++ inMain ["pass"]) 2 outsideOutSelf
+#guard !syntaxAt (["def f(out self: Int):", "    self = 1"] ++ inMain ["pass"]) 1
+#guard !outside ["fn main():", "    print(1)"] 1 outsideOutSelf
 
 -- A program that is read has neither.
 #guard !syntaxAt (inMain ["print(1)"]) 2
-#guard !outside (inMain ["print(1)"]) 2 outsideFor
+#guard !outside (inMain ["print(1)"]) 2 outsideOutSelf
 
 end MojoGrimoireTest.SourceLines
