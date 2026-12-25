@@ -310,7 +310,8 @@ def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : L
   (outerOnly (byVal.filter fun x => owned.contains x && !atLoad.contains x),
    outerOnly (owned.filter fun x => byRef.contains x && !after.contains x),
    let live := union atLoad byVal
-   union live (owned.filter fun q => live.any fun p => !after.contains p && belowPlace p q))
+   let dying := live.filter fun p => !after.contains p
+   union live (owned.filter fun q => dying.any fun p => belowPlace p q))
 
 /-- The values `post` that die once an operation is done, split into the
 parameters, which die before the temporaries that a call borrows, and the
