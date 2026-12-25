@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.MayRaise
 import MojoGrimoire.Check.Program
+import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Elab.Program
 
 /-!
@@ -299,37 +300,61 @@ end
 The source of the body has passed the checks of its uses, and one that is not
 read (`MojoGrimoire.Comptime.stubBody`) destroys nothing. A `deinit`
 parameter that only one of two branches moves whole dies whole at the end of
-the other. -/
-def abandonedValue (edged : Program) (fd : FunDecl) : Option Name :=
+the other. `resolved` holds the structs that the declarations of `edged` resolve
+(`resolvedInOrder`). -/
+def abandonedValue (edged : Program) (resolved : List Name) (fd : FunDecl) : Option Name :=
   if fd.body.filter (dropOf · |>.isNone) matches [.whileLoop (.bool true) []] then none else
   let env := paramEnv fd.params ++ [(resultName, fd.result)]
   let split := fd.params.find? fun p =>
     p.conv == .deinit && lacksBound edged p.ty "Deinitable" && anySplitsWhole p.name fd.body
   if let some p := split then some p.name else
   let dying := fd.resultOut.toList.map fun p => Stmt.dropIfPresent (.var p.name)
-  match checkBody edged false .flow .deaths { fd with body := openBlock edged env dying .pass fd.body } with
+  match checkBody edged false .flow .deaths { fd with body := openBlock edged env dying .pass fd.body } none resolved with
   | .error (.missingExplicitDestruction x) => some x
   | _ => abandonedBlock edged env ((fd.params.filter (·.conv != .owned)).map (·.name)) fd.body
 
-/-- The methods of the structs of `prog` that the order of its declarations
-leaves out: the defaults that a struct takes from its traits (#1333), which are
-checked where the trait stands. -/
+/-- The methods of the structs of `prog` whose ends are checked elsewhere or
+nowhere: the defaults that a struct takes from its traits (#1333), which the
+order of the declarations leaves out and which are checked where the trait
+stands, and the requirements of a trait, which have no body in which their
+parameters could die. -/
 def takenBodies (prog : Program) : List Name :=
-  prog.order.flatMap fun
+  (prog.order.flatMap fun
     | .func _ => []
     | .struct i ms => match prog.structs[i]? with
       | some sd => (sd.methods.zipIdx.filter fun (_, j) => !ms.contains (.method j)).map (sd.name ++ "." ++ ·.1.name)
-      | none => []
+      | none => []) ++ prog.structs.flatMap fun sd => sd.required.map (methodCallee sd.name ·)
 
 /-- Whether what dies in the body named `w` needs no check. The library's own
 functions and methods end each value that must be destroyed by a call, or a
 call of them is an error, but for `deinit_with` with a function that only
-borrows the elements. A default that a struct takes from a trait is looked at
-in the trait alone (`takenBodies`). A requirement of a trait has no body in
-which its parameters could die. -/
-def uncheckedEnds (prog : Program) : Name → Bool :=
-  let taken := takenBodies prog ++ prog.structs.flatMap fun sd => sd.required.map (methodCallee sd.name ·)
-  fun w => w.startsWith "$" && !w.startsWith "$listEachRead" && !w.startsWith "$arrayEachRead" ||
+borrows the elements. So do the bodies `taken` of the program (`takenBodies`). -/
+def uncheckedEnds (taken : List Name) (w : Name) : Bool :=
+  w.startsWith "$" && !w.startsWith "$listEachRead" && !w.startsWith "$arrayEachRead" ||
     isAppliedName ((dotParts w).headD "") || taken.contains w
+
+/-- What the check of the values that die in the bodies of a program needs of
+the program, found once for all its bodies: the explicit bodies `edged`
+(`edgedProgram`), each under its name, those that need no check, and the
+structs that the declarations resolve. -/
+structure BodyEnds where
+  edged : Thunk Program
+  bodies : Thunk (List (Name × FunDecl))
+  taken : Thunk (List Name)
+  resolved : Thunk (List Name)
+
+/-- The `BodyEnds` of the program `terms` with the explicit bodies `edged`. It
+has no bodies when no value has to be destroyed by a call. -/
+def bodyEnds (terms : Program) (edged : Thunk Program) : BodyEnds where
+  edged := edged
+  bodies := Thunk.mk fun _ => if anyExplicit terms then sourceBodies edged.get else []
+  taken := Thunk.mk fun _ => takenBodies terms
+  resolved := Thunk.mk fun _ => resolvedInOrder edged.get
+
+/-- The value that the body at `w` would wrongly destroy (`abandonedValue`), if
+there is one (#2051). -/
+def BodyEnds.abandonedAt (ends : BodyEnds) (w : Name) : Option Name :=
+  (ends.bodies.get.lookup w).bind fun fd =>
+    if uncheckedEnds ends.taken.get w then none else abandonedValue ends.edged.get ends.resolved.get fd
 
 end MojoGrimoire.Check

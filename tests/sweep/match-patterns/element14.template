@@ -1,0 +1,27 @@
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct SM(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        print("len")
+        return 2
+
+    def __getitem__(self, i: Int) -> M:
+        print("get", i)
+        return M(i)
+
+
+#each
+$body
+#end

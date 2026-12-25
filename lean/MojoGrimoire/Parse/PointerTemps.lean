@@ -71,10 +71,29 @@ def TyEnv.madeLate (prog : Program) (env : TyEnv) : Expr → Bool
   | .call f (.place _ :: _) => lateGetter prog ((boundName? f).getD f)
   | _ => false
 
+/-- What the iterator that the call `e` makes walks by a pointer, of what no
+variable holds (#1825), as `TyEnv.pointedValues` says it: the receiver of `d.values()`,
+and the iterables of a function that reads them. -/
+def TyEnv.walkedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List (Option Param) :=
+  match e with
+  | .method p m [] =>
+    ((entriesMethods.lookup m).isSome && env.madePlace prog p && ((inferExpr prog env .unknown e).2.any isIteratorTy), [])
+  | .call f es =>
+    if !("iter" :: "reversed" :: iteratorFunctions ++ iterationFunctions).contains (givenNames f).2 then (false, []) else
+    let t := (inferExpr prog env .unknown e).2
+    if !t.any (fun t => isIteratorTy t && (originsIn t).any (·.2 matches .parts [⟨"$refPointer", _⟩])) then (false, []) else
+    (false, es.map fun a =>
+      let (a, t) := inferExpr prog env .unknown a
+      let walked := t.any fun t => t matches .list _ | .array .. || !isIteratorTy t && (collectionElem? prog t).isSome
+      if walked && !(a matches .place _) && !env.refResult prog a then some ⟨.read, "iterable", .listIter .unknown .forward⟩ else none)
+  | _ => (false, [])
+
 /-- What a pointer from the call `e` may point to, of what no variable holds:
 whether the receiver is such a value, and for each argument the parameter
 that it is passed for if it is one. -/
 def TyEnv.pointedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List (Option Param) :=
+  let walked := env.walkedValues prog e
+  if walked.1 || !walked.2.isEmpty then walked else
   if !givesPointers prog then (false, []) else
   let found (sig : Signature) (p : Option Place) (raw args : List Expr) : Bool × List (Option Param) :=
     let names := (originParts sig.result).map (·.root)

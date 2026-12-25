@@ -1,0 +1,4 @@
+{"template": "inferred3.template", "cases": [
+{"name": "tb_1", "statements": ["enum E(Equatable):\n    case a\n    case b\n\n\ndef main():\n    var n = 1\n    var e: E = .a if n == 1 else .b\n    print(e == .a)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ub_4", "statements": ["enum E(Equatable):\n    case a\n    case b\n\n\ndef f(e: E) -> Bool: return e == .a\n\n\ndef g(n: Int) -> E: return .a if n == 1 else .b\n\n\ndef main():\n    var n = 1\n    print(f(.b if n == 1 else .a), g(n) == .a, g(2) == .a)\n    var e = E.b\n    e = .a if n == 1 else e\n    print(e == .a)"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"}
+]}

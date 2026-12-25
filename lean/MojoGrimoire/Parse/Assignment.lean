@@ -94,6 +94,9 @@ def storeInto (l : ChainLink) (v : Expr) : P (List Stmt) := do
   | .value (.call "$tuple" ps), some op =>
     -- A tuple has no such operator, whether it is written in place or not.
     pure (typeOnly l.ty ++ [.expr (.binary op (.call tupleCall ps) v)])
+  | .value (.call "$elements" ps), some op | .value (.list .unknown ps), some op =>
+    -- A list literal is a new value, which nothing changes in place.
+    pure (typeOnly l.ty ++ [.expr (.call (augCallee op) [.place (← callPlace (.list .unknown ps)), v])])
   | .value (.place (.var "_")), none =>
     pure [if l.ty == .unknown then .discard v else .decl "_" l.ty (some v)]
   | .value e, op =>
@@ -123,16 +126,24 @@ def linkValue (l : ChainLink) (outer : Target) : P Expr := do
     pure (.place p)
   | _ => fail "outside the subset: the value of a pattern in a chain"
 
+/-- Whether the target of the link is a list pattern. -/
+def ChainLink.takesElements (l : ChainLink) : Bool :=
+  l.op.isNone && (l.target matches .names _ (.call "$elements" _) | .value (.call "$elements" _) | .value (.list .unknown _))
+
 /-- The statements that the chain of the targets `ls`, the last first,
 stands for, with the value `v` for its last. A target before the last is
 evaluated before the value and stored into after it, so an index in it must
-be a literal. -/
+be a literal. The value of a list pattern is what it takes apart. -/
 def chainStmts : List ChainLink → Expr → P (List Stmt)
   | [], _ => pure []
   | [l], v => storeInto l v
   | l :: k :: ls, v => do
     if let .value (.place p) := k.target then
       unless fixedIndices p do fail "outside the subset: a computed index in a chain"
+    if l.takesElements then
+      let ss ← storeInto l chainedValue
+      return (if v == chainedValue then [] else [.decl chainedName .unknown (some v)]) ++ ss ++
+        (← chainStmts (k :: ls) chainedValue)
     let ss ← storeInto l v
     pure (ss ++ (← chainStmts (k :: ls) (← linkValue l k.target)))
 
@@ -168,6 +179,9 @@ declaration says. -/
 def lastTarget (l : ChainLink) : P (List Stmt) := do
   match l.target with
   | .names .var (.place (.var x)) => pure [.decl x l.ty none]
+  | .names .var (.call "$tuple" ps) =>
+    -- Each name of the pattern is declared with no type.
+    pure (ps.filterMap fun | .place (.var x) => some (.decl x .unknown none) | _ => none)
   | .names .. => fail "expected `=` after a pattern"
   | .value e =>
     if l.ty == .unknown then return [exprStmt e]

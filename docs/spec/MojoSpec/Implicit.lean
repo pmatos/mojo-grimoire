@@ -39,6 +39,11 @@ import MojoSpec.Parse.Gathered
 import MojoSpec.Parse.OwnLoops
 import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.IteratorSteps
+import MojoSpec.Parse.IteratorSource
+import MojoSpec.Parse.IteratorTypes
+import MojoSpec.Parse.IteratorNames
+import MojoSpec.Parse.IteratorValues
+import MojoSpec.Parse.IteratorLoops
 import MojoSpec.Parse.StaticTuples
 import MojoSpec.Parse.Deques
 import MojoSpec.Parse.Counters
@@ -210,9 +215,19 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Counters "Making counters" MojoSpec.Parse.Counters (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.IteratorNames "The names of iterators in a loop" MojoSpec.Parse.IteratorNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Iterators "Loops over iterators of iterators" MojoSpec.Parse.Iterators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorCalls "Calls that make iterators" MojoSpec.Parse.IteratorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IteratorTypes "The types of iterators" MojoSpec.Parse.IteratorTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IteratorSource "What each iterator does" MojoSpec.Parse.IteratorSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IteratorValues "Iterators as values" MojoSpec.Parse.IteratorValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IteratorLoops "Loops over the iterators of a variable" MojoSpec.Parse.IteratorLoops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ListSource "Lists written in the language" MojoSpec.Parse.ListSource (level := 1)}
 

@@ -13,7 +13,8 @@ the feature of names (#1597).
 
 A probe is a row of a `*.cases.json` with its `files`. The compiler is given
 `main.mojo`, or the file that `entry` names, and `at` is the file and line of
-its first error. To read or run one by itself:
+its first error. A `files_*` is one of the programs with a syntax error, which
+are in [tests/parse](../../parse/files.cases.json). To read or run one by itself:
 
 ```
 scripts/conformance_cases.py tests/sweep/modules/forms.cases.json star
@@ -62,7 +63,7 @@ to 3 of the loop). The hypothesis was Python's rule. Most of it held; points
    (`rel_main`, `load_dots_in_plain_mod*` in modules-order), **nor can the program's
    `main` file, even inside a package** (`rel_main_pkg`). Nor can the dots
    leave the outermost package (`rel_too_far`). They need `from`
-   (`imp_rel`).
+   (`files_r13_imp_rel`).
 3. **What each form binds**, in the file, or in the function that holds it.
 
    | Form | Binds |
@@ -75,8 +76,8 @@ to 3 of the loop). The hypothesis was Python's rule. Most of it held; points
 
    (`imp*`, `from*`, `star*`, `imp_deep*`.) The names of a `from` may be in
    parentheses, with a trailing comma, and only then (`from_paren`,
-   `from_trail`, `star_paren`, `imp_paren`, `from_empty`). An unknown module
-   is an error at its import (`missing_mod`, `missing_sub`), and so is a name
+   `files_r10_from_trail`, `files_r10_star_paren`, `files_r12_imp_paren`,
+   `files_r10_from_empty`). An unknown module is an error at its import (`missing_mod`, `missing_sub`), and so is a name
    that a module lacks (`missing_name`).
 4. **A submodule is not a member of its package.** `p.m` works only after an
    `import p.m`, in the same scope, or when `p/__init__.mojo` itself has a
@@ -220,19 +221,19 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 1,046 probes of the three folders, 502
+Steps 1 to 4 of the loop are done: all 1,005 probes of the three folders, 487
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 997 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 998 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
-`behind.json` list the other 49:
-
-- Most hold a syntax error, which the model rejects without a class of
-  its own, or need something the model lacks in one file too: nested
-  functions (#937), generic structs, other default values, or names of the
-  library.
-- `load_main_struct_order` and `star_prelude_struct` differ in one file too.
+`behind.json` list the other 7. They need something the model lacks in one file
+too: a module named between backticks, a default value given by keyword, or a
+module of the library whose name a function of the prelude has
+(`own_as_prelude_sub`).
+Another 41 programs of several files with a syntax error, which has no class, are in
+[tests/parse](../../parse/files.cases.json), with the line and the file of the
+error ([design](../../../docs/decisions/conformance-parse-files.md)).
   In `mod_print` a module that is printed is `notPrintable`.
 
 One difference has no probe. The model takes a call `x.m()` to reach the

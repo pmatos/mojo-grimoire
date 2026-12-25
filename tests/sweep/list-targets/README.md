@@ -19,13 +19,20 @@ match.
    `la_wrong_few`, `la_wrong_set`), so it must stand where an error may be
    raised, even as `[*a]`, which matches any length (`la_noraise`,
    `la_star_only_nr`). That holds for an array too, whose length is known.
+   A type of the program's own is asked for its length once, and once more after
+   the test when the pattern has a `*` (`fa_*`, `ea_sidx`). A number is a list of
+   itself, and a range or a vector a list without slices, for which any `*`, `*_`
+   included, is `typeMismatch` (`jb_*`, `ma_*`). A tuple has no subscript for a
+   pattern: `unknownAttribute` (`la_tuple`).
 3. **The elements** follow in the order of the text, depth first. Each one is
    copied, so its type must be `ImplicitlyCopyable` (`la_m`, `la_x`). `_` reads
    its element and copies nothing (`la_v_wild`). The value of the pattern's own
    dies after its last element was taken (`la_v_tmp`).
 4. **`*b`** is a view of the elements that have no part of their own, which
-   cannot be changed (`la_v_star`, `la_starelem`, `la_starset`), and `*_` takes nothing
-   (`la_starwild`). A pattern has at most one `*`
+   cannot be changed (`la_v_star`, `la_starelem`, `la_starset`), but the
+   variable `b` can be given another view (`ya_1`, `ya_6`). `*_` takes nothing
+   (`la_starwild`), but for a type of the program's own, whose slice is made and
+   dropped (`fa_1` to `fa_4`). A pattern may stand after the `*` (`ea_restnest*`). A pattern has at most one `*`
    (`tests/parse/pattern.cases.json`).
 5. **`ref`**, before the pattern or one name, binds a reference to the element
    instead of a copy (`la_ref`, `la_refelt`, `lb_reftmp`), and cannot change it
@@ -35,6 +42,18 @@ match.
    `la_setuse`). So `[xs[1], xs[0]] = xs` reads what it has just stored
    (`lb_selfset2`), and `[a, b] = [b, a]` swaps, as the array is made first
    (`la_swap`).
+   - A target in brackets may be any expression. An unknown name is
+     `unknownVariable`, and what is no place, such as a literal or a call,
+     `immutablePlace`. Where no error may be raised, `raisingCall` comes first
+     (`va_*`, `wa_*`).
+   - `[a, b] += e` is `immutablePlace`, as a list literal is a new value
+     (`lb_aug`). In a chain, `a = [b, c] = e`, the value of the pattern is what it
+     took apart, so an array needs a copy that is not allowed (`wa_1`, `wa_2`,
+     `wa_19` to `wa_24`).
+   - `var a` and `ref a` where a value stands, as in `x = var a`, and
+     `var (a, b)` with no value, are `invalidType` (`xa_*`, `wa_14` to `wa_16`).
+   - `^` moves nothing here: after `[a, b] = xs^`, `xs` can still be used
+     (`lb_afterxfer`, `zb_*`).
 7. **In a `for`** the names are references that cannot be changed (`lf_set`), and
    `for var` copies.
 8. **Tuples in lists and lists in tuples** (`n_*`, `lb_*`, `random_*`). The names
@@ -62,7 +81,10 @@ prints what the compiler does for all 205.
 
 The values print when they are made, copied (a copy adds 100), moved (a move
 adds 1000) and destroyed. `la_*` and `lb_*` are declarations and assignments,
-`lf_*` loops, `ls_*` forms that are no pattern, `n_*` a table of shapes (`T` a
+`lf_*` loops, `ls_*` forms that are no pattern, `ea_*`, `fa_*` the
+elements of a type whose getter prints, `jb_*`, `ma_*` numbers, ranges and vectors,
+`va_*`, `wa_*` targets that are no name and chains, `xa_*` `var a` as a value, `ya_*`
+changes through the view of `*b`, `zb_*` a value given with `^`, `n_*` a table of shapes (`T` a
 tuple, `L` a list) by the kind of statement, and `sa_*` assignments to a tuple.
 
 ## Status
@@ -72,8 +94,11 @@ not do yet is in `behind.json`:
 
 - the move of an array moves each of its elements, and in the model only the
   whole (`n_*`, #1593);
-- an array of integers can still be read after `xs^` (`lb_afterxfer`);
-- a change to an element of the view of `*b` is not rejected (`la_starset`);
-- forms that are no pattern left of an assignment, such as `[a, b] += e` or
+- forms that are no pattern left of an assignment, such as braces or
   `Pt(x=a) = p`, are rejected without the class that the compiler gives
-  (`ls_*`, `lb_expr`, `lb_nodecl`, `la_lit` and others).
+  (`ls_*`, `lb_nodecl`, `va_12`, `va_26`, `wa_11`), and so are some `ref` names
+  (`fa_5`, `jb_enum`);
+- a tuple of targets that gives its value to the target before it (`va_24`,
+  `va_25`);
+- in a `for`, the error of a wrong target comes after that of the raise
+  (`va_14`, `ya_11`, `ya_12`).

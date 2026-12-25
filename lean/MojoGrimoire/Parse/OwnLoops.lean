@@ -85,14 +85,20 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
   let sd ← ownIterable? prog t
   let suffix := toString env.vars.length
   let it := iteratorName ++ suffix
-  let asked (p : Place) := bindMethod prog env p "__iter__" []
   let place := iteratedPlace ("$ref" ++ it) source
+  let asked (p : Place) := bindMethod prog env p "__iter__" []
+  -- An iterator that no variable holds is not copied.
+  let given? := match source with
+    | .place _ => none
+    | .call f _ => if f == iterCall then some source else if isIteratorTy t then some (.method place "$into" []) else none
+    | _ => if isIteratorTy t then some (.method place "$into" []) else none
   -- An iterator that refers to a value that no variable holds keeps it, and only reads it.
-  let kept := env.pointsToValue prog (asked place)
+  let kept := given?.isNone && env.pointsToValue prog (asked place)
   let root := "$iterable" ++ suffix
   let env := if kept then env.push root t else env
   let (start, u) := inferExpr prog env .unknown (if kept then
-    env.readingValue prog [some ⟨.ref, root, t⟩] (bindMethod prog env (.var root) "__iter__" []) else asked place)
+    env.readingValue prog [some ⟨.ref, root, t⟩] (bindMethod prog env (.var root) "__iter__" [])
+    else given?.getD (asked place))
   let u := u.getD .unknown
   let outer := env.push it u
   let (call, elem) := inferExpr prog outer .unknown (bindMethod prog outer (.var it) "__next__" [])
@@ -127,9 +133,10 @@ element: over a struct of the program (`ownLoop?`), or over what the library has
 (`libraryLoop`). -/
 def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (b : LoopBinding)
     (body : List Stmt) : Name × ForLoop :=
+  let source := env.askedSource prog source
   let (inferred, t) := env.loopSource prog source
   let t := t.getD .unknown
-  match env.ownLoop? prog x source t b body with
+  match (env.referenceLoop? prog x inferred t b).map (x, ·) <|> env.ownLoop? prog x source t b body with
   | some found => found
   | none =>
     let (x, b) := env.loopTuple prog x inferred t b body
@@ -141,7 +148,7 @@ raises nothing but `StopIteration`. A loop that cannot call
 `__iter__` fails for that reason alone. -/
 def TyEnv.ownWalkable (env : TyEnv) (prog : Program) (source : Expr) (t : Ty) : Bool :=
   let iterator := (inferExpr prog env .unknown (bindMethod prog env (iteratedPlace "$ref" source) "__iter__" [])).2
-  ((ownIterable? prog t).bind (notAsked? · t "__iter__")).isSome ||
+  isIteratorTy t || ((ownIterable? prog t).bind (notAsked? · t "__iter__")).isSome ||
   match iterator.filter (· != .unknown) with
     | none => true
     | some u => (ownIterable? prog u).any fun sd =>

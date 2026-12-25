@@ -36,7 +36,7 @@ first (ADR-2026-12-13-1321).
   ([what a round is](docs/decisions/process-verification.md)).
 - **Repeated misses become rules.** When a review finds the same kind of
   mistake in a second PR, propose a rule or a check in a `human-ready`
-  issue. It lands only once the human rules.
+  issue. It lands once the human rules.
 
 ADR-2026-11-15-1904 records these rules.
 
@@ -109,6 +109,11 @@ work, and we set out to achieve what looks impossible. In practice:
   translate or generate code from it, and never copy its test programs or
   expected outputs (ADR-2026-11-15-1908).
 
+A PR that changes `lean/MojoGrimoire/` never changes or drops a recorded
+result or what counts as agreement, and excuses a program only by a
+decision-log entry already on `main` (hook `judged-results`,
+[how to split it](docs/decisions/process-verification.md#a-change-does-not-edit-its-judge)).
+
 ## The rule loop
 
 Work on the model is a feature and its rule, never one program. Write the
@@ -146,7 +151,9 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
 3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
    Conventional Commit header: squash merging makes it the commit message on
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for one
-   PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
+   PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)),
+   and `## Verified by`, which names the judges of the change
+   ([the form](docs/decisions/process-verification.md#verified-by)).
 4. Mark it ready (`gh pr ready <N>`) as soon as its review is done and its
    own checks pass: the agent that reviewed it does this, and never leaves
    a reviewed PR as a draft for someone else to promote. Never mark it
@@ -188,15 +195,14 @@ waits drifts into conflicts ([several agents](docs/decisions/process-agents.md#s
   keyword, `Part of #N` or its number in the branch name. When you start,
   add `in-progress` and take off `agent-ready`. If you stop without a PR,
   take off `in-progress` and put `agent-ready` back.
-- **PRs whose Lean conflicts merge in the order they were opened.** Several
-  agents may write any module of `lean/` at once, and any number of PRs may
-  change the same one. Open a draft as soon as your change is finished, also
-  when it conflicts: its number is its place. Before you mark it ready,
+- **PRs whose Lean conflicts merge in the order they were opened.** Any
+  number of open PRs may change the same module of `lean/`. Open a draft as
+  soon as your change is finished, also when it conflicts: its number is its
+  place. Before you mark it ready,
   commit and run the command that prints
   [the Lean files in which each open PR conflicts with yours](docs/decisions/process-agents.md#prs-that-conflict-with-yours).
   If it prints a file for a PR with a lower number, stay a draft and name
-  that PR in your body. When it merges, merge `main` and check again. PRs
-  with higher numbers wait for yours. A draft with no push for a day loses
+  that PR in your body. When it merges, merge `main` and check again. A draft with no push for a day loses
   its place. Conflicts elsewhere, such as in pins, do not hold you back.
   Label your PR `fast-track` once conflicts have put it out of the queue
   twice.
@@ -218,23 +224,20 @@ commands until it succeeds. Start agents in another worktree with
 `./scripts/agent-session.sh --worktree <path> <agent-command> [args...]`.
 
 - Prerequisites: `pre-commit` (`uv tool install pre-commit`) and `elan`.
-- In a cloud session on the human's environment "mojo-grimoire (Mojo +
-  Lean)", its setup script installs elan, the Lean toolchain and the pinned
-  Mojo of the checked-out commit. The wrapper is `/opt/mojo-ref/mojo`, also
-  in `$MOJO`: record, probe and run `differ` there with `--mojo "$MOJO"`.
-  If `$MOJO` does not run, install it with `scripts/install-mojo.sh
-  /opt/mojo-ref`. A first `scripts/build-lean.sh` there takes about 20
-  minutes.
+- The human's cloud environment "mojo-grimoire (Mojo + Lean)" has elan, Lean
+  and the checked-out commit's Mojo: record, probe and run `differ` there with
+  `--mojo "$MOJO"`. If `$MOJO`, `/opt/mojo-ref/mojo`, does not run, install it
+  with `scripts/install-mojo.sh /opt/mojo-ref`. A first
+  `scripts/build-lean.sh` there takes about 20 minutes.
 - Never bypass checks: no `--no-verify`, no `SKIP=`, no overridden
   `core.hooksPath`. If hooks cannot install or run, report why and do not
   commit until the environment is fixed.
-- Before pushing, run the smoke test,
-  `pre-commit run --all-files --hook-stage pre-push`. Commits and the smoke
-  test run the fast hooks. CI runs `lean-build` and `conformance` on PRs
-  and in the merge queue, and runs `spec` in the queue. The nightly
-  `proofs.yml` runs `proofs`, which builds `proofs/`. Run a slow hook locally when needed with
-  `pre-commit run ID --all-files --hook-stage manual`. See
-  [local hooks](docs/decisions/process-ci.md#hooks-locally).
+- Before pushing, run the smoke test, `pre-commit run --all-files
+  --hook-stage pre-push`, which runs the fast hooks on every file. CI runs
+  the slow ones: `lean-build` and `conformance` on PRs, those and `spec` in
+  the queue, `proofs` nightly. Run one locally when needed with
+  `pre-commit run ID --all-files --hook-stage manual`
+  ([local hooks](docs/decisions/process-ci.md#hooks-locally)).
 - Every check lives in `.pre-commit-config.yaml`. Add new checks there, not in
   a workflow, and give each new hook a step in one job of
   `.github/workflows/ci.yml`: the `ci-hooks` hook fails until it has one

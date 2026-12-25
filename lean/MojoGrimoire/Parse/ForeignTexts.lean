@@ -77,7 +77,8 @@ def foreignMethod (prog : Program) (p : Place) (t : Option Ty) (m : Name) (args 
     guard (args.get.isEmpty && !(t matches .listIter (.num (.int .int8)) (.pointer ..) | .listIter (.num (.int .uint8)) (.pointer ..)))
     return (.call (noMatchName "String") [], none)
   -- `ptr` of an array is `unsafe_ptr` under another name.
-  if m == "ptr" && t matches .array .. && args.get.isEmpty then return (.method p "unsafe_ptr" [], none)
+  if m == "ptr" && t matches .array .. && args.get.isEmpty then
+    return (.method p "unsafe_ptr" [], (methodSig prog t "unsafe_ptr" 0).toOption.map (·.result))
   if m == "as_c_string_span" && args.get.isEmpty && (t matches .str _ || t == staticText || p matches .field _ "$text") then
     let text := match p with
       | .deref _ e => e

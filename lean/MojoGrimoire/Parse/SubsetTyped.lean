@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
-import MojoGrimoire.Parse.OutsideExpressions
+import MojoGrimoire.Parse.OutsideStatements
 import MojoGrimoire.Parse.ShownBytes
 
 /-!
@@ -19,51 +19,6 @@ that an operator calls.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-
-/-- Assigning to `q.__init__` or `q.__deinit__` of a list or to a
-method of a range inspects only `q`. Validation rejects an assignment
-to the method itself (`MojoGrimoire.Check.memberTy`). -/
-def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
-  | p@(.field q m) =>
-    let t := env.placeTy sc.prog q
-    if ((m == "__init__" || m == "__deinit__") && (t matches some (.list _))) ||
-        (MojoGrimoire.Check.boundRangeMethod m && (t.bind rangeType?).isSome)
-    then q else p
-  | p => p
-
-/-- A write to a field or an element of an operator's result, which the
-model has no location for (#238). -/
-def outsideOperatorWrite := "a write to a field or element of an operator's result"
-
-/-- Whether the place `p` lies in the result of an operator. -/
-def inOperatorResult : Place → Bool
-  | .deref _ (.binary ..) | .deref _ (.unary ..) | .deref _ (.withDrops (.binary ..) ..) => true
-  | .field p _ | .index p _ | .transferred p => inOperatorResult p
-  | _ => false
-
-/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`).
-The whole result of an operator is no place that a statement can write. -/
-def writeOutside (p : Place) : Option String :=
-  if !(p matches .deref ..) && inOperatorResult p then some outsideOperatorWrite else none
-
-/-- The first construct outside the subset in the inferred statement `st`,
-but in the blocks it holds. -/
-def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
-  | .decl _ (.struct "range") (some e) =>
-    if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
-    else Expr.typedOutside sc env e
-  | .decl _ (.listIter _ (.view _)) none => some outsideLateView
-  | .decl _ t init => env.pointersOutside t <|> init.bind (Expr.typedOutside sc env)
-  | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
-  | .expr e@(.call f (.place p :: _)) =>
-    (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
-  | .expr e | .discard e => Expr.typedOutside sc env (resultUnused e)
-  | .assign p e =>
-    writeOutside p <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
-  | .print args => Expr.listTypedOutside sc env args
-  | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
-  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none
 
 /-- The result of a malformed range call during this walk alone. The
 mark follows copies and aliases without granting the result any fields
@@ -90,11 +45,12 @@ def subjectName : Name := "$subject"
 names, each with its type. -/
 def TyEnv.withParts (env : TyEnv) (prog : Program) (p : Expr) : TyEnv :=
   let t := (env.lookup subjectName).getD .unknown
-  match (patternMeaning prog env (.var subjectName) t false p).run 0 with
+  match (patternMeaning prog env (.var subjectName) t .whole p).run true |>.run 0 with
   | .ok (m, _) =>
     let typed (part : Part) : Part := match part.rest with
-      | some r => { part with ty := (inferExpr prog env .unknown (r.value part.place)).2.getD .unknown }
+      | some r => { part with ty := (inferExpr prog env .unknown (r.value part.ty part.place)).2.getD .unknown }
       | none => part
+    let env := readTypes prog env m.tests
     { env with parts := (m.names.head?.getD {}).parts.map typed }
   | .error _ => { env with parts := [] }
 
@@ -155,13 +111,13 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
   let source := bindExpr sc.prog env source
   if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
     return loop.inner
-  let raw := source
+  let raw := env.askedSource sc.prog source
   -- The functions that make an iterator of others ask for traits that have no rule here (#2047).
   if let .call f args := raw then
     if iteratorFunctions.contains f && args.any fun a =>
         (inferExpr sc.prog env .unknown a).2.any fun t =>
-          (ownIterable? sc.prog t).isSome && Check.conformsTo sc.prog t "Iterable" then throw .loopHeader
-  let (source, t) := env.loopSource sc.prog source
+          !isIteratorTy t && (collectionElem? sc.prog t).isNone && (ownIterable? sc.prog t).isSome && Check.conformsTo sc.prog t "Iterable" then throw .loopHeader
+  let (source, t) := env.loopSource sc.prog raw
   if (ownIterable? sc.prog (t.getD .unknown)).isSome then
     unless env.ownWalkable sc.prog raw (t.getD .unknown) do throw .loopHeader
     foundWithin (Expr.typedOutside sc env source)
@@ -278,9 +234,10 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     if let .assign (.index l _) _ := st then
       if env.viewList sc.prog l then throw (k, .expression "an assignment to an element of a list of views")
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
-    let (st', env') := inferSimpleStmt sc.prog sc.result env st
+    let st' := (inferSimpleStmt sc.prog sc.result env st).1
     foundTyped k (Stmt.ownTypedOutside sc env st')
-    pure (k + 1, env')
+    -- The names of a list pattern have types once they are taken.
+    pure (k + 1, (inferSimpleStmt sc.prog sc.result env (env.takeElement sc.prog st)).2)
 
 /-- Test the iterable of a loop before the rest of the header. -/
 def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :

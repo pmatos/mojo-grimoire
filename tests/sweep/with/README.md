@@ -98,13 +98,18 @@ exit. The probes kept that and added two things: a manager with no
      `ep_exitmut_ro`).
    - A type with no `__enter__` is `missingMethod` (`noenter`, `int`,
      `only_exit`). An `__exit__` for errors alone, a method that needs
-     more arguments and a static method are `arityMismatch`
-     (`rInt_E_named`, `ent_args`, `ent_static`). Parameters with a default
+     more arguments and a static `__exit__()` are `arityMismatch`
+     (`rInt_E_named`, `ent_args`, `ent_static`, `xs_plain*`). Parameters with a default
      are fine (`ent_default`).
+   - A static `__enter__()` is called with nothing (`xs_enter`), but a static
+     `__exit__` gets the manager as an argument. One with a single parameter for it
+     works in a function that cannot raise (`xs_self_quiet`), and is
+     `arityMismatch` in one that can (`xs_self_raises`).
    - The result of the plain `__exit__` is dropped, whatever it is: `True`
      stops no error (`exit_returns`, `exit_returns_true`).
    - In a generic function the bound's methods count, so an `__exit__` for
-     errors that only the type has is not called (`gen_trait_err`).
+     errors that only the type has is not called (`gen_trait_err`,
+     `go_trait_*`).
 5. **An `__exit__` for errors**, `def __exit__(self, e: Error) -> Bool`, is
    called in place of the plain one when the body raises (`e_reraise`), and
    not on another way out (`e_ok`, `p_ret_E`).
@@ -140,6 +145,19 @@ exit. The probes kept that and added two things: a manager with no
      `Equatable` or the program's own (`x_genW_*`, `x_some_*`, `x_g_Eq_*`,
      `x_g_own_*`), if it takes `mut e` (`x_mut_*`), a keyword-only `e`
      (`x_kw_*`) or two arguments (`x_two_*`).
+   - **The parameter in brackets is the one type of all errors of the body**,
+     as that of `e` in a plain `except` is, and `Error` when nothing in the body
+     raises (`go_gen_name`, `go_gen_and`). A parameter whose type only holds
+     that parameter, `List[Q]`, does not fit (`go_list_gen`), nor does `mut e: Q`
+     (`go_gen_mut`).
+   - A static one that takes an error alone fits too, but the call then gives it
+     the manager and the error. So where an error is allowed it is
+     `noMatchingMethod`, even if the body cannot raise (`xs_ok_try`,
+     `x_static_*`), and the errors of the body are made in the type of its second
+     parameter, or of its result when it has none, `typeMismatch` if they do not
+     convert (`xs_none`, `xs_dflt`). Elsewhere it is not looked at
+     (`xs_ok_noraise`). One with a receiver is taken before it
+     (`xs_and_concrete`).
    - A concrete one is taken before a generic one (`x_both_*`,
      `x_oopsgen_*`). **Two concrete ones that fit cancel each other**
      (`x_over_*`, `x_over2_*`, `x_errint_*`), and a generic one beside
@@ -160,6 +178,8 @@ exit. The probes kept that and added two things: a manager with no
      `ty_fn_no`, `ty_in_try`). In a function that `raises`, that is any type
      that converts to `Error`, such as an `Int` or a list (`raises_of_*`). In a
      `try` it is any type (`try_of_plain`).
+   - In a function that cannot raise, a body that raises is `raisingCall`,
+     whatever type `__exit__` takes (`wo_one_*`, `wo_nest_*`).
    - In a function that raises, or in a `try`, **the body also counts as one
      that raises at each of its other ends**, whether it can raise or not: the
      normal one, a `return`, a `break` and a `continue`. That error is only
@@ -171,6 +191,10 @@ exit. The probes kept that and added two things: a manager with no
      (`en_set_*`, `en_move_*`). A value that the `except` reads lives until
      right before the plain `__exit__` then, on each way (`en_live_*`). A body with no such end, a loop without one,
      counts as a handler that no error reaches (`en_loop`).
+   - **A `with` that has no `__exit__` for errors gives its errors one type** too,
+     that of a plain `except` around the body. So a body that raises `EA` and
+     `EB` raises `Error`, which no `except EA` around the `with` takes
+     (`wo_two_*`). A `finally` does not do so (`wo_two_finally`).
 7. **Which error comes first:** the managers with their `__enter__`s, in
    order, then the body, then the `__exit__`s (`order_err*`).
 
@@ -205,6 +229,9 @@ Twenty of the programs are here (`rand_*`).
   and `EI` for structs, `rA` and `rI` for functions that raise them, `rp` for one that
   cannot raise and `T` for a `try`.
 - `errors_ends`: `en_*`, the ends of a body as errors.
+- `exits_open_*`: `go_*`, an `__exit__` with parameters in brackets, a default
+  or one that raises. `exits_static`: `xs_*`, static ones. `ways_own`: `wo_*`, a
+  `with` in a `with` or a `try`, and errors of two types in one body.
 - `random_*`: the random programs.
 
 `T`, `C`, `O`, `V`, `E` and the like at the top of each template print when
@@ -218,7 +245,6 @@ allow, so the probes are left out.
 | Error | The compiler's message |
 | --- | --- |
 | `with` at the top level of a file | 'with' must be contained in a function |
-| errors of two types in one `try` around a `with` | cannot find a unified error type for the try body |
 
 `with (A as x, B as y):` and a comma before the colon are syntax errors.
 

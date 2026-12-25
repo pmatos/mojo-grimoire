@@ -17,7 +17,7 @@ branch that is not chosen. A condition that is a constant of a struct holds when
 `__bool__` gives `True`, as in a condition of the running program.
 :::
 
-:::readable MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
+:::readable MojoGrimoire.Comptime.neverTaken
 *Definition: a path beside the one that runs.* The other branches stand as one
 branch with a condition that is false and not known to be. It uses the values
 that they read. The body of a `comptime for` may run no more, so what it reads
@@ -45,7 +45,7 @@ A variable whose type leaves parameters open has them from its first value.
 A handler takes its error before anything else in it.
 :::
 
-:::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.blockStep
+:::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.matchOfType? MojoGrimoire.Comptime.blockStep
 *Rule: after the end of a path.* What follows a `return` or a `raise` is not
 reached. When the `return` stands in the chosen branch of a `comptime if`, the
 calls that follow are not reached, but each `comptime assert`, condition and
@@ -63,15 +63,13 @@ MojoGrimoire.Comptime.chooseArm 5823231087280549358
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.Scope.inside 17518682725612139689
-
-MojoGrimoire.Comptime.stmtStep 5154285085481455385
+MojoGrimoire.Comptime.stmtStep 12757693611717074006
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
-MojoGrimoire.Comptime.blockStep 16690845707690294028
+MojoGrimoire.Comptime.blockStep 7816823883248810675
 
-MojoGrimoire.Comptime.isNoValue 259464028416176414
+MojoGrimoire.Comptime.isNoValue 14322290242048472299
 
 MojoGrimoire.Comptime.isText 561085264433481777
 
@@ -82,4 +80,6 @@ MojoGrimoire.Comptime.keeping 10203168794917920879
 MojoGrimoire.Comptime.writtenPlace 3991510772951599117
 
 MojoGrimoire.Comptime.errorFirst 9840702635363010128
+
+MojoGrimoire.Comptime.matchOfType? 5953735553616755830
 ```

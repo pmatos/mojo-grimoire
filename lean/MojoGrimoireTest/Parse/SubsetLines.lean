@@ -52,16 +52,16 @@ private def inMain (body : List String) : List String :=
 -- `if`'s condition, a block, an `elif`, an `else`, a `while`, a block on the
 -- line of its `:`, and a statement that goes on over several lines.
 #guard runLines (inMain ["if len(range(2)) == 2:", "    print(1)"]) == some (.finished ["1"])
-#guard outside (inMain ["if reversed(range(2)):", "    pass"]) 7 outsideIterator
-#guard outside (inMain ["if True:", "    pass", "elif reversed(range(1)):", "    pass"]) 9
-  outsideIterator
+#guard outside (inMain ["if String(1).resize(2):", "    pass"]) 7 reserveMember
+#guard outside (inMain ["if True:", "    pass", "elif String(1).resize(2):", "    pass"]) 9
+  reserveMember
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
-  "    var s = reversed(range(1))"]) 12 outsideIterator
-#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(reversed(range(1)))"])
-  10 outsideIterator
+  "    var s = String(1).resize(2)"]) 12 reserveMember
+#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(String(1).resize(2))"])
+  10 reserveMember
 #guard runLines (inMain ["if True: var r = len(range(1))"]) == some (.finished [])
-#guard outside (inMain ["if True: var r = reversed(range(1))"]) 7 outsideIterator
-#guard outside (inMain ["print(1,", "  reversed(range(1)))"]) 7 outsideIterator
+#guard outside (inMain ["if True: var r = String(1).resize(2)"]) 7 reserveMember
+#guard outside (inMain ["print(1,", "  String(1).resize(2))"]) 7 reserveMember
 -- The same lines for a construct that needs no types.
 #guard outside (inMain ["if True:", "    pass", "elif f:", "    pass"]) 9 fValue
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
@@ -70,36 +70,36 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["print(1,", "  f)"]) 7 fValue
 -- Of the two walks, the first construct in the file wins, and a loop
 -- header comes before a construct that needs no types on its line.
-#guard outside (inMain ["print(f)", "print(reversed(range(1)))"]) 7 fValue
-#guard outside (inMain ["print(reversed(range(1)))", "print(f)"]) 7 outsideIterator
-#guard outside (inMain ["for i in Optional(1): print(f)"]) 7 outsideFor
+#guard outside (inMain ["print(f)", "print(String(1).resize(2))"]) 7 fValue
+#guard outside (inMain ["print(String(1).resize(2))", "print(f)"]) 7 reserveMember
+#guard outside (inMain ["for i in len(3).x: print(f)"]) 7 outsideFor
 
 -- The first construct in the order of the file is reported: in a method
 -- before `main`, or in a destructor that a struct declares before its
 -- initializer.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def k(self) -> Int:",
-  "        var r: range = range(1)", "    def m(self) -> Int:",
-  "        return reversed(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).resize(2)", "def main():", "    print(String(1).resize(2))"] 4 outsideRange
+  "        return len(String(1).resize(2))", "    def m(self) -> Int:",
+  "        return String(1).resize(2)", "    def __init__(out self):",
+  "        self.n = String(1).resize(2)", "def main():", "    print(String(1).resize(2))"] 4 reserveMember
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(String(1).resize(2))",
-  "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 reserveMember
+  "    def __init__(out self):", "        self.n = String(1).resize(2)"] 6 reserveMember
 -- A length in those positions leaves the other as the first exclusion.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
   "        return len(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).resize(2)", "def main():", "    print(reversed(range(1)))"] 6 reserveMember
+  "        self.n = String(1).resize(2)", "def main():", "    print(String(1).resize(2))"] 6 reserveMember
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(String(1).resize(2))",
   "    def __init__(out self):", "        self.n = len(range(1))"] 6 reserveMember
 #guard outside ["def f(ref x: Int) -> Int:", "    return 1", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(f)",
-  "    def __init__(out self):", "        self.n = reversed(range(1))", "def main():", "    pass"]
+  "    def __init__(out self):", "        self.n = String(1).resize(2)", "def main():", "    pass"]
   6 fValue
 -- Whatever other error the program has, before the construct or after it.
-#guard outside (inMain ["print(nope)", "var s = reversed(range(1))", "var t: Int = True"]) 8
-  outsideIterator
+#guard outside (inMain ["print(nope)", "var s = String(1).resize(2)", "var t: Int = True"]) 8
+  reserveMember
 -- A syntax error anywhere comes first, since the program is parsed whole.
-#guard readError (inMain ["var s = reversed(range(1))", "var = 1"]) ==
+#guard readError (inMain ["var s = String(1).resize(2)", "var = 1"]) ==
   some (.syntax ⟨8, "expected a name"⟩)
 
 end MojoGrimoireTest.Parse.SubsetLines

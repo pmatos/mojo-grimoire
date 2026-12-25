@@ -3,7 +3,6 @@
   "behind": {
     "names-order/constant_trait_type": 1597,
     "names-order/counter_name_discarded": 1597,
-    "names-order/cyc_fn_name_result": 1597,
     "names-order/cyc_fn_name_result_comptime": 1597,
     "names-order/dtype_constant_called": 1597,
     "names-order/fn_asarg_default": 1597,
@@ -43,7 +42,6 @@
     "names-order/typed_raise_list": 1597,
     "names-order/typed_raise_list_constant": 1597,
     "names-order/typed_raise_trait": 1597,
-    "names-order/variant_default": 1689,
     "names-order/variant_name_printed": 1597,
     "names-order/variant_type_printed": 1597,
     "names-order/with_type": 1597

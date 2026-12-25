@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/members-places/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "members-places/c_int": 1599,
-    "members-places/e_method_uncalled": 1599,
     "members-places/m_move_make": 1599,
     "members-places/n_copy_value": 1599,
     "members-places/n_list_len": 1599,

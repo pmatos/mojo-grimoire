@@ -7,8 +7,6 @@
     "trait-inheritance/rf_comp_alias_deinit": 2057,
     "trait-inheritance/rf_comp_struct_list": 2057,
     "trait-inheritance/rf_comp_with_type": 2057,
-    "trait-inheritance/rf_nested_trait": 2057,
-    "trait-inheritance/rf_trait_method_where": 2057,
-    "trait-inheritance/rf_trait_params": 2057
+    "trait-inheritance/rf_trait_method_where": 2057
   }
 }
