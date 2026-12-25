@@ -94,7 +94,7 @@ them too. The changes recorded for operands start afresh with each
 statement.
 
 :::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
-*Rule: statements.* Assigning to the method `xs.index` gives
+*Rule: statements.* Assigning to a member that is no field, such as `xs.index` or `x.MAX`, gives
 `immutablePlace` once the indices in the receiver have been checked.
 An element that is assigned is located after its index is evaluated, so the index may be a call that
 changes the list, as in `a[h(a)] = 5`.
@@ -282,7 +282,7 @@ MojoGrimoire.Check.checkDecl 13569045349200666409
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 9737890321108897271
+MojoGrimoire.Check.checkAssign 2488045063520757965
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 

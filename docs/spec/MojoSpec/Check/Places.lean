@@ -39,7 +39,7 @@ give different element types. Supplying the same list twice in an array
 literal of iterators violates argument exclusivity.
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.elementOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace MojoGrimoire.Check.subscriptType MojoGrimoire.Check.methodsNamed
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.elementOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace MojoGrimoire.Check.subscriptType
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way. A list's `_len`
 is an `Int` place with the mutability of the list. Lists and arrays
@@ -48,10 +48,6 @@ have element places. The value that an owner has alone is its one element
 A String, and a variable of a literal type, has no element place at an
 unspecified unit. An integer
 subscript gives `ambiguousStringIndex`, even for an assignment.
-A method of a String or of a quoted literal named without a call, such
-as `s.upper`, gives `unsupportedBoundMethod`, or `ambiguousCall` when
-the type overloads it, as a String does `strip` (`boundTextMember`), and
-`s.__len__` gives `ambiguousStringLength`.
 The transfer $`p\,\hat{}` has the type of $`p`. An index
 may also go into an $`\mathsf{Int}`, a SIMD vector of width 1, whose one
 element, at index 0, is the $`\mathsf{Int}` itself. An array of
@@ -68,9 +64,8 @@ much of it as the origin has, since a path below a reference into a part
 of an origin is taken by name and may name a field the origin lacks: a
 value moved away cannot be used through a reference to it, while a part
 that remains of a value whose other parts died or were moved out can be.
-A bare `xs.index` cannot form a method closure. Assigning to it requires
-a mutable place. The same restriction on assignment applies to $`\mathtt{\_\_init\_\_}` and
-$`\mathtt{\_\_deinit\_\_}` and to the methods of a range (`memberTy`).
+A member that is no field, such as a bare `xs.index`, has no type here
+(`MojoGrimoire.Check.memberTy`).
 A place reached through a reference resolves to the same place in each of
 its origins, replacing the reference variable or the call that supplies
 the reference with that origin. Any other place resolves to itself.
@@ -79,9 +74,6 @@ $`\hat{}` on the way.
 Both rejections are checks of the flow phase, which the type phase skips
 (`flowCheck`): there every variable is whole and no reference is
 invalidated.
-A method of an optional value named without a call is
-`unsupportedBoundMethod`. So is a method of a struct, static or not, or
-`ambiguousCall` when the struct declares several of the name (`methodsNamed`).
 A view has element places too, which are places in what it shows. They may
 be changed when the view can change its elements.
 A value that holds a pointer may be read only while the pointer is valid, as the
@@ -141,16 +133,17 @@ whole origin instead: it and the fields and elements of arrays after it
 are left out (`wholeOrigin`).
 :::
 
-:::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
+:::readable MojoGrimoire.Check.lackedOf? MojoGrimoire.Check.rejectNamed MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.rejectLackedCall MojoGrimoire.Check.typeField
 *Rule: when a lacked member is found.* In $`S.m`, where $`S` names a type, a
 function or a module and no variable in scope, a member $`m` that $`S` lacks is
 rejected before $`S` is looked up as a variable, so before the value assigned,
-the indices and the arguments. Typing a field $`p.f` applies this rule, types
+the indices and the arguments. So is a member that $`S` has but that the use does
+not allow, a part of a member, as in $`S.m.n`, and a call $`S.m()`. Typing a field $`p.f` applies this rule, types
 $`p`, then the field.
 :::
 
-:::readable MojoGrimoire.Check.rejectLackedMember_run MojoGrimoire.Check.rejectLackedMember_readOnly
-The rule of a member that a struct's name lacks fails only for a name that no variable in scope has, of a struct that lacks the member, and changes nothing.
+:::readable MojoGrimoire.Check.rejectNamed_run MojoGrimoire.Check.rejectLackedMember_run MojoGrimoire.Check.rejectLackedMember_readOnly
+The rule of a member that a type's name lacks fails only for a name that no variable in scope has, and changes nothing.
 :::
 
 :::readable MojoGrimoire.Check.checkTupleIndex
@@ -198,13 +191,11 @@ MojoGrimoire.Check.requireInit 4401835159486752308
 
 MojoGrimoire.Check.readPlace 7821901186718946685
 
-MojoGrimoire.Check.memberTy 12392277368635125005
-
-MojoGrimoire.Check.rejectLackedMember 4033111727523030277
+MojoGrimoire.Check.rejectLackedMember 455718603037254482
 
 MojoGrimoire.Check.typeField 8484225438859229530
 
-MojoGrimoire.Check.rejectLackedMember_run 6941655394339735547
+MojoGrimoire.Check.rejectLackedMember_run 4921060828915028648
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
@@ -214,7 +205,7 @@ MojoGrimoire.Check.typedPrefix 10143429120434420934
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.checkAssign 9737890321108897271
+MojoGrimoire.Check.checkAssign 2488045063520757965
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
@@ -250,5 +241,11 @@ MojoGrimoire.Check.wholeOrigin.go 10008751913471653495
 
 MojoGrimoire.Check.checkTupleIndex 9189077624081422990
 
-MojoGrimoire.Check.methodsNamed 15544853801873759458
+MojoGrimoire.Check.lackedOf? 9952775628385531230
+
+MojoGrimoire.Check.rejectNamed 9859711202197708332
+
+MojoGrimoire.Check.rejectLackedCall 15240227804142236745
+
+MojoGrimoire.Check.rejectNamed_run 1488735810049393116
 ```

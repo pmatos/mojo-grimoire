@@ -7,7 +7,6 @@
     "paths/pt_home": 2048,
     "paths/pt_joinpath_list": 2048,
     "paths/pt_len": 2048,
-    "paths/pt_name_field": 2048,
     "paths/pt_parts_str": 2048,
     "paths/pt_parts_temp": 2048,
     "paths/pt_parts_type": 2048,

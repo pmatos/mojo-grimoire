@@ -41,7 +41,7 @@ standard library's prelude, such as `Int8`, `SIMD`, `String`, `None`,
 `deinit`, `len`, `sort` and `open`, the package `std`, and the names that
 Mojo itself defines, `__mlir_attr`, `__mlir_deferred_attr`,
 `__mlir_deferred_type`, `__mlir_op`, `__mlir_type` and
-`__is_run_in_comptime_interpreter`. These 139 names are listed here.
+`__is_run_in_comptime_interpreter`. These 144 names are listed here.
 An assignment without `var` to any of them, or an augmented one, is
 "expression must be mutable". For example, `deinit = 1` needs a mutable
 binding named `deinit` in scope. An assignment to the prelude type
@@ -61,6 +61,12 @@ origins, `SomeTypeList` and `std`; a function declared once, such as
 and as the element type of a list, which give the error of its kind
 (`MojoGrimoire.Check.nameError`). The five `__mlir_` names are Mojo's own
 and have no kind here.
+:::
+
+:::readable MojoGrimoire.Check.openOrigins MojoGrimoire.Check.isOriginName
+*Definition: origins.* The names of the prelude that end in `Origin` and are values
+are its origins. Four of them take the parameter `mut` by its name, as in
+`AnyOrigin[mut=True]`, and the others take none.
 :::
 
 :::readable MojoGrimoire.Check.collectionGenerics
@@ -90,10 +96,8 @@ declaration is `immutablePlace` as well. A name of no declaration, such as
 
 :::readable MojoGrimoire.Check.unsubscriptablePreludeNames
 *Definition: values of the prelude with no subscript.* `None`,
-`__is_run_in_comptime_interpreter`, a `Bool`, the origins
-`ImmStaticOrigin`, `ImmUnsafeAnyOrigin`, `ImmUntrackedOrigin`,
-`ImmutAnyOrigin`, `MutAnyOrigin`, `MutUnsafeAnyOrigin` and
-`MutUntrackedOrigin`, and the package `std` are values whose type has
+`__is_run_in_comptime_interpreter`, a `Bool`, the origins that take no
+parameter, the type `Never` and the package `std` are values whose type has
 neither `__getitem__` nor `__setitem__`. An assignment to a subscript of
 one, such as `None[0] = 1`, is `notAList`, before the subscript's indices
 and the value.
@@ -130,17 +134,17 @@ MojoGrimoire.Check.preludeTraits 16782847692877957887
 
 MojoGrimoire.Check.preludeNames 10857853221325218931
 
-MojoGrimoire.Check.preludeNonTraits 15253074252062286184
+MojoGrimoire.Check.preludeNonTraits 11646983136145050078
 
-MojoGrimoire.Check.unsubscriptablePreludeNames 314250397847437234
+MojoGrimoire.Check.unsubscriptablePreludeNames 15918864359149571015
 
 MojoGrimoire.Check.valueFirstPreludeNames 16130378529377664415
 
-MojoGrimoire.Check.preludeTypes 8820255375618040492
+MojoGrimoire.Check.preludeTypes 14176591413166958747
 
 MojoGrimoire.Check.preludeGenerics 14544877893140961882
 
-MojoGrimoire.Check.preludeValues 6221413799742222595
+MojoGrimoire.Check.preludeValues 13626579756515648722
 
 MojoGrimoire.Check.preludeFunctions 9189333168815009749
 
@@ -152,7 +156,11 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.collectionGenerics 7829976781977749263
 
-MojoGrimoire.Check.preludeStructs 18237303522838464356
+MojoGrimoire.Check.preludeStructs 1666528748339634203
 
 MojoGrimoire.Check.refConforms 11045132964411736363
+
+MojoGrimoire.Check.openOrigins 9381374791114346917
+
+MojoGrimoire.Check.isOriginName 11450131568892125538
 ```
