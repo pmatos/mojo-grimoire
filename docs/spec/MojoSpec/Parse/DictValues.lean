@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
 expected, each key and each value takes its type from it. Where none is
-expected, the first pair alone gives the types, each as a variable declared
+expected, or a type parameter is, the first pair alone gives the types, each as a variable declared
 with that value has. A tuple among them keeps the type it has by itself: `(1, 2)`
 is no `Tuple[Float64, Int]`. A key or a value that does not fit, a type that
 cannot be that of a key, and one that cannot be copied leave the literal
@@ -47,7 +47,7 @@ elements from its arguments.
 :::readable MojoGrimoire.Parse.containsCall
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. $`a` becomes a value of the
-type of the parameter, unless that is a tuple. In a list, an array or a
+type of the parameter, unless that is a tuple. In a list, an array, a view or a
 tuple it is a search among the elements, which must be comparable. In a
 string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
 parameter of `__contains__`, such as `StaticString`. A number holds only itself.
@@ -67,7 +67,7 @@ MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
 MojoGrimoire.Parse.TyEnv.fitAll 18181397456606838831
 
-MojoGrimoire.Parse.dictLiteral 5191314149010395913
+MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
@@ -89,7 +89,7 @@ MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 14465016731147412017
 
-MojoGrimoire.Parse.containsCall 659388521209734759
+MojoGrimoire.Parse.containsCall 15749712963644652748
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

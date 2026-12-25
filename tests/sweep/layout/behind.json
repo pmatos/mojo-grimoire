@@ -25,7 +25,6 @@
     "layout/sz_pointers": 1903,
     "layout/sz_ranges": 1903,
     "layout/sz_text": 1903,
-    "layout/sz_vectors": 1903,
-    "layout/ts_equal": 1225
+    "layout/sz_vectors": 1903
   }
 }

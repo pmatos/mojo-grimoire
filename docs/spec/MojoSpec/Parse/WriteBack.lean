@@ -78,6 +78,19 @@ then stores at 2 before it stores at 1. All of this happens at the turn
 of the call, before the operands on the right of it are evaluated.
 :::
 
+:::readable MojoGrimoire.Parse.Place.splits MojoGrimoire.Parse.Expr.splits MojoGrimoire.Parse.Expr.listSplits
+*Definition: what holds a conditional.* An expression makes the value of a
+conditional when it is one, or when one of its parts is, unless the
+conditional is a reference to one of two places. What evaluates its operands
+before it, because a conversion or a getter waits for them, is treated alike,
+and so is a literal or a tuple whose elements are made in turns, in a program
+that can see the order of its copies and moves,
+and so is a call that gives a pointer to a value that no variable holds, or that
+changes a part of a subscript, one of the library whose arguments run in
+another order than that of its parameters, and a list that a loop makes
+(`TyEnv.gathers`). A chain of comparisons makes its value in the same way.
+:::
+
 ```pins
 MojoGrimoire.Parse.TyEnv.takenTy 11945359695724970363
 
@@ -116,4 +129,10 @@ MojoGrimoire.Parse.TyEnv.wholeLate 12563819735424986104
 MojoGrimoire.Parse.TyEnv.indicesAgain 203062835609383433
 
 MojoGrimoire.Parse.BodyScope.readIndexFirst 14374100009492029240
+
+MojoGrimoire.Parse.Place.splits 11925069291733630814
+
+MojoGrimoire.Parse.Expr.splits 14093871573749346315
+
+MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 ```

@@ -28,25 +28,24 @@ have a type. A call also follows the rules for subscript setters. It
 cannot return a reference through a binding to a borrowed temporary
 here. A result whose origin names a `var` parameter may point into a
 temporary consumed by the call because the statement leaves it unread.
-The call's result ends there, so it must be one that may be destroyed
-(`requireDroppable`).
 
 A place on a line of its own is typed and located. The statement leaves
 its value in place without copying it. A bare variable or a field of one
 may be empty. An element and $`q\,\hat{}` need the value each reads.
 A transfer $`p\,\hat{}` on its own must be possible, though the statement
-moves nothing. An integer or Boolean literal, or an operator expression,
+moves nothing; one of a field of what a call gives always is
+(`fieldOfValue`). An integer or Boolean literal, or an operator expression,
 only needs its expression validated.
 :::
 
 ```pins
 MojoGrimoire.Check.checkSimple_decl 9848527759247914906
 
-MojoGrimoire.Check.checkSimple_expr 1561488863338140616
+MojoGrimoire.Check.checkSimple_expr 9569242104518516000
 
 MojoGrimoire.Check.checkSimple_expr_place 16217199582616372225
 
-MojoGrimoire.Check.checkSimple_expr_transfer 1357806951873319328
+MojoGrimoire.Check.checkSimple_expr_transfer 8113249632384123938
 
 MojoGrimoire.Check.checkSimple_plainExpr 2876314405549109247
 ```

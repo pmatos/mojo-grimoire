@@ -65,7 +65,7 @@ MojoGrimoire.Parse.layoutDecl 7361245474400673091
 
 MojoGrimoire.Parse.allocationSource 5304343575244162530
 
-MojoGrimoire.Parse.allocationDecl 1697579375242662950
+MojoGrimoire.Parse.allocationDecl 6031822920963977488
 
 MojoGrimoire.Parse.allocSource 11758420672638544251
 
@@ -75,5 +75,5 @@ MojoGrimoire.Parse.thinTy 9762236420645962602
 
 MojoGrimoire.Parse.thinSource 8399598209643544105
 
-MojoGrimoire.Parse.thinDecl 1792924036253762002
+MojoGrimoire.Parse.thinDecl 12510325314967598271
 ```

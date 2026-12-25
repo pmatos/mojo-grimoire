@@ -43,7 +43,7 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
 -- destroys it.
 #guard (prog ["    var v = f(T(1))"]).any fun p => (findFun (elabProgram p) "main").any fun f =>
   match f.body with
-  | s :: _ => (s.unmade?.map (·.1)) == some "v" && (unmoveBlock [s]).length == 2
+  | s :: _ => (s.unmade?.map (·.1)) == some (.var "v") && (unmoveBlock [s]).length == 2
   | [] => false
 
 end MojoGrimoireTest.Elab.UnreadResults

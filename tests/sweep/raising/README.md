@@ -286,8 +286,8 @@ reads every program under `tests/`, would fail on it. It becomes a
   - `try_part_assign`: the same for a field that is a struct, which dies at
     the `raise` of an inner `try`; the model destroys it after the handler.
   - `try_kept_for_handler`: a value that only the handler uses dies as soon
-    as the last call that may raise has returned; the model destroys it at
-    the end of that call's statement.
+    as the last call that may raise has returned, not at the end of that
+    call's statement. Fixed.
   - `try_else_after_inner`: a value that only the handler uses, after a
     body that holds another `try` with `except e:`. It dies before the
     statement. Fixed.

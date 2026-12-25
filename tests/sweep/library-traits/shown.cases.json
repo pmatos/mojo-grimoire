@@ -1,0 +1,13 @@
+{"template": "whole.template", "cases": [
+{"name": "be_stat", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = StaticString(\"a\")\n    f(a)"], "outcome": "finished", "stdout": ["a"]},
+{"name": "be_opt", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = Optional(3)\n    f(a)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "be_dict", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = {\"a\": 1}\n    f(a)"], "outcome": "finished", "stdout": ["{a: 1}"]},
+{"name": "be_tup", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = (1, \"b\")\n    f(a)"], "outcome": "finished", "stdout": ["(1, b)"]},
+{"name": "be_err", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = Error(\"no\")\n    f(a)"], "outcome": "finished", "stdout": ["no"]},
+{"name": "be_none", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = None\n    f(a)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'None' to 'T'"},
+{"name": "be_arr", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = [1, 2]\n    f(a)"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "be_lit", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = \"q\"\n    f(a)"], "outcome": "finished", "stdout": ["q"]},
+{"name": "be_dt", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    var a = DType.int32\n    f(a)"], "outcome": "finished", "stdout": ["int32"]},
+{"name": "be_error_caught", "statements": ["def show[T: Writable](x: T):\n    print(x)\n\n\ndef bad() raises:\n    raise Error(\"no\")\n\n\ndef main():\n    try:\n        bad()\n    except e:\n        show(e)"], "outcome": "finished", "stdout": ["no"]},
+{"name": "bl_dict", "statements": ["def f[T: Writable](x: T):\n    print(x)\n\n\ndef main():\n    f({\"a\": 1})\n    f({1: [2]})"], "outcome": "finished", "stdout": ["{a: 1}", "{1: [2]}"]}
+]}

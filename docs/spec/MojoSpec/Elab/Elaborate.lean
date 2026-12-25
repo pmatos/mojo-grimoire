@@ -134,7 +134,10 @@ explicit statements, blocks and bodies.
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
   after those, as in Mojo, but what a pointer or a view in the value points to
   outlives it; so is the value of the typed discard
-  $`\_ : t = e`, which declares no slot;
+  $`\_ : t = e`, which declares no slot. When that operation returns a
+  reference, what the reference may point into dies after the other values. A
+  call that is a statement of its own reads no reference, and `ref r = e` copies
+  nothing (`Ctx.bound`), so there all of them die in one order;
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
@@ -255,7 +258,7 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 ```pins
 MojoGrimoire.Elab.elabStmt 4050089860297458436
 
-MojoGrimoire.Elab.flatWrites 8132841866419774428
+MojoGrimoire.Elab.flatWrites 4815825038474943925
 
 MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
 
@@ -267,7 +270,7 @@ MojoGrimoire.Elab.elabBlockLive 10772084298854879713
 
 MojoGrimoire.Elab.elabBlock 16508067753363976873
 
-MojoGrimoire.Elab.elabBody 3138331549175833896
+MojoGrimoire.Elab.elabBody 10633417022969481817
 
 MojoGrimoire.Elab.ownedParams 17813571617926097473
 
@@ -281,9 +284,9 @@ MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 15792803129046877163
+MojoGrimoire.Elab.elabFun 7999864667535030895
 
-MojoGrimoire.Elab.elabStmtLive 4615154685237538763
+MojoGrimoire.Elab.elabStmtLive 4701990722166626913
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 

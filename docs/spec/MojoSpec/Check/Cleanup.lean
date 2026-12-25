@@ -96,7 +96,7 @@ MojoGrimoire.Check.checkFinally 13479909464302062089
 
 MojoGrimoire.Check.checkWay 8996108475272952984
 
-MojoGrimoire.Check.leaveBy 253983099900291322
+MojoGrimoire.Check.leaveBy 11370298493935494261
 
 MojoGrimoire.Check.resultState 4833808451592354657
 

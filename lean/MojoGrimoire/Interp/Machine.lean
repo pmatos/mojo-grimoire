@@ -374,4 +374,11 @@ starts in `__init__`: each field is the blank of its type. -/
 def emptyStruct (prog : Program) (fuel : Nat) (sd : StructDecl) : StepM Value := do
   pure (.struct sd.name (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog fuel t)))
 
+/-- The type of the value of `e`, when it is a literal: one with no type given
+is an array. -/
+def literalTy (prog : Program) (env : Env) : Expr → Option Ty
+  | .list .unknown (e :: es) => (literalTy prog env e).map (.array · (es.length + 1))
+  | .withDrops e .. => literalTy prog env e
+  | e => some (refTy prog env e)
+
 end MojoGrimoire.Interp

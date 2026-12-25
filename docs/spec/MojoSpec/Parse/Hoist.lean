@@ -44,14 +44,28 @@ and refers to the field, a `var` parameter copies a place, and a literal is
 made. The fields are read last, when the operation runs. A literal takes its
 elements in the same two steps: the places and the getters in their turn, and
 then the fields of what the getters gave, in their order. What a getter gave dies as
-soon as the last of its fields is read, before the next element is.
+soon as the last of its fields is read, before the next element is. What a call takes
+before a later argument that is made in its turn is taken in the same way.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.twoUses
+:::readable MojoGrimoire.Parse.BodyScope.hoistTurned
+*Rule: keywords of the standard library out of order.* The arguments of
+`s.replace(new=f(), old=g())` are evaluated in the order of the text, each to a
+value of its own, and then given to the parameters.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.hoistMade MojoGrimoire.Parse.BodyScope.hoistArgs MojoGrimoire.Parse.BodyScope.elementTurns
+*Rule: what is made in the first round.* A tuple that is no tuple of places is
+made as soon as its elements are evaluated, and so is one that stands in a list
+literal. A list literal that is an element of a literal whose type is known is
+made at the same time. The elements of a literal that come before one made in
+its turn are read before that.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.ownsRight MojoGrimoire.Parse.BodyScope.twoUses
 *Rule: evaluating a chain of comparisons.* The statement that holds
 `a < b < c < d` compares `a` and `b` first, and each other pair only when the
 comparison before it is true:
-
 ```
 var h = a < b
 var m = b
@@ -64,7 +78,10 @@ if h:
 The second operand becomes a value of its own right after the first
 comparison. Each later operand is only borrowed by its two comparisons.
 A getter whose place also has a setter runs for each comparison that reads it,
-with the index that it had.
+with the index that it had. A comparison may take its right operand `var`. It
+copies a place then, but a value, or `b^`, moves into it and leaves nothing for the
+next comparison: `uninitializedUse`. A list literal that is the
+second operand, as in `xs == [1] == ys`, is an array for the next comparison.
 
 Every comparison but the last needs a truth value. All of them give one type,
 which is passed by value, and the first may not raise.
@@ -89,16 +106,15 @@ MojoGrimoire.Parse.BodyScope.hoistPlace 11396264325398189585
 
 MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
-MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
+MojoGrimoire.Parse.BodyScope.beforeConversions 2668122307177412244
 
-MojoGrimoire.Parse.BodyScope.lowerCall 4214528788241985934
-
+MojoGrimoire.Parse.BodyScope.lowerCall 7957553996331979663
 
 MojoGrimoire.Parse.BodyScope.lowerOperands 17272846114302600513
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
-MojoGrimoire.Parse.BodyScope.loadFirst 9765373544341475035
+MojoGrimoire.Parse.BodyScope.loadFirst 5233905186893301811
 
 MojoGrimoire.Parse.BodyScope.loadElems 11130960099935484265
 
@@ -108,5 +124,15 @@ MojoGrimoire.Parse.inParamOrder 14670492378232981562
 
 MojoGrimoire.Parse.BodyScope.loadTuple 4811843000029068583
 
-MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
+MojoGrimoire.Parse.BodyScope.twoUses 8540445712881990720
+
+MojoGrimoire.Parse.BodyScope.hoistMade 17710134121863428911
+
+MojoGrimoire.Parse.BodyScope.hoistArgs 14002720062541831791
+
+MojoGrimoire.Parse.BodyScope.elementTurns 15028643347875353107
+
+MojoGrimoire.Parse.BodyScope.hoistTurned 8222457335759113337
+
+MojoGrimoire.Parse.BodyScope.ownsRight 12458175747549713475
 ```

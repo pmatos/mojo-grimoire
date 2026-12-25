@@ -56,19 +56,6 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .uncaptured => erroneous sc (.notCaptured x)
   | .nested g => outside s!"the function `{g}`"
 
-/-- The callee that makes a value of the type `t`, with its arguments. -/
-def construct (t : Ty) (args : List Expr) : Expr :=
-  match t with
-  | .struct s => if s == heldStruct s then .call s args else .list t [.call (heldStruct s) args]
-  | .list u => if args.isEmpty then .list t [] else .listInit u args
-  | .bool => .call "Bool" args
-  | .string => .call "String" args
-  | .num .bool => .call NumTy.bool.name args
-  | .num k => .call k.name args
-  | .array .. => .call (Print.tyText t) args
-  | .listIter _ (.pointer ..) => .list t args
-  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
-
 /-- Whether the argument `a` of the type `v` cannot be passed as the type `u`:
 instances of one generic type that differ, or types of which none converts to
 the other. The elements of a literal still convert, but no text to a number. -/
@@ -215,14 +202,14 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
   if all.all fun (_, _, sig) => sig == {} then return m
   let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let key (i : Nat) := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
-  let own (fd : FunDecl) := if sd.statics.contains m then fd.params else fd.params.drop 1
+  let own (i : Nat) (fd : FunDecl) := if sd.staticAt i then fd.params else fd.params.drop 1
   -- The receiver of `S.m(…)` is an argument like any other.
   let filled (i : Nat) (fd : FunDecl) : Except Misbinding (List (Ty × Expr)) :=
-    match filledBy p (key i) (own fd) args, filledBy p (key i) fd.params args with
+    match filledBy p (key i) (own i fd) args, filledBy p (key i) fd.params args with
     | .error _, .ok given | .ok given, _ => .ok given
     | .error why, _ => .error why
   let bound (i : Nat) (fd : FunDecl) (sig : CtSig) : M (List (Name × Meaning)) := do
-    let ps := own fd
+    let ps := own i fd
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
@@ -237,7 +224,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     let bind (c : Rival) : M (List (Name × Meaning)) := do
       let some (i, fd) := of c | reject sc (.unknownAttribute s m)
       bound i fd c.sig
-    let receiver := if sd.statics.contains m then none else receiver
+    let receiver := if all.all fun (i, _, _) => sd.staticAt i then none else receiver
     match ← chosenRival r sc m call (rivals.map (·.1)) names (receiver.toList ++ args) bind with
     | .error m => return m
     | .ok c =>
@@ -246,7 +233,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
   caught (do requestMethod r x i (← bound i fd sig)) fun e => do
     -- An argument that does not fit comes before a `where` that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
-    if let .ok given := if receiver.isSome then filledBy p (key i) (own fd) args else filled i fd then
+    if let .ok given := if receiver.isSome then filledBy p (key i) (own i fd) args else filled i fd then
       for (t, a) in given do
         if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
         modify fun st => { st with fresh := st.fresh + 1 }

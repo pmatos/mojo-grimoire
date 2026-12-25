@@ -1,0 +1,164 @@
+struct Q(ImplicitlyCopyable, RegisterPassable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("delQ", self.id)
+
+
+struct W(ImplicitlyCopyable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.id)
+        self.id = copy.id + 100
+
+    def __deinit__(deinit self):
+        print("delW", self.id)
+
+
+def q1(ref a: Q) -> ref [a] Q:
+    return a
+
+
+def q2(ref a: Q, ref b: Q) -> ref [a, b] Q:
+    return a
+
+
+def h(ref a: Q, b: Q) -> ref [a] Q:
+    return a
+
+
+def w1(ref a: W) -> ref [a] W:
+    return a
+
+
+def w2(ref a: W, ref b: W) -> ref [a, b] W:
+    return a
+
+
+def wh(ref a: W, b: W) -> ref [a] W:
+    return a
+
+
+def wi(ref a: W, i: Int) -> ref [a] W:
+    return a
+
+
+def wv(ref a: W, var b: W) -> ref [a] W:
+    print("in")
+    return a
+
+
+struct P(Movable):
+    var a: W
+    var b: W
+    var t: W
+
+    def __init__(out self):
+        self.a = W(1)
+        self.b = W(2)
+        self.t = W(3)
+
+
+struct R(Movable):
+    var a: Q
+    var b: Q
+
+    def __init__(out self):
+        self.a = Q(1)
+        self.b = Q(2)
+
+
+def y3(ref a: W, b: W, c: W) -> ref [a] W:
+    return a
+
+
+def z3(ref a: W, ref b: W, c: W) -> ref [a, b] W:
+    return a
+
+
+struct M(Copyable, ImplicitlyCopyable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.id)
+        self.id = copy.id + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.id)
+        self.id = move.id + 1000
+
+    def __deinit__(deinit self):
+        print("delM", self.id)
+
+    def pick(self, ref o: M) -> ref [o] M:
+        return o
+
+    def me(ref self, o: M) -> ref [self] M:
+        return self
+
+
+def mh(ref a: M, b: M) -> ref [a] M:
+    return a
+
+
+def m1(ref a: M) -> ref [a] M:
+    return a
+
+
+def m2(ref a: M, ref b: M) -> ref [a, b] M:
+    return a
+
+
+struct PM(Movable):
+    var a: M
+    var b: M
+
+    def __init__(out self):
+        self.a = M(7)
+        self.b = M(8)
+
+
+def ov(var a: M) -> Int:
+    print("in", a.id)
+    return a.id
+
+
+def rt() -> M:
+    var z = M(2)
+    var y = M(3)
+    return mh(z, y)
+
+
+def rh(ref a: M, b: M) raises -> ref [a] M:
+    return a
+
+
+def r2(ref a: M, ref b: M) raises -> ref [a, b] M:
+    return a
+
+
+def tk(ref a: M, var b: M) -> ref [a] M:
+    return a
+
+
+def y3m(ref a: M, b: M, c: M) -> ref [a] M:
+    return a
+
+
+def z3m(ref a: M, ref b: M, c: M) -> ref [a, b] M:
+    return a
+
+
+#each
+$body
+#end

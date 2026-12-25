@@ -33,6 +33,7 @@ import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
 import MojoSpec.Parse.DictLoops
+import MojoSpec.Parse.Gathered
 import MojoSpec.Parse.OwnLoops
 import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.IteratorSteps
@@ -45,6 +46,7 @@ import MojoSpec.Parse.IteratorCalls
 import MojoSpec.Parse.ListSource
 import MojoSpec.Parse.ListCalls
 import MojoSpec.Parse.ListConstructors
+import MojoSpec.Parse.NamedMembers
 import MojoSpec.Parse.String
 import MojoSpec.Parse.TextFunctions
 import MojoSpec.Parse.TextValues
@@ -58,7 +60,9 @@ import MojoSpec.Parse.ShownBytes
 import MojoSpec.Parse.TemplateParts
 import MojoSpec.Parse.Templates
 import MojoSpec.Parse.Conversion
+import MojoSpec.Parse.MethodValues
 import MojoSpec.Parse.Initializers
+import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.Implicit
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.ConditionalTypes
@@ -80,14 +84,19 @@ import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.NestedPatterns
 import MojoSpec.Parse.VariableUses
+import MojoSpec.Parse.StoredTarget
 import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.InferLine
+import MojoSpec.Parse.UnreadPlaces
+import MojoSpec.Parse.WholeValues
+import MojoSpec.Parse.CopyCalls
 import MojoSpec.Parse.LateFields
 import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.Hoist
 import MojoSpec.Parse.WriteBack
 import MojoSpec.Parse.Assigned
 import MojoSpec.Parse.TargetNames
+import MojoSpec.Parse.ViewConditional
 import MojoSpec.Parse.Lowering
 import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
@@ -205,6 +214,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.ListConstructors "The constructors of a list by keyword" MojoSpec.Parse.ListConstructors (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.NamedMembers "Members called by their names" MojoSpec.Parse.NamedMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
@@ -232,7 +243,11 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DefaultInits "The initializer that `Defaultable` gives" MojoSpec.Parse.DefaultInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}
 
@@ -266,7 +281,11 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.BareTypes "Types written without parameters" MojoSpec.Parse.BareTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Gathered "A list of what an iterable gives" MojoSpec.Parse.Gathered (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StoredTarget "Loops that assign to a place" MojoSpec.Parse.StoredTarget (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.KeptTargets "What the places of a pattern keep" MojoSpec.Parse.KeptTargets (level := 1)}
 
@@ -275,6 +294,12 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.VariableUses "The variables that a statement uses" MojoSpec.Parse.VariableUses (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnreadPlaces "Statements that only name a place" MojoSpec.Parse.UnreadPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WholeValues "Transfers of whole values" MojoSpec.Parse.WholeValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CopyCalls "Copies and moves by keyword" MojoSpec.Parse.CopyCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 
@@ -285,6 +310,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Assigned "Expressions that assign" MojoSpec.Parse.Assigned (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TargetNames "The scope of a comprehension" MojoSpec.Parse.TargetNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ViewConditional "Conditional expressions of views" MojoSpec.Parse.ViewConditional (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Lowering "Statements before a statement" MojoSpec.Parse.Lowering (level := 1)}
 

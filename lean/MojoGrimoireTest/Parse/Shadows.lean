@@ -39,10 +39,12 @@ private def rejectsIn (d : Name) (pre body : List String) (e : CheckError) : Boo
 
 -- A name that only an enclosing block declares takes a fresh name; one
 -- that the block itself declares, or nothing declares, keeps its own.
-#guard Scopes.declare [[], [("x", "x")]] 0 "x" == ("x$shadow0", [[("x", "x$shadow0")], [("x", "x")]], 1)
-#guard (Scopes.declare [[("x", "x")]] 0 "x").1 == "x"
-#guard (Scopes.declare [[("x", "x$shadow0")], [("x", "x")]] 1 "x").1 == "x$shadow0"
-#guard (Scopes.declare [[], [("y", "y")]] 0 "x").1 == "x"
+#guard Scopes.declare [[], [("x", "x")]] 0 "x" shadowName ==
+  ("x$shadow0", [[("x", "x$shadow0")], [("x", "x")]], 1)
+#guard (Scopes.declare [[("x", "x")]] 0 "x" shadowName).1 == "x"
+#guard (Scopes.declare [[("x", "x$shadow0")], [("x", "x")]] 1 "x" shadowName).1 == "x$shadow0"
+#guard (Scopes.declare [[], [("y", "y")]] 0 "x" shadowName).1 == "x"
+#guard (Scopes.declare [[], [("x", "x")]] 0 "x" fun x _ => x).1 == "x"
 #guard Scopes.resolve [[("x", "x$shadow1")], [("x", "x$shadow0")], [("x", "x")]] "x" == "x$shadow1"
 #guard Scopes.resolve [[], [("y", "y")]] "x" == "x"
 

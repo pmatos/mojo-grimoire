@@ -18,9 +18,11 @@ equality.
 :::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
-its keys and values can be copied, compared or written. It is never copied
+its keys and values can be copied, compared or written. It has `clear` only when
+both are `Deinitable`. It is never copied
 implicitly. The types of its pairs and of what its methods give are declared
-with it.
+with it. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+`Iterable`.
 :::
 
 :::readable MojoGrimoire.Parse.keywordDictMethods MojoGrimoire.Parse.keywordDictDecl
@@ -30,8 +32,9 @@ the section above gives to it, and its own way to hash a key.
 
 :::readable MojoGrimoire.Parse.setDecl MojoGrimoire.Parse.setLiteralDecl
 *Definition: the declaration of `Set[T]`.* It has the members that the
-section above gives to every set, and those that take another set only when
-its elements can be copied. Such a set can be copied, compared and hashed,
+section above gives to every set, but `add` and `clear` only when its elements
+are `Deinitable`, and those that take another set only when they can be
+copied too. Such a set can be copied, compared and hashed,
 and one whose elements can be written is written. It is never copied
 implicitly. A set literal of $`n` elements calls a function that takes them.
 :::
@@ -51,13 +54,13 @@ of $`x` count.
 ```pins
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
-MojoGrimoire.Parse.entryDecl 18277633850210968665
+MojoGrimoire.Parse.entryDecl 5758330562785470242
 
 MojoGrimoire.Parse.dictParts 5423014761084662511
 
-MojoGrimoire.Parse.dictDecl 3476853375084806077
+MojoGrimoire.Parse.dictDecl 10367747097801958488
 
-MojoGrimoire.Parse.setDecl 3403448193146567814
+MojoGrimoire.Parse.setDecl 2363173468613333693
 
 MojoGrimoire.Parse.setLiteralDecl 10361706525462959135
 

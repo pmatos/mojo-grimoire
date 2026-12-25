@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Check.LibraryNames
+import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Core.Types
 
@@ -14,46 +15,65 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The arguments that fill the first parameters, by the place of each in
-the text (`bindArgs`); none when a parameter that is left out stands before
-one that is given, as the model passes no value for it. -/
-def leading (filled : List (Option Nat)) : Option (List Nat) :=
-  let given := filled.takeWhile (·.isSome)
-  if (filled.drop given.length).any (·.isSome) then none else some (given.filterMap id)
+/-- What a call passes for a parameter: the argument at a place in the text, or
+the number that the library gives a parameter that is left out. -/
+inductive Filler where
+  | given (i : Nat)
+  | value (e : Expr)
+
+/-- What fills the parameters `ps` up to the last that a call gives an argument, by
+the place of each in the text (`bindArgs`). It is none when one before that is left
+out whose value the model does not know. -/
+def leading (ps : List Formal) (filled : List (Option Nat)) : Option (List Filler) :=
+  let upTo := (filled.reverse.dropWhile (·.isNone)).length
+  ((filled.take upTo).zip ps).mapM fun
+    | (some i, _) => some (.given i)
+    | (none, ⟨_, _, some (.int n)⟩) => some (.value (.int n))
+    | _ => none
 
 /-- The arguments that fill the parameters `ps`, by the place of each in the
 text (`bindArgs`), and the names of the parameters that the last of them fill
 where the function has some that only a keyword reaches, or is `count`, which
 has a value for each. Any other function has values only for its first
 parameters (`leading`). -/
-def fillers (ps : List Formal) (filled : List (Option Nat)) : Option (List Nat × List Name) :=
-  if !ps.any (·.kind == .keyword) && ps.map (·.name) != ["start", "step"] then (leading filled).map (·, []) else
+def fillers (ps : List Formal) (filled : List (Option Nat)) : Option (List Filler × List Name) :=
+  if !ps.any (·.kind == .keyword) && ps.map (·.name) != ["start", "step"] then (leading ps filled).map (·, []) else
   let given := filled.zip ps
   let front := given.takeWhile fun (i, p) => i.isSome && p.kind != .keyword
   let rest := (given.drop front.length).filterMap fun (i, p) => i.map (·, p.name)
-  some (front.filterMap (·.1) ++ rest.map (·.1), rest.map (·.2))
+  some ((front.filterMap (·.1) ++ rest.map (·.1)).map .given, rest.map (·.2))
+
+/-- The call `e` with its arguments, in the order of the parameters, evaluated in
+the order `turns` of the text; `e` itself when that is empty. -/
+def inTextOrder (turns : List Nat) (e : Expr) : Expr :=
+  if turns.isEmpty then e else .call turnedLibrary [e, .list .int (turns.map fun i => Expr.int (Int.ofNat i))]
 
 /-- The callee and the arguments of a call of `f`, whose overloads have the
-parameters `cs`, with the values `values` given by the names `names`. `turned`
-says whether the order of the text differs from that of the parameters in
-what the call does, which the model does not follow here. It gives none for
-that call and for one whose parameters the model does not name. -/
+parameters `cs`, with the values `values` given by the names `names`, and the
+places of the arguments in the text (`inTextOrder`) when that order differs
+from that of the parameters in what the call does, as `turned` tells. It gives
+none for a call whose parameters the model does not name. -/
 def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name))
-    (values : List Expr) (turned : List Nat → Bool) : Option (Name × List Expr) :=
+    (values : List Expr) (turned : List Nat → Bool) : Option (Name × List Expr × List Nat) :=
   let found := cs.filterMap fun ps => (bindArgs ps names).toOption.map (ps, ·)
   if names.any (·.any unmodelledParameters.contains) then none else
   match cs, found with
   | [], _ => none
   | _, (ps, filled) :: _ => do
     let (order, given) ← fillers ps filled
-    guard (!turned order)
-    some (if blockFunctions.contains f then f else givenCallee given f, order.filterMap (values[·]?))
+    let places := order.filterMap fun | .given i => some i | .value _ => none
+    let turns := if !turned places then [] else
+      order.map fun | .given i => i | .value _ => values.length
+    let filler : Filler → Option Expr
+      | .given i => values[i]?
+      | .value e => some e
+    some (if blockFunctions.contains f then f else givenCallee given f, order.filterMap filler, turns)
   | [ps], [] => match bindArgs ps names with
-    | .error why => some (misboundCallee why, values)
+    | .error why => some (misboundCallee why, values, [])
     | .ok _ => none
   -- No form of `range` takes four arguments.
-  | _, [] => some (if f == "range" then (f, values ++ List.replicate 4 (.bool false))
-      else (noMatchName f, values))
+  | _, [] => some (if f == "range" then (f, values ++ List.replicate 4 (.bool false), [])
+      else (noMatchName f, values, []))
 
 /-- The form and the arguments of a call of `split` on a text (#1820) with the
 arguments `values`, some of them given by the names `names`: a separator and

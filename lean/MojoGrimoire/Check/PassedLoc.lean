@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.PointerUse
 
 /-!
@@ -68,6 +69,8 @@ def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedL
   held.filterMapM fun ((declared, wanted), (kind, given)) => do
     let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted
     let p :: ps := o.places.map (·.place) | return none
+    -- The library's own comparisons take two values with the same origins.
+    if o.places.all (isHeldSlot ·.root) then return none
     let places := p :: ps
     return some { conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }
 
@@ -79,8 +82,13 @@ def pointedLocs (prog : Program) (e : Expr) : CheckM (List Place) := do
     | .method p m args | .withDrops (.method p m args) _ _ _ => tryCatch (do
         pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))) fun _ => pure none
     | _ => pure none
-  let ps := ((← settledResult prog e t).map originParts).getD []
-  pure ((ps.filter fun q => !isOpenRoot q.root && q.root != consumedRoot).map (·.place))
+  let t ← settledResult prog e t
+  let ps := (t.map originParts).getD []
+  ((ps.filter fun q => !isOpenRoot q.root && q.root != consumedRoot).map (·.place)).mapM fun q => do
+    match q with
+    -- The content of a text, which a view shows, is no place that a program can read.
+    | .index p _ => pure (if !t.any namesPlaces && (← placeTy prog p) == .string then p else q)
+    | q => pure q
 
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
 or a part of it. Every element of a list or an array is one step of the

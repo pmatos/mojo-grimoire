@@ -186,12 +186,10 @@ probes on which the model disagrees, by cause:
   `ge_simd`), views and members of a String (`ty_str*`, `mi_tstr`),
   `Some[...]` (`ge_some*`, `fv_some`), `ex_iter`, `mi_ct_in_type`;
 - `X()` for a bound that promises an initializer, and the initializer that
-  `Defaultable` gives (`tr_init`, `tr_dfl_*`, `ex_defaultable`);
+  `Defaultable` gives (`tr_init`, `ex_defaultable`);
 - a function with a default that is no literal as a value (`fv_keep`);
-- a copy between two conversions, which is a gap of the keyword arguments
-  (`random_14`);
 - single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`,
   `ty_notype`.
 
 `random_*` and two more generators gave 1,490 calls and programs that the model
-runs as the compiler does, but for the copies between conversions.
+runs as the compiler does.

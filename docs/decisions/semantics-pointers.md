@@ -86,6 +86,21 @@ others keep the older way: with the pass on for all of them, 31 recorded program
 Rejected: a copy for each origin. The copy would name variables that are not in
 its scope, and a recursive call could need copies without end.
 
+## Pointers in tuples and optional values
+
+The type of a tuple is a struct whose name is the text of its elements' types. That text cannot
+hold an origin: a struct would name variables of one function. So the library's struct has an
+origin parameter for each origin, `Tuple[Pointer[Int, Self.held0], Int]`, and the type of a
+value has the origins after the name, as that of any struct with origin parameters
+(`MojoGrimoire.Check.holdingTy`). The rules for such structs then hold for tuples and
+optional values with no more code. A view in one is a view with a named origin, as in a field.
+
+Pointers to memory that no variable holds keep their text, since it says all.
+Dictionaries and the other collections do not have such parameters yet.
+
+An empty optional value of such a type names places that it does not point to. A use of it uses them all
+the same, as Mojo does, but making it does not (`MojoGrimoire.Elab.makesEmpty`).
+
 ## The variable of a loop
 
 The variable of `for ref x in xs` is a reference to the place `xs[i]`, so that all reads

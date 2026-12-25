@@ -37,7 +37,9 @@ its getter as a method.
 is made before it is passed, so its elements take the types that they have
 on their own. A parameter of the type `Tuple[Int, Float64]` rejects
 `(1, 2)`. An argument that is a conditional is typed without the parameter's
-type too: its arms decide its type (see conditional expressions).
+type too: its arms decide its type (see conditional expressions). Where a view is
+taken, the list that the conditional chooses is converted to a view of it,
+unless an arm is a list literal.
 :::
 
 :::readable MojoGrimoire.Parse.typeElement
@@ -69,17 +71,17 @@ have one type.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleLiteral 14525739816826110317
+MojoGrimoire.Parse.tupleLiteral 17415346326523498587
 
 MojoGrimoire.Parse.fitsElement 15196590554618663583
 
 MojoGrimoire.Parse.eagerValue 1572428613051718611
 
-MojoGrimoire.Parse.argumentTy 17964808644854526583
+MojoGrimoire.Parse.argumentTy 7097360100634028975
 
 MojoGrimoire.Parse.typeElement 18379144873098302953
 
-MojoGrimoire.Parse.tupleCreation 14971219229356479984
+MojoGrimoire.Parse.tupleCreation 8127122411788921716
 
 MojoGrimoire.Parse.defaultElement 12078129609326136751
 

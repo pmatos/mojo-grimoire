@@ -137,7 +137,8 @@ of these classes, each with the names or types it concerns:
   no default value after one that has one (`invalidParameter`);
 * decorators: one that its declaration cannot have, whose arguments it does
   not take, or that contradicts another (`invalidDecorator`), and a function
-  that is always inlined and calls itself (`inlinedRecursion`);
+  that is always inlined and calls itself (`inlinedRecursion`), or a use of one that
+  is `@unavailable` (`unavailableFunction`);
 * functions inside functions: an entry of a capture list that names no
   variable, or says `^` without `var` (`invalidCapture`), and a use of a
   variable of the function around it that a function does not capture, or of
@@ -162,7 +163,8 @@ reference to a new value used by value `escapingReference`.
 ```pins
 MojoGrimoire.Core.CaseFault.error 16421899882076073151
 
-MojoGrimoire.Check.CheckError 15808875071919607145
+MojoGrimoire.Check.CheckError 12108978596662950602
+
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

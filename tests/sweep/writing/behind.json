@@ -1,17 +1,11 @@
 {
   "note": "Probes of tests/sweep/writing/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "writing/bd_22": 2056,
     "writing/m_set": 2056,
-    "writing/td_extra": 2056,
     "writing/td_generic_method": 2056,
-    "writing/td_generic_method2": 2056,
     "writing/td_mutself": 2056,
     "writing/td_mutself_nocall": 2056,
     "writing/td_raises": 2056,
-    "writing/td_result_call": 2056,
-    "writing/td_static": 2056,
-    "writing/td_type": 2056,
-    "writing/vt_33": 2056
+    "writing/td_result_call": 2056
   }
 }

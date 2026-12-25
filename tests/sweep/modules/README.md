@@ -220,13 +220,13 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 1,011 probes of the three folders, 493
+Steps 1 to 4 of the loop are done: all 1,046 probes of the three folders, 502
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 959 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 997 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
-`behind.json` list the other 52:
+`behind.json` list the other 49:
 
 - Most hold a syntax error, which the model rejects without a class of
   its own, or need something the model lacks in one file too: nested

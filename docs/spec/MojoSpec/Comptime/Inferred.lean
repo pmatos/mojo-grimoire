@@ -35,7 +35,7 @@ MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
 MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
 
-MojoGrimoire.Comptime.inferFrom 4905230098194480372
+MojoGrimoire.Comptime.inferFrom 16696828286936368092
 
 MojoGrimoire.Comptime.inferDefaults 8297682441976373095
 ```

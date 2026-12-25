@@ -99,6 +99,10 @@ def textView (x : Name) (fuel : Nat) : P Ty := do
       let _ ← next
       let _ ← next
       return .struct "StaticString"
+  if (← get).inHolder then
+    let (_, o) ← pointerOrigin fuel
+    expectSym "]"
+    return .listIter (.struct "$text") (.held .reading o)
   let os ← viewOrigin fuel
   expectSym "]"
   modify fun s => { s with viewOrigin := os }

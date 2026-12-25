@@ -17,6 +17,11 @@ with the code. The checks that a signature or a field needs are
 noted with it.
 :::
 
+:::readable MojoGrimoire.Comptime.turnInMethod
+*Rule: closures in methods.* The body of a closure is looked at where the closure
+stands. In a method, that is after the signature of the method.
+:::
+
 ```pins
 MojoGrimoire.Comptime.declareCheck 1094408166077422075
 
@@ -25,4 +30,6 @@ MojoGrimoire.Comptime.setTurn 14610038973904638758
 MojoGrimoire.Comptime.isCheck 13964032773667418618
 
 MojoGrimoire.Comptime.noting 10123159192126742425
+
+MojoGrimoire.Comptime.turnInMethod 5845957627028445574
 ```

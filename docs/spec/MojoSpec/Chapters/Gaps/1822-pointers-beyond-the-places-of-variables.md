@@ -4,7 +4,6 @@
 def main():
     var x = 1
     var p = Pointer(to=x)
-    var o = Optional(p)   # a pointer in an optional value
     print(p)              # the address that a pointer holds, as text
 ```
 
@@ -24,7 +23,12 @@ of these
 - The types `MaybeUninit`, `ManagedAllocation` and `Alignment`, the methods of an
   `Allocation` that fill it, and the methods of a pointer that gather a vector from
   places apart, `strided_load` and `gather`.
-- A pointer to places of variables in a tuple or in an optional value.
+- A pointer to places of variables in a dictionary or in another collection that is no list, array,
+  tuple or optional value.
+- The references that end when a call is given a pointer that may change a list. With
+  `var t = (Pointer(to=xs), 3)`, a reference `ref x = xs[0]` is invalid after `t[1]` or `len(t)`, since
+  these are calls that are given `t`. The specification lets `x` stay valid. The same holds for a pointer
+  or a struct that holds one as the argument for a parameter of any convention.
 - A static method that is called with the origins of its struct, `V[origin_of(x)].make(x)`.
 - A type of a struct that names some of its parameters, some of them origins, and leaves the
   rest open with `...`, as in `V[n=3, ...]`.

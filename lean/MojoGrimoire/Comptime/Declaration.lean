@@ -9,6 +9,16 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- Checks the value `m` of the constant `c` against the traits that bound it,
+if it is a type. -/
+def checkBounded (c : CtConst) (m : Meaning) : M Unit := do
+  let some ks := memberBounds (← get).source c | return
+  let out := (← get).out
+  match m with
+  | .type t => if let some k := ks.find? (!meetsBound out t ·) then addError (.typeMismatch (.struct k) t)
+  | .value _ t => if t != .unknown then addError (.typeMismatch (.struct "AnyType") t)
+  | _ => pure ()
+
 /-- Checks the constants of the declaration `owner`, or of the file, that
 `chosen` tells. -/
 def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × Meaning))
@@ -23,9 +33,14 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
           if let some m ← constantOf owner (owner.elim "" (· ++ ".")) names x then
             let f ← checkerOf r sc m
             setTurn f turn
+            caught (do checkBounded c (← compute r sc m)) fun _ => pure ()
             modify fun st => { st with out := { st.out with
               order := st.out.order ++ (List.range st.out.funs.length).filterMap fun i =>
                 if (st.out.funs[i]?).any (·.name == f) then some (Decl.func i) else none } }
+          else if owner.isSome && (memberBounds (← get).source c).isNone then
+            match c.bounds.findSome? (nameError (← get).out false) with
+            | some e => addError e
+            | none => caught (do addExtra (.decl "check__type" (← r.ty sc c.ty) none)) addError
       else
         let params ← unknownParams r name c.sig names
         let facts ← declaredClaims r name c.sig params names []

@@ -105,6 +105,20 @@ def BodyScope.hoistAll (sc : BodyScope) : List Expr → LowerM (List Expr)
     pure (e :: (← sc.hoistAll es))
 end
 
+/-- The arguments `es` of a call of the library, in the order of its parameters,
+each evaluated now in the order of the text, in which `places` gives the place of
+each (`turnedLibrary`). -/
+def BodyScope.hoistTurned (sc : BodyScope) (places : List Expr) (es : List Expr) : LowerM (List Expr) := do
+  let rank (i : Nat) : Int := match places[i]? with
+    | some (.int k) => k
+    | _ => es.length
+  let turns := (List.range es.length).mergeSort fun i j => rank i ≤ rank j
+  let made ← turns.mapM fun i => do
+    let (x, e) := splitKeyword (es.getD i (.bool false))
+    let e ← sc.hoist e
+    pure (i, x.elim e (keywordArg · e))
+  pure ((List.range es.length).zip es |>.map fun (i, e) => (made.lookup i).getD e)
+
 /-- The elements `es` of a literal, with each place read now, in its turn, and
 the getter of a field of a subscript read late called in its turn too. -/
 def BodyScope.loadElems (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
@@ -169,20 +183,23 @@ def BodyScope.keepValue (sc : BodyScope) (prm : Param) : Expr → LowerM Expr
     pure (.place (.var h))
 
 /-- The operands `es` of the call `e`, with those that it reads before it calls
-a getter for a field (`TyEnv.loadedFirst`) read now, in their order, and those
-with a parameter in `kept` in hidden variables, which a pointer keeps. -/
+a getter for a field (`TyEnv.loadedFirst`), or makes a later argument in its
+turn (`turnsBefore`), read now, in their order, and those
+with a parameter in `kept` in hidden variables, which a pointer keeps. An argument for
+`*xs` moves into its hidden variable, as it does into the pack. -/
 def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : List (Option Param) := []) :
     LowerM (List Expr) := do
   let env := (← get).env
   let keeps := kept.map Option.isSome
-  if !env.loadsWait sc.prog e es && !keeps.any id then return es
+  let turns := if seesTurns sc.prog then turnsBefore es (env.argumentSteps sc.prog e es) else []
+  if !env.loadsWait sc.prog e es && !keeps.any id && turns.isEmpty then return es
   let first := env.loadedFirst sc.prog e es keeps
   let prms := env.operandParams sc.prog e
   es.zipIdx.mapM fun (a, i) => do
     if let some prm := kept.getD i none then return ← sc.keepValue prm a
     let a ← sc.loadLiteral a
-    let h ← hiddenName
-    if first.getD i false then
+    let h ← if a matches .place _ && prms[i]?.any (fun p => p.conv == .owned && !standsForPack p.name) then turnName else hiddenName
+    if first.getD i false || turns.getD i false then
       sc.emit (.decl h ((prms[i]?.map (·.ty)).getD .unknown) (some a))
       sc.heldValue h
     else if i < first.length && env.latePart sc.prog a then
@@ -190,10 +207,48 @@ def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : Lis
       pure (.place (.var h))
     else pure a
 
+/-- The operand `a` of the type `t` evaluated now (`hoist`). A tuple that is no
+tuple of places is made now too, and so one in a list literal. -/
+def BodyScope.hoistMade (sc : BodyScope) (t : Ty) (a : Expr) : LowerM Expr := do
+  let made (t : Ty) (a : Expr) : LowerM Expr := do
+    let tuple := a matches .call "$tuple" _ && seesTurns sc.prog && !(← get).env.tupleOfPlaces sc.prog a
+    let a ← sc.hoist a
+    if !tuple then return a
+    let h ← hiddenName
+    sc.emit (.decl h ((heldTy? sc.prog t).getD t) (some a))
+    sc.heldValue h
+  match a with
+  | .list .unknown es => do pure (.list .unknown (← es.mapM (made (TyEnv.listSteps.elementTy t))))
+  | a => made t a
+
+/-- The arguments `es` of the call `e`, each evaluated now (`hoistMade`). -/
+def BodyScope.hoistArgs (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
+  let prms := (← get).env.operandParams sc.prog e
+  es.zipIdx.mapM fun (a, i) => sc.hoistMade ((prms[i]?.map (·.ty)).getD .unknown) a
+
 /-- The arguments `es` of the call `e`, each evaluated now when a conversion
 or a getter of one waits for another (`TyEnv.waits`). -/
 def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
-  if (← get).env.waits sc.prog e then sc.loadFirst e (← sc.hoistAll es) else pure es
+  if (← get).env.waits sc.prog e then sc.loadFirst e (← sc.hoistArgs e es) else pure es
+
+/-- The elements `es` of a literal, of the types `ts`, with those that it loads
+before it makes a later tuple of places in its turn read now. A list literal
+whose type is expected is made now, before those. -/
+def BodyScope.elementTurns (sc : BodyScope) (ts : List Ty) (es : List Expr) : LowerM (List Expr) := do
+  let typed i := ts.getD i .unknown != .unknown
+  if !seesTurns sc.prog || !(← get).env.elementsTurn sc.prog es (typed 0) then return es
+  let es ← es.zipIdx.mapM fun (a, i) => do
+    let a ← sc.hoistMade (ts.getD i .unknown) a
+    if !(typed i && a matches .list _ (_ :: _)) then return a
+    let h ← hiddenName
+    sc.emit (.decl h (ts.getD i .unknown) (some a))
+    sc.heldValue h
+  let turns := turnsBefore es ((← get).env.elementSteps sc.prog es)
+  es.zipIdx.mapM fun (a, i) => do
+    if !turns.getD i false then return a
+    let h ← elementName a
+    sc.emit (.decl h (ts.getD i .unknown) (some a))
+    sc.heldValue h
 
 /-- The operator `op` on the operands `a` and `b`, evaluated now where a
 conversion waits for them (`beforeConversions`, #2047). -/
@@ -267,7 +322,7 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
     let e := .call f (← sc.loadKept made (.call f es) es)
     return (← get).env.readingValue sc.prog made e
   if !(← get).env.waits sc.prog (.call f es) then return .call f es
-  let es ← sc.hoistAll es
+  let es ← sc.hoistArgs (.call f es) es
   let (f, es) := match boundName? f with
     | some g => let (ts, g) := calleeTurns g
       let order := constantTurns ts es
@@ -278,13 +333,28 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
   if f == tupleCall && (← get).env.mixedTuple sc.prog es then return .call f (← sc.loadTuple es)
   pure (.call f (← sc.loadFirst (.call f es) es))
 
+/-- Whether the comparison `e` takes its right operand `var`. -/
+def BodyScope.ownsRight (sc : BodyScope) (env : TyEnv) (e : Expr) : Bool :=
+  match (inferExpr sc.prog env .unknown e).1 with
+  | .call f _ => ((findCallee sc.prog f).bind (·.params[1]?)).any (·.conv == .owned)
+  | _ => false
+
 /-- The two uses of the operand `e` that two comparisons of a chain borrow,
-the first and the last, once `e` is evaluated (#1819). A literal has no type
-of its own, and a getter that is read late runs for each. -/
-def BodyScope.twoUses (sc : BodyScope) (e : Expr) : LowerM (Expr × Expr) := do
-  match ← sc.hoist e with
-  | .transfer p => pure (.place p, .transfer p)
-  | .place (.transferred p) => pure (.place p, .place (.transferred p))
+the first, by `compare`, and the last, once `e` is evaluated (#1819). A literal has no type
+of its own, and a getter that is read late runs for each. A comparison that takes a
+transfer `var` leaves nothing for the next one, and a list literal that is the
+`second` operand is an array for the next one. -/
+def BodyScope.twoUses (sc : BodyScope) (second : Bool) (compare : Expr → Expr) (e : Expr) : LowerM (Expr × Expr) := do
+  let e ← sc.hoist e
+  let env := (← get).env
+  match e with
+  | .transfer p => pure (if sc.ownsRight env (compare e) then e else .place p, e)
+  | .place (.transferred p) => pure (if sc.ownsRight env (compare e) then e else .place p, e)
+  | .list .unknown _ =>
+    if !second then return (e, e)
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some e))
+    pure (e, ← sc.heldValue h)
   | e => pure (e, e)
 
 end MojoGrimoire.Parse

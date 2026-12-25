@@ -141,7 +141,8 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     if m.contains '$' && m.endsWith "$chars" || !m.contains '$' then lasting (e, r) else (e, r)
   | some (.struct _), _, _ => lasting (stringCall m (textOf (receiver, t)).1 args (views := views))
   | some (.listIter ..), _, _ => stringCall m receiver args (views := 0 :: views)
-  | _, _, _ => stringCall m receiver args (views := views)
+  -- `write` takes a value of any type that can be written.
+  | _, _, _ => stringCall m receiver args (views := if m == "write" then [] else views)
 
 /-- The expression `e` as one whose value nothing keeps: the list that a text
 is cut into then needs no place, as if its parts never died (#1820). -/

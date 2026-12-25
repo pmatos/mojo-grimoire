@@ -14,6 +14,11 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether the parameter `p` has a type that it may be declared with: `None` is
+one for an `out` parameter, whose function has no result to give (#1599). -/
+def validParam (prog : Program) (p : Param) : Bool :=
+  p.conv == .out && p.ty == .noneType || validTy prog p.ty
+
 /-- Rejects free functions with initializer, destructor or method-only
 operator names. At the declaration or first lookup the name is checked
 before the signature, including the number of operands (#1174). -/
@@ -51,7 +56,7 @@ def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
 /-- Resolve a member parameter's type before checking that a `deinit`
 parameter has the enclosing struct's type (#1019), which no `*xs` has. -/
 def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
-  unless validTy prog q.ty do throw (typeError prog q.ty)
+  unless validParam prog q do throw (typeError prog q.ty)
   if q.conv == .deinit && (!isOwn s q.ty || standsForPack q.name) then throw (.invalidSelf fn)
 
 /-- A method or destructor resolves each parameter before checking its
@@ -89,8 +94,8 @@ def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
 `deinit` or `var`, and no result, not even a reference to `None`. The
 parameter may be named anything. The compiler first walks the parameters
 (`memberParams`), and then reports a missing `self`, its type, a second
-parameter, the result, `raises` (#1918), any convention but `deinit` or `var`,
-and a wrong decorator (`allDecorators`). -/
+parameter, `raises`, the result, any convention but `deinit` or `var`, and a wrong
+decorator (`allDecorators`). -/
 def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   checkParamOrder fd
   memberParams prog s fd.name [] fd.params
@@ -98,6 +103,7 @@ def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckEr
   if self.conv == .out then throw (.invalidSelf fd.name)
   unless isOwn s self.ty do throw (.invalidSelf fd.name)
   if fd.params.length > 1 then throw (.arityMismatch fd.name 1 fd.params.length)
+  if fd.raises then throw (.invalidReturn fd.name)
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
   if fd.raises != .none then throw (.invalidReturn fd.name)
   unless self.conv == .deinit || self.conv == .owned do throw (.invalidSelf fd.name)

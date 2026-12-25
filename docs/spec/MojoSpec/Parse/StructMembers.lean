@@ -16,11 +16,24 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances
-*Definition: the traits of a head.* A composition joins traits by `&`, and
-parentheses may group a part of it. Each trait is recorded once, in the order
-written. A conformance is a composition, with the condition after its `where`,
-if it has one. `not K` stands for `K where False`.
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.entryMessageText MojoGrimoire.Parse.traitEntry MojoGrimoire.Parse.conformances
+*Definition: the list of traits.*
+
+$$`\begin{array}{lcl}
+\mathit{traits} & ::= & (\,) \mid (\mathit{entry}~(,~\mathit{entry})^*~,^?) \\
+\mathit{entry} & ::= & \mathit{composition}~(\mathsf{where}~e)^? \mid \mathsf{not}~\mathit{composition}~(\mathsf{else}~e)^? \\
+\mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
+\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition})
+\end{array}`
+
+The struct has the traits before `where` only when the condition after it holds.
+An entry after `not` is a trait that the struct opts out of, with the message
+of the errors about it. An unknown trait name fails resolution. Empty
+parentheses after the name declare no conformances. Each entry in the comma list
+may join names with `&`, and the list may end with a comma. For example,
+`S((Movable & Copyable),)` declares the same traits in the same order as
+`S(Movable, Copyable)`. An entry that no list may hold, such as one with `not`
+twice, is kept, and is an error once the traits are checked.
 :::
 
 :::readable MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers
@@ -33,7 +46,11 @@ The destructor has `self` alone as its parameter.
 ```pins
 MojoGrimoire.Parse.traitComposition 8742463182203813731
 
-MojoGrimoire.Parse.conformances 5043660829022961691
+MojoGrimoire.Parse.conformances 12605284315956793685
+
+MojoGrimoire.Parse.entryMessageText 5834612594361004107
+
+MojoGrimoire.Parse.traitEntry 5374399319071390944
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 

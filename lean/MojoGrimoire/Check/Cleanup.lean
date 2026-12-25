@@ -41,7 +41,7 @@ def leaveBy (prog : Program) (t : Ty) : Way → CheckM Unit
   | .exit k => checkLoopExit prog k
   | .raised | .around => do
     modify ({ · with raising := true, errorKind := t })
-    leaveEdge prog
+    leaveEdge
 
 /-- Checks a cleanup, `clause`, for the way `w`, which its body leaves by
 `edge`, with an error of the type `t`. The result of a `return`, if it is a value, waits in a variable of

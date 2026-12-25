@@ -251,6 +251,5 @@ than `with`:
 - when the old value of an outer variable dies that an inner block assigns
   (`ref_*`, `m_ref_change`, `ep_place_later`, `x_reassign_noexit`,
   `dead_after_ret_*`; #1592, #1594);
-- an `Optional` or a tuple stored at a subscript (`to_index_optional`,
-  `to_index_tuple`), and the messages for `as x: Int:` and `as a + 1`
+- an `Optional` stored at a subscript (`to_index_optional`), and the messages for `as x: Int:` and `as a + 1`
   (`as_typed`, `to_sum`).

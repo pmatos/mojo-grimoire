@@ -37,6 +37,7 @@ parameters named, or of parts of them, such as `ref [a.x]`; it names at least on
 error falls at the first token of its body or, if absent, at the end
 of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
+The decorators of a function say what its body may be (`markUnfit`).
 A free function or a parameter may have none of these names
 (`nonDiscardName`). Each parameter is in scope in the types of later
 parameters, the result and the body, `*xs` as `xs`. For example, in
@@ -68,11 +69,16 @@ must have the origin $`o`. The list `[m: Bool, //, o: Origin[mut=m]]` means
 the same as `[o: Origin]`.
 :::
 
+:::readable MojoGrimoire.Parse.writtenParts MojoGrimoire.Parse.FnParams.writtenParts
+*Definition: the origins that a type names.* An origin parameter can also stand inside
+the arguments of a type: in $`t` of `Tuple[Pointer[T, o], Int]`, `Optional[Pointer[T, o]]`
+and lists of these.
+:::
+
 :::readable MojoGrimoire.Parse.sharedParams MojoGrimoire.Parse.withPlaces MojoGrimoire.Parse.withShared
 *Definition: what an origin parameter stands for.* When no pointer that the
 function takes has the origin $`o`, then in the type of the result and in the
 body, $`o` stands for the places passed for the parameters `ref [o] a: T`. So in
-
 ```
 def f[o: Origin](ref [o] a: T) -> Pointer[T, o]:
 ```
@@ -90,16 +96,31 @@ initializer, `__init__(out self, *, deinit move: Self)`, with the
 struct's name or `Self` as the type.
 :::
 
+:::readable MojoGrimoire.Parse.receiverFirst
+*Rule: the value that is made or destroyed.* The `out` parameter of `__init__` may stand
+anywhere among the parameters and may have any name. It is the new value, and the
+body knows it by that name alone: after `def __init__(n: Int, out t: Self)`, the
+body writes `t.n = n`, and `self` is an unknown name there. No call passes it, so
+the other parameters bind as if it stood first. The `deinit` parameter of a
+destructor may have any name too.
+:::
+
 :::readable MojoGrimoire.Parse.checkImplicit
 *Rule: implicit initializers.* `@implicit` stands only before an `__init__`
 that a call with one positional argument can run: it has a parameter after
 `out self`, and any others have default values.
 :::
 
-```pins
-MojoGrimoire.Parse.funDecl 16097128813885834417
+:::readable MojoGrimoire.Parse.markStatic
+*Definition: static methods.* The decorator `@staticmethod` is read before the
+method, and recorded with it once the method is read.
+:::
 
-MojoGrimoire.Parse.sharedParams 10814870316490536135
+```pins
+
+MojoGrimoire.Parse.funDecl 8016850959859872434
+
+MojoGrimoire.Parse.sharedParams 1086528929780609681
 
 MojoGrimoire.Parse.withShared 7201669554107178135
 
@@ -109,8 +130,15 @@ MojoGrimoire.Parse.checkImplicit 15466481973213147702
 
 MojoGrimoire.Parse.takeOrigins 4007202715278478917
 
+MojoGrimoire.Parse.receiverFirst 14137160256349256647
+
 MojoGrimoire.Parse.raising 1212513667881140219
 
 MojoGrimoire.Parse.withPlaces 11261994065177769789
 
+MojoGrimoire.Parse.writtenParts 5453074168051194079
+
+MojoGrimoire.Parse.FnParams.writtenParts 7073588397371922396
+
+MojoGrimoire.Parse.markStatic 16182648551522817378
 ```

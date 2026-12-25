@@ -14,13 +14,15 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- What a decorator stands on. A `caseType` is an `enum` or a `union`. -/
+/-- What a decorator stands on. A `caseType` is an `enum` or a `union`, a `constant`
+one that a `comptime` declares. -/
 inductive Decorated where
   | function
   | method
   | struct
   | caseType
   | trait
+  | constant
   deriving DecidableEq
 
 /-- The number of the arguments of a decorator, 0 without parentheses. -/
@@ -36,11 +38,41 @@ def checkDeprecated (declares : Name → Bool) (d : Decorator) : Except CheckErr
     if declares f then pure () else throw (.invalidDecorator d.name)
   | _ => throw (.invalidDecorator d.name)
 
+/-- Whether `s` is the number of a version, such as `1.0`, `1.2.3` or `2.0rc1`. -/
+def versionText (s : String) : Bool :=
+  let digits (x : String) := !x.isEmpty && x.all Char.isDigit
+  match (s.splitOn ".").reverse with
+  | [] => false
+  | last :: rest =>
+    rest.all digits && (digits last || ["rc", "a", "b"].any fun k =>
+      match last.splitOn k with
+      | [x, y] => digits x && digits y
+      | _ => false)
+
+/-- Checks the arguments of `@stable`: none without parentheses, or the version
+since when. Only an import can have `recursive=True`. -/
+def checkStable (d : Decorator) : Except CheckError Unit :=
+  match d.args with
+  | none => pure ()
+  | some [.keyText "since" v] => if versionText v then pure () else throw (.invalidDecorator d.name)
+  | _ => throw (.invalidDecorator d.name)
+
+/-- The decorators that say who may use a declaration, of which it may have one. -/
+def useDecorators : List Name := ["deprecated", "stable", "unavailable"]
+
+/-- Checks a decorator of `useDecorators` on what `on` says: only functions and methods
+are `@unavailable`. -/
+def checkUse (on : Decorated) (declares : Name → Bool) (d : Decorator) : Except CheckError Unit :=
+  if d.name == "stable" then checkStable d
+  else if d.name == "unavailable" && !(on matches .function | .method) then throw (.invalidDecorator d.name)
+  else checkDeprecated declares d
+
 /-- Checks one decorator that gives an inline level, given the level `level`
 that those after it gave: its arguments, and that it gives the same. -/
 def checkLevel (level : Option InlineLevel) (d : Decorator) : Except CheckError (Option InlineLevel) := do
   let some new := d.level? | match d.args with
     | some [.level x] => throw (.unknownAttribute "InlineLevel" x)
+    | some [.other (x :: _)] => throw (if d.name == "inline" then .unknownVariable x else .invalidDecorator d.name)
     | _ => throw (.invalidDecorator d.name)
   if level.any (· != new) then throw (.invalidDecorator d.name)
   pure (some new)
@@ -51,7 +83,7 @@ def checkFunctionDecorator (method generic : Bool) (declares : Name → Bool) (l
     (d : Decorator) : Except CheckError (Option InlineLevel) := do
   match d.name with
   | "always_inline" | "no_inline" | "inline" => return ← checkLevel level d
-  | "deprecated" => checkDeprecated declares d
+  | "deprecated" | "stable" | "unavailable" => checkUse (if method then .method else .function) declares d
   | "doc_hidden" => if argCount d > 0 then throw (.arityMismatch d.name 0 (argCount d))
   | "export" =>
     if generic then throw (.invalidDecorator d.name)
@@ -64,44 +96,57 @@ def checkFunctionDecorator (method generic : Bool) (declares : Name → Bool) (l
   return level
 
 /-- Checks one decorator of a struct that the language knows. The alignment of
-`@align` is a power of two. -/
+`@align` is a power of two up to 2 to the power of 29. One that is not computed from
+integers alone, such as `f()`, is only checked for unknown names. -/
 def checkStructDecorator (declares : Name → Bool) (d : Decorator) : Except CheckError Unit := do
   match d.name, d.args with
-  | "deprecated", _ => checkDeprecated declares d
+  | "deprecated", _ | "stable", _ | "unavailable", _ => checkUse .struct declares d
   | "doc_hidden", _ => if argCount d > 0 then throw (.arityMismatch d.name 0 (argCount d))
   | "fieldwise_init", _ => throw (.duplicate "__init__")
   | "register_passable", _ => throw (.invalidDecorator d.name)
   | "align", some [.number n] =>
-    unless n > 0 && 2 ^ n.toNat.log2 == n.toNat do throw (.invalidDecorator d.name)
+    unless n > 0 && n.toNat.log2 ≤ 29 && 2 ^ n.toNat.log2 == n.toNat do throw (.invalidDecorator d.name)
   | "align", some [.text _] => throw (.missingMethod .string "__mlir_index__")
+  | "align", some [.other ["True"]] | "align", some [.other ["False"]] => throw (.missingMethod .bool "__mlir_index__")
+  | "align", some [.other xs] => if let some x := xs.find? (!declares ·) then throw (.unknownVariable x)
   | "align", _ => throw (.invalidDecorator d.name)
   | _, _ => pure ()
 
 /-- Checks the decorators `ds`, in the order written, that the language knows
-on what `on` says, the last first. A trait takes only `@deprecated`, and an
-`enum` or a `union` no `@fieldwise_init` (#1810). -/
+on what `on` says, the last first. A trait and a constant take only those of
+`useDecorators`, and a trait `@explicit_destroy` too, which is checked with the list of
+traits (`checkExplicitDestroy`, #2051). An `enum` or a `union` takes no `@fieldwise_init`
+(#1810). Then no two
+of `useDecorators` may stand together, and the body must fit
+(`unfitBody` stands for one that does not) when the function is `@unavailable`. -/
 def checkDecorators (on : Decorated) (generic : Bool) (declares : Name → Bool) (ds : List Decorator) :
-    Except CheckError Unit :=
+    Except CheckError Unit := do
   match on with
-  | .function | .method => do
+  | .function | .method =>
     let _ ← ds.reverse.foldlM (checkFunctionDecorator (on == .method) generic declares) none
   | .struct => ds.reverse.forM (checkStructDecorator declares)
   | .caseType => ds.reverse.forM fun d =>
     if d.name == "fieldwise_init" then throw (.invalidDecorator d.name) else checkStructDecorator declares d
-  | .trait => ds.reverse.forM fun d =>
-    if d.name == "deprecated" then checkDeprecated declares d else throw (.invalidDecorator d.name)
+  | .trait | .constant => ds.reverse.forM fun d =>
+    if on == .trait && d.name == "explicit_destroy" then pure ()
+    else if useDecorators.contains d.name then checkUse on declares d else throw (.invalidDecorator d.name)
+  let uses := (ds.map (·.name)).filter useDecorators.contains
+  if let k :: _ := uses.filter (uses.head? != some ·) then throw (.invalidDecorator k)
+  if uses.contains "unavailable" && ds.contains unfitBody then throw (.invalidDecorator "unavailable")
 
 /-- The decorators that the language knows on what `on` says. -/
 def knownDecorators : Decorated → List Name
-  | .function | .method => ["always_inline", "no_inline", "inline", "deprecated", "doc_hidden", "export",
+  | .function | .method => useDecorators ++ ["always_inline", "no_inline", "inline", "doc_hidden", "export",
       "staticmethod", "implicit", "parameter"]
-  | .struct | .caseType => ["deprecated", "doc_hidden", "fieldwise_init", "align", "register_passable"]
-  | .trait => ["deprecated"]
+  | .struct | .caseType =>
+    useDecorators ++ ["doc_hidden", "fieldwise_init", "align", "register_passable", "explicit_destroy"]
+  | .trait => useDecorators ++ ["explicit_destroy"]
+  | .constant => useDecorators
 
 /-- Rejects the last of the decorators `ds` that the language does not know on
 what `on` says: its name is unknown, unless something is declared by it. -/
 def checkUnknownDecorators (on : Decorated) (declares : Name → Bool) (ds : List Decorator) : Except CheckError Unit :=
-  match ds.reverse.find? fun d => !(knownDecorators on).contains d.name with
+  match ds.reverse.find? fun d => !(knownDecorators on).contains d.name && d != unfitBody with
   | none => pure ()
   | some d =>
     throw (if declares d.name then .invalidDecorator d.name else .unknownVariable d.name)
@@ -154,5 +199,27 @@ language knows (`decoratorErrors`) and then the others
 (`unknownDecorators`). -/
 def allDecorators (prog : Program) (on : Decorated) (key : Name) : Except CheckError Unit :=
   decoratorErrors prog on key *> unknownDecorators prog on key
+
+/-- Checks the decorators of the constants of a program. -/
+def constantDecorators (prog : Program) : Except CheckError Unit :=
+  prog.decorators.forM fun (key, ds) =>
+    if key.startsWith constantKeyStart then checkDecorators .constant false (declaresName prog) ds else pure ()
+
+/-- The decorators of the body at the place `w`. The last of the initializers of a
+struct is at `S.__init__` and the ones before it at `S.__init__$1` and on, while each
+has its decorators under its number in the order written. -/
+def bodyDecorators (prog : Program) (w : Name) : List Decorator :=
+  if prog.decorators.isEmpty then [] else
+  let base := baseName w
+  match base.splitOn "." with
+  | [s, "__init__"] =>
+    let last := ((prog.structs.find? (·.name == s)).map (·.earlierInits.length)).getD 0
+    decoratorsOf prog (overloadName base ((overloadIndex w).elim last (· - 1)))
+  | _ => decoratorsOf prog w
+
+/-- Whether the body at the place `w` is that of an `@unavailable` function, which
+nothing may use. -/
+def isUnavailable (prog : Program) (w : Name) : Bool :=
+  (bodyDecorators prog w).any (·.name == "unavailable")
 
 end MojoGrimoire.Check

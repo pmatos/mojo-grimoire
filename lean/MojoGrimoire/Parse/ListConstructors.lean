@@ -5,8 +5,9 @@ import MojoGrimoire.Parse.TupleValues
 /-!
 The constructors of a list that take their arguments by keyword (#1891):
 `List[T](length=n, fill=v)`, `List[T](capacity=n)`, `List[T](copy=xs)` and
-`List[T](move=xs^)`. A text of the library declares each of them
-(`MojoGrimoire.Parse.listSource`).
+`List[T](move=xs^)`. A text of the library declares the first two
+(`MojoGrimoire.Parse.listSource`), and the others are those of any type
+(`MojoGrimoire.Parse.TyEnv.libraryCopy`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -30,6 +31,8 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     | none => .call (noMatchName "$List") read
   if names.isEmpty && t.isNone then return unfit
   guard (!given.isEmpty && !given.contains uninitLength)
+  if let ([some x], [e]) := (names, values) then
+    if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
   let call (g : Name) (t : Ty) (ps : List Param) : Expr :=
     let fits := (ps.all fun p => (at_ p.name).any fun r => (argumentFor prog env p.ty r).isSome)
     if !fits then unfit else
@@ -45,18 +48,24 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let some t := t <|> (at_ "fill").bind fun r => materialized r.1 r.2 | some unfit
     some (if copies t then call "listFilled" t [⟨.read, "length", .int⟩, ⟨.read, "fill", t⟩] else unfit)
   | true, ["capacity"], some t => some (call "listReserved" t [⟨.read, "capacity", .int⟩])
-  | true, ["copy"], _ | true, ["move"], _ =>
-    let some (e, some (.list u)) := typed.get.head? | some unfit
-    guard (t.all (· == u))
-    if given == ["copy"] then
-      if !copies u then return unfit
-      if let .place p := e then return .copy p
-    some (.call (boundCallee (functionName "listMoved" [Print.tyText u])) values)
+  | true, ["iterable"], some t => some (.listInit t values)
+  | true, ["iterable"], none => some (.call "List" values)
   | _, _, _ => some unfit
+
+/-- The array that `Array[E, n]()` makes, the call of `f` with no arguments: its
+elements are what `E()` makes. When only the instances of generic code know
+`n`, a function of the library stands for it (`madeArraySource`). An `E` that is
+not `Defaultable` has no such array. The call stays as it is until the program declares the type `E`. -/
+def defaultArray (prog : Program) (f : Name) : Option Expr := do
+  guard (f.startsWith "Array[")
+  let [.array t n] ← appliedArguments prog (tupleName [f]) | none
+  guard ((Ty.structNames t).all fun s => (findStruct prog s).isSome)
+  pure (if !conformsTo prog t "Defaultable" then .call (noMatchName f) []
+    else .call (functionName (if n ≥ unknownLength then "arrayMade" else "arrayDefault") [Print.tyText (.array t n)]) [])
 
 /-- The keywords of an array's constructors, other than `fill`. -/
 def arrayKeywords : List Name :=
-  ["copy", "move", "uninitialized", "unsafe_assume_initialized", "__list_literal__"]
+  ["uninitialized", "unsafe_assume_initialized", "__list_literal__"]
 
 /-- Whether `T()` makes a value of the type `t`: an array whose elements have a
 default value, and a struct with an initializer of no arguments. -/
@@ -68,15 +77,17 @@ def hasDefault (prog : Program) : Ty → Bool
 
 /-- The new array that a call of `f` with the arguments `args`, given by the
 names `names`, makes: `Array[E, n](fill=v)`, where `v` is an `E` that can be
-copied, or converts to one, `Array[E, n]()`, where `E` has a default value, and
-`Array[E, n](fill_with=f)`, where `f` gives an `E` for each index. A call that
-names only one of `arrayKeywords` stays as it is, and any other has no matching
-constructor. -/
+copied, or converts to one, that of another array (`TyEnv.libraryCopy`),
+`Array[E, n]()`, where `E` has a default value, and `Array[E, n](fill_with=f)`,
+where `f` gives an `E` for each index. A call that names only one of
+`arrayKeywords` stays as it is, and any other has no matching constructor. -/
 def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option Name)) (args : List Expr)
     (typed : Thunk (List TypedArg)) : Option Expr := do
   guard (f.startsWith "Array[" || f == "Array" && (names.any (·.isSome) || builtinName prog f && (env.lookup f).isNone))
   if let [x] := names.filterMap id then
     if arrayKeywords.contains x then return .call f args
+    if let [e] := args then
+      if let some made := env.libraryCopy prog none f x (splitKeyword e).2 then return made
   let filled : Option Expr := do
     let [.array t n] ← appliedArguments prog (tupleName [f]) | none
     let made (g : Name) (es : List Expr) := Expr.call (functionName g [Print.tyText (.array t n)]) es
@@ -102,7 +113,7 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
     (findStruct prog f).isNone && (findFun prog f).isNone && (env.lookup f).isNone)
   let (names, values) := (args.map splitKeyword).unzip
   let typed := Thunk.mk fun _ => values.map (inferExpr prog env .unknown)
-  if let some e := filledArray prog env f names args typed then e else
+  if let some e := (if args.isEmpty then defaultArray prog f else filledArray prog env f names args typed) then e else
   let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
     isTextSpan u || u matches .num _ | .bool | .string
   if !list then other args else

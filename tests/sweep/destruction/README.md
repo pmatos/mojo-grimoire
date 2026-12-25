@@ -238,7 +238,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 499 of the 508 probes. Step 4 of the loop models the rule
+model agrees on 501 of the 510 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -262,9 +262,6 @@ that added unpacking made the owner of a copied part die at that copy
   type besides `Int`. The compiler decides it before the program runs, as
   one of `Int`s, and takes the branch for dead code. It does not decide a
   test of `Float64`s or of tuples (#1793).
-- `u_discard_ref`: `_ = f(v, w)`, where `f` returns a reference into `v`.
-  The compiler destroys `w` first, whatever the order of the declarations,
-  as for `print(f(v, w))`; the model destroys the later one first (#1793).
 - `u_print_param`: `print(W(1), p)`, where `p` is a `var` parameter. It
   dies before the temporary (rule 3), as in a call of a function; the
   model destroys the temporary first (#1866).

@@ -77,7 +77,7 @@ def isForeignText : Ty → Bool
 /-- What the import of `x` from `std.ffi` declares: a constant that is a type,
 or `external_call`, which has no value of its own. -/
 def foreignImport? (x : Name) : Option CtConst :=
-  let declared (value : Option Expr) : CtConst := ⟨none, x, {}, .unknown, value, 0⟩
+  let declared (value : Option Expr) : CtConst := { owner := none, name := x, sig := {}, ty := .unknown, value, before := 0 }
   if x == externalCall then some (declared none)
   else (foreignTypes.lookup x).map fun t => declared (some (typeValue (.num t)))
 

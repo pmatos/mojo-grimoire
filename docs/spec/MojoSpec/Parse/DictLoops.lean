@@ -30,7 +30,7 @@ is a key or a value whose type has none. The elements of a deque or a linked lis
 their own order, by the same rule.
 :::
 
-:::readable MojoGrimoire.Parse.callRoot? MojoGrimoire.Parse.foundOnce MojoGrimoire.Parse.TyEnv.holdPlace
+:::readable MojoGrimoire.Parse.callRoot? MojoGrimoire.Parse.TyEnv.holdPlace
 *Rule: the dictionary or the set is found once.* What the loop visits is evaluated once,
 before the first round. A loop over `xs[f()].values()` calls $`f` once, and
 one over `xs[i]` stays on the same dictionary when $`i` changes. When a call
@@ -67,8 +67,6 @@ MojoGrimoire.Parse.TyEnv.borrowedDictLoop 5881986208889798935
 MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
-
-MojoGrimoire.Parse.foundOnce 3170126890652523442
 
 MojoGrimoire.Parse.TyEnv.holdPlace 4716332413989904678
 ```

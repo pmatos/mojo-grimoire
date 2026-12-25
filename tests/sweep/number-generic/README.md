@@ -118,17 +118,13 @@ them.
 
 ## What the model does not do
 
-256 of the 267 probes agree with the model. The others, in
+265 of the 274 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - a number of lanes that is half or twice an unknown one (`ve_auto_dtype`,
   `ve_len_other`), or a value (`ve_reduce_doc`);
-- overloads that differ in their brackets, #1917 (`bo_overload_dt`,
-  `bo_overload_int`);
 - a literal as an operand of an operator of the program's own struct
   (`dt_mix_dunder`);
-- a trait's constant in the signature of its methods (`bo_trait`), and `match`
-  on types (`dt_match`);
 - the static methods of `DType`, `size_of`, three more types of numbers, and
   `Scalar[dt](x, x)` (`dt_static`, `dt_from_str2`, `dt_size`,
   `dt_all_f`, `bo_ctor_two`).

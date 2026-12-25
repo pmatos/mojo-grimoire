@@ -71,8 +71,7 @@ Steps 1 to 4 of the loop are done, and the model follows the rule. What it does
 not do yet is in `behind.json`:
 
 - the move of an array moves each of its elements, and in the model only the
-  whole (`n_*`, `lb_tuplist*`), and a variable at its last use moves twice
-  into a tuple (`sa_mix`, `sa_swap`, `sa_paren`): both belong to #1593;
+  whole (`n_*`, #1593);
 - an array of integers can still be read after `xs^` (`lb_afterxfer`);
 - a change to an element of the view of `*b` is not rejected (`la_starset`);
 - forms that are no pattern left of an assignment, such as `[a, b] += e` or

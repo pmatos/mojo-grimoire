@@ -100,4 +100,25 @@ def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
     if let some why ← errorOf sc e then reject sc why
     outside "`type_of` of an expression whose type is not known"
 
+/-- The type of the place `p`, whose members may be known at compile time. That of
+an argument of the declaration around `sc` may name parameters. -/
+def placeTy (r : Reader) (sc : Scope) (p : Place) : M (Option Ty) := do
+  -- A type of the library whose arguments are not read yet is `$indexType`.
+  let isRead (t : Ty) (st : State) : Bool := t != hiddenTy "$indexType" && (Ty.structNames t).all fun s =>
+    (findStruct st.out s).isSome || match nameParts s with
+      | none => !isOpened s && !isTypeOf s
+      | some (h, _) => (parametersOf st.source h).params.isEmpty || s.startsWith "SIMD[DType." || appliesKnown st s
+  if let some t ← typeOf sc (.place (← r.place { sc with static := false } p)) then
+    if isRead t (← get) then return some t
+  let .var x := p | return none
+  (sc.within.params.find? (·.name == x)).mapM fun a => r.ty { sc with static := true } a.ty
+
+/-- The list of the types of the fields that the call `e` gives, if it is
+`reflect[T].field_types()`. -/
+def fieldTypes? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
+  let .method p "field_types" [] := e | pure none
+  match ← r.known sc p with
+  | some (.handle t) => pure (some (.fieldTypes t))
+  | _ => pure none
+
 end MojoGrimoire.Comptime

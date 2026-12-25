@@ -20,5 +20,5 @@ method that makes a value of it.
 ```pins
 MojoGrimoire.Parse.caseValues 16401800191345051269
 
-MojoGrimoire.Parse.caseMember 14406581460200085018
+MojoGrimoire.Parse.caseMember 11307935144754764428
 ```

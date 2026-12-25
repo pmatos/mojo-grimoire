@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.Hoist
 
 /-!
@@ -239,5 +240,42 @@ def BodyScope.callChanging (sc : BodyScope) (e : Expr) : LowerM Expr := do
     | e, _ => e)
   for (p, h) in stores do sc.storePart p (← sc.heldValue h)
   pure r
+
+mutual
+/-- Whether evaluating the place `p` makes the value of a conditional. -/
+def Place.splits (prog : Program) (env : TyEnv) : Place → Bool
+  | .var _ => false
+  | .field p _ | .transferred p => Place.splits prog env p
+  | .index p i => Place.splits prog env p || Expr.splits prog env i || env.indexFirst prog p i || env.indicesWait prog p i
+  | .deref _ e => Expr.splits prog env e
+
+/-- Whether evaluating the expression `e` makes the value of a conditional,
+one that is no reference to two places, or runs a call whose conversions
+wait for its arguments (`TyEnv.waits`). -/
+def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
+  | .place p | .transfer p | .copy p => Place.splits prog env p
+  | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
+  | .call "$chain" _ | .call "$assign" _ | .call "$comp" _ | .call "$static" _ | .call "$turned" _ => true
+  | .call "List" [e] => env.gathers prog .unknown e || Expr.splits prog env e || env.waits prog (.call "List" [e]) ||
+      env.writesPart prog (.call "List" [e]) || env.pointsToValue prog (.call "List" [e])
+  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
+      env.pointsToValue prog (.call f es) || f == tupleCall && seesTurns prog && env.elementsTurn prog es true
+  | .list _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es ||
+      seesTurns prog && env.elementsTurn prog es true
+  | .listInit t es => es.any (env.gathers prog t) || Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es
+  | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
+      env.writesPart prog (.method p m es) || env.pointsToValue prog (.method p m es) ||
+      env.findsForStatic prog p m es
+  | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
+  | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
+  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b || env.waits prog (.binary op a b) ||
+      op != .and && op != .or && env.gettersWait prog [a, b]
+
+/-- Whether one of the expressions `es` makes the value of a conditional. -/
+def Expr.listSplits (prog : Program) (env : TyEnv) : List Expr → Bool
+  | [] => false
+  | e :: es => Expr.splits prog env e || Expr.listSplits prog env es
+end
 
 end MojoGrimoire.Parse

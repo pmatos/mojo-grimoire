@@ -280,7 +280,7 @@ def programOutside (raw : Program) (bodies : List (Declared × List Nat)) (decla
 /-- The functions and the methods of the program `prog`, as if each were
 declared on the line `line`. -/
 def declaredOn (line : Nat) (prog : Program) : List Declared :=
-  let one (owner : Option Name) (fd : FunDecl) : Declared := ⟨owner, line, fd, fd.raises, {}⟩
+  let one (owner : Option Name) (fd : FunDecl) : Declared := { owner, line, decl := fd, raises := fd.raises }
   prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
     (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
 

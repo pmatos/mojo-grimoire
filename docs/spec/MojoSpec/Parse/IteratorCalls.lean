@@ -39,7 +39,7 @@ it walks those of a list.
 - `map` and `filter` take the iterable first, then a function of one
   parameter of the type of its elements, which does not raise. That of
   `filter` gives a `Bool`.
-- `reversed` takes a list or an array whose elements can be copied, or a
+- `reversed` takes a list, an array or a view whose elements can be copied, or a
   range of a signed integer type. A list literal is `ambiguousCall`.
 - `take` and `drop` take an iterable and an `Int`, `take_while` and `drop_while`
   an iterable and a function like that of `filter`, and `cycle` an iterable.
@@ -70,7 +70,7 @@ MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
 
 MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 15410365967807447068
+MojoGrimoire.Parse.TyEnv.iteratorCall 4258184813521523528
 
 MojoGrimoire.Parse.sequenceType? 13301431750545738326
 

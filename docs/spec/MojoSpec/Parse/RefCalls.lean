@@ -48,7 +48,15 @@ walked into, what runs no call stays, and anything else is saved once
 *Destinations of writes* says which targets are saved.
 :::
 
+:::readable MojoGrimoire.Parse.targetCall
+*Definition: the call behind a destination.* The call that gives the place in
+which a destination lies is the one at the root of the fields and subscripts of
+the destination. A call in an index is not.
+:::
+
 ```pins
+MojoGrimoire.Parse.targetCall 13850750754608630769
+
 MojoGrimoire.Parse.callPlace 16136561745295409303
 
 MojoGrimoire.Parse.saveDestination 14100079108243466380

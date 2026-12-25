@@ -117,25 +117,12 @@ with more than three it has three, so that a wrong number of arguments is
 rejected against them.
 :::
 
-:::readable MojoGrimoire.Check.preludeParents
-*Definition: the parents of the prelude's traits.* `Comparable` inherits `Equatable`,
-and `KeyElement` inherits `Movable`, `Hashable` and `Equatable`. No other trait of
-the prelude has parents here.
-:::
-
 :::readable MojoGrimoire.Check.refConforms
 *Definition: the traits of pointers and views.* A pointer can be copied, moved,
 destroyed, written, compared and made an integer, whatever it points to. A view can be
 copied, moved and destroyed, has a truth value and can be made without arguments. A
 `Span` has a length and can be iterated, and can be written, compared or hashed when its
 elements can. A `StringSpan` can be written, compared and hashed.
-:::
-
-:::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits
-*Table: the traits of types of the prelude.* Every number type, `Bool`, `String`, `Error` and `StaticString`
-can be copied implicitly, moved, destroyed and printed. All but `Error` can be compared for equality, hashed,
-tested as a condition and made without arguments. Numbers, `Bool` and `String` have an order too. Numbers and `Bool`
-convert to `Int`, and a number can be an index.
 :::
 
 ```pins
@@ -167,18 +154,5 @@ MojoGrimoire.Check.collectionGenerics 7829976781977749263
 
 MojoGrimoire.Check.preludeStructs 18237303522838464356
 
-MojoGrimoire.Check.preludeParents 3583723366912359485
-
 MojoGrimoire.Check.refConforms 11045132964411736363
-
-MojoGrimoire.Check.intTraits 13516554495937027151
-
-MojoGrimoire.Check.boolTraits 9705158589051177863
-
-MojoGrimoire.Check.stringTraits 17441916778065968174
-
-MojoGrimoire.Check.errorTraits 18312651608359429847
-
-MojoGrimoire.Check.staticStringTraits 15819012429600606402
-
 ```

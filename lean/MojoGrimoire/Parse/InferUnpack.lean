@@ -71,6 +71,7 @@ def placesOnly (prog : Program) (env : TyEnv) (assigning : Bool) : List Expr →
 takes as a value (`TyEnv.gotten`) is none. -/
 def placeOrPlaces (prog : Program) (env : TyEnv) (assigning : Bool) : Expr → Bool
   | .call "$tuple" es => placesOnly prog env assigning es
+  | .transfer (.var h) => h.startsWith elementMark
   | .place p => readsPlace prog env (.place p) && !env.gotten prog assigning p
   | e => readsPlace prog env e || env.refResult prog (inferExpr prog env .unknown e).1
 end
@@ -85,7 +86,7 @@ def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → 
       | .assign p _ => ((inferPlace prog env p).ty).filter (· != .unknown)
       | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
-    pure (.struct (tupleName (ts.map Print.tyText)))
+    pure (tupleOf ts)
 
 /-- Whether the statement `s` of a pattern binds `*b`, which no element is
 bound to. -/

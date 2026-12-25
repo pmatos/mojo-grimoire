@@ -59,8 +59,8 @@ def libraryIndex (t : Ty) (args : List Expr) : Option (Except Name Expr) :=
   | [none], [e] => some (.ok e)
   | _, _ => match bindLibrary (libraryGetter t) "__getitem__" names values fun _ => false with
     -- The model reads no byte of a String.
-    | some ("__getitem__", [e]) => if t matches .string | .str _ then none else some (.ok e)
-    | some (f, _) => some (.error f)
+    | some ("__getitem__", [e], _) => if t matches .string | .str _ then none else some (.ok e)
+    | some (f, _, _) => some (.error f)
     | none => none
 
 /-- The place that the subscript of the text `q` by a unit is, whose one index

@@ -9,7 +9,7 @@ import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
 import MojoGrimoire.Elab.Arms
 import MojoGrimoire.Elab.KeepTemps
-import MojoGrimoire.Elab.RaiseEdges
+import MojoGrimoire.Elab.RaisedEnds
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -58,7 +58,10 @@ neither walks its blocks again to find them (#304). What dies at it, given
 what its expressions destroy or consume, dies right after it. The value an
 assignment replaces is not live after its expression; a discarded value
 dies after what its operation last uses (#191, #250), the value of the
-typed discard `_: T = e` too, which declares no slot (#401). -/
+typed discard `_: T = e` too, which declares no slot (#401). When the
+operation returns a reference, what that may point into dies after the rest,
+but at an expression statement, which reads no reference, all die in one
+order (#1594). -/
 def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × List Stmt :=
   let sl := ctx.sl
   let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
@@ -81,20 +84,20 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   | .drop p => here [.drop p]
   | .dropIfPresent p => here [.dropIfPresent p]
   | .decl x t init =>
-    let init' := init.map fun e => elabExpr (ctx.valueOf e) (x != "_") e after
+    let init' := init.map fun e => elabExpr (ctx.valueOf e) (x != "_" || returnsRef ctx.prog ctx.env e) e after
     rest (.decl x t (init'.map (·.out)))
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
       (if x == "_" || isPointer t then [] else (init.map (keptSlots ctx)).getD [])
   | .refDecl x e =>
-    let e' := elabExpr ctx true e after
+    let e' := elabExpr ctx.bound true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)
   | .assign p e => here (elabAssign ctx p e after)
   | .expr e =>
-    let e' := elabExpr ctx true e after
+    let e' := elabExpr ctx (!returnsRef ctx.prog ctx.env e) e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
   | .discard e =>
     -- What the pointers in the value point to outlives its destructor (#1822).
-    let e' := elabExpr ctx (!(pointedBy ctx.prog ctx.sl ctx.env e).isEmpty) e after
+    let e' := elabExpr ctx (returnsRef ctx.prog ctx.env e || !(pointedBy ctx.prog ctx.sl ctx.env e).isEmpty) e after
     rest (.discard e'.out) (e'.dropped ++ consumedIn ctx e)
   | .print args =>
     let args' := elabPrintArgs ctx args after
@@ -166,6 +169,7 @@ theorem flatWrites (ctx : Ctx) (s : Stmt) (t : LiveTree) (after w : List Place)
   | assign p e => simp only [elabStmtTree, elabStmtLive, MustCtx.assign ctx w p e after h]
   | _ =>
     simp only [elabStmtTree, elabStmtLive, h, MustCtx.valueOf w ctx, MustCtx.expr w (ctx.valueOf _),
+      MustCtx.bound w ctx, MustCtx.expr w ctx.bound,
       MustCtx.expr w ctx, MustCtx.consumed ctx w,
       MustCtx.list ctx w, MustCtx.ret ctx w, MustCtx.printArgs ctx w, MustCtx.moved ctx w] <;> rfl
 
@@ -241,7 +245,7 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := sl.result ++ orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body⟩
+  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body, false⟩
   let block := elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2.1
 
@@ -328,7 +332,9 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let result := resultSlot fd
   let returned := result ++
     if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
-  let elaborated := withEdges prog (fun body =>
+  let standing : Standing :=
+    { prog, sl := slots, env, order := (ownedSlots prog fd.params ++ out).map rootOf }
+  let elaborated := withEdges standing (fun body =>
     elabBody prog { slots with kept, returned, result, refResult := fd.origin.isSome }
       (env ++ [(resultName, fd.result)]) (ownedSlots prog (writtenParams prog fd) ++ out) body
       (paramParts [.owned, .mutable, .deinit] fd.params parts)) body

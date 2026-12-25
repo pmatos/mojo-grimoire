@@ -75,7 +75,7 @@ MojoGrimoire.Check.checkExclusive 1201852846908256652
 
 MojoGrimoire.Check.checkExclusive.go 3690402328114632980
 
-MojoGrimoire.Check.pointerLocs 8197130950133516015
+MojoGrimoire.Check.pointerLocs 9908964582017261978
 
-MojoGrimoire.Check.pointedLocs 9285261749182896139
+MojoGrimoire.Check.pointedLocs 14480693922979632026
 ```

@@ -20,7 +20,7 @@ when the Lean changes under it.
 How the subset reads the declarations of one name: what tells them apart,
 when Mojo accepts one alone, and when it rejects two as a redefinition.
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.static MojoGrimoire.Parse.Declared.valid (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Definition: signatures and validity.* Two declarations of one name in
 one scope match when their parameters but the `out` ones match in order,
 in type, with `Self` as the struct, and in the kind of their convention:
@@ -30,13 +30,13 @@ parameter of its type.
 
 A declaration is valid alone when its parameters have distinct
 names; its parameters and its result have types of the program, which
-`Self` outside a struct, `List[None]` and a function are not; it has one
+`Self` outside a struct, `List[None]` and a function are not, while an `out`
+parameter may have the type `None`; it has one
 `out` parameter at most, and none beside a result; a `deinit` parameter
 only in a method, of its struct's type; a later `out self` only in
 `__init__`. An initializer starts with `out self`. In an ordinary
-method the first input must have the struct's type, regardless of its
-name. A result can precede this input (`selfValid`). A static method has no
-such input. An origin
+method that is not static the first input must have the struct's type, regardless of its
+name. A result can precede this input (`selfValid`). An origin
 names parameters passed as locations. An operator method satisfies
 its bounds on the number of operands and meets its result requirement.
 An in-place method returns nothing. No result in the subset satisfies
@@ -55,13 +55,11 @@ MojoGrimoire.Parse.Declared.signature 12390395722254055443
 
 MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 
-MojoGrimoire.Parse.Declared.selfValid 14529750715034672750
+MojoGrimoire.Parse.Declared.selfValid 10119171801389163273
 
-MojoGrimoire.Parse.Declared.valid 15574875421695599425
+MojoGrimoire.Parse.Declared.valid 18206894933010753921
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
-
-MojoGrimoire.Parse.Declared.static 4368688124090165151
 ```

@@ -33,13 +33,12 @@ def reader : Nat → Reader
 def readerFuel : Nat := 20000
 
 /-- The declaration of the trait `tr` as a program without compile-time code
-holds it: its methods that take or give a type of such code are left out. -/
-def plainTrait (tr : StructDecl) : StructDecl :=
-  let plainTy : Ty → Bool
-    | .struct s => (nameParts s).isNone
-    | _ => true
-  let methods := (tr.methods.filter fun fd => plainTy fd.result && fd.params.all (plainTy ·.ty)).map fun fd =>
-    { fd with body := if tr.required.contains fd.name then fd.body else stubBody }
+holds it: its methods whose signatures hold such code are left out
+(`openMethods`). -/
+def plainTrait (p : Program) (tr : StructDecl) : StructDecl :=
+  let open_ := (openMethods p tr).map (·.2.1)
+  let methods := ((tr.methods.zipIdx.filter fun (_, k) => !open_.contains k).map (·.1)).map fun fd =>
+    { fd with body := if tr.requires fd then fd.body else stubBody }
   { tr with methods, required := tr.required.filter fun m => methods.any (·.name == m) }
 
 /-- Reads the exported function or method at the place `w`, whether or not
@@ -58,7 +57,7 @@ that the program exports. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
-    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
+    { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
       modules := source.modules, imported := source.imported, cases := source.cases } }
   requestPlain r "main"
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
@@ -67,11 +66,15 @@ def reached (r : Reader) : M Program := do
   drain r 1000000
   pure (← get).out
 
-/-- The program `source` with each struct given the methods that it takes from
-its traits. -/
-def withDefaults (source : Program) : Program :=
-  { withInherited source with structs := source.structs.map fun sd =>
-      if sd.trait then sd else StructDecl.withTraitMethods source sd }
+/-- The program with `StaticString` for `StringLiteral` as the type of a
+parameter in brackets. The value of either is a literal of the program. -/
+def withLiteralTexts (p : Program) : Program :=
+  if p.structs.any (·.name == "StringLiteral") then p else
+  let text (bounds : List Name) := if bounds == ["StringLiteral"] then ["StaticString"] else bounds
+  { p with
+    generics := p.generics.map fun (k, ps) => (k, ps.map fun (x, bounds) => (x, text bounds))
+    signatures := p.signatures.map fun (k, sig) =>
+      (k, { sig with params := sig.params.map fun q => { q with bounds := text q.bounds } }) }
 
 /-- The program `p`, in which a writer whose type is a type parameter with the bound
 `Writer` is one of any type (`writesToAny`): each instance of the function
@@ -86,31 +89,18 @@ def withAnyWriters (p : Program) : Program :=
     funs := p.funs.map (one none)
     structs := p.structs.map fun sd => if sd.trait then sd else { sd with methods := sd.methods.map (one (some sd.name)) } }
 
-/-- Whether `key` names a static method, `S.m`, of a struct of the program. -/
-def isStaticMethod (p : Program) (key : Name) : Bool :=
-  match key.splitOn "." with
-  | [s, m] => p.structs.any fun sd => sd.name == s && sd.statics.contains m
-  | _ => false
+/-- The program `p` where the conformances of each struct and trait name traits:
+a constant of the file that combines some stands for these. -/
+def withNamedTraits (p : Program) : Program :=
+  { p with structs := p.structs.map fun sd =>
+      let sd := { sd with conformances := sd.conformances.flatMap fun k => (traitsIn p 100 (.place (.var k))).getD [k] }
+      { sd with copying := inheritedCopying sd [sd], registerPassable := inheritsTrivial sd [sd] } }
 
 /-- The traits of the library that a loop asks for, each with the constant and the
 method that it requires of a struct (#2047). -/
 def iterationTraits : List (Name × Name × Name) :=
   [("Iterable", "IteratorType", "__iter__"), ("IterableOwned", "IteratorOwnedType", "__iter__"),
    ("Iterator", "Element", "__next__")]
-
-/-- Whether a call of the program gives a method its type parameters in brackets,
-as in `a.m[T](x)`, or in `a[T](x)`, which calls `__call__` (#2047): some method
-has type parameters, and the program has a call of something at an index that is
-no function. -/
-def givesMethodTypes (p : Program) : Bool :=
-  let mark : Expr → Expr
-    | .callValue t (.place (.index (.var f) i)) args =>
-      if (findFun p f).isSome then .callValue t (.place (.index (.var f) i)) args else .int 0
-    | .callValue _ (.place (.index ..)) _ => .int 0
-    | e => e
-  let marked (fd : FunDecl) : Bool := FunDecl.mapIn id mark fd != fd
-  p.generics.any (·.1.contains '.') &&
-    (p.funs.any marked || p.structs.any fun sd => (sd.methods ++ sd.init.toList ++ sd.replacedInits).any marked)
 
 /-- Whether the signature `sig`, kept under `key`, has only the type parameters
 of a method that repeats a name whose calls the model does not resolve
@@ -123,12 +113,14 @@ def unresolvedRepeat (key : Name) (sig : CtSig) : Bool :=
 
 /-- Whether the program declares a constant, a parameter in brackets that
 is no plain type parameter bounded by traits, a type with cases and
-parameters, an argument whose type leaves parameters open, a static method with type parameters, whose calls name no
-receiver that says which struct's it is, a function or a method with type
-parameters among several of its name whose calls the model resolves
-(`resolvedName`), or a default value that must be computed, gives type
-parameters to a method (`givesMethodTypes`), or declares a struct that conforms
-to one of `iterationTraits`. -/
+parameters, an argument whose type leaves
+parameters open, a method with type parameters, a function with type
+parameters among several of its name (`resolvedName`), or a default value that
+must be computed, or a struct that conforms to one of `iterationTraits`. So
+does one with a trait with an initializer, with a default method, whose body is
+checked for any type that has the trait, or with a method of a type such as
+`List[Self]`, and one with a declaration or a type parameter two of whose traits
+have a method of one name. -/
 def usesComptime (p : Program) : Bool :=
   -- The text of a helper of the library has parameters in brackets (#2053).
   if p.imported.any helperNames.contains then true else
@@ -136,12 +128,17 @@ def usesComptime (p : Program) : Bool :=
   if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
   if p.structs.any isLibraryDType then true else
   if p.cases.any fun t => (signature? p t.name).isSome then true else
+  let twice (sd : StructDecl) := !((conformedTraits p sd).flatMap fun tr => (tr.methods.map (·.name)).eraseDups).Nodup
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
-    givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
-    p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
-    isStaticMethod p key || tps.any (fun (_, bs) => bs.isEmpty || !bs.all isTrait) || p.funs.countP (·.name == key) > 1 ||
-      p.structs.any fun sd => sd.methods.countP (fun fd => sd.name ++ "." ++ fd.name == key && resolvedName (some sd.name) fd.name) > 1
+    p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
+    p.defaults.any (computedDefault p) || p.structs.any twice ||
+    (p.structs.any fun sd => sd.trait && sd.methods.any fun fd =>
+      fd.name == "__init__" || !sd.requires fd || !plainSignature fd) ||
+    p.generics.any fun (key, tps) =>
+      key.contains '.' || p.funs.countP (·.name == key) > 1 || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait ||
+        twice { name := "", fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
+                methods := [], conformances := bs }
 
 /-- The rejection of the program `prog`, some of whose default values stand for
 the errors `marks` (`defaultValue`), if a call uses one of these. -/

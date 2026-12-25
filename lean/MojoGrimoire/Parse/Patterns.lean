@@ -11,12 +11,12 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The place that the pattern `e` of a `for` or a `var` stores into. The calls
-in one of a `for` run once more than the loop has rounds, which the model does
-not follow (#1819). -/
-def targetPlace (e : Expr) : P Place := do
+/-- The place that the pattern `e` of a `for` or a `var` stores into. Only a `for` has
+one that a call finds (`calls`), once more than it has rounds (#1819). -/
+def targetPlace (calls : Bool) (e : Expr) : P Place := do
   match e with
-  | .place p => if placeRunsCall p then fail "outside the subset: a pattern with a call in it" else pure p
+  | .place p =>
+    if !calls && placeRunsCall p then fail "outside the subset: a pattern with a call in it" else pure p
   | _ => fail "expected a name"
 
 /-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
@@ -86,13 +86,29 @@ def ownBinding (b : LoopBinding) : Expr → LoopBinding × Expr
   | .call "$var" [p] => (.var, p)
   | p => (b, p)
 
+/-- Whether the place `p` is a variable or a field of one, which nothing has to find. -/
+def isField : Place → Bool
+  | .var _ => true
+  | .field p _ => isField p
+  | _ => false
+
+/-- The statements that start the body of a `for` which assigns each value to `e`
+(#1819). A place that an index or a call finds is first bound to a reference
+(`placeName`), since it is found once in each round. -/
+def storeTarget (e : Expr) : List Stmt :=
+  let value : Expr := .place (.var targetName)
+  let found := [.refDecl placeName e, .assign (.var placeName) value]
+  match e with
+  | .place p => if isField p then [.assign p value] else found
+  | _ => found
+
 /-- The variable that a `for` which binds the pattern `bound` as `b` says gives
 each element, and the statements that take the element apart, a tuple or a sequence held by
 a hidden variable, `h` for a tuple, or that store it into a place that exists already. -/
 def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name × List Stmt :=
   match bound with
   | .place (.var x) => (x, [])
-  | .place p => (targetName, [.assign p (.place (.var targetName))])
+  | .place p => (targetName, storeTarget (.place p))
   | .call "$elements" ps =>
     let h := nestedName sequenceName h 0
     -- A view of the elements that `*` takes is a value of its own.

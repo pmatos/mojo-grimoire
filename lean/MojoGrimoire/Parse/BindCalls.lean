@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Subscripts
-import MojoGrimoire.Parse.ListConstructors
+import MojoGrimoire.Parse.NamedMembers
 import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Parse.WholeValues
 
 /-!
 The binding of the arguments of every call in a statement (#1740), inner
@@ -143,6 +144,30 @@ def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Ex
     | .place (.var f) => bindCall prog env f args
     | c => bindReceiver prog env c args
 
+/-- The call or the literal `e`, whose operands are bound. What makes a value from
+another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
+that is given it needs (`unmoved`). -/
+def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
+  | .call f args =>
+    if let some e := askedMethod? prog env f args then e else
+    match bracketsOf "sort" f with
+    | some given =>
+      if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
+    | none => match turnCall prog env f with
+      | some (f, k) => bindTurn prog env f k args
+      | none => match env.lookup f with
+        | some (.struct _) => bindCalled prog env (.place (.var f)) args
+        | _ => bindNewList prog env f none args (bindCall prog env f)
+  | .list t es =>
+    let made := match es.map splitKeyword with
+      | [(some x, e)] => if x != "copy" && x != "move" then none else
+        let t := env.collectionType prog false t
+        some ((env.copyOrMove prog (some t) x e).getD (.call (noMatchName (Print.tyText t)) [borrowedTransfer e]))
+      | _ => none
+    made.getD (.list t (templateElements es))
+  | .listInit t es => bindNewList prog env "List" (some t) es (.listInit t)
+  | e => e
+
 mutual
 /-- The place `p` with the calls in it bound. -/
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
@@ -159,30 +184,26 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .index p i =>
     let (p, i) := (memberBase prog env (bindPlace prog env p), bindExpr prog env i)
     if bindsIndex prog then bindIndices prog env p [i] else .index p i
-  | .transferred p => .transferred (bindPlace prog env p)
+  | .transferred p =>
+    let p := bindPlace prog env p
+    if (env.wholeValue? prog p).isSome then p else .transferred p
   | .deref x e => .deref x (bindExpr prog env e)
 
 /-- The expression `e` with the calls in it bound, inner ones first. -/
 def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .place p => readIndices prog env (bindPlace prog env p)
-  | .transfer p => .transfer (memberBase prog env (bindPlace prog env p))
+  | .transfer p =>
+    let p := memberBase prog env (bindPlace prog env p)
+    (env.wholeValue? prog p).getD (.transfer p)
   | .copy p => .copy (memberBase prog env (bindPlace prog env p))
-  | .call f args =>
-    let args := bindList prog env args
-    if let some e := askedMethod? prog env f args then e else
-    match bracketsOf "sort" f with
-    | some given =>
-      if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
-    | none => match turnCall prog env f with
-      | some (f, k) => bindTurn prog env f k args
-      | none => match env.lookup f with
-        | some (.struct _) => bindCalled prog env (.place (.var f)) args
-        | _ => bindNewList prog env f none args (bindCall prog env f)
+  | .call f args => unmoved (bindMade prog env (.call f (bindList prog env args)))
   | .method p m args =>
-    let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
+    let p := memberBase prog env (bindPlace prog env p)
+    let args := env.numberArgs prog p m (bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
     if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
+    else if let some e := env.namedMember prog p m args then e
     else
       let (p, m) := calledField prog env p m
       bindMethod prog env p m args
@@ -197,8 +218,8 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | some (f, k) => bindTurn prog env f k args
     | none => bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => .list t (templateElements (bindList prog env es))
-  | .listInit t es => bindNewList prog env "List" (some t) (bindList prog env es) (.listInit t)
+  | .list t es => unmoved (bindMade prog env (.list t (bindList prog env es)))
+  | .listInit t es => unmoved (bindMade prog env (.listInit t (bindList prog env es)))
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
   | .temp x e => .temp x (bindExpr prog env e)
@@ -210,10 +231,27 @@ def bindList (prog : Program) (env : TyEnv) : List Expr → List Expr
   | e :: es => bindExpr prog env e :: bindList prog env es
 end
 
+/-- The value `e` that a variable is given, with the calls in it bound. A
+transfer of a whole value (`TyEnv.wholeValue?`) moves it into the variable from a
+temporary of its own (`movedValue`). A conditional that is a reference to one of
+two views gives a copy of the view (#1225). -/
+def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
+  | e@(.call "$if" [_, a, b]) =>
+    let e := bindExpr prog env e
+    if (env.picked prog a b).any (·.2 matches .listIter ..) then .copy (.deref "$ref" e) else e
+  | .transfer p =>
+    let p := memberBase prog env (bindPlace prog env p)
+    ((env.wholeValue? prog p).map fun e => .transfer (.deref movedValue e)).getD (.transfer p)
+  | .call f args => bindMade prog env (.call f (bindList prog env args))
+  | .list t@(.listIter ..) es => bindExpr prog env (.list t es)
+  | .list t es => bindMade prog env (.list t (bindList prog env es))
+  | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))
+  | e => bindExpr prog env e
+
 /-- The statement `st` with the calls in its own expressions bound, but not
 those in the blocks it holds. A call that is bound stays as it is. -/
 def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
-  | .decl x t init => .decl x t (init.map (bindExpr prog env))
+  | .decl x t init => .decl x t (init.map (bindGiven prog env))
   | .refDecl x e => .refDecl x (bindExpr prog env e)
   | .assign p e => match p with
     | .index q i => match indices? i, bindsIndex prog with
@@ -221,14 +259,19 @@ def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       | none, true =>
         storeIndices prog env (memberBase prog env (bindPlace prog env q)) [bindExpr prog env i] (bindExpr prog env e)
-      | none, false => .assign (bindPlace prog env p) (bindExpr prog env e)
-    | p => .assign (bindPlace prog env p) (bindExpr prog env e)
+      | none, false => .assign (bindPlace prog env p) (bindGiven prog env e)
+    | p => .assign (bindPlace prog env p) (bindGiven prog env e)
   | .expr (.call f [.place (.index q (.call i args)), e]) =>
     match augOps.lookup f with
     | some op => if i == indicesCall then
         augmentIndices prog env f op (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       else .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
     | none => .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
+  | .expr e@(.method p m [a]) =>
+    let update := match env.numberArgs prog p m [a] with
+      | [a] => env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)
+      | _ => none
+    .expr (update.getD (bindExpr prog env e))
   | .expr e => .expr (bindExpr prog env e)
   | .discard e => .discard (bindExpr prog env e)
   | .print args => match bindCall prog env "print" (bindList prog env args) with

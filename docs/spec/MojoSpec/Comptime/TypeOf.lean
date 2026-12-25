@@ -25,7 +25,18 @@ the types of its operands, and what it may do to the variables that it names. It
 the value beside it, as in `var y: type_of(e) = v`.
 :::
 
+:::readable MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.fieldTypes?
+*Definition: the type of a place.* A place has a type at compile time once each
+type that it names is read. That of an argument of a declaration may name the
+parameters of the declaration. `reflect[T].field_types()` gives the list of the
+types of the fields of $`T`.
+:::
+
 ```pins
+MojoGrimoire.Comptime.placeTy 9757456465056725437
+
+MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
+
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 

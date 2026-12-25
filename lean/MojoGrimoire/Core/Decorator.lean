@@ -12,8 +12,10 @@ wrong one, or two that disagree, is an error.
 namespace MojoGrimoire.Core
 
 /-- An argument of a decorator: a string literal; an integer; a member of
-`InlineLevel`, `.never`; any other expression, whose value at compile time is one
-(#2048); or, by name, a string, a truth value or the name of a declaration. -/
+`InlineLevel`, `.never`; an expression in `@inline`, whose value at compile time is
+one (#2048); or, by name, a string, a truth value or the name of a
+declaration. Any other expression is kept as the names in it, and by name as no
+more than that. -/
 inductive DecoratorArg where
   | text (s : String)
   | number (n : Int)
@@ -22,6 +24,8 @@ inductive DecoratorArg where
   | keyText (k : Name) (s : String)
   | keyBool (k : Name) (b : Bool)
   | keyName (k x : Name)
+  | other (names : List Name)
+  | keyOther (k : Name)
   deriving BEq
 
 /-- A decorator: its name, and its arguments when it has parentheses. -/
@@ -30,12 +34,21 @@ structure Decorator where
   args : Option (List DecoratorArg) := none
   deriving BEq
 
+/-- The decorator `d` without the names `xs` in its arguments, which are known where
+it stands. -/
+def Decorator.knowing (d : Decorator) (xs : List Name) : Decorator :=
+  { d with args := d.args.map (·.map fun
+      | .other ys => .other (ys.filter (!xs.contains ·))
+      | a => a) }
+
 /-- How much a function is inlined into its callers: as the compiler sees
-fit; always; always, and without a trace for a debugger; or never. -/
+fit; always; always, and without a trace for a debugger; always, by evaluating it
+itself, `"builtin"`; or never. -/
 inductive InlineLevel where
   | automatic
   | always
   | nodebug
+  | builtin
   | never
   deriving DecidableEq, Repr
 
@@ -53,16 +66,32 @@ def Decorator.level? (d : Decorator) : Option InlineLevel :=
   match d.name, d.args with
   | "always_inline", none | "always_inline", some [] => some .always
   | "always_inline", some [.text "nodebug"] => some .nodebug
+  | "always_inline", some [.text "builtin"] => some .builtin
   | "no_inline", none => some .never
   | "inline", some [.level x] => InlineLevel.ofName? x
   | _, _ => none
 
+/-- What stands among the decorators of a function whose body, as written, does not
+fit them. That of an `@unavailable` one is `...`, and that of one with
+`@always_inline("builtin")` has no `if`, no augmented assignment and no literal of a
+`Float64`. No program can write its name. -/
+def unfitBody : Decorator := { name := "$unfit" }
+
+/-- What the key of the decorators of a constant starts with. -/
+def constantKeyStart : Name := "comptime "
+
+/-- The key under which a program keeps the decorators of the constant `x` of the
+file, or of the struct or trait `owner`. -/
+def constantKey (owner : Option Name) (x : Name) : Name :=
+  constantKeyStart ++ (owner.map (· ++ ".")).getD "" ++ x
+
 /-- The alignment that the decorators `ds` ask for: that of the first `@align`,
-a power of two. -/
-def alignmentOf (ds : List Decorator) : Nat :=
-  (ds.findSome? fun
-    | ⟨"align", some [.number n]⟩ => some n.toNat
-    | _ => none).getD 1
+a power of two. One that is computed is not known here. -/
+def alignmentOf (ds : List Decorator) : Option Nat :=
+  match ds.find? (·.name == "align") with
+  | none => some 1
+  | some ⟨_, some [.number n]⟩ => some n.toNat
+  | some _ => none
 
 /-- Whether the decorators `ds` have their function always inlined. -/
 def alwaysInlined (ds : List Decorator) : Bool :=

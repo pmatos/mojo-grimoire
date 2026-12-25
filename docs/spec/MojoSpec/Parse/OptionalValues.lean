@@ -58,9 +58,9 @@ MojoGrimoire.Parse.sameValue 11273778020656137154
 
 MojoGrimoire.Parse.inferWrapped 17306480104824226624
 
-MojoGrimoire.Parse.optionalCreation 18326746642165719115
+MojoGrimoire.Parse.optionalCreation 9877321236180873709
 
-MojoGrimoire.Parse.bareOptional 7515041167769319560
+MojoGrimoire.Parse.bareOptional 17511888990531132424
 
 MojoGrimoire.Parse.optionalConversion 13445593034167137432
 
@@ -71,6 +71,7 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
 MojoGrimoire.Parse.identity 1108534981681695587
+
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 

@@ -4,12 +4,12 @@ import MojoGrimoire.Check.NoCopy
 /-!
 The checking of expressions and of the arguments of calls.
 
-The mutual recursion follows the operands from left to right. The rules
+The recursion follows the operands from left to right. The rules
 for taking locations and passing references are in `Pass`, those for
 transfers in `Transfer` and those for late reads in `Change`. A function
-name used as a value and a call through such a value use `ValueCall`, and
+name as a value and a call through such a value use `ValueCall`, and
 a call of an undeclared name and a method call `CallArms`.
-`print` used as a value has type `None`.
+`print` as a value has type `None`.
 -/
 
 namespace MojoGrimoire.Check
@@ -28,7 +28,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .bool _ => pure .bool
   | .str s => pure (.str s)
   | .place p => do checkIndices prog p; usePlace prog asRef p
-  | .transfer p => do requireOwnOrigin prog p; checkIndices prog p; transferPlace prog p
+  | .transfer p => do
+    requireOwnOrigin prog p (typePlace prog p); checkIndices prog p
+    unless asRef do requireStorable prog p
+    transferPlace prog p
   | .copy p => do
     rejectNoneCopy prog p (typePlace prog p)
     checkIndices prog p
@@ -94,6 +97,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
+      if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       let u ← sharedPointer prog u (e :: es)
       checkSharedAccess u (e :: es)
       checkArrayLiteral prog late e es u fun _ =>
@@ -113,6 +117,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     pure .int
   | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
+    if !es.isEmpty && lacksBound prog u "Movable" then throw (CheckError.noMatchingInit t)
     checkSharedAccess u es
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
@@ -124,9 +129,13 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .listInit u args => do
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
-  | .withDrops e pre early post =>
-    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target false
-      (if e matches .call .. | .method .. then project else id))
+  | .withDrops e pre early post => do
+    -- What dies after `e` may be gone already (`Elab.endAt`).
+    let held := e matches .withDrops _ [] [] []
+    let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
+      target false (if e matches .call .. | .method .. then project else id))
+    if held then early.forM (checkDrop prog · true)
+    pure t
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)
@@ -269,9 +278,9 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     subscript prog p k
     checkConstantIndex prog p i base
   | .transferred p => do
-    requireOwnOrigin prog p
+    requireOwnOrigin prog p (typePlace prog p)
     indicesOf prog typed p
-    let _ ← requireTransferable prog p
+    unless ← fieldOfValue prog p do discard (requireTransferable prog p)
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
@@ -292,16 +301,6 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
     return
   expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
-
-/-- Rejects `p^` when the value in `p` has no origin of its own
-(`noOwnOrigin`), as the compiler does once it has typed `p` (#85, #119):
-before it looks at what is initialized or invalidated, at a constant
-index, or at the parameter `p^` is passed to, or a struct's getter
-(`subscriptTransfer`). -/
-def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
-  tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
-  if ← noOwnOrigin p then throw (originless p)
-  termination_by (sizeOf p, 1)
 
 /-- Type the place from its root out, checking each subscript and
 transfer at its own position before errors of later phases. -/
@@ -386,7 +385,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectLiteralArg fit callee prm.ty es t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
-    passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
+    passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest
   | e, rest =>
     let e := passedArg prm e
     passExprArg prog fit callee prm e (checkExprAs prog · e true none
