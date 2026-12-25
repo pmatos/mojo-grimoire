@@ -97,9 +97,17 @@ private def missing : CheckError := .unknownAttribute "List" "x"
     "    def m(self):", "        print(List.x)", "def main():", "    pass"]
   == some (.rejected ⟨"P.m", missing⟩)
 
--- Every other form is the syntax error that it was.
+-- The type alone, and a member that has no value without a list or its elements.
+#guard rejects ["_ = List.T"] (.arityMismatch "List" 1 0)
+#guard rejects ["List.T = 1"] (.arityMismatch "List" 1 0)
+#guard rejects ["List._len = 1"] (.unknownVariable "_len")
+#guard rejects ["List = 1"] (.immutablePlace (.var "List"))
+
+-- The model has no value for a method of the type.
 #guard [["_ = List.copy"], ["print(List.copy)"], ["List.copy()"], ["List.append(1)"],
-    ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"], ["List.T = 1"],
-    ["List._len = 1"], ["_ = List.T"], ["List = 1"], ["print(List)"]].all syntaxError
+    ["List.copy.y = 1"], ["List.append[0] = 1"], ["print(List.copy == 1)"]].all syntaxError
+
+-- The name alone is a value of a type of its own (#1597).
+#guard rejects ["print(List)"] (.notPrintable (.struct "AnyStruct[List[_]]"))
 
 end MojoGrimoireTest.Parse.PreludeFields

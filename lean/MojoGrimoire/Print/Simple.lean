@@ -25,12 +25,19 @@ def line (d : Nat) (s : String) : List String := [indent d ++ s]
 def simpleText : Stmt → String
   | .pass => "pass"
   | .decl x t init =>
-    if let some c := constName? x then constText c {} t init else
+    if let some c := constName? x then
+      match init.bind localFamily? with
+      | some (h, e) => constText c { params := h.brackets, claims := h.claims } h.result (some e)
+      | none => constText c {} t init
+    else
     let annot := if t == .unknown then "" else ": " ++ tyText t
     "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
   | .refDecl x (.call "$typed" [.list t _, e]) => "ref " ++ x ++ ": " ++ tyText t ++ " = " ++ exprText 0 e
   | .refDecl x e => "ref " ++ x ++ " = " ++ exprText 0 e
-  | .assign p e => placeText p ++ " = " ++ exprText 0 e
+  | .assign p e =>
+    -- A name after `*` is one only after `var`.
+    let text := placeText p
+    (if text.startsWith "*" then "var " else "") ++ text ++ " = " ++ exprText 0 e
   | .expr (.call "$raise" []) => "raise"
   | .expr (.call "$ctassert" args) => "comptime assert " ++ argsText args
   | .expr (.call "assert" args) => "assert " ++ argsText args
@@ -39,6 +46,7 @@ def simpleText : Stmt → String
     | some op => placeText p ++ " " ++ op ++ " " ++ exprText 0 e
     | none => exprStmtText (.call f [.place p, e])
   | .expr e => exprStmtText e
+  | .discard (.call "$operator" [e]) => "var *" ++ exprText 14 e ++ ", = (0,)"
   | .discard e => "_ = " ++ exprText 0 e
   | .print args => "print(" ++ argsText args ++ ")"
   | .ret none => "return"
@@ -62,6 +70,7 @@ def partMark (kind : PatternKind) (s : Stmt) : String :=
   | .ref, .decl .. => if takesRest s then "" else "var "
   | .assign, .decl .. => "var "
   | .var, .refDecl .. | .assign, .refDecl .. | .var, .discard _ => "ref "
+  | .assign, .assign (.deref _ (.call "$late" _)) _ => "var "
   | _, _ => ""
 
 /-- The texts `parts` of a pattern in brackets for the hidden variable `h` with
@@ -93,10 +102,12 @@ def patternText (kind : PatternKind) (ms : List Stmt) (inner : Bool := false) : 
         | .decl x _ _ =>
           if isUnpacked x || isHeldSequence x then patternText kind ms true fuel x else partMark kind s ++ x
         | .refDecl x _ => partMark kind s ++ x
+        | .assign (.deref _ (.call "$late" [e])) _ => partMark kind s ++ exprText 0 e
         | .assign (.deref x e) _ => if isHeldSequence h && x != "$refNone" then exprText 0 e else placeText (.deref x e)
         | .assign p _ => placeText p
         | s => partMark kind s ++ "_"
     if isHeldSequence h then "[" ++ ", ".intercalate (withSkipped h ms parts) ++ "]" else
+    if parts.isEmpty then "()" else
     let text := ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
     if inner then "(" ++ text ++ ")" else text
 
@@ -111,9 +122,13 @@ def patternWord (ms : List Stmt) : String × PatternKind :=
   let bound := ms.filter fun
     | .decl x .. => !isUnpacked x && !isHeldSequence x
     | s => !(s matches .expr _)
-  if bound.any (· matches .assign (.var _) _) then ("", .assign)
+  let late := bound.any (· matches .assign (.deref _ (.call "$late" _)) _)
+  let early := bound.any fun
+    | .assign (.deref x e) _ => x.startsWith "$ref" && !(e matches .call "$late" _)
+    | s => s matches .assign (.var _) _
+  if early then ("", .assign)
   else if bound.any (· matches .decl ..) then ("var ", .var)
-  else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else ("", .assign)
+  else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else if late then ("var ", .var) else ("", .assign)
 
 /-- The text of `var a, b: T`, `ref a, b` or `a, b`, whose pattern is the
 statements `ms`. -/
@@ -148,12 +163,17 @@ def chainTargets : List Stmt → List String
     | some x => x :: if s matches .decl "$unlist" .. then chainTargets rest else []
     | none => if (patternOwner? s).isSome then chainTargets rest else []
 
+/-- The type of names that are declared together, with one type that is not that of a
+tuple of as many (`unboundStmts`). -/
+def misfitTy : Ty := Check.indexErrorType (.typeMismatch .unknown .unknown)
+
 /-- The lines at the depth `d` of the statement `s` of a pattern, before the
 statements `rest`, if it is one: those of the whole pattern stand on the
 line of the tuple that it takes apart, or in the head of a `for`. A place
-with a type and its value are two statements too (`typedName`), and so is
-the place that a `for` stores into (`targetName`). A chain with a list pattern
-stands on the line of its value (`chainTargets`). -/
+with a type and its value are two statements too (`typedName`), and so are
+the place that a `for` stores into (`targetName`), a place of which only the type is
+written (`mutableCall`), and names whose one type is not that of a tuple of as many.
+A chain with a list pattern stands on the line of its value (`chainTargets`). -/
 def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
   if (chainTarget? s rest).isSome then some [] else
   match s, rest with
@@ -163,6 +183,11 @@ def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) 
   | .decl "$unlist" t (some e), rest => some (line d (unpackText (patternSplit rest).1 sequenceName t e))
   | .decl "$typed" t (some e), .assign p _ :: _ =>
     some (line d (placeText p ++ ": " ++ tyText t ++ " = " ++ exprText 0 e))
+  | .decl "_" t none, .expr (.call "$mutable" [.place p]) :: _ => some (line d (placeText p ++ ": " ++ tyText t))
+  | .decl "_" t none, .decl "_" u none :: _ =>
+    if u == misfitTy then some (line d ("var _, _: " ++ tyText t)) else none
+  | .decl "_" t none, _ => if t == misfitTy then some [] else none
+  | .expr (.call "$mutable" _), _ => some []
   | .assign _ (.transfer (.var "$typed")), _ | .assign _ (.place (.var "$target")), _
   | .refDecl "$place" _, _ => some []
   | s, _ => (patternOwner? s).map fun _ => []

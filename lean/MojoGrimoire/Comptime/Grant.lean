@@ -23,10 +23,17 @@ def widen (r : Reader) (a k : Name) : M Unit := do
       for fd in ((← sourceStruct? tr).elim [] (·.methods)) do callMethod r (some a) fd.name
     return
   let bounds := sd.conformances ++ [k]
-  let wide := { archetype st.out "" "" bounds with name := a }
-  let methods := (boundMethods st.out a bounds)
-  set { st with
-    out := { st.out with structs := st.out.structs.set i { wide with methods, required := methods.map fun (fd : FunDecl) => fd.name } } }
+  let wide := boundedType st.out "" "" bounds
+  let own (fd : FunDecl) : FunDecl := Parse.FunDecl.renameStruct wide.name a fd
+  -- Those that it has keep their places.
+  let more := (wide.methods.map own).filter fun fd =>
+    !sd.methods.any fun gd => gd.name == fd.name && gd.params.map (·.ty) == fd.params.map (·.ty)
+  let wide := { wide with
+    name := a, methods := sd.methods ++ more, statics := (sd.statics ++ wide.statics).eraseDups, replacedInits := wide.replacedInits.map own, init := wide.init.map own }
+  let markers := (boundMarkers st.out wide).filter fun (key, _) => (st.out.markers.lookup key).isNone
+  set { st with out := { st.out with
+    markers := st.out.markers ++ markers, structs := st.out.structs.set i wide } }
+  writeBounds wide
 
 /-- Gives each type what the claims `facts`, which hold somewhere, give it. -/
 def grantHeld (r : Reader) (facts : List Claim) : M Unit := do

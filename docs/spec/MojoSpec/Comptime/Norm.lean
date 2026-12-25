@@ -24,7 +24,8 @@ their normal forms are equal.
 :::readable MojoGrimoire.Comptime.wrapTo MojoGrimoire.Comptime.joinKinds MojoGrimoire.Comptime.Poly.addTerm MojoGrimoire.Comptime.Poly.addScaled MojoGrimoire.Comptime.Poly.mul MojoGrimoire.Comptime.intOperation MojoGrimoire.Comptime.opText
 *Definition: arithmetic on normal forms.* `+`, `-` and `*` on `Int` are
 those of polynomials, whose coefficients wrap around as an `Int` does, and
-`p << k` is a multiplication by $`2^k`. The bitwise operators are computed on
+`p << k` is a multiplication by $`2^k`, or 0 when $`k` is negative or not less than
+the width. The bitwise operators are computed on
 known numbers, are commutative, and keep `p` in `p | 0`, `p ^ 0`, `p & p` and
 `p | p`. In a claim or in a type, `p / q` of two known numbers is cut towards
 zero, unless $`q` is `0`: with `n` = 5, `n / 2` is `2`. Every other operation, `//`, `%` and `**` among them, is opaque: it
@@ -83,7 +84,7 @@ MojoGrimoire.Comptime.Poly.addScaled 16289930041621404724
 
 MojoGrimoire.Comptime.Poly.mul 4129236042235969183
 
-MojoGrimoire.Comptime.intOperation 5498923062675079982
+MojoGrimoire.Comptime.intOperation 15161430361702964469
 
 MojoGrimoire.Comptime.opText 11941339844935782737
 

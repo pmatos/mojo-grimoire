@@ -134,17 +134,12 @@ nor moved.
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on 294 of the 300 probes, all
+element, which gives rules 4 and 6. It agrees on 298 of the 300 probes, all
 but the ones that `behind.json` lists, and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
 `Optional`. The rest, by cause:
 
-- A member of a temporary's value (#1599: `c_value_temp`).
-- `for x in o`, `o.map(f)`, `in` and `List.try_index` (`c_iter*`, `c_map`,
-  `b_in_list`, `i_try_index`).
-- `o.or_else(e)`, as the last use of an `o` that holds a value whose copy
-  only copies its bytes, copies the value, and the one in `o` dies then; the
-  model moves it out (`c_orelse_trivial`, #1866).
+- `o.map(f)` (`c_map`).
 - Arguments that convert to `Optional` are converted after all the arguments of
   the call are evaluated, as rule 5 of [implicit](../implicit/README.md) says,
   so they die before a temporary beside them. The model converts each where it

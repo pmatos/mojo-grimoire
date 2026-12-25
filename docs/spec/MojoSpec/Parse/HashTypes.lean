@@ -16,10 +16,15 @@ state, and a method `finish`, which gives the hash of what it has taken and
 leaves the hasher as it was. It can be moved and not copied.
 :::
 
+:::readable MojoGrimoire.Parse.anyHasher
+*Definition: any hasher.* A parameter `h: Some[Hasher]` has a type of which a function
+knows only the three methods of `Hasher`.
+:::
+
 :::readable MojoGrimoire.Parse.hashable
 *Definition: types whose values have a hash.* These are the numbers, `Bool`
 and `String`, the lists, arrays, tuples and optional values of such types,
-the sets whose elements can be copied,
+the sets whose elements can be copied, the dictionaries whose values have a hash,
 and the structs that conform to `Hashable`.
 :::
 
@@ -31,20 +36,27 @@ elements in order, without their number. So `hash((1, 2))` equals
 holds, or 0 when it is empty. A variant gives the number of the type of its
 value, counted from 0, as a `UInt8`, and then the value. A set gives the exclusive or of the hashes of
 its elements, so their order does not count.
+
+A dictionary gives one number too, the exclusive or of a number for each entry. An entry
+gives its key and then its value to a hasher of its own. If $`h` is the hash of that, the number is
+`((h ^ (h << 16)) ^ 89869747) * 3644798167`, as a `UInt64`. So `{1: 2, 3: 4}` and
+`{3: 4, 1: 2}` have one hash, and `{1: 2}` and `{2: 1}` have two.
 :::
 
 ```pins
+MojoGrimoire.Parse.anyHasher 4279193482157955984
+
 MojoGrimoire.Parse.hasherSource 13643845763984021609
 
-MojoGrimoire.Parse.hasherDecl 10839014413173682934
+MojoGrimoire.Parse.hasherDecl 781792090131496284
 
 MojoGrimoire.Parse.hashable 5687222711704880127
 
-MojoGrimoire.Parse.hashParts 3989165132993226985
+MojoGrimoire.Parse.hashParts 16837438942666628456
 
-MojoGrimoire.Parse.hashSource 6738393493002757500
+MojoGrimoire.Parse.hashSource 17206113239087855397
 
-MojoGrimoire.Parse.hashDecl 10724557182640091477
+MojoGrimoire.Parse.hashDecl 13531701414207269498
 
 MojoGrimoire.Parse.hashPart 13743385716503908704
 ```

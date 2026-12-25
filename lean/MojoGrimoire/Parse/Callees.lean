@@ -42,6 +42,9 @@ structure Callee where
   that one of them gives the type (`Markers`). -/
   brackets : Nat := 0
   generic : List Name := []
+  /-- Whether it is what a call runs of several methods of its name, whose own
+  name does not tell which: the default of a trait, or the one that a trait asks for. -/
+  beside : Bool := false
 
 /-- The declaration that a call whose arguments have the names `names` runs, if
 it runs `c`: the copy that takes as many arguments for `*xs` as are left when
@@ -100,9 +103,10 @@ def computedValue : Expr → Bool
 /-- Whether a call by position of one of the declarations `cs` must be bound
 too: one has a parameter that such a call may not fill, or, among several,
 one that it may leave out, or one whose default value is inferred as an
-argument is (`computedValue`, #1689), or takes any number of arguments. -/
+argument is (`computedValue`, #1689), or takes any number of arguments. So must one
+of a declaration that others of its name stand beside (`Callee.beside`). -/
 def marked (cs : List Callee) : Bool :=
-  cs.any fun c => c.brackets > 0 || c.size.isSome || c.params.any fun (_, p) =>
+  cs.any fun c => c.beside || c.brackets > 0 || c.size.isSome || c.params.any fun (_, p) =>
     p.kind == .keyword || p.kind == .variadic || p.kind == .keywords || cs.length > 1 && p.default.isSome || p.default.any computedValue
 
 /-- The declarations that a call of the free function `f` may run. -/
@@ -127,18 +131,21 @@ def methodCallees (prog : Program) (s m : Name) : List Callee :=
   let key (n : Name) := heldStruct s ++ "." ++ n
   cands.map fun c =>
     let pack := (prog.markers.lookup (key c.name)).bind (·.pack)
-    { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !c.static, size := pack.map (·.2) }
+    { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !c.static, size := pack.map (·.2)
+      beside := cands.length == 1 && (overloadIndex c.name).any (· != 0) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, where `views` gives the archetype that `s` stands for, if any: the
 one that meets the archetype's requirement, with the names of the
-archetype's parameters. -/
+archetype's parameters. A case of an `enum` is a value and runs none
+(`calledCase`, #1810). -/
 def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : List Callee :=
+  if (caseOfEnum prog (.struct s) m).isSome then [] else
   let cs := methodCallees prog s m
   match (views.lookup s).map fun a => (a, methodCallees prog a m) with
   | some (a, [r]) =>
     match cs.find? fun c => c.cand.static == r.cand.static && fitsRequirement prog a s r.cand.fd c.cand.fd with
-    | some c => [{ c with params := (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f) }]
+    | some c => [{ c with beside := c.beside || cs.length > 1, params := (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f) }]
     | none => cs
   | _ => cs
 

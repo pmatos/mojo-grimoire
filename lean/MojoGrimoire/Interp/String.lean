@@ -277,9 +277,7 @@ def stringValue (fuel : Nat) (call : GetterCall) (op : StringOp) (args : List Ar
   | .format ts, args => stringFormat call text ts args
   | .text op, args => do textValue op text (← args.mapM (·.read))
   | .pieces op lasting, args => do pure (.ok (← pieceValues op lasting text (← args.mapM (·.read))))
-  | .iter op, [] => iterValue op text fun rest => do
-    let some r := self.cell | stuck "an iterator without a location"
-    writeRef r (.string rest)
+  | .iter op, [] => do pure (.ok (← iterValue op text))
   | .view op, args => do pure (.ok (← viewValue op text (← args.mapM (·.read))))
   | _, _ => stuck "unexpected arguments to a String operation"
 

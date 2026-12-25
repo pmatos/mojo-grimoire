@@ -104,7 +104,7 @@ MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-MojoGrimoire.Parse.fileLineError 11517851601953915177
+MojoGrimoire.Parse.fileLineError 1726113802576232468
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
@@ -114,7 +114,7 @@ MojoGrimoire.Parse.partEnd 6327188558892027327
 
 MojoGrimoire.Parse.importLineError 10726916106689061211
 
-MojoGrimoire.Parse.constantError 1367148414804368476
+MojoGrimoire.Parse.constantError 10686956682733955033
 
 MojoGrimoire.Parse.refusedKeywords 8113348333365092990
 

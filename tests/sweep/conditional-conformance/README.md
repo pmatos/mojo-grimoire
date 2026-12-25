@@ -67,7 +67,9 @@ it conforms to `K` where the condition is proved.
    `ov_default_call*`). Two traits may give one default each when their
    conditions exclude each other (`ov_conflict_*`). The struct's own methods
    exist for all parameters, unless they have a `where` of their own
-   (`tr_method_nowhere`, `tr_static`).
+   (`tr_method_nowhere`, `tr_static`). A default stands beside a method of the
+   struct with the same name and other parameters, as one more overload
+   (`ov_default_other_sig`).
 6. **Bodies know the `where` of their own method and that of the struct's
    head, not the condition of a conformance.** So a method that uses `K` of
    `X` repeats the condition (`tr_method_nowhere_body`, `tr_comptime_dep`,
@@ -86,21 +88,29 @@ it conforms to `K` where the condition is proved.
    is reached with a field that cannot be printed (`us_print_uncond*`,
    `us_print_weak`).
 
+   `B(copy=b)` and `B(move=b^)` copy and move as `b.copy()` and `b^` do, with the
+   parameters taken from `b` or in brackets, whether the struct writes these
+   constructors or not (`cf_*`). `Defaultable where c` gives the struct the
+   constructor `B[X]()` where `c` holds (`dc_*`).
+8. **A claim gives a type parameter all that its bound would**: under
+   `where conforms_to(Z, K)`, or in a `comptime if` that asks it, `Z` has the
+   methods, the static methods and the constructors of `K` (`zc_*`).
+
 ### Using a method with `where`
 
-8. The `where` of a method, operator, subscript, constructor or static method
+9. The `where` of a method, operator, subscript, constructor or static method
    is checked last, after its arguments (`us_unknown_vs_where`,
    `us_arity_vs_where`), and an operator needs no trait for it
    (`us_bool_noconf`, `us_add`, `ds_subscript`). Under a condition known to be
    false everything is proved, so a call in a branch that cannot be reached
    is no error (`ds_ctif_method`, `ds_dead_branch`).
-9. **Overloads may differ in `where` alone.** The one whose condition holds
+10. **Overloads may differ in `where` alone.** The one whose condition holds
    is called; two that hold are ambiguous, even when one says more than the
    other (`us_over*`, `us_init_overload`).
 
 ### Which error
 
-10. | Use | Class |
+11. | Use | Class |
     |---|---|
     | method, operator, subscript, `if b`, condition false | `violatedConstraint` (`tr_bad_method`, `us_eq_bad`, `us_bool_bad`, `cp_copy_bad`) |
     | the same, neither known nor proved | `unprovenConstraint` (`us_self_call_bad`) |
@@ -108,7 +118,8 @@ it conforms to `K` where the condition is proved.
     | `print` | `notPrintable` (`us_print_bad`) |
     | implicit copy | `implicitCopy` (`cp_implicit_bad`) |
     | `b^` | `notMovable` (`mv_cond_bad`) |
-    | constructor, `B(copy=b)` included | `noMatchingInit` (`us_init_where_bad`, `cp_ctor_form_bad`) |
+    | constructor, `B(copy=b)` included | `noMatchingInit` (`us_init_where_bad`, `cp_ctor_form_bad`, `dc_cond_no`) |
+    | the same, neither known nor proved | `unprovenConstraint` (`cf_generic_no`, `dc_generic_no`) |
     | no overload holds | `noMatchingMethod` (`us_over_none`) |
     | left at the end, not `Deinitable` | `missingExplicitDestruction` (`dl_cond_bad`) |
     | a copy constructor that cannot be written | `uncopyableField` (`cp_uncond`) |
@@ -119,7 +130,7 @@ it conforms to `K` where the condition is proved.
     then missing copy constructors; then missing requirements
     (`or_order_1` to `or_order_6`).
 
-Points 1 to 9 were tested on random programs: 290 with random conditions,
+Points 1 to 10 were tested on random programs: 290 with random conditions,
 whose acceptance and error the rule predicted in all, and 100 pairs of a
 generic struct and the same structs written out, which behaved alike. 45 of
 the first are `random_*`, 20 of the second `values_*`.
@@ -135,6 +146,8 @@ the methods whose `where` is false; only the one check of the generic struct
 program; `us_*`: the traits of the library and calls; `gn_*`, `st_*`: generic
 code; `nw_*`: a struct inside another; `in_*`: traits with parents; `or_*`:
 which error is first; `im_*`, `ov_*`: which method meets a requirement;
-`ds_*`: defaults and `Self`. Many names end in `_bad` for a condition that was
+`ds_*`: defaults and `Self`; `cf_*`, `dc_*`: the constructors that copy, move
+and take nothing; `zc_*`: what a claim gives a type parameter; `ow_*`: a
+requirement and overloads with a `where`. Many names end in `_bad` for a condition that was
 expected to be false; `Int` has a `__len__`, so for `us_sized_bad`,
 `us_add_bad`, `us_sub_bad` and `us_call_bad` it is true.

@@ -60,9 +60,9 @@ together once every operand is evaluated.
 *Rule: moves in an expression.* Every operation of an expression moves its
 arguments, and ends its variables, as the rules above say, the outer
 operations first: a variable that dies in an operand of an operation dies
-earlier when a copy of that operation is the last to read it. The calls that
-locate a reference are left as they are, but not a call whose value a
-temporary at the root of a place holds (`movePlace`).
+earlier when a copy of that operation is the last to read it. A call at the
+root of a place moves its arguments too, whether it makes a value or returns a
+reference (`movePlace`).
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_moveArg MojoGrimoire.Elab.stripExprs_moveArgs MojoGrimoire.Elab.stripExprs_settle MojoGrimoire.Elab.stripExpr_moveOp MojoGrimoire.Elab.stripExprs_moveOps MojoGrimoire.Elab.stripPlace_movePlace MojoGrimoire.Elab.stripExpr_moveExpr MojoGrimoire.Elab.stripExprs_moveExprs
@@ -73,7 +73,7 @@ moves gives what erasing those of the expression gives.
 ```pins
 MojoGrimoire.Elab.stripPlace_movePlace 203318416123900622
 
-MojoGrimoire.Elab.movePlace 16741851590179862772
+MojoGrimoire.Elab.movePlace 8288446884991343275
 
 MojoGrimoire.Elab.copiedOnly 11562719444233830677
 

@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "library_abs_a", "statements": ["def main():\n    var x = abs"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "cannot use parametric function as a runtime closure"},
+{"name": "library_abs_b", "statements": ["def main():\n    print(abs)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'def[T: Absable](value: T) thin -> T' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "library_abs_c", "statements": ["def g(x: Int): pass\ndef main():\n    g(abs)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'g': value passed to 'x' cannot be converted from 'def abs[T: Absable](value: T) thin -> T' to 'Int'"},
+{"name": "library_chr_a", "statements": ["def main():\n    var x = chr"], "outcome": "finished"},
+{"name": "library_chr_b", "statements": ["def main():\n    print(chr)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'def(c: Int) thin -> String' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "library_chr_c", "statements": ["def g(x: Int): pass\ndef main():\n    g(chr)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'g': value passed to 'x' cannot be converted from 'def chr(c: Int) thin -> String' to 'Int'"}
+]}

@@ -25,7 +25,7 @@ may change it if the list may change, and `for var` makes a copy.
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.walkedExpr 13746948630447391274
+MojoGrimoire.Parse.TyEnv.walkedExpr 15808109145781908718
 
 MojoGrimoire.Parse.walksValue 11944736071078529387
 

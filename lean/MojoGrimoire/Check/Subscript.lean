@@ -26,7 +26,9 @@ is what the getter gives, and its assignment is checked through it
 (`assignGetter`, #191). -/
 def valueSubscript (prog : Program) (p : Place) : CheckM (Option Expr) := do
   if let .index q i := p then
-    if let .struct s ← placeTy prog q then
+    -- An index inside `q` has its error before a member that `q` lacks (#1479).
+    let t ← tryCatch (placeTy prog q) fun err => do typePlace prog q; throw err
+    if let .struct s := t then
       if (findStruct prog s).any fun sd =>
           (findMethod sd (getterOf i)).isSome && (findMethod sd (setterOf i)).isNone then
         return some (.call (methodCallee s (getterOf i)) [.place q, indexValue i])
