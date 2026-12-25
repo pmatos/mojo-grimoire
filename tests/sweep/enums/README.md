@@ -109,7 +109,8 @@ says how the new ones were chosen.
 syntax errors, "enum case must have the form ..." or "union case must have
 the form ...". So is an enum or a union in a function, a struct or a trait,
 "nested enum not supported here". They stand in
-[tests/parse](../../parse/pattern.cases.json).
+[tests/parse](../../parse/pattern.cases.json). Two of them are recorded
+here too, `en_in_fn` and `en_in_struct`, where a syntax error counts as behind.
 
 ## Probes
 
