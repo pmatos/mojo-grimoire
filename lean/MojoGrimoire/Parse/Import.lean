@@ -207,14 +207,18 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
-/-- Whether an `@inline(e)` among the tokens computes its level: `e` is more than a
-text or the name of a level. -/
+/-- Whether the arguments of an `@inline`, after its `(`, are all texts and names of
+levels. -/
+def namesLevels : List Tok → Bool
+  | .sym ")" :: _ => true
+  | .str _ :: .sym s :: rest | .sym "." :: .ident _ :: .sym s :: rest
+  | .ident "InlineLevel" :: .sym "." :: .ident _ :: .sym s :: rest => s == ")" || s == "," && namesLevels rest
+  | _ => false
+
+/-- Whether an `@inline(e)` among the tokens computes its level: `e` is more than
+texts or names of levels (`namesLevels`). -/
 def computesLevel : List Tok → Bool
-  | .sym "@" :: .ident "inline" :: .sym "(" :: rest =>
-    (match rest with
-      | .str _ :: .sym ")" :: _ | .sym "." :: .ident _ :: .sym ")" :: _
-      | .ident "InlineLevel" :: .sym "." :: .ident _ :: .sym ")" :: _ | .sym ")" :: _ => false
-      | _ => true) || computesLevel rest
+  | .sym "@" :: .ident "inline" :: .sym "(" :: rest => !namesLevels rest || computesLevel rest
   | _ :: rest => computesLevel rest
   | [] => false
 
