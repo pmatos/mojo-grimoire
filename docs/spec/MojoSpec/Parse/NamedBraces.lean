@@ -34,4 +34,16 @@ parameters make the call ambiguous.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.bracesWithNames 3734029459682057575
+
+MojoGrimoire.Parse.bracesText 2397465539494463221
+
+MojoGrimoire.Parse.bracesNames? 4945147215655881108
+
+MojoGrimoire.Parse.isUntypedBraces 8886556597454124384
+
+MojoGrimoire.Parse.initFormals 16351742917392233516
+
+MojoGrimoire.Parse.takesValue 4154172494667650170
 ```

@@ -58,19 +58,17 @@ A constant with no declared type expects none, so `comptime x = .MAX` is
 
 ```pins
 
-MojoGrimoire.Comptime.writtenMember? 10693640555619602893
-
 MojoGrimoire.Comptime.mayBeMember 7406863183957291833
 
-MojoGrimoire.Comptime.numberMembers 17948657167695733365
+MojoGrimoire.Comptime.numberMembers 11374181692579119664
 
-MojoGrimoire.Comptime.putMembers 6489957311652373747
+MojoGrimoire.Comptime.putMembers 5992782259472645275
 
 MojoGrimoire.Comptime.headAlone 9838418109895155411
 
 MojoGrimoire.Comptime.isCompileTime 9792713434718536972
 
-MojoGrimoire.Comptime.withMembers 4596518814440167364
+MojoGrimoire.Comptime.withMembers 8343286795168863663
 
 MojoGrimoire.Comptime.membersAsked 9244364792825285438
 
@@ -78,11 +76,25 @@ MojoGrimoire.Comptime.membersAskedIn 9898952771990064695
 
 MojoGrimoire.Comptime.toldType 6023447951286623442
 
-MojoGrimoire.Comptime.toldMembers 2132994282768190907
+MojoGrimoire.Comptime.toldMembers 18286721109394102772
 
 MojoGrimoire.Comptime.expectedMeaning 8407193046193427646
 
-MojoGrimoire.Comptime.constantMembers 1633273171193880262
+MojoGrimoire.Comptime.constantMembers 11270335821931433654
 
-MojoGrimoire.Comptime.patternMembers 1172125561258677596
+MojoGrimoire.Comptime.patternMembers 5657358815259178032
+
+MojoGrimoire.Comptime.takesType 1881860785219332610
+
+MojoGrimoire.Comptime.needsType 1235552729940723647
+
+MojoGrimoire.Comptime.needsType.text? 2038994107095346430
+
+MojoGrimoire.Comptime.askedAs 5490089596320401521
+
+MojoGrimoire.Comptime.withType 10956537385921324045
+
+MojoGrimoire.Comptime.openBraces 8918747565265233469
+
+MojoGrimoire.Comptime.bracesDepth 12427102301761647551
 ```

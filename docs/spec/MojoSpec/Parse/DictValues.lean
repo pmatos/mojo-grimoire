@@ -40,8 +40,8 @@ different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
-is expected. `Set(…)` takes the type of its
-elements from its arguments.
+is expected, and braces with names, such as `{x = 1}`, are a call of the
+expected type. `Set(…)` takes the type of its elements from its arguments.
 :::
 
 :::readable MojoGrimoire.Parse.containsCall
@@ -71,7 +71,7 @@ MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 15419027125087469573
+MojoGrimoire.Parse.bracesValue 8898786204571583598
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 

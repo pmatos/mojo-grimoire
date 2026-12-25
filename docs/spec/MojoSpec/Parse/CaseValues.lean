@@ -27,6 +27,7 @@ that is expected where they stand: that of a declared variable, a parameter, a
 result, or the parameter of the method that an operator beside them calls.
 Where no type is expected the program is rejected with `caseWithoutType`, and
 where the type has no such case or other member with `unknownAttribute`.
+Braces with names, `{x=1}`, get their type from the same places.
 :::
 
 :::readable MojoGrimoire.Parse.memberOfDType
@@ -56,5 +57,5 @@ MojoGrimoire.Parse.declaredValue? 5180596525482967236
 
 MojoGrimoire.Parse.calledCase 5073304323404273312
 
-MojoGrimoire.Parse.isUntypedMember 13017940404103501085
+MojoGrimoire.Parse.isUntypedMember 827884721347070273
 ```

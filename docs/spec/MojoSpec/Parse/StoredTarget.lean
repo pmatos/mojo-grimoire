@@ -20,7 +20,7 @@ is a pattern instead.
 :::
 
 ```pins
-MojoGrimoire.Parse.storedTarget 2975257813399934024
+MojoGrimoire.Parse.storedTarget 14110872444944181556
 
 MojoGrimoire.Parse.isStored 4399845273080579209
 ```

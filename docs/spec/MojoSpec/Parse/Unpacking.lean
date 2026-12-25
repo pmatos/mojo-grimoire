@@ -125,4 +125,6 @@ MojoGrimoire.Parse.latePlace 5090570438043685843
 MojoGrimoire.Parse.namedBraces 3594217014335938839
 
 MojoGrimoire.Parse.unnamedBraces 5567192101442066624
+
+MojoGrimoire.Parse.askedBraces 2455685506471304995
 ```

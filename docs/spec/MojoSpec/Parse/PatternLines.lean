@@ -27,4 +27,6 @@ MojoGrimoire.Parse.beforeMember 9484176274378363534
 MojoGrimoire.Parse.typeSubjectLine 14600364734090429669
 
 MojoGrimoire.Parse.expectedMemberLine 12939461850529335732
+
+MojoGrimoire.Parse.namedBracesLine 18153033751090331238
 ```

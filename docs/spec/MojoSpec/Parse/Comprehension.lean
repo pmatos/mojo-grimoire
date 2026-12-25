@@ -34,11 +34,19 @@ the program is rejected with `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Parse.compClauses 16685619944271604283
+MojoGrimoire.Parse.compClauses 14335422479163128708
 
 MojoGrimoire.Parse.startsComprehension 5976343924884523302
 
 MojoGrimoire.Parse.compEnd 9451876139931209771
 
-MojoGrimoire.Parse.comprehension? 9531270716882622725
+MojoGrimoire.Parse.comprehension? 7164097532127554231
+
+MojoGrimoire.Parse.placelessCall 2328123579429118160
+
+MojoGrimoire.Parse.placelessTarget? 12206619242557458038
+
+MojoGrimoire.Parse.placelessPart? 10283466583074877720
+
+MojoGrimoire.Parse.storedNowhere 2803649604417987739
 ```

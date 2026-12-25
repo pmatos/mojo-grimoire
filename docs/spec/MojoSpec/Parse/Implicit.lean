@@ -48,7 +48,7 @@ type: `[C(1), 2]` is a list of `C`.
 
 MojoGrimoire.Parse.inferConverted 11141130852314391936
 
-MojoGrimoire.Parse.inferPassed 6824093932739670224
+MojoGrimoire.Parse.inferPassed 15508658519167816128
 
 MojoGrimoire.Parse.fitsParam 16804870019157641070
 

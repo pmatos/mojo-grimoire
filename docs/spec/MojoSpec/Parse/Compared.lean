@@ -221,7 +221,7 @@ MojoGrimoire.Parse.rangeElement 8715399891995143320
 
 MojoGrimoire.Parse.TyEnv.indexCall 7735411568381139287
 
-MojoGrimoire.Parse.TyEnv.printArg 18197190277082815083
+MojoGrimoire.Parse.TyEnv.printArg 10282838380344229340
 
 MojoGrimoire.Parse.openLiteralTy 1104153350109229787
 
