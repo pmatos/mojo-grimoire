@@ -19,7 +19,7 @@ one step of one job:
   the pinned-statement check until the main soundness theorems hold again
   (ADR-2026-12-13-1321).
 
-Four hooks run in separate workflows. `.github/workflows/kernels.yml` runs
+Five hooks run in separate workflows. `.github/workflows/kernels.yml` runs
 the manual-stage `kernels` hook nightly on `main`
 ([lean-model-trust.md](lean-model-trust.md#independent-kernels)), and
 `.github/workflows/proofs.yml` runs the manual-stage `proofs` hook, which
@@ -32,7 +32,8 @@ the suite on the newest Mojo nightly and posts what changed to #1606
 
 The gate job `pre-commit` needs both, always runs, and passes only when both
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`
-runs `conventional-pre-commit` on the PR title as the `PR title` check, and
+runs `conventional-pre-commit` on the PR title and the manual-stage
+`verified-by` on its body as the `PR title` check, and
 `.github/workflows/pr-body.yml` runs the manual-stage `pinned-pr-body` on the
 PR's body as the `PR body` check, which no rule requires: the human reads it
 before queueing a PR that changes a pinned statement
@@ -66,6 +67,9 @@ queue branches changed their prefix, nothing would merge rather than merge
 unrendered. The `ci-hooks` hook checks that `Full suite` needs every suite
 job and runs on queue branches alone. The ruleset still requires `pre-commit`,
 which on the PR's own head is the first step.
+
+The `judged-results` hook skips the queue's draft PRs and pushes to `main`
+([why](process-verification.md#a-change-does-not-edit-its-judge)).
 
 The `PR title` and `PR body` jobs skip the queue's draft PRs. Mergify writes
 those titles and bodies, neither reaches `main`, and it edits the body about

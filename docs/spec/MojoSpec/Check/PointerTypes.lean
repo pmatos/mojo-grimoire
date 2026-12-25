@@ -89,10 +89,11 @@ the struct names the origin parameter `Self.o`. In a value of the type
 `V[origin_of(a)]` it is `origin_of(a)`.
 :::
 
-:::readable MojoGrimoire.Check.reachesHeld
+:::readable MojoGrimoire.Check.narrowsHeld MojoGrimoire.Check.reachesHeld
 *Rule: an origin that can change.* A parameter `[o: MutOrigin]` of a struct takes no
 origin that only reads. Such a type before the arguments of an initializer is
-`noMatchingInit`.
+`noMatchingInit`. In a signature it is `typeMismatch`, and so is the origin of a `ref` parameter
+there, `-> V[origin_of(x)]`, since a caller may pass a place for `x` that cannot change.
 :::
 
 ```pins
@@ -132,4 +133,6 @@ MojoGrimoire.Core.OriginPart.viewed 13089532790299610602
 MojoGrimoire.Check.pointedPlaces 9495768056216251036
 
 MojoGrimoire.Check.loopedOver? 17544898329277141717
+
+MojoGrimoire.Check.narrowsHeld 11308263947732733152
 ```
