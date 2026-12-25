@@ -208,7 +208,8 @@ what the name of a `for ref` stands for, and the dictionary when it stands for a
 def loopedOver? (p : Place) : Option Place :=
   match p with
   | .index q (.call rangeNext _) | .index q (.binary .sub _ (.call rangeNext _)) => some q
-  | .index (.field q _) (.call "$tableAt" _) | .field (.index (.field q _) (.call "$tableAt" _)) _ => some q
+  | .index (.field q _) (.call "$tableAt" [_, .call rangeNext _])
+  | .field (.index (.field q _) (.call "$tableAt" [_, .call rangeNext _])) _ => some q
   | _ => none
 
 end MojoGrimoire.Check
