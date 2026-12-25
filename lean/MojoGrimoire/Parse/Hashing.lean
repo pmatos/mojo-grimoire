@@ -39,7 +39,6 @@ def ownHash? (prog : Program) (t : Ty) : Option Name := do
 /-- The call that takes the value `r` into the hasher `h`. -/
 def hashUpdate (prog : Program) (h : Expr) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
   let t ← materialized r.1 r.2
-  if t.lanes?.isSome then return (.call vectorOutside [h, borrowedTransfer r.1], some .noneType)
   if let some f := hashCall t then return (.call f [h, r.1], some .noneType)
   if let some f := ownHash? prog t then return (.call f [borrowedTransfer r.1, h], some .noneType)
   -- A struct has its own `__hash__`; the archetype of a type parameter, which
@@ -97,7 +96,7 @@ the hashers of the library as its parameter (#2056). -/
 def hashNames : List Name := ["hash", s!"hash[{defaultHasher}]", s!"hash[HasherType={defaultHasher}]"]
 
 /-- The call `hash(x)` of the prelude's function `f`, or a new hasher
-`DefaultHasher()`. The hash of a vector is outside the subset. -/
+`DefaultHasher()`. -/
 def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   if f == defaultHasher && prog.imported.contains f && args.get.isEmpty then
@@ -105,7 +104,6 @@ def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
   guard (hashNames.contains f && builtinName prog "hash" && (f == "hash" || prog.imported.contains defaultHasher))
   let [r] := args.get | none
   let t ← materialized r.1 r.2
-  if t.lanes?.isSome then return (.call vectorOutside [borrowedTransfer r.1], some (.num (.int .uint64)))
   guard (hashable prog t)
   pure (.call (methodCallee ("Hasher[" ++ Print.tyText t ++ "]") "$of") [borrowedTransfer r.1],
     some (.num (.int .uint64)))

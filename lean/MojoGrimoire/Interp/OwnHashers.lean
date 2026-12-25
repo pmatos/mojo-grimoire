@@ -43,7 +43,7 @@ def hashedNumber (x : Number) : Number :=
   | x => x
 
 /-- Gives the value `v` to the hasher at `h`, of the struct `s` of the program: a
-number as it is if it is `raw`. -/
+number as it is if it is `raw`. That of a vector is outside the subset (#1813). -/
 def giveHasher (call : GetterCall) (h : Ref) (s : Name) (raw : Bool) (v : Value) : EvalM Unit := do
   let give (m : Name) (t : Ty) (v : Value) : EvalM Unit :=
     discard (call (takingCall s m t) [.arg (.place h), .arg (.value v)] [] [] [])
@@ -51,6 +51,7 @@ def giveHasher (call : GetterCall) (h : Ref) (s : Name) (raw : Bool) (v : Value)
     let x := if raw then x else hashedNumber x
     give (takeNumber x.ty) (.num x.ty) (.num x)
   match v with
+  | .struct _ [(_, .list ..)] => throw (.outside "a vector given to a hasher of the program")
   | .bool b => number (.bool b)
   | .int n | .intLit n => give (takeNumber (.int .int)) .int (.int n)
   | .num x => number x
