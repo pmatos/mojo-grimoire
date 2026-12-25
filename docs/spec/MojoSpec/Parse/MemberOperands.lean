@@ -35,16 +35,13 @@ such method, or more than one, the member has no type.
 
 Beside a value of any other type, `.c` has the type of that value, but after `s *`
 for a text `s` it is an `Int`. `and` and `or` expect no type of either side.
-
-Values in braces beside a vector are of its type too: `v + {1, 2}` adds a vector
-that `{1, 2}` makes.
 :::
 
 :::readable MojoGrimoire.Parse.leftOperandTy MojoGrimoire.Parse.rightOperand
 *Rule: what an operator expects of its operands.* Members have the types given above. A right
-operand in braces beside a dictionary or a set takes its type; one that does not fit keeps a
-type of its own, which the operator does not take. A left operand in braces takes the type of the
-right one in a comparison only.
+operand in braces beside a dictionary, a set or a vector takes its type; one that does not fit keeps a
+type of its own, which the operator does not take. A left operand in braces takes the type of a
+vector on the right, and in a comparison also that of a dictionary or a set.
 :::
 
 :::readable MojoGrimoire.Parse.sameTypeMembers

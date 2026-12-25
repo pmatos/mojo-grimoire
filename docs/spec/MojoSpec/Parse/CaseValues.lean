@@ -31,8 +31,9 @@ Braces with names, `{x=1}`, get their type from the same places.
 :::
 
 :::readable MojoGrimoire.Parse.inBraces MojoGrimoire.Parse.besideBraces
-*Rule: braces beside a dictionary or a set.* The type expected of an operand `{…}` is that of the
-other operand, when this is a dictionary or a set.
+*Rule: braces beside a dictionary, a set or a vector.* The type expected of an operand `{…}` is that of the
+other operand, when this is a dictionary, a set or a vector: `v + {1, 2}` adds a vector
+that `{1, 2}` makes. Beside a vector the braces hold values, not pairs.
 :::
 
 :::readable MojoGrimoire.Parse.memberOfDType
