@@ -101,7 +101,9 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
   | "$new", k :: alignment | "$stack", k :: alignment => do
     for a in alignment do
       if (← asInt a) > 64 then throw (.outside "memory at a multiple of more than 64 bytes")
-    pure (.value (.pointer (.place (← newMemory t (← asInt k) (← steps.blank t)))))
+    let r ← newMemory t (← asInt k) (← steps.blank t)
+    noteReachable r.loc
+    pure (.value (.pointer (.place r)))
   | "$copy", [.pointer src, n] => do
     copyMemory t target src (← asInt n)
     pure (.value .none)
