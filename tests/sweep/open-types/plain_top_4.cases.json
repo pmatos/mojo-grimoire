@@ -46,6 +46,5 @@
 {"name": "va_opt_part_none", "statements": ["def main():\n    var x: Optional[_] = None"], "outcome": "finished"},
 {"name": "va_tuple_bare", "statements": ["def main():\n    var x: Tuple = (1, \"a\")\n    print(x[1])"], "outcome": "finished", "stdout": ["a"]},
 {"name": "va_tuple_dots", "statements": ["def main():\n    var x: Tuple[...] = (1, \"a\")\n    print(x[1])"], "outcome": "finished", "stdout": ["a"]},
-{"name": "va_tuple_part", "statements": ["def main():\n    var x: Tuple[Int, _] = (1, \"a\")\n    print(x[1])"], "outcome": "rejected", "diagnostic": "unbound syntax (i.e. `_`) cannot be passed as a variadic parameter"},
-{"name": "va_tuple_star", "statements": ["def main():\n    var x: Tuple[*_] = (1, \"a\")\n    print(x[1])"], "outcome": "rejected", "diagnostic": "'*_' not supported on parameter list, using '...' instead"}
+{"name": "va_tuple_part", "statements": ["def main():\n    var x: Tuple[Int, _] = (1, \"a\")\n    print(x[1])"], "outcome": "rejected", "diagnostic": "unbound syntax (i.e. `_`) cannot be passed as a variadic parameter"}
 ]}

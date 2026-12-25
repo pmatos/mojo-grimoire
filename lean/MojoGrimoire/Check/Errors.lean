@@ -186,5 +186,8 @@ def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
   | .type x => .invalidType (.struct x)
   | .untyped => .caseWithoutType
   | .unreferable => .escapingReference "ref"
+  | .unset => .uninitializedUse (.var "(expression temporary)")
+  | .unindexed t => .notAList (.struct t)
+  | .unsliced => .typeMismatch .int (.struct "Slice")
 
 end MojoGrimoire.Check

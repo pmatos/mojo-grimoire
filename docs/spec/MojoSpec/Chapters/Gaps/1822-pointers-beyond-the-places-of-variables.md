@@ -36,9 +36,9 @@ of these
   argument for `mut x: T` with a type parameter `T`.
 - A list of `StringSpan` values as the argument for `xs: List[T]`, as in
   `f([s[byte=0:2]])`.
-- A pointer with an origin of any value, such as `MutAnyOrigin`, in a function
-  with a variable whose destruction runs code. Each use of the pointer keeps
-  every variable in scope alive.
+- In a function with a variable whose destruction runs code, an expression that only looks at a
+  pointer with an origin of any value, such as `MutUnsafeAnyOrigin`, as `p == q` does, and a call that is given
+  such a pointer when no variable holds it.
 - A parameter of the type `Pointer` with no argument in brackets.
 - An index in an origin that is no number, as in `ref [self.xs[i]] T`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.

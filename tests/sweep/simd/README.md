@@ -232,7 +232,7 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-663 of the 705 probes, and with 1,000 more random programs that the rule
+665 of the 705 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others under #1813:
 
 - `Scalar[DType.t](v)` of a vector, which the model reads as

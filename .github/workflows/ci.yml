@@ -93,6 +93,17 @@ jobs:
         env:
           BEHIND_BASE: HEAD^1
         run: uvx pre-commit@4.6.2 run behind-list --all-files --verbose --show-diff-on-failure
+      # Only on a pull request, against the base of its merge. A draft PR of
+      # the merge queue may join a PR that records results with one that
+      # changes the model, and each was judged on its own.
+      - if: ${{ !cancelled() && github.event_name == 'pull_request' && env.FULL_SUITE != 'true' }}
+        env:
+          JUDGE_BASE: HEAD^1
+        run: uvx pre-commit@4.6.2 run judged-results --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run judged-results-test --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run verified-by-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run conformance-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
