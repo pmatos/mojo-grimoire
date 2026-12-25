@@ -1,0 +1,3 @@
+{"template": "error_names.template", "cases": [
+{"name": "en_o_nonetype", "statements": ["def main() raises:\n    var d = Optional[NoneType]()\n    try:\n        ref r = d[]\n        print(\"no\")\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["EmptyOptionalError[NoneType]()"]}
+]}

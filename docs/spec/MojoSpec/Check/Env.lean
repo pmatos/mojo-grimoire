@@ -61,6 +61,8 @@ archetype of a type parameter has none, and its construction is
 elements give no type, or of a tuple that holds the name of a type.
 An `in` whose right operand cannot be searched is `missingMethod`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
+The construction of a type parameter that can be moved and not copied is
+`arityMismatch` instead: the initializer that moves a value lacks its argument.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -122,8 +124,8 @@ The methods of a pointer have the signatures that the section on them gives, and
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
 *Equality of fields and elements.* The number types, `Bool`, `String` and a view of a text conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable`, `Comparable` or
-`KeyElement`. A list or an
-array conforms if its element type does. The internal
+`KeyElement`. So does every pointer. A list, an
+array, or a view whose type names its origin conforms if its element type does. The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
 It takes the two values by reference and gives a Boolean.
 :::
@@ -209,9 +211,9 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 14537363284812142409
+MojoGrimoire.Check.callSig 11230274237022499691
 
-MojoGrimoire.Check.methodSig 11798443148205191512
+MojoGrimoire.Check.methodSig 4653345353707195924
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
@@ -227,7 +229,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 16337252764494340866
+MojoGrimoire.Check.equatable 15858053759609861004
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 

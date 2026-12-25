@@ -19,12 +19,14 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- What inference knows: the parameters that are open, and the values found
 for them. An argument tells the number of lanes of its type only to the parameters
-`lengths`, and it is a `misfit` when its number of lanes stays open after it. `filled` are the types of the parameters that the arguments
+`lengths`, and it is a `misfit` when its number of lanes stays open after it. `hidden` are the bounds
+of the type of a parameter's argument that the argument has not (`hiddenBounds`). `filled` are the types of the parameters that the arguments
 fill. -/
 structure Found where
   names : List Name
   lengths : List Name := []
   misfit : Bool := false
+  hidden : List (Name × List Name) := []
   filled : List Ty := []
   got : List (Name × Meaning) := []
 
@@ -186,7 +188,12 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         through (← matchTy r { sc with names := given } n t u { names := sig.params.map (·.name) }).got
     | .fn ps g _, .struct i =>
       if (appliedGeneric? g).isNone then pure f else
-      match writtenTy (.struct i) with
+      -- What a tuple or an optional value holds may name origins (#1822).
+      if holdsPointer (.struct i) then
+        let same := isTupleName i && appliedGeneric? g == some "Tuple" || isOptionalName i && appliedGeneric? g == some "Optional"
+        let us := ((appliedArguments st.out i).getD []).map (openedTy i)
+        if same then matchAll r sc n (ps.toList.map (·.2.2)) us f else pure f
+      else match writtenTy (.struct i) with
       | .fn us g' _ =>
         if g == g' then matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f else pure f
       | _ => pure f

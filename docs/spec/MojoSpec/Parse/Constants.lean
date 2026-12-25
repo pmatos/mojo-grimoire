@@ -30,12 +30,13 @@ literal, as in `where (n > 0, "too small")`, or a text after it, `where c else "
 The claims of a constant stand between its type and its `=`.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.memberValue MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.joinedBounds MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.memberValue MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
 \mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type}~(\&~K)^*)^?~(\mathsf{where}~e)^*~(= (e \mid \mathit{type}))^? \\
 \mathit{claim} & ::= & \mathsf{comptime~assert}~e~(,~e)^?
 \end{array}`
+The $`\mathit{bound}` is that of a parameter: traits joined by `&`, or a type.
 What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. If that member is a type, its bounds follow the `:`,
 several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant with parameters may claim something of them with
@@ -80,7 +81,7 @@ MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 12612589104488018800
+MojoGrimoire.Parse.constDecl 1768282255400618408
 
 MojoGrimoire.Parse.ctConstant 3389018872929814417
 
@@ -98,7 +99,7 @@ MojoGrimoire.Parse.bracketedType 15833847410797050199
 
 MojoGrimoire.Parse.handlers 9848611166754325890
 
-MojoGrimoire.Parse.joinedBounds 15115931475963884475
-
 MojoGrimoire.Parse.twoStars 6543026915955548496
+
+MojoGrimoire.Parse.constType 6468045576978324897
 ```

@@ -180,6 +180,28 @@ def literalNumTy? (e : Expr) : Option Ty :=
 def numLiteral (e : Expr) : Bool :=
   (literalNumTy? e).isSome
 
+/-- Whether `e` is made of literals of numbers, integers or not, and arithmetic. The
+compiler keeps its exact value, of a literal's type (#1819). -/
+def literalNumber : Expr → Bool
+  | .int _ | .num (.literal _) => true
+  | .unary .neg a | .unary .pos a | .unary .invert a => literalNumber a
+  | .binary op a b => (op.intOp?.isSome || op == .div) && literalNumber a && literalNumber b
+  | _ => false
+
+/-- Whether nothing in the constant `e` is a float of a type of its own or
+converted from another type of number, as in `Float64(2.5)` and `Int(Int8(3))`. -/
+def plainConstant : Expr → Bool
+  | .num (.float ..) | .unary (.cast _) _ => false
+  | .unary _ a => plainConstant a
+  | .binary _ a b => plainConstant a && plainConstant b
+  | _ => true
+
+/-- Whether a `var` parameter copies the constant `e`, as `True`, `Int(3)` or
+`1 < 2`: one that is not made of literals of numbers alone, and holds
+none that `plainConstant` leaves out (#1819). -/
+def copiedConstant (e : Expr) : Bool :=
+  !literalNumber e && plainConstant e
+
 /-- The type of the literal `a` on the left of an operator that has several
 overloads there: every operator of numbers but `**`. -/
 def leftLiteral (op : BinOp) (a : Expr) : Option Ty :=
@@ -237,15 +259,15 @@ def operatorMisfit (fd : FunDecl) : Option CheckError := do
 /-- An invalid receiver, a later input that omits its type, or a
 malformed operator signature. Such a declaration must resolve its
 signature before it can count as a redefinition (#215, #1128). -/
-def repeatMisfit (s : Name) (fd : FunDecl) : Bool :=
-  (fd.params.find? (·.conv != .out)).all (!isOwn s ·.ty) ||
+def repeatMisfit (s : Name) (fd : FunDecl) (static : Bool) : Bool :=
+  !static && (fd.params.find? (·.conv != .out)).all (!isOwn s ·.ty) ||
     fd.params.any (·.ty == .unknown) || (operatorMisfit fd).isSome
 
 /-- An invalid second declaration of the method `m` resolves at lookup.
 An earlier redefinition takes precedence over a malformed third. -/
 def malformedRepeat (prog : Program) (s m : Name) : Option FunDecl :=
   (findStruct prog s).bind fun sd =>
-    (sd.methods.filter (·.name == m))[1]?.filter (repeatMisfit s)
+    (sd.methods.filter (·.name == m))[1]?.filter (repeatMisfit s · (sd.statics.contains (overloadName m 1)))
 
 /-- Whether a value of the type `t` has an `__invert__`, which `not` on a
 struct's `__bool__` test applies to what the test gives (#420): a number

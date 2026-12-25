@@ -103,7 +103,9 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom r sc (structScope s) given f >>= inferDefaults r init.1 init.2 [] args)
       (some (.noMatchingInit (.struct s))) start
     initOpen r sc (← reachStruct r sc s params) call [] args
-  let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
+  -- The initializer that `Defaultable` gives the struct comes with the instance.
+  let derived := if args.isEmpty && derivesInit source sd then [("", [])] else []
+  let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd ++ derived)
   -- Without brackets, a `where` that does not hold leaves no initializer.
   if !brackets.isEmpty then return ← made
   caught made fun e => reject sc (if e matches .violatedConstraint .. then .noMatchingInit (.struct s) else e)

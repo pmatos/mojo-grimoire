@@ -40,7 +40,8 @@ is never reached.
 
 :::readable MojoGrimoire.Check.checkTypes
 *Rule: the type phase.* The type phase follows Mojo's first pass. First come
-the names that the file declares (`checkFileNames`). Then the type phase
+the names that the file declares (`checkFileNames`), and then the decorators of its
+constants (`constantDecorators`). Then the type phase
 visits the declarations by name (`typeOrder`). For each free function
 it checks the name, then that the function has at most one `out`
 parameter, and then resolves the signature. After resolving the
@@ -63,5 +64,6 @@ MojoGrimoire.Check.laterDecl 11711701937896499511
 
 MojoGrimoire.Check.laterDecls 1011331883021611340
 
-MojoGrimoire.Check.checkTypes 17728205667307217966
+MojoGrimoire.Check.checkTypes 7582035303088585203
+
 ```

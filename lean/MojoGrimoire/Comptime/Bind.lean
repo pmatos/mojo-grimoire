@@ -131,4 +131,18 @@ def settledTy : Ty → Ty
   | .str _ => .string
   | t => t
 
+/-- The name in the program of the declaration `x` with the parameters
+`params`: `x` itself when it has none. -/
+def instanceIdent (x : Name) (params : List (Name × Meaning)) : M Name := do
+  if params.isEmpty then return x
+  let st ← get
+  let taken (y : Name) := st.source.structs.any (·.name == y) || st.source.funs.any (·.name == y)
+  let y := s!"{x.replace "." "_"}__v{st.instances.length}"
+  pure (if taken y then y ++ "_" else y)
+
+/-- The key of the declaration `x` with the parameters `params`. -/
+def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
+  let st ← get
+  pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
+
 end MojoGrimoire.Comptime

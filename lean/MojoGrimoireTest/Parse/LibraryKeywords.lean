@@ -12,10 +12,10 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- The call of the String method `m` with the integers `1, 2, …` given by the
 names `names`. -/
-private def text (m : Name) (names : List (Option Name)) (turned := false) :
+private def text (m : Name) (names : List (Option Name)) :
     Option (Name × List Expr) :=
-  bindLibrary (textParameters false m) m names ((List.range names.length).map fun (i : Nat) => .int (i + 1))
-    fun _ => turned
+  (bindLibrary (textParameters false m) m names ((List.range names.length).map fun (i : Nat) => .int (i + 1))
+    fun _ => false).map fun (f, es, _) => (f, es)
 
 #guard text "replace" [some "new", some "old"] == some ("replace", [.int 2, .int 1])
 #guard text "startswith" [some "prefix"] == some ("startswith", [.int 1])
@@ -24,14 +24,19 @@ private def text (m : Name) (names : List (Option Name)) (turned := false) :
 #guard text "startswith" [none, some "x"] == some (misboundCallee (.unexpected "x"), [.int 1, .int 2])
 -- Of several forms none is named.
 #guard text "__eq__" [some "x"] == some (noMatchName "__eq__", [.int 1])
--- Effects out of the order of the parameters, and an unknown method.
-#guard text "replace" [some "new", some "old"] (turned := true) == none
+-- Effects out of the order of the parameters keep the order of the text.
+#guard (bindLibrary (textParameters false "replace") "replace" [some "new", some "old"] [.int 1, .int 2]
+  fun _ => true) == some ("replace", [.int 2, .int 1], [1, 0])
+#guard inTextOrder [] (.int 1) == .int 1
+-- An unknown method.
 #guard text "nosuch" [some "keepends"] == none
 #guard text "splitlines" [some "keepends"] == some ("splitlines", [.int 1])
 
--- A parameter that is left out stands before one that is given.
-#guard leading [some 0, none, some 1] == none
-#guard leading [some 1, some 0, none] == some [1, 0]
+-- A parameter that is left out stands before one that is given: a search starts at 0.
+#guard text "splitlines" [some "x"] == some (misboundCallee (.unexpected "x"), [.int 1])
+#guard text "startswith" [some "prefix", some "end"] == some ("startswith", [.int 1, .int 0, .int 2])
+#guard (leading (required ["a"] ++ [optional "b", optional "c"]) [some 0, none, some 1]).isNone
+#guard (leading (required ["a", "b"] ++ [optional "c"]) [some 1, some 0, none]).isSome
 
 -- `flush` must be a literal.
 #guard (bindText "print" [none, some "flush"] [.int 1, .bool true]).map (·.2.length) == some 2

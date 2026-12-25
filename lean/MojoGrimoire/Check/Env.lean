@@ -145,7 +145,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
-      else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
+      else if sd.trait || sd.archetype && !sd.conformances.contains "Movable" then throw (.noMatchingInit (.struct f))
       -- Only the initializers that move and copy a value are left.
       else if sd.copying == .none then throw (.arityMismatch f 1 0)
       else throw (.noMatchingInit (.struct f))
@@ -202,6 +202,8 @@ def equatable (prog : Program) : Ty → Bool
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     ["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains
+  | .listIter _ (.pointer ..) => true
+  | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
   | t => isTextSpan t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
@@ -227,7 +229,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   if m == pointerMaker then pure (pointerMakerSig t) else
   if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
   if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
-  if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
+  if m == "$takeFirst" && !(t matches .list _ | .array .. | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with

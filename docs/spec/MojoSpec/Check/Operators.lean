@@ -160,12 +160,14 @@ computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
 
-:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral
+:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumber MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral MojoGrimoire.Check.plainConstant MojoGrimoire.Check.copiedConstant
 *Literals of numbers.* An integer literal, or an expression made only of
 them, the signs, inversion, arithmetic, bitwise operators and shifts, has the type `IntLiteral`, whose operators
 have several overloads too. So has a floating-point literal. On the left of
 any operator but `and`, `or` and `**`, a literal makes a misfit of the right
-operand `noMatchingMethod`.
+operand `noMatchingMethod`. A constant that is made of more than literals of numbers, such as
+$`\mathsf{True}` or `Int(3)`, is copied for a `var` parameter, unless a float of a type of its own or a
+conversion of a number is part of it.
 :::
 
 :::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
@@ -211,9 +213,9 @@ MojoGrimoire.Check.invertTy 10672141769713259517
 
 MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 
-MojoGrimoire.Check.repeatMisfit 17699332296568421349
+MojoGrimoire.Check.repeatMisfit 8209827756238578223
 
-MojoGrimoire.Check.malformedRepeat 17192719338645047656
+MojoGrimoire.Check.malformedRepeat 12918188295986796944
 
 MojoGrimoire.Check.StringOp.ofMethod 344701599592417578
 
@@ -232,4 +234,10 @@ MojoGrimoire.Check.numLiteral 4924625886789154198
 MojoGrimoire.Check.leftLiteral 6773927336195050788
 
 MojoGrimoire.Check.lackedMethod 18329530827999506852
+
+MojoGrimoire.Check.literalNumber 6106971553263573336
+
+MojoGrimoire.Check.plainConstant 5229433954895319441
+
+MojoGrimoire.Check.copiedConstant 14008577566422343298
 ```

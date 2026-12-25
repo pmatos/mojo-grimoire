@@ -100,14 +100,24 @@ def withMemberBody (sd : StructDecl) (m : Member) (fd : FunDecl) : StructDecl :=
   | .method j => { sd with methods := sd.methods.set j fd }
   | .field _ => sd
 
-/-- The turn of a declaration in the first round. -/
+/-- Checks the default methods that the trait `sd` has under the name `m`, each
+of which is a function of the program (`defaultName`). -/
+def resolveDefaults (prog : Program) (resolved : List Name) (sd : StructDecl) (m : Name) : ResolveM Unit := do
+  for (fd, i) in prog.funs.zipIdx do
+    if defaultOf? sd.name fd.name == some m then
+      resolveFun prog false (prog.funs.length + 1) i
+      resolveBody prog fd.name fd (checkFun prog false .type .ends · resolved)
+      runTurns (· == .unused (baseName fd.name))
+
+/-- The turn of a declaration in the first round. A default method is a member
+of its trait, and so has its turn in the second (#2057). -/
 def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
   | .func i => do
     let some fd := prog.funs[i]? | return
     if let some t := (← read).checks.turns.lookup fd.name then
       if t == .file then runCheck fd.name
       return
-    if isInstance prog fd.name then return
+    if isInstance prog fd.name || isDefaultName fd.name then return
     resolveFun prog false (prog.funs.length + 1) i
     if fd.name == "main" then
       checkAt "main" (checkSignature prog fd)
@@ -129,9 +139,13 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
 (as in `checkStruct`), the signatures of what its traits require, and what
 is left to check of it once its members are. -/
 def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
-  | .func i => runTurns fun t => (prog.funs[i]?).any fun fd => t == .unused (baseName fd.name)
+  | .func i => do
+    let some fd := prog.funs[i]? | return
+    unless isDefaultName fd.name do runTurns (· == .unused (baseName fd.name))
   | .struct i ms => do
     let some sd := prog.structs[i]? | return
+    -- The body of a closure has its turn where the closure stands.
+    if prog.funs.any (·.name == sd.name ++ ".body") then return
     let constants (s : Name) (n : Nat) := runTurns fun
       | .member s' before => s == s' && before ≤ n
       | _ => false
@@ -139,7 +153,9 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     let ordered := turns.map (·.2)
     for (n, m) in turns do
       constants sd.name n
-      if let .method j := m then resolveMethod prog false sd j
+      if let .method j := m then
+        resolveMethod prog false sd j
+        if sd.trait then ((sd.methods[j]?).map (·.name)).forM (resolveDefaults prog resolved sd ·)
       if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
       if let some fd := memberBody sd m then
         if let some (who, _) := memberCheck prog false sd resolved m then
@@ -149,6 +165,10 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
             | none => pure (none, [])
       if m == .init then checkCopying prog sd
     constants sd.name ms.length
+    if sd.trait then
+      for fd in prog.funs do
+        if let some x := defaultOf? sd.name fd.name then
+          unless sd.methods.any (·.name == x) do resolveDefaults prog resolved sd x
     for t in conformedTraits prog sd do
       constants t.name t.methods.length
       for j in List.range t.methods.length do resolveMethod prog false t j

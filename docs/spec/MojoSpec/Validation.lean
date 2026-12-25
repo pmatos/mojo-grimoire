@@ -8,22 +8,13 @@ import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.PointerConvert
 import MojoSpec.Check.PointerTypes
 import MojoSpec.Check.PointerMethods
-import MojoSpec.Check.TextOps
-import MojoSpec.Check.TextViewOps
-import MojoSpec.Check.TextPieces
-import MojoSpec.Check.TextIters
-import MojoSpec.Check.TextGather
-import MojoSpec.Check.CodepointMembers
-import MojoSpec.Check.TextArgCode
-import MojoSpec.Check.SpanMembers
-import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
+import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
 import MojoSpec.Check.IntInPlace
 import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
-import MojoSpec.Check.ForeignTexts
 import MojoSpec.Check.TableCalls
 import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
@@ -54,6 +45,7 @@ import MojoSpec.Check.LiteralFit
 import MojoSpec.Check.Change
 import MojoSpec.Check.ConstantOperand
 import MojoSpec.Check.Transfer
+import MojoSpec.Check.InstCalls
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.OperandTy
@@ -76,6 +68,8 @@ import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Decorators
+import MojoSpec.Check.Evaluated
+import MojoSpec.Parse.UnfitBody
 import MojoSpec.Check.Inlining
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
@@ -85,6 +79,7 @@ import MojoSpec.Check.ArgLoad
 import MojoSpec.Check.Steps
 import MojoSpec.Check.Operation
 import MojoSpec.Check.Ownership
+import MojoSpec.Check.PartEnd
 import MojoSpec.Check.BoolCompare
 import MojoSpec.Check.Unary
 import MojoSpec.Check.Binary
@@ -118,8 +113,11 @@ import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.TraitDecls
 import MojoSpec.Check.Generics
+import MojoSpec.Check.PreludeTraits
 import MojoSpec.Check.Traits
 import MojoSpec.Check.Program
+import MojoSpec.Check.MayRaise
+import MojoSpec.Check.Abandoned
 import MojoSpec.Check.TypePhase
 import MojoSpec.Check.Need
 import MojoSpec.Check.FirstError
@@ -162,25 +160,9 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.PointerMethods "The methods of a pointer" MojoSpec.Check.PointerMethods (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.TextViewOps "Operations that give a view of a text" MojoSpec.Check.TextViewOps (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.TextPieces "Operations that cut a text" MojoSpec.Check.TextPieces (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.TextIters "Iterators over a text" MojoSpec.Check.TextIters (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.TextGather "Lists of views" MojoSpec.Check.TextGather (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.CodepointMembers "Members of a codepoint" MojoSpec.Check.CodepointMembers (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.TextArgCode "The arguments of a writer of text" MojoSpec.Check.TextArgCode (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.SpanMembers "Members of a view of a text" MojoSpec.Check.SpanMembers (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.BitCopies "Copies that copy bits" MojoSpec.Check.BitCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.IntInPlace "The in-place operators of Int" MojoSpec.Check.IntInPlace (level := 1)}
 
@@ -191,8 +173,6 @@ reports.
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.ForeignTexts "Operations on texts for C" MojoSpec.Check.ForeignTexts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TableCalls "Signatures of the table operations" MojoSpec.Check.TableCalls (level := 1)}
 
@@ -252,6 +232,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.InstCalls "The bodies that a statement runs" MojoSpec.Check.InstCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
@@ -277,6 +259,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Decorators "Decorators" MojoSpec.Check.Decorators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnfitBody "Bodies that do not fit their decorators" MojoSpec.Parse.UnfitBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Evaluated "Functions that Mojo evaluates itself" MojoSpec.Check.Evaluated (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 
@@ -305,6 +291,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Steps "References that late getters invalidate" MojoSpec.Check.Steps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Operation "Operations" MojoSpec.Check.Operation (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartEnd "Values that may end" MojoSpec.Check.PartEnd (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 1)}
 
@@ -378,6 +366,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.TraitDecls "Traits of a program" MojoSpec.Check.TraitDecls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.PreludeTraits "Traits of the prelude" MojoSpec.Check.PreludeTraits (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Generics "Generic functions and their instances" MojoSpec.Check.Generics (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Traits "Declared traits" MojoSpec.Check.Traits (level := 1)}
@@ -393,6 +383,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Rounds "The rounds" MojoSpec.Check.Rounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MayRaise "Expressions that may raise" MojoSpec.Check.MayRaise (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Abandoned "Values that a call must destroy" MojoSpec.Check.Abandoned (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ReachedBodies "Bodies that a program reaches" MojoSpec.Check.ReachedBodies (level := 1)}
 

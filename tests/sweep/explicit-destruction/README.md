@@ -31,7 +31,9 @@ the value, by the rule of [destruction](../destruction/README.md).
 
 2. **Where a value is lost.** Mojo would destroy
    - a variable or `var` parameter after its last use, or at once when
-     nothing uses it (`a_abandon`, `a_unused`, `a_param_var_lost`);
+     nothing uses it (`a_abandon`, `a_unused`, `a_param_var_lost`), also when
+     that use returns a part of it (`v_return_part`, `v_return_part_param`; not
+     of a borrowed one: `v_return_part_borrowed`);
    - a value that no variable holds, after the operation that borrows it:
      an argument, a receiver, an operand, a condition, what `print` takes,
      or a struct of which one field is read (`a_temp_borrow`,
@@ -58,9 +60,11 @@ the value, by the rule of [destruction](../destruction/README.md).
    `if True:` (`b_if_const`), and a `while True:` whose body uses the value
    (`q_loop_infinite_used`, `q_loop_infinite_partly`). One whose body does
    not use it loses it, where the loop starts (`q_loop_infinite_after`,
-   `n_while_true`). A variable that never gets a value has none to lose
+   `n_while_true`), even a value that the function only borrows
+   (`q_loop_infinite_borrowed`, `q_loop_infinite_borrowed_used`). A variable that never gets a value has none to lose
    (`a_decl_never`), nor has one that gets it on a path that also consumes
-   it (`b_decl_one_path`).
+   it (`b_decl_one_path`), nor has a `None` whose type nothing says
+   (`g_none_untyped`).
 
 4. **Inside the type.** In a method that takes `deinit self`, `self` is
    taken apart: each field dies on its own, so a field that is not
@@ -89,13 +93,38 @@ the value, by the rule of [destruction](../destruction/README.md).
    be consumed, and the function is checked once, called or not
    (`g_anytype_var_lost_uncalled`, `g_movable_lost`, `g_movable_pass`,
    `q_trait_default_lost`), also where a `comptime if` proves more for one
-   branch (`g_comptime_if`). A type that opts out of a trait does not
+   branch (`g_comptime_if`). The same holds of the default methods of a trait
+   in a program with compile-time code (`k_comptime_default_lost`,
+   `k_comptime_default_own`, `k_comptime_default_mut`), while the branch that a
+   `comptime if` drops loses nothing (`k_comptime_if_return`). A type that opts out of a trait does not
    fit a bound that needs it (`struct-lifecycle/g_deinitable`: `typeMismatch`). `B[X](K where
    c)` is `Deinitable` for the parameters for which `c` holds
    (`g_struct_cond`, `g_struct_cond_lost`), by the rule of
    [conditional conformance](../conditional-conformance/README.md#rule).
 
-7. **Order of errors.** Errors of names and types, a missing `return` and
+7. **`match`.** A value that a `match`, an `if case` or a `guard` reads still
+   needs its end on each way (`u_scalar`, `u_scalar_lost`, `u_guard_lost`,
+   `u_if_case`, `u_union_read`). `match x^` may take a tuple apart, whose
+   parts then need their ends (`u_tuple`); a case that names no part loses the
+   value (`u_tuple_lost`), as every case of an `Optional` does
+   (`u_optional_take`). It never
+   takes a struct or a union apart that opts out: a `var` there is a copy
+   (`u_struct_take`, `u_struct_take_plain`, `u_union_take`), and the value is
+   lost (`u_union_ref_lost`). A union that holds such a value must opt out
+   (`u_union_field`, `u_union_list`, `u_union_tuple`, `u_union_optional`:
+   `invalidCase`; `u_union_opts_out` runs). The cases are checked in order, and
+   for each this comes before the check that it can be copied
+   (`u_union_copy_*`).
+
+8. **Closures and traits.** The body of a nested function follows the same
+   rule (`y_nested*`). A closure that captures such a value by `var` has a
+   field that cannot be destroyed (`y_capture_moved*`: `recursiveStruct`); by
+   reference, the value stays with the outer function (`y_capture_*`). A
+   requirement of a trait has no body, so its `var` parameter is not lost
+   (`y_closure_takes`, `z_require_*`), while a default method loses one that it
+   does not end, called or not (`z_default_*`).
+
+9. **Order of errors.** Errors of names and types, a missing `return` and
    exclusivity come first (`o_type_after`, `o_missing_return`, `o_excl`).
    In one function the uses of what holds no value follow
    (`o_lost_then_uninit`, `o_mut_param_lost_uninit`), then values lost, in

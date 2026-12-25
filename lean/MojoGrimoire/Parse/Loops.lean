@@ -82,9 +82,9 @@ variable of its own, a copy of a borrowed element, which a view is like any
 other, or the owned element itself; `for ref` binds a reference to the element
 of the borrowed list `list` at the cursor's position, counted from the end for
 `reversed`, which may change where the list may
-(`free`). -/
+(`free`). A `mirrored` traversal walks what `source` shows from its end. -/
 def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
-    (b : LoopBinding := .plain) (list : Option Place := none) (free : Bool := true) :
+    (b : LoopBinding := .plain) (list : Option Place := none) (free : Bool := true) (mirrored : Bool := false) :
     ForLoop :=
   let suffix := toString env.vars.length
   let name := "$items" ++ suffix
@@ -100,13 +100,14 @@ def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
     let start := Stmt.decl cursor (RangeType.mk .zero .int).ty
       (some (.method items "$positions" []))
     let index := Expr.call rangeNext [.place (.var cursor)]
+    let fromEnd (p : Place) := Expr.binary .sub (.binary .sub (.method p "__len__" []) (.int 1)) index
+    let index := if mirrored then fromEnd items else index
     let read := Expr.method items "$element" [index]
     let next := if x == "_" then Stmt.discard read
       else if b == .var && !isView elem then .decl x elem (some read)
       else match b, list with
         | .ref, some q =>
-          let fromEnd := Expr.binary .sub (.binary .sub (.method q "__len__" []) (.int 1)) index
-          .refDecl x (.place (.index q (if storage matches .listIter _ .backward then fromEnd else index)))
+          .refDecl x (.place (.index q (if storage matches .listIter _ .backward then fromEnd q else index)))
         | _, _ => .refDecl x read
     let next := [next]
     let fixed := if b == .ref && free then outer.fixed else x :: outer.fixed
@@ -135,7 +136,8 @@ transfer gives up the list. An array is traversed as a list is. Other loops use 
 value `for var` and `for ref` bind as a variable that may change. The
 binding `b` is a list loop's (`listLoop`); the program `prog` decides
 whether a borrowed list may change. The codepoints and the bytes of a text
-are values, which a plain name holds as it does a number of a range (#1820). -/
+are values, which a plain name holds as it does a number of a range (#1820). A
+list whose elements lack `Deinitable` keeps them while it is traversed (#2051). -/
 def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (byRef : Bool) (b : LoopBinding := .plain) : ForLoop :=
   match t, source with
@@ -149,6 +151,10 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
         (if value then .var else b) (Place.var root) (env.mutableAt prog source)
       { loop with setup := .refDecl root source :: loop.setup
                   inner := if value then loop.outer.counter x u else loop.inner }
+    else if b == .var && lacksBound prog u "Deinitable" then
+      let root := "$list" ++ toString env.vars.length
+      let loop := env.listLoop x u (.listIter u .forward) (.method (.var root) "__iter__" []) b (Place.var root)
+      { loop with setup := .decl root t (some source) :: loop.setup }
     else env.listLoop x u t source b
   | .array u _, .place p =>
     env.listLoop x u (.listIter u .forward) (.method p "$iterate" []) b p (env.freePlace prog p)
@@ -172,6 +178,25 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
     env.listLoop x u t (if borrowedIterator t then iteratorOrigin true source else source) b list
       (list.any (env.freePlace prog))
   | _, _ => env.cursorLoop x source t b
+
+/-- Whether the statement `s` binds the place that a loop assigns to (`placeName`), or
+an index of it. -/
+def bindsPlace : Stmt → Bool
+  | .refDecl x _ | .decl x _ _ => x.startsWith placeName
+  | _ => false
+
+/-- The loop `loop` with the body `body`. A body that first finds the place that each
+element is assigned to (#1819) does so before the iterator is asked for an element,
+and so once more than there are elements, when the iterator gives values. One that
+gives references to them is asked first. `kept` finds the places of a target that is a
+pattern (`keptTargets`). -/
+def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : Stmt :=
+  let (before, rest) := if kept.isEmpty then body.span (!bindsPlace ·) else ([], body)
+  let (found, rest) := if kept.isEmpty then rest.span bindsPlace else (kept, rest)
+  if found.isEmpty || (loop.next.getLast? matches some (.refDecl ..)) then
+    .whileLoop loop.more (loop.next ++ kept ++ body) else
+  .whileLoop (.bool true)
+    (before ++ found ++ .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
 
 /-- The loop `loop`, whose variables know the places that its references are
 bound to (`TyEnv.locate`, #1822). -/

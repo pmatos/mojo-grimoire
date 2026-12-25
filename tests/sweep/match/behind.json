@@ -5,7 +5,6 @@
     "match/li_user_lit": 1810,
     "match/ln_if_line_same": 1810,
     "match/ln_shallower_case": 1810,
-    "match/mix_ptr_field_union": 1822,
     "match/mix_set_opt": 1770,
     "match/rs_reassign_field_other": 1810,
     "match/rs_ret_ref": 1810,
@@ -13,8 +12,6 @@
     "match/sb_field_xferM": 1810,
     "match/sb_type": 1810,
     "match/trace_lit_eq": 1810,
-    "match/ub_fnvalue": 1810,
-    "match/ub_len": 1810,
     "match/z_two_err_guard_pat": 1810,
     "match/z_two_err_or": 1810
   }

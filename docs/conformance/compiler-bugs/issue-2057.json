@@ -10,7 +10,7 @@
   "reproducer": "struct M:\n    pass\n\n\ntrait P:\n    comptime E: Defaultable & Writable & Movable & Deinitable\n\n\ntrait Q(P):\n    comptime E: AnyType = M\n\n\nstruct A(Q):\n    pass\n\n\ndef show[X: P]():\n    print(X.E())\n\n\ndef main():\n    show[A]()\n",
   "compiler": "accepts `struct A(Q)`, and rejects the program only when it makes `show[A]`, with \"function instantiation failed\" and the note \"struct 'M' does not have witness table for trait 'Defaultable'\"; without the call of `show` the program is accepted. The same at the default level and with -O0",
   "fixed": "rejects `struct A(Q)`: \"'A' does not implement all requirements for 'P'\", as it does when `A` itself has `comptime E = M`",
-  "model": "has no associated types yet; the probes leave the case out (tests/sweep/associated-types/README.md)",
+  "model": "rejects `struct A(Q)`; the probes leave the case out (tests/sweep/associated-types/README.md)",
   "upstream": {
     "status": "not-filed",
     "draft": null,

@@ -69,7 +69,7 @@ def elabBodyWalk (prog : Program) (sl : Slots) (env : TyEnv) (params : List Plac
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := sl.result ++ orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body⟩
+  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body, false⟩
   let block := elabBlockTreeWalk ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
 

@@ -23,6 +23,11 @@ A `Codepoint` is the number that Unicode gives a character.
 text, and a field `Span[T, Self.o]` one of elements.
 :::
 
+:::readable MojoGrimoire.Core.plainViews
+*Definition: a view with an open origin.* A type that leaves the origin of a view open
+says no more than that it is a view.
+:::
+
 ```pins
 
 MojoGrimoire.Core.textSpan 829099476318690073
@@ -43,4 +48,5 @@ MojoGrimoire.Core.codepointTy 5517970770969953040
 
 MojoGrimoire.Core.heldViewTy 16569168651830801882
 
+MojoGrimoire.Core.plainViews 2962449637383004195
 ```

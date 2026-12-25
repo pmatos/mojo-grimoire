@@ -225,24 +225,21 @@ for a variadic parameter (`va_tuple_part`,
 
 ## What the model does not do
 
-725 of the 759 probes agree with the model. The others, in
+730 of the 759 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
 - parameters of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
-- the name of an attribute in brackets, `__getattr__[name: StringLiteral]`
-  (`attr_open`), and the class of the error when none of several setters fits
+- the class of the error when none of several setters fits
   (`setter_several_getter`);
 - a struct with a variadic parameter as the type of an argument
   (`ar_star_params*`);
 - a constant with parameters in a block (`pa_local*`), and an open `Tuple`
   (`ar_tuple_bare`, `va_tuple_*`);
-- members of the type of an array (`co_me_array_type`), and the weak bounds of
-  rule 22, where the model lets an element be copied and destroyed;
+- the weak bounds of rule 22, where the model lets an element be copied and destroyed;
 - a bound of the program that does not imply the library's own (`co_co_infer`);
 - `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and the
   error for a dictionary as an `Optional` (`co_op_dict_literal`);
-- a list whose elements have an open type as a `mut` argument (`ar_open_mut_list`);
 - another class of the error (`ar_list_elem`, `ar_self_typed_open`,
   `io_not_only_bad`, `pa_default_val_bare`), or a class at all where the model finds
   an error of syntax (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).

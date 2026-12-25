@@ -116,7 +116,7 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 10979712162887274688
+MojoGrimoire.Parse.receiverCall 6709749504235512294
 
 MojoGrimoire.Parse.plainFormat 4384138569538637216
 

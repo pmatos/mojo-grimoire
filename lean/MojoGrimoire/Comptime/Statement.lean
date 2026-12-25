@@ -276,7 +276,15 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .print es => do
     let es ← writtenArgs r sc es
     for e in es do if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
-    pure (simple (.print (← es.mapM (r.expr sc))))
+    let es ← es.mapM (r.expr sc)
+    for e in es do
+      if let .method q m _ := e then
+        if let some (.struct a) ← typeOf sc (.place q) then
+          let st ← get
+          -- What only another trait asks of the member is not known of this value.
+          if (findStruct st.out a).any fun sd => sd.archetype && (hiddenBounds st.source sd m).contains "Writable" then
+            reject sc (.notPrintable ((← typeOf sc e).getD .unknown))
+    pure (simple (.print es))
   | .ret e => do pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
   | .ifElse (.call "$def" head) body _ => do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"

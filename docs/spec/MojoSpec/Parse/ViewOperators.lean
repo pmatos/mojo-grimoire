@@ -22,8 +22,8 @@ comparison is that of the view with the literal.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.listComparison
-*Definition: `==` of two lists.* Lists whose elements compare themselves are compared by the methods `__eq__` and
-`__ne__` of the left one. A list literal takes the type of the other side.
+*Definition: `==` of two lists of views of a text.* They are compared by the methods
+`__eq__` and `__ne__` of the left one. A list literal takes the type of the other side.
 :::
 
 ```pins

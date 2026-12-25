@@ -28,6 +28,14 @@ def isTextSpan : Ty → Bool
 names its origin: a view of a text only reads. -/
 def heldViewTy (t : Ty) : Ty := if t == .struct "$text" then textSpan else .listIter t (.view .inferred)
 
+/-- The type `t` with each view whose origin is left open as one with no origin
+in its type. -/
+def plainViews : Ty → Ty
+  | .listIter t (.held _ .open) => heldViewTy t
+  | .list t => .list (plainViews t)
+  | .array t n => .array (plainViews t) n
+  | t => t
+
 /-- The name of the struct that `StaticString` is, which no program can
 write. -/
 def staticName : Name := "StaticString[]"

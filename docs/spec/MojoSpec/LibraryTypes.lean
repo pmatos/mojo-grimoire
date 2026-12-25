@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Check.HeldTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Core.Hash
 import MojoSpec.Core.HashTable
@@ -84,3 +85,5 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.HeldTypes "What a type holds" MojoSpec.Check.HeldTypes (level := 1)}

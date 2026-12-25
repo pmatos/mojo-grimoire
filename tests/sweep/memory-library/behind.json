@@ -17,7 +17,6 @@
     "memory-library/mz_ptrs": 1822,
     "memory-library/pm_gather": 1822,
     "memory-library/pm_strided": 1822,
-    "memory-library/th_use_after": 1822,
     "memory-library/ua_free_read": 1822
   }
 }

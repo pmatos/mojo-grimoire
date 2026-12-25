@@ -50,7 +50,7 @@ def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
   let placed := (tupleTypes? prog exp).bind fun us =>
     if us.length != n then none else
     let es := elements us
-    if es.length == n && (us.zip es).all fun (u, _, t) => fitsElement u t then some (Expr.call (typeName exp) (es.map (eagerValue prog ·.1)), some exp)
+    if es.length == n && (us.zip es).all fun (u, _, t) => fitsElement u t then some (construction exp (es.map (eagerValue prog ·.1)), some exp)
     else none
   match placed with
   | some r => r
@@ -59,7 +59,7 @@ def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
     if es.length != n then (.call tupleCall (es.map Prod.fst), none) else
     match es.mapM fun (e, t) => (materialized e t).filter (· != Ty.unknown) with
     | some ts =>
-      let t := Ty.struct (tupleName (ts.map Print.tyText))
+      let t := tupleOf ts
       (Expr.call (typeName t) (es.map Prod.fst), some t)
     | none => (Expr.call tupleCall (es.map Prod.fst), none)
 
@@ -80,8 +80,11 @@ def defaultElement (prog : Program) : Ty → Option Expr
 have the types `us`, from the inferred arguments `es`. -/
 def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × Option Ty)) :
     Expr × Option Ty :=
-  let es := if es.isEmpty then (us.mapM (defaultElement prog)).getD [] else es.map Prod.fst
-  (.call (typeName t) es, some t)
+  let made (s : Ty) := holdsPointer t && s matches .struct _ && typeName s == typeName t
+  match es with
+  | [(e, some s)] => if made s then (.list t [e], some t) else (construction t [e], some t)
+  | [] => (construction t ((us.mapM (defaultElement prog)).getD []), some t)
+  | es => (construction t (es.map Prod.fst), some t)
 
 /-- The calls of the prelude that tuples have: `len(x)` is the method
 `__len__` of a tuple, and of a value of a struct that conforms to `Sized`
@@ -102,9 +105,13 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
 
 /-- The type expected of the argument `a` passed to the parameter `prm`: a
 tuple literal is made before it is passed, so nothing is expected of it, nor
-of a conditional (#1753). -/
+of a conditional (#1753). The list that a conditional chooses becomes a view
+of it where one is taken (#1225), but its literals are no views. -/
 def argumentTy (prm : Param) (a : Expr) : Ty :=
-  if a matches .call "$tuple" _ | .call "$if" _ then .unknown else prm.ty
+  match a with
+  | .call "$tuple" _ => .unknown
+  | .call "$if" arms => if isView prm.ty && !arms.any (· matches .list ..) then prm.ty else .unknown
+  | _ => prm.ty
 
 /-- `p[i]` where `p` has the type `t`, if that is a type of tuples and the
 index, as `infer` gives it, is an integer known when the program is

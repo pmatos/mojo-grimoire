@@ -1,0 +1,6 @@
+{"template": "whole.template", "cases": [
+{"name": "x_s_str", "statements": ["def f2() -> Int:\n    return 1\n@\"a\"\nstruct S1:\n    var n: Int\n    def __init__(out self):\n        self.n = 1\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "unsupported compiler decorator"},
+{"name": "x_s_type", "statements": ["def f2() -> Int:\n    return 1\n@Int\nstruct S1:\n    var n: Int\n    def __init__(out self):\n        self.n = 1\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "unsupported compiler decorator"},
+{"name": "x_s_typec", "statements": ["def f2() -> Int:\n    return 1\n@Int(3)\nstruct S1:\n    var n: Int\n    def __init__(out self):\n        self.n = 1\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "unsupported compiler decorator"},
+{"name": "x_s_zz", "statements": ["def f2() -> Int:\n    return 1\n@nosuch(zz)\nstruct S1:\n    var n: Int\n    def __init__(out self):\n        self.n = 1\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"}
+]}

@@ -199,7 +199,7 @@ theorem eraseEdges_elabSimple (ctx : Ctx) {s : Stmt} (h : Flat.simple s) (after 
     cases init <;> simp [elabStmt, elabStmtLive, one, stripStmt, stripExpr_elabExpr]
   | .assign p e =>
     simp only [elabStmt, elabStmtLive, elabAssign, elabAssignWith]
-    split <;> simp [one, stripStmt, stripExpr_beforeStore, stripExpr_buildInPlace,
+    split <;> simp [one, stripStmt, stripExpr_beforeStore, stripExpr_dropsLast, stripExpr_buildInPlace,
       stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
   | .refDecl .. | .expr _ | .discard _ =>
     simp [elabStmt, elabStmtLive, one, stripStmt, stripExpr_elabExpr]
@@ -311,17 +311,5 @@ theorem stripBlock_settle (prog : Program) (b : List Stmt) :
       rw [stripBlock_append, stripBlock_of_drops _ hd, List.nil_append]
     · exact ih
 end
-
-/-- Elaborating a function body with the ways out in it only inserts drops. -/
-theorem stripBlock_withEdges (prog p : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (body : List Stmt) (entry : List Place) :
-    stripBlock (withEdges prog (fun b => elabBody p sl env params b entry) body) = stripBlock body := by
-  unfold withEdges
-  split
-  · exact stripBlock_elabBody ..
-  · rename_i h
-    rw [stripBlock_settle]
-    show eraseEdges _ = _
-    simp [elabBody_live, eraseEdges_elabBlock _ prog body _ (by simpa using h)]
 
 end MojoGrimoire.Elab

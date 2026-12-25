@@ -1,0 +1,13 @@
+@fieldwise_init
+struct Q(Copyable):
+    var n: Int
+
+
+def num(n: Int) -> Int:
+    print("num", n)
+    return n
+
+
+#each
+$body
+#end

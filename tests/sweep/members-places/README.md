@@ -110,10 +110,14 @@ subscript with a setter is changed in a copy, which is then stored back.
    (`x_deinit*`, `q_deinit_*`).
 8. **`out` parameters.** The `out` parameter of `__init__` may have any
    name, and stands for `self`: only that name is known in the body
-   (`o_name_init*`). It may be written with its type, which must be the
+   (`o_name_init*`, `on_name_*`), so another parameter or a variable may be
+   called `self` (`on_name_param_self`, `on_name_var_self`). The `deinit`
+   parameter of a destructor may have any name too (`on_del_name*`). It may be written with its type, which must be the
    struct's (`o_self_typed`, `o_init_wrong_type`), and anywhere in the
-   list (`o_init_last`). In any other method, `out r: X` is the result, of
-   type `X`, or `None` when no type is written (`o_result*`). It must have
+   list (`o_init_last`, `on_last*`), where neither positions nor the markers
+   `/` and `*` count it (`on_after_slash*`), in a trait too (`on_trait_*`). In any
+   other function, `out r: X` is the result, of
+   type `X`, or `None` when no type is written (`o_result*`, `on_res_*`). It must have
    a value at the end, or `uninitializedUse`; `return` alone gives it back
    and `return e` works too. Such a method cannot also have `->`, an error
    with no class yet (`o_result_and_arrow`). An `out self` outside an
@@ -175,7 +179,7 @@ and `ref` parameter.
 - `s_*`: lists, `Int`, `String` and literals as the value; `r_*`: a
   subscript of a value.
 - `n_*`: members named on the struct; `x_*`: `__init__` and `__deinit__`
-  by name; `o_*`: `out` parameters; `l_*`: `len` of a struct; `c_*`:
+  by name; `o_*`, `on_*`: `out` parameters; `l_*`: `len` of a struct; `c_*`:
   slices.
 - `iNNN*`: the programs of the folded issues.
 
@@ -194,14 +198,16 @@ whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
-hidden variables. The model now agrees with 443 of the
-580 probes here, and with 1,206 of the 1,242 in struct-subscripts. The others are
-in the `behind.json` of their folder, or in `../behind.json` for the
-examples of four folded issues. Two forms of rule 1 stay outside the
-subset: a transfer `^` out of a member of a value, and a `for ref` loop over
-one. The rest wait on `P.__init__` and `P.copy`, initializers whose `out` parameter is not called `self`, `out`
-results, static methods called on a value, slices of values other than
-lists, and a few forms of other features.
+hidden variables. The model now agrees with 649 of the
+674 probes here, and with 1,220 of the 1,242 in struct-subscripts. The others are
+in the `behind.json` of their folder. A `for ref` loop over a member of a value
+stays outside the subset. `^` on such a member and `P.__init__` and `P.copy`
+follow the rules of [value-transfers](../value-transfers/README.md) and
+[named-operators](../named-operators/README.md). An argument given by the
+name `self` to an initializer whose new value has another name does not bind
+(`on_name_param_self_kw`). The rest wait on static methods called on a value,
+initializers that a trait requires,
+slices of values other than lists, and a few forms of other features.
 
 ## Folded issues
 

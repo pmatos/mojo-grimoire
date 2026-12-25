@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Shape
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
@@ -63,7 +64,7 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
     List Param → Except Rejection (List Name)
   | [] => pure started
   | q :: qs => do
-    unless validTy prog q.ty do throw ⟨who, typeError prog q.ty⟩
+    unless validParam prog q do throw ⟨who, typeError prog q.ty⟩
     resolveConformances prog (tyStructs q.ty)
     if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
     let started ← resolveReached prog started (paramStruct q)
@@ -184,7 +185,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames
   decoratorErrors prog .method (s ++ "." ++ fd.name)
-  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains (baseName fd.name)))
+  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 

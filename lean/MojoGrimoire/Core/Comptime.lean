@@ -52,7 +52,8 @@ structure CtSig where
 
 /-- A constant, `comptime N[…]: T = e`, declared in the file or as a member
 of the struct or trait `owner`, after `before` other declarations or
-members. A trait may leave out the value. The constants of
+members. A trait may leave out the value. Several traits joined by `&` after
+the `:` are its `bounds` (#2057). The constants of
 `comptime a, b = e` have the name `a, b` together. -/
 structure CtConst where
   owner : Option Name
@@ -61,6 +62,7 @@ structure CtConst where
   ty : Ty
   value : Option Expr
   before : Nat
+  bounds : List Name := []
   deriving BEq
 
 /-- The name under which a program keeps the signature of the function or

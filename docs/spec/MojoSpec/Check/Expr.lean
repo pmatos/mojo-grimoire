@@ -27,7 +27,7 @@ and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 Temporary expressions added by the destruction of values fill and
 release hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.checkConstantIndex) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.subscript) (pin := MojoGrimoire.Check.listIndexOrder) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkDeref) (pin := MojoGrimoire.Check.lenMisfit) (pin := MojoGrimoire.Check.lenCall)
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.checkConstantIndex) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.subscript) (pin := MojoGrimoire.Check.listIndexOrder) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkDeref) (pin := MojoGrimoire.Check.lenMisfit) (pin := MojoGrimoire.Check.lenCall)
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -103,7 +103,8 @@ type:
 * $`[e^*]_t`, with $`t` a list or an array of $`u` and $`u` a type a
   variable may have, initializes $`t`: it passes each element as to a `var`
   parameter of type $`u`, and an array must have as many elements as its
-  type says, or the literal is `noMatchingInit` $`t`; with $`t` the type
+  type says, or the literal is `noMatchingInit` $`t`, as is one with an element whose type
+  lacks `Movable`; with $`t` the type
   $`?`, no type is expected, and the literal is an array of the type of
   its first element. The rest must have that type. Once every element
   is evaluated, the first element's place, returned reference origins
@@ -181,7 +182,9 @@ literal, converts the others
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
   checking, has the type of $`e`. Its hidden temporary cells are released
   as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
-  initializes its named cell with the checked value (`checkTemp`).
+  initializes its named cell with the checked value (`checkTemp`). Where
+  $`e` is such an expression itself, $`q^*` was kept for an error alone, and
+  a value in it may be gone already.
 
 In the instantiation phase, each call of a function, an initializer or a
 method that the program declares is recorded once its arguments are
@@ -211,7 +214,8 @@ Mojo locates $`q` in $`q[i]` before evaluating $`i`, so $`i` may not
 invalidate $`q` (`subscript`). It then checks a constant index against
 the receiver's bounds (`checkConstantIndex`). A range has no such bounds.
 Each $`q\,\hat{}` in a
-place needs $`q` whole, as `p^` would, and a value that $`q\,\hat{}`
+place needs $`q` whole, as `p^` would, unless $`q` is a field of what a call
+gives, which is only borrowed (`fieldOfValue`), and a value that $`q\,\hat{}`
 could transfer, by the conditions above.
 Before that, $`p\,\hat{}` and each $`q\,\hat{}` in a place is rejected
 when the value has no origin of its own, as $`\mathsf{transferFromElement}`,
@@ -291,7 +295,7 @@ MojoGrimoire.Check.printArg 11770421566979853182
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 8975223537132117876
+MojoGrimoire.Check.checkExprAs 10605726225595484384
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 
@@ -307,15 +311,13 @@ MojoGrimoire.Check.lenFirst 14104811645905632594
 
 MojoGrimoire.Check.checkArgs 11395804432002306688
 
-MojoGrimoire.Check.checkArg 8111816379890057971
+MojoGrimoire.Check.checkArg 4801416594916940854
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
-MojoGrimoire.Check.indicesOf 5636966562084751160
+MojoGrimoire.Check.indicesOf 14796734498865321026
 
 MojoGrimoire.Check.checkIndex 11433511301009588367
-
-MojoGrimoire.Check.requireOwnOrigin 12614958907056094560
 
 MojoGrimoire.Check.typePlace 12194300373221284431
 

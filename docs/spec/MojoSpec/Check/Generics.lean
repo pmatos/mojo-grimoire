@@ -34,46 +34,49 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsToOne MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsTo MojoGrimoire.Check.conformsTo.meets MojoGrimoire.Check.isArchetype MojoGrimoire.Check.givesBound
 *Rule: a type that meets a bound.* The type of a type's name used as a value
 (`typeValueName`) meets no bound. Every other type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` unless it is marked as not so. A struct that is
+`Movable` and `Deinitable` unless it opts out of them. A struct that is
 `TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
-around. The
-archetype of a type parameter meets its bounds and what they inherit.
-A type that is `Movable`, `Hashable` and `Equatable` meets `KeyElement`, which
-inherits those three (`preludeParents`).
-Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
-`Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
-no trait of the program. `NoneType` can be moved, copied, destroyed, written and
-made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
-and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are. A `String` is not `Sized`. A pointer can be copied implicitly, moved,
-destroyed, passed in registers, written, compared for equality and order, and made an
-integer, whatever it points to; it is not `Hashable`, `Boolable` or `Defaultable`. A view
-can be copied implicitly, moved, destroyed and passed in registers, and is `Boolable` and
-`Defaultable`. A `Span` is `Sized` and `Iterable` too, and `Writable`, `Equatable` or
-`Hashable` when its elements are. A `StringSpan` is `Writable`, `Equatable` and
-`Hashable`, but not `Sized` or `Iterable`.
+around, and one that is `Comparable` is also `Equatable`. A type that is
+`Equatable`, `Hashable` and `Movable` meets `KeyElement`. The
+archetype of a type parameter meets its bounds and what they inherit, and
+`TrivialRegisterPassable` lets a value be moved, copied and destroyed.
+Numbers, `Bool`, `String` and `Error` meet the prelude's traits that the section
+on them gives, and no trait of the program. `NoneType` can be moved, copied, destroyed, written and
+made without arguments. A list or an array is `Sized` and `Iterable`. A list is
+`Movable`, an array is when its elements are, both are `Deinitable` when their
+elements are, and either is `Copyable`, `Equatable`, `Writable` or `Hashable` when
+its elements are. A list is also `Boolable` and `Defaultable`, whatever it holds,
+and an array `Comparable` or `Defaultable` when its elements are. The traits of
+pointers and views are those of `refConforms`.
 :::
 
-:::readable MojoGrimoire.Check.lacksBound MojoGrimoire.Check.lacksWithin
+:::readable MojoGrimoire.Check.lacksBound
 *Definition: a bound that lacks a trait.* A type parameter lacks `Movable`
 unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
 inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 `ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
-A list, an array, a tuple or an optional value lacks `Deinitable` when what it
-holds does. A concrete type lacks neither, except memory that must be given away
-(`givenAway`), which lacks `Deinitable`.
+The type of `self` in a trait is as such a parameter whose bound is the trait. A
+struct lacks what it opts out of. An array lacks what its elements lack, and a
+list lacks `Deinitable` when they do.
 :::
 
-:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
+:::readable MojoGrimoire.Check.ownTraits
+*Definition: library types that hold values.* An optional value, a tuple, a
+dictionary and a set opt out of `Movable`, and of `Deinitable`, when a type they hold
+lacks it.
+:::
+
+:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
 *Definition: a type argument.* A type argument is a type's name: a number
-type's, `Bool`, `String`, or a struct's or an archetype's; or it is
-`List[A]`, `Array[A, n]` or `Span[A]` of a type argument $`A`, or `StringSpan[_]`. A view as an
-argument keeps no permission to change its elements. A literal or a trait
+type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, or a struct's or
+an archetype's; or it is `List[A]`, `Array[A, n]`, `Span[A]`, `Optional[A]`,
+`Dict[B, A]` or `Tuple[A, B]` of type arguments $`A` and $`B`, or `StringSpan[_]`.
+A view as an argument keeps no permission to change its elements. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -106,12 +109,7 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
-:::readable MojoGrimoire.Check.variantTypes?
-*Definition: the types of a variant.* They are read from the declaration of its
-type, which has a hidden list for each.
-:::
-
-:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
+:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes
 *Rule: the instance a call runs.* A call of a generic function or method
 with as many arguments as parameters binds each type parameter to the type
 argument written for it, or else to a type that the arguments give. It
@@ -130,8 +128,6 @@ that cannot exist (`arityMismatch`). Otherwise the call stays a call of the
 generic function itself, whose arguments do not convert to their parameters'
 archetypes: `typeMismatch`, as for an `Int` given for a `List[T]`, or
 `arityMismatch` for too few or too many.
-The type of what an optional value holds is read from its declaration, and so
-are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
@@ -139,15 +135,15 @@ MojoGrimoire.Check.archetypesOf 7234469441953373682
 
 MojoGrimoire.Check.decodeInstance 3883752148705129132
 
-MojoGrimoire.Check.tyKey 12107539151270095902
-
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsToOne 3099923903997713034
+MojoGrimoire.Check.conformsTo 17445265297683852369
 
-MojoGrimoire.Check.conformsTo 14748166376044751086
+MojoGrimoire.Check.conformsTo.meets 9233978035089465986
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
+
+MojoGrimoire.Check.tyKey 12107539151270095902
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
@@ -163,7 +159,7 @@ MojoGrimoire.Check.genericCall 4455457580894645008
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 14884288039851617120
+MojoGrimoire.Check.lacksBound 5210174960770790292
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
@@ -177,19 +173,17 @@ MojoGrimoire.Check.renameTypes 15993558287201896122
 
 MojoGrimoire.Check.bindTypes 11569634489069244170
 
-MojoGrimoire.Check.tupleTypes? 3105195587257595286
-
-MojoGrimoire.Check.heldTy? 17553294136030221065
-
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
 
-MojoGrimoire.Check.lacksWithin 2036882384181940522
+MojoGrimoire.Check.givesBound 14935082243281762407
 
-MojoGrimoire.Check.variantTypes? 6001181936901989265
+MojoGrimoire.Check.ownTraits 3147627028983206089
 
 MojoGrimoire.Check.typeTextTy 15249924115222325508
 
-MojoGrimoire.Check.typeNameTy 342476938732280691
+MojoGrimoire.Check.typeNameTy 6725672960068211749
+
+MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
 ```

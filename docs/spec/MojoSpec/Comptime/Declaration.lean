@@ -10,12 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.declaredConstants
+:::readable MojoGrimoire.Comptime.checkBounded MojoGrimoire.Comptime.declaredConstants
 *Rule: constants of a declaration.* The type of every constant is checked,
 used or not, and that of one with parameters of its own for unknown values of
 them. In the value of a constant, its own claims are known to hold.
+One that is bounded by traits, `comptime E: K = Int`, is a type that has them, or it
+is `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.declaredConstants 1715584724133886462
+MojoGrimoire.Comptime.declaredConstants 17202180865692257368
+
+MojoGrimoire.Comptime.checkBounded 2237817470958461577
 ```

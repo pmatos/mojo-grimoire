@@ -20,7 +20,8 @@ or a field named `_` is also a syntax error. A method may have that name
 
 A method's receiver may be written without a type: the struct is
 its type. A struct's conformances are recorded in the order written,
-for the check of their names (#435), and say how it is copied:
+for the check of their names (#435), with those that it opts out of
+(`traitEntry`, #2051), and say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it (#164); `Copyable` explicitly; and otherwise not at all.
 `TrivialRegisterPassable` also makes it used by value (#217). A struct's
@@ -67,13 +68,14 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some (.sym "@") | some (.ident "def") =>
       let ds ← methodDecorators n
       unless ← acceptKw "def" do
-        valueDecorators ds.all
+        valueDecorators (some s) ds.all
         return ← members s n sd ms
       let fd ← funDecl (some (← selfType s)) n ds.others
       checkImplicit ds.implicit fd
       let sd := if ds.implicit then
           { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
-      let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [fd.name] } else sd
+      if ds.static then markStatic
+      let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [sd.nextName fd.name] } else sd
       match fd.name with
       | "__init__" =>
         let tps := (← get).typeParams
@@ -110,8 +112,8 @@ it (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
   modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
-  addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
+  addDecorators s (ds.map (·.knowing (params.map (·.name))))
   let (names, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
   let slots := ((← get).heldStructs.lookup s).getD []
   let own := slots.filterMap fun p => p.kind.map ("Self." ++ p.name, ·)
@@ -155,7 +157,8 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
 
 /-- Reads the members of the trait `k` up to the dedent that ends them:
 its methods, each required when its body is `...`, `pass`, and fields,
-which the checker rejects in a trait (#1333). -/
+which the checker rejects in a trait (#1333). The type parameters of a method
+are part of its signature in brackets (#2057). -/
 def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a trait too long"
   | n + 1, sd, ms => do
@@ -171,17 +174,19 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
     | some (.sym "@") | some (.ident "def") =>
       let ds ← methodDecorators n
       unless ← acceptKw "def" do
-        valueDecorators ds.all
+        valueDecorators (some k) ds.all
         return ← traitMembers k n sd ms
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n ds.others
       checkImplicit ds.implicit fd
+      addSignature (signatureKey (some k) fd.name (sd.methods.countP (·.name == fd.name))) (plainSig (← get).typeParams)
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
+      if ds.static then markStatic
       traitMembers k n
         { sd with methods := sd.methods ++ [fd],
                   required := if required then sd.required ++ [fd.name] else sd.required,
-                  statics := if ds.static then sd.statics ++ [fd.name] else sd.statics }
+                  statics := if ds.static then sd.statics ++ [sd.nextName fd.name] else sd.statics }
         (ms ++ [.method sd.methods.length])
     | _ =>
       let (sd, ms) ← simpleMember true n sd ms
@@ -268,7 +273,7 @@ def declaration (n : Nat) (prog : Program) : P Program := do
     let fd ← funDecl none n ds
     return addFun prog fd (← get).typeParams
   | some (.ident "comptime") =>
-    valueDecorators all
+    valueDecorators none all
     let _ ← next
     constDecl none prog.order.length n
     let _ ← lineEnd

@@ -109,6 +109,7 @@ def CheckError.className : CheckError → String
   | .invalidParameter .. => "invalidParameter"
   | .invalidDecorator .. => "invalidDecorator"
   | .inlinedRecursion .. => "inlinedRecursion"
+  | .unavailableFunction .. => "unavailableFunction"
   | .invalidCapture .. => "invalidCapture"
   | .notCaptured .. => "notCaptured"
 

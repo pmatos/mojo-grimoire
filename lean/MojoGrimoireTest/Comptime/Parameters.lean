@@ -129,4 +129,43 @@ def main():
 "
   "unexpectedKeyword" "main"
 
+-- The claims of a declaration hold in the types of its own signature.
+#guard prints "struct S[n: Int] where n >= 0:
+    var x: Int
+    def __init__(out self):
+        self.x = Self.n
+struct T[n: Int] where n >= 0:
+    var s: S[Self.n]
+    def __init__(out self):
+        self.s = S[Self.n]()
+    def get(self) -> S[Self.n]:
+        return S[Self.n]()
+def make[n: Int]() -> S[n] where n >= 0:
+    return S[n]()
+def main():
+    print(make[4]().x, T[5]().s.x, T[6]().get().x)
+"
+  ["4 5 6"]
+
+#guard rejected "struct S[n: Int] where n >= 0:
+    var x: Int
+def f[n: Int](s: S[n]) -> Int:
+    return s.x
+def main():
+    print(1)
+"
+  "unprovenConstraint" "f"
+
+-- In a claim `/` cuts off the fraction of a parameter, but not of a literal.
+#guard prints "def f[n: Int]() where n / 2 == -2:
+    print(n)
+def g[n: Int]() where 7 / 2 == 3.5:
+    print(n)
+def main():
+    f[-4]()
+    f[-5]()
+    g[1]()
+"
+  ["-4", "-5", "1"]
+
 end MojoGrimoireTest.Comptime.Parameters
