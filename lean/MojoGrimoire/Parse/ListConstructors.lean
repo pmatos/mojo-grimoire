@@ -48,7 +48,9 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
   if let ([none], [.list .unknown es]) := (names, values) then
     let typed := es.map (inferExpr prog env .unknown)
     -- An element that does not convert is found before anything that is wrong in another.
-    let misfit (t : Ty) (r : TypedArg) := (materialized r.1 r.2).any (· != t) && (argumentFor prog env t r).isNone
+    -- A literal of a list may convert when its own elements do.
+    let misfit (t : Ty) (r : TypedArg) :=
+      !(r.1 matches .list ..) && (materialized r.1 r.2).any (· != t) && (argumentFor prog env t r).isNone
     if !t.any fun t => typed.any (misfit t) then
       if let some made := listOfLiteral t es typed unfit then return made
   guard !given.isEmpty
