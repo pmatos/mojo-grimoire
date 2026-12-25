@@ -95,8 +95,8 @@ def Value.reprPieces (v : Value) : List String :=
 
 /-- Writes the value `v` to the writer at `w`: a struct by its writer, which
 `call` runs (`writerCall`, #1333), a list or an array by its elements, between
-brackets and separated by `, `, and any other value by its pieces. The text of a
-pointer is outside the subset. -/
+brackets and separated by `, `, and any other value by its pieces. A pointer in a
+list or a struct writes its address, and is outside the subset when it names a variable. -/
 def writeValue (call : GetterCall) (w : Ref) : Value → EvalM Unit
   | .struct s fs => do
     let self ← alloc (.struct s fs)
@@ -110,6 +110,7 @@ def writeValue (call : GetterCall) (w : Ref) : Value → EvalM Unit
       writeValue call w v
     putPieces call w ["]"]
     closeWriter w
+  | .pointer (.address n) => putPieces call w [addressText n]
   | .pointer _ => throw (.outside "the text of a pointer")
   | v => putPieces call w v.pieces
 decreasing_by

@@ -89,6 +89,11 @@ def ownerOf? (prog : Program) (t : Ty) (args : Thunk (List (Expr × Option Ty)))
   pure (((keyedOwner prog g rs).filter (·.2 == some t)).getD
     (.call (noMatchName g) (rs.map fun r => (splitKeyword r.1).2), some t))
 
+/-- The view `p.unsafe_span()` of all the places of the memory `p` of the type `t`. -/
+def memoryView (prog : Program) (p : Place) (t : Option Ty) (m : Name) : Option Expr := do
+  guard (m == "unsafe_span" && (t.bind (ownedBy? prog allocationOwner)).isSome)
+  pure (.method (.deref "$refPointer" (.method p "unsafe_ptr" [])) spanMethod [.method p "__len__" []])
+
 /-- The call of the function `f` of `allocationFunctions` on the inferred argument
 `r` of the type `t`: `alloc` reads a request, and `dealloc` takes memory. -/
 def memoryCall (prog : Program) (f : Name) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
