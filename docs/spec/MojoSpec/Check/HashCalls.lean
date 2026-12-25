@@ -24,9 +24,9 @@ type conforms to `Hashable`. An argument of another type is a
 :::
 
 ```pins
-MojoGrimoire.Check.hashCall 6965392086443055177
+MojoGrimoire.Check.hashCall 12832655637992505053
 
-MojoGrimoire.Check.hashedTy? 16013501336250225757
+MojoGrimoire.Check.hashedTy? 8214696756278099133
 
 MojoGrimoire.Check.hashParams 5161825196023820545
 

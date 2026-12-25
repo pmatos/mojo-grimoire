@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Hash
 import MojoGrimoire.Core.Vector
+import MojoGrimoire.Core.VectorHash
 import MojoGrimoire.Interp.Value
 import MojoGrimoire.Check.HashCalls
 

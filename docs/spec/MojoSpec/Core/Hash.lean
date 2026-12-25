@@ -45,7 +45,7 @@ last one.
 - The hash is $`\mathit{rotl}(\mathit{fold}(b, P_1), b)`.
 :::
 
-:::readable MojoGrimoire.Core.Hasher.scalar MojoGrimoire.Core.Hasher.encoding MojoGrimoire.Core.Hasher.number MojoGrimoire.Core.Hasher.bool
+:::readable MojoGrimoire.Core.Hasher.scalar MojoGrimoire.Core.Hasher.number MojoGrimoire.Core.Hasher.bool
 *Numbers and truth values.* A number gives the bits of its encoding, with
 zeros above them and no copy of its sign. So `Int8(-1)` and `UInt8(255)`
 have one hash, and `Int(-1)` has another.
@@ -57,13 +57,6 @@ have one hash, and `Int(-1)` has another.
 - `False` is the word 0 and `True` the word 1.
 - `-0.0` equals `0.0` and has its hash, that of the word 0. A literal is the
   number that it becomes where nothing gives it a type.
-:::
-
-:::readable MojoGrimoire.Core.Hasher.lanes
-*Vectors.* The lanes of a vector are taken two at a time, from the lane 0 on.
-
-- Two lanes of at most 64 bits are two words taken at once.
-- Of wider lanes, each is taken as a number of its type is.
 :::
 
 :::readable MojoGrimoire.Core.Hasher.bytesAt MojoGrimoire.Core.Hasher.bytes MojoGrimoire.Core.Hasher.text
@@ -120,7 +113,7 @@ MojoGrimoire.Core.Hasher.finish 14973315318109515206
 
 MojoGrimoire.Core.Hasher.scalar 16813865646576611876
 
-MojoGrimoire.Core.Hasher.number 15686305945261653935
+MojoGrimoire.Core.Hasher.number 12263610969776343265
 
 MojoGrimoire.Core.Hasher.bool 5297900111369903195
 
@@ -133,8 +126,4 @@ MojoGrimoire.Core.Hasher.elements 17687437127020029001
 MojoGrimoire.Core.Hasher.bytes 241648920964905600
 
 MojoGrimoire.Core.Hasher.ofKeyword 17824334752328297060
-
-MojoGrimoire.Core.Hasher.encoding 7716792674128912819
-
-MojoGrimoire.Core.Hasher.lanes 5352204450744633449
 ```
