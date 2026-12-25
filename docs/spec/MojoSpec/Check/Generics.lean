@@ -74,7 +74,7 @@ lacks it.
 :::readable MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
 *Definition: a type argument.* A type argument is a function type
 (`functionKey`) or a type's name: a number
-type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, or a struct's or
+type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, `Never`, or a struct's or
 an archetype's; or it is `List[A]`, `Array[A, n]`, `Span[A]`, `Optional[A]`,
 `Dict[B, A]` or `Tuple[A, B]` of type arguments $`A` and $`B`, or `StringSpan[_]`.
 A view as an argument keeps no permission to change its elements. A literal, `None` or a trait
@@ -186,7 +186,7 @@ MojoGrimoire.Check.ownTraits 3147627028983206089
 
 MojoGrimoire.Check.typeTextTy 3982664231271805056
 
-MojoGrimoire.Check.typeNameTy 10883491858235112322
+MojoGrimoire.Check.typeNameTy 15986738342623107956
 
-MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
+MojoGrimoire.Check.typeNameTy.preludeTy 13393248491383759235
 ```

@@ -11,6 +11,8 @@ import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Pausing
 import MojoSpec.Interp.Turn
+import MojoSpec.Core.Marks
+import MojoSpec.Interp.Marks
 import MojoSpec.Interp.InitReturns
 import MojoSpec.Interp.Races
 import MojoSpec.Interp.Threads
@@ -119,6 +121,10 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Turn "Where a turn ends" MojoSpec.Interp.Turn (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Marks "Instructions on the run itself" MojoSpec.Core.Marks (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Marks "Marks and jumps" MojoSpec.Interp.Marks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.FloatOperators "Operators on floating-point values" MojoSpec.Interp.FloatOperators (level := 1)}
 

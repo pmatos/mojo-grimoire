@@ -16,6 +16,11 @@ open MojoGrimoire.Core MojoGrimoire.Check
   repeat' split
   all_goals simp [stripExpr]
 
+@[simp] theorem stripExpr_endOnceRead (st : Standing) (ds : List Place) (args : List Expr) (e : Expr) :
+    stripExpr (endOnceRead st ds args e) = stripExpr e := by
+  simp only [endOnceRead, stripExpr_endAt]
+  split <;> simp [stripExpr]
+
 mutual
 /-- `endIn` changes no operation of an expression. -/
 theorem stripExpr_endIn (st : Standing) (ds : List Place) (e : Expr) :
@@ -24,7 +29,8 @@ theorem stripExpr_endIn (st : Standing) (ds : List Place) (e : Expr) :
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => rfl
   | .call _ args =>
     simp only [endIn]
-    split <;> simp [stripExpr, stripExprs_endInArgs st _ args]
+    repeat' split
+    all_goals simp [stripExpr, stripExprs_endInArgs st _ args]
   | .method p _ args =>
     simp only [endIn]
     repeat' split
@@ -44,62 +50,73 @@ theorem stripExpr_endIn (st : Standing) (ds : List Place) (e : Expr) :
     repeat' split
     all_goals simp [stripExpr, stripExpr_endIn st _ a, stripExpr_endIn st _ b]
   | .withDrops (.int _) .. | .withDrops (.num _) .. | .withDrops (.bool _) .. | .withDrops (.str _) ..
-  | .withDrops (.funRef _) .. => simp [endIn, raisesAtOp, stripExpr]
+  | .withDrops (.funRef _) .. => simp [endIn, raisesAtOp, turned?, stripExpr]
   | .withDrops (.call f es) .. =>
     have same := stripExpr_endIn st ds (.call f es)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.method p m es) .. =>
     have same := stripExpr_endIn st ds (.method p m es)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.callValue t c es) .. =>
     have same := stripExpr_endIn st ds (.callValue t c es)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.unary op a) .. =>
     have same := stripExpr_endIn st ds (.unary op a)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.withDrops a x y z) .. =>
     have same := stripExpr_endIn st ds (.withDrops a x y z)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.temp x a) .. =>
     have same := stripExpr_endIn st ds (.temp x a)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.list t es) .. =>
     have same := stripExpr_endIn st ds (.list t es)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.listInit t es) .. =>
     have same := stripExpr_endIn st ds (.listInit t es)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.place p) .. =>
     have same := stripExpr_endIn st ds (.place p)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.copy p) .. =>
     have same := stripExpr_endIn st ds (.copy p)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .withDrops (.transfer p) .. =>
     have same := stripExpr_endIn st ds (.transfer p)
     rw [endIn.eq_7 _ _ _ _ _ _ (by simp)]
-    split <;> simp only [stripExpr_endAt, stripExpr] at same ⊢
-    exact same
+    repeat' split
+    all_goals simp only [stripExpr_endAt, stripExpr_endOnceRead, stripExpr] at same ⊢
+    all_goals exact same
   | .temp _ a => simp [endIn, stripExpr, stripExpr_endIn st _ a]
   | .list _ es | .listInit _ es => simp [endIn, stripExpr, stripExprs_endInArgs st _ es]
   | .place p | .copy p | .transfer p => simp [endIn, stripExpr, stripPlace_endInPlace st _ p]
@@ -166,14 +183,20 @@ theorem eraseEdges_endStmt (st : Standing) (ds : List Place) (old : Bool) {s : S
 /-- `endIn` keeps the way out that a condition stands for, or the way that it takes. -/
 theorem head_endIn (st : Standing) (ds : List Place) (c : Expr) :
     edgeOf (endIn st ds c) = edgeOf c ∧ wayOf (endIn st ds c) = wayOf c := by
-  have at_ (e : Expr) (h : edgeOf e = none ∧ wayOf e = none) :
+  have at_ (ds : List Place) (e : Expr) (h : edgeOf e = none ∧ wayOf e = none) :
       edgeOf (endAt st ds e) = none ∧ wayOf (endAt st ds e) = none := by
     unfold endAt
     repeat' split
     all_goals first | exact h | exact ⟨rfl, rfl⟩
+  have once (args : List Expr) (e : Expr) (h : edgeOf e = none ∧ wayOf e = none) :
+      edgeOf (endOnceRead st ds args e) = none ∧ wayOf (endOnceRead st ds args e) = none := by
+    simp only [endOnceRead]
+    split
+    · exact at_ _ _ h
+    all_goals exact at_ _ _ ⟨rfl, rfl⟩
   rw [endIn.eq_def]
   repeat' split
-  all_goals first | exact ⟨rfl, rfl⟩ | exact at_ _ ⟨rfl, rfl⟩ | skip
+  all_goals first | exact ⟨rfl, rfl⟩ | exact at_ _ _ ⟨rfl, rfl⟩ | exact once _ _ ⟨rfl, rfl⟩ | skip
   all_goals (dsimp only [endAt]; (repeat' split) <;> exact ⟨rfl, rfl⟩)
 
 /-- Ending values early in a block changes nothing else in it. -/

@@ -2,6 +2,7 @@ import MojoGrimoire.Interp.ForeignValues
 import MojoGrimoire.Interp.ForeignFiles
 import MojoGrimoire.Interp.ForeignMath
 import MojoGrimoire.Interp.ForeignSort
+import MojoGrimoire.Interp.Marks
 import MojoGrimoire.Core.SystemCall
 
 /-!
@@ -53,7 +54,8 @@ def runSystemCall (registers : List String) (args : List Number) : EvalM Foreign
 `UInt64`. -/
 def foreignTables : List (List (Name × List IntKind) × (Name → List Int → EvalM ForeignResult)) :=
   [(memoryFunctions, runOnMemory), (heapFunctions, runOnHeap), (textFunctions, runOnText),
-   (numberFunctions, readNumber), (fileFunctions, runOnFiles), (libraryFunctions, runInLibrary)]
+   (numberFunctions, readNumber), (fileFunctions, runOnFiles), (libraryFunctions, runInLibrary),
+   (markInstructions, runOnMarks)]
 
 /-- Runs the C function `f` with the numbers `args`, and gives its results.
 Numbers past those that `f` takes are ignored, and floating-point ones have registers of their own. `fixed` is how many arguments

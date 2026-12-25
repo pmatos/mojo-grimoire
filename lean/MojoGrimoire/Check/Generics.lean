@@ -52,7 +52,7 @@ def splitTypeArgs (depth : Nat) (piece : List Char) : List Char → List String
       splitTypeArgs depth (c :: piece) cs
 
 /-- The generic function and the type arguments that the name of an
-instance (`instanceName`) holds; none for any other name. -/
+instance (`instanceName`) holds, else none. -/
 def decodeInstance (f : Name) : Option (Name × List String) :=
   match f.splitOn "[" with
   | g :: rest@(_ :: _) =>
@@ -96,8 +96,8 @@ where
       (givesBound prog sd k || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.optsOut k))
-    | none => t == errorTy prog && errorTraits.contains k || s == "StaticString" && staticStringTraits.contains k ||
-        (rangeType? t).any (·.decl.conformances.contains k)
+    | none => t == errorTy prog && errorTraits.contains k || t == neverType && neverTraits.contains k ||
+        s == "StaticString" && staticStringTraits.contains k || (rangeType? t).any (·.decl.conformances.contains k)
   | .list u =>
     ["Movable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"].contains k ||
       (k == "Deinitable" && (meets u k || !(u matches .struct _ | .list _ | .array ..))) || (["Copyable", "Equatable", "Writable", "Hashable"].contains k && meets u k)
@@ -139,8 +139,8 @@ def ownTraits (prog : Program) (ts : List Ty) : List Name :=
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
 them (`typeArgText`), in the order of the type parameters `tps`, which they
 fill as arguments fill parameters (`bindArgs`): `_` stands for one left to
-the call's arguments. When they do not fill them, the one that stands for the
-reason, which `instanceError` reports. -/
+the call's arguments. When they do not fill them, the one for the
+reason (`instanceError`). -/
 def bindTypeArgs (tps : List Name) (as : List String) : List String :=
   let args := as.map fun a => match a.splitOn "=" with
     | [x, t] => (some x, t)
@@ -180,10 +180,11 @@ where
   preludeTy (a : String) : Option Ty :=
     if .struct a == errorTy prog then some (.struct a) else
     if (findStruct prog a).isSome then none else
-    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else none
+    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else
+    if a == "Never" || a == neverName then some neverType else none
 
-/-- The type that the type argument `a` of an instance denotes: a list or an
-array of the type inside its brackets (`tyKey`), or the type of its name
+/-- The type of the type argument `a` of an instance: a list or an
+array of the type in its brackets (`tyKey`), or the type of its name
 (`typeNameTy`), or a function type (`functionOfKey?`), `fuel` levels deep. -/
 def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
   | 0, a => typeNameTy prog a
@@ -198,7 +199,7 @@ def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
     | some ("Span", [t]) => (.listIter · (.view .reading)) <$> typeTextTy prog fuel t
     | _ => typeNameTy prog a
 
-/-- The type that the type argument `a` of an instance denotes
+/-- The type of the type argument `a` of an instance
 (`typeTextTy`), as deep as its text. -/
 def typeArgTy (prog : Program) (a : String) : Except CheckError Ty :=
   typeTextTy prog a.length a
