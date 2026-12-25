@@ -23,15 +23,13 @@
     "names-order/raises_in_function_type": 1918,
     "names-order/su_p_span_conf": 1597,
     "names-order/su_p_span_ftype": 1597,
-    "names-order/try_raise_function": 1597,
-    "names-order/twice_ct_use_ff": 1597,
-    "names-order/twice_ct_use_fm": 1597,
+    "names-order/try_raise_function": 1918,
     "names-order/twice_ct_use_pc": 1597,
     "names-order/twice_ct_use_pf": 1597,
     "names-order/twice_trait_j": 1597,
     "names-order/twice_use_val_before_pc": 1597,
     "names-order/twice_use_val_before_pf": 1597,
-    "names-order/typed_raise_list_constant": 1597,
+    "names-order/typed_raise_list_constant": 1918,
     "names-order/variant_default": 1689
   }
 }

@@ -105,6 +105,9 @@ structure TyEnv where
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
+  /-- Whether the statements are those of an instance of a generic function,
+  which were checked before for every type (#1597). -/
+  inInstance : Bool := false
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x

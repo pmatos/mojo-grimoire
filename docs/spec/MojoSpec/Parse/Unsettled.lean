@@ -19,7 +19,15 @@ says which error it is. `n - ko` and `n < ko` are `typeMismatch`, since the
 method takes a number. So is `s + ko` for a struct with one `__add__`; with
 several of them it is `noMatchingMethod`, as none takes the name. A number
 literal or a text on the left does not tell a type, and neither do `and`, `or`
-and `**`: `1 + ko` and `n ** ko` are `ambiguousCall`.
+and `**`: `1 + ko` and `n ** ko` are `ambiguousCall`. An array has no such
+method, whatever the operand: `missingMethod`.
+:::
+
+:::readable MojoGrimoire.Parse.updateValue
+*Rule: the name of several functions in an augmented assignment.* `n += ko` and
+`b &= ko` are `typeMismatch`, and `t += ko` for a text `ambiguousCall`. Where the type
+of the place lacks the method of the operator, that is the error, `missingMethod`, as
+for `b += ko` and an array.
 :::
 
 :::readable MojoGrimoire.Parse.unsettledIndex? MojoGrimoire.Parse.functionSubscript? MojoGrimoire.Parse.unsettledSubscript?
@@ -27,7 +35,8 @@ and `**`: `1 + ko` and `n ** ko` are `ambiguousCall`.
 `typeMismatch` for a struct and a number, whose getter takes one type, and
 `ambiguousCall` for a list, a range and a text, whose getters take several. The
 name itself with a subscript, `ko[0]`, is still the name of several functions. An
-unknown name in the index is the first error.
+unknown name in the index is the first error. A generic function takes type
+arguments there instead (`genericValue?`).
 :::
 
 :::readable MojoGrimoire.Parse.discardedArm
@@ -43,13 +52,15 @@ MojoGrimoire.Parse.unsettledName? 13781147039355083413
 
 MojoGrimoire.Parse.takesFunction 9351638097159944406
 
-MojoGrimoire.Parse.unsettledRight? 3115167640811977612
+MojoGrimoire.Parse.unsettledRight? 15834156959147276888
 
 MojoGrimoire.Parse.unsettledIndex? 7574250285675371295
 
 MojoGrimoire.Parse.functionSubscript? 17859305768058123533
 
-MojoGrimoire.Parse.unsettledSubscript? 2735692338768558618
+MojoGrimoire.Parse.unsettledSubscript? 2428957912624458588
 
 MojoGrimoire.Parse.discardedArm 2349743886642595706
+
+MojoGrimoire.Parse.updateValue 4091029844517484252
 ```

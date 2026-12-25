@@ -204,7 +204,7 @@ def FunDecl.inferStart (prog : Program) (resolved : List Name) (fd : FunDecl) : 
       vars := fd.params.map fun p => (p.name, p.ty)
       origins := (fd.params.filter (·.conv == .ref)).map fun p => (p.name, .parts [⟨p.name, []⟩], .same [p.name])
       fixed := fixed.map (·.name), resolved
-      readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
+      readParams := (fd.params.filter (·.conv == .read)).map (·.name), inInstance := fd.name.endsWith "]" })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
 A function that returns a reference borrows the `p^` it returns

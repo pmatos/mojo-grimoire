@@ -37,7 +37,9 @@ needed it.
        (`sig_init_field`), and a struct in a list that is a field after the
        last field (`held_*`);
      - (c) using a member adds that member alone, a method with all its
-       overloads (`st_method_*`, `st_static_*`, `st_comptime_*`).
+       overloads (`st_method_*`, `st_static_*`, `st_comptime_*`). A field read
+       from the struct's name, `S.x`, needs level (b) before that is an
+       error (`member_field_*`).
 
      A body is never needed. A value that a call returns needs nothing of
      its struct where it is stored, passed on or thrown away, and neither
@@ -161,7 +163,7 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 1,572 probes here the model agrees with 1,540. The others are in this
+Of the 1,582 probes here the model agrees with 1,552. The others are in this
 folder's `behind.json`. They are, by cause: the type of a function with a
 default value (`fn_*_default`), a field of a function type in a struct that
 needs more than that type (`*_ftype`), a type of a trait that a constant gives

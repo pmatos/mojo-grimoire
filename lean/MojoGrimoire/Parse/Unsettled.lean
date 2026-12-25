@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.FunValue
 import MojoGrimoire.Core.Chain
@@ -32,14 +33,17 @@ def takesFunction (prog : Program) (s m : Name) : Bool :=
 /-- What stands for the operation `op` on the value `left` and the name of
 several functions, `right`: a call that is the error of the operation. One that a
 struct has once, or a variable of a number type, takes a value of a known type;
-one that a struct has several times fits none of its forms; `and`, `or`, `**`, a
+one that a struct has several times fits none of its forms; one that an array
+lacks is missing whatever the operand; `and`, `or`, `**`, a
 text and a number literal leave the name with no meaning. -/
 def unsettledRight? (prog : Program) (op : BinOp) (left right : Expr × Option Ty) : Option (Expr × Option Ty) := do
   let f ← unsettledName? right.1
+  if op == .mul && textTy left.2 then return (.call chainMisfit [], none)
   if op == .and || op == .or || op == .pow || textTy left.2 || (literalNumber? left.1).isSome then
     return (.call f [], none)
   let m := binaryMethod op
   match left.2 with
+  | some (.array ..) => return (.binary op left.1 (.int 0), none)
   | some (.num _) => return (.call chainMisfit [], none)
   | some (.struct s) =>
     guard !(takesFunction prog s m)
@@ -49,6 +53,22 @@ def unsettledRight? (prog : Program) (op : BinOp) (left right : Expr × Option T
     | 1 => return (.call chainMisfit [], none)
     | _ => return (.call (methodCallee s ("$operator" ++ noMatchName m)) [], none)
   | _ => none
+
+/-- What the augmented assignment by `op` to a place of the type `t` reads for
+its value `e`, which `infer` infers. The name of several functions there fits no
+number and no `Bool`, and leaves a text with no meaning. Where the type lacks the
+method of the operator, that is the error, which any value shows. -/
+def updateValue (prog : Program) (op : BinOp) (t : Option Ty) (e : Expr) (infer : Unit → Expr × Option Ty) : Expr :=
+  match (if e matches .place (.var _) then unsettledName? (infer ()).1 else none), t with
+  | some f, some t =>
+    if textTy (some t) then (if op == .add then .call f [] else .int 0) else
+    match t with
+    | .num _ => .call chainMisfit []
+    | .bool => if [.bitAnd, .bitOr, .bitXor].contains op then .call chainMisfit [] else .int 0
+    | .array .. => .int 0
+    | .struct s => if (findStruct prog s).any (·.methods.any fun fd => baseName fd.name == inPlaceMethod op) then e else .int 0
+    | _ => e
+  | _, _ => e
 
 /-- What stands for the subscript of a value of the type `t` whose index `i` is
 the name of several functions. A list, a range and a text take indices of more
@@ -75,12 +95,14 @@ def functionSubscript? (prog : Program) (env : TyEnv) (q : Place) (i : Expr × O
   return (.funRef (ambiguousName x), none)
 
 /-- What stands for the subscript `q[i]`, where `q` has the type `t`, when `q` or
-`i` names functions. Only a name alone is looked at in the index, with `infer`, so
+`i` names functions: a generic function takes type arguments there
+(`genericValue?`). Only a name alone is looked at in the index, with `infer`, so
 that nested subscripts are not inferred again at each level. -/
 def unsettledSubscript? (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
     (infer : Unit → Expr × Option Ty) : Option (Expr × Option Ty) :=
+  let generic? := if let .var g := q then genericValue? prog env g (((indices? i).getD [i]).map writtenArgument) else none
   let index := if i matches .place (.var _) then infer () else (i, none)
-  functionSubscript? prog env q index <|> unsettledIndex? prog t index
+  generic? <|> functionSubscript? prog env q index <|> unsettledIndex? prog t index
 
 /-- The statement that shows the errors of `e`, one of the arms `a` and `b` of a
 conditional whose arms have no type in common. An arm that names several

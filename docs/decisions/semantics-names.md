@@ -97,6 +97,13 @@ expected, in inference. When none is chosen it keeps a mark
 (`ambiguousName`), and the use decides which class the error has. An operator and a
 subscript decide it by the methods of the other operand (`Parse/Unsettled`).
 
+A generic function with its type arguments written, `ident[Int]`, becomes a function
+value named like the instance that a call of it runs (`Parse/GenericValues`), so the
+rounds that declare instances find it too. A function type as a type argument is named
+by its text, `gen[def(Int) thin -> Int]`, as the name of an instance is all that later
+steps see (`MojoGrimoire.Check.functionOfKey?` reads it back). The alternative, a table
+of the types beside the names, would need every step that makes a name to fill it.
+
 ## Names declared again in one file
 
 A program that declares a name of the prelude, or gives a block a name that an
@@ -137,7 +144,8 @@ its own (`Turn.twice`).
 
 - A constant that is a field declared twice, `comptime C = S.x`, or a use of a
   struct with parameters in brackets one of which repeats a member, reports the
-  later error first (`twice_ct_use_*`, `twice_use_val_before_p*`).
+  later error first when the repeated name is a parameter (`twice_ct_use_p*`,
+  `twice_use_val_before_p*`).
 
 - Two overloads that differ only in the size of an array, where a constant
   gives the size, are one declaration too many (`duplicate`).
@@ -151,4 +159,3 @@ its own (`Turn.twice`).
   `typeMismatch` or `noMatchingInit` (`fnover_add`, `value_w8`).
 - A call through a type's name of a method of `Int` or `String` is
   `unknownAttribute` (`value_v3`, `more_19`).
-- A function given to a generic function is `typeMismatch` (`generic_1`).

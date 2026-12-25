@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.FunctionKeys
 import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
@@ -151,7 +152,8 @@ def tyKey : Ty → String
   | .array t n => s!"Array[{tyKey t}, {n}]"
   | t@(.listIter u (.view _)) =>
     if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
-  | _ => "?"
+  | .noneType => "NoneType"
+  | t => functionKey t
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
 them (`typeArgText`), in the order of the type parameters `tps`, which they
@@ -175,7 +177,7 @@ def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
     (decodeInstance f).filter (·.2.contains "_")
 
 /-- The type that the written type argument `a` denotes, or the error of
-a name of no type there: an integer literal or a trait is a value where a
+a name of no type there: an integer literal, `None` or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
 unknown (`nameError`). The program declares every other type of the library
 that it writes with brackets. -/
@@ -186,7 +188,7 @@ def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
   | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
     if let some t := preludeTy a then pure t else
-    if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
+    if a == "None" || !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
     | some e, _ => throw e
     | none, some sd => if sd.trait then throw typeArgumentMismatch else pure (.struct a)
@@ -201,10 +203,12 @@ where
 
 /-- The type that the type argument `a` of an instance denotes: a list or an
 array of the type inside its brackets (`tyKey`), or the type of its name
-(`typeNameTy`), `fuel` levels deep. -/
+(`typeNameTy`), or a function type (`functionOfKey?`), `fuel` levels deep. -/
 def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
   | 0, a => typeNameTy prog a
-  | fuel + 1, a => match decodeInstance a with
+  | fuel + 1, a =>
+    if let some t := functionOfKey? (splitTypeArgs 0 []) (typeTextTy prog fuel · |>.toOption) a then pure t else
+    match decodeInstance a with
     | some ("List", [t]) => .list <$> typeTextTy prog fuel t
     | some ("Array", [t, n]) => match n.toNat? with
       | some n => (.array · n) <$> typeTextTy prog fuel t
@@ -364,7 +368,9 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
     let us := us.map fun
       | .listIter u (.view _) => Ty.listIter u (.view .reading)
       | u => u
-    guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
+    let lacks (a k : Name) (u : Ty) := u == .noneType && (given.lookup a).isNone && ["Writable", "Defaultable"].contains k
+    guard ((arch.zip (tps.zip us)).all fun (a, (_, bs), u) =>
+      bs.all (fun k => conformsTo prog u k && !lacks a k u) && !(tyKey u).contains '?')
     let σ := arch.zip us
     pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
       Ty.substStructs σ fd.result)

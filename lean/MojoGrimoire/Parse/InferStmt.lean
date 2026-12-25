@@ -216,6 +216,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | some (_, op) =>
       if let some s := env.viewNameChange? p then (s, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
+      let e := updateValue prog op t e fun _ => inferExpr prog env .unknown e
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
         vectorOperator op a b

@@ -23,7 +23,8 @@ A function that takes any number of arguments is a value of the struct that
 stands for its type.
 The name of a type or of a module is a value of a type of its own, and `Self`
 is the name of the type of `self`. A name of the prelude that stands for several
-functions, as `len` does, is like one of the program that does.
+functions, as `len` does, is like one of the program that does. `g[A, B]`, for a
+generic function `g`, is its instance as a value (`instanceValue?`).
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
@@ -54,7 +55,7 @@ MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 8562298192450979065
+MojoGrimoire.Parse.nameValue 13668606482202442898
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 

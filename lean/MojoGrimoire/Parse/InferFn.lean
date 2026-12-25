@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Core.TypeValue
@@ -38,12 +39,13 @@ in scope: a function of the program that no variable hides is the
 function as a value, of its type (`funTy`), or of the struct that stands for it
 when it takes any number of arguments (`valueMaker`), `None` is the value of its
 type, and any other the variable, of its type in `env`. A name of the prelude
-that stands for several functions is like one of the program that does. `Self`
+that stands for several functions is like one of the program that does, and one
+with type arguments, `g[A, B]`, is an instance of `g` (`instanceValue?`). `Self`
 is the name of the type of `self`. -/
 def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : Expr × Option Ty :=
   match env.lookup x with
   | some t => (.place (.var x), some t)
-  | none => match findFun prog x with
+  | none => if let some r := instanceValue? prog env x then r else match findFun prog x with
     | some fd =>
       if let some made := findFun prog (valueMaker x) then (.call made.name [], some made.result) else
       if !overloadedFun prog x then (.funRef x, some (funTy prog fd)) else

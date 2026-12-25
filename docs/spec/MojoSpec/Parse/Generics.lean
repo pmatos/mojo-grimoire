@@ -72,7 +72,7 @@ name, the call runs the one of the kind that the bound requires.
 
 :::readable MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds
 *Rule: the instances a program has.* A program has each instance that one
-of its bodies or one of its instances' bodies calls, found round by
+of its bodies or one of its instances' bodies calls or names as a value, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct, also when an operator calls it. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.

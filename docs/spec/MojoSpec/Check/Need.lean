@@ -86,10 +86,16 @@ struct holds. The try ends at the first argument that does not fit. So with
 although the first one fits.
 :::
 
+:::readable MojoGrimoire.Check.methodNeed?
+*Rule: the needs of a method as a value.* `S.m` where a value is expected needs the
+method `m` of `S`, as a call of it does.
+:::
+
 :::readable MojoGrimoire.Check.Expr.needs MojoGrimoire.Check.Expr.argNeeds MojoGrimoire.Check.Place.needs
 *Rule: the needs of an expression.* The needs of an expression come in the
 order of the text. A call needs the function before its arguments, so in
-`g(zz)` an error in the signature of `g` comes before the unknown `zz`. An
+`g(zz)` an error in the signature of `g` comes before the unknown `zz`. A function as a value is needed as a called one is,
+with the types in its brackets. An
 operator needs its method after both operands. In `s[i]` the receiver comes
 first, then `__getitem__` and then `i`, and `s[i] = v` needs `__setitem__`
 right after `__getitem__`. A list or a tuple needs what
@@ -130,7 +136,7 @@ MojoGrimoire.Check.passedNeeds 659221633131222713
 
 MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 14831203740886133301
+MojoGrimoire.Check.Expr.needs 5919808830265477390
 
 MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 
@@ -157,4 +163,6 @@ MojoGrimoire.Check.constructors 9936112458483737546
 MojoGrimoire.Check.choiceNeeds 5987528179008018152
 
 MojoGrimoire.Check.namedStruct? 8013782700130406663
+
+MojoGrimoire.Check.methodNeed? 3909131024062325084
 ```

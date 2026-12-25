@@ -18,7 +18,9 @@ overload.
 *Definition: the copy of a place.* `p.copy()` calls the field `copy` of
 $`p`'s struct when it has one, else the method `copy` that the struct
 declares. Without either it is the copy of the value, whose type is that of
-$`p`. A string has a `copy` of its own.
+$`p`. A string has a `copy` of its own. A function and `None` have none, but in an
+instance, where they stand for a type parameter that has one, `p.copy()` is their
+value.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.namedMethodCall
@@ -29,7 +31,7 @@ default values of the method's parameters.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.copyOf 14741498631213457080
+MojoGrimoire.Parse.TyEnv.copyOf 7060841839980584504
 
 MojoGrimoire.Parse.TyEnv.namedMethodCall 10584348464366561447
 ```

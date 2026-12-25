@@ -96,6 +96,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
+      rejectOpen prog e
       let u := textual (← checkExprAs prog false e true)
       if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       let u ← sharedPointer prog u (e :: es)

@@ -112,6 +112,7 @@ import MojoSpec.Check.LoopReplay
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.TraitDecls
+import MojoSpec.Check.FunctionKeys
 import MojoSpec.Check.Generics
 import MojoSpec.Check.PreludeTraits
 import MojoSpec.Check.Traits
@@ -369,6 +370,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PreludeTraits "Traits of the prelude" MojoSpec.Check.PreludeTraits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Generics "Generic functions and their instances" MojoSpec.Check.Generics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.FunctionKeys "Function types as type arguments" MojoSpec.Check.FunctionKeys (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Traits "Declared traits" MojoSpec.Check.Traits (level := 1)}
 
