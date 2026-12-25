@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.Numbers
-import MojoGrimoire.Check.TypeNames
+import MojoGrimoire.Check.BoundMembers
 
 /-!
 The members of the standard library's types that the pinned compiler has
@@ -10,7 +10,7 @@ subset, where a name that the type lacks stays an unknown attribute.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-open MojoGrimoire.Check (findStruct)
+open MojoGrimoire.Check (findStruct triviallyFlags memberKind?)
 
 /-- The members of the standard library's `List` that the pinned compiler
 has and whose types the model does not have yet (#911). -/
@@ -65,20 +65,14 @@ def numberCallOutside (prog : Program) (f : Name) (args : List Expr) : Option St
     some "a number made of several values" else none
 
 /-- The public compile-time members of a value of type `t` (#977).
-A list and an array name their element and iterator types. An ordinary
+`MojoGrimoire.Check.memberKind?` tells those of the library's types. An ordinary
 struct has the move and destruction flags, but the copy flag requires
 copying. An explicit field or method of the struct keeps its meaning. -/
 def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
   let copy := m == "__unsafe_is_trivially_copyable"
-  let flag := copy || m == "__unsafe_is_trivially_movable" || m == "__unsafe_is_trivially_deinitable"
-  let scalar := flag || ["MIN", "MAX", "ConversionToPythonErrorType"].contains m
-  match t with
-  | .list _ | .array .. =>
-    flag || ["T", "IteratorType", "IteratorOwnedType"].contains m
+  let flag := triviallyFlags.contains m
+  memberKind? prog t m matches some .constant | some .type || match t with
   | .string => flag
-  | .bool => scalar
-  | .num _ => scalar || ["max", "min", "MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
-    "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
   | .struct s =>
     if let some r := rangeType? t then
       flag || ["Element", "IteratorType", "ReversedType", "dtype"].contains m ||

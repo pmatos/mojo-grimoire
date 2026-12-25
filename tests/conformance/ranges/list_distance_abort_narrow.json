@@ -1,0 +1,8 @@
+{
+  "outcome": "failed",
+  "stdout": [
+    "before"
+  ],
+  "class": null,
+  "diagnostic": "Layout: `length` must be >= 0"
+}

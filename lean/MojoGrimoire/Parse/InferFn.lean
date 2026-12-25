@@ -52,13 +52,13 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
       | none => (.funRef (ambiguousName x), none)
     | none =>
       if x == "None" then (.call noneCall [], some .noneType)
-      else if namesType prog x then
+      else if namesType prog x || isOriginName x && builtinName prog x then
         (.call (typeValueName x) [], some (.struct (typeValueName x)))
       else if namesGeneric prog x then
         (.call (typeValueName (openTypeName x)) [], some (.struct (typeValueName (openTypeName x))))
       else if namesPreludeTrait prog x || (VectorTy.ofName? x).isSome then
         (.call (typeValueName x) [], some (.struct (typeValueName x)))
-      else if preludeOverloaded.contains x then (.funRef (ambiguousName x), none)
+      else if preludeOverloaded.contains x && builtinName prog x then (.funRef (ambiguousName x), none)
       else match x, env.lookup "self" with
         | "Self", some (.struct s) => (.call (typeValueName s) [], some (.struct (typeValueName s)))
         | _, _ => (.place (.var x), none)
