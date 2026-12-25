@@ -68,5 +68,4 @@ copy has 100 more than its original.
 - `ra_c10`, `ra_n1`, `ra_p6` to `ra_p9`, `ra_w3` and `ra_w5`: the move of a result that only a branch, a loop or a later assignment
   uses (#1594).
 - `fr_d15`: a use under `if False:` does not keep the list (#1592).
-- `rf_u4`: a loop over `d.items()` itself (#1822).
 - `rf_m3` and `rf_m9`: a `product` made beside another over the same list, which nothing asks for an element (#1822).
