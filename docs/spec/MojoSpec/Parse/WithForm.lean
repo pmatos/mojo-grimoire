@@ -34,9 +34,11 @@ that place. The value is then in the variable, or the part of one, that the
 place lies in.
 :::
 
-:::readable MojoGrimoire.Parse.leavingErrorName MojoGrimoire.Parse.failedName
+:::readable MojoGrimoire.Parse.leavingErrorName MojoGrimoire.Parse.failedName MojoGrimoire.Parse.onErrorCall MojoGrimoire.Parse.toldExit?
 *Hidden names.* The error that ends a body has a name that no program can
-write, and so has the declaration that stands for a method that does not fit.
+write, and so has the declaration that stands for a method that does not fit. When
+the `__exit__` for errors is generic, the head of the scope of the manager
+holds the call of it with its parameters known.
 :::
 
 ```pins
@@ -74,4 +76,8 @@ MojoGrimoire.Parse.storedName 3663889103493794054
 MojoGrimoire.Parse.leavingErrorName 12446645115607099199
 
 MojoGrimoire.Parse.failedName 2636533099111588895
+
+MojoGrimoire.Parse.onErrorCall 13290596766955595303
+
+MojoGrimoire.Parse.toldExit? 3699195911557251424
 ```

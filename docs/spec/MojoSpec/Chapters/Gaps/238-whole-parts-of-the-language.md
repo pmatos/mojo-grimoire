@@ -45,9 +45,8 @@ be unrecognized.
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
 - The statement `assert`.
 - Some forms of `with`
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): an
-  `__exit__` for errors that is generic or takes an error of the program's
-  own type in a function declared `raises T`, a static `__enter__` or
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): a
+  body with errors of two types that have none in common, under a generic
   `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
 - A member `.c` with no type before it that is no case of an `enum`, in a default
   value or as an argument of a method, and a struct pattern in an assignment or a
