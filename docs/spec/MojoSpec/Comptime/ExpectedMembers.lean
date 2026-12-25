@@ -65,9 +65,19 @@ MojoGrimoire.Comptime.headAlone 9838418109895155411
 
 MojoGrimoire.Comptime.isCompileTime 9792713434718536972
 
-MojoGrimoire.Comptime.withMembers 11058435261285708466
+MojoGrimoire.Comptime.withMembers 4596518814440167364
 
 MojoGrimoire.Comptime.membersAsked 9244364792825285438
 
 MojoGrimoire.Comptime.membersAskedIn 9898952771990064695
+
+MojoGrimoire.Comptime.toldType 6023447951286623442
+
+MojoGrimoire.Comptime.toldMembers 2132994282768190907
+
+MojoGrimoire.Comptime.expectedMeaning 8407193046193427646
+
+MojoGrimoire.Comptime.constantMembers 1633273171193880262
+
+MojoGrimoire.Comptime.patternMembers 1172125561258677596
 ```

@@ -68,7 +68,7 @@ MojoGrimoire.Comptime.stmtStep 4555972248918682376
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
-MojoGrimoire.Comptime.blockStep 7816823883248810675
+MojoGrimoire.Comptime.blockStep 13917439556973839397
 
 MojoGrimoire.Comptime.isNoValue 14322290242048472299
 

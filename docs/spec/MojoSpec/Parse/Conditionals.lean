@@ -63,7 +63,7 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 8948223273831149574
 
 MojoGrimoire.Parse.BodyScope.comprehend 4608803185641857310
 
-MojoGrimoire.Parse.BodyScope.lowerChain 15921560384272780498
+MojoGrimoire.Parse.BodyScope.lowerChain 13253669614585524481
 
 MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
 

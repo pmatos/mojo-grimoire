@@ -72,11 +72,11 @@ MojoGrimoire.Parse.constantArg 17120495392814793013
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 3915202250721532744
+MojoGrimoire.Parse.TyEnv.resArg 6876212023648532188
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
+MojoGrimoire.Parse.TyEnv.reusedArgs 14184402516617015046
 
-MojoGrimoire.Parse.TyEnv.overloadCall 17530871182049428598
+MojoGrimoire.Parse.TyEnv.overloadCall 11475495407603046282
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 

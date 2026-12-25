@@ -43,4 +43,14 @@ type of the others: `max(1, .MAX)` is `Int.MAX`.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.isUntypedFault 12310616609156998809
+
+MojoGrimoire.Parse.memberMethods 1715834082243495893
+
+MojoGrimoire.Parse.besideMember 18349789480155889787
+
+MojoGrimoire.Parse.memberOperation 10719237593564615544
+
+MojoGrimoire.Parse.sameTypeMembers 14941934374093408330
 ```
