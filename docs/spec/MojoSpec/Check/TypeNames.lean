@@ -185,7 +185,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 7701789674814619194
 
-MojoGrimoire.Check.annotationErrorIn 3692132120062070223
+MojoGrimoire.Check.annotationErrorIn 17866168669044243461
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
