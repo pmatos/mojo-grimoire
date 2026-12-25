@@ -11,6 +11,7 @@ import MojoSpec.Comptime.Promises
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
+import MojoSpec.Comptime.BuiltValues
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
@@ -137,6 +138,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Opened "Types that leave parameters open" MojoSpec.Comptime.Opened (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.BuiltValues "Constants that a call of their type gives" MojoSpec.Comptime.BuiltValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
