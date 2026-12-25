@@ -6,6 +6,7 @@
 {"name": "en_dup", "statements": ["enum K:\n    case a\n    case a\n\n\ndef main():\n    print(\"x\")"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'a'"},
 {"name": "en_var", "statements": ["enum K:\n    case a\n    var x: Int\n\n\ndef main():\n    print(\"x\")"], "outcome": "rejected", "class": "invalidCase", "diagnostic": "enums do not support 'var' fields; use 'union' to store case payloads"},
 {"name": "en_semi", "statements": ["enum K:\n    case a; case b\n\n\ndef main():\n    match K.b:\n        case .a: print(\"x\")\n        case .b: print(\"y\")"], "outcome": "finished", "stdout": ["y"]},
+{"name": "en_in_struct", "statements": ["struct S:\n    enum K:\n        case a\n\n\ndef main():\n    print(\"x\")"], "outcome": "rejected", "diagnostic": "nested enum not supported here"},
 {"name": "en_after_use", "statements": ["def main():\n    print(K.b == K.a)\n\n\nenum K:\n    case a\n    case b"], "outcome": "finished", "stdout": ["False"]},
 {"name": "en_method", "statements": ["enum K:\n    case a\n    case b\n    def f(self) -> Int:\n        match self:\n            case .a: return 1\n            case .b: return 2\n\n\ndef main():\n    print(K.a.f(), K.b.f())"], "outcome": "finished", "stdout": ["1 2"]},
 {"name": "en_method_name", "statements": ["enum K:\n    case a\n    def a(self) -> Int:\n        return 1\n\n\ndef main():\n    print(\"x\")"], "outcome": "rejected", "class": "duplicate", "diagnostic": "enum case 'a' conflicts with a member of the same name"},
