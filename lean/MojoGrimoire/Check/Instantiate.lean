@@ -326,16 +326,6 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkInstBodies prog (elabProgram prog) strict
 
-/-- The value that the body at `w` would wrongly destroy (`abandonedValue`), in
-the explicit bodies `edged` of the program `terms` (#2051). -/
-def abandonedAtBody (terms : Program) (edged : Thunk Program) : Name → Option Name :=
-  if anyExplicit terms then
-    let bodies := Thunk.mk fun _ => sourceBodies edged.get
-    let skipped := uncheckedEnds terms
-    fun w => if skipped w then none else
-      (bodies.get.lookup w).bind (abandonedValue edged.get)
-  else fun _ => none
-
 /-- Runs the type and flow checks on the supplied terms, the last of them on
 their explicit bodies (`checkSplitParts`). Only their success forces the
 explicit bodies for instantiation. A struct that does not meet a
@@ -343,12 +333,12 @@ requirement of a trait it conforms to is reported between the two, once
 every body has been through the type phase (#1333). Of a program of several
 files, the flow phase leaves out the bodies that the main file does not
 reach (`flowPart`). `edged` holds the explicit bodies with the ways out of the
-calls that may raise, for `abandonedAtBody`. -/
+calls that may raise, for `bodyEnds`. -/
 def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) (edged : Thunk Program := bodies) :
     Except Rejection Unit := do
   let missing ← checkDecls terms strict
   let (reached, kept) := flowPart terms
-  checkFlow reached strict (missing.filter (kept ·.decl)) (abandonedAtBody terms edged)
+  checkFlow reached strict (missing.filter (kept ·.decl)) (bodyEnds terms edged).abandonedAt
   checkSplitParts bodies.get
   checkInstBodies terms bodies.get strict
 
