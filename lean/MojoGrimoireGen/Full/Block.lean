@@ -180,13 +180,13 @@ the values that a `break` has moved. -/
 def loopBody (env : Env) (sh : Shape) (n : Nat) (step : List Stmt) (pre inner : List Var) :
     GC (List Stmt × List Stmt) := do
   let around ← get
-  modify fun c => { c with depth := around.depth + 1, breaks := [], leaving := false, caught := false
+  modify fun c => { c with depth := around.depth + 1, breaks := [], leaving := false
                            next? := if env.features.exits then some step else none,
                            vars := inner.map ({ · with stored := false }) }
   let (body, post) ← inBlock (genBlock env sh n)
   let after := afterLoop pre post (← get).breaks
   modify fun c => { c with depth := around.depth, breaks := around.breaks, leaving := around.leaving,
-                           caught := around.caught, next? := around.next?, vars := after }
+                           next? := around.next?, vars := after }
   let stored := after.filter fun v => v.init && post.any fun w => w.name == v.name && w.stored
   pure (body, stored.reverse.flatMap (printPart env))
 termination_by (n, 2, 1)
@@ -207,7 +207,7 @@ def deferredStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       pure (filling env t (← genE env t sh.exprDepth), false)
     modifyVar x fun v => { v with init := true, minLen := if held then 1 else 0, reset := true }
     newStatement
-    pure (ss ++ .assign (.var x) e :: (← readResult env x e))
+    pure (ss ++ .assign (.var x) e :: (← readFilled env x e))
   let (yes, vy) ← inBlock branch
   modify fun ctx => { ctx with vars := pre }
   let (no, vn) ← inBlock branch
@@ -217,14 +217,12 @@ termination_by (n, 3, 0)
 
 /-- A `try` statement, with an `except`, and sometimes an `else` and a
 `finally`, or with a `finally` alone where an error may leave. The body
-ends with a `raise` under an `if` half of the time, and whenever it holds a
-loop. Only the `finally` gives a struct or tuple variable from outside the
-statement another value whole, and the handler moves none. What the
-handler uses of these the `else` does not move, and it is read after the
-statement when its end shows, so that no value lives on for the handler
-alone, and a `finally` that gives such a variable another value reads it
-first (`e_cleanup_assigns` in `tests/sweep/finally/`). No `try` in a `finally` has a `finally` of its own, on which the
-compiler crashes. -/
+ends with a `raise` under an `if` half of the time. Only the `finally`
+replaces a part of a struct or tuple variable from outside the statement that
+has parts itself, and the handler moves no such variable. What the handler
+uses of these the `else` does not move, and it is read after the statement
+when its end shows, so that no value lives on for the handler alone. No `try`
+in a `finally` has a `finally` of its own, on which the compiler crashes. -/
 def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   newStatement
   let c ← get
@@ -233,14 +231,14 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   let hasElse ← if catches then lift (chance 1 4) else pure false
   let hasFinally ← if c.inFinally then pure false
     else if catches then lift (chance 1 4) else pure true
-  let pre := pre.map fun v => { v with moved := false, reset := false, kept := v.kept || showsEnd v.ty }
-  modify fun c => { c with raises := true, caught := catches || c.caught, vars := pre }
+  let pre := pre.map fun v => { v with moved := false, reset := false, partsKept := v.partsKept || showsEnd v.ty }
+  modify fun c => { c with raises := true, vars := pre }
   let (body, vb) ← inBlock do
     let ss ← genBlock env sh n
-    if hasLoop ss || (← lift (chance 1 2)) then pure (ss ++ (← raiseStmt env sh)) else pure ss
+    if ← lift (chance 1 2) then pure (ss ++ (← raiseStmt env sh)) else pure ss
   -- What follows raises to where the whole statement does.
   let normal := restrict pre vb
-  modify fun c' => { c' with raises := c.raises, caught := c.caught, vars := normal }
+  modify fun c' => { c' with raises := c.raises, vars := normal }
   let caught := (interrupted pre [vb]).map fun v => { v with stays := v.stays || showsEnd v.ty }
   let (handler, vh) ← if catches then
       modify fun c' => { c' with vars := caught }
@@ -260,16 +258,15 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   let mut last := []
   if hasFinally then
     let start := (interrupted pre ends).map fun v =>
-      { v with moved := false, reset := false, kept := (c.var? v.name).any (·.kept) }
+      { v with moved := false, reset := false, partsKept := (c.var? v.name).any (·.partsKept) }
     modify fun c' => { c' with vars := start, raises := false, inFinally := true, next? := none }
     let (ss, vf) ← inBlock (genBlock env sh n)
-    let given := start.filter fun v => v.init && showsEnd v.ty && vf.any fun w => w.name == v.name && w.reset
-    last := given.reverse.flatMap (printPart env) ++ ss
+    last := ss
     after := afterFinally after vf
   after := after.map fun v => match c.var? v.name with
     | some w =>
       let (moved, reset) := (v.moved || w.moved, v.reset || w.reset)
-      { v with kept := w.kept, stays := w.stays, moved, reset }
+      { v with partsKept := w.partsKept, stays := w.stays, moved, reset }
     | none => v
   modify fun c' => { c' with raises := c.raises, inFinally := c.inFinally, next? := c.next?, vars := after }
   let used := after.filter fun v => env.features.deinits && v.init && handles v
