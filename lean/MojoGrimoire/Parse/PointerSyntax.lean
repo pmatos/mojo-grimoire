@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Parse.Brackets
+import MojoGrimoire.Parse.WrittenOrigins
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerTypes
 
@@ -39,10 +40,11 @@ def originConstants : List Tok → List (Name × Name)
   | [] => []
 
 /-- The one of `untrackedResults` that `x` stands for, if it names the origin of
-memory that no variable is known to hold. -/
+memory that no variable is known to hold, or of what never dies. -/
 def untrackedName? (x : Name) : P (Option Name) := do
   match namedOrigin? (((← get).originNames.lookup x).getD x) with
   | some (k, .untracked) => pure (some (if k == .changing then "MutUntrackedOrigin" else "ImmUntrackedOrigin"))
+  | some (_, .static) => pure (some "ImmUntrackedOrigin")
   | _ => pure none
 
 /-- What a pointer whose origin is a parameter `[o: …]` of the function may
@@ -129,7 +131,7 @@ def paramPlace (o : Name) (kind : PointerKind) : OriginPart :=
     | _ => []⟩
 
 /-- Reads the path of a place in an origin, after the variable it starts
-from: fields, elements at constant indices, the place that a pointer names,
+from: fields, elements, the place that a pointer names,
 `[]`, and the origin of a pointer, `.origin`. -/
 def pointerPath : Nat → P (List OriginStep)
   | 0 => fail "an origin too long"
@@ -139,9 +141,7 @@ def pointerPath : Nat → P (List OriginStep)
       return (if f == "origin" then .origin else .field f) :: (← pointerPath fuel)
     if ← acceptSym "[" then
       if ← acceptSym "]" then return .pointee :: (← pointerPath fuel)
-      let .int _ ← next | fail "an origin with an index that is no constant"
-      expectSym "]"
-      return .index :: (← pointerPath fuel)
+      return (← originIndex fuel) :: (← pointerPath fuel)
     return []
 
 /-- Reads the places of `origin_of(…)`, after its `(` and up to its `)`. -/
@@ -149,7 +149,8 @@ def pointerPlaces : Nat → P (List OriginPart)
   | 0 => fail "an origin too long"
   | fuel + 1 => do
     if ← acceptSym ")" then return []
-    let .ident x ← next | fail "the origin of a value that is not a place"
+    let literal ← literalOrigin?
+    let x ← if let some x := literal then pure x else name
     -- The origin of memory that no variable holds adds no place.
     let ps ← match namedOrigin? x with
       | some (_, .untracked) => pure []
@@ -196,7 +197,9 @@ def paramOrigin (x : Name) (kind : PointerKind) : P (PointerKind × PointerOrigi
 /-- Reads an origin, and what a pointer that has it may do as far as the
 origin alone tells. -/
 def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
+  if let some x ← literalOrigin? then return (.inferred, .parts [⟨openRoot x, []⟩])
   let .ident x ← next | fail "an origin that is no name"
+  if ← appliedOrigin? x then return (.inferred, .parts [⟨openRoot x, []⟩])
   let x ← originName x
   if x == "_" then return (.inferred, .open)
   if x == "origin_of" && (← acceptSym "(") then
@@ -271,7 +274,9 @@ def heldArgs (slots : List HeldSlot) (value : P Expr) (type : P Ty) (fuel : Nat)
           let _ ← next
           let _ ← next
         let (l, o) ← pointerOrigin fuel
-        pure { read with origins := read.origins ++ [(slot.name, if k matches .same _ then l else k, o)] }
+        -- What the origin itself lets the value change shows whether it fits `[o: MutOrigin]`.
+        let kind := if k matches .same _ || (k == .changing && o != .open) then l else k
+        pure { read with origins := read.origins ++ [(slot.name, kind, o)] }
       | none => do
         let _ ← bracketArg value type
         let taken := (before.take (before.length - (← get).toks.length)).map (·.tok)

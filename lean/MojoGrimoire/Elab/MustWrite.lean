@@ -117,6 +117,26 @@ theorem mustWriteBlock_refDecl (sl : Slots) (x : Name) (os : List Place) (bs : L
     (sl' := { sl with aliases := (x, os) :: sl.aliases, binds := bs, targets := ts }) rfl
     (isSlot_bind sl x os bs ts) b after h
 
+/-- What a block assigns on every path does not depend on what the pointers in scope may point to
+(`Slots.reach`), nor on which variables hold a value. -/
+theorem mustWriteBlock_reach (prog : Program) (sl : Slots) (s : Stmt) (types new env : List (Name × Ty)) (b : List Stmt) (after : List Place) :
+    mustWriteBlock ((Slots.past prog types new sl s).reach env) b after = mustWriteBlock sl b after := by
+  have look (f : Name × List Place → List Place) (x : Name) (l : List (Name × List Place)) :
+      ((l.map fun p => (p.1, f p)).lookup x).isSome = (l.lookup x).isSome := by
+    induction l with
+    | nil => rfl
+    | cons p l ih => simp only [List.map_cons, List.lookup]; split <;> simp_all
+  have slot (l : List (Name × List Place)) (p : Place)
+      (h : (l.lookup (splitPlace p).1).isSome = (sl.aliases.lookup (splitPlace p).1).isSome) (g : Thunk (List Name)) (n : List Name) :
+      ({ sl with aliases := l, unvalued := g, anywhere := n } : Slots).isSlot p = sl.isSlot p := by
+    simp only [Slots.isSlot, Slots.isPart, h]
+  refine mustWriteBlock_scope (x := "") (Q := True) ?_ (fun p _ => ?_) b after (.inl trivial)
+  · rfl
+  · refine slot _ p ?_ _ _
+    split
+    · rfl
+    · exact look (fun q => if (anyHolders new ++ sl.anywhere).contains q.1 then _ else q.2) _ _
+
 mutual
 /-- `mustWrite`, joining with `unionInto`. -/
 def mustWriteJoin (sl : Slots) : Stmt → List Place
@@ -190,7 +210,7 @@ theorem mustStep_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (rest
   cases s with
   | ret _ => simp only [mustStep, mustWriteBlock]
   | decl x t init =>
-    simp only [mustStep, scopeAfter, mustWriteBlock, mustWrite, union, List.nil_append,
+    simp only [mustStep, scopeAfter, mustWriteBlock_reach, mustWriteBlock, mustWrite, union, List.nil_append,
       List.contains_nil, Bool.not_false, keep, mustWriteBlockJoin_eq]
     split
     · split
@@ -200,13 +220,13 @@ theorem mustStep_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (rest
       · rfl
     · rfl
   | refDecl x e =>
-    simp only [mustStep, scopeAfter, mustWriteBlock, mustWrite, union, List.nil_append,
+    simp only [mustStep, scopeAfter, mustWriteBlock_reach, mustWriteBlock, mustWrite, union, List.nil_append,
       List.contains_nil, Bool.not_false, keep, mustWriteBlockJoin_eq]
     split
     · next h =>
       simp only [Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
       exact mustWriteBlock_refDecl sl x _ _ _ rest after h
     · rfl
-  | _ => simp only [mustStep, scopeAfter, mustWriteBlock, unionInto_eq, mustWriteJoin_eq]
+  | _ => simp only [mustStep, scopeAfter, mustWriteBlock_reach, mustWriteBlock, unionInto_eq, mustWriteJoin_eq]
 
 end MojoGrimoire.Elab

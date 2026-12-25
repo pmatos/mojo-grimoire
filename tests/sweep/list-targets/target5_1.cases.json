@@ -1,0 +1,3 @@
+{"template": "target5.template", "cases": [
+{"name": "jb_pt", "statements": ["def main() raises:\n    var [a, b] = Pt(1, 2)\n    print(\"y\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'Pt' does not conform to 'Sized'"}
+]}

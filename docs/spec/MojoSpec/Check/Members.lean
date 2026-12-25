@@ -76,7 +76,7 @@ MojoGrimoire.Check.findMethod 8128808853612838083
 
 MojoGrimoire.Check.declaresDestructor 14588162471256059080
 
-MojoGrimoire.Check.raisesAtTop 188827007905513655
+MojoGrimoire.Check.raisesAtTop 13973036091178032678
 
 MojoGrimoire.Check.fieldTy 3342129472323226436
 

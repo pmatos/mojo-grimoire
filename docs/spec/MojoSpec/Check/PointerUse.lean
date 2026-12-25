@@ -17,7 +17,7 @@ that a pointer gives is checked as a reference is.
 *Definition: the variables in scope as origins.* A variable is its own place.
 It can change unless it is a `read` parameter or a loop variable. A `ref`
 parameter can change when the caller's place can. A reference has the places
-that it is bound to.
+that it is bound to. One to what a pointer with an untracked origin leads to has that origin.
 :::
 
 :::readable MojoGrimoire.Check.textSteps
@@ -66,8 +66,8 @@ its target, `typeMismatch` otherwise.
 
 :::readable MojoGrimoire.Check.readPassed MojoGrimoire.Check.readTarget
 *Rule: a pointer passed to a call.* A call may reach the target of a pointer
-that it is passed, so the target must have a value. The methods of the pointer
-itself read only the pointer, and `p[]` reads the target when its value is
+that it is passed, so the target must have a value. `p.copy()` and `p.as_imm()` are such calls. The other methods of
+the pointer itself, such as `p.unsafe_offset(n)` and the comparisons, read only the pointer, and `p[]` reads the target when its value is
 used. Reading one pointer of a struct that holds several uses the whole struct, so the
 targets of the others must have values too.
 :::
@@ -77,7 +77,7 @@ MojoGrimoire.Check.openedPlaces 17517158746480852922
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
-MojoGrimoire.Check.scopeOrigins 17685025750441366028
+MojoGrimoire.Check.scopeOrigins 11693354138456591647
 
 MojoGrimoire.Check.scopeOrigins.byCaller 1951474122755903685
 
@@ -95,7 +95,7 @@ MojoGrimoire.Check.checkSharedAccess 5892415147056615813
 
 MojoGrimoire.Check.givenPointer 6485171124038856996
 
-MojoGrimoire.Check.readPassed 2659827868472445457
+MojoGrimoire.Check.readPassed 2313391835245351418
 
 MojoGrimoire.Check.readTarget 4558099781249077134
 
