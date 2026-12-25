@@ -292,10 +292,14 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The function that writes to a writer what `repr` gives for a value. -/
 def reprWriter : Name := "write_repr"
 
+/-- The methods of the reflected operators of numbers. -/
+def reflectedMethods : List Name :=
+  ["add", "sub", "mul", "floordiv", "mod", "truediv", "pow", "and", "or", "xor", "lshift", "rshift"].map ("__r" ++ · ++ "__")
+
 /-- The functions that the texts of `libraryFunctions` call, which no
-program can name. -/
+program can name, and those that the methods of numbers stand for. -/
 def libraryHelpers : List Name :=
-  [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  reflectedMethods ++ [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType", "flush", "copied", "given", "moved"]
 
 /-- The constructors, operators and methods of a list that a text of the

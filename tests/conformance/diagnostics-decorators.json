@@ -13,6 +13,7 @@
     {"pattern": "^@unavailable can only be applied to functions and methods$", "class": "invalidDecorator"},
     {"pattern": "^unexpected function body in @unavailable function declaration, use '\\.\\.\\.'$", "class": "invalidDecorator"},
     {"pattern": "^unavailable: .*$", "class": "unavailableFunction"},
-    {"pattern": "^'.*' is unavailable, use '.*' instead$", "class": "unavailableFunction"}
+    {"pattern": "^'.*' is unavailable, use '.*' instead$", "class": "unavailableFunction"},
+    {"pattern": "^special method must not be a static method; remove the static method decorator$", "class": "invalidDecorator"}
   ]
 }

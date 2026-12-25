@@ -1,0 +1,16 @@
+{
+  "note": "Probes of tests/sweep/iterator-deaths/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "iterator-deaths/fr_d15": 1592,
+    "iterator-deaths/ra_c10": 1594,
+    "iterator-deaths/ra_n1": 1594,
+    "iterator-deaths/ra_p6": 1594,
+    "iterator-deaths/ra_p7": 1594,
+    "iterator-deaths/ra_p8": 1594,
+    "iterator-deaths/ra_p9": 1594,
+    "iterator-deaths/ra_w3": 1594,
+    "iterator-deaths/ra_w5": 1594,
+    "iterator-deaths/rf_m3": 1822,
+    "iterator-deaths/rf_m9": 1822
+  }
+}

@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.contiguousName MojoGrimoire.Parse.stridedName MojoGrimoire.Parse.sliceKindsSource MojoGrimoire.Parse.withSliceKinds
 *Definition: the two types.* A `ContiguousSlice` has a start and an end, and a
 `StridedSlice` a step too, which a program can use only through `indices`. Each is
-made from three parts, as a `Slice` is, copied implicitly, and written as a `Slice` is.
+made from three parts, as a `Slice` is, copied implicitly, and written as a `Slice` is. The
+third part of a `ContiguousSlice` can only be `None`.
 :::
 
 :::readable MojoGrimoire.Parse.ofKind
@@ -27,7 +28,7 @@ MojoGrimoire.Parse.contiguousName 12163912372024235015
 
 MojoGrimoire.Parse.stridedName 16884440254476414245
 
-MojoGrimoire.Parse.sliceKindsSource 2472750422566632114
+MojoGrimoire.Parse.sliceKindsSource 895082705868621469
 
 MojoGrimoire.Parse.withSliceKinds 18349206918718121898
 

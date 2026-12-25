@@ -13,16 +13,16 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Whether the literal `e` has the shape that `Bool`'s initializers take
-as an argument list: an integer literal, or a literal whose elements do
+as an argument list: a literal of a number, or a literal whose elements do
 (#300). -/
 def initializerLit : Expr → Bool
   | .list _ es => es.all initializerLit
-  | e => intLiteral e
+  | e => literalNumber e
 
 /-- Whether the literal `e`, of type `t`, initializes a `Bool` from its
 elements: its own literals, nested to the depth of `t`'s arrays, hold at
 the bottom only values of type `Bool`, as `[b]`, `[a[0]]` and `[x == 1]`,
-or only integer literals, as `[1, 2]` and `[[1], [2]]`. `Bool` has no
+or only literals of numbers, as `[1, 2]` and `[[1.5], [2]]`. `Bool` has no
 initializer that takes them, `noMatchingInit` (#883). An element of
 another type is a type mismatch instead: an `Int` that is no literal, a
 list, a struct, or an array, as `[a]` with `a = [True]`, whose own
@@ -30,7 +30,7 @@ elements are no literal's. -/
 def initializesBool : Ty → Expr → Bool
   | .array u _, .list _ es => es.all (initializesBool u)
   | .bool, _ => true
-  | .int, e => intLiteral e
+  | .int, e | .num (.float .float64), e => literalNumber e
   | _, _ => false
 
 /-- The open literals in `e` that must initialize a `Bool` for `e` to fit
@@ -42,14 +42,14 @@ def boolArguments : Ty → Expr → List Expr
   | _, _ => []
 
 /-- What still needs a type to tell whether a literal initializes a
-`Bool`. A leading integer literal followed only by integer literals and
+`Bool`. A leading literal of a number followed only by such literals and
 literals suffices, even in `[1, []]`. Several nested arrays must have the
 same type. Otherwise the elements need to be `Bool`s, each literal among
 them itself initializing one, as in `[True, [1]]`. An empty literal
 alone has no type and does not initialize a `Bool`. -/
 def boolInputs : Expr → List Expr
   | lit@(.list .unknown (e :: es)) =>
-    if intLiteral e && es.all initializerLit then []
+    if literalNumber e && es.all initializerLit then []
     else if e matches .list .. && !es.isEmpty then [lit]
     else boolInputs e ++ es.attach.flatMap fun ⟨x, _⟩ => boolInputs x
   | e => [e]

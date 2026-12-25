@@ -385,7 +385,7 @@ def viewApplied (access : ViewAccess) (t : Ty) : Ty :=
   | .fn (.cons _ _ u .nil) r _ => if appliedGeneric? r == some "Span" then .listIter u (.view access) else t
   | t => t
 
-/-- Whether the conversion `x.cast[DType.int8]()`, which is `Int8(x)`, goes on
+/-- Whether the conversion `x.cast[DType.int8]()`, which is `SIMD[DType.int8](x)`, goes on
 with its brackets after the name `m`, which is `cast` then (#1028). -/
 def castNext (m : Name) : P Bool := do
   pure (m == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2))

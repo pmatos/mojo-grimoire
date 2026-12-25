@@ -255,13 +255,13 @@ pointer that it converts.
 ```pins
 MojoGrimoire.Interp.lenOf 7479247561033327200
 
-MojoGrimoire.Interp.rangeLength 11009251324769393631
+MojoGrimoire.Interp.rangeLength 1606646322485346938
 
 MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 13405762491629733227
+MojoGrimoire.Interp.builtinResult 5366439497636474350
 
 MojoGrimoire.Interp.destroy 3455714623644333356
 
@@ -293,7 +293,7 @@ MojoGrimoire.Interp.evalArgs 9013943958594975111
 
 MojoGrimoire.Interp.callFun 8933163032649227455
 
-MojoGrimoire.Interp.evalCall 10249128745018491501
+MojoGrimoire.Interp.evalCall 3832461707811488895
 
 MojoGrimoire.Interp.evalListArg 16010487382337151689
 

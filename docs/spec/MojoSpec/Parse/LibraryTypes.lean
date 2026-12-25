@@ -35,7 +35,7 @@ MojoGrimoire.Parse.anyWriter 7316894492206864405
 
 MojoGrimoire.Parse.libraryDecl 16624559168545040703
 
-MojoGrimoire.Parse.libraryParts 11425872879814118172
+MojoGrimoire.Parse.libraryParts 4929543055986481668
 
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 

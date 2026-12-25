@@ -36,7 +36,10 @@ is a value behind a subscript, not a place of its own.
      for `T`; a scalar of any type, or an `Int`, is converted as `T(x)`
      does (`c_ctor_i16`, `x_splat_f64_int`). A `Bool` needs the keyword
      `fill=` (`c_bool_splat`, `c_bool_fill`), but a `Scalar[DType.bool]`
-     does not (`x_splat_bs`);
+     does not (`x_splat_bs`).
+     An argument of a call whose type is a vector, as `x` of `xs.append(x)`
+     or `fill` of `Array[SIMD[DType.t, n], 2](fill=x)`, takes a number
+     literal so, but no `Int`, `Float64` or `Bool` (`fl_*`);
    - `n` values, each of which must convert to `T` implicitly
      (`c_ctor_i32s`, `c_ctor_ints`, `c_int_bool`);
    - a vector of `n` lanes, each converted (`c_ctor_vecf`). Another length
@@ -205,11 +208,15 @@ is a value behind a subscript, not a place of its own.
       right type: a literal is an `Int` here (`w_o_infernum*`, `w_flit`). When
       `W` is open after its argument, a later one is too late (`w_l_int_two`,
       `w_ord`, `w_ord3`).
+    - `a.join(b)` and `a.interleave(b)` of two vectors with `W` lanes have `2 * W`
+      lanes, also written `W * 2` (`wl_j1` to `wl_j3`). `p.unsafe_load[width=W]()`
+      and `p.unsafe_store[width=W](v)` take a `W` known at compile time (`wl_l3`).
     - A `SIMDLength` converts to an `Int`, and `W + 1` is a `SIMDLength` but
       `1 + W` an `Int` (`w_o_radd`, `w_o_addk`). It compares, shifts, indexes
       and counts in `range`, and has no text, no truth and no `abs`
       (`w_o_lt`, `w_o_shift`, `w_o_list`, `w_l_range`, `w_o_str`, `w_o_bool`,
-      `w_o_call`).
+      `w_o_call`). The whole rule, with the lanes of `join` and `split`, is in
+      [vector-lengths](../vector-lengths/README.md).
     - `.t` is `DType.t` wherever a `DType` is expected: in brackets, in a
       comparison, and as an argument (`dt_eq`, `dt_bitcast`, `dt_arg`).
 
@@ -232,27 +239,19 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-666 of the 705 probes, and with 1,000 more random programs that the rule
-predicts. This folder's own `behind.json` lists the others under #1813:
+712 of the 719 probes, and with 1,000 more random programs that the rule
+predicts. This folder's own `behind.json` lists the others:
 
-- `Scalar[DType.t](v)` of a vector, which the model reads as
-  `v.cast[DType.t]()` (`cv_*_Scalarb`, `r_bad_890000`). It accepts these
-  wrongly.
 - A lane passed to a `ref` parameter (`e_refparam`): the result of any getter
   has the same gap.
-- `SIMD` with parameters missing or inferred (`c_infer*`, `n_ann_*`), a type of
-  lanes that is a parameter (`n_generic2`, `w_dt*`), `v.dtype` (`p_dtype`,
-  `p_tylen`), and a `DType` in the running program (`dt_arg`, `dt_eq_run`).
-- An unknown name after `DType` (`x_params_dbad`, `x_params_shortbad`), and a list
-  of vectors with a length that is no power of two (`x_len_list_only`).
-- `join`, `split`, `interleave` and `deinterleave` on a number of lanes that is a
-  parameter (`w_l_mul*`, `w_s_split`), and a `SIMDLength` in a variable or an
-  argument (`w_o_var*`, `w_o_user`). The model says that both are outside its
-  subset.
+- `reduce` with a function of the program (`f_reduce`), and `pack_bits` of a
+  mask whose number of lanes is a parameter (`w_s_pack_un`).
+- `repr` of an integer type that has no name of its own, which `pack_bits` gives
+  for two or four lanes (`pb_infer_2`, `pb_infer_w4`).
+- A list of vectors with a length that is no power of two, where no
+  vector is made (`x_len_list_only`).
 - A float out of range cast to an integer in one lane, where only another lane
   is read (`k_nan_int`).
-- Other features inside a probe: `in`, chained comparisons, t-strings, braces
-  for a list, default values, a `for` loop over a value without `__iter__`.
 
 A lane past the end, read or written, is outside the subset, and so is a
 constructor with too few or too many values.
@@ -296,7 +295,8 @@ These programs are not recorded. They are kept in the project files under
 
 Each `NAME.cases.json` holds the programs of one subject: `construct`,
 `lanes`, `operators`, `compare` (with truth and reductions), `casts` (with
-rule 10) and `nesting` (printing and other constructs). `later` holds what
+rule 10), `open_lanes` (`join` and memory with `W` lanes, `wl_*`) and `nesting`
+(printing and other constructs). `later` holds what
 later rounds asked about any of them. `bits` and `bools` were added with the
 model, for rules 14 and 15. The templates give the shape: a body of `main`,
 one of a `main` that raises or that has the functions of `std.memory`, or a

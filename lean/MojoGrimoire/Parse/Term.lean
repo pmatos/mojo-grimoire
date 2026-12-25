@@ -4,6 +4,7 @@ import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Parse.RefCalls
 
@@ -214,12 +215,16 @@ def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr
 /-- Reads `Span[T, o](unsafe_ptr=p, length=n)`, where `type` reads the type and
 `args` the arguments, when that is what comes next. -/
 def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
-  let .ok (.listIter _ (.view access), rest) := type.run (← get) | return none
+  let .ok (.listIter _ kind, rest) := type.run (← get) | return none
+  let reads ← match kind with
+    | .view access => pure (access == .reading)
+    | .held k _ => pure (k == .reading)
+    | _ => return none
   unless [.sym "(", .ident "unsafe_ptr"].isPrefixOf (rest.toks.map (·.tok) |>.take 2) do return none
   set rest
   let _ ← next
   let view := Expr.call "Span" (← args)
-  if access == .reading then return some (.method (← callPlace view) "$reading" []) else return some view
+  if reads then return some (.method (← callPlace view) "$reading" []) else return some view
 
 /-- Reads `Self.m(…)`, the call of a method of the struct being read, whose arguments `args` reads, when that
 is what comes next and the struct has origin parameters: each stands for itself there. The name of the struct
@@ -248,6 +253,11 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
       if (← atSym "]") || (← atSym ",") then return some (typeValue t)
       expectSym "("
       return some (.call typedSpan (.list t [] :: (← args)))
+  if x == "StringSpan" && (← bracketsFollow x) then
+    let .ok (t@(.listIter _ (.held ..)), rest) := type.run (← get) | return none
+    unless rest.toks.head?.any (·.tok == .sym "(") do return none
+    set { rest with toks := rest.toks.drop 1 }
+    return some (.call typedSpan (.list t [] :: (← args)))
   if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then
     let s := (← get).ownStruct
     let _ ← next
@@ -288,6 +298,10 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     return .list t (← args)
   if generic == some "Atomic" && (← acceptSym ".") then
     let m ← memberName
+    if ← orderingNext m then
+      let k ← orderingArgument m
+      expectSym "("
+      return .list t [.call (staticMark ++ orderedForm (pointedForm m)) (.int k :: (← args))]
     expectSym "("
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("

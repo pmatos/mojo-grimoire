@@ -49,13 +49,26 @@ private def verdict (body : String) : Option (Except Rejection Unit) :=
     print(bad())
 " matches some (.error ⟨"bad", .noMatchingInit .int⟩)
 
--- Keep the open cases of #346.
+-- A variable is no constant (D-0014).
 #guard verdict "    var flag = False
     if flag:
         print(bad())
 " matches some (.error ⟨"bad", .noMatchingInit .int⟩)
 
+-- An operand that literals rule out is not instantiated, and neither is what it calls. One
+-- that a variable, `and`, `or` or a call rules out is (D-0014).
 #guard verdict "    print(True or bad() == 0)
+" matches some (.ok ())
+#guard verdict "    print((1 > 2) and [1] == [[1, 2, 3]])
+" matches some (.ok ())
+#guard verdict "    print((True or False) or bad() == 0)
+" matches some (.error ⟨"bad", .noMatchingInit .int⟩)
+#guard verdict "    print(Bool(True) or bad() == 0)
+" matches some (.error ⟨"bad", .noMatchingInit .int⟩)
+#guard verdict "    print(False or bad() == 0)
+" matches some (.error ⟨"bad", .noMatchingInit .int⟩)
+#guard verdict "    var flag = True
+    print(flag or bad() == 0)
 " matches some (.error ⟨"bad", .noMatchingInit .int⟩)
 
 -- A constructor under a dead branch never creates a temporary.

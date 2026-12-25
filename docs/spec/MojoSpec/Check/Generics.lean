@@ -141,9 +141,9 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 1774304950727116258
+MojoGrimoire.Check.conformsTo 10569142418734614987
 
-MojoGrimoire.Check.conformsTo.meets 5669709768512329018
+MojoGrimoire.Check.conformsTo.meets 14197257125584292306
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

@@ -88,9 +88,15 @@ def keywordsAgree (m n : Markers) (ps qs : List Param) : Bool :=
   (ps.zip qs).zipIdx.all fun ((p, q), i) =>
     !(m.keywordOnly i || n.keywordOnly i) || p.name == q.name
 
+/-- The signature of the function `fd` with the type of the `out` parameter that is
+its result, if it has one, as its result (`tests/sweep/literal-types/README.md`). -/
+def withResult (fd : FunDecl) : FunDecl :=
+  fd.resultOut.elim fd fun r => { fd with params := fd.params.filter (·.name != r.name), result := r.ty }
+
 /-- Whether the method `fd` of the struct `s` fits the requirement `req`
-of the trait `k`. -/
+of the trait `k`, each with its result given in either way (`withResult`). -/
 def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
+  let (req, fd) := (withResult req, withResult fd)
   let ty (t : Ty) := Ty.renameStruct k s t
   -- `Self` in a struct with origin parameters names them (#1822).
   let own (t : Ty) := if isOwn s t then .struct s else t

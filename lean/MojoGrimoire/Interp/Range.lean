@@ -106,10 +106,20 @@ def floatRangeHasNext (r : FloatRange) (i : Int) : EvalM Bool := do
 
 /-- Both length spellings count from the live position in mathematical
 integers (D-0008). A step written to zero reports zero even when a step
-would repeat, and a range of floating-point numbers always does. Only an
-explicit query above Int.MAX remains outside the subset (#239). -/
+would repeat. Only an explicit query above Int.MAX remains outside the subset (#239).
+
+For a range of floating-point numbers the start, the end and the step are each cut
+to an `Int` first, so the length may differ from the number of elements. It is zero once an
+element was taken. A number that no `Int` holds has no result that is the same in every build. -/
 def rangeLength (t : RangeType) (fs : List (Name × Value)) : EvalM Value := do
-  let .integers (.finite r) ← rangeState t fs | return .int 0
+  let r ← match ← rangeState t fs with
+    | .integers r => pure r
+    | .floats r i =>
+      if i != 0 then return .int 0
+      let some [a, b, s] := [r.start, r.stop, r.step].mapM (·.value.truncate?.filter IntKind.int.bounds.fits)
+        | throw (.outside "the length of a range of floating-point numbers that no Int holds")
+      pure (.strided .int a b s)
+  let .finite r := r | return .int 0
   let n := r.length
   unless IntKind.int.bounds.fits n do throw (.outside "a range length above Int.MAX")
   pure (.int n)

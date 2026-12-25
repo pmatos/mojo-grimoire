@@ -1,0 +1,13 @@
+{"template": "lanes.template", "cases": [
+{"name": "sy_while", "statements": ["var n = W\nwhile n > 0:\n    n = n - 1\n    print(Int(n))"], "outcome": "finished", "stdout": ["3", "2", "1", "0"]},
+{"name": "sy_negk", "statements": ["var n = W\nprint(Int(n - 9), Int(-n * k), n > -1)"], "outcome": "finished", "stdout": ["-5 -12 True"]},
+{"name": "sy_fidiv", "statements": ["var n = W\nprint(Int(-n // 3), repr(-n % 3), Int(n // -3))"], "outcome": "finished", "stdout": ["-2 Int(2) -2"]},
+{"name": "sy_div0", "statements": ["var n = W\nvar z: SIMDLength = 0\nprint(Int(n // z))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "sy_pw", "statements": ["var n = W\nprint(Int(n ** k), Int(n ** n))"], "outcome": "finished", "stdout": ["64 256"]},
+{"name": "sy_shr", "statements": ["var n = W\nn >>= 1\nn *= k\nprint(Int(n), Int(n >> 1), Int(n & k))"], "outcome": "finished", "stdout": ["6 3 2"]},
+{"name": "sy_match", "statements": ["var n = W\nif n >= 4 and n <= 8:\n    print('mid')\nelif n < 4:\n    print('low')"], "outcome": "finished", "stdout": ["mid"]},
+{"name": "sy_tyof", "statements": ["var n = W\nvar m: type_of(n) = 3\nprint(Int(m))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "sy_idxc", "statements": ["var n = W\nprint(index(n))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "sy_conf", "statements": ["print(conforms_to(SIMDLength, Copyable), conforms_to(SIMDLength, Writable), conforms_to(SIMDLength, Comparable), conforms_to(SIMDLength, Hashable), conforms_to(SIMDLength, Boolable), conforms_to(SIMDLength, Indexer), conforms_to(SIMDLength, Defaultable), conforms_to(SIMDLength, TrivialRegisterPassable), conforms_to(SIMDLength, Intable))"], "outcome": "finished", "stdout": ["True False True False False True False True False"]},
+{"name": "sy_print2", "statements": ["var n = W\nprint(Int(n) + n, n + Int(n) == 8)"], "outcome": "finished", "stdout": ["8 True"]}
+]}

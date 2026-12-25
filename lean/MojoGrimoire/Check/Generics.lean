@@ -96,7 +96,8 @@ where
       (givesBound prog sd k || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.optsOut k))
-    | none => t == errorTy prog && errorTraits.contains k || s == "StaticString" && staticStringTraits.contains k
+    | none => t == errorTy prog && errorTraits.contains k || s == "StaticString" && staticStringTraits.contains k ||
+        (rangeType? t).any (·.decl.conformances.contains k)
   | .list u =>
     ["Movable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"].contains k ||
       (k == "Deinitable" && (meets u k || !(u matches .struct _ | .list _ | .array ..))) || (["Copyable", "Equatable", "Writable", "Hashable"].contains k && meets u k)

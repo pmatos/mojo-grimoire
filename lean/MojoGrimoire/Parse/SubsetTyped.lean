@@ -309,7 +309,7 @@ def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
   let fd := FunDecl.explicitCalls raw (FunDecl.packsAsLists d.decl)
-  let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw fd)
+  let fd := FunDecl.markNames raw (FunDecl.bindBuiltin raw fd)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, _, env) := FunDecl.inferStart prog resolved fd
   let env := { env with invalidRange := some invalidRangeResult }

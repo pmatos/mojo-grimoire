@@ -14,6 +14,21 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The new list that `List[T](x)`, or `List(x)` when `t` is none, makes of the
+literal `x` of the elements `es`, which `typed` infers: they convert to the type
+that the first has of its own, which must be the `T`
+(`tests/sweep/literal-types/README.md`). One whose elements have that type
+already is as any other. -/
+def listOfLiteral (t : Option Ty) (es : List Expr) (typed : List TypedArg) (unfit : Expr) : Option Expr := do
+  let own := typed.map fun r => materialized r.1 r.2
+  let first ← own.head?.join
+  guard (own.any (· != some first))
+  match t with
+  | none => do guard (first matches .list _); pure (.listInit first [.list (.list first) es])
+  | some t =>
+    if first == t then some (.listInit t [.list (.list t) es])
+    else do guard (first.isNum && t.isNum); pure unfit
+
 /-- The new list of elements of the type `t`, when it is written, that a
 call with the values `values`, given by the names `names`, makes. One that
 gives no name copies the elements of its argument. The call that fits no
@@ -30,6 +45,14 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     | some t => .listInit t (read ++ [.bool false])
     | none => .call (noMatchName "$List") read
   if names.isEmpty && t.isNone then return unfit
+  if let ([none], [.list .unknown es]) := (names, values) then
+    let typed := es.map (inferExpr prog env .unknown)
+    -- An element that does not convert is found before anything that is wrong in another.
+    -- A literal of a list may convert when its own elements do.
+    let misfit (t : Ty) (r : TypedArg) :=
+      !(r.1 matches .list ..) && (materialized r.1 r.2).any (· != t) && (argumentFor prog env t r).isNone
+    if !t.any fun t => typed.any (misfit t) then
+      if let some made := listOfLiteral t es typed unfit then return made
   guard !given.isEmpty
   if let ([some x], [e]) := (names, values) then
     if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
