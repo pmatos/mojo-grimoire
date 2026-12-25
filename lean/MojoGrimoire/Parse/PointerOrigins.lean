@@ -43,6 +43,11 @@ names origins to resolve. -/
 def FunDecl.namesPointer (fd : FunDecl) : Bool :=
   holdsPointer fd.result || fd.params.any (holdsPointer ·.ty) || (fd.origin.getD []).any (!·.steps.isEmpty)
 
+/-- Whether an origin in the signature of the function `fd` names a field: only
+the declarations of a program tell its type. -/
+def FunDecl.namesField (fd : FunDecl) : Bool :=
+  ((fd.result :: fd.params.map (·.ty)).flatMap originParts ++ fd.origin.getD []).any (·.steps.any (· matches .field _))
+
 /-- The function `fd` with the origins in the types of its parameters and of
 its result resolved, each by the parameters before it. -/
 def FunDecl.origins (prog : Program) (fd : FunDecl) : FunDecl :=

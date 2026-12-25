@@ -111,9 +111,10 @@ theorem execRefAssign {prog : Program} {env : Env} {x y : Name} {b c : Binding} 
   | succ n =>
     cases itself : assignsSelf (.var x) e with
     | true =>
-      rw [execStmt_self plain structs itself]
+      obtain ⟨k, run⟩ := execStmt_self (n := n) (refs := refs) (env := env) plain structs itself
+      rw [run]
       apply Executes.nested 1
-      apply (readVariableRef bound prog n m).bindExec
+      apply (readVariableRef bound prog k m).bindExec
       rw [at_]
       apply (putBackRoot slot typed).bind
       intro _ state stored

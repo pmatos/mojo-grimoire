@@ -248,7 +248,7 @@ theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (free : f ∉ 
   have marked {p : String} (mark : p.startsWith "$" = true) := startsWith_unmarked dollar mark
   have other {g : String} (mark : g.startsWith "$" = true) := ne_unmarked dollar mark
   refine ⟨a, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, z, y, n, (plainName_parts h).2.2.1, ?_, ?_, ?_, ?_,
-    marked (p := "$gather ") (by decide +kernel), (plainName_parts h).2.2.2⟩
+    marked (p := "$gather ") (by decide +kernel), (plainName_parts h).2.2.2, ?_⟩
   · simp only [stringMethod, marked (p := "$String") (by decide +kernel)]; rfl
   · simp only [takenNames, List.mem_cons, List.not_mem_nil, or_false, not_or] at free
     simp [standardCall, free, other (g := "$broken") (by decide +kernel), other (g := "$typeMissing") (by decide +kernel),
@@ -264,6 +264,8 @@ theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (free : f ∉ 
       other (g := "$cases") (by decide +kernel)]
   · simp [stringLiteralCall, literalOperatorCall, marked (p := "$StringLiteral$") (by decide +kernel),
       marked (p := "$StringLiteralOp$") (by decide +kernel)]
+  · simp only [pickArg?, List.findSome?, marked (p := pickMark false) (by decide +kernel),
+      marked (p := pickMark true) (by decide +kernel), Bool.false_and, Bool.false_eq_true, ite_false]
 
 /-- The functions of the standard library that a call finds with a signature
 of their own, when the program declares none of that name. -/

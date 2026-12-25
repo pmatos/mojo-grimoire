@@ -36,12 +36,15 @@ def missingStep (missing : List Rejection) : Action → Except Rejection (ForInS
     if let some r := missing.find? (·.decl == w) then throw r
     return .yield .unit
 
-def errorsStep : Action → Except Rejection (ForInStep PUnit)
+def errorsStep (abandoned : Name → Option Name) : Action → Except Rejection (ForInStep PUnit)
   | (w, check) => do
-    if let .error e := check .ends then
+    let checked := check .ends
+    if let .error e := checked then
       if e matches .partiallyDestroyed _ then
         let _ ← (check .uses).mapError (⟨w, ·⟩)
-      throw ⟨w, e⟩
+      else throw ⟨w, e⟩
+    if let some x := abandoned w then throw ⟨w, .missingExplicitDestruction x⟩
+    let _ ← checked.mapError (⟨w, ·⟩)
     return .yield .unit
 
 theorem missing_eq (missing : List Rejection) (xs : List Action) :
@@ -51,35 +54,39 @@ theorem missing_eq (missing : List Rejection) (xs : List Action) :
     | mk w check => cases h : missing.find? (·.decl == w) <;> simp [missingStep,h] <;> first | rfl | intro e; cases e
   · rintro ⟨w,check⟩ _ b h; cases e : missing.find? (·.decl == w) <;> simp only [missingStep,e] at h <;> cases h; rfl
 
-theorem errorsStep_success (a : Action) (b : ForInStep PUnit) :
-    errorsStep a = .ok b ↔ (∃ r, a.2 .ends = .ok r) ∧ b = .yield .unit := by
+theorem errorsStep_success (abandoned : Name → Option Name) (a : Action) (b : ForInStep PUnit) :
+    errorsStep abandoned a = .ok b ↔ ((∃ r, a.2 .ends = .ok r) ∧ abandoned a.1 = none) ∧ b = .yield .unit := by
   obtain ⟨w, check⟩ := a
   cases h : check .ends with
   | ok pair =>
-    simp [errorsStep,h,Except.pure,Pure.pure,eq_comm]
+    cases left : abandoned w <;>
+      simp [errorsStep, h, left, Except.pure, Pure.pure, Bind.bind, Except.bind, Except.mapError, eq_comm] <;> nofun
   | error err =>
-    change errorsStep (w,check) = .ok b ↔ (∃ r, check .ends = .ok r) ∧ _
     have no : ¬∃ r, check .ends = .ok r := by simp [h]
-    rw [iff_false_intro no]
-    simp only [false_and, iff_false, errorsStep, h]
-    split <;> cases hu : check .uses <;> intro eq <;> cases eq
+    refine iff_of_false (fun eq => ?_) fun ok => no ok.1.1
+    simp only [errorsStep, h] at eq
+    split at eq
+    · cases h : check .uses <;> cases left : abandoned w <;> rw [h, left] at eq <;> cases eq
+    · cases eq
 
-theorem errors_eq (xs : List Action) :
-    (forIn xs PUnit.unit fun a _ => errorsStep a) = .ok .unit ↔ ∀ a ∈ xs, ∃ r, a.2 .ends = .ok r := by
+theorem errors_eq (abandoned : Name → Option Name) (xs : List Action) :
+    (forIn xs PUnit.unit fun a _ => errorsStep abandoned a) = .ok .unit ↔
+      ∀ a ∈ xs, (∃ r, a.2 .ends = .ok r) ∧ abandoned a.1 = none := by
   rw [list_steps]
   · simp [errorsStep_success]
-  · exact fun a _ b h => ((errorsStep_success a b).mp h).2
+  · exact fun a _ b h => ((errorsStep_success abandoned a b).mp h).2
 
 theorem seq_success {ε : Type} (a : Except ε PUnit) (b : Except ε Unit) :
    (a >>= fun _ => b) = .ok () ↔ a = .ok .unit ∧ b = .ok () := by cases a <;> simp [Bind.bind, Except.bind]
 
-theorem flow_iff (p : Program) (strict : Bool) (missing : List Rejection) :
-    checkFlow p strict missing = .ok () ↔
+theorem flow_iff (p : Program) (strict : Bool) (missing : List Rejection) (abandoned : Name → Option Name) :
+    checkFlow p strict missing abandoned = .ok () ↔
     (∀ a ∈ declBodies p strict .flow, (missing.find? (·.decl == a.1)) = none) ∧
-    (∀ a ∈ declBodies p strict .flow, ∃ r, a.2 .ends = .ok r) ∧ (findFun p "main").isSome = true := by
+    (∀ a ∈ declBodies p strict .flow, (∃ r, a.2 .ends = .ok r) ∧ abandoned a.1 = none) ∧
+    (findFun p "main").isSome = true := by
   let xs := declBodies p strict .flow
   change (do let _ ← forIn xs PUnit.unit fun a _ => missingStep missing a
-             let _ ← forIn xs PUnit.unit fun a _ => errorsStep a
+             let _ ← forIn xs PUnit.unit fun a _ => errorsStep abandoned a
              if (findFun p "main").isNone then (.error ⟨"",.noMain⟩) else .ok ()) = .ok () ↔ _
   rw [seq_success, seq_success, missing_eq, errors_eq]
   cases findFun p "main" <;> simp [xs]

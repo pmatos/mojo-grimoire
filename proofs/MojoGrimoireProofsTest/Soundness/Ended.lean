@@ -98,9 +98,9 @@ private def unreads (p : Program) : Bool := (findFun p "main").any (·.body.any 
   prints (elabProgram (unused (.call "bump" [x, .int 2]))) == (printed, printed)
 -- The call ends the variable that it changed, which is printed after; a place is no result of a call.
 #guard
-  let p := unused (unreadOf "y" (ended (.call "bump" [x, .int 2]) [.var "x"]))
+  let p := unused (unreadOf (.var "y") (ended (.call "bump" [x, .int 2]) [.var "x"]))
   !passes p && stuck p
-#guard passes (unused (unmadeOf "y" x)) && !passes (unused (unreadOf "y" x))
+#guard passes (unused (unmadeOf (.var "y") x)) && !passes (unused (unreadOf (.var "y") x))
 
 /-! # Lists -/
 

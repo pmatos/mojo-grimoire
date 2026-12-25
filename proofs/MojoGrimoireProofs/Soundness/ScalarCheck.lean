@@ -169,14 +169,14 @@ namespace ScalarCheck
 /-- Where the checker does not validate ownership, a flow check is skipped. -/
 theorem flowCheckAt_loose {s : Check.State} (mode : ScalarMode s) (loose : ¬ Strict s)
     (k : Stage) (check : CheckM Unit) : (flowCheckAt k check).run s = .ok ((), s) := by
-  have skip : (s.live && s.phase == .flow && (k == .uses || s.stage == .ends)) = false := by
+  have skip : (s.live && s.phase == .flow && (k == .uses || s.stage == k)) = false := by
     cases live : s.live with
     | false => rfl
     | true =>
       rcases mode.phase with h | h
       · exact absurd ⟨live, h⟩ loose
       · rw [h]; rfl
-  change (if (s.live && s.phase == .flow && (k == .uses || s.stage == .ends)) = true
+  change (if (s.live && s.phase == .flow && (k == .uses || s.stage == k)) = true
     then check else pure ()).run s = _
   rw [skip]
   rfl
