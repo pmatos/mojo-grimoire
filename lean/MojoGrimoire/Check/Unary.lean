@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PointerCalls
 import MojoGrimoire.Check.Compare
 
 /-!
@@ -62,10 +63,12 @@ theorem methodUnaryTy_of_not_invert (prog : Program) (op : UnOp) (a : Expr) (ta 
 
 /-- The type of the operation `op` on the operand `a` of type `ta`
 (`methodUnaryTy`), and then, once the function is built for the program,
-the constraint of a number's operator (`unaryConstraint`). -/
+the constraint of a number's operator (`unaryConstraint`). Whether a value holds is
+asked of it by its method `__bool__`, which may change what its pointers lead to (`reachedReceiver`). -/
 def checkedUnaryTy (prog : Program) (op : UnOp) (a : Expr) (ta : Ty) : CheckM Ty := do
   let t ← lift (methodUnaryTy prog op a ta)
   (unaryConstraint op a ta).forM instThrow
+  if op matches .truth | .not then for q in ← reachedReceiver prog ta "__bool__" a do changePlace prog q
   pure t
 
 end MojoGrimoire.Check

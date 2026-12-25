@@ -39,7 +39,7 @@ MojoGrimoire.Check.methodUnaryTy 10629690792586770659
 
 MojoGrimoire.Check.methodUnaryTy_of_not_invert 14577667459523151608
 
-MojoGrimoire.Check.checkedUnaryTy 11420012158651307022
+MojoGrimoire.Check.checkedUnaryTy 12035709233209899790
 
 MojoGrimoire.Check.unaryConstraint 1104090237189391988
 ```

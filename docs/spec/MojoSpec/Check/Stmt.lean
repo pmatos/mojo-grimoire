@@ -96,6 +96,8 @@ statement.
 :::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
 *Rule: statements.* Assigning to a member that is no field, such as `xs.index` or `x.MAX`, gives
 `immutablePlace` once the indices in the receiver have been checked.
+An element that is assigned is located after its index is evaluated, so the index may be a call that
+changes the list, as in `a[h(a)] = 5`.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
@@ -280,11 +282,11 @@ MojoGrimoire.Check.checkDecl 13569045349200666409
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 3446132613320119173
+MojoGrimoire.Check.checkAssign 2488045063520757965
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 684380813432440531
+MojoGrimoire.Check.checkSimple 8667758863683225703
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

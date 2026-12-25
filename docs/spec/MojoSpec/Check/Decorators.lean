@@ -118,7 +118,7 @@ MojoGrimoire.Check.dropBrackets 17245122336480503354
 
 MojoGrimoire.Check.decoratorsOf 4733282789560519710
 
-MojoGrimoire.Check.declaresName 1300011192180682797
+MojoGrimoire.Check.declaresName 9093178513218998377
 
 MojoGrimoire.Check.decoratorErrors 8587255236499080678
 

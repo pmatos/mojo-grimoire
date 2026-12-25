@@ -310,4 +310,7 @@ draft report for #177:
 
 The model has `Dict` and `Set` with their literals, their methods and their loops, `in`, `hash(x)`,
 `Hashable` and the imports of the names that it has. `behind.json` lists
-every probe here on which it is behind.
+every probe here on which it is behind. Among them are most
+of `la_*`, which ask when a literal is built as an argument: after all the
+other arguments, so its values die first once the call returns. The model
+builds it in its turn. A generated program found it (#2046).
