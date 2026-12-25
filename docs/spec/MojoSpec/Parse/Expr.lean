@@ -119,7 +119,8 @@ expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary,
-and around other expressions a set. A comma may follow the last element or pair.
+and around other expressions a set, or the arguments of an initializer, which may have names,
+`{x=e}`. A comma may follow the last element or pair.
 A dot at the start of an operand, `.c`, names a case, or another member, of the
 type that is expected there.
 `Span(e)` makes a view of the list, the array or the view $`e`.
@@ -159,7 +160,7 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 9524881385109020150
+MojoGrimoire.Parse.trailers 10672937183065733070
 
 MojoGrimoire.Parse.primary 2747815973472339746
 

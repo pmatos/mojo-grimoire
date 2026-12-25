@@ -196,13 +196,13 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
             pure m
           | _, _ => pure none
       rest.foldlM (init := some m) fun m s => match m, s with
-        | some m, .brackets args => some <$> applied r sc m args
+        | some m, .brackets args => if m.subscripts then pure none else some <$> applied r sc m args
         | some m, .member k => do
           match ← memberMeaning r sc m k with
           | some m => some <$> asPromised r sc h k m
           | none =>
-            -- A call that needs a member of the type it was given finds that a
-            -- trait asks for one that is not there.
+            -- A call that needs a member of its type finds that a
+            -- trait asks for one not there.
             if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
               let source := (← get).source
               let asks := ((← sourceStruct? x).elim [] (conformedTraits source)).find? fun tr =>
@@ -352,8 +352,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     | some (.types ..) => reject sc (.valueAsType s)
     | some (.value e _) => .struct <$> valueInType sc s e
     | some (.traits (k :: _)) => pure (if isTypeExpression s then .struct k else t)
-    | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else
-      pure (if s == "Never" && (← sourceStruct? s).isNone then neverType else t)
+    | none => unnamedType r sc t s
     | _ => pure t
   | .list u => .list <$> ordinaryType <$> elementTy r sc u
   | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u

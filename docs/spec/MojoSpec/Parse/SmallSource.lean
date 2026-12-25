@@ -20,8 +20,7 @@ about the build describes, so `optimization_level` is 3,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
 hold one, for a decorator `@inline(e)`.
 An `AddressSpace` holds a number, which `value()` gives as a `SIMDLength`, and prints as its name,
-such as `AddressSpace.shared`, or as `AddressSpace(7)`. A `SIMDLength` is made of an `Int`,
-also implicitly, is compared and computed with like one, and does not print. A
+such as `AddressSpace.shared`, or as `AddressSpace(7)`. A
 `CallingConvention` is made of a text, also implicitly, a `RawFileDescriptor` of an `Int`. An
 `OriginSet` has no value that a program can write.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the

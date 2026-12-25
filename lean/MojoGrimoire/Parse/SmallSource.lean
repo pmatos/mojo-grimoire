@@ -151,41 +151,6 @@ struct CallingConvention(TrivialRegisterPassable, Equatable):
     def __init__(out self, value: String):
         self._value = True
 "
-  | "SIMDLength" => "
-struct SIMDLength(TrivialRegisterPassable, Comparable, Intable):
-    var _length: Int
-
-    @implicit
-    def __init__(out self, value: Int):
-        self._length = value
-
-    def __int__(self) -> Int:
-        return self._length
-
-    def __lt__(self, other: Self) -> Bool:
-        return self._length < other._length
-
-    def __add__(self, other: Self) -> Self:
-        return Self(self._length + other._length)
-
-    def __sub__(self, other: Self) -> Self:
-        return Self(self._length - other._length)
-
-    def __mul__(self, other: Self) -> Self:
-        return Self(self._length * other._length)
-
-    def __floordiv__(self, other: Self) -> Self:
-        return Self(self._length // other._length)
-
-    def __mod__(self, other: Self) -> Self:
-        return Self(self._length % other._length)
-
-    def __lshift__(self, other: Self) -> Self:
-        return Self(self._length << other._length)
-
-    def __neg__(self) -> Self:
-        return Self(-self._length)
-"
   | "platform_map" => "
 def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
     comptime assert False

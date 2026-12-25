@@ -1,0 +1,11 @@
+def takes(t: String):
+    print("takes", t)
+
+
+def main():
+    var a = "ab"
+    var t = String(" ab ")
+    var k: StaticString = "k"
+#each
+    $body
+#end

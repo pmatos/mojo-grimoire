@@ -85,11 +85,16 @@ def withStructs (library : Except SyntaxError Program) (prog : Program) : Progra
       generics := prog.generics ++ own.generics
       signatures := prog.signatures ++ own.signatures }
 
+/-- The program `prog` with the struct `s` of the library, whose text is
+`source`, after its own, unless it declares the name. -/
+def _root_.MojoGrimoire.Core.Program.withOwnStruct (prog : Program) (s : Name) (source : String) : Program :=
+  let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
+  if own.contains s then prog else withStructs (parseRaw source) prog
+
 /-- The program `prog`, parsed from the tokens `toks`, with the struct `DType`
 after its own when it uses one as a value and declares none. -/
 def withDType (toks : List Token) (prog : Program) : Program :=
-  let own := prog.structs.map (·.name) ++ prog.funs.map (·.name) ++ prog.constants.map (·.name)
-  if own.contains "DType" || !usesDType toks then prog else withStructs (parseRaw dtypeSource) prog
+  if usesDType toks then prog.withOwnStruct "DType" dtypeSource else prog
 
 /-- The program `prog`, parsed from the tokens `toks`, with the type of `...` after its
 own structs when a `...` is a value (`hasEllipsisValue`). -/

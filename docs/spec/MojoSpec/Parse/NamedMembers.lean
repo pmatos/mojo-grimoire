@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.TyEnv.namesType? MojoGrimoire.Parse.makesNoNumber MojoGrimoire.Parse.TyEnv.construction MojoGrimoire.Parse.receiverValue
 *Definition: a type as a receiver.* A name is a type's where no variable hides
 it. The value `T(e^*)` is what the constructor of $`T` makes of the arguments, for a
-struct, `Int`, `Bool`, `String`, a number type, and a list with no arguments. A
+struct, `Int`, `Bool`, `String`, a number type, and a list or an array with no arguments. A
 list, an array of several elements or a range makes no number and no `Bool`: such a
 call fits no overload of `__init__`.
 :::
@@ -26,14 +26,15 @@ other operator of a number has such a method. `y.__radd__(x)` is `x + y` too. A
 `round` and `divmod`.
 :::
 
-:::readable MojoGrimoire.Parse.writtenNumber MojoGrimoire.Parse.TyEnv.numberMethod MojoGrimoire.Parse.TyEnv.numberUpdate
+:::readable MojoGrimoire.Parse.writtenNumber MojoGrimoire.Parse.TyEnv.numberMethod MojoGrimoire.Parse.misfitOf MojoGrimoire.Parse.TyEnv.numberUpdate
 *Rule: operators by name.* A call of such a method on a number is the operator on
 the receiver and the argument, a literal of which takes the type of the receiver.
 Another type of operand is a `typeMismatch`. The receiver
-runs first, so it has to be a variable or a field, which runs nothing, where it is
-the right operand. `x.__iadd__(y)` on a line of its own is
-`x += y`. The power in place takes an `Int` only. A number written out has a type
-of its own, which has the operators but not the functions.
+runs first, also where it is the right operand. `x.__iadd__(y)` on a line of its own is
+`x += y`. The power in place takes an `Int` only: another number is a `typeMismatch`, and
+a literal of a fraction a `violatedConstraint`. A number written out has a type
+of its own, which has the operators, `__int__` and `__bool__`, and `__float__` when it has
+a fraction, but not the other functions.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.numberArgs
@@ -45,8 +46,10 @@ not have is an error.
 :::readable MojoGrimoire.Parse.TyEnv.namedMember
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
-not even used. `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
-`T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`.
+not even used. A type of variants takes a type in brackets too (`chosenInit?`). `T.copy(x)` is a copy of $`x`. For a type $`T` of the language,
+`T.m(x, e^*)` is `x.m(e^*)`, and a number written out for $`x` has the type $`T`. A value
+$`x` of another type is a `typeMismatch` when $`T` has the method $`m`, and so is the
+other operand of an operator.
 :::
 
 ```pins
@@ -54,7 +57,7 @@ MojoGrimoire.Parse.TyEnv.namesType? 12916688420832839545
 
 MojoGrimoire.Parse.makesNoNumber 16777628455969942815
 
-MojoGrimoire.Parse.TyEnv.construction 7833813726498940560
+MojoGrimoire.Parse.TyEnv.construction 3514278652900643444
 
 MojoGrimoire.Parse.receiverValue 15844571592625932444
 
@@ -68,11 +71,13 @@ MojoGrimoire.Parse.namedFunction? 1239211265025883903
 
 MojoGrimoire.Parse.writtenNumber 166313804457964830
 
-MojoGrimoire.Parse.TyEnv.numberMethod 13594846712960030132
+MojoGrimoire.Parse.TyEnv.numberMethod 6372419538563934269
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15230465604317798029
 
-MojoGrimoire.Parse.TyEnv.namedMember 7526587712610249040
+MojoGrimoire.Parse.TyEnv.namedMember 1773805351727717355
 
 MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
+
+MojoGrimoire.Parse.misfitOf 6329455615440548715
 ```

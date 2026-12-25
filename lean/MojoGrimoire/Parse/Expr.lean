@@ -224,7 +224,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if ← castNext f then
         let u ← simdArguments "Scalar"
         noArguments
-        return ← trailers n (.expr (.call u.name [t.toExpr]))
+        return ← trailers n (.expr (.call (anyLengthPrefix ++ u.lane.dtypeName) [t.toExpr]))
       let p ← t.asPlace
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next
@@ -277,7 +277,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if takesBrackets m then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if takesBrackets p m then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 

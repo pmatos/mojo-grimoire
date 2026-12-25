@@ -90,9 +90,11 @@ def testOperand (prog : Program) (s : Name) (e : Expr) (isLeft : Bool)
       set after
   resultIsBool fd
 where
-  /-- Rejects a `__bool__` whose result is no `Bool`. -/
+  /-- Rejects a `__bool__` whose result is no `Bool`, with that of its `out`
+  parameter when the result is given there. -/
   resultIsBool (fd : FunDecl) : CheckM Unit := do
-    unless fd.result == .bool do throw (CheckError.missingMethod fd.result "__mlir_bool__")
+    let result := (fd.resultOut.map (·.ty)).getD fd.result
+    unless result == .bool do throw (CheckError.missingMethod result "__mlir_bool__")
 
 /-- Rejects the `out` `self` of the `__bool__` of a same-type test
 (`same`) of type `ta` (`invalidConvention`) once the right operand is

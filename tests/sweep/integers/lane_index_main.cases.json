@@ -1,0 +1,11 @@
+{"template": "main.template", "cases": [
+{"name": "sx_1", "statements": ["var v = Int8(2)\nvar i: Int64 = 0\nprint(v[i])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'Int64' to 'Int'"},
+{"name": "sx_2", "statements": ["var v = 2\nprint(v[UInt8(0)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'UInt8' to 'Int'"},
+{"name": "sx_3", "statements": ["var v = 2\nprint(v[UInt(0)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'UInt' to 'Int'"},
+{"name": "sx_4", "statements": ["var v = 2.5\nprint(v[True])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'Bool' to 'Int'"},
+{"name": "sx_5", "statements": ["var v = 2\nvar i: Int32 = 0\nv[i] = 5\nprint(v)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'Int32' to 'Int'"},
+{"name": "sx_6", "statements": ["var v = 2\nv[0] = 5\nprint(v)"], "outcome": "finished", "stdout": ["5"]},
+{"name": "sx_7", "statements": ["var v = Int8(2)\nvar i: UInt = 0\nv[i] += 5\nprint(v)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'UInt' to 'Int'"},
+{"name": "sx_8", "statements": ["var v = 2\nprint(v[0.5])"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "sx_9", "statements": ["var v = 2\nprint(v[\"a\"])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"}
+]}

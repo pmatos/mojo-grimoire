@@ -8,6 +8,7 @@ import MojoSpec.Check.PointerMethods
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.PointerValid
 import MojoSpec.Check.PointerUse
+import MojoSpec.Check.DictVisits
 import MojoSpec.Check.PointerCalls
 import MojoSpec.Check.SharedOrigin
 import MojoSpec.Check.OwnedOrigin
@@ -49,6 +50,8 @@ has, and until when it is valid.
 {includeReadable "." MojoGrimoire.Check.PointerUse "Pointers among the variables in scope" MojoSpec.Check.PointerUse (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerCalls "What a call may change through a pointer" MojoSpec.Check.PointerCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.DictVisits "Loops over a dictionary" MojoSpec.Check.DictVisits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SharedOrigin "Parameters with an origin of their own" MojoSpec.Check.SharedOrigin (level := 1)}
 

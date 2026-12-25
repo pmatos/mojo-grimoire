@@ -220,7 +220,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           unless ← acceptSym "," do
             expectSym "]"
             return appliedTy "Span" [t]
-          let named ← if (← get).inHolder then do
+          let named ← if (← get).inHolder || (← atKw "origin_of") then do
               let o ← pointerOrigin fuel
               expectSym "]"
               pure (some o)
@@ -230,7 +230,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
               | .inferred => k
               | .changing => .changing
               | .reading => .reading) o)
-          let os ← viewOrigin fuel
+          let os ← viewOrigin
           expectSym "]"
           modify fun s => { s with viewOrigin := os }
           let access := match os with
@@ -263,7 +263,7 @@ def bareTy (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if ← acceptSym "[" then
           return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
-        if s == "Variant" then fail "a variant without its types"
+        if s == "Variant" && ((← atSym ")") || (← atSym ",")) then fail "a variant without its types"
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty

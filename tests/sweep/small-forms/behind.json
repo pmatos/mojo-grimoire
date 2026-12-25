@@ -3,14 +3,8 @@
   "behind": {
     "small-forms/dc_o_method_dup": 1595,
     "small-forms/dc_q_fun_conv_known": 1595,
-    "small-forms/dc_r_and_const": 1819,
-    "small-forms/i_nested": 937,
-    "small-forms/inl_nested": 937,
-    "small-forms/inl_param": 1814,
-    "small-forms/inl_param_rec": 1814,
-    "small-forms/inl_param_rec2": 1814,
-    "small-forms/inl_param_rec3": 1814,
-    "small-forms/inl_struct_param": 1814,
+    "small-forms/nest_c_builtin": 1819,
+    "small-forms/nest_n_use_self": 1819,
     "small-forms/p_mut_clear": 1945,
     "small-forms/wb_op_assign": 1819,
     "small-forms/wb_unpack": 1819

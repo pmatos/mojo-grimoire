@@ -116,7 +116,9 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
   "for x in s: print(x)"] ["3", "2", "1", "0"]
 #guard outside ["var r = range(1, 3, 1)", "print(r._signed_count())"] 2
 #guard rejects ["var r = range(3)", "print(r.__next__())"] "raisingCall"
-#guard outside ["var r = range(3)", "print(r.bounds())"] 2
+#guard prints ["var r = range(3)", "print(r.bounds()[0])"] ["3"]
+-- Between floating-point numbers the length counts with the integer parts of the three numbers.
+#guard prints ["print(len(range(0.0, 1.0, 0.25)), len(range(0.0, 10.0, 2.5)), len(reversed(range(0.0, 9.0, 1.0))))"] ["0 5 0"]
 #guard outside ["var r = range(3)", "print(r.dtype)"] 0
 #guard rejects ["var r = range(3)", "var f = r.__iter__"] "unsupportedBoundMethod"
 #guard outside ["print(range(3).end)"] 1

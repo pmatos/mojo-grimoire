@@ -1,0 +1,5 @@
+{"template": "whole.template", "cases": [
+{"name": "br_13", "statements": ["def f(v: SIMD[DType.int32, 2]) -> SIMD[DType.int32, 2]:\n    return {7}\n\n\ndef main():\n    print(f({1, 2}))"], "outcome": "finished", "stdout": ["[7, 7]"]},
+{"name": "bx_9", "statements": ["def f(x: Int, y: Int8 = {}) -> Int8:\n    return {x}\n\n\ndef main():\n    print(f({3}), f({}, {4}))"], "outcome": "finished", "stdout": ["3 0"]},
+{"name": "bx_18", "statements": ["def g(a: SIMD[_, 2]):\n    print(a)\n\n\ndef main():\n    g({1, 2})"], "outcome": "finished", "stdout": ["[1, 2]"]}
+]}

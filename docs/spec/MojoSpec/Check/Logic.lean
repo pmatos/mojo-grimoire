@@ -31,7 +31,7 @@ checked, as Mojo converts the left operand first (`leftTest`).
 :::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the
-declaration's check requires. What it returns must be a
+declaration's check requires. What it returns, its `out` result included, must be a
 $`\mathsf{Bool}`: anything else lacks `__mlir_bool__`, which converts
 the result, and is `missingMethod`. This holds for the calls of
 `__bool__` that inference makes, and for the left operand when both have
@@ -113,7 +113,7 @@ for `**`, which a number has several of, one for each kind of exponent: it is
 ```pins
 MojoGrimoire.Check.passLeft 11846634414021493201
 
-MojoGrimoire.Check.testOperand 4449918228194486484
+MojoGrimoire.Check.testOperand 4196366635740086027
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

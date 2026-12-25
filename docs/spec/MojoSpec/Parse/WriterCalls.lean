@@ -20,7 +20,7 @@ written. A call that returns a reference to a writer is such a place. A struct's
 is one of the operations that write, which differ in how often a `String` is given the
 text (the section on writers in the chapter on execution). `d.keys()`, `d.values()` and `d.items()` are no such calls and
 make an iterator (`TyEnv.entriesCall?`), as do `s.codepoints()` and the other methods that give the parts of a text
-(`TyEnv.textIterator?`).
+(`TyEnv.textIterator?`), and `d.fromkeys(ks, v)` makes a dictionary (`TyEnv.fromKeys?`).
 :::
 
 ```pins
@@ -28,7 +28,7 @@ MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
 
-MojoGrimoire.Parse.TyEnv.earlyCall 13024687993550363639
+MojoGrimoire.Parse.TyEnv.earlyCall 11230829842256509626
 
 MojoGrimoire.Parse.reprWrite 12753647731270175282
 

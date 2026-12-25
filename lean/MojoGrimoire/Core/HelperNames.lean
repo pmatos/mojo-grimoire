@@ -43,7 +43,6 @@ def smallNames : List (Name × String) :=
   [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
    ("InlineLevel", "std.builtin.inline_level"), ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"),
    ("RawFileDescriptor", "std.io"), ("CallingConvention", "std.builtin.calling_convention"),
-   ("SIMDLength", "std.builtin.simd_length"),
    ("platform_map", "std.sys.info"),
    ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
    ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),

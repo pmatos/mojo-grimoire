@@ -6,6 +6,7 @@ A feature of the rule loop (#1947)
 `_RegisterPackType[A, B]`, the type of a result in two registers. How such a
 call is written and what the compiler checks of it before the build is asked is
 in [build-questions](../build-questions/README.md#machine-instructions).
+Marks and jumps are in [jumps](../jumps/README.md).
 
 In one sentence: an instruction is a function of the bits of its arguments, so
 ordinary code can say what it gives.

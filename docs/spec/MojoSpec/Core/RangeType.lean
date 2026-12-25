@@ -48,7 +48,8 @@ type of the elements, but `idx` is always an `Int`.
 - `range(a, b, s)` has `start`, `end`, `step` and `idx`.
 
 A range is implicitly copyable and passed in registers. A transfer
-of a range has the same effect as a copy. Reading or replacing a
+of a range has the same effect as a copy. It conforms to `Iterator`, `Iterable`, `Sized` and `TrivialRegisterPassable`, and to the
+traits of copies and moves. Reading or replacing a
 range through an alias accesses the original place. Each field can
 be written or passed by reference under the ordinary rules for fields.
 For example, after `ref p = r.curr`, an assignment to `p` changes the
@@ -76,7 +77,7 @@ MojoGrimoire.Core.rangeType? 16864213505513417325
 
 MojoGrimoire.Core.RangeType.fields 16212798115197258864
 
-MojoGrimoire.Core.RangeType.decl 16810358390929458524
+MojoGrimoire.Core.RangeType.decl 2737425753295181176
 
 MojoGrimoire.Core.NumTy.key 18290570475612689843
 

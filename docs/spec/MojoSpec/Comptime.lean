@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.ComptimeLine
 import MojoSpec.Comptime.Norm
 import MojoSpec.Comptime.Claims
 import MojoSpec.Comptime.Scope
@@ -42,6 +43,7 @@ import MojoSpec.Comptime.Updates
 import MojoSpec.Comptime.OwnIndex
 import MojoSpec.Comptime.Hashers
 import MojoSpec.Comptime.Expression
+import MojoSpec.Comptime.Places
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Operators
@@ -88,6 +90,7 @@ import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.Captures
 import MojoSpec.Comptime.CaptureList
 import MojoSpec.Comptime.Closures
+import MojoSpec.Comptime.NestedDecorators
 import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
@@ -103,6 +106,7 @@ import MojoSpec.Parse.RandomSource
 import MojoSpec.Parse.IntrinsicSource
 import MojoSpec.Comptime.Instructions
 import MojoSpec.Parse.DTypeSource
+import MojoSpec.Parse.LengthSource
 import MojoSpec.Core.DType
 
 open Verso.Genre Manual
@@ -135,6 +139,8 @@ chapters say what that does.
 A function inside a function is replaced in the same way, by a function or a
 struct of the program. The last sections of this chapter say what a closure is,
 what it captures and how long that lives.
+
+{includeReadable "." MojoGrimoire.Parse.ComptimeLine "Programs with compile-time code" MojoSpec.Parse.ComptimeLine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Norm "When two values are the same" MojoSpec.Comptime.Norm (level := 1)}
 
@@ -203,6 +209,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Hashers "Hashers of the program for each type of number" MojoSpec.Comptime.Hashers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Places "Places in compile-time code" MojoSpec.Comptime.Places (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
 
@@ -310,6 +318,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Closures "Functions inside functions" MojoSpec.Comptime.Closures (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.NestedDecorators "Decorators of a function inside another" MojoSpec.Comptime.NestedDecorators (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Lambdas "Functions without a name" MojoSpec.Comptime.Lambdas (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Hidden "What a call passes for a closure" MojoSpec.Comptime.Hidden (level := 1)}
@@ -339,5 +349,7 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Parse.IntrinsicSource "What an instruction gives" MojoSpec.Parse.IntrinsicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DTypeSource "The type DType" MojoSpec.Parse.DTypeSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LengthSource "The type SIMDLength" MojoSpec.Parse.LengthSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.DType "The number behind a DType" MojoSpec.Core.DType (level := 1)}

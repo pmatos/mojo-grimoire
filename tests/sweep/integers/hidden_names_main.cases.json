@@ -1,0 +1,10 @@
+{"template": "main.template", "cases": [
+{"name": "hv_1", "statements": ["var Byte = 5\nvar x: List[Byte] = [3]\nprint(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in a parameter list"},
+{"name": "hv_2", "statements": ["var Byte = 5\nprint(Byte(3))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Int' does not implement the '__call__' method"},
+{"name": "hv_3", "statements": ["var Codepoint = 5\nvar x: Codepoint = 3\nprint(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"},
+{"name": "hv_4", "statements": ["var StaticString = 5\nvar x: StaticString = \"a\"\nprint(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"},
+{"name": "hv_5", "statements": ["var String = 5\nvar x: String = \"a\"\nprint(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"},
+{"name": "hv_7", "statements": ["var NoneType = 5\nvar x: NoneType = None\nprint(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"},
+{"name": "hv_8", "statements": ["var Error = 5\nvar x: Error = Error(\"a\")\nprint(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"},
+{"name": "hv_9", "statements": ["var StringSlice = 5\nvar x: StringSlice = \"a\"\nprint(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"}
+]}

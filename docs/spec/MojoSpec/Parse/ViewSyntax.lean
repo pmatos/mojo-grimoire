@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
+:::readable MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.viewOrigin
 *Definition: the parts of the type of a view.* The type of a view names the
 type of its elements and, after it, its origin. `_` leaves the origin to be
 found, and `mut=True` or `mut=False` before the element type says whether the
-view can change its elements. A place in `origin_of` is an element, as in
-`origin_of(xs[0])`. `MutSpan` and `ImmSpan` are views that say `mut=True` and
+view can change its elements. An origin written with `origin_of` is a part of the type, as in that of a pointer:
+`Span[Int, origin_of(a)]` is the type of a view of the array `a`, and `Span[Int, origin_of(xs[0])]` that of a view
+of the list `xs`. No view has the type `Span[Int, origin_of(xs)]`. `MutSpan` and `ImmSpan` are views that say `mut=True` and
 `mut=False`.
 :::
 
@@ -26,8 +27,8 @@ with no origin takes that of the value, so it is the type of a parameter or of a
 variable with a first value. As the type of an element, as in `List[StringSpan]`, or of a
 variable with no value, it is incomplete and is rejected. The older name `StringSlice`
 means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
-In the arguments of `Tuple` and `Optional`, `Span[T, o]` and `StringSpan[o]` name the origin of the view, as
-`Pointer[T, o]` does.
+`StringSpan[origin_of(p)]` names the origin of the view, as `Pointer[T, origin_of(p)]` does. In the arguments of
+`Tuple` and `Optional` any `Span[T, o]` and `StringSpan[o]` does.
 :::
 
 ```pins
@@ -37,11 +38,7 @@ MojoGrimoire.Parse.viewName? 4082834582365626378
 
 MojoGrimoire.Parse.viewMut 11197351983360356590
 
-MojoGrimoire.Parse.originPath 1596669553026274611
+MojoGrimoire.Parse.viewOrigin 11725377489370788482
 
-MojoGrimoire.Parse.originPlaces 7353930415862627946
-
-MojoGrimoire.Parse.viewOrigin 16443094036557579664
-
-MojoGrimoire.Parse.textView 6561586627734217691
+MojoGrimoire.Parse.textView 14471462057030448356
 ```

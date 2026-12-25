@@ -186,7 +186,9 @@ theorem checkedStmtRun {L R : List Name} {P : List (Name × Ty)} (stmt : Stmt) {
         have notP : P.lookup x = none := by simpa using scalar.1
         have notL : x ∉ L := by simpa using out
         obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args special
-        exact checkedListMutationAssign locals notL inR notP (checkedOpListPop (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals special false) ok
+        exact checkedListMutationAssign locals notL inR notP
+          (checkedOpListPop mode fragment locals special true)
+          (checkedOpListPop (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals special false) ok
   | .assign (.index (.var x) i) e =>
     simp only [checkStmt] at ok
     simp only [opStmt, Bool.and_eq_true, List.contains_iff_mem, Option.isNone_iff_eq_none] at scalar

@@ -1,8 +1,8 @@
 import MojoGrimoire.Core.Formal
-import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.TypeMembers
+import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
@@ -89,6 +89,7 @@ def indexCallError (x : Name) : Option CheckError := do
   | ["origin", n] => pure (.invalidOrigin n)
   | ["escape", n] => pure (.escapingReference n)
   | ["manager", n] => pure (.consumingManager n)
+  | ["exclusive", n] => pure (.argumentExclusivity (.var n))
   | ["type", n] => pure (.typeAsValue n)
   | _ => none
 
@@ -126,6 +127,7 @@ def indexErrorType : CheckError → Ty
   | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
   | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
   | .consumingManager s => hiddenTy (indexCall ++ "manager:" ++ s)
+  | .argumentExclusivity (.var x) => hiddenTy (indexCall ++ "exclusive:" ++ x)
   | .typeAsValue x => hiddenTy (indexCall ++ "type:" ++ x)
   | .invalidType t => indexInvalidType t
   | _ => hiddenTy "$indexType"
@@ -197,25 +199,9 @@ def isTraitTy (prog : Program) : Ty → Bool
   | .struct s => isTraitName prog s
   | _ => false
 
-/-- The error of the name `o` in the origin of the function `fd`, which has
-no parameter `o` (#1596): a name of nothing, a field or a method among them,
-is unknown, an overloaded function has no one value, and a type, a trait, a
-constant or a compile-time parameter (both marked by `constMark`), a
-`Bool`, `None`, or a function declared once has a value, but none with a place in memory.
-Neither has a value written there, unless it uses a name of nothing (`spelledName`). -/
-def originNameError (prog : Program) (fd : FunDecl) (o : Name) : CheckError :=
-  if o.startsWith constMark || ["True", "False", "None"].contains o then .escapingReference fd.name else
-  if let some (xs, _) := spelled? valueMark o then
-    let unknown := xs.find? fun x => nameKind prog x == .unknown && !fd.params.any (·.name == x)
-    unknown.elim (.escapingReference fd.name) .unknownVariable else
-  match nameKind prog o with
-  | .unknown => .unknownVariable o
-  | .overloaded => .ambiguousCall o
-  | _ => .escapingReference fd.name
-
 /-- The type, the function or the trait that the type `s` gives parameters,
-such as `T` in `T[0]`, and the error of its brackets when it takes none: one
-parameter too many, and for a trait and for `None` no subscript at all (#1597). -/
+such as `T` in `T[0]`, and the error of the brackets if it has none: one
+parameter more, and for a trait and for `None` no subscript at all (#1597). -/
 def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :=
   match s.splitOn "[" with
   | "None" :: _ :: _ => some ("None", .notAList .noneType)
@@ -225,17 +211,14 @@ def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :
     | _ => none
   | _ => none
 
-/-- The error of a compile-time value given as a type argument whose
-parameter's type is `AnyType`, as each argument of `List` and the element
-argument of `Array` are (#1596): "'List' parameter 'T' has 'AnyType' type,
-but value has type …". A type value has no type in the core calculus. -/
+/-- The error of a value given as a type argument, whose
+parameter's type is `AnyType` (#1596): "'List' parameter 'T' has 'AnyType'
+type, but value has type …". A type value has no type in the core calculus. -/
 def typeArgumentMismatch : CheckError := .typeMismatch .unknown .unknown
 
-/-- The error of the name `s`, which stands for no type, where it is `x.k`, a
-member `k` of the type, trait or function `x` (#1596). A method of a struct
-of the program, `copy` and the methods that every struct has among them, is a
-value; a field needs an instance, and has no meaning on the type; and any other
-is no attribute of `x`. -/
+/-- The error of the name `s`, no type itself, where it is `x.k`, a member `k`
+of the type, trait or function `x` (#1596). A method of a struct is a value, a
+field needs an instance, and any other is no attribute of `x`. -/
 def memberTypeError? (prog : Program) (param : Bool) (s : Name) : Option CheckError := do
   let x :: k :: more := s.splitOn "." | none
   match nameKind prog x with
@@ -300,15 +283,16 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
         argumentError prog ps <|> ps.types.head?.map (libraryMemberError param · "" ((g.splitOn ".").drop 1))
       else if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
-      else
+      else match typeSlots? g with
+        -- The names of the arguments come before their number.
+        | some slots =>
+          let unknown := if ps.types.length > slots.length then (argumentError prog ps).filter (· matches .unknownVariable _) else none
+          unknown <|> slotError prog g (neededSlots slots) 0 slots ps
+        | none =>
         let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
         match known.filter (· != ps.types.length), argumentError prog ps with
-        -- The names of the arguments come before their number, and that before their kinds.
         | some _, some e@(.unknownVariable _) => some e
-        | some n, _ =>
-          -- One more is how keys are hashed, which no type says.
-          if ["Dict", "Set", "Counter"].contains g && ps.types.length == n + 1 then some typeArgumentMismatch
-          else some (.arityMismatch g n ps.types.length)
+        | some n, _ => some (.arityMismatch g n ps.types.length)
         | none, e => e
     else if isIndexInvalid ps effect then some (.invalidType r)
     else paramNameError prog [] ps <|> annotationErrorIn prog false r
@@ -321,6 +305,21 @@ def argumentError (prog : Program) : FnParams → Option CheckError
   | .cons _ _ t ps =>
     (if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t) <|>
       argumentError prog ps
+
+/-- The first error of the arguments of the type `g` of the library, which
+has the parameters `slots` left once `n` arguments are read, and needs `least` of
+them (`typeSlots?`): one argument too many, then one that does not fit its
+parameter, or at last one that is missing. -/
+def slotError (prog : Program) (g : Name) (least n : Nat) : List TypeSlot → FnParams → Option CheckError
+  | _, .nil => if n < least then some (.arityMismatch g least n) else none
+  | [], .cons .. => some (.arityMismatch g n (n + 1))
+  | slot :: slots, .cons _ _ t ps =>
+    if ps.types.length > slots.length then some (.arityMismatch g (n + 1 + slots.length) (n + 1 + ps.types.length)) else
+    let own := match slot with
+      | .type => if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t
+      | .number => if (typeNumber? t).isSome then none else if t matches .struct _ then annotationErrorIn prog true t else some typeArgumentMismatch
+      | .hasher => (if t matches .struct _ then annotationErrorIn prog true t else none).getD typeArgumentMismatch
+    own <|> slotError prog g least (n + 1) slots ps
 
 /-- Each parameter's type precedes its name. Repetition is local to the
 function type, even inside another parameter's type. -/

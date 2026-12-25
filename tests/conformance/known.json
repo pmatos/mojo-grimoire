@@ -1,8 +1,11 @@
 {
   "note": "Programs whose result disagrees with the compiler's by a decision-log entry, docs/conformance/decision-log.md, with the entry's id.",
   "known": {
+    "arrays/and_unevaluated_literal_length": "D-0014",
+    "arrays/if_unevaluated_literal_length": "D-0014",
     "arrays/or_unevaluated_literal_length": "D-0014",
     "arrays/or_unevaluated_literal_length_call": "D-0014",
+    "arrays/or_unevaluated_literal_length_constant": "D-0014",
     "arrays/or_unevaluated_literal_length_nested": "D-0014",
     "basics/int_index_computed_out_of_bounds": "D-0009",
     "basics/int_index_constant_out_of_bounds": "D-0009",

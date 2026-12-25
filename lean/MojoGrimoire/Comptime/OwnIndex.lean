@@ -5,6 +5,8 @@ The values of a program's own types that stand for an index (#2047), in a progra
 compile-time code: the index of an element of the library, and the arguments of `range`.
 What reads them is a function with parameters in brackets (`Parse.indexerSource`), whose
 instances only this pass makes. A program that uses no such value has none of them.
+
+The error of a subscript that a constant does not have stands here too.
 -/
 
 namespace MojoGrimoire.Comptime
@@ -37,5 +39,18 @@ def ownIndices (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (List
   if f != "range" || (findFun p "_one_index").isNone || !builtinName p f || (sc.names.lookup f).isSome then
     return args
   args.mapM (indexedOperand r sc "_one_index")
+
+/-- The error of a subscript by `i` of a constant of the type `t` that nothing
+reads. It comes before that of a constant that the run cannot have. -/
+def unreadIndex? (out : Program) (t : Ty) (i : Expr) : Option CheckError :=
+  match t with
+  | .struct s => do
+    let sd ← findStruct out s
+    if sd.methods.any (baseName ·.name == "__getitem__") then none else some (.notAList t)
+  | .list _ => (indices? i).map fun _ => .noMatchingMethod "__getitem__"
+  | .array .. => match indices? i with
+    | some [_] => some (.noMatchingMethod "__getitem__")
+    | _ => none
+  | _ => none
 
 end MojoGrimoire.Comptime

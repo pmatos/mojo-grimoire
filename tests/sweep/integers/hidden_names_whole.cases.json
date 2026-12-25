@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "hv_6", "statements": ["def f(Byte: Int):\n    var x: Byte = 3\n    print(x)\n\n\ndef main():\n    f(3)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"}
+]}

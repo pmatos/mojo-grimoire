@@ -233,10 +233,24 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
 /-- The small types of the library that every file has, and that a file takes in
-by naming them. `InlineLevel` has a condition of its own (`withBuildImports`), and
-`AddressSpace` brings `SIMDLength`, the type of its value. -/
+by naming them. `InlineLevel` has a condition of its own (`withBuildImports`). -/
 def namedTypes : List Name :=
-  ["AddressSpace", "OriginSet", "RawFileDescriptor", "CallingConvention", "SIMDLength"]
+  ["AddressSpace", "OriginSet", "RawFileDescriptor", "CallingConvention"]
+
+/-- Whether the arguments of an `@inline`, after its `(`, are all texts and names of
+levels. -/
+def namesLevels : List Tok → Bool
+  | .sym ")" :: _ => true
+  | .str _ :: .sym s :: rest | .sym "." :: .ident _ :: .sym s :: rest
+  | .ident "InlineLevel" :: .sym "." :: .ident _ :: .sym s :: rest => s == ")" || s == "," && namesLevels rest
+  | _ => false
+
+/-- Whether an `@inline(e)` among the tokens computes its level: `e` is more than
+texts or names of levels (`namesLevels`). -/
+def computesLevel : List Tok → Bool
+  | .sym "@" :: .ident "inline" :: .sym "(" :: rest => !namesLevels rest || computesLevel rest
+  | _ :: rest => computesLevel rest
+  | [] => false
 
 /-- The generic types that the lines of a file, whose tokens are `toks`, import and
 whose members it names without their parameters, `Set.x`. -/
@@ -256,11 +270,10 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let prelude := ["debug_assert", "breakpoint"]
   let everywhere := prelude.filter fun x =>
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && (b.tok == .sym "(" || b.tok == .sym "[")
-  let given := prog.decorators.any (·.2.any fun d => (d.args.getD []).any (· matches .value _))
+  let given := computesLevel (toks.map (·.tok))
   let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
     c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
   let named := namedTypes.filter fun x => (toks.zip (toks.drop 1)).any fun (a, b) => b.tok == .ident x && a.tok != .sym "."
-  let named := if named.contains "AddressSpace" && !named.contains "SIMDLength" then named ++ ["SIMDLength"] else named
   let everywhere := (if levels then ["InlineLevel"] else []) ++ named ++ everywhere
   let used := ("Reflected" :: buildFunctions ++ machineFunctions ++ smallNames.map (·.1) ++ helperNames ++ memberGenerics toks).filter fun x =>
     (imports.contains x && !prelude.contains x || everywhere.contains x && !prog.constants.any (·.name == x)) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)

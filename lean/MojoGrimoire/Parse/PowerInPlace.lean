@@ -21,10 +21,11 @@ def heldExponent : Expr × Option Ty → Expr
   | (e, none) => e
 
 /-- The exponent `e` of an in-place power, inferred as the `Int` that it is
-(`heldExponent`). -/
+(`heldExponent`). A number of lanes converts to it. -/
 def powerInPlace (prog : Program) (env : TyEnv) (e : Expr) : Expr × Option Ty :=
   let expected := if startsExpected e || e matches .list .. then .int else .unknown
-  (heldExponent (inferExpr prog env expected e), some .int)
+  let r := inferExpr prog env expected e
+  (heldExponent ((lengthAs? prog .int r).getD r), some .int)
 
 /-- The other operand `e` of `p op= e`: as it is written, but for the exponent of
 a power of a number that is no `Int`, which is what rejects it

@@ -25,7 +25,8 @@ functions of the file. A parameter of the struct around is `Self.x` and never `x
 which is an `unknownVariable` there even if the file declares an `x`.
 What follows a name is read from the left. When several
 functions share a name, brackets after it name one that has parameters in
-brackets: `f[Int]`. A field of a
+brackets: `f[Int]`. Several indices, or one by keyword, after a constant that is a value are
+a subscript, which the running program evaluates. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
@@ -72,13 +73,13 @@ MojoGrimoire.Comptime.valueOf 14573588854983813271
 
 MojoGrimoire.Comptime.headOf 9880729765208442579
 
-MojoGrimoire.Comptime.knownStep 1968988469444665732
+MojoGrimoire.Comptime.knownStep 4397925501434171161
 
 MojoGrimoire.Comptime.memberMeaning 2625659180270717649
 
 MojoGrimoire.Comptime.meaningStep 14648586629364361574
 
-MojoGrimoire.Comptime.tyStep 10416064391992934096
+MojoGrimoire.Comptime.tyStep 9022466254284191575
 
 MojoGrimoire.Comptime.memberKey 13573109357443811778
 

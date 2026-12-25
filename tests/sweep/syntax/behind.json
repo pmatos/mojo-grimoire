@@ -6,8 +6,6 @@
     "syntax/ce_noeq_paren": 1600,
     "syntax/df_deco_comptime": 1600,
     "syntax/df_deco_dotted": 1600,
-    "syntax/df_deco_local": 937,
-    "syntax/df_deco_param": 1814,
     "syntax/i1600_lines": 1600,
     "syntax/id_enum": 1600,
     "syntax/id_guard": 1600,

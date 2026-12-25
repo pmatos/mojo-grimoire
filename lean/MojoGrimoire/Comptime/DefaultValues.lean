@@ -30,8 +30,8 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   if literalDefault p.ty e then return e
   let read (t : Ty) : M Expr := do
     match ← r.meaning sc t e with
-    -- A `DType` is made for the running program, as each use of one is.
-    | .value e' u => if u == dtypeTy then r.expr sc e else pure e'
+    -- A `DType` or a number of lanes is made for the running program, as each use of one is.
+    | .value e' u => if u == dtypeTy then r.expr sc e else if u == lengthTy then pure (.call "SIMDLength" [e']) else pure e'
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
   let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')

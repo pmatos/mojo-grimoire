@@ -1,0 +1,18 @@
+{"template": "init.template", "cases": [
+{"name": "vi_c08", "statements": ["def main() raises:\n    var v = Variant[Int, MV](MV(5))\n    v.set[Int](4)\n    print(\"--\", v[Int])"], "outcome": "finished", "stdout": ["new 5", "move 5", "del 5", "-- 4"]},
+{"name": "vi_c09", "statements": ["def main() raises:\n    var v = Variant[Float64, MV](MV(5))\n    v.set[Float64](4)\n    print(\"--\", v[Float64])"], "outcome": "finished", "stdout": ["new 5", "move 5", "del 5", "-- 4.0"]},
+{"name": "vi_d01", "statements": ["def main() raises:\n    print(Variant[Int, String].is_type_supported[MV](), Variant[Int, MV].is_type_supported[MV]())"], "outcome": "finished", "stdout": ["False True"]},
+{"name": "vi_d02", "statements": ["def main() raises:\n    comptime b = Variant[Int, String].is_type_supported[MV]()\n    comptime if b: print(\"y\")\n    else: print(\"n\")"], "outcome": "finished", "stdout": ["n"]},
+{"name": "vi_d03", "statements": ["def main() raises:\n    comptime V = Variant[Int, String]\n    print(V.is_type_supported[Int]())\n    var v = V(3)\n    print(v)"], "outcome": "finished", "stdout": ["True", "3"]},
+{"name": "vi_d04", "statements": ["def main() raises:\n    print(Variant[Int, String].is_type_supported())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'is_type_supported': failed to infer parameter 'T'"},
+{"name": "vi_d05", "statements": ["def main() raises:\n    print(Variant[Int, String].isa[Int]())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'isa': missing required argument: 'self'"},
+{"name": "vi_d06", "statements": ["def main() raises:\n    print(Variant[Int, String].foo())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Variant[Int, String]' value has no attribute 'foo'"},
+{"name": "vi_d07", "statements": ["def f[T: Copyable & Deinitable](x: T) -> Bool:\n    return Variant[Int, T].is_type_supported[Int]()\ndef main() raises:\n    print(f(\"a\"))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "vi_e01", "statements": ["def main() raises:\n    var v = Variant[Int, String](\"a\")\n    var s = v.replace[Int, Tout=String](4)\n    print(s, v)"], "outcome": "finished", "stdout": ["a 4"]},
+{"name": "vi_e02", "statements": ["def main() raises:\n    var v = Variant[Int, String](\"a\")\n    var s = v.replace[Tin=Int](4)\n    print(s, v)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'replace': failed to infer parameter 'Tout'"},
+{"name": "vi_e03", "statements": ["def main() raises:\n    var v = Variant[Int, String](\"a\")\n    var s = v.replace[Tout=String, Tin=Int](4)\n    print(s, v)"], "outcome": "finished", "stdout": ["a 4"]},
+{"name": "vi_e04", "statements": ["def main() raises:\n    var v = Variant[Int, String](\"a\")\n    print(v.isa[T=Int](), v.unwrap[T=String]())"], "outcome": "finished", "stdout": ["False a"]},
+{"name": "vi_e05", "statements": ["def main() raises:\n    var v = Variant[Int, String](\"a\")\n    print(v.isa[U=Int]())"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'isa': unexpected keyword parameter 'U'"},
+{"name": "vi_e06", "statements": ["def main() raises:\n    var v = Variant[Float64, String](\"a\")\n    var s = v.replace[Tout=String, Tin=Float64](4)\n    print(s, v)"], "outcome": "finished", "stdout": ["a 4.0"]},
+{"name": "vi_e07", "statements": ["def main() raises:\n    var v = Variant[Float64, String](\"a\")\n    var s = v.unsafe_replace[Tout=String](4.5)\n    print(s, v)"], "outcome": "finished", "stdout": ["a 4.5"]}
+]}

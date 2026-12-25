@@ -123,6 +123,5 @@ MojoGrimoire.Parse.textBinary 5786332389054308693
 MojoGrimoire.Parse.TyEnv.wrongReference 15417317077456971782
 
 MojoGrimoire.Parse.typeComparison 7242906408543452720
-
 MojoGrimoire.Parse.joinedTraits 14882166997186008000
 ```

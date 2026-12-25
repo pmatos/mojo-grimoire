@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: the state of the C library.* Between two calls the C library keeps
 the number of the last error, the output that it has not written yet, the files
 that `fopen` opened, the place where `strtok` goes on, the numbers of `rand`, and
-where the texts of the program are that C can read. An open file remembers
+where the texts and the functions of the program are that C can get. An open file remembers
 whether a read came to its end or failed.
 :::
 
@@ -35,7 +35,7 @@ so that the model gives the same numbers.
 ```pins
 MojoGrimoire.Core.OpenStream 2387757517693903543
 
-MojoGrimoire.Core.ForeignState 12478634257542429371
+MojoGrimoire.Core.ForeignState 9272246005783887458
 
 MojoGrimoire.Core.outputKept 12387291940916844137
 

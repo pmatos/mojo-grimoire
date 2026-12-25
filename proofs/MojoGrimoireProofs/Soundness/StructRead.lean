@@ -209,9 +209,9 @@ theorem destroyWhole {prog : Program} (noDeinit : NoDeinit prog) : {t : Ty} → 
     have empty := h.notEmpty
     have init := h.initialized
     have deinit := noDeinit _ found.mem
-    simp only [destroy, empty, Bool.false_eq_true, ite_false]
+    simp only [destroy, empty, Bool.false_and, Bool.false_eq_true, ite_false]
     refine ReadOnly.nested 3 ?_
-    simp only [init, dataStruct_found found.found, deinit, Bool.true_or, ite_true]
+    simp only [initialized_settled _ init, dataStruct_found found.found, deinit, Bool.true_or, ite_true]
     exact destroyFields noDeinit fields n m
 
 /-- Destroying whole fields, one by one, changes nothing. -/

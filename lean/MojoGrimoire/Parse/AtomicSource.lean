@@ -224,6 +224,18 @@ def withOrdering (fd : FunDecl) : Option FunDecl :=
         name := orderedForm fd.name, params := self :: ⟨.read, orderVariable, .int⟩ :: ps })
   | _, _ => none
 
+/-- The operation `fd` of `atomicPointedSource`, whose text names its ordering
+`ORDER`, as the form that takes the number of its ordering first. On an `Atomic`
+it calls the operation of that with the same ordering. -/
+def withPointedOrdering (fd : FunDecl) : FunDecl :=
+  let order : Expr := .place (.var orderVariable)
+  let named (e : Expr) : Expr := match e with
+    | .place (.var "ORDER") => order
+    | .method (.var "cell") m args => .method (.var "cell") (orderedForm m) (order :: args)
+    | e => e
+  FunDecl.mapIn id named { fd with
+    name := orderedForm fd.name, params := ⟨.read, orderVariable, .int⟩ :: fd.params }
+
 /-- The struct, named `s`, of the atomic values of the type `t`. -/
 def atomicDecl (s : Name) (t : Ty) : Option StructDecl := do
   let number := match t with
@@ -236,7 +248,9 @@ def atomicDecl (s : Name) (t : Ty) : Option StructDecl := do
   let numbers := t matches .num (.int _) | .num (.float _)
   let parts := (if numbers then [atomicNumberSource, atomicPointedSource] else [atomicOtherSource]).filterMap (read "4")
   let ordered := ((read "ORDER" atomicNumberSource).map (·.methods.filterMap withOrdering)).getD []
-  let sd ← joined ({ sd with methods := [], statics := [] } :: parts)
+  let pointed := (read "ORDER" atomicPointedSource).map fun part => { part with
+    methods := part.methods.map withPointedOrdering, statics := part.statics.map orderedForm }
+  let sd ← joined ({ sd with methods := [], statics := [] } :: parts ++ if numbers then pointed.toList else [])
   let methods := (sd.methods ++ if numbers then ordered else []).map (FunDecl.origins { structs := [], funs := [] })
   pure { sd with copying := .none, methods, conformances := ["Movable", "Deinitable"] }
 

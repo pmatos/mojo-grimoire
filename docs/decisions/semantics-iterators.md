@@ -49,5 +49,18 @@ program with an iterator of its own are in
 - **The hidden tuple of a round has its own place in the order of deaths** (`takenAfter`). Rejected: to declare the variable before the tuple,
   which would change what each may refer to.
 
-Left for later: functions with a parameter `I: Iterator`, an `Optional` given to `zip`, the order in which some values
-without a name die.
+- **An `Optional` is given to a function as it is.** The initializer that takes it makes the iterator, from a copy or from the value that
+  it owns, so all arguments are there before the first copy. `zip` gets a pointer to the `Optional` that it copies, as to an iterator (`ZipPart`).
+- **How long a loop needs its iterator is decided from its body** (`LoopRounds`), before elaboration: a loop that never uses its name
+  takes positions and no references (`ForLoop.counting`), and one that runs a single round lets go of what the iterator holds once the
+  element is there (`ForLoop.asking`). Rejected: a rule for this in the order of deaths, which sees only the hidden variables and not which of them
+  belong to one iterator.
+- **A tuple that a loop owns is taken apart or stays whole**, and the names in scope say which (`wholeMark`): one plain name among its parts is
+  enough to keep it. Each tuple inside another is decided by itself, as the compiler does.
+- **The result of a call that may raise moves once more when nothing uses it** (`shiftedDrop`, `endsBefore`), in elaboration, where the points of destruction
+  are known. The theorem that elaboration leaves the program as it was covers this move, since its variable is a temporary.
+- **A program that gives an iterator to a function of its own with type parameters is read as compile-time code** (`iterates`), as
+  one with pointers is: the type of the iterator names places, and the copy of the function for that type must not. The test looks at the
+  text alone, so it costs nothing for other programs.
+
+Left for later: functions with a parameter `I: Iterator` (#2057), and the order in which some values without a name die (#1594).

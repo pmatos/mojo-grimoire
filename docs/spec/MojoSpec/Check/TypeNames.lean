@@ -99,15 +99,6 @@ argument in brackets, and `ambiguousCall` when it is overloaded. The types of th
 follow the same rule, in a section of its own.
 :::
 
-:::readable MojoGrimoire.Check.originNameError
-*Rule: the error of a name in an origin.* A name in `ref [o] T` that is no parameter of the function
-is `unknownVariable` when nothing has it; a field or a method of the struct around
-it is no such name without `self.`. An overloaded function is `ambiguousCall`. A type,
-a trait, a constant, a parameter in brackets, `True`, `None` and a function declared once are
-known, but have no place in memory: `escapingReference`. So is any expression that is no
-place, but for a name in it that nothing has.
-:::
-
 :::readable MojoGrimoire.Check.abiError
 *Definition: conventions that do not exist.* The text of an `abi` is converted
 to `CallingConvention`. One that names no conventions does not convert, which
@@ -115,7 +106,7 @@ is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and on
 that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError MojoGrimoire.Check.slotError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
 arguments. Each function type introduces its own
@@ -128,9 +119,11 @@ An argument of `Tuple` that is `None`, a literal or a trait is
 `typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
 type is expected, and `noMatchingInit` as a type argument.
 A generic type takes as many arguments as it has parameters: `List[]`, `List[A, B]` and
-`Array[A]` are `arityMismatch`. One argument more for `Dict`, `Set` or `Counter` says how keys are hashed,
-and a type does not, so that is `typeArgumentMismatch`. The names of the arguments are resolved
-before they are counted, and their kinds after that.
+`Array[A]` are `arityMismatch`. The names of the arguments are resolved
+before they are counted, and their kinds after that. For a type of the library whose last
+parameters have values of their own (`typeSlots?`) only one argument too many is counted first, and one too few
+once each of the others is a type or a number as its parameter asks, which is
+`typeArgumentMismatch` otherwise.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
 arguments is `arityMismatch`.
@@ -212,9 +205,9 @@ MojoGrimoire.Check.indexNoMatch 5826600296834221660
 
 MojoGrimoire.Check.indexCall 4792847060540609736
 
-MojoGrimoire.Check.indexCallError 10361738308430586978
+MojoGrimoire.Check.indexCallError 15984946981910918739
 
-MojoGrimoire.Check.indexErrorType 12798641663839369108
+MojoGrimoire.Check.indexErrorType 11017402335989670639
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
@@ -237,8 +230,6 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
 MojoGrimoire.Check.needlessBrackets 8103666270221250231
-
 MojoGrimoire.Check.memberTypeError? 5728599356088448086
-
-MojoGrimoire.Check.originNameError 5317295571732764940
+MojoGrimoire.Check.slotError 14567903357958426548
 ```

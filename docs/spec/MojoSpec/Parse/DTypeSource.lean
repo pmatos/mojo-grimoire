@@ -33,9 +33,10 @@ order, and `Int(d)` is `noMatchingInit`. A program that declares a `DType` of
 its own has that one alone.
 :::
 
-:::readable MojoGrimoire.Parse.withStructs MojoGrimoire.Parse.withEllipsisType
+:::readable MojoGrimoire.Parse.withStructs MojoGrimoire.Core.Program.withOwnStruct MojoGrimoire.Parse.withEllipsisType
 *Definition: types of the library in a program.* The declarations of such a type stand after
-those of the program, so an error in the program is found first. The type of
+those of the program, so an error in the program is found first. `DType` and `SIMDLength`
+are left out of a program that declares the name itself. The type of
 `...` is there when a `...` is a value.
 :::
 
@@ -60,6 +61,6 @@ MojoGrimoire.Parse.dtypeAnswer? 8294511425302636061
 MojoGrimoire.Parse.dtypeQuestions 14238606839566529253
 
 MojoGrimoire.Parse.withStructs 15119345194607086710
-
 MojoGrimoire.Parse.withEllipsisType 1667408154045621006
+MojoGrimoire.Core.Program.withOwnStruct 13650166742592031863
 ```

@@ -107,9 +107,8 @@ This rule explains the recorded result of every probe in this folder.
       `AddressSpace(9)` for a number without a name, can be compared by
       `==` alone, and `Int(a)` is its number. `value()` is an `SIMDLength`. Any
       other member is `violatedConstraint` (`nt_as_*`).
-    - `SIMDLength` is a number of lanes: it is made from an `Int` without a call,
-      has the operators of whole numbers and all comparisons, and `Int(n)`
-      gives the number. It is not written and has no truth (`nt_sl_*`).
+    - `SIMDLength` is a number of lanes (`nt_sl_*`), whose rule is in
+      [vector-lengths](../vector-lengths/README.md).
     - `CallingConvention` is made from a text that names one, also without a call,
       and can be compared (`nt_cc_*`). `RawFileDescriptor(n)` holds the number of a
       file and shows nothing of it (`nt_fd_*`), and `OriginSet` can only be named

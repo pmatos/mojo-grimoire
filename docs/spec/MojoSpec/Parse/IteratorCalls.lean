@@ -16,7 +16,8 @@ open MojoSpecSite
 its iterables and one that owns them. A place given to the version that owns
 costs 2, and an owned value, such as `xs^` or the result of a call, given to
 the one that reads costs 1. The lower sum wins, and equal sums are
-`ambiguousCall`. A range, and any other iterator that can be copied implicitly, such as `iter(xs)`, `reversed(xs)` or
+`ambiguousCall`. A slice `xs[a:b]` is a value that only reads its elements, so it costs nothing to own
+and 1 to read. A range, and any other iterator that can be copied implicitly, such as `iter(xs)`, `reversed(xs)` or
 `s.codepoints()`, can only be read, and an
 iterator that owns the elements it walks can only be owned. One over
 `enumerate(xs)`, such as `enumerate(enumerate(xs))`, does not own them. A variable that holds
@@ -34,7 +35,7 @@ is `implicitCopy` when its type cannot be copied so.
 it walks those of a list.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.iteratorCall
+:::readable MojoGrimoire.Parse.TyEnv.iteratorCall MojoGrimoire.Parse.unmadeIterators
 *Rule: the arguments.*
 
 - `enumerate` takes one iterable, and an `Int` by the name `start`.
@@ -44,7 +45,7 @@ it walks those of a list.
   `filter` gives a `Bool`.
 - `reversed` takes a list, an array or a view whose elements can be copied, a
   dictionary, its `values()` or its `items()`, a deque, or a range. `reversed` of a range of an unsigned integer type
-  without a step, and of a range that already goes backwards, is `violatedConstraint`. A list literal is `ambiguousCall`.
+  without a step, and of `reversed` of a range, is `violatedConstraint`. A list literal is `ambiguousCall`.
 - `take` and `drop` take an iterable and an `Int`, `take_while` and `drop_while`
   an iterable and a function like that of `filter`, and `cycle` an iterable.
   `product` takes two to four iterables. The version of it that owns takes
@@ -58,14 +59,14 @@ and borrows `xs` and `ys`, which die when nothing uses them any more.
   number of copies by the name `times`. Each has one declaration, so an
   argument that does not fit has the error of a call of a function.
 
-Any other arguments are `noMatchingInit`.
+Any other arguments are `noMatchingInit`. When a call inside another one is such an error, it is the inner one that counts.
 :::
 
 ```pins
 
 MojoGrimoire.Parse.IterableCost 3124795597654632173
 
-MojoGrimoire.Parse.TyEnv.iterableCost 14047100871971818324
+MojoGrimoire.Parse.TyEnv.iterableCost 11577434870298416283
 
 MojoGrimoire.Parse.costSum 4217569091430569073
 
@@ -75,7 +76,7 @@ MojoGrimoire.Parse.TyEnv.iterableFor 11942235849175753989
 
 MojoGrimoire.Parse.TyEnv.ownsIterable 17452071673708197613
 
-MojoGrimoire.Parse.TyEnv.iteratorCall 8703287027490082447
+MojoGrimoire.Parse.TyEnv.iteratorCall 17618414376939279855
 
 MojoGrimoire.Parse.sequenceType? 13301431750545738326
 
@@ -83,5 +84,7 @@ MojoGrimoire.Parse.walkedEntries 10178921317741470291
 
 MojoGrimoire.Parse.backwardRange 11009343762440767206
 
-MojoGrimoire.Parse.TyEnv.productOwned 15541806397841714959
+MojoGrimoire.Parse.TyEnv.productOwned 4495937632190064502
+
+MojoGrimoire.Parse.unmadeIterators 10363015144869812249
 ```

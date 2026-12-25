@@ -146,12 +146,12 @@ theorem destroyComplete {prog : Program} {W : Ty → Value → Prop} (rel : Whol
     have present := initialized_present (rel.initialized whole)
     refine ⟨present, fun m => ?_⟩
     have inner {u w} (h : W u w) := ih (safe.mono (Nat.le_succ n)) h
-    simp only [destroy, present, Bool.false_eq_true, ite_false]
+    simp only [destroy, present, Bool.false_and, Bool.false_eq_true, ite_false]
     refine Executes.nested 3 ?_
     cases v with
     | struct s' fs =>
       obtain ⟨rfl, sd, found, -, -⟩ := rel.fields whole
-      simp only [rel.initialized whole, Check.dataStruct_found found.found, Bool.true_or, ite_true]
+      simp only [initialized_settled _ (rel.initialized whole), Check.dataStruct_found found.found, Bool.true_or, ite_true]
       cases deinit : sd.deinit with
       | none =>
         exact destroyValues (act := fun x => do unless x.2.empty do destroy prog n x.2) fs m fun x mem => by

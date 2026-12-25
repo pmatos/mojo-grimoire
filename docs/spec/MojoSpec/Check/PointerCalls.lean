@@ -68,6 +68,12 @@ fields.
 A move `t^` is a call unless the type is `RegisterPassable`.
 :::
 
+:::readable MojoGrimoire.Check.walksElements MojoGrimoire.Check.makesIterator MojoGrimoire.Check.reachedByCall
+*Rule: iterators.* An iterator over a list, an array or a view passes in registers, so its copies and moves are no calls, and to ask it for an
+element in a loop only reads the pointer that it holds. To make an iterator changes nothing either: after `e = enumerate(xs)` a reference
+to `xs[0]` is valid, and after `next(e)` it is not.
+:::
+
 :::readable MojoGrimoire.Check.readsOnly MojoGrimoire.Check.convertPointer
 *Rule: a pointer that only reads.* A pointer that may change its target becomes one that only reads
 by a call, also where nothing is written, as in `var q: ImmPointer[T, o] = p`.
@@ -88,15 +94,15 @@ when the parameter for $`t` is made by such a call.
 ```pins
 MojoGrimoire.Check.reachedPlaces 13049058470760593691
 
-MojoGrimoire.Check.reachedBy 13326623182764931352
+MojoGrimoire.Check.reachedBy 2113697851073097520
 
 MojoGrimoire.Check.reachThrough 12760601432158094865
 
 MojoGrimoire.Check.reachedArgs 13347393392938546534
 
-MojoGrimoire.Check.looksOnly 12673697980331622204
+MojoGrimoire.Check.looksOnly 8898686700672345428
 
-MojoGrimoire.Check.reachedReceiver 11702995171981385476
+MojoGrimoire.Check.reachedReceiver 10097039910222450645
 
 MojoGrimoire.Check.reachedCall 10337976655557729128
 
@@ -108,19 +114,25 @@ MojoGrimoire.Check.copiesBits 17198704610737748134
 
 MojoGrimoire.Check.movesInRegisters 16792212928043430802
 
-MojoGrimoire.Check.copyCalls 10633552571206105196
+MojoGrimoire.Check.copyCalls 5531833200396927286
 
-MojoGrimoire.Check.moveCalls 12749514864682942912
+MojoGrimoire.Check.moveCalls 11306662664360364903
 
 MojoGrimoire.Check.readsOnly 12660312626796714512
 
-MojoGrimoire.Check.convertPointer 1858891127469223033
+MojoGrimoire.Check.convertPointer 8414425502852344423
 
 MojoGrimoire.Check.preparedArgs 4882175585655754198
 
 MojoGrimoire.Check.prepareArgs 12243409060699079747
 
-MojoGrimoire.Check.reachWhen 11913531002366792942
+MojoGrimoire.Check.reachWhen 16355106249752622572
 
 MojoGrimoire.Check.heldValue 16754995318819575594
+
+MojoGrimoire.Check.walksElements 4056259058429243328
+
+MojoGrimoire.Check.makesIterator 5153462712579367801
+
+MojoGrimoire.Check.reachedByCall 11209973242722405123
 ```
