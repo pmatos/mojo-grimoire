@@ -25,6 +25,9 @@ import MojoSpec.Check.ErrorTypes
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
+import MojoSpec.Check.MemberNames
+import MojoSpec.Check.MemberKinds
+import MojoSpec.Check.BoundMembers
 import MojoSpec.Check.NamedValues
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
@@ -192,6 +195,12 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Cycles "Cycles of fields" MojoSpec.Check.Cycles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MemberNames "The members of the types of the library" MojoSpec.Check.MemberNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MemberKinds "What a member of a type is" MojoSpec.Check.MemberKinds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.BoundMembers "Members of a value named without a call" MojoSpec.Check.BoundMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
 
