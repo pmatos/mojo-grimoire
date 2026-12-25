@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Check.MethodSignature
+import MojoGrimoire.Core.Vector
 
 /-!
 The calls that hash a value (#1770), which no program can write: they start
@@ -17,7 +18,7 @@ def hashCall (t : Ty) : Option Name :=
   | .num t => some ("$hash$" ++ t.key)
   | .bool => some "$hash$Bool"
   | .string => some "$hash$String"
-  | _ => none
+  | t => t.lanes?.map fun v => "$hash$lanes$" ++ v.key
 
 /-- The callee that takes the bytes of a view into a hasher's state, as its
 method `update` does (#2056). -/
@@ -27,6 +28,7 @@ def hashBytes : Name := "$hash$Bytes"
 (`hashCall`). -/
 def hashedTy? (f : Name) : Option Ty :=
   match f.splitOn "$" with
+  | ["", "hash", "lanes", k] => (VectorTy.ofKey? k).map (·.ty)
   | ["", "hash", "Bool"] => some .bool
   | ["", "hash", "String"] => some .string
   | ["", "hash", "Bytes"] => some byteSpan
