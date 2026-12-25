@@ -24,7 +24,7 @@ private def structs : List String :=
    "    def finish(self) -> UInt64:", "        return UInt64(self.s.byte_length())",
    "@fieldwise_init", "struct P(Hashable):", "    var a: Int", "    var b: String"]
 
-private def program (decls body : List String) : Except SyntaxError Program :=
+private def program (decls body : List String) : Except ReadError Program :=
   parseSubset ("\n".intercalate (structs ++ decls ++ "def main():" :: body.map ("    " ++ ·)))
 
 /-- What a program of `structs`, `decls` and a `main` of `body` prints, if it ends well. -/

@@ -89,18 +89,6 @@ theorem branchOtherDead {L R : List Name} {P : List (Name × Ty)} {prog res c ye
     (fun taken => (two.runs (strict.taken taken) deadR).dead left.vars false) (fun h => names (by simpa using h))
   simpa using run
 
-/-- The check of what a join destroys on one side only reads the state. -/
-theorem joinEndsReads (prog : Program) (a b s : Check.State) :
-    CheckReads (checkJoinEnds prog a b) s (fun _ => True) := by
-  unfold checkJoinEnds
-  split
-  · simp only [bind_pure_unit]
-    refine CheckReads.forIn_unit _ _ fun x _ => ?_
-    split
-    · exact CheckReads.bind (P := fun _ => True) (ScalarAssign.abandonedReads prog s _) fun _ _ => CheckReads.pure _ trivial
-    · exact CheckReads.pure _ trivial
-  · exact CheckReads.pure _ trivial
-
 /-- The checker's record of events, and what the `break` and `continue`
 statements of a loop around leave, take no part in a statement's
 certificate. -/

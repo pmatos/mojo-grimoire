@@ -37,7 +37,7 @@ litFit   \mathsf{litFit}
 constant \mathsf{constant}
 copied   \mathsf{copied}
 number   \mathsf{number}
-writes   \mathsf{writes}
+hasTrait \mathsf{hasTrait}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
@@ -176,7 +176,7 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 1317570749051561842
+MojoGrimoire.Check.ResArg 6433024838866627968
 
 MojoGrimoire.Check.Score 6738584205347346156
 
@@ -184,7 +184,7 @@ MojoGrimoire.Check.Candidate 10374754656856043411
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 12286348166212922161
+MojoGrimoire.Check.argConversions 15133171375768554145
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
@@ -222,7 +222,7 @@ MojoGrimoire.Check.defaultArg 17333043125230652461
 
 MojoGrimoire.Check.viewBindings 4754555457478777622
 
-MojoGrimoire.Check.originBindings 11707522041285869310
+MojoGrimoire.Check.originBindings 459577715049197537
 
 MojoGrimoire.Check.Given 12188873787865234827
 

@@ -42,14 +42,9 @@ theorem checkedIf (free : guardedHead c = false) (single : (c == casesHead) = fa
   rw [bindOk _ (get a), bindOk _ restore] at rest
   obtain ⟨⟨⟩, b, right, rest⟩ := bind_ok rest
   rw [bindOk _ (get b)] at rest
-  obtain ⟨⟨⟩, joined, ends, rest⟩ := bind_ok rest
-  obtain ⟨eq, -⟩ := joinEndsReads prog a b b b.changes () joined ends
-  generalize joined.changes = k at eq
-  subst joined
-  rw [bindOk _ (get _)] at rest
-  change Except.ok (ε := CheckError) ((), afterBranches a b k) = _ at rest
+  change Except.ok (ε := CheckError) ((), afterBranches a b b.changes) = _ at rest
   cases rest
-  exact ⟨t, a, b, k, condition, left, right, rfl⟩
+  exact ⟨t, a, b, b.changes, condition, left, right, rfl⟩
 
 /-- The state at the head of a loop whose body ended in the state `a`. -/
 def loopHead (s a : Check.State) : Check.State :=

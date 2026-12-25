@@ -55,16 +55,16 @@ def CallOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h h' : Held} {e : 
   Sim t T (evalCall q n env e pre early post d)
     (fun N => evalCall (stripProgram q) N env (stripExpr e) [] [] [] D) s S (DropQ d D h h' env s S)
 
-/-- The value of a list literal, whose elements are the operands `es`. -/
-def literalOf (prog : Program) (n : Nat) (env : Env) (es : List Expr) (st : Bool) : EvalM Value := do
+/-- The value of a list literal of the type `u`, whose elements are the operands `es`. -/
+def literalOf (prog : Program) (n : Nat) (env : Env) (u : Option Ty) (es : List Expr) (st : Bool) : EvalM Value := do
   let os ← operandsReleasing (evalOperand prog n env · st) es
-  literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os
+  Interp.literalOf prog n (evaluators prog n env) u os
 
 @[inherit_doc ExprOk]
 def LiteralOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h h' h'' : Held} {es : List Expr} {ls : List (Option Late)}
-  {s S : St} {t T : Thunk (List Name)} (st st' : Bool), written q h es = some (h', ls) → loads ls h' = some h'' →
+  {s S : St} {t T : Thunk (List Name)} (u u' : Option Ty) (st st' : Bool), written q h es = some (h', ls) → loads ls h' = some h'' →
   Good s S → Scope s.store S.store h env →
-  Sim t T (literalOf q n env es st) (fun N => literalOf (stripProgram q) N env (stripExprs es) st') s S (ValQ h h'' env s S)
+  Sim t T (literalOf q n env u es st) (fun N => literalOf (stripProgram q) N env u' (stripExprs es) st') s S (ValQ h h'' env s S)
 
 theorem still_asInt (v : Value) : Still (asInt v) fun _ => True := by
   unfold asInt

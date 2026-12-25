@@ -86,9 +86,10 @@ theorem writeInitializerParam {name : Name} {loc fuel : Nat} {m : Machine} {p : 
       ⟨b, by rwa [cells.named], by rw [bound]⟩
     cases itself : assignsSelf (.var p.name) e with
     | true =>
-      rw [execStmt_self plain structs itself]
+      obtain ⟨k, run⟩ := execStmt_self (n := n) (refs := refs) (env := receiverEnv name loc rest) plain structs itself
+      rw [run]
       apply Executes.nested 1
-      apply (readVariableRef binding prog n m).bindExec
+      apply (readVariableRef binding prog k m).bindExec
       apply (putBackRoot part (whole.toScalar scalar)).bind
       intro _ state stored
       exact Executes.pure ⟨rfl, by rw [stored]; exact Overwrites.refl rest _⟩

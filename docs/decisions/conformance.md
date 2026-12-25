@@ -331,7 +331,8 @@ Origin, and any Origin sent must be its own. The page keeps the token in
 the tab's session storage. The spec, whose pages run outside scripts, is
 served sandboxed on a port of its own, with no API, so that no link into
 it can reach the API. Each run gets a fresh temporary directory, a
-timeout, an output cap and resource limits, and a few run at once. Its
+timeout, an output cap and resource limits, and a
+[gate](conformance-explorer.md#the-gate-and-the-reaper) lets a few run at once. Its
 process group, its descendants and every process that carries its marker
 in the environment are then killed, through pidfds. The server is a child
 subreaper, so a process that leaves its run's tree is reparented to it,

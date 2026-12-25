@@ -18,9 +18,9 @@ one instance each.
 :::
 
 ```pins
-MojoGrimoire.Comptime.givenNumbers 0
+MojoGrimoire.Comptime.givenNumbers 9348823784115126988
 
-MojoGrimoire.Comptime.hasherMethods 0
+MojoGrimoire.Comptime.hasherMethods 11844729737344865739
 
-MojoGrimoire.Comptime.withHasherMethods 0
+MojoGrimoire.Comptime.withHasherMethods 18036183774128480090
 ```

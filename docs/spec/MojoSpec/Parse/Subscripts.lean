@@ -82,13 +82,13 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 :::
 
 ```pins
-MojoGrimoire.Parse.slicePart? 0
+MojoGrimoire.Parse.slicePart? 7910016034908695950
 
-MojoGrimoire.Parse.slicesFor 0
+MojoGrimoire.Parse.slicesFor 11283007919948754373
 
-MojoGrimoire.Parse.sliceSubscript? 0
+MojoGrimoire.Parse.sliceSubscript? 569447626856523152
 
-MojoGrimoire.Parse.sliceTarget 0
+MojoGrimoire.Parse.sliceTarget 5844575220082086674
 
 MojoGrimoire.Parse.misboundIndices 18067181156709056525
 
@@ -96,13 +96,13 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 10458569549554172605
 
-MojoGrimoire.Parse.bindIndices 7752533487671136839
+MojoGrimoire.Parse.bindIndices 8169807380400505173
 
-MojoGrimoire.Parse.readIndices 14318962075181354138
+MojoGrimoire.Parse.readIndices 494943747501691699
 
-MojoGrimoire.Parse.storeIndices 3917910509649919849
+MojoGrimoire.Parse.storeIndices 4022280614607093753
 
-MojoGrimoire.Parse.augmentIndices 16735968325278603165
+MojoGrimoire.Parse.augmentIndices 1810811926123648079
 
 MojoGrimoire.Parse.readAttribute 1809149760689276699
 

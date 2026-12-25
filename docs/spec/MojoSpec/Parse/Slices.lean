@@ -35,11 +35,11 @@ parts that no getter takes, as a list literal is.
 :::
 
 ```pins
-MojoGrimoire.Parse.sliceMaker 0
+MojoGrimoire.Parse.sliceMaker 11860638024592574707
 
-MojoGrimoire.Parse.sliceIndex 0
+MojoGrimoire.Parse.sliceIndex 4717502331711888960
 
-MojoGrimoire.Parse.keywordSlice 0
+MojoGrimoire.Parse.keywordSlice 17690475919579833038
 
 MojoGrimoire.Parse.writtenPart 13054333554901004480
 

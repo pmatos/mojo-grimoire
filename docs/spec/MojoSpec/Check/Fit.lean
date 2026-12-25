@@ -179,7 +179,7 @@ MojoGrimoire.Check.notPlaceError 18065505512673640015
 
 MojoGrimoire.Check.rejectTypeName 10254031970043312516
 
-MojoGrimoire.Check.expectBound 10572504783260065496
+MojoGrimoire.Check.expectBound 9136965665920509447
 
 MojoGrimoire.Check.lateFnConversion 6386265134472807737
 
@@ -198,8 +198,6 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 
 MojoGrimoire.Check.typeName 9424640056065941764
-
-
 
 MojoGrimoire.Check.staticArg 4945165691095300610
 

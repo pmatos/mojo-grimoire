@@ -25,15 +25,15 @@ call. `hash[H](x)` is the same call. A type without one of the traits is a `type
 :::
 
 ```pins
-MojoGrimoire.Parse.hasherTraitSource 0
+MojoGrimoire.Parse.hasherTraitSource 206497700942982758
 
-MojoGrimoire.Parse.declaresHasher 0
+MojoGrimoire.Parse.declaresHasher 16524490482930286395
 
-MojoGrimoire.Parse.hashWithSource 0
+MojoGrimoire.Parse.hashWithSource 17255377778405106365
 
-MojoGrimoire.Parse.hashWithName 0
+MojoGrimoire.Parse.hashWithName 16589920482241968908
 
-MojoGrimoire.Parse.hashWithCall 0
+MojoGrimoire.Parse.hashWithCall 6999581408324832015
 
-MojoGrimoire.Parse.withHasher 0
+MojoGrimoire.Parse.withHasher 17336492566350420778
 ```

@@ -36,13 +36,11 @@ theorem ReceiverFrame.read (frame : ReceiverFrame name ps s v)
     (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place p)) s
       (fun u => u = t ∧ (Strict s → initialized v.uninit (splitPlace p).2 = true)) := by
-  have found : ∀ c, ({s with changes := c} : Check.State).vars.find? (·.name == "self") = some v :=
-    fun _ => frame.found
   have typed : pathTy prog v.ty p = some t := by rw [frame.typed]; exact path.typed
   have read : CheckReads (readPlace prog p) s
       (fun u => u = t ∧ (Strict s → initialized v.uninit (splitPlace p).2 = true)) := by
     rw [Check.readPlace_eq]
-    apply CheckReads.bind (CheckReads.ofRun (fun c => placeTy_fields (found c) p _ t path.steps typed) rfl)
+    apply CheckReads.bind (placeTyFields frame.found path.steps typed)
     rintro _ rfl
     refine CheckReads.bind (P := fun _ => Strict s → initialized v.uninit (splitPlace p).2 = true)
       (fun c a next ok => ?_) fun _ ready => CheckReads.pure _ ⟨rfl, ready⟩

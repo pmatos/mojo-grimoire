@@ -278,7 +278,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} {call
         | elem found access list _ init _ =>
           obtain ⟨loc, _, _, ⟨_, lookup⟩, -, -⟩ := frame.lookupList found access list (init trivial)
           simp [intElemAt, Interp.placeTy, lookup, varBinding, list, Ty.isNum]
-    have still : a.movedVar? = none := by
+    have still : a.moved? = none := by
       by_cases borrowed : Forwarded prog vars a prm
       · obtain ⟨-, p, x, _, rfl, -⟩ := borrowed; rfl
       · have typedA := typed a prm (by simp) borrowed

@@ -26,27 +26,27 @@ type conforms to `Hashable`. An argument of another type is a
 :::
 
 ```pins
-MojoGrimoire.Check.hashNumber 0
+MojoGrimoire.Check.hashNumber 9371373150866909395
 
-MojoGrimoire.Check.rawHash 0
+MojoGrimoire.Check.rawHash 7393880174054531210
 
-MojoGrimoire.Check.hashFinish 0
+MojoGrimoire.Check.hashFinish 52732791216724724
 
-MojoGrimoire.Check.takeNumber 0
+MojoGrimoire.Check.takeNumber 1031595941614394766
 
-MojoGrimoire.Check.takeBytes 0
+MojoGrimoire.Check.takeBytes 14659774340164446503
 
-MojoGrimoire.Check.takeHash 0
+MojoGrimoire.Check.takeHash 722071095463817702
 
 MojoGrimoire.Check.hashCall 4460462302526653649
 
-MojoGrimoire.Check.hashedTy? 15274373403418924023
+MojoGrimoire.Check.hashedTy? 1594820080283734222
 
-MojoGrimoire.Check.hashParams 5161825196023820545
+MojoGrimoire.Check.hashParams 4775231398245463084
 
 MojoGrimoire.Check.readingSig 5275745115118935376
 
-MojoGrimoire.Check.hashSig 2149831129943266750
+MojoGrimoire.Check.hashSig 16107090288667979757
 
 MojoGrimoire.Check.hashFunSig 6816491475783886135
 

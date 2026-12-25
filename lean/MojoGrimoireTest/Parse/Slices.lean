@@ -134,7 +134,6 @@ private def roundTrip (body : List String) : Bool :=
 -- A strided slice of a typed list is a value, held as a temporary
 -- (#124, #1594).
 #guard prints ["ref a = xs[0:3:2]", "a.append(9)", "print(len(a), len(xs))"] ["3 3"]
-#guard outside ["print(xs[0:2, 1])"]
 #guard outside ["print(xs[1:2:3:4])"]
 #guard outside ["print(xs.unsafe_take_allocation(1))"]
 

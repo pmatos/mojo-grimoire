@@ -44,19 +44,19 @@ gives its key and then its value to a hasher of its own. If $`h` is the hash of 
 :::
 
 ```pins
-MojoGrimoire.Parse.anyHasher 0
+MojoGrimoire.Parse.anyHasher 4279193482157955984
 
 MojoGrimoire.Parse.hasherSource 13643845763984021609
 
-MojoGrimoire.Parse.hasherDecl 10839014413173682934
+MojoGrimoire.Parse.hasherDecl 781792090131496284
 
 MojoGrimoire.Parse.hashable 5687222711704880127
 
-MojoGrimoire.Parse.hashParts 3989165132993226985
+MojoGrimoire.Parse.hashParts 16837438942666628456
 
-MojoGrimoire.Parse.hashSource 6738393493002757500
+MojoGrimoire.Parse.hashSource 17206113239087855397
 
-MojoGrimoire.Parse.hashDecl 10724557182640091477
+MojoGrimoire.Parse.hashDecl 13531701414207269498
 
 MojoGrimoire.Parse.hashPart 13743385716503908704
 ```
