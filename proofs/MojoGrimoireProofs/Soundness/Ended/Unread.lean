@@ -12,8 +12,6 @@ open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog] {κ : Ctx}
   {α β γ δ : Type}
 
-theorem Bare.unmade {e : Expr} (b : Bare e) (y : Name) : e.unmade? y = none := by cases b <;> rfl
-
 omit [NoCopies q] in
 theorem bare_discard {e : Expr} (k : discard q h e = some h') : Bare (stripExpr e) := by
   unfold discard at k
@@ -24,11 +22,11 @@ theorem bare_discard {e : Expr} (k : discard q h e = some h') : Bare (stripExpr 
 
 /-- The value that a statement gives its variable `y`, beside the statement that reads it and the value alone. -/
 inductive Unmade (y : Name) : Stmt → Expr → Expr → Prop
-  | copy {e : Expr} : Unmade y (.discard e) (unmadeOf y e) e
-  | result {e : Expr} : Unmade y (.expr e) (unreadOf y e) e
+  | copy {e : Expr} : Unmade y (.discard e) (unmadeOf (.var y) e) e
+  | result {e : Expr} : Unmade y (.expr e) (unreadOf (.var y) e) e
 
-theorem Unmade.is {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) : a.unmade? y = some r := by
-  cases u <;> simp [Expr.unmade?, unmadeOf, unreadOf]
+theorem Unmade.is {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) : a.unmade? (.var y) = some r := by
+  cases u <;> simp [Expr.unmade?, unmadeOf, unreadOf, Place.samePath]
 
 theorem Unmade.strip {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) : stripExpr a = stripExpr e := by
   cases u <;> exact ends_strip
@@ -41,23 +39,25 @@ theorem Unmade.bare {y : Name} {r : Stmt} {a e : Expr} (u : Unmade y r a e) (k :
     simp only [unread, Option.ite_none_left_eq_some] at k
     exact strip_bare k.2
 
-theorem unmade_shape {st r st₂ : Stmt} {y : Name} (is : st.unmade? = some (y, r, st₂)) : ∃ a e, Unmade y r a e ∧
+theorem var_same {p : Place} {y : Name} (k : p.samePath (.var y) = true) : p = .var y := by
+  cases p <;> simp_all [Place.samePath]
+
+theorem unmade_shape {st r st₂ : Stmt} {y : Name} (is : st.unmade? = some (.var y, r, st₂)) : ∃ a e, Unmade y r a e ∧
     ((∃ ty, st = .decl y ty (some a) ∧ st₂ = .decl y ty none) ∨ (st = .assign (.var y) a ∧ st₂ = .pass) ∨ st = .ret (some a)) := by
-  have shape : ∀ {y : Name} {a : Expr} {r : Stmt}, a.unmade? y = some r → ∃ e, Unmade y r a e := by
+  have shape : ∀ {y : Name} {a : Expr} {r : Stmt}, a.unmade? (.var y) = some r → ∃ e, Unmade y r a e := by
     intro y a r is
     unfold Expr.unmade? at is
     split at is <;> first
       | cases is; done
       | (split at is
          · rename_i k
-           simp only [Bool.and_eq_true, beq_iff_eq] at k
-           obtain ⟨rfl, rfl⟩ := k
+           obtain ⟨rfl, rfl⟩ := (Bool.and_eq_true_iff.mp k).imp var_same var_same
            cases is
            first | exact ⟨_, .copy⟩ | exact ⟨_, .result⟩
          · cases is)
   unfold Stmt.unmade? at is
   split at is
-  · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at is
+  · simp only [Option.map_eq_some_iff, Prod.mk.injEq, Place.var.injEq] at is
     obtain ⟨r', k, rfl, rfl, rfl⟩ := is
     obtain ⟨e, u⟩ := shape k
     exact ⟨_, e, u, .inl ⟨_, rfl, rfl⟩⟩
@@ -65,7 +65,7 @@ theorem unmade_shape {st r st₂ : Stmt} {y : Name} (is : st.unmade? = some (y, 
     obtain ⟨r', k, rfl, rfl, rfl⟩ := is
     obtain ⟨e, u⟩ := shape k
     exact ⟨_, e, u, .inr (.inl ⟨rfl, rfl⟩)⟩
-  · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at is
+  · simp only [Option.map_eq_some_iff, Prod.mk.injEq, Place.var.injEq] at is
     obtain ⟨r', k, rfl, rfl, rfl⟩ := is
     obtain ⟨e, u⟩ := shape k
     exact ⟨_, e, u, .inr (.inr rfl)⟩
@@ -157,18 +157,17 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
   simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc'
   obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc'
   have hy : (y == "_") = false := by simpa using hy
-  have is : (Stmt.decl y ty (some a)).unmade? = some (y, r, .decl y ty none) := by simp [Stmt.unmade?, u.is]
+  have is : (Stmt.decl y ty (some a)).unmade? = some (.var y, r, .decl y ty none) := by simp [Stmt.unmade?, u.is]
   have no : (Stmt.decl y ty (some (stripExpr e))).unmade? = none := by simp [Stmt.unmade?, (u.bare k).unmade]
   simp only [execStmt, is, no, hy, Bool.false_eq_true, ite_false, declareWith, bind_assoc]
   refine Sim.level (unmadeSim E u true k g sc fun w s' S' n g' fl m => ?_)
   have na := declared_noArray ht
   have := Sim.leavesLeft (t := t) (T := T) (R := Back κ s.store S.store) (s := s') (S := S') (f := Pure.pure)
       (Q := Left κ (some ((y, slot false ty) :: h')) env s.store S.store)
-    (y := fun N => do let v ← (if isTakenWhole y then Pure.pure else
-                        movedFrom (stripProgram q) N (evaluators (stripProgram q) N env) (stripExpr e)) w
+    (y := fun N => do let v ← bound (stripProgram q) N (evaluators (stripProgram q) N env) env y (stripExpr e) w
                       let r ← allocAs ty v.narrow
                       Pure.pure ((y, ⟨r, true, ty, false, none⟩) :: env)) (leavesBlank (q := q) (env := env) dc na n) <| by
-    simp only [fl.declared, pure_bind]
+    simp only [bound_still, pure_bind]
     refine Sim.bindRight (detAllocAs _ na _).det (.pure (g'.push (fun _ => .inl rfl) fun _ => fl.narrow.plain).noted ?_)
     exact declared_left g' m.scope i (m.frame sc i f) hx ty (declared_flat ht) rfl slot_list (fun e => by cases e) ⟨rfl, fl.narrow.plain.other⟩
       (.of m.grown m.grown')
@@ -180,7 +179,7 @@ theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ 
     Sim t T (execStmt q (n + 1) false env (.assign (.var y) a)) (fun N => execStmt (stripProgram q)
     (N + 1) false env (.assign (.var y) (stripExpr e))) s S
       (Left κ (some (set y false h')) env s.store S.store) (Back κ s.store S.store) := by
-  have is : (Stmt.assign (.var y) a).unmade? = some (y, r, .pass) := by simp [Stmt.unmade?, u.is]
+  have is : (Stmt.assign (.var y) a).unmade? = some (.var y, r, .pass) := by simp [Stmt.unmade?, u.is]
   have no : (Stmt.assign (.var y) (stripExpr e)).unmade? = none := by simp [Stmt.unmade?, (u.bare k).unmade]
   obtain ⟨c, known⟩ := Option.isSome_iff_exists.mp known
   obtain ⟨b, look, path, al, mem, -, hx⟩ := sc.lookup known

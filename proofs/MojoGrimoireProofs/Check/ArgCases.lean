@@ -56,7 +56,7 @@ theorem passPlaceArg_value (prog : Program) (fit : Fit) (callee : Name) (prm : P
 theorem checkArg_transfer (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad)
     (p : Place) (rest : Option (CheckError → CheckM Unit)) :
     checkArg prog fit callee prm load (.transfer p) rest =
-      passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest := by
+      passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest := by
   rw [checkArg]
 
 /-- An argument that is no place, no literal list and no transfer is checked

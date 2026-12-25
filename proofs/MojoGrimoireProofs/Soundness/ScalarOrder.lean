@@ -49,7 +49,7 @@ theorem operandNow {prog : Program} {env : Env} {e : Expr} (n : Nat) (notPlace :
   case list t es => exact absurd rfl (notList t es)
   case transfer p => exact absurd rfl (notTransfer p)
   case withDrops e' pre early post => exact absurd rfl (notDrops e' pre early post)
-  all_goals simp only [evalOperand, element, Expr.asTransfer, late]
+  all_goals simp only [evalOperand, element, Expr.asTransfer, Expr.movedApart?, late]
 
 /-- Reading the two operands of an operator, when both load, gives their
 values, and changes nothing. -/

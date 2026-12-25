@@ -107,9 +107,10 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
       have only : FieldsOnly ((splitPlace p).2.map Step.field) := .map _
       obtain ⟨hole, gone⟩ := set_of_get old.blank _ only part kept
       obtain ⟨next, set, built⟩ := InitializerValue.setField path.declared (acceptedFieldsDistinct ok) ready.typed whole
-      rw [execStmt_self plain structs itself]
+      obtain ⟨k, run⟩ := execStmt_self (n := n) (refs := refs) (env := receiverEnv name loc rest) plain structs itself
+      rw [run]
       apply Executes.nested 1
-      apply (placeRef_fields (prog := prog) lookup m p _ n path.declared path.steps).bindExec
+      apply (placeRef_fields (prog := prog) lookup m p _ k path.declared path.steps).bindExec
       have read : ReadOnly (readRef r) m old := by
         unfold readRef readValue
         rw [lift_bind]

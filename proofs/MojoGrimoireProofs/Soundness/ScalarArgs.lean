@@ -154,7 +154,7 @@ leaves. -/
 theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param} {a : Expr}
     {rest : List Expr} {acc : List Pending} {n : Nat} {m : Machine} {P : Pending → Machine → Prop}
     {post : List Pending → Machine → Prop}
-    {callee : Name} (setter : setterCallee callee = false) (notRef : prm.conv ≠ .ref) (still : a.movedVar? = none)
+    {callee : Name} (setter : setterCallee callee = false) (notRef : prm.conv ≠ .ref) (still : a.moved? = none)
     (first : RunsAs (do
       let p ← prepareArg prog env (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
         (fun a => match (generalizing := false) n with

@@ -73,7 +73,7 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
             full).bind
           rintro v state ⟨hv, bindings, confined⟩
           subst hv
-          exact (movedScalar full prog n _ state).bindExec
+          exact (movedScalar full prog n _ _ state).bindExec
             (Executes.pure ⟨⟨v, rfl, full.valueOf⟩, bindings, confined⟩)
         · have free : (v.access == .owned) = false := cell.access.free owned
           simp only [varBinding, free, Bool.false_eq_true, ite_false]
