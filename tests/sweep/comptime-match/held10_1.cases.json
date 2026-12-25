@@ -1,0 +1,3 @@
+{"template": "held10.template", "cases": [
+{"name": "ho_movepay", "statements": ["union MU:\n    case l(M)\n\n\ndef f[u: MU]():\n    comptime match u:\n        case .l(m): print(\"l\", comptime (m.n))\n\n\ndef main():\n    f[MU.l(M(4))]()"], "outcome": "finished", "stdout": ["l 4"]}
+]}

@@ -58,7 +58,7 @@ MojoGrimoire.Comptime.Arm 6307352101634534089
 
 MojoGrimoire.Comptime.armsOf 12495596135554359949
 
-MojoGrimoire.Comptime.chooseArm 9401049110678183650
+MojoGrimoire.Comptime.chooseArm 5823231087280549358
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
