@@ -302,9 +302,9 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
     if s == sliceTyName then
       let prog := [optionalName "Int", sliceIndicesName].foldl (declareTuple beside fuel) prog
       { prog with
-        structs := prog.structs ++ [sliceDecl]
+        structs := prog.structs ++ [sliceDecl.get]
         order := if prog.order.isEmpty then [] else
-          prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
+          prog.order ++ [.struct prog.structs.length sliceDecl.get.defaultMembers] }
     else
     match if [hasherName, anyHasherName, writerName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
       else appliedArguments { prog with structs := prog.structs ++ beside } s with

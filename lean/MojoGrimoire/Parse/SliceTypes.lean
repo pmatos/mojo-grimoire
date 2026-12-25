@@ -102,8 +102,8 @@ struct Of:
 "
 
 /-- The members of the struct `Slice`: it is written as its call is, and two
-are equal when their parts are. -/
-def sliceDecl : StructDecl :=
+are equal when their parts are. Its source is read only for a program that uses it. -/
+def sliceDecl : Thunk StructDecl := .mk fun _ =>
   let s := sliceTyName
   let fields := ["start", "end", "step"]
   let part (x f : Name) : Expr := .place (.field (.var x) f)
