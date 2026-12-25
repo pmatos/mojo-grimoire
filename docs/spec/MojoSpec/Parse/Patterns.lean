@@ -44,7 +44,7 @@ counts as the one after `for` (`ownBinding`).
 
 ```pins
 
-MojoGrimoire.Parse.namePattern 1838306547792947614
+MojoGrimoire.Parse.namePattern 829954053781012201
 
 MojoGrimoire.Parse.boundIn 9488832972277617623
 
@@ -52,11 +52,15 @@ MojoGrimoire.Parse.loopKeyword 8685138237801835804
 
 MojoGrimoire.Parse.loopTarget 8682492669674094604
 
-MojoGrimoire.Parse.targetPlace 11128785911128732546
+MojoGrimoire.Parse.targetPlace 6676427353584687570
 
 MojoGrimoire.Parse.ownBinding 12622066531170457196
 
 MojoGrimoire.Parse.storeTarget 13548497694716843041
 
 MojoGrimoire.Parse.isField 9090406361014153256
+
+MojoGrimoire.Parse.partOfCall 3030674992685360229
+
+MojoGrimoire.Parse.atPartName 13167619487089838380
 ```

@@ -10,9 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.isUntypedMember MojoGrimoire.Parse.isUntypedFault
-*Definition: members with no type.* `.c` and `.c(…)` have no type before the point.
-Where none is expected of them either, they are an error, `caseWithoutType`.
+:::readable MojoGrimoire.Parse.isUntypedFault
+*Definition: members with no type.* `.c` and `.c(…)`, with no type before the point,
+are an error where none is expected of them either: `caseWithoutType`.
 :::
 
 :::readable MojoGrimoire.Parse.memberMethods MojoGrimoire.Parse.besideMember MojoGrimoire.Parse.memberOperation

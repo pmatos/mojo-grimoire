@@ -17,11 +17,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether `e` is `.c` or `.c(…)`, with no type before the point. -/
-def isUntypedMember : Expr → Bool
-  | .call f _ => f == caseOfExpected true || f == caseOfExpected false
-  | _ => false
-
 /-- Whether inference made `e` from a member of which no type was expected. -/
 def isUntypedFault : Expr → Bool
   | .call f [] => f == CaseFault.untyped.callee

@@ -115,4 +115,14 @@ MojoGrimoire.Parse.elementStmts 9130390213761867866
 MojoGrimoire.Parse.chainedName 11632270621774120353
 
 MojoGrimoire.Parse.chainedValue 3111289482345927184
+
+MojoGrimoire.Parse.lateTarget 16723551096227643736
+
+MojoGrimoire.Parse.lateValue 5749082410969186710
+
+MojoGrimoire.Parse.latePlace 5090570438043685843
+
+MojoGrimoire.Parse.namedBraces 3594217014335938839
+
+MojoGrimoire.Parse.unnamedBraces 5567192101442066624
 ```
