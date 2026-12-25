@@ -11,14 +11,14 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
 
 /-- The two kinds of construction admitted as arguments. Fieldwise
-construction takes owned fields. An explicit initializer takes the
+construction takes owned fields, and its struct has no origin parameters. An explicit initializer takes the
 parameters following its receiver and has a body of the initializer grammar.
 The struct is neither passed in registers nor one that can be printed. -/
 def constructs (prog : Program) (f : Name) : Bool :=
   (f != "len" && ordinaryName f) && (calleeMethod f).isNone && (prog.structs.find? (·.name == f)).any fun sd =>
     !sd.registerPassable && (!printable prog (.struct f) && !ownMembers f) && match sd.init with
-    | none => sd.fieldwiseInit &&
-        sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2
+    | none => (sd.fieldwiseInit && (refOrigins prog f).isEmpty) &&
+        sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2 && !holdsPointer d.2
     | some fd => initializerEligible prog sd fd
 
 /-- Only ordinary functions and explicit initializers take forwarded borrows.
@@ -117,11 +117,12 @@ theorem constructs_free {prog : Program} {f : Name} (free : structFree prog f = 
   cases named : ordinaryName f with
   | false => simp [constructs, named]
   | true =>
+    have own := (ordinaryName_callee named).unheld
     rw [(ordinaryName_callee named).struct] at none
     have undeclared : prog.structs.find? (·.name == f) = Option.none := by
       cases first : prog.structs.find? (·.name == f) with
       | none => rfl
-      | some sd => rw [Declares.found first] at none; cases none
+      | some sd => rw [Declares.found ⟨first, own⟩] at none; cases none
     simp [constructs, undeclared]
 
 /-- An argument of the fragment is no transfer `q^`. -/

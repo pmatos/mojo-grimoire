@@ -10,18 +10,13 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Interp
 
 theorem runReadBind {α β : Type} (x : EvalM α) (f : α → EvalM β) (m : Machine) :
-    (x >>= f).run m =
-      match x.run m with
-      | (.ok a, s) => (f a).run s
+    (x >>= f).solo m =
+      match x.solo m with
+      | (.ok a, s) => (f a).solo s
       | (.error e, s) => (.error e, s) := by
-  change (Pausing.bind x f m).alone = _
-  rw [Pausing.bind_eq]
-  change ((x m).bind f).alone = match (x m).alone with
-    | (.ok a, s) => (f a s).alone
-    | (.error e, s) => (.error e, s)
-  induction x m with
-  | done | stopped => rfl
-  | paused s rest ih => exact ih s
+  change (Pausing.bind x f m).solo = _
+  unfold Pausing.solo Pausing.bind
+  cases x m <;> rfl
 
 /-- Two steps in turn run as the first, and then the second from what it gives. -/
 theorem runStepBind {α β : Type} (x : StepM α) (f : α → StepM β) (m : Machine) :
@@ -57,7 +52,7 @@ theorem lift_get : (liftM (get : StepM Machine) : EvalM Machine) = get := rfl
 theorem runStepGet (m : Machine) : (get : StepM Machine).run m = (.ok m, m) := rfl
 
 /-- Asking for the machine gives it. -/
-theorem runGet (m : Machine) : (get : EvalM Machine).run m = (.ok m, m) := rfl
+theorem runGet (m : Machine) : (get : EvalM Machine).solo m = (.ok m, m) := rfl
 
 /-- Two read-only computations in sequence preserve the machine and
 return the second result on successful execution. -/
@@ -70,7 +65,7 @@ theorem ReadsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
   · rw [ok]
     exact next
   · right
-    generalize h : x.run m = res at err ⊢
+    generalize h : x.solo m = res at err ⊢
     obtain ⟨signal, state⟩ := res
     change signal = _ at err
     rw [err]
@@ -91,11 +86,11 @@ def releaseRead {α : Type} (levels : Nat) (a : α) : EvalM α := do
   pure a
 
 theorem runReadNested {α : Type} (levels : Nat) (x : EvalM α) (m : Machine) :
-    (nested levels x).run m = if m.depth < levels then (.error (.error .outOfFuel), m)
-      else (x >>= releaseRead levels).run {m with depth := m.depth - levels} := by
+    (nested levels x).solo m = if m.depth < levels then (.error (.error .outOfFuel), m)
+      else (x >>= releaseRead levels).solo {m with depth := m.depth - levels} := by
   let acquire : EvalM Bool := modifyGet fun t =>
     if t.depth < levels then (false, t) else (true, {t with depth := t.depth - levels})
-  have state : acquire.run m = if m.depth < levels then (.ok false, m)
+  have state : acquire.solo m = if m.depth < levels then (.ok false, m)
       else (.ok true, {m with depth := m.depth - levels}) := by
     change (match (if m.depth < levels then (false, m)
       else (true, {m with depth := m.depth - levels})) with
@@ -125,7 +120,7 @@ theorem ReadOnly.nested {α : Type} {x : EvalM α} {m w} (levels : Nat)
       change (Except.ok (ε := Signal) w, {m with depth := depth - levels + levels, deferred := []}) = _
       rw [Nat.sub_add_cancel (by omega)]
     · right
-      generalize h : x.run {m with depth := depth - levels, deferred := []} = res at err ⊢
+      generalize h : x.solo {m with depth := depth - levels, deferred := []} = res at err ⊢
       obtain ⟨signal, state⟩ := res
       change signal = _ at err
       rw [err]

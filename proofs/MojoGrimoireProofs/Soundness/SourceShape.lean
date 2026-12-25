@@ -58,11 +58,16 @@ def sourceBlock (prog : Program) : List Stmt → Bool
   | s :: rest => sourceStmt prog s && sourceBlock prog rest
 end
 
+/-- Whether `t` is no type of a struct that names origins. -/
+def ownType : Ty → Bool
+  | .struct s => !s.endsWith "}"
+  | _ => true
+
 /-- The conditions on a program beside the grammar of its fragment: its structs
 are plain ones, whose names and fields are no form of a type of the standard
 library, its calls name what a program can write, no parameter of an
-initializer has the name of a struct, and no function names the type of its
-errors. -/
+initializer has the name of a struct, no function names the type of its
+errors, and no parameter has an origin of its own or a type that names one. -/
 structure SourceShape (prog : Program) : Prop where
   plain : PlainStructs prog
   members : ∀ sd ∈ prog.structs, ownMembers sd.name = false
@@ -71,6 +76,9 @@ structure SourceShape (prog : Program) : Prop where
   inits : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd →
     sourceBlock prog fd.body = true ∧ ∀ p ∈ fd.params, findStruct prog p.name = none
   errors : PlainErrors prog
+  origins : PlainOrigins prog
+  types : ∀ fd ∈ prog.funs, ∀ p ∈ fd.params, ownType p.ty = true
+  initTypes : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd → ∀ p ∈ fd.params, ownType p.ty = true
 
 theorem sourceExprs_eq_all (prog : Program) (es : List Expr) : sourceExprs prog es = es.all (sourceExpr prog) := by
   induction es with
@@ -81,6 +89,20 @@ theorem sourceExprs_eq_all (prog : Program) (es : List Expr) : sourceExprs prog 
 theorem sourceCallee_ordinary {prog : Program} {f : Name} (h : sourceCallee prog f = true) : OrdinaryCallee f := by
   simp only [sourceCallee, Bool.and_eq_true, Bool.not_eq_true'] at h
   exact ordinary_of_plainName h.1.1 (by simpa using h.1.2)
+
+/-- An ordinary callee that is no struct is a function of the program. -/
+theorem ordinaryCallee_mem {prog : Program} {f : Name} {fd : FunDecl} (ordinary : OrdinaryCallee f)
+    (found : findCallee prog f = some fd) : fd ∈ prog.funs := by
+  unfold findCallee at found
+  rw [ordinary.noMethod] at found
+  split at found
+  · next g function =>
+    cases found
+    simp only [findFun, ordinary.turns, Bool.not_false, ite_true, Option.orElse_eq_orElse, Option.orElse_eq_or,
+      Option.or_none] at function
+    exact List.mem_of_find?_eq_some function
+  · contradiction
+  · cases found
 
 /-- A callee that a program can write and that runs no code of a struct is one
 that the proof's grammar admits. -/

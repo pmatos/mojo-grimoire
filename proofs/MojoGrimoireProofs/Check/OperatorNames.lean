@@ -81,9 +81,9 @@ theorem ordinary_of_plain {f : Name} (dollar : f.splitOn "$" = [f]) (dot : f.spl
     (rest : ((stringOp f).isNone && (hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f).isNone &&
       !(f == tupleCall || f == dictCall) && !(f == fromAddress) && !(f == noneCall) && (VectorCall.ofName? f).isNone && !(f == isCall) && !(f == isNotCall) &&
       (misbinding? f).isNone && (missingInPlace f).isNone && (unmetMethod? f).isNone && !(f == setCall) &&
-      !(f == inCall || f == notInCall) && !(f == chainMisfit) && !(f == fallsCall) && !f.startsWith "#" &&
+      !(f == inCall || f == notInCall) && !(f == chainMisfit) && !(f == fallsCall) && (lackedTrait? f).isNone && !f.startsWith "#" &&
       (stringMethod f).isNone &&
-      !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f) = true) :
+      !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f && !f.endsWith "}") = true) :
     OrdinaryCallee f := by
   have inPlace : numInPlaceSig f = none := by simp [numInPlaceSig, numInPlaceOp, dollar]
   rw [← String.contains_char_eq] at bracket

@@ -69,19 +69,21 @@ theorem LoweredBody.sig {p : Program} {a b : FunDecl} (pair : LoweredBody p a b)
 
 /-- The test of register-passable origins that accepts keeps
 accepting when its resolution test holds less often. -/
-theorem registerOrigins_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
+theorem registerOrigins_weaker (prog : Program) (key : Name) (fd : FunDecl) (t u : Thunk Bool)
     (le : u.get = true → t.get = true) (os : List Name)
-    (ok : registerOrigins prog fd t os = .ok ()) : registerOrigins prog fd u os = .ok () := by
+    (ok : registerOrigins prog key fd t os = .ok ()) : registerOrigins prog key fd u os = .ok () := by
   unfold registerOrigins at ok ⊢
   cases hu : u.get
-  · simp; rfl
+  · cases present : partsPresent prog fd with
+    | error e => simp [present, bind, Except.bind] at ok
+    | ok _ => simp [bind, Except.bind]; rfl
   · simp only [le hu] at ok ⊢
     exact ok
 
 /-- An origin check that accepts keeps accepting when its resolution test
 holds less often. -/
 theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u.get = true → t.get = true)
-    (ok : checkOrigin prog fd t = .ok ()) : checkOrigin prog fd u = .ok () := by
+    (key : Name) (ok : checkOrigin prog fd t key = .ok ()) : checkOrigin prog fd u key = .ok () := by
   let step (v : Thunk Bool) (o : Name) : Except CheckError Param := do
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
     if prm.conv == .read && byValueIn prog prm.ty && v.get then throw (.escapingReference fd.name)
@@ -127,10 +129,10 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
     | ok prms =>
       rw [all os prms hm]
       simp only [hm, bind, Except.bind] at ok ⊢
-      cases hv : registerOrigins prog fd t os with
+      cases hv : registerOrigins prog key fd t os with
       | error e => simp [hv] at ok
       | ok x =>
-        rw [registerOrigins_weaker prog fd t u le os (by cases x; exact hv)]
+        rw [registerOrigins_weaker prog key fd t u le os (by cases x; exact hv)]
         simpa [hv] using ok
 
 /-- The names of an origin that are accepted stay accepted when the test

@@ -114,10 +114,11 @@ theorem variant_fields {sd decl : StructDecl} {k : Nat} (h : sd.variant k = some
 
 /-- In an accepted program each type names each of its fields once, as
 `PartsLinked.moved` and `PartsLinked.assigned` require. -/
-theorem accepted_fields_distinct {prog : Program} (ok : checkProgram prog = .ok ()) (t : Ty) :
+theorem accepted_fields_distinct {prog : Program} (ok : checkProgram prog = .ok ())
+    (named : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false) (t : Ty) :
     (fieldNames prog t).Nodup := by
   have own {sd : StructDecl} (mem : sd ∈ prog.structs) : (sd.fields.map (·.1)).Nodup :=
-    (StructsAccepted.accepted_struct ok mem).2.1
+    (StructsAccepted.accepted_struct ok (named _ mem) mem).2.1
   cases t with
   | struct s =>
     cases found : dataStruct prog s with
@@ -134,7 +135,7 @@ theorem accepted_fields_distinct {prog : Program} (ok : checkProgram prog = .ok 
       | some decl =>
         simp only [declared, HOrElse.hOrElse, OrElse.orElse, Option.orElse, Option.some.injEq] at found
         subst found
-        unfold findStruct at declared
+        simp only [findStruct] at declared
         split at declared
         · next first => cases declared; exact own (List.mem_of_find?_eq_some first)
         · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at declared

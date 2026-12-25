@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.StructReadCheck
+import MojoGrimoireProofs.Soundness.PassedReads
 import MojoGrimoireProofs.Soundness.StructGrammar
 import MojoGrimoireProofs.Soundness.ScalarTyping
 import MojoGrimoireProofs.Check.CallCases
@@ -87,6 +88,29 @@ theorem placeTyFound (prog : Program) (s : Check.State) {x : Name} : ∀ {p : Pl
       · cases ok
         rfl
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
+
+/-- A path of fields leads from a type without pointers to one. -/
+theorem pathTy_plain {prog : Program} {t u : Ty} : ∀ {p : Place}, pathTy prog t p = some u →
+    holdsPointer t = false → holdsPointer u = false
+  | .var _, typed, plain => by
+    simp only [pathTy, Option.some.injEq] at typed
+    exact typed ▸ plain
+  | .field _ _, typed, _ => by
+    obtain ⟨_, _, _, _, declared, -⟩ := pathTy_field typed
+    exact (declaredTy_some.mp declared).2
+  | .index .., typed, _ | .transferred _, typed, _ | .deref .., typed, _ => by simp [pathTy] at typed
+
+/-- A place of fields holds no pointer when its path leads to a type without pointers. -/
+theorem plainFields {prog : Program} {s : Check.State} {p : Place} {x : Name} {steps : List Step}
+    (path : fieldSteps p = some (x, steps))
+    (typed : ∀ v, s.vars.find? (·.name == x) = some v → ∃ u, pathTy prog v.ty p = some u ∧ holdsPointer u = false) :
+    ScalarCheck.PlainPlace prog s p := by
+  refine ⟨checkIndicesFields prog s path, ?_⟩
+  cases found : s.vars.find? (·.name == x) with
+  | none => exact (placeTyFound prog s path).weaken fun _ ⟨v, hv⟩ => by rw [found] at hv; cases hv
+  | some v =>
+    obtain ⟨u, leads, plain⟩ := typed v found
+    exact CheckReads.ofRun (fun c => placeTy_fields (s := {s with changes := c}) found p steps u path leads) plain
 
 /-- The parameter table and this operand's root variable agree on
 the declared struct type, and its convention permits the intended use.

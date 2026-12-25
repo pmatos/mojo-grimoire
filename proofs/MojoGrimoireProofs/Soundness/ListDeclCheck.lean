@@ -87,7 +87,10 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
   have fields : ∀ e ∈ es, opArg prog P e = true := fun e mem => opArg_of_expr (exprs e mem)
   have args := ScalarCheck.scalarArguments fragment locals (.init (.list u)) (callee := typeName (.list u))
     list_ordinary .operand nofun
-    es.length es.length _ es params fields (NoMutableElement.owned (by
+    es.length es.length _ es params (by
+      intro prm mem
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
+      rcases elem with rfl | rfl <;> exact nofun) fields (NoMutableElement.owned (by
       intro prm mem
       obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
       rfl)) fun a mem k ref =>

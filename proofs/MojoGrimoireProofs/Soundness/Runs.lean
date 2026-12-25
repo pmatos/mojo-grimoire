@@ -29,7 +29,7 @@ be written, at any stack depth,
 meets `post` on its result and on the machine it leaves, or stops for a
 reason that soundness permits. -/
 def RunsAs {α : Type} (act : EvalM α) (m : Machine) (post : α → Machine → Prop) : Prop :=
-  ∀ depth, Writable m → RunEnd m depth post (act.run {m with depth, deferred := []})
+  ∀ depth, Writable m → RunEnd m depth post (act.solo {m with depth, deferred := []})
 
 /-- A value given at once meets the postcondition that holds of it. -/
 theorem RunsAs.pure {α : Type} {a : α} {m : Machine} {post : α → Machine → Prop} (h : post a m) :
@@ -42,7 +42,7 @@ theorem RunsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m : Mac
   intro depth writable
   rw [runReadBind]
   have prior := first depth writable
-  generalize x.run {m with depth, deferred := []} = res at prior ⊢
+  generalize x.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a =>
@@ -57,7 +57,7 @@ theorem RunsAs.weaken {α : Type} {x : EvalM α} {m : Machine} {q post : α → 
     (run : RunsAs x m q) (imp : ∀ a s, q a s → post a s) : RunsAs x m post := by
   intro depth writable
   have prior := run depth writable
-  generalize x.run {m with depth, deferred := []} = res at prior ⊢
+  generalize x.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact ⟨prior.1, imp _ _ prior.2⟩
@@ -74,12 +74,12 @@ theorem RunsAs.nested {α : Type} {x : EvalM α} {m : Machine} {post : α → Ma
     change ¬ depth < levels at enough
     rw [runReadBind]
     have prior := run (depth - levels) writable
-    generalize x.run {m with depth := depth - levels, deferred := []} = res at prior ⊢
+    generalize x.solo {m with depth := depth - levels, deferred := []} = res at prior ⊢
     obtain ⟨r, s⟩ := res
     cases r with
     | ok a =>
       obtain ⟨same, ok⟩ := prior
-      change (s.depth + levels = depth ∧ s.deferred = [] ∧ s.book.readOnly = []) ∧ post a {s with depth := m.depth, deferred := m.deferred}
+      change (s.depth + levels = depth ∧ s.deferred = [] ∧ Writable s) ∧ post a {s with depth := m.depth, deferred := m.deferred}
       exact ⟨⟨by omega, same.2⟩, ok⟩
     | error sig => exact prior
 
@@ -90,7 +90,7 @@ theorem ReadOnly.runs {α : Type} {x : EvalM α} {m : Machine} {a : α} (read : 
   rcases read depth with ok | err
   · rw [ok]
     exact ⟨⟨rfl, rfl, writable⟩, rfl, rfl⟩
-  · generalize x.run {m with depth, deferred := []} = res at err ⊢
+  · generalize x.solo {m with depth, deferred := []} = res at err ⊢
     obtain ⟨signal, state⟩ := res
     change signal = _ at err
     rw [err]
@@ -106,7 +106,7 @@ theorem ReadOnly.also {α : Type} {x : EvalM α} {m : Machine} {a : α} {post : 
   rcases read depth with ok | err
   · rw [ok] at run ⊢
     exact ⟨⟨rfl, rfl, writable⟩, rfl, rfl, run.2⟩
-  · generalize x.run {m with depth, deferred := []} = res at err ⊢
+  · generalize x.solo {m with depth, deferred := []} = res at err ⊢
     obtain ⟨signal, state⟩ := res
     change signal = _ at err
     rw [err]
@@ -124,7 +124,7 @@ theorem RunsAs.executes {α : Type} {x : EvalM α} {m : Machine} {post : α → 
     (run : RunsAs x m fun a s => post a s.store) : Executes x m post := by
   intro depth writable
   have prior := run depth writable
-  generalize x.run {m with depth, deferred := []} = res at prior ⊢
+  generalize x.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact prior
@@ -135,7 +135,7 @@ theorem Executes.runs {α : Type} {x : EvalM α} {m : Machine} {post : α → Ar
     (exec : Executes x m post) : RunsAs x m fun a s => post a s.store := by
   intro depth writable
   have prior := exec depth writable
-  generalize x.run {m with depth, deferred := []} = res at prior ⊢
+  generalize x.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact prior
@@ -148,10 +148,11 @@ theorem RunsAs.releasing {α : Type} {x : EvalM α} {release : EvalM Unit} {m : 
   intro depth writable
   unfold Interp.releasing
   rw [runReadBind]
-  change RunEnd m depth post ((tryCatch x _ : EvalM α).run {m with depth, deferred := []})
+  change RunEnd m depth post ((tryCatch x _ : EvalM α).solo {m with depth, deferred := []})
   rw [runTryCatch]
+  case exits => exact fun _ => rfl
   have prior := run depth writable
-  generalize x.run {m with depth, deferred := []} = res at prior ⊢
+  generalize x.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact prior

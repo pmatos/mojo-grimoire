@@ -66,7 +66,8 @@ theorem splitLayout_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funR
 /-- Without a layout, a line goes to the output of the program, all at once. -/
 theorem printLine_plain {args : List Expr} (plain : ∀ f rest, args ≠ .funRef f :: rest) (operand : Expr → EvalM Operand)
     (load : Operand → EvalM Value) (call : GetterCall) : printLine operand load args call = (do
-      let (written, temps) ← writtenParts operand load args call
+      turn
+      let (written, temps) ← writtenParts operand load args call .buffer
       emit (written " " "\n")
       return temps) := by
   have output : splitOutput args = (args, none) := by
@@ -115,15 +116,15 @@ theorem plainLayout_text (sep stop : String) (parts : List String) :
 
 /-- A scalar, or `None`, writes its text and dies with no call. -/
 theorem ValueOf.written {t : Ty} {v : Value} (h : ValueOf t v) (call : GetterCall) :
-    shownList v = pure v ∧ writeValue call v.narrow = pure v.narrow.show ∧ destroyWith call v.narrow = pure () := by
+    shownList v = pure v ∧ writtenText call .buffer v.narrow = pure v.narrow.show ∧ destroyWith call v.narrow = pure () := by
   rcases h with ⟨rfl, -⟩ | h
-  · simp [shownList, Value.narrow, writeValue, destroyWith]
-  · cases h <;> simp [shownList, Value.narrow, writeValue, destroyWith]
+  · simp [shownList, Value.narrow, writtenText, destroyWith]
+  · cases h <;> simp [shownList, Value.narrow, writtenText, destroyWith]
 
 /-- What `print` keeps of an evaluated argument once it is read from
 `store`: its text or its value, and whether the value, a temporary, dies
 once it is written. -/
-def partRead (store : Array Value) : Sum String Operand → Sum String (Value × Option Bool)
+def partRead (store : Array Value) : Sum String Operand → Written
   | .inl t => .inl t
   | .inr (.loc r) => .inr ((operandValue store (.loc r)).narrow, none)
   | .inr o => .inr ((operandValue store o).narrow, some false)
@@ -131,15 +132,13 @@ def partRead (store : Array Value) : Sum String Operand → Sum String (Value ×
 /-- The value that `print` keeps of an evaluated argument is a scalar or
 `None`, and its text is the argument's. -/
 theorem partRead_text {store : Array Value} {part : Sum String Operand} (h : PartLoads store part) (call : GetterCall) :
-    (match partRead store part with
-      | .inl t => (pure t : EvalM String)
-      | .inr (v, _) => writeValue call v) = pure (partText store part) := by
+    writtenText call .buffer (partRead store part).value = pure (partText store part) := by
   match part, h with
-  | .inl _, _ => rfl
+  | .inl _, _ => simp [partRead, Written.value, writtenText, Value.show, partText]
   | .inr _, ⟨_, .val typed⟩ => exact (typed.written call).2.1
   | .inr _, ⟨_, .loc slot part typed⟩ =>
     have held : ValueOf _ _ := typed.valueOf
-    simpa only [partRead, partText, operandValue, slot, part, Option.bind_some, Option.getD_some]
+    simpa only [partRead, Written.value, partText, operandValue, slot, part, Option.bind_some, Option.getD_some]
       using (held.written call).2.1
 
 /-- The value that `print` keeps of an evaluated argument dies with no
@@ -187,11 +186,13 @@ theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {
     {P : List (Sum String Operand) → Machine → Prop} (bare : ∀ f rest, args ≠ .funRef f :: rest)
     (parts : RunsAs (args.mapM (printPart (evalOperand prog n env))) m P)
     (loads : ∀ os s, P os s → ∀ part ∈ os, PartLoads s.store part) :
-    RunsAs (writtenParts (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env)) m
+    RunsAs (writtenParts (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env) .buffer) m
       (fun w s => ∃ os, P os s ∧ w.1 = (fun sep stop => sep.intercalate (os.map (partText s.store)) ++ stop) ∧
         destroyWritten (loadGetter prog n env) w.2 = pure ()) := by
-  unfold writtenParts
+  have sink : (Sink.buffer != Sink.text) = true := rfl
+  unfold writtenParts Interp.writtenArgs
   rw [splitLayout_plain bare]
+  simp only [sink, ite_true, pure_bind, bind_assoc]
   refine RunsAs.bind (q := P) parts fun os s h => ?_
   have each := loads os s h
   refine (loadFirst_staged _ _ (partRead s.store) os s _ (fun part mem => partRead_read (each part mem) prog n env)
@@ -203,9 +204,7 @@ theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {
     | .inl _, _ => rfl
     | .inr _, ⟨_, typed⟩ => cases typed <;> rfl
   have texts : ∀ os : List (Sum String Operand), (∀ part ∈ os, PartLoads s.store part) →
-      (os.map (partRead s.store)).mapM (fun
-        | .inl t => (pure t : EvalM String)
-        | .inr (v, _) => writeValue (loadGetter prog n env) v) = pure (os.map (partText s.store)) := by
+      (os.map (partRead s.store)).mapM (fun v => writtenText (loadGetter prog n env) .buffer v.value) = pure (os.map (partText s.store)) := by
     intro os each
     induction os with
     | nil => rfl
@@ -236,7 +235,7 @@ theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {
       rw [List.forM_eq_forM, List.forM_cons, all v (.head _)]
       exact ih fun w mem => all w (.tail _ mem)
   have readTexts := texts os each ▸ ReadOnly.pure (os.map (partText s.store)) s
-  simp only [pure_bind, Option.getD_none, bind_pure]
+  simp only [Option.getD_none, bind_pure]
   refine readTexts.bindRuns (RunsAs.pure ⟨os, h, ?_, ?_⟩)
   · funext sep stop
     exact plainLayout_text sep stop _
@@ -246,6 +245,16 @@ theorem writtenOrder {prog : Program} {env : Env} {args : List Expr} {n : Nat} {
 theorem emitRuns (line : String) (m : Machine) :
     RunsAs (emit line) m (fun _ s => s = {m with output := m.output.push line}) :=
   fun _ writable => ⟨⟨rfl, rfl, writable⟩, rfl⟩
+
+/-- The turn of the only thread does not end. -/
+theorem turnRuns (m : Machine) : RunsAs turn m (fun _ s => s = m) := by
+  intro depth writable
+  have alone : (turn {m with depth, deferred := []}) = .done () {m with depth, deferred := []} := by
+    change (if m.threads.others > 0 then Pausing.pause else pure () : EvalM Unit) _ = _
+    rw [writable.2]; rfl
+  unfold Pausing.solo
+  rw [alone]
+  exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- The order of `print`: its arguments are evaluated, left to right,
 from the machine `m`, in the order of `print`'s arguments; every one is
@@ -265,6 +274,8 @@ theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool}
   unfold printStmt
   rw [printLine_plain bare]
   simp only [bind_assoc, pure_bind]
+  refine (turnRuns m).bind ?_
+  rintro _ _ rfl
   refine (writtenOrder bare parts loads).bind ?_
   rintro ⟨written, temps⟩ s ⟨os, held, rfl, dies⟩
   refine (emitRuns _ s).bind ?_

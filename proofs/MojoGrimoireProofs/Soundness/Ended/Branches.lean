@@ -142,16 +142,17 @@ theorem ifStep {n : Nat} (E : ExprOk q n) (B : BlockOk q n) {e : Expr} {a b : Li
 theorem Sim.iterate {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} {R : RetPost} (sim : Sim t T x y s S Q R) :
     Sim t T (Interp.iterate x) (fun N => Interp.iterate (y N)) s S
       (fun u u' s' S' => u = true ∧ u' = true ∧ ∃ a b, Q a b s' S') R := by
-  have run {γ : Type} (x : EvalM γ) (s : St) (t : Thunk (List Name)) (d : Nat) : (Interp.iterate x).run (s.at t d) =
-      match x.run (s.at t d) with
+  have run {γ : Type} (x : EvalM γ) (s : St) (t : Thunk (List Name)) (d : Nat) : (Interp.iterate x).solo (s.at t d) =
+      match x.solo (s.at t d) with
       | (.ok _, m) => (.ok true, m)
       | (.error (.exited k), m) => (.ok (k == .continueLoop), { m with depth := d })
       | (.error e, m) => (.error e, m) := by
     unfold Interp.iterate
     rw [runReadBind]
-    change (tryCatch (do let _ ← x; Pure.pure true) _ : EvalM Bool).run (s.at t d) = _
+    change (tryCatch (do let _ ← x; Pure.pure true) _ : EvalM Bool).solo (s.at t d) = _
     rw [runTryCatch, runReadBind]
-    generalize x.run (s.at t d) = p
+    case exits => exact fun _ => rfl
+    generalize x.solo (s.at t d) = p
     obtain ⟨r, m⟩ := p
     cases r with
     | ok a => rfl
@@ -160,7 +161,7 @@ theorem Sim.iterate {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} {R : 
   obtain ⟨K, h⟩ := sim d
   refine ⟨K, ?_⟩
   rw [run]
-  generalize x.run (s.at t d) = p at h ⊢
+  generalize x.solo (s.at t d) = p at h ⊢
   cases h with
   | fuel => exact .fuel
   | stuck h =>

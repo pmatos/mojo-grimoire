@@ -65,7 +65,7 @@ theorem ReceiverFrame.record {t : Check.State} (frame : ReceiverFrame name ps s 
     (phase : t.phase = s.phase) (stage : t.stage = s.stage) (quiet : errorEdges t = errorEdges s) :
     ReceiverFrame name ps t v :=
   ⟨vars.trans frame.vars, frame.named, frame.typed, frame.out, phase.trans frame.flow, stage.trans frame.ending,
-    frame.unique, quiet.trans frame.quiet, frame.views⟩
+    frame.unique, quiet.trans frame.quiet, frame.views, frame.bare⟩
 
 /-- No clause is around the body, so none is after a statement of it. -/
 theorem ReceiverFrame.alone (frame : ReceiverFrame name ps s v) : s.tries = [] := (errorEdges_quiet frame.quiet).2.1
@@ -115,7 +115,7 @@ theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {le
           (mayEnd_join_right noLinked ty)⟩
       refine ⟨?_, yesFrame.named, yesFrame.typed, yesFrame.out, yesFrame.flow,
         yesFrame.ending, yesFrame.unique, by simpa [errorEdges, noFrame.alone, yesFrame.alone] using yesFrame.quiet,
-        yesFrame.views⟩
+        yesFrame.views, yesFrame.bare⟩
       simpa only [yesFrame.vars, noFrame.vars] using branch_last (ps.reverse.map paramState) l r
 
 /-- What the statements of an initializer need from the program around it. -/
@@ -166,7 +166,7 @@ theorem ValidInitializer.branch (setting : InitializerSetting prog ps)
 theorem ReceiverFrame.head {a : Check.State} {l : VarState} (frame : ReceiverFrame name ps s v)
     (back : ReceiverFrame name ps a l) : ReceiverFrame name ps (loopHead s a) (joinMay v l) :=
   ⟨by simpa only [loopHead, frame.vars, back.vars] using loop_last (ps.reverse.map paramState) v l,
-    frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views⟩
+    frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views, frame.bare⟩
 
 /-- Each iteration runs from the first joined head. If its lifetime
 may end, the first pass already preserves that fact. Otherwise the
@@ -226,7 +226,7 @@ theorem ValidInitializer.loop (setting : InitializerSetting prog ps)
     refine ⟨rfl, joinMay (joinMay v l) r, joinMay v l, ⟨?_, headFrame.named, headFrame.typed, headFrame.out,
         headFrame.flow, headFrame.ending, headFrame.unique,
         by simp [errorEdges, State.taken, firstFrame.alone, secondFrame.alone, joinTries, loopHead,
-          (errorEdges_quiet frame.quiet).1, (errorEdges_quiet frame.quiet).2.2], headFrame.views⟩,
+          (errorEdges_quiet frame.quiet).1, (errorEdges_quiet frame.quiet).2.2], headFrame.views, headFrame.bare⟩,
       joined.joinMay secondLinked secondTy, rfl, rfl, mayEnd_loop_left (w := r) joined,
       mayEnd_loop_left (w := l) linked, fun _ => ?_⟩
     · simpa only [State.taken, liveB, headFrame.vars, secondFrame.vars, ite_true] using

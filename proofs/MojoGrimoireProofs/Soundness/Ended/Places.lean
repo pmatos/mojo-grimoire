@@ -230,21 +230,21 @@ theorem Sim.unnest {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} (sim :
   intro d
   obtain ⟨K, sim⟩ := sim d
   refine ⟨K, ?_⟩
-  generalize x.run (s.at t d) = p at sim ⊢
+  generalize x.solo (s.at t d) = p at sim ⊢
   cases sim with
   | fuel => exact .fuel
   | stuck h =>
     refine .stuck fun N D hN hD => ?_
     obtain ⟨w, M, e⟩ := h N (D + 1) hN (by omega)
     rw [run] at e
-    generalize (y N).run (S.at T D) = p at e ⊢
+    generalize (y N).solo (S.at T D) = p at e ⊢
     obtain ⟨r | r, M'⟩ := p <;> cases e
     exact ⟨w, _, rfl⟩
   | @ok a b s S' g q h =>
     refine .ok g q fun N D hN hD => ?_
     have e := h N (D + 1) hN (by omega)
     rw [run] at e
-    generalize (y N).run (S.at T D) = p at e ⊢
+    generalize (y N).solo (S.at T D) = p at e ⊢
     obtain ⟨r | r, M'⟩ := p
     · cases e
     · have e₂ : { M' with depth := M'.depth + 1 } = S'.at T (D + 1) := congrArg Prod.snd e
@@ -257,7 +257,7 @@ theorem Sim.unnest {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} (sim :
     refine .hard k fun N D hN hD => ?_
     obtain ⟨M, e, same⟩ := h N (D + 1) hN (by omega)
     rw [run] at e
-    generalize (y N).run (S.at T D) = p at e ⊢
+    generalize (y N).solo (S.at T D) = p at e ⊢
     obtain ⟨r | r, M'⟩ := p <;> cases e
     exact ⟨_, rfl, same⟩
 
@@ -273,21 +273,21 @@ theorem Sim.owningLeft {x : EvalM Value} {y : Nat → EvalM β} {Q : Post Value 
     Sim t T (x >>= ownMemory) y s S Q :=
   sim.thenLeft fun a _ _ _ g q => (sureOwn a).own.weaken fun _ _ ⟨e, e'⟩ => by rw [e, e']; exact ⟨g, q⟩
 
-theorem run_owning {y : EvalM Value} {m : Machine} : ((y >>= ownMemory).run m).2 = (y.run m).2 ∧
-    match (y.run m).1 with
-      | .error e => ((y >>= ownMemory).run m).1 = .error e
-      | .ok v => ((y >>= ownMemory).run m).1 = .ok (if (y.run m).2.book.entries.isEmpty then v else v.apart partDepth) := by
+theorem run_owning {y : EvalM Value} {m : Machine} : ((y >>= ownMemory).solo m).2 = (y.solo m).2 ∧
+    match (y.solo m).1 with
+      | .error e => ((y >>= ownMemory).solo m).1 = .error e
+      | .ok v => ((y >>= ownMemory).solo m).1 = .ok (if (y.solo m).2.book.entries.isEmpty then v else v.apart partDepth) := by
   rw [runReadBind]
-  generalize y.run m = p
+  generalize y.solo m = p
   obtain ⟨r | v, M⟩ := p <;> exact ⟨rfl, rfl⟩
 
 theorem Sim.owned {x : EvalM α} {y : Nat → EvalM Value} {Q : Post α Value} (sim : Sim t T x (fun N => y N >>= ownMemory) s S Q) :
     Sim t T x y s S Q := by
-  have back {N D : Nat} {p : Except Signal Value × Machine} (e : (y N >>= ownMemory).run (S.at T D) = p)
-      (quiet : ∀ v, p.1 = .ok v → p.2.book.entries = #[]) : (y N).run (S.at T D) = p := by
+  have back {N D : Nat} {p : Except Signal Value × Machine} (e : (y N >>= ownMemory).solo (S.at T D) = p)
+      (quiet : ∀ v, p.1 = .ok v → p.2.book.entries = #[]) : (y N).solo (S.at T D) = p := by
     obtain ⟨state, is⟩ := run_owning (y := y N) (m := S.at T D)
     rw [e] at state is
-    generalize (y N).run (S.at T D) = p' at state is
+    generalize (y N).solo (S.at T D) = p' at state is
     obtain ⟨r, M⟩ := p
     obtain ⟨r' | v, M'⟩ := p' <;> cases state
     · cases is; rfl
@@ -298,7 +298,7 @@ theorem Sim.owned {x : EvalM α} {y : Nat → EvalM Value} {Q : Post α Value} (
   intro d
   obtain ⟨K, sim⟩ := sim d
   refine ⟨K, ?_⟩
-  generalize x.run (s.at t d) = p at sim ⊢
+  generalize x.solo (s.at t d) = p at sim ⊢
   cases sim with
   | fuel => exact .fuel
   | stuck h => exact .stuck fun N D hN hD => (h N D hN hD).imp fun _ h => h.imp fun _ e => back e nofun
