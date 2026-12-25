@@ -154,6 +154,12 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
 
+/-- Reads the index `i` of a value that is no collection, given its `check`. The
+misfit of a place comes before its copy. -/
+def readIndex (i : Expr) (check : CheckM Ty) : CheckM Unit :=
+  let read := do expect .int (← check)
+  if i matches .place _ then copyLast read else read
+
 /-- Checks a range element or an integer lane `k[i]` passed to a `mut`
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.
 For an integer lane the compiler passes a
@@ -322,8 +328,8 @@ not checked (`copyChecks`), neither that copy nor a conversion
 that only a function name permits counts (`expectArg`), and a function's name converts as `nameConverts`
 says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
 literal of `Int`s of the wrong length or of elements that do not fit, which
-the call reports later. The
-state is left as it was. -/
+the call reports later, nor a misfit when the getter takes another number of
+arguments, which the call reports (#1537). The state is left as it was. -/
 def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     CheckM Unit := do
   let s0 ← get
@@ -334,7 +340,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
         let ty ← tryCatch t fun err => do
           unless a matches .list .. && err matches .noMatchingInit _ do throw err
           pure .unknown
-        unless ty == .unknown || a matches .funRef _ && nameConverts ty prm.ty do
+        unless ty == .unknown || sig.params.length != rest.length + 1 || a matches .funRef _ && nameConverts ty prm.ty do
           expectArg .call prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then

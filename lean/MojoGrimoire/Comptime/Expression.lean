@@ -1,3 +1,5 @@
+import MojoGrimoire.Comptime.OwnIndex
+import MojoGrimoire.Comptime.ParameterParts
 import MojoGrimoire.Comptime.Apply
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
@@ -47,7 +49,10 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .type t => named (Print.tyText t)
   | .traits _ => named x
   | .types .. => erroneous sc (.valueAsType x)
-  | .family g .. => erroneous sc (.arityMismatch g 0 0)
+  | .family g .. =>
+    let source := (← get).source
+    if source.structs.any (·.name == g) && !source.cases.any (·.name == g) then named (openTypeName g) else
+      erroneous sc (if source.funs.countP (·.name == g) > 1 then .ambiguousCall g else .arityMismatch g 0 0)
   | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
@@ -218,7 +223,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     fitsOpened r sc fd.params (params ++ names) given
     pure params
   let [(i, fd, sig)] := all | do
-    let rivals := all.zipIdx.map fun ((i, fd, sig), k) =>
+    let rivals := throughTrait (← get) receiver m <| all.zipIdx.map fun ((i, fd, sig), k) =>
       (({ index := k, key := key i, params := (withSelf s fd).params, sig } : Rival), i, fd)
     let of (c : Rival) := (rivals.find? (·.1.index == c.index)).map (·.2)
     let bind (c : Rival) : M (List (Name × Meaning)) := do
@@ -301,18 +306,11 @@ def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr)
     let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
     some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
 
-/-- The error of a subscript by `i` of a constant of the type `t` that nothing
-reads. It comes before that of a constant that the run cannot have. -/
-def unreadIndex? (out : Program) (t : Ty) (i : Expr) : Option CheckError :=
-  match t with
-  | .struct s => do
-    let sd ← findStruct out s
-    if sd.methods.any (baseName ·.name == "__getitem__") then none else some (.notAList t)
-  | .list _ => (indices? i).map fun _ => .noMatchingMethod "__getitem__"
-  | .array .. => match indices? i with
-    | some [_] => some (.noMatchingMethod "__getitem__")
-    | _ => none
-  | _ => none
+/-- The call of the method with parameters in brackets that reads the place `p`, if one does. -/
+def readPart? (r : Reader) (sc : Scope) (p : Place) : M (Option Expr) := do
+  if let some e ← parameterPart? r sc p then return some (← r.expr sc e)
+  let some part ← openPart? r sc p | return none
+  some <$> partCall r sc part (Print.exprText 0 (.place p))
 
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
@@ -326,7 +324,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
   | none => do
-    if let some part ← openPart? r sc p then return ← heldPlaceOf (← partCall r sc part (Print.exprText 0 (.place p)))
+    if let some e ← readPart? r sc p then return ← heldPlaceOf e
     match p with
     | .var x => do
       if let some (h, parts) := nameParts x then
@@ -350,6 +348,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
           return .index (← r.place sc q) (typeValue u)
       if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
+      let i ← ownIndex r sc (← r.place sc q) i
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do

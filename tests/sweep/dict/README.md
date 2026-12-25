@@ -202,7 +202,8 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      sign extension: `b = fold(b ^ x, M)`.
    - Two words at once: `b = rotl((b + P1) ^ fold(x ^ P2, y ^ P3), 23)`.
      A 128-bit integer is its low and high word; one of 256 bits its low
-     half, then its high half (`t_hash_wide`).
+     half, then its high half (`t_hash_wide`). The lanes of a vector go in
+     pairs ([vector-functions](../vector-functions/README.md)).
    - A string of `n` bytes: `b = (b + n)·M`, then pairs of words: for
      more than 16 bytes the last 16, then each block of 16 from the start;
      for 9 to 16 the first 8 and the last 8; for 4 to 8 the first 4 and

@@ -29,6 +29,9 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 `None`, which only a call gives. -/
 def ValueTy (t : Ty) : Prop := t = .int ∨ t = .bool ∨ t = .noneType
 
+theorem valueTy_plain {t : Ty} (h : ValueTy t) : holdsPointer t = false := by
+  rcases h with rfl | rfl | rfl <;> rfl
+
 /-- Each element of the second of two lists of the same length is paired
 with one of the first. -/
 theorem exists_zip_of_mem {α β : Type} {xs : List α} {ys : List β} (len : ys.length = xs.length)
@@ -298,5 +301,12 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | short _ lc _ ih => exact ih lc
   | field _ _ _ _ _ scalar => rcases scalar with h | h <;> simp [ValueTy, h]
   | construct _ cons | initializer _ cons => exact absurd (notCons _ _ rfl) (by simp [cons])
+
+/-- The value of a place is a number or a `Bool`, so it holds no pointer. -/
+theorem ScalarTypedAs.placePlain {prog : Program} {strict : Prop} {vars : List VarState} {p : Place} {t : Ty}
+    (typed : ScalarTypedAs prog strict vars (.place p) t) : holdsPointer t = false := by
+  have plain {u : Ty} (scalar : u = .int ∨ u = .bool) : holdsPointer u = false := by
+    rcases scalar with rfl | rfl <;> rfl
+  cases typed <;> exact plain (by assumption)
 
 end MojoGrimoire.Soundness

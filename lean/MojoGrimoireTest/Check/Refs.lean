@@ -264,10 +264,10 @@ private def registerResult (conv : Conv) (os : List OriginPart := ["a"]) : Optio
 #guard registerResult .mutable == some (.escapingReference "sr")
 #guard registerResult .owned == some (.escapingReference "sr")
 #guard registerResult .ref == none
--- A missing name wins here. Its class remains on #440.
-#guard registerResult .read ["a", "missing"] == some (.invalidOrigin "sr")
-#guard registerResult .mutable ["a", "missing"] == some (.invalidOrigin "sr")
-#guard registerResult .owned ["a", "missing"] == some (.invalidOrigin "sr")
+-- A missing name comes first (#440).
+#guard registerResult .read ["a", "missing"] == some (.unknownVariable "missing")
+#guard registerResult .mutable ["a", "missing"] == some (.unknownVariable "missing")
+#guard registerResult .owned ["a", "missing"] == some (.unknownVariable "missing")
 
 -- A read of an Int fails before a later missing name.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
@@ -290,9 +290,8 @@ private def registerResult (conv : Conv) (os : List OriginPart := ["a"]) : Optio
   ⟨"g", [⟨.read, "a", .int⟩, ⟨.read, "a", .int⟩], .noneType, [], none, false⟩]) == some (.duplicate "a")
 
 -- `def sr(a: Int) -> ref [b, a] Int`: a name it does not know comes first.
--- The compiler reports it as `unknownVariable`, the model as `invalidOrigin`.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["b", "a"], false⟩]) == some (.invalidOrigin "sr")
+  [.ret (some (use "a"))], some ["b", "a"], false⟩]) == some (.unknownVariable "b")
 
 /-- The body of `main` once elaborated. -/
 private def elabMain (body : List Stmt) : List Stmt :=

@@ -18,7 +18,7 @@ declaration by first declaration of each name, and each method's with its
 struct's members once the free functions are checked. A body that calls a
 function or a method, by name, by an operator or by a subscript, makes
 Mojo resolve its signature there, and an error in that signature is
-reported at that use, before the rest of the body (#231). A method's lookup resolves its struct's declaration first.
+reported at that use, before the rest of the body (#231). A method's lookup resolves its struct first.
 -/
 
 namespace MojoGrimoire.Check
@@ -134,8 +134,17 @@ def registerOrigins (prog : Program) (key : Name) (fd : FunDecl) (byValue : Thun
   if os.any (fun o => (refs.lookup o).isNone && fd.params.any fun p => p.name == o && registerOrigin prog p)
     && byValue.get then throw (.escapingReference fd.name)
 
-/-- Rejects a function whose origin is not made of its parameters passed
-`read`, `mut`, `ref` or `var` (`registerOrigins`, #888). A reference of type
+/-- The error of the name `o` in an origin of the function `fn`, of which it is
+no parameter. A function, a type or another name of the program or of the
+prelude has no origin (`escapingReference`); nothing declares any other name
+(#440). -/
+def strayOrigin (prog : Program) (fn o : Name) : CheckError :=
+  if (findStruct prog o).isSome || (findFun prog o).isSome || isModuleName o || builtinName prog o
+  then .escapingReference fn else .unknownVariable o
+
+/-- Rejects a function whose origin is not made of its parameters
+(`strayOrigin`), or of one not passed `read`, `mut`, `ref` or `var`
+(`registerOrigins`, #888). A reference of type
 `None` is declared as any other, and its body rejected (#835).
 When `byValue` holds, a `read` parameter of a type used by value
 (`byValueIn`), such as `Int`, `Bool` or a `TrivialRegisterPassable` struct,
@@ -147,7 +156,7 @@ def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Na
   let tracked := fd.origin.map fun _ => fd.originNames.filter (!untrackedResults.contains ·)
   let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
   let prms ← os.mapM fun o => do
-    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
     pure prm
   registerOrigins prog key fd byValue os
@@ -163,7 +172,7 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
   | [] => pure ()
   | o :: os => do
     if untrackedResults.contains o then return ← originNames prog fd byValue os
-    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
       throw (.escapingReference fd.name)
     originNames prog fd byValue os

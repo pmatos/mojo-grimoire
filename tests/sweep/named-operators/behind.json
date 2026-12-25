@@ -2,10 +2,10 @@
   "note": "Probes of tests/sweep/named-operators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "named-operators/nb_T_bad": 1331,
+    "named-operators/nb_callself": 1331,
     "named-operators/nb_copy_bad": 1331,
     "named-operators/nb_init_list": 1331,
     "named-operators/nb_ipow_F_v": 1331,
-    "named-operators/nb_ipow_U_v": 1331,
-    "named-operators/nb_callself": 1331
+    "named-operators/nb_ipow_U_v": 1331
   }
 }

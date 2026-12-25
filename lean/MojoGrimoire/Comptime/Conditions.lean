@@ -74,6 +74,34 @@ def givenBy (p : Program) (k : Name) : List Name := match k with
   | k => (p.structs.filter fun tr => tr.trait && tr.name == k).flatMap fun tr =>
       (tr.methods.filter (!tr.requires ·)).map (·.name)
 
+/-- The types that the condition `c` asks `conforms_to` about, up to where its
+answer is known. -/
+def askedAbout (r : Reader) (sc : Scope) : Expr → M (List Ty)
+  | .call "conforms_to" [a, _] => do
+    let .type t ← r.meaning sc .unknown a | pure []
+    pure [t]
+  | .binary op a b => do
+    let ts ← askedAbout r sc a
+    let decided ← match op with
+      | .and => pure ((← told r sc a).1 == some false)
+      | .or => pure ((← told r sc a).1 == some true)
+      | _ => pure false
+    if decided then pure ts else pure (ts ++ (← askedAbout r sc b))
+  | .unary _ a => askedAbout r sc a
+  | _ => pure []
+
+/-- Notes that the part `part` of a declaration of the struct `x`, its traits or a
+method, needs what the structs in the types `ts` hold: whether a type conforms to a
+trait is asked of the whole type. -/
+def noteAsked (x : Name) (part : Site × Name) (ts : List Ty) : M Unit := do
+  let st ← get
+  let asked := ((ts.flatMap Ty.structNames).eraseDups).filter fun s =>
+    s != x && (findStruct st.out s).any fun sd => !sd.archetype && !sd.trait
+  for s in asked do
+    let (f, _) ← declareCheck "" (.member s 0) []
+    modify fun st => { st with checks := { st.checks with
+      needed := st.checks.needed ++ [(part, [f])] } }
+
 /-- The declaration `sd` as that of the struct `x` of the program, whose
 parameters are `params`: with the traits whose condition holds, and with the
 methods that these give it. A condition that is not known is recorded with the
@@ -86,7 +114,9 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   let mut has : List Name := []
   let mut lacks : List Name := []
   for (k, c) in conditions do
-    let (b, claim, e) ← told r { names := params, within := declScope x } c
+    let sc : Scope := { names := params, within := declScope x }
+    let (b, claim, e) ← told r sc c
+    if (← get).checking then noteAsked x (.fields x, traitsPart) (← askedAbout r sc c)
     if b == some true then has := has ++ [k] else
       let error (m : Name) : CheckError :=
         if b == some false then .violatedConstraint (.struct m) "where" else .unprovenConstraint m
@@ -96,7 +126,8 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   let mut dropped : List Nat := []
   for (k, c) in withWhere do
     let some fd := sd.methods[k]? | pure ()
-    let (b, claim, _) ← told r { names := [("Self", .type (.struct x))], within := declScope x } c
+    let sc : Scope := { names := [("Self", .type (.struct x))], within := declScope x }
+    let (b, claim, _) ← told r sc c
     let error : CheckError := if b == some false then .violatedConstraint (.struct fd.name) "where" else .unprovenConstraint fd.name
     if b != some true then modify fun st => { st with missing := (x, fd.name, error) :: st.missing }
     if b == some false then dropped := dropped ++ [k] else
@@ -105,6 +136,7 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
         gd.params.map (·.ty) == fd.params.map (·.ty) && (j < k || (whereOf source sd j).isNone))
       let name := if same.isEmpty then fd.name else s!"{fd.name}__w{k}"
       modify fun st => { st with keptMethods := ((x, k), name) :: st.keptMethods }
+      if (← get).checking then noteAsked x (.fields x, wherePart name) (← askedAbout r sc c)
   let done := withTraits { sd with conformances := sd.conformances ++ lacks } has
   if (← get).checking then return done
   -- What the traits give, in place of what is not there.

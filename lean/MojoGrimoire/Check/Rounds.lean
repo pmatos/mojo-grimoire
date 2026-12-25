@@ -30,9 +30,21 @@ def leastFailing (fails : Nat → Bool) : Nat → Nat → Nat → Nat
     if fails (low + half) then leastFailing fails fuel low half
     else leastFailing fails fuel (low + half + 1) (size - half - 1)
 
+/-- Those of the needs `ns` of a statement that come before its error `e`. An
+unknown name comes in the order of the text among them. The name of a struct is
+none: the error is that of a member that only a value of the struct has, which
+the struct is resolved for first. -/
+def neededBefore (prog : Program) (e : CheckError) : List Need → List Need
+  | [] => []
+  | .fails :: _ => []
+  | .name x :: ns =>
+    if e != .unknownVariable x then .name x :: neededBefore prog e ns
+    else if (findStruct prog x).isSome then .name x :: ns.take 1 else []
+  | n :: ns => n :: neededBefore prog e ns
+
 /-- Goes through the body `fd` at `who`, which `check` checks: each statement
-has what it needs resolved, and then its own error, if it has one. An unknown
-name comes in the order of the text among the needs of its statement. A name
+has what it needs resolved, and then its own error, if it has one
+(`neededBefore`). A name
 of the prelude is never unknown: that its use is not covered here is no error
 of the program, which the errors after it come before. -/
 def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
@@ -46,11 +58,7 @@ def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
     let n := leastFailing fails (needs.length + 1) 0 needs.length
     for ns in needs.take (n - 1) do ns.forM (resolveNeed prog who)
     if n > 0 then
-      let before := (needs[n - 1]?.getD []).takeWhile fun need => match need, e with
-        | .name x, .unknownVariable y => x != y
-        | .fails, _ => false
-        | _, _ => true
-      before.forM (resolveNeed prog who)
+      (neededBefore prog e (needs[n - 1]?.getD [])).forM (resolveNeed prog who)
     let _ ← located who (.error e)
 
 /-- Runs the check `f` of compile-time code, once: of a constant of a struct,

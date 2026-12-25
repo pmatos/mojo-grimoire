@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "br_g1", "statements": ["def f[X: Writable](k: Int = 3) -> Int:\n    return k\n\n\ndef main():\n    print(f[Int]())"], "outcome": "finished", "stdout": ["3"]},
+{"name": "br_g2", "statements": ["def f[X: Writable](k: Int = 3) -> Int:\n    return k\n\n\ndef main():\n    print(f[Int](4), f[String](k=5))"], "outcome": "finished", "stdout": ["4 5"]},
+{"name": "br_g3", "statements": ["def f[n: Int](k: Int = 3) -> Int:\n    return k + n\n\n\ndef main():\n    print(f[2]())"], "outcome": "finished", "stdout": ["5"]},
+{"name": "br_g4", "statements": ["struct S:\n    def __init__(out self):\n        pass\n    def f[X: Writable](self, k: Int = 3) -> Int:\n        return k\n    @staticmethod\n    def g[X: Writable](k: Int = 3) -> Int:\n        return k\n\n\ndef main():\n    print(S().f[Int](), S.g[Int]())"], "outcome": "finished", "stdout": ["3 3"]},
+{"name": "br_g5", "statements": ["def f[X: Writable & Defaultable](k: X = X()):\n    print(k)\n\n\ndef main():\n    f[Int]()"], "outcome": "finished", "stdout": ["0"]},
+{"name": "br_g6", "statements": ["def f[X: Writable](j: Int, k: Int = 3) -> Int:\n    return k + j\n\n\ndef main():\n    print(f[Int](1), f[Int](j=2))"], "outcome": "finished", "stdout": ["4 5"]}
+]}

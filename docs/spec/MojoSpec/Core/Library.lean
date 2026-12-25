@@ -16,6 +16,7 @@ type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
 the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
 take the number of their elements. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
+The types of iterators name the types of what they hold, one for `zip` any number.
 The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one, which a program may import as `DefaultHasher`, and the type of a parameter that takes
@@ -60,7 +61,8 @@ and `chr` are functions that a text in the language declares, once for each list
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
-two elements, and one that exchanges them. The statement `assert c, m` is a
+two elements, and one that exchanges them. Another turns the `flush` of a `print` into
+an empty text. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
@@ -174,9 +176,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 14970470851572770708
+MojoGrimoire.Core.libraryGenerics 12088384500526080214
 
-MojoGrimoire.Core.isLibraryName 1503124267095264267
+MojoGrimoire.Core.isLibraryName 1875027545117235846
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -186,7 +188,7 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 918309622694730603
+MojoGrimoire.Core.libraryHelpers 2409167304371988199
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 
@@ -278,7 +280,7 @@ MojoGrimoire.Core.fillingFunctions 15696511109077855844
 
 MojoGrimoire.Core.blockFunctions 17430832341381786754
 
-MojoGrimoire.Core.libraryTakes 12623007816853997502
+MojoGrimoire.Core.libraryTakes 4615425561596435154
 
 MojoGrimoire.Core.orderings 18274635318381213109
 

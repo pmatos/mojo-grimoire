@@ -176,6 +176,21 @@ def ownParts? (prog : Program) (env : TyEnv) (h : Name) (n : Nat) (e : Expr) : O
   guard (ts.any isTextSpan && ts.all fun t => isTextSpan t || t == codepointTy || t matches .num _ | .bool | .string)
   return es.mapIdx fun k e => .decl (ownPart h k) .unknown (some e)
 
+/-- The statements that are the error of an assignment to the parts `ps` of a tuple
+when one of them is a name that is no variable: the parts make a tuple first. The name
+of a type that is not generic, or of several functions, fits no element, and any other
+that has no value, such as that of a generic type, has the error of reading it. -/
+def fixedTargets (prog : Program) (env : TyEnv) (ps : List Stmt) : List Stmt :=
+  let named := ps.filterMap fun
+    | .assign (.var x) _ => if (env.lookup x).isSome then none else some (nameValue prog env x)
+    | _ => none
+  let isGeneric (r : Expr × Option Ty) := r.2.any fun t => (openTypeValue? t).isSome
+  let fitsNone (r : Expr × Option Ty) := r.2.any isTypeValueTy && !isGeneric r ||
+    (if let .funRef f := r.1 then isAmbiguousName f else false)
+  if named.any fitsNone then [.expr (.call (noMatchName tupleCall) [])] else
+  (named.find? fun r => r.2.isNone || isGeneric r).elim [] fun r =>
+    [.decl (unpackName ++ "!") .unknown (some r.1)]
+
 /-- The statements that hold in the hidden variable `h` the tuple `e`, of
 the type `t` if the program writes it, for the statements `rest` after it,
 which start with those of the pattern; `held` says that the places keep their
@@ -192,7 +207,9 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
   let u := (materialized e' u).getD .unknown
   let wrong := if u == .unknown then []
     else if exp != .unknown && u != exp && assigns ms then [Stmt.decl h exp (some e)]
-    else unpackError prog (partsOf h ms) e u
+    else
+      let fixed := if (tupleTypes? prog u).isSome then fixedTargets prog env (partsOf h ms) else []
+      if fixed.isEmpty then unpackError prog (partsOf h ms) e u else fixed
   if !wrong.isEmpty then kept ++ wrong else
     kept ++
     if moved then [.decl (ownedUnpack h) t (some e)]

@@ -171,6 +171,9 @@ four differences of rule 2.
       with a receiver (`ov_static`, `ov_static_mixed`).
 11. **A pointer from a pointer with no tracked origin** (`ut_*`). `Pointer(to=p[])` has the origin of `p`, also for
     a field or an element of `p[]`, and through `ref r = p[]`.
+12. **The text of a pointer** (`tx_*`) is its address, as `hex` writes it, in `print`, `String`, a t-string, `format`,
+    a list and an optional value. `repr(p)` is
+    `Pointer[mut=True, SIMD[DType.int, 1], address_space=AddressSpace.generic](0x10)` for a pointer to an `Int`.
 
 ## Not recorded
 
@@ -242,7 +245,7 @@ move.
   in `_set` have a setter too.
 - `dv_`: pointers and references to the values of dictionaries and other
   collections; `mv_1` to `mv_16`: one use each after the target moved.
-- `ut_`: pointers with no tracked origin.
+- `tx_`: the text of a pointer. `ut_`: pointers with no tracked origin.
 
 ## Status
 

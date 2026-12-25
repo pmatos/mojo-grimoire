@@ -54,10 +54,10 @@ private def inMain (body : List String) : List String :=
 #guard runLines (inMain ["\"\"\"Docs.\"\"\"", "print(\"a\", (\"b\"), 1)"]) ==
   some (.finished ["a b 1"])
 #guard runLines (inMain ["var s = \"a\""]) == some (.finished [])
-#guard outside (inMain ["for i in Optional(1): var s = \"a\""]) 7 outsideFor
-#guard outside (inMain ["for i in Optional(2): pass"]) 7 outsideFor
-#guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: print(reversed(range(1)))"]) 8
-  outsideIterator
+#guard outside (inMain ["for i in len(3).x: var s = \"a\""]) 7 outsideFor
+#guard runLines (inMain ["for i in Optional(2): print(i)"]) == some (.finished ["2"])
+#guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: print(String(1).resize(2))"]) 8
+  (outsideStringMember "resize")
 #guard outside (inMain ["for i in len(3).x: pass"]) 7 outsideFor
 #guard outside (inMain ["for i in range(3).end: pass"]) 7 outsideBuiltinValue
 -- A value that no loop can go over is an error of the program (#1597), after
@@ -73,10 +73,10 @@ private def inMain (body : List String) : List String :=
   "def main():", "    var ys = (Q([1]).ps + [2])^", "    print(ys)"] == some (.finished ["[1, 2]"])
 #guard outside ["@fieldwise_init", "struct List(Copyable):", "    var n: Int",
   "def main():", "    for i in List[Int](): pass"] 5 (outsideShadow "List")
-#guard outside (inMain ["var xs = [1]", "print(reversed(range(1)))", "for i in xs: pass"]) 8
-  outsideIterator
-#guard outside (inMain ["var r = range(2)", "for i in r: print(reversed(range(1)))"]) 8
-  outsideIterator
+#guard outside (inMain ["var xs = [1]", "print(String(1).resize(2))", "for i in xs: pass"]) 8
+  (outsideStringMember "resize")
+#guard outside (inMain ["var r = range(2)", "for i in r: print(String(1).resize(2))"]) 8
+  (outsideStringMember "resize")
 #guard rejects (inMain ["for i in range(\"a\"): pass"]) (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects (inMain ["var p = P(\"a\")"]) (.noMatchingInit (.struct "P"))
 #guard rejects (inMain ["print(f(\"a\"))"]) (.typeMismatch .int (.str "a"))
@@ -99,7 +99,7 @@ private def inMain (body : List String) : List String :=
 #guard rejects (inMain ["var r = range(3)", "var n = r.__len__"]) (.unsupportedBoundMethod "__len__")
 #guard rejects (inMain ["var r: range = range(3)"]) (.ambiguousCall "range")
 #guard runLines (inMain ["print(len(range(3)))"]) == some (.finished ["3"])
-#guard outside (inMain ["print(reversed(range(3)))"]) 7 outsideIterator
+#guard outside (inMain ["print(String(1).resize(2))"]) 7 (outsideStringMember "resize")
 
 -- Passing a mutable range field beside a length is allowed in both
 -- positions and in all three ways to call a function.
@@ -117,14 +117,14 @@ private def rangeArguments (params args : String) (message : Option String := no
 
 #guard rangeArguments "n: Int, mut y: Int" "len(r), r.end"
 #guard rangeArguments "mut y: Int, n: Int" "r.end, len(r)"
-#guard rangeArguments "n: Int, mut y: Int" "reversed(r), r.end" outsideIterator
-#guard rangeArguments "mut y: Int, n: Int" "r.end, reversed(r)" outsideIterator
+#guard rangeArguments "n: Int, mut y: Int" "String(1).resize(2), r.end" (outsideStringMember "resize")
+#guard rangeArguments "mut y: Int, n: Int" "r.end, String(1).resize(2)" (outsideStringMember "resize")
 
 -- For two excluded arguments the first wins, whatever the parameter's type.
 #guard rangeArguments "n: Int, y: range" "r.Element, r" "the compile-time member `Element`"
 #guard rejects (inMain ["var xs = List[Int](range(3), 4)"]) (.noMatchingInit (.list .int))
-#guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (.list .int))
-#guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (.list .int))
+#guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects (inMain ["var x = f(1) + range(2)"]) (.typeMismatch .int (RangeType.mk .zero .int).ty)
 
 -- A variable or a parameter named `print` makes the `print` statement a
@@ -149,9 +149,9 @@ private def rangeArguments (params args : String) (message : Option String := no
   "    var r = range(3)", "    print(r.n)"] == some (.finished ["3"])
 -- A destructor's body has `self` alone in scope, as the checker gives it,
 -- whatever parameters it declares.
-#guard outside ["struct Foo:", "    var x: Int", "    def __init__(out self):", "        self.x = 1",
+#guard readError ["struct Foo:", "    var x: Int", "    def __init__(out self):", "        self.x = 1",
   "    def __deinit__(deinit self, range: Int):", "        var y = reversed(range(2))", "def main():",
-  "    var f = Foo()"] 6 outsideIterator
+  "    var f = Foo()"] == none
 #guard readError ["struct Foo:", "    var x: Int", "    def __init__(out self):",
   "        self.x = 1", "    def __deinit__(deinit self, print: Int):", "        print(\"bye\")",
   "def main():", "    var f = Foo()"] == none
@@ -159,8 +159,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- initializer nor after the block.
 #guard runLines (inMain ["print(len(range(3)))", "var range = 5"]) == some (.finished ["3"])
 #guard runLines (inMain ["var range = len(range(3))", "print(range)"]) == some (.finished ["3"])
-#guard outside (inMain ["print(reversed(range(3)))", "var range = 5"]) 7 outsideIterator
-#guard outside (inMain ["var range = reversed(range(3))"]) 7 outsideIterator
+#guard runLines (inMain ["print(len(reversed(range(3))))", "var range = 5"]) == some (.finished ["3"])
+#guard runLines (inMain ["var range = reversed(range(3))", "print(len(range))"]) == some (.finished ["3"])
 #guard runLines (inMain ["if True:", "    var range = 5", "var x = range(3)", "print(x.end)"]) ==
   some (.finished ["3"])
 
@@ -171,9 +171,9 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- '__getitem__'" and "… 'pop'". The nested range returns in #239, the
 -- string literals in #238.
 #guard rejects ["def main():", "    var xs = List[Int](range(\"a\"))", "    print(len(xs))"]
-  (.noMatchingInit (.list .int))
+  (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects ["def main():", "    var xs = List[Int](range(range(3)))", "    print(len(xs))"]
-  (.noMatchingInit (.list .int))
+  (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs[\"a\"])"]
   (.noMatchingMethod "__getitem__")
 #guard rejects ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs.pop(\"a\"))"]
@@ -195,8 +195,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 #guard runLines (inMain ["if True:", "    pass", "else:", "    continue"]) == some (.finished [])
 #guard rejects (inMain ["if False:", "    pass", "else:", "    continue"]) (.notInLoop "continue")
 -- A construct outside the subset still excludes the program beside them.
-#guard outside (inMain ["var s = reversed(range(1))", "while True:", "    break"]) 7 outsideIterator
-#guard outside (inMain ["while True:", "    if reversed(range(1)): break"]) 8 outsideIterator
+#guard outside (inMain ["var s = String(1).resize(2)", "while True:", "    break"]) 7 (outsideStringMember "resize")
+#guard outside (inMain ["while True:", "    if String(1).resize(2): break"]) 8 (outsideStringMember "resize")
 -- A syntax error anywhere comes first, and nothing may follow either on
 -- its line but a `;`, as after any simple statement: `;;` is a syntax
 -- error, as the compiler fails to parse it.

@@ -1,4 +1,6 @@
+import MojoGrimoire.Parse.MathTraits
 import MojoGrimoire.Parse.Subscripts
+import MojoGrimoire.Parse.GenericValues
 import MojoGrimoire.Parse.NamedMembers
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.WholeValues
@@ -110,7 +112,12 @@ def askedMethod? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : 
   let _ ← ownIterable? prog t
   guard (f != "next" || env.mutableAt prog a)
   guard (conformsTo prog t (if f == "next" then "Iterator" else "Iterable"))
-  return bindMethod prog env (iteratedPlace ("$ref$" ++ f) a) (if f == "next" then "__next__" else "__iter__") []
+  let p := iteratedPlace ("$ref$" ++ f) a
+  if f != "next" then return bindMethod prog env p "__iter__" []
+  if isIteratorTy t then return .method p "$next" []
+  let given := bindMethod prog env p "__next__" []
+  -- `next` moves the element once more than `__next__` does.
+  return if declaresInit prog false then .method (.transferred (.deref "$refNext" given)) "$takeFirst" [] else given
 
 /-- The place and the method that the call `p.m(…)` calls: when `m` is a field whose struct has a `__call__`
 that takes any number of arguments, that method of `p.m` (#1917). -/
@@ -149,7 +156,9 @@ another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
 that is given it needs (`unmoved`). -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
   | .call f args =>
-    if let some e := askedMethod? prog env f args then e else
+    if let some e := askedMethod? prog env f args <|> askedMath? prog env iteratedPlace f args then e else
+    let args := if f != "range" || !builtinName prog f || (env.lookup f).isSome || (findFun prog "_one_index").isNone then args else
+      args.map fun a => indexedBy prog "_one_index" (a, (inferExpr prog env .unknown a).2)
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
@@ -173,7 +182,7 @@ mutual
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
   | .field p f =>
-    let p := memberBase prog env (bindPlace prog env p)
+    let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
     let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
@@ -182,7 +191,7 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .index p i =>
-    let (p, i) := (memberBase prog env (bindPlace prog env p), bindExpr prog env i)
+    let (p, i) := (methodBase prog env (memberBase prog env (bindPlace prog env p)), bindExpr prog env i)
     if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .transferred p =>
     let p := bindPlace prog env p
@@ -198,9 +207,10 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .copy p => .copy (memberBase prog env (bindPlace prog env p))
   | .call f args => unmoved (bindMade prog env (.call f (bindList prog env args)))
   | .method p m args =>
-    let p := memberBase prog env (bindPlace prog env p)
+    let p := instanceBase prog env (memberBase prog env (bindPlace prog env p))
     let args := env.numberArgs prog p m (bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
+    if let some (.index q i) := sliceSubscript? prog env p m args then readIndices prog env (bindIndices prog env q [i]) else
     if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
     else if let some e := env.namedMember prog p m args then e
@@ -250,7 +260,7 @@ def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
 
 /-- The statement `st` with the calls in its own expressions bound, but not
 those in the blocks it holds. A call that is bound stays as it is. -/
-def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
+def bindCalls (prog : Program) (env : TyEnv) (st : Stmt) : Stmt := match sliceTarget prog env st with
   | .decl x t init => .decl x t (init.map (bindGiven prog env))
   | .refDecl x e => .refDecl x (bindExpr prog env e)
   | .assign p e => match p with

@@ -1,0 +1,40 @@
+def ko(x: Int) -> Int:
+    return 1
+def ko() -> Int:
+    return 1
+struct S:
+    var x: Int
+    def __init__(out self):
+        self.x = 1
+    def __add__(self, o: Int) -> Int:
+        return 1
+    def __getitem__(self, i: Int) -> Int:
+        return i
+    def __eq__(self, o: Int) -> Bool:
+        return True
+    def m(self, o: Int) -> Int:
+        return 1
+struct S2:
+    var x: Int
+    def __init__(out self):
+        self.x = 1
+    def __add__(self, o: Int) -> Int:
+        return 1
+    def __add__(self, o: Bool) -> Int:
+        return 1
+struct F:
+    var x: Int
+    def __init__(out self):
+        self.x = 1
+    def __add__(self, o: def(Int) thin -> Int) -> Int:
+        return o(1)
+def main() raises:
+    var s = S()
+    var xs = [1, 2]
+    var t = "ab"
+    var n = 5
+    var d = {1: 2}
+    var r = range(5)
+#each
+    $body
+#end

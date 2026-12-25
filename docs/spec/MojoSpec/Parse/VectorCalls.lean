@@ -70,7 +70,7 @@ The other methods of a pointer to a $`T` that stand for calls (`pointerHelper`) 
 
 :::readable MojoGrimoire.Parse.vectorFunction
 *Rule: functions of the prelude on vectors.* `len` gives the number of lanes.
-`min`, `max`, `abs`, `round`, `divmod`, `pow`, `any` and `all` take a vector as
+`min`, `max`, `abs`, `round` to a whole number, `divmod`, `pow`, `any` and `all` take a vector as
 their first argument. The other arguments of `min` and `max` become vectors of the
 type of the first, or the call is `noMatchingInit`.
 :::
@@ -87,14 +87,13 @@ boolean scalars for `pack_bits`.
 
 :::readable MojoGrimoire.Parse.vectorConversion
 *Rule: the calls that are operations on vectors.* They are the constructions
-of a vector, a function of the prelude or of `std.math` whose first argument is
-one, and `bitcast` and `pack_bits`. Those of `std.math` are outside the subset. `SIMD` without brackets is `noMatchingInit`. A function that
+of a vector, a function of the prelude whose first argument is one, and `bitcast`
+and `pack_bits`. `SIMD` without brackets is `noMatchingInit`. A function that
 the program declares hides the one of its name.
 :::
 
 ```pins
 MojoGrimoire.Parse.pointerLanes 158375545881703921
-
 
 MojoGrimoire.Parse.Operand 3802302213847027960
 
@@ -130,11 +129,11 @@ MojoGrimoire.Parse.vectorMethod.call? 13902214866998527792
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
-MojoGrimoire.Parse.vectorFunction 2128529101058690866
+MojoGrimoire.Parse.vectorFunction 1910759371439682396
 
 MojoGrimoire.Parse.bitsFunction 3060602259539412351
 
-MojoGrimoire.Parse.vectorConversion 5906546159139973129
+MojoGrimoire.Parse.vectorConversion 7374678174958534343
 
 MojoGrimoire.Parse.pointerHelper 18119539733241650527
 ```

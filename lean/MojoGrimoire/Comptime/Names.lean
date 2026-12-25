@@ -31,6 +31,8 @@ structure Reader where
   /-- What a place is, if that is known at compile time. -/
   known : Scope → Place → M (Option Meaning)
   block : Scope → List Stmt → M (List Stmt)
+  /-- The error of an expression by itself. -/
+  wrong : Scope → Expr → M (Option CheckError) := fun _ _ => pure none
 
 /-- The struct or trait `s` of the program as written. -/
 def sourceStruct? (s : Name) : M (Option StructDecl) := do

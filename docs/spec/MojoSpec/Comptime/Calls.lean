@@ -42,11 +42,11 @@ others choose the instance. The origins stay in the type of the value.
 ```pins
 MojoGrimoire.Comptime.staticOpen 14022642036024319863
 
-MojoGrimoire.Comptime.methodCall 3628643407339548230
+MojoGrimoire.Comptime.methodCall 11219677263725173007
 
 MojoGrimoire.Comptime.methodStep 852294889025893207
 
-MojoGrimoire.Comptime.callStep 9713955384236606185
+MojoGrimoire.Comptime.callStep 10598763014227397357
 
-MojoGrimoire.Comptime.exprStep 6194454938998232473
+MojoGrimoire.Comptime.exprStep 1593899481508566397
 ```

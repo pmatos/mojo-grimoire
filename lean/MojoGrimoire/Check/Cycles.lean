@@ -98,6 +98,25 @@ def deinitCycle (prog : Program) (sd : StructDecl) (t : Ty) : Option Name :=
         (prog.structs.length + 1) [sd.name] [] v).1
     | _ => none
 
+/-- The program where an `Optional` holds its value by value, which its struct
+keeps in a list. -/
+def withOptionalValues (prog : Program) : Program :=
+  { prog with index := .mk none, structs := prog.structs.map fun sd =>
+      if !isOptionalName sd.name then sd else
+      { sd with fields := sd.fields.map fun
+        | (x, .list t) => (x, t)
+        | f => f } }
+
+/-- The struct on a cycle of fields through an `Optional` that the struct `sd`
+starts: an `Optional` of a struct holds it as a field does (`cycleThrough`). -/
+def optionalCycle (prog : Program) (sd : StructDecl) : Option Name :=
+  let optional (t : Ty) : Bool := match t with
+    | .struct s => isOptionalName s
+    | _ => false
+  if !sd.fields.any (optional ·.2) then none else
+  let prog := withOptionalValues prog
+  (sd.fields.filter (optional ·.2)).findSome? (cycleThrough prog sd.name ·.2)
+
 /-- The struct on a cycle of fields that the compiler rejects when the copy
 initializer it synthesizes after `__init__` asks whether a field of type
 `t` can be copied trivially: only a field that holds an

@@ -201,6 +201,14 @@ a reference, stays a literal when an argument holds a subscript read late,
 as the two are read in turn.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.nestedInList MojoGrimoire.Parse.TyEnv.listSource
+*Rule: the literal in $`\mathsf{List}[u](e)`.* When the first element of the literal $`e` is a
+$`u`, its other elements are expected to be one as well, so a nested literal among
+them is typed as a $`u`. In any other case the elements are typed on their own. A
+transfer as the argument, or as that of $`p.\mathsf{\_\_init\_\_}(e)` on a list
+$`p`, is borrowed.
+:::
+
 ```pins
 MojoGrimoire.Check.rangeMethod 15859336576579010222
 
@@ -220,7 +228,7 @@ MojoGrimoire.Parse.rangeElement 8715399891995143320
 
 MojoGrimoire.Parse.TyEnv.indexCall 7735411568381139287
 
-MojoGrimoire.Parse.TyEnv.printArg 18197190277082815083
+MojoGrimoire.Parse.TyEnv.printArg 10673639474956964556
 
 MojoGrimoire.Parse.openLiteralTy 1104153350109229787
 
@@ -228,7 +236,7 @@ MojoGrimoire.Parse.elemExpected 15366891041196042481
 
 MojoGrimoire.Parse.foldable 15250810531883105228
 
-MojoGrimoire.Parse.literalResult 15780159645619119737
+MojoGrimoire.Parse.literalResult 16438263170102815458
 
 MojoGrimoire.Parse.showable 709813700482485113
 
@@ -259,4 +267,8 @@ MojoGrimoire.Parse.indexArg 3493517567224267492
 MojoGrimoire.Parse.listElement 15172755404358461203
 
 MojoGrimoire.Parse.placeIndex 5412627129375237891
+
+MojoGrimoire.Parse.TyEnv.nestedInList 15180196400156897782
+
+MojoGrimoire.Parse.TyEnv.listSource 10709564195505792271
 ```

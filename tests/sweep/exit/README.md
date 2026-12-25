@@ -106,7 +106,6 @@ and writes the place of the call in the source file, so it is not recorded.
 
 The model has the rule, but for these, in `behind.json`: the manager of a
 `with` that ended before the call (`t_with_exit`), `tempord`, where an `Int` is
-`Intable`, the function `exit` as a value (`funval`), and `raise f()` in a `try`
-(`raise_never_in_try`). `temps_random` has 44
+`Intable`, and `raise f()` in a `try` (`raise_never_in_try`). `temps_random` has 44
 of the runs of random programs; the names are `rFILE_FUNCTION_ARGUMENT`.
 `lifetimes/` has the numbers for the variables.

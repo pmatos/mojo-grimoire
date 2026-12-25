@@ -1,4 +1,5 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.TypeValue
+import MojoGrimoire.Check.Errors
 
 /-!
 The traits of the prelude: those that each inherits, and those that the types of
@@ -20,12 +21,16 @@ def preludeParents : Name → List Name
   | "TrivialRegisterPassable" => ["Copyable", "Deinitable", "ImplicitlyCopyable", "Movable", "RegisterPassable"]
   | _ => []
 
+/-- The traits of `std.math` that its functions ask for (#2047). -/
+def mathTraitNames : List Name :=
+  ["Ceilable", "Floorable", "Truncable", "CeilDivable", "DivModable"]
+
 /-- The traits of the prelude that `Int` and the other number types conform to. -/
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
    "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized",
-   "Roundable"]
+   "Roundable"] ++ mathTraitNames
 
 /-- The traits of the prelude that `Bool` conforms to. -/
 def boolTraits : List Name :=
@@ -52,5 +57,17 @@ def staticStringTraits : List Name :=
 /-- The traits of `Never`: those that a type has whose values need nothing. -/
 def neverTraits : List Name :=
   ["AnyType", "Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
+
+/-- The error of the type `t` where one with the trait `k` is asked for. The name
+of a generic type alone gives a parameter no type at all (`typeAsValue`). -/
+def lackedTrait (k : Name) (t : Ty) : CheckError :=
+  match openTypeValue? t with
+  | some x => .typeAsValue x
+  | none => .typeMismatch (.struct k) t
+
+/-- Whether an argument of the type `t` lacks the trait `k` although the type in
+brackets has it: the value `None` is neither `Writable` nor `Defaultable`, and
+`NoneType` is both. -/
+def valueLacks (t : Ty) (k : Name) : Bool := t == .noneType && ["Writable", "Defaultable"].contains k
 
 end MojoGrimoire.Check

@@ -102,6 +102,12 @@ of one of the two functions without a call has no effect.
 struct, a trait or a function with the name of an import is a `duplicate`.
 :::
 
+:::readable MojoGrimoire.Parse.memberGenerics
+*Definition: an imported generic type by its name alone.* A file that imports `Set` may name a
+member of it without its parameters, `Set.x`, as one may of a generic type that needs no
+import.
+:::
+
 ```pins
 MojoGrimoire.Parse.moduleName 545347457191048276
 
@@ -121,11 +127,11 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 5384629588682638834
+MojoGrimoire.Parse.withBuildImports 6691116071550359576
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 258747194248308176
+MojoGrimoire.Parse.modelled 10064074481622063569
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
@@ -136,4 +142,6 @@ MojoGrimoire.Parse.structNames 15497095894489452394
 MojoGrimoire.Parse.computesLevel 4120895798242228585
 
 MojoGrimoire.Parse.namesLevels 8877634617384136104
+
+MojoGrimoire.Parse.memberGenerics 16845549266309967717
 ```

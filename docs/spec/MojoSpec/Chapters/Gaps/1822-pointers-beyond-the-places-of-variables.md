@@ -1,10 +1,12 @@
 # Pointers beyond the places of variables
 
 ```
+def first[o: ImmOrigin](ref [o] a: Int) -> Int:
+    return a
+
 def main():
     var x = 1
-    var p = Pointer(to=x)
-    print(p)              # the address that a pointer holds, as text
+    print(first[origin_of(x)](x))    # an origin that the call writes
 ```
 
 The specification defines the pointers that `Pointer(to=p)`, `unsafe_ptr` and
@@ -12,8 +14,8 @@ an address make, their types and origins, and when they are valid. It has none
 of these
 ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)):
 
-- The text of a pointer, `print(p)` or `String(p)`. The numbers that addresses
-  have are not specified, so the output of `print(Int(p))` is not either.
+- The numbers that addresses have, and with them the output of `print(p)` and
+  `print(Int(p))`.
 - Bytes of a list, a text, a pointer or an optional value, as in
   `xs.unsafe_ptr().unsafe_bitcast[Int]()` for a list `xs` of texts
   ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
@@ -44,5 +46,3 @@ of these
 - An index in an origin that is an operation or a call, as in `ref [self.xs[i + 1]] T`, and a
   reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
 - An origin that the call writes, as in `f[origin_of(x)](x)`.
-- An index into what a call or an operator gives, such as `(p + 1)[]` and
-  `[1, 2][0]` ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).

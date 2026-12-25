@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Reader
 *Definition: the parts of expansion.* Reading an expression, a place, a type
 and a block gives what stands for each in the program without compile-time
-code. Reading an expression at compile time gives what it means.
+code. Reading an expression at compile time gives what it means, and an expression by
+itself may be an error.
 :::
 
 :::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.declaresName MojoGrimoire.Comptime.constantOf
@@ -88,7 +89,7 @@ MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
-MojoGrimoire.Comptime.Reader 5288690669486932734
+MojoGrimoire.Comptime.Reader 253276997090287296
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
