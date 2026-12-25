@@ -58,11 +58,17 @@ one element,
 - `repeat(x, times=n)` holds a copy of `x`, moved once, and gives copies of that.
 :::
 
+:::readable MojoGrimoire.Parse.functionInits
+*Rule: what a function does with an iterator that it is given.* It copies the iterator when it reads, and moves it
+when it owns. The iterator that it makes takes this value by one more move, and in a `zip` by two.
+:::
+
 :::readable MojoGrimoire.Parse.productIterSource MojoGrimoire.Parse.flatIterSource
 *Rule: `product`.* `product(a, b)` holds one element of `a`, which it moved twice, and walks a
 copy of `b`. Each tuple gets a copy of the held element, made after that of `b` was taken and moved. When the copy
-of `b` ends, the held element dies once `a` has given the next one. `product(a, b, c)` is
+of `b` ends, the product makes the next copy of `b` and then asks `a`. The held element dies once `a` has given the next one. `product(a, b, c)` is
 `product(a, product(b, c))` with the elements of its tuples in one.
+It copies or moves all three before it makes the first pair.
 :::
 
 :::readable MojoGrimoire.Parse.copiedIterSource MojoGrimoire.Parse.movedIterSource
@@ -77,7 +83,7 @@ that no variable holds is never copied.
 - `next(it)` moves the element once more than `__next__` does.
 - `it.bounds()` gives the least number of elements that are left, and the most if there is one.
 - `it.count()` and `it.nth(n)` own the iterator and take elements to the end, or up to the one
-  after `n` others, which `nth` gives in an `Optional`.
+  after `n` others, which `nth` gives in an `Optional`. A negative `n` ends the run.
 - `List(it)` makes a copy of `it` that says how many elements there are at least, reserves room for them, and
   walks another copy. Each element moves three times.
 - `any(it)` and `all(it)` take elements until the answer is known.
@@ -103,7 +109,7 @@ MojoGrimoire.Parse.reversedFloatSource 10453629825283349745
 
 MojoGrimoire.Parse.enumerateIterSource 1678277788053264211
 
-MojoGrimoire.Parse.zipIterSource 16112113093280859385
+MojoGrimoire.Parse.zipIterSource 15173839416064641164
 
 MojoGrimoire.Parse.mapIterSource 18050602018848352228
 
@@ -123,9 +129,9 @@ MojoGrimoire.Parse.countIterSource 6356798721178065581
 
 MojoGrimoire.Parse.repeatIterSource 13806575099798755051
 
-MojoGrimoire.Parse.productIterSource 11134632968511844630
+MojoGrimoire.Parse.productIterSource 10085585423724530784
 
-MojoGrimoire.Parse.flatIterSource 18109942941307624032
+MojoGrimoire.Parse.flatIterSource 1258242057338783853
 
 MojoGrimoire.Parse.copiedIterSource 1396797421546304854
 
@@ -135,9 +141,11 @@ MojoGrimoire.Parse.nextIterSource 14134335111609295809
 
 MojoGrimoire.Parse.boundsIterSource 13972735565124566247
 
-MojoGrimoire.Parse.takenIterSource 6655208686900331786
+MojoGrimoire.Parse.takenIterSource 15050614593149472509
 
 MojoGrimoire.Parse.listedIterSource 9996102447589911397
 
 MojoGrimoire.Parse.testedIterSource 10994773347897285536
+
+MojoGrimoire.Parse.functionInits 770047531379241957
 ```

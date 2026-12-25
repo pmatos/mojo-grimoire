@@ -59,7 +59,7 @@ UTF-8 is outside the subset.
 be valid UTF-8, or the read raises, with the position already moved on. A
 path gives its forms and parts as texts. A
 prompt is printed before the line is read, so it is printed too when there is no
-line. What is known of a file comes as three numbers. What a library function
+line. The number and the parts of an error come from its text. What is known of a file comes as three numbers. What a library function
 does that has no meaning here is outside the subset.
 :::
 
@@ -88,7 +88,7 @@ MojoGrimoire.Interp.writeText 10929985735030661056
 
 MojoGrimoire.Interp.inputLine 6845825747945579981
 
-MojoGrimoire.Interp.inputResult 7801076374841212401
+MojoGrimoire.Interp.inputResult 7303618840684831492
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 

@@ -14,19 +14,24 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The iterator of the kind `g` that holds a pointer to what `e` gives, a place
-or a value that a hidden variable then holds. It only reads the elements when
-`reads` holds. -/
-def TyEnv.pointingIterator (prog : Program) (env : TyEnv) (g : Name) (reads : Bool) (e : Expr) : Option (Expr × Ty) := do
+/-- A pointer to what `e` gives, a place or a value that a hidden variable then holds, with
+its type. It only reads when `reads` holds. -/
+def TyEnv.pointerTo (prog : Program) (env : TyEnv) (reads : Bool) (e : Expr) : Option (Expr × Ty) := do
   let made := pointerMade e
   let made := if reads || !(e matches .place _) then .list (.listIter .unknown (.pointer .reading .open)) [made] else made
   let (made, t) := env.settle prog (made, some (.listIter .unknown (.pointer .inferred .open)))
-  let t := iteratorOf g [← t]
+  return (made, ← t)
+
+/-- The iterator of the kind `g` that holds a pointer to what `e` gives (`TyEnv.pointerTo`). -/
+def TyEnv.pointingIterator (prog : Program) (env : TyEnv) (g : Name) (reads : Bool) (e : Expr) : Option (Expr × Ty) := do
+  let (made, t) ← env.pointerTo prog reads e
+  let t := iteratorOf g [t]
   pure (construction t [made], t)
 
 /-- The iterator over the argument `a` of the type `t` that an iterator function
 takes, with its type. The version of the function that `taken` says owns it asks an iterator
-that no variable holds for itself, and the other one for a copy. -/
+that no variable holds for itself, and the other one for a copy. The owning version also takes
+one that a variable holds, which then has to be implicitly copyable. -/
 def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a : Expr) (taken := false) : Option (Expr × Ty) := do
   if (rangeType? t).isSome || isIteratorTy t && copyingOf prog t == .implicit then return (a, t)
   if isIteratorTy t then
@@ -34,7 +39,7 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
       | .place p => p
       | .transfer p => .transferred p
       | a => .deref "$refIterator" a
-    return (if a matches .place _ then .copy p else .method p (if taken then "$into" else "copy") [], t)
+    return (if a matches .place _ then (if taken then a else .copy p) else .method p (if taken then "$into" else "copy") [], t)
   if let .listIter _ (.view _) := t then
     let (e, u) := env.heldElement prog (a, some t)
     let u := iteratorOf "_ListIter" [← u]
@@ -73,6 +78,23 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
         | e => .deref "$refIterable" e
       pure (.method p fd.name [], fd.result)
 
+/-- The iterator `a` of the type `t`, as an iterator function takes it when it copies its
+iterators, or owns them when `own` holds: one that a variable holds is not copied
+before the call. A function that reads borrows `p^`, as any other does. -/
+def TyEnv.givenIterator (prog : Program) (env : TyEnv) (reads own : Bool) (t : Ty) (a : Expr) : Option (Expr × Ty) :=
+  if isIteratorTy t && copyingOf prog t != .implicit then some (a, t) else
+  env.iteratorOver prog reads t (match a with | .transfer p => if own then a else .place p | a => a) own
+
+/-- The iterator of the type `t` that a function makes of the iterators `is` and what
+else it is given, `more`. Of the arguments `args` it copies the iterators, or moves them
+when `own` holds (`functionInits`). It makes one over any other argument itself. What has
+pointers to iterators has no other initializer. -/
+def givenIterators (t : Ty) (own : Bool) (args : List Expr) (is : List (Expr × Ty)) (more : List Expr) : Expr :=
+  let given := (genericOf? (heldStruct (typeName t))) == some "_FlatIterator" || args.any fun | .callValue t _ [] => isIteratorTy t || (rangeType? t).isSome | _ => false
+  let plain := !given || is.any fun (_, t) => (borrowedIterator? t).isSome
+  let made := Expr.call (if plain then typeName t else overloadName (heldStruct (typeName t)) (if own then 1 else 2)) (is.map (·.1) ++ more)
+  if holdsPointer t then .list t [made] else made
+
 /-- The kind of iterator that the function `f` makes. -/
 def iteratorKinds : List (Name × Name) :=
   [("enumerate", "_Enumerate"), ("zip", "_ZipIterator"), ("map", "_MapIterator"), ("filter", "_FilterIterator"),
@@ -85,8 +107,9 @@ def iteratorKinds : List (Name × Name) :=
 def TyEnv.iteratorValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   let typed (r : Expr × Ty) : Expr × Option Ty := (r.1, some r.2)
   let value : Option (Expr × Ty) := do
-    let over (reads : Bool) (a : Expr) (taken := true) : Option (Expr × Ty) := match a with
-      | .callValue t a [] => env.iteratorOver prog reads t a taken
+    let place (a : Expr) : Bool := a matches .callValue _ (.place _) []
+    let over (reads : Bool) (a : Expr) (own : Bool) : Option (Expr × Ty) := match a with
+      | .callValue t a [] => env.givenIterator prog reads own t a
       | _ => none
     let iterables (args : List Expr) : List (Expr × Ty) := args.filterMap fun
       | .callValue t a [] => some (match a with
@@ -115,33 +138,42 @@ def TyEnv.iteratorValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) :
         return ← env.pointingIterator prog "_ReversedKeyIter" false a
       let f ← iteratorCallee? f
       let g ← iteratorKinds.lookup f
-      let make (is : List (Expr × Ty)) (more : List (Expr × Ty)) (last : List Expr) : Expr × Ty :=
+      let make (g : Name) (is : List (Expr × Ty)) (own : Bool) (more : List (Expr × Ty)) (last : List Expr) : Expr × Ty :=
         let t := iteratorOf g ((is ++ more).map (·.2))
-        (construction t ((is ++ more).map (·.1) ++ last), t)
+        (givenIterators t own args is (more.map (·.1) ++ last), t)
+      let one (reads : Bool) (a : Expr) (more : List (Expr × Ty)) (last : List Expr) : Option (Expr × Ty) := do
+        return make g [← over reads a !(place a)] (!place a) more last
       match f, args with
-      | "zip", args => return make (← args.mapM (over true · ((env.iterablesOwned prog (iterables args)).getD true))) [] []
+      | "zip", args => do
+        let own := (env.iterablesOwned prog (iterables args)).getD false
+        let is ← args.mapM fun
+          | a@(.callValue t e []) =>
+            if !own && isIteratorTy t && copyingOf prog t != .implicit then env.pointerTo prog true (match e with | .transfer p => .place p | e => e)
+            else over true a own
+          | _ => none
+        return make g is own [] []
       | "product", args => do
-        let taken := (env.productOwned prog (iterables args)).getD true
+        let own := (env.productOwned prog (iterables args)).getD false
         let places := args.zipIdx.filterMap fun
           | (.callValue _ (.place p) [], k) => some (p, k)
           | _ => none
         -- Two arguments that are the same place only read it.
         let shared (k : Nat) := places.any fun (p, i) => i == k && places.any fun (q, j) => j != k && overlaps p q
-        let is ← args.zipIdx.mapM fun (a, k) => over (shared k) a taken
+        let is ← args.zipIdx.mapM fun (a, k) => over (shared k) a own
+        if is.length < 3 then return make g is own [] []
         -- That of the last two, then of the one before them and that, and so on.
-        let last :: before := is.reverse | none
-        let all := before.zipIdx.foldl (init := last) fun all (i, k) =>
-          let pair := make [i, all] [] []
-          let t := iteratorOf "_FlatIterator" [pair.2]
-          if k == 0 then pair else (construction t [pair.1], t)
-        return all
+        let last :: before := is.reverse.map (·.2) | none
+        let t := before.zipIdx.foldl (init := last) fun all (t, k) =>
+          let pair := iteratorOf g [t, all]
+          if k == 0 then pair else iteratorOf "_FlatIterator" [pair]
+        return (givenIterators t own args is [], t)
       | "map", [a, .callValue h fn []] | "filter", [a, .callValue h fn []] | "take_while", [a, .callValue h fn []]
-      | "drop_while", [a, .callValue h fn []] => return make [← over true a] [(fn, h)] []
-      | "enumerate", [a, n] => return make [← over false a] [] [n]
-      | "take", [a, n] | "drop", [a, n] => return make [← over true a] [] [n]
-      | "cycle", [a] => return make [← over false a] [] []
-      | "count", [n, step] => return make [] [] [n, step]
-      | "repeat", [.callValue t e [], n] =>  return make [] [(borrowedTransfer e, t)] [n]
+      | "drop_while", [a, .callValue h fn []] => one true a [(fn, h)] []
+      | "enumerate", [a, n] => one false a [] [n]
+      | "take", [a, n] | "drop", [a, n] => one true a [] [n]
+      | "cycle", [a] => one false a [] []
+      | "count", [n, step] => return make g [] false [] [n, step]
+      | "repeat", [.callValue t e [], n] =>  return make g [] false [(borrowedTransfer e, t)] [n]
       | _, _ => none
     | _ => none
   value.elim r typed
@@ -216,7 +248,7 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
   let [(e, some t)] := args.get | none
   if f == "iter" then
     guard (t matches .list _ | .array .. | .listIter _ (.view _) || (collectionEntry? prog t).isSome || isOptionalTy t)
-    let (e, t) ← env.iteratorOver prog false t e
+    let some (e, t) := env.iteratorOver prog false t e | return (.call (iteratorCallee f) [e], none)
     return (e, some t)
   guard (isIteratorTy t)
   let u ← iteratorElem? prog t

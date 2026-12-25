@@ -154,6 +154,7 @@ function, destroying values and evaluating `b`.
 :::readable MojoGrimoire.Interp.gathered
 *Definition: `xs` for a parameter `*xs`.* It is a value that holds the location of
 each argument, and a reference to it. The arguments stay where they are.
+The copy that `T(copy=x)` makes is taken out of the place that held it, with no move.
 :::
 
 ```pins
@@ -221,5 +222,5 @@ MojoGrimoire.Interp.destroyWith 8347060745356049753
 
 MojoGrimoire.Interp.CallTemps 3600644257054640845
 
-MojoGrimoire.Interp.gathered 17963607956730554162
+MojoGrimoire.Interp.gathered 2372232875734496005
 ```

@@ -22,7 +22,7 @@ def TyEnv.walkedExpr (prog : Program) (env : TyEnv) : Nat → Expr → Expr × O
     | .call f args =>
       let g := (givenNames f).2
       if (env.lookup f).isNone && ("reversed" :: iteratorFunctions ++ iterationFunctions).contains g && libraryNames prog g then
-        (env.functionCall prog f (Thunk.mk fun _ => walkedArgs prog f (args.map (env.walkedExpr prog fuel))) true).getD
+        (env.functionCall prog f (Thunk.mk fun _ => walkedArgs prog f (args.map (env.walkedExpr prog fuel)) true) true).getD
           (inferExpr prog env .unknown e)
       else inferExpr prog env .unknown e
     | e => inferExpr prog env .unknown e

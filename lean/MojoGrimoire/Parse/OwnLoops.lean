@@ -103,7 +103,8 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
   let outer := env.push it u
   let (call, elem) := inferExpr prog outer .unknown (bindMethod prog outer (.var it) "__next__" [])
   let elem := elem.getD .unknown
-  let byRef := outer.refResult prog call
+  -- A view that the element holds is read as one (`heldShown`), which is no reference to the element.
+  let byRef := outer.refResult prog call && !(call matches .method _ "$seen" _)
   let (y, b) := nameElement x (!byRef) b body
   let late := y.startsWith (lateName "")
   let (x, y) := if late then
@@ -112,12 +113,13 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
     else (y, y)
   let h := nextName ++ suffix
   let held := Place.var h
-  let next := if y.startsWith (unusedName "") || y == "_" then b.bind y elem (.transfer held)
+  let next := if y.startsWith (unusedName "") || y == "_" || isView elem then b.bind y elem (.transfer held)
     else b.bind y elem (.method (.transferred held) "$takeFirst" [])
   let inner := outer.push h elem
   let inner := if y == "_" then inner else
     let inner := inner.push y elem
-    if b == .plain then { inner with fixed := y :: inner.fixed } else inner
+    if b == .plain then { inner with fixed := y :: inner.fixed, loopViews := if isView elem then y :: inner.loopViews else inner.loopViews }
+    else inner
   let ask := if (exprErrors prog outer call).isEmpty then [.decl h elem (some call)] else
     [.decl h elem none, .ifElse (.call "$try" []) [.assign held call] [.loopExit .breakLoop]]
   let (ask, next, inner) := if byRef then outer.referredElement prog h y b call elem else (ask, next, inner)

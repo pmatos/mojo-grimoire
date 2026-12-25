@@ -80,7 +80,7 @@ that this specification does not define yet (`textMemberOutside`).
 :::readable MojoGrimoire.Check.unmodelledLiteralMembers MojoGrimoire.Check.literalHasMember MojoGrimoire.Check.literalModelled MojoGrimoire.Check.StringOp.overloaded MojoGrimoire.Check.StringOp.literalResult
 A quoted literal has a member set of its own. It shares most of the
 String's operations, but lacks some, such as `replace`, `__iadd__`,
-`__getitem__` and `__len__`, and a use of a name that it lacks is
+`__getitem__`, `__len__`, `bytes` and `grapheme_indices`, and a use of a name that it lacks is
 `unknownAttribute`, even when String has it. The members it declares
 that this specification does not define yet, such as `split`, are outside the subset. A literal has `join` and `format`, as a
 String has. A literal's `+` and its comparisons
@@ -152,11 +152,11 @@ MojoGrimoire.Check.inPlaceCall 1473225297724777786
 
 MojoGrimoire.Check.unmodelledStringMembers 12521882864190920334
 
-MojoGrimoire.Check.stringHasMember 8766850790232919229
+MojoGrimoire.Check.stringHasMember 12241542473659712485
 
 MojoGrimoire.Check.unmodelledLiteralMembers 14367134208553746032
 
-MojoGrimoire.Check.literalHasMember 12072450954295628939
+MojoGrimoire.Check.literalHasMember 4428756368002475171
 
 MojoGrimoire.Check.literalModelled 3915221391953406759
 
@@ -200,7 +200,7 @@ MojoGrimoire.Check.textWriterBase 7328643720266627251
 
 MojoGrimoire.Check.materialized 6346968065090968292
 
-MojoGrimoire.Check.StringOp.raises 320333974229737460
+MojoGrimoire.Check.StringOp.raises 18084977771893526657
 
 MojoGrimoire.Check.textPointers 5538217608082740932
 

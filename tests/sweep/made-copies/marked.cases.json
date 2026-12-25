@@ -1,0 +1,11 @@
+{"template": "places.template", "cases": [
+{"name": "xf_live", "statements": ["def main() raises:\n    var t = MV(1)\n    var a = MV(copy=t^)\n    print(\"m\", a.n, t.n)"], "outcome": "finished", "stdout": ["copy 1", "m 101 1", "del 101", "del 1"]},
+{"name": "xf_live_rd", "statements": ["def main() raises:\n    var t = MV(1)\n    rd(MV(copy=t^))\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["copy 1", "rd 101", "del 101", "m 1", "del 1"]},
+{"name": "xf_borrowed", "statements": ["def main() raises:\n    var h: List[MV] = [MV(1)]\n    var a = MV(copy=h[0]^)\n    print(\"m\", a.n)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not designate a value with an origin"},
+{"name": "xf_two", "statements": ["def main() raises:\n    var t = MV(1)\n    two(MV(copy=t^), MV(copy=t^))\n    print(\"m\")"], "outcome": "finished", "stdout": ["copy 1", "two 101 1", "del 1", "del 101", "m"]},
+{"name": "xf_two2", "statements": ["def main() raises:\n    var t = MV(1)\n    two(MV(copy=t^), t)\n    print(\"m\")"], "outcome": "finished", "stdout": ["copy 1", "two 101 1", "del 101", "del 1", "m"]},
+{"name": "xf_field", "statements": ["def main() raises:\n    var h = H(MV(1), MV(2))\n    var a = MV(copy=h.a^)\n    print(\"m\", a.n, h.b.n)"], "outcome": "finished", "stdout": ["move 1", "move 2", "copy 1", "m 101 2", "del 101", "del 1", "del 2"]},
+{"name": "xf_int", "statements": ["def main() raises:\n    var t = 1\n    var a = Int(copy=t^)\n    print(\"m\", a, t)"], "outcome": "finished", "stdout": ["m 1 1"]},
+{"name": "xf_list", "statements": ["def main() raises:\n    var t: List[Int] = [1]\n    var a = List[Int](copy=t^)\n    print(\"m\", len(a), len(t))"], "outcome": "finished", "stdout": ["m 1 1"]},
+{"name": "xf_str", "statements": ["def main() raises:\n    var t = String(\"a\")\n    var a = String(copy=t^)\n    print(\"m\", a, t)"], "outcome": "finished", "stdout": ["m a a"]}
+]}

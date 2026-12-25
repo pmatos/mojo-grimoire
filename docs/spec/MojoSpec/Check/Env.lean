@@ -123,10 +123,10 @@ The methods of a pointer have the signatures that the section on them gives, and
 `Pointer(to=p)` that of a method of `p` which gives the pointer.
 :::
 
-:::readable MojoGrimoire.Check.namesEquatable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
+:::readable MojoGrimoire.Check.namesOneOf MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
 *Equality of fields and elements.* The number types, `Bool`, `String` and a view of a text conform to `Equatable`.
-A function value does not. A struct conforms if it declares `Equatable`, `Comparable`,
-`KeyElement` or a trait of the program that inherits one of these. So does every pointer. A list, an
+A function value does not. A struct conforms if it declares `Equatable`, `Comparable` or
+`KeyElement`, or a trait of the program that inherits one of them (`namesOneOf`). So does every pointer. A list, an
 array, or a view whose type names its origin conforms if its element type does. The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
 It takes the two values by reference and gives a Boolean.
@@ -207,7 +207,7 @@ MojoGrimoire.Check.fieldOf 15470316784652088399
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 9424640056065941764
+MojoGrimoire.Check.typeName 1464303115138656191
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -231,7 +231,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 9272623789144781591
+MojoGrimoire.Check.equatable 5611599341186046760
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
@@ -243,7 +243,7 @@ MojoGrimoire.Check.validParams 12171187392191892223
 
 MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
-MojoGrimoire.Check.keptByTransfer 14634347513381568848
+MojoGrimoire.Check.keptByTransfer 11712107525016448614
 
-MojoGrimoire.Check.namesEquatable 10363004456116810069
+MojoGrimoire.Check.namesOneOf 9690019290044825619
 ```
