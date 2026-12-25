@@ -134,7 +134,8 @@ caller, like a direct call (#974). Naming the function alone is allowed.
   a borrowing function instantiates the argument's destructor
   (`instConversion`, `functions/fn_inst_*`). The pin disagrees across
   optimization levels when the function value is unused and such an
-  instantiation fails. #1184 tracks the ruling on that case.
+  instantiation fails. The human ruled on 2026-12-20 that the model keeps
+  rejecting the program, as `-O0` does (#1184, D-0014).
 
 ## Indirect call diagnostics
 
@@ -208,7 +209,9 @@ These uses remain outside the subset.
 Closures, functions inside functions and function types that are not `thin`
 have [a page of their own](semantics-closures.md).
 
-A method used as a value, `S.m`, is an unknown name (#935). A call of a
+A method used as a value, `S.m`, is in the model since #2051
+(`tests/sweep/explicit-destruction/README.md`), and one of a library type
+since #1036 (`tests/sweep/prelude-members/README.md`). A call of a
 value takes keywords by the names of its function type
 ([keyword arguments](semantics-keyword-arguments.md)).
 

@@ -191,5 +191,67 @@ class Check(Files):
         self.assertIn("x_r07_0: its file has no row", self.check()[1])
 
 
+class SeveralFiles(Check):
+    """Cases that hold the texts of a program's files."""
+
+    def write(self, *cases, rows=None):
+        rows = {"r01": "`a`"} if rows is None else rows
+        data = {"page": PAGE, "rows": rows, "cases": list(cases)}
+        self.file.write_text(json.dumps(data))
+
+    def case(self, text, name="x_r01_0", **result):
+        return {"name": name, "files": {"main.mojo": "", "p/a.mojo": text}, **result}
+
+    def test_the_result_names_the_file(self):
+        mojo = self.script(
+            "mojo",
+            'd=$(dirname "$2"); grep -q bad "$d/p/a.mojo" || exit 0\n'
+            'echo "$d/p/a.mojo:4:1: error: bad" >&2; exit 1\n',
+        )
+        self.write(self.case("bad"), self.case("fine", "x_r01_1"))
+        code, out = self.run_quietly(rejections.record, str(mojo), 1, [self.file])
+        self.assertEqual(code, 0, out)
+        found = {"file": "p/a.mojo", "line": 4, "diagnostic": "bad"}
+        self.assertEqual(
+            self.stored(),
+            [
+                self.case("bad", **found),
+                self.case("fine", "x_r01_1", accepted=True),
+            ],
+        )
+
+    def test_an_error_of_another_file_is_no_result(self):
+        files = {"main.mojo": "", "a.mojo": ""}
+        result = {"line": 1, "diagnostic": "bad"}
+        self.assertIsNone(rejections.located("/lib/b.mojo", result, files))
+        self.assertEqual(
+            rejections.located("/tmp/x/a.mojo", result, files),
+            {"file": "a.mojo"} | result,
+        )
+
+    def test_the_same_line_agrees(self):
+        self.write(self.case("x", file="p/a.mojo", line=2, diagnostic="bad"))
+        self.assertEqual(self.check(says="syntax error: p/a.mojo:2: bad")[0], 0)
+        code, out = self.check(says="syntax error: main.mojo:2: bad")
+        self.assertEqual(code, 1)
+        self.assertIn("the model a syntax error on main.mojo, line 2", out)
+
+    def test_an_error_may_name_its_file(self):
+        self.write(self.case("x", file="p/a.mojo", line=2, diagnostic="bad"))
+        self.assertEqual(self.check(says="syntax error: line 2: bad")[0], 1)
+
+    def test_another_line_or_no_syntax_error_disagrees(self):
+        self.write(self.case("x", file="p/a.mojo", line=1, diagnostic="bad"))
+        self.assertEqual(self.check(says="syntax error: p/a.mojo:2: bad")[0], 1)
+
+    def test_files_and_a_template_do_not_mix(self):
+        self.write({"name": "x_r01_0", "statements": ["x"]})
+        with self.assertRaisesRegex(ValueError, "a template or files"):
+            rejections.load([self.file])
+        self.write({"name": "x_r01_0", "files": {"a.mojo": ""}})
+        with self.assertRaisesRegex(ValueError, "has no file main.mojo"):
+            rejections.load([self.file])
+
+
 if __name__ == "__main__":
     unittest.main()

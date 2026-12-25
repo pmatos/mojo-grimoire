@@ -5,7 +5,8 @@ The server is a child subreaper (`PR_SET_CHILD_SUBREAPER`): a process of a
 run whose parent exits is reparented to the server, not to init, whatever it
 does to its environment, its session or its dumpable flag. After each run,
 and every few seconds, the server kills and reaps each of its children that
-is not a live run it started. When a run ends, its process group, its
+is not a live run it started. It never waits under the lock for one to die: a
+process stuck in the kernel dies late, and is reaped by a later round. When a run ends, its process group, its
 descendants and every process that carries its marker are killed as well.
 Every kill but the group's goes through a pidfd taken while the process was
 checked, so a PID that was recycled in between is never hit; the group's
@@ -88,14 +89,14 @@ class _Handle:
         except OSError:
             return False
 
-    def wait(self) -> bool:
-        """Reaps it, if it is a child of this process."""
+    def reap(self) -> bool:
+        """Reaps it if it is a child of this process that has died, without
+        waiting for one that has not."""
         try:
             if self.fd is not None:
-                os.waitid(os.P_PIDFD, self.fd, os.WEXITED)
-            else:
-                os.waitpid(self.pid, 0)
-            return True
+                how = os.WEXITED | os.WNOHANG
+                return os.waitid(os.P_PIDFD, self.fd, how) is not None
+            return os.waitpid(self.pid, os.WNOHANG)[0] == self.pid
         except ChildProcessError:
             return False
 
@@ -196,10 +197,11 @@ def contain(pid: int, marker: str) -> None:
         time.sleep(0.01)
 
 
-def reap_orphans() -> int:
-    """Kills and reaps every child of this process that is not a tracked
-    run: the processes of runs that were reparented here. How many."""
-    me, count = os.getpid(), 0
+def _reap_round() -> tuple[int, int]:
+    """Kills every child of this process that is not a tracked run, and reaps
+    those that are dead: how many it reaped, and how many are still dying.
+    It holds the lock, without which no run can start, so it never waits."""
+    me, reaped, dying = os.getpid(), 0, 0
     with LOCK:
         for pid in _pids():
             if pid in TRACKED or _parent_of(pid) != me:
@@ -209,10 +211,27 @@ def reap_orphans() -> int:
                 continue
             try:
                 if h.kill():
-                    count += h.wait()
+                    if h.reap():
+                        reaped += 1
+                    else:
+                        dying += 1
             finally:
                 h.close()
-    return count
+    return reaped, dying
+
+
+def reap_orphans(patience: float = 0.2) -> int:
+    """Kills and reaps every child of this process that is not a tracked
+    run: the processes of runs that were reparented here. How many it reaped.
+    It gives those it killed `patience` seconds to die, with the lock free,
+    and leaves the rest to the next call."""
+    end, count = time.monotonic() + patience, 0
+    while True:
+        reaped, dying = _reap_round()
+        count += reaped
+        if not dying or time.monotonic() >= end:
+            return count
+        time.sleep(0.005)
 
 
 def start_reaper(every: float = 5.0) -> threading.Thread:

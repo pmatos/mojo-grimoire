@@ -120,7 +120,8 @@ must be computed, or a struct that conforms to one of `iterationTraits`. So
 does one with a trait with an initializer, with a default method, whose body is
 checked for any type that has the trait, or with a method of a type such as
 `List[Self]`, and one with a declaration or a type parameter two of whose traits
-have a method of one name. -/
+have a method of one name, or with a trait for the managers of a `with` beside a
+struct with several `__exit__` (`toldExit`). -/
 def usesComptime (p : Program) : Bool :=
   -- The text of a helper of the library has parameters in brackets (#2053).
   if p.imported.any helperNames.contains then true else
@@ -130,6 +131,8 @@ def usesComptime (p : Program) : Bool :=
   if p.cases.any fun t => (signature? p t.name).isSome then true else
   let twice (sd : StructDecl) := !((conformedTraits p sd).flatMap fun tr => (tr.methods.map (·.name)).eraseDups).Nodup
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
+  let exits (sd : StructDecl) := sd.methods.countP (·.name == "__exit__")
+  p.structs.any (fun sd => sd.trait && exits sd > 0) && p.structs.any (fun sd => !sd.trait && exits sd > 1) ||
   !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
     p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
     p.defaults.any (computedDefault p) || p.structs.any twice ||

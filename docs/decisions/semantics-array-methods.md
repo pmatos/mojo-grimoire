@@ -34,10 +34,9 @@ the compiler reports "value has no attribute".
   (`MojoGrimoire.Parse.typedOutsideSubset`): a struct's own `write_to` is
   checked as usual. The suite holds none of these programs; Lean tests
   pin their exit 3.
-- The compile-time members that arrays share with lists are
-  [outside the subset](semantics-subset.md#outside-the-subset) (#977).
-  The remaining array members `length`, `type` and `device_type` still
-  give `unknownAttribute` until #982 applies the same ruling to them.
+- An array's `length` is a number, and its `T`, `type`, `device_type` and
+  iterator types are types named as values (#982). A type annotation takes
+  `a.T`, and not yet `a.device_type` (#2060).
 
 ## The methods modelled
 
