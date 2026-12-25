@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
+import MojoGrimoire.Comptime.BuiltValues
 import MojoGrimoire.Comptime.Norm
 import MojoGrimoire.Comptime.Scope
 
@@ -13,7 +14,7 @@ it prints is lost. A run that fails rejects the program
 
 A value then stands in the program as an expression that gives it: a literal
 for a number, a `Bool` or a string, and a literal of its type for a list, an
-array, a tuple or an `Optional`. A struct of the program stands as the
+array, a tuple or an `Optional`, or a call of its type (`builtFrom?`). A struct of the program stands as the
 function `make` tells, since no call of its own initializers may give it: a
 use of a constant runs no initializer.
 -/
@@ -93,6 +94,14 @@ def elementValues (fs : List (Name × Value)) : List Value :=
   | [(f, .list es _)] => if f == heldField then es.toList else [.list es 0]
   | fs => fs.map (·.2)
 
+/-- The expression `e`, which gives a value where the type `t` is expected,
+so that it has this type wherever it stands. -/
+def typed (t : Ty) (e : Expr) : Expr :=
+  match t, e with
+  | .num k, .int n => .num (.ofInt k n)
+  | .string, .str s => .call "String" [.str s]
+  | _, e => e
+
 /-- Expressions that give the values `vs`, whose types are `ts`, or the last
 of them. -/
 def reifyAll {m : Type → Type} [Monad m] (reify : Value → Ty → m Expr) :
@@ -119,7 +128,10 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
     | .struct s fs, t =>
-      if isAppliedName s then do
+      if let some (vs, u) := builtFrom? prog s fs then do
+        let es ← reifyAll (fun v t => do pure (typed t (← reify prog make n v t))) vs [u]
+        pure (if isStaticTupleName s then .list (.struct s) es else .call s es)
+      else if isAppliedName s then do
         let ts := match tupleTypes? prog t, heldTy? prog t with
           | some ts, _ => ts
           | _, some u => [u]
@@ -130,14 +142,6 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
         let es ← reifyAll (reify prog make n) (fs.map (·.2)) (sd.fields.map (·.2))
         make s ((fs.map (·.1)).zip es)
     | _, _ => outside "a constant of a type whose values no literal gives"
-
-/-- The expression `e`, which gives a value where the type `t` is expected,
-so that it has this type wherever it stands. -/
-def typed (t : Ty) (e : Expr) : Expr :=
-  match t, e with
-  | .num k, .int n => .num (.ofInt k n)
-  | .string, .str s => .call "String" [.str s]
-  | _, e => e
 
 /-- The fuel of a run at compile time. -/
 def evalFuel : Nat := 1000000
