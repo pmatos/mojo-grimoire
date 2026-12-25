@@ -54,8 +54,8 @@ The last five call the system, and give -1 for each of its errors, whose number
 they note.
 
 Those that work on memory, texts, files and floating-point numbers follow in
-the next sections. Any other C
-function is outside the subset, and so is a call with fewer
+the next sections, and so do the instructions that set a mark and jump to it.
+Any other C function is outside the subset, and so is a call with fewer
 arguments than the function takes. Further arguments change nothing.
 :::
 
@@ -99,7 +99,7 @@ MojoGrimoire.Interp.foreignDepth 14262368236175305799
 
 MojoGrimoire.Interp.runSystemCall 10549184179454694260
 
-MojoGrimoire.Interp.foreignTables 11239574885607927318
+MojoGrimoire.Interp.foreignTables 15534730832816203052
 
 MojoGrimoire.Interp.startThread 18425645400691406068
 
