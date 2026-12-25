@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.InputCalls
+import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.ForeignSource
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Library
@@ -36,8 +37,8 @@ def handleSource : String := "
 struct FileHandle(Movable):
     var _file: Int
 
-    def __init__(out self, path: String, mode: String) raises:
-        self._file = _fileOpen(path, mode)
+    def __init__(out self, path: String, mode: String) raises IOError:
+        self._file = _fileOpenTyped(path, mode)
 
     def __deinit__(deinit self):
         _fileClose(self._file)
@@ -45,17 +46,17 @@ struct FileHandle(Movable):
     def __enter__(var self) -> Self:
         return self^
 
-    def close(deinit self) raises:
+    def close(deinit self) raises IOError:
         _fileClose(self._file)
 
-    def read(self, size: Int = -1) raises -> String:
-        return _fileRead(self._file, size, \"read\")
+    def read(self, size: Int = -1) raises IOError -> String:
+        return _fileReadTyped(self._file, size, \"read\")
 
-    def read_bytes(self, size: Int = -1) raises -> List[UInt8]:
-        return _fileReadBytes(self._file, size, \"read\")
+    def read_bytes(self, size: Int = -1) raises IOError -> List[UInt8]:
+        return _fileReadBytesTyped(self._file, size, \"read\")
 
-    def seek(self, offset: Int, whence: UInt8 = 0) raises -> UInt64:
-        return _fileSeek(self._file, offset, whence)
+    def seek(self, offset: Int, whence: UInt8 = 0) raises IOError -> UInt64:
+        return _fileSeekTyped(self._file, offset, whence)
 
     def write(mut self, text: String):
         _fileWrite(self._file, text)
@@ -66,11 +67,11 @@ struct FileHandle(Movable):
     def _print(self, text: String):
         _fileWrite(self._file, text)
 
-    def _readFor(self, path: String) raises -> String:
-        return _fileRead(self._file, -1, \"read \" + path)
+    def _readFor(self, path: String) raises IOError -> String:
+        return _fileReadTyped(self._file, -1, \"read \" + path)
 
-    def _readBytesFor(self, path: String) raises -> List[UInt8]:
-        return _fileReadBytes(self._file, -1, \"read \" + path)
+    def _readBytesFor(self, path: String) raises IOError -> List[UInt8]:
+        return _fileReadBytesTyped(self._file, -1, \"read \" + path)
 "
 
 /-- A path, which is its text. -/
@@ -159,22 +160,22 @@ struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable, Boolabl
     def is_dir(self) -> Bool:
         return _pathIsDirectory(self.path)
 
-    def listdir(self) raises -> List[Path]:
+    def listdir(self) raises IOError -> List[Path]:
         var found = List[Path]()
-        for x in _directoryNames(self.path):
+        for x in _directoryNamesTyped(self.path):
             found.append(Path(x))
         return found^
 
-    def _open(self, mode: String) raises -> FileHandle:
+    def _open(self, mode: String) raises IOError -> FileHandle:
         return FileHandle(self.path, mode)
 
-    def read_text(self) raises -> String:
+    def read_text(self) raises IOError -> String:
         return self._open(\"r\")._readFor(self.path)
 
-    def read_bytes(self) raises -> List[UInt8]:
+    def read_bytes(self) raises IOError -> List[UInt8]:
         return self._open(\"r\")._readBytesFor(self.path)
 
-    def write_text(self, value: String) raises:
+    def write_text(self, value: String) raises IOError:
         self._open(\"w\")._print(value)
 
     def __hash__(self, mut hasher: Some[Hasher]):
@@ -189,11 +190,14 @@ struct StopIteration(TrivialRegisterPassable, Writable):
 
     def write_to(self, mut writer: Some[Writer]):
         writer.write(\"StopIteration\")
+
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write(\"StopIteration()\")
 "
 
 /-- What opens a file. -/
 def openSource : String := "
-def open(path: Path, mode: String) raises -> FileHandle:
+def open(path: Path, mode: String) raises IOError -> FileHandle:
     return FileHandle(path.path, mode)
 "
 
@@ -227,7 +231,11 @@ def withDeclarations (prog lib : Program) : Program :=
     generics := prog.generics ++ lib.generics
     defaults := prog.defaults ++ lib.defaults
     markers := prog.markers ++ lib.markers
-    signatures := prog.signatures ++ lib.signatures }
+    signatures := prog.signatures ++ lib.signatures
+    cases := prog.cases ++ lib.cases
+    -- The kinds of errors write themselves with the name of their type.
+    shown := prog.shown ++ (lib.structs.map (·.name)).filterMap fun x =>
+      if (errorModules.lookup x).isSome then some (x, x) else (hiddenFile? x).map (x, ·) }
 
 /-- The variable that holds the arguments of the program in a function that
 asks for them. -/
@@ -288,10 +296,13 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
   let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false,
     named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
-    named "ErrNo" (imports.contains "ErrNo" && error)]
-  let stops := toks.any (·.tok == .ident stopName) && !taken stopName
+    named "ErrNo" (imports.contains "ErrNo" && error), named "IOError" (imports.contains "IOError" && !taken "IOError"),
+    named "IOErrorKind" (imports.contains "IOErrorKind" && !taken "IOErrorKind")]
+  let stops := toks.any (fun t => [.ident stopName, .ident "next", .ident "__next__"].contains t.tok) && !taken stopName
+  let files := opens || path || handle || !system.isEmpty
   let sources := (if stops then [stopSource] else []) ++
-    (if opens || path || handle || !system.isEmpty then
+    (if imports.contains "EmptyDictError" && !taken "EmptyDictError" then [emptyErrorSource "EmptyDictError()"] else []) ++
+    (if files then
       [handleSource] ++ (if status then [statusSource, pathSource ++ pathStatusSource] else [pathSource]) else []) ++ (if opens then [withTextForm openSource] else []) ++
     (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
     (if toks.any (·.tok == .ident "get_stack_trace") then [stackTraceSource] else []) ++
@@ -299,7 +310,11 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
     (if temporary.isEmpty then [] else temporaryDirectorySource :: temporary.map (·.2)) ++
     (if outputs.isEmpty && !logs then [] else [descriptorSource]) ++ outputs.map (·.2) ++
     (if error then [errorSource] else []) ++ errors.map (·.2)
-  (((libraryText σ (String.join sources)).getD { structs := [], funs := [] }), arguments)
+  -- An operation on files raises an `IOError` (#1918).
+  let sources := String.join sources
+  let sources := if files || imports.contains "IOError" || imports.contains "IOErrorKind" then
+    ioErrorSource ++ ioOperationsIn sources ++ sources else sources
+  (((libraryText σ sources).getD { structs := [], funs := [] }), arguments)
 
 /-- The program `prog`, as parsed from the tokens `toks`, with the
 declarations of the library that it uses to read what surrounds it, and its

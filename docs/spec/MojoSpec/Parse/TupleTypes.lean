@@ -66,7 +66,7 @@ $`K` is a `typeMismatch` wherever the type is written.
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
 variant. An owner
-is `ArcPointer[T]` or `OwnedPointer[T]`. A character is `Codepoint`, and `Slice` is `Slice`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
+is `ArcPointer[T]` or `OwnedPointer[T]`. A type of the library's errors has its name in the library. A character is `Codepoint`, and `Slice` is `Slice`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
 `IndexList[3, int64]`. Inside another type, their number is written with its
 type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
@@ -125,7 +125,7 @@ MojoGrimoire.Parse.appliedArguments 16100233940435319173
 
 MojoGrimoire.Parse.programTuples 6012371407408022634
 
-MojoGrimoire.Parse.declareTuple 3829985811116208612
+MojoGrimoire.Parse.declareTuple 9764763972876656186
 
 MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
@@ -135,7 +135,7 @@ MojoGrimoire.Parse.tupleComparison 7362675288113613462
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 1509501771630592524
+MojoGrimoire.Parse.structText 16287588922431694315
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 

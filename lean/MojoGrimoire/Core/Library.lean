@@ -46,7 +46,7 @@ def libraryGenerics : List (Name × Nat) :=
   [("Dict", 2), ("DictEntry", 2), ("StringDict", 1), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1),
    (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1), (thinOwner, 1), (singleOwner, 1),
    ("StaticTuple", 2), ("IndexList", 1), ("Counter", 1), ("CountTuple", 1), ("CounterLiteral", 1), ("Deque", 1),
-   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1)]
+   ("LinkedList", 1), ("BinaryHeap", 1), ("BitSet", 1), ("DictKeyError", 1), ("EmptyOptionalError", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -68,6 +68,7 @@ def isLibraryName (s : Name) : Bool :=
     s.startsWith "Variant[" || s.startsWith "StaticTuple[" || s.startsWith "IndexList[" ||
     s.startsWith "Counter[" || s.startsWith "CountTuple[" || s.startsWith "CounterLiteral[" ||
     s.startsWith "Deque[" || s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[" ||
+    s.startsWith "DictKeyError[" || s.startsWith "EmptyDictError[" || s.startsWith "EmptyOptionalError[" ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- Whether `t` is a type of shared owners. -/
@@ -102,13 +103,17 @@ def givenAway : Ty → Bool
   | _ => false
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
-no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle` and `Path` for
-a program that does not import `Path` or that declares a type of the same name
+no program can write (#1821): that of `stdout`, and `ErrNo`, `FileHandle`, `Path`, `IOError`
+and `IOErrorKind` for a program that does not import the name or that declares a type of the same name
 itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
 name that the program imports. -/
 def hiddenFileTypes : List Name :=
   ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
-   "TemporaryDirectory", "ErrNo"].map (appliedName · [])
+   "TemporaryDirectory", "ErrNo", "IOError", "IOErrorKind"].map (appliedName · [])
+
+/-- The name in the library of the type that `hiddenFileTypes` has as `x`, if it does. -/
+def hiddenFile? (x : Name) : Option Name :=
+  if hiddenFileTypes.contains x then some (x.dropEnd 2).toString else none
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"

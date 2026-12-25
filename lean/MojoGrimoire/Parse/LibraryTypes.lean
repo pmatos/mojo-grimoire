@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.ArcSource
 import MojoGrimoire.Parse.AtomicSource
 import MojoGrimoire.Parse.DequeTypes
 import MojoGrimoire.Parse.DictTypes
+import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.OwnerSource
 import MojoGrimoire.Parse.StaticTupleTypes
@@ -32,6 +33,10 @@ def anyWriter : StructDecl :=
 def neverDecl : StructDecl :=
   { name := neverName, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none,
     methods := [], conformances := ["Movable", "Deinitable"] }
+
+/-- Whether `s` is the name of a type of the library with brackets that hold no type. -/
+def hasNoTypes (s : Name) : Bool :=
+  [hasherName, writerName, neverName, staticName, codepointName, emptyDictName].contains s || isVectorName s || isTemplateName s
 
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. An error names the first
@@ -69,6 +74,9 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) (held : String) : Opt
   | some "TString", _ => templateDecl s
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
+  | some "EmptyDictError", [] => fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource "EmptyDictError()")
+  | some g, [_] => if emptyErrors.contains g then
+      fromSource [("EmptyDictError", .struct s)] [] (emptyErrorSource s!"{g}[{held}]()") else none
   | _, _ => none
 
 /-- The types that the declaration of the type named `s` names, `ts` being
@@ -76,6 +84,7 @@ its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
+  | some "Optional", [t] => [appliedName "EmptyOptionalError" [Print.tyText t]]
   | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [layoutTy t, thinTy t].map typeName
   | some "ThinAllocation", [t] => [layoutTy t, allocationTy t].map typeName

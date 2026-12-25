@@ -20,8 +20,8 @@ equality.
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. It has `clear` only when
 both are `Deinitable`. It is never copied
-implicitly. The types of its pairs and of what its methods give are declared
-with it. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+implicitly. The types of its pairs, of what its methods give and of the errors that they
+raise are declared with it. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
 `Iterable`.
 :::
 
@@ -41,7 +41,8 @@ implicitly. A set literal of $`n` elements calls a function that takes them.
 
 :::readable MojoGrimoire.Parse.heldCountName MojoGrimoire.Parse.counterParts MojoGrimoire.Parse.countedDecl MojoGrimoire.Parse.counterDecl MojoGrimoire.Parse.counterLiteralDecl
 *Definition: the declaration of `Counter[K]`.* It has the members of `Dict[K, Int]`, except where a counter has
-its own of the same name. The keys must be copied. `CountTuple[K]`, a key with its count, is declared with
+its own of the same name. The error of a missing key is an `Error` with the text that a
+dictionary's has. The keys must be copied. `CountTuple[K]`, a key with its count, is declared with
 it. A counter of $`n` keys given one by one calls a function that takes them.
 :::
 
@@ -56,9 +57,9 @@ MojoGrimoire.Parse.keyTy 14265593682279689883
 
 MojoGrimoire.Parse.entryDecl 5758330562785470242
 
-MojoGrimoire.Parse.dictParts 5423014761084662511
+MojoGrimoire.Parse.dictParts 4328249073108693294
 
-MojoGrimoire.Parse.dictDecl 10367747097801958488
+MojoGrimoire.Parse.dictDecl 855178704278477235
 
 MojoGrimoire.Parse.setDecl 2363173468613333693
 
@@ -72,11 +73,11 @@ MojoGrimoire.Parse.counterParts 13145806054125322305
 
 MojoGrimoire.Parse.countedDecl 7864122418494775641
 
-MojoGrimoire.Parse.counterDecl 14735932458741793540
+MojoGrimoire.Parse.counterDecl 11952701682707490128
 
 MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
 
 MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
-MojoGrimoire.Parse.keywordDictDecl 13995093545149550983
+MojoGrimoire.Parse.keywordDictDecl 2445567826582159441
 ```

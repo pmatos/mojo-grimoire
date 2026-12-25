@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Compare
+import MojoGrimoire.Check.ErrorTypes
 import MojoGrimoire.Check.Pass
 import MojoGrimoire.Check.Operation
 
@@ -193,7 +194,7 @@ def checkIteration (prog : Program) (f : Name) (args : List Expr) (typing : Chec
     throw (.typeMismatch .unknown t)
   let params := [if advance then iterator t else ⟨.read, "iterable", t⟩]
   operation (check params) fun marks => do
-    checkRaises advance
+    checkRaises advance (errorKind prog (stopTy prog))
     finishCall prog false false f ⟨none, params, u, none, false⟩ args marks
 
 /-- A cursor test reads the snapshot. Advancing also requires a mutable

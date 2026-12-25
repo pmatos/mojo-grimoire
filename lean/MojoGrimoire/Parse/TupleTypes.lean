@@ -221,6 +221,8 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+    else if isErrorName prog s then
+      errorText prog depth s (appliedArguments prog s) (typeText (structText prog fuel) (depth + 1))
     else if s == sliceTyName then some (namedInModule depth "std.builtin.builtin_slice" "Slice")
     else if s == codepointName then
       some (namedInModule depth "std.collections.string.codepoint" "Codepoint")
@@ -306,7 +308,7 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if [hasherName, writerName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
+    match if hasNoTypes s then some []
       else appliedArguments { prog with structs := prog.structs ++ beside } s with
     | none => prog
     | some ts =>
@@ -317,7 +319,7 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
       let held := heldTyText all (ts.headD .unknown)
       if prog.structs.any (·.name == s) || isStaticTupleName s && (libraryDecl all s ts held).isNone then prog else
       let sd := if isOptionalName s then
-          let sd := optionalDecl all s (ts.headD .unknown) held
+          let sd := optionalDecl all s (ts.headD .unknown)
           if ts.all (hashable all) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
         else (libraryDecl all s ts held).getD (tupleDecl all s ts)
       { prog with

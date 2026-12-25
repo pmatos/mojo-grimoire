@@ -78,11 +78,23 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
    | a position before the start | `lseek: Invalid argument (os error 22)` | `op_seek_forms` |
    | not UTF-8, by `read_text` | `read in.txt: invalid UTF-8 at byte index 1` | `rd_bad_utf8_path` |
 
-   - `open` and `read` raise an `IOError`. In a `try` where nothing else
+   - Everything that `open`, a `FileHandle`, `Path` and `std.os` do with files raises an
+     `IOError` (`io_ty_*`). `cwd`, `Path.home`, `expanduser`, `getsize`, `realpath`, `input` and
+     `std.tempfile` raise a plain `Error`, and so do the methods of a `NamedTemporaryFile`. In a `try` where nothing else
      raises, `e` has that type (`er_only_io_kind`), and it is an `Error`
      when something else can (`er_mix_raise`, `er_mix_kind`). In a function
      declared `raises` it becomes an `Error` with the same text
      (`er_fn_raises`, `er_reraise`).
+   - An `IOError` is written as the texts of the table and copies implicitly. A program that
+     names it imports it from `std.io` but cannot make one (`io_make*`). It has no fields, no
+     `==`, and one method, `e.kind()`.
+     `repr(e)` is `IOError(operation='open', path='no.txt', errno=2,
+     kind=IOErrorKind.not_found, message='No such file or directory')`, without the
+     `path` or the `errno` that the text does not name (`io_einval`, `io_utf8`).
+   - `e.kind()` is an `IOErrorKind`, an enum (`io_kind_*`) with the cases `not_found` (number
+     2), `permission_denied` (1 and 13), `already_exists` (17), `invalid_input` (22, and a
+     mode that is none), `invalid_data` (not UTF-8), `interrupted`, `would_block`,
+     `timed_out` and `uncategorized`, for every other number.
    - A function that opens a file must be declared `raises` (`rd_noraise`).
      An error that nothing catches makes the program fail (`rd_missing`).
 5. **Standard input.** `input()` reads one line, and gives it without its
@@ -163,8 +175,8 @@ input and use arguments, and predicted their output. It was right on
 
 ## What is left
 
-1. **Typed errors.** `raises IOError` and `e.kind()` (point 4). In the model
-   every error is an `Error`, with the same text.
+1. A method named without its call, `print(e.kind)`, is rejected with another class
+   (`io_f_kindf`).
 2. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
 3. **What the model lacks:** `parts` and `write_bytes` of a path, `write_bytes` and `write_all` of a handle,

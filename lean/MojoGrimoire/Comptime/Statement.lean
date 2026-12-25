@@ -298,14 +298,18 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .ifElse c a b => do
     let (n, c) := numberOf c
     let c' ← r.expr sc c
-    let block (cond : Expr) (ss : List Stmt) : M (List Stmt) := do
+    let block (cond : Expr) (ss : List Stmt) (around : List Stmt → Stmt := (.ifElse cond · [])) : M (List Stmt) := do
       if ss.isEmpty then return []
-      let ss ← r.block (sc.inside fun rest => .ifElse cond rest []) ss
+      let ss ← r.block (sc.inside around) ss
       pure (if ss.isEmpty then [.pass] else if c matches .call "$except" _ then errorFirst ss else ss)
     let s : Stmt ← match ← decided? n (plainNorm c' true).truth? with
       | some true => pure (.ifElse (.bool true) (← block c' a) [])
       | some false => pure (.ifElse (.bool true) (← block c' b) [])
-      | none => pure (.ifElse c' (← block c' a) (← block c' b))
+      | none => do
+        let a ← block c' a
+        -- What a handler catches has the type of the errors before it (#1918).
+        let handles := c matches .call "$try" _ | .call "$except" _
+        pure (.ifElse c' a (← if handles then block c' b (.ifElse c' a) else block c' b))
     let s := match s with
       | .ifElse c [] b => .ifElse c [.pass] b
       | s => s

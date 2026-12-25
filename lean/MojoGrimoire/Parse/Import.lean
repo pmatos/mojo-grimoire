@@ -36,9 +36,10 @@ def modelled : List (String × List Name) :=
     ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
     ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
     ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
-   ("std.collections.dict", ["Dict", "DictEntry", "StringDict"]),
-   ("std.collections.optional", ["Optional"]),
+   ("std.collections.dict", ["Dict", "DictEntry", "DictKeyError", "EmptyDictError", "StringDict"]),
+   ("std.collections.optional", ["EmptyOptionalError", "Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
+   ("std.io", ["IOError", "IOErrorKind"]),
    ("std.hash", ["Hashable", "Hasher", defaultHasher, "hash"]),
    ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
      opaqueNames.map (·.1)),

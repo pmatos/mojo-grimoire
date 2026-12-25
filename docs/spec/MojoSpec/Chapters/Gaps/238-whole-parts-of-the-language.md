@@ -53,9 +53,8 @@ be unrecognized.
   struct pattern in an assignment or a `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
-  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the type
-  `IOError` of the error that opening a file raises, the order of the names in
-  a directory that holds more than one, the size of a directory, a file's
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the order of
+  the names in a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
 - Overloaded operators and the other overloaded methods that the
@@ -78,8 +77,8 @@ be unrecognized.
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
-- The library's own types of errors but `StopIteration`, such as
-  `DictKeyError`, each of which is an `Error` here
+- A type of the library's errors whose argument is left out, as in
+  `raise DictKeyError()`
   ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
