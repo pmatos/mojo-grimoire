@@ -1,11 +1,9 @@
-import Lean.Elab.Command
 import MojoGrimoireGen.Full.Program
 import MojoGrimoireGen.Shrink
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
-import MojoGrimoire.Elab.Elaborate
-import MojoGrimoireTest.Gen.Recheck
+import MojoGrimoireSuite.Properties
 
 /-!
 The property tests of the model on generated programs of the whole subset
@@ -27,7 +25,7 @@ that some fraction of them does keeps the generator from quietly losing
 one. Shrinking one keeps it defined and makes it smaller.
 -/
 
-namespace MojoGrimoireTest.Gen.Full
+namespace MojoGrimoireSuite.Generated
 
 open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Elab
   MojoGrimoire.Interp MojoGrimoireGen
@@ -35,38 +33,26 @@ open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Elab
 /-- The seeds that every build checks. -/
 def seeds : List Nat := List.range 200
 
-/-- The properties that the program generated from `seed` breaks. -/
-def problems (seed : Nat) : List String :=
+/-- The text of the program generated from `seed`, and the properties that
+the program breaks. -/
+def problems (seed : Nat) : String × List String :=
   match runG Full.genProgram seed with
-  | none => ["the generator failed"]
+  | none => ("", ["the generator failed"])
   | some raw =>
     let prog := typed raw
+    let outcome := run prog genFuel
     let checks : List (Bool × String) := [
       (raw.roundTrips, "the printer's round trip fails"),
       ((checkProgram prog).isOk, "it is rejected"),
       (rechecks prog, "it is accepted, but rejected after elaboration"),
-      (match run prog genFuel with
+      (match outcome with
         | .failed (.stuck _) _ => false
         | _ => true, "its run gets stuck"),
       ((defined raw).isSome, "it is not defined"),
-      (match run prog genFuel with
+      (match outcome with
         | .finished out => (out.getLast?.getD "").startsWith "main "
         | _ => true, "it does not end by printing its checksum")]
-    checks.filterMap fun (ok, why) => if ok then none else some why
-
-open Lean Elab Command in
-#eval show CommandElabM Unit from do
-  -- The seeds are checked side by side, since this is one of the longest tests.
-  let checks := seeds.map fun seed => Task.spawn fun _ => (seed, problems seed)
-  let failures := (checks.map Task.get).filterMap fun (seed, broken) =>
-    match broken with
-    | [] => none
-    | ps =>
-      let text := ((runG Full.genProgram seed).map (·.print)).getD ""
-      some s!"seed {seed}: {", ".intercalate ps}\n{text}"
-  unless failures.isEmpty do
-    throwError m!"{failures.length} generated programs break a property:\n" ++
-      "\n".intercalate failures
+    (raw.print, checks.filterMap fun (ok, why) => if ok then none else some why)
 
 /-- The constructs that the generated programs should use, each with a
 piece of text that shows it. -/
@@ -124,41 +110,46 @@ does not begin the line. -/
 def comprehends (t : String) : Bool := (t.splitOn "\n").any fun line =>
   (line.trimAscii.copy.splitOn " for ").length > 1
 
-open Lean Elab Command in
-#eval show CommandElabM Unit from do
-  let texts := seeds.filterMap fun seed => (runG Full.genProgram seed).map (·.print)
-  let rare := constructs.filter fun (_, piece) =>
-    (texts.filter fun t => (t.splitOn piece).length > 1).length * 20 < texts.length
-  unless rare.isEmpty do
-    throwError m!"fewer than one in twenty generated programs use " ++
-      ", ".intercalate (rare.map (·.1))
-  unless (texts.filter unpacks).length * 20 ≥ texts.length do
-    throwError "fewer than one in twenty generated programs take a tuple apart"
-  unless (texts.filter comprehends).length * 20 ≥ texts.length do
-    throwError "fewer than one in twenty generated programs use a list comprehension"
-
--- In the verbose mode, the programs are still defined.
-#guard (List.range 20).all fun seed =>
-  (runG (Full.genProgram { verbose := true }) seed).any fun p => (defined p).isSome
-
-/-- A property to shrink for: the program prints a line that holds `-`. -/
-def printsNegative (_ : Program) : Outcome → Bool
-  | .finished out => out.any (·.contains '-')
-  | _ => false
-
-/-- The number of lines of the program's text: its size. -/
-def size (prog : Program) : Nat := (prog.print.splitOn "\n").length
+/-- What the texts of the programs say too rarely: each construct that fewer
+than one in twenty of them use. -/
+def rare (texts : List String) : List String :=
+  let named : List (String × (String → Bool)) :=
+    constructs.map fun (name, piece) => (name, fun t => (t.splitOn piece).length > 1)
+  let kinds := named ++ [("a tuple taken apart", unpacks), ("a list comprehension", comprehends)]
+  (kinds.filter fun (_, uses) => (texts.filter uses).length * 20 < texts.length).map (·.1)
 
 /-- The first generated program that has the property `printsNegative`. -/
-def withNegative : Option Program :=
+def withNegative : Unit → Option Program := fun _ =>
   (List.range 20).findSome? fun seed => (runG Full.genProgram seed).filter fun p =>
     (defined p).any (printsNegative p)
 
--- Shrinking a generated program for `printsNegative` keeps it defined and
--- with the property, and makes it smaller.
-#guard withNegative.isSome
-#guard withNegative.all fun p =>
+/-- Whether shrinking a generated program for `printsNegative` keeps it
+defined and with the property, and makes it smaller. -/
+def shrinks (_ : Unit) : Bool := (withNegative ()).any fun p =>
   let q := shrink printsNegative p 200
   (defined q).any (printsNegative q) && size q < size p
 
-end MojoGrimoireTest.Gen.Full
+/-- Whether the programs are still defined in the verbose mode. -/
+def verboseDefined (_ : Unit) : Bool := (List.range 20).all fun seed =>
+  (runG (Full.genProgram { verbose := true }) seed).any fun p => (defined p).isSome
+
+/-- Checks the generated programs, and fails with each one that breaks a
+property, or with each construct that too few of them use. -/
+def check : IO Unit := do
+  let shrunk := Task.spawn fun _ => shrinks ()
+  let verbose := Task.spawn fun _ => verboseDefined ()
+  let checked := (seeds.map fun seed => Task.spawn fun _ => (seed, problems seed)).map Task.get
+  let failures := checked.filter (!·.2.2.isEmpty)
+  unless failures.isEmpty do
+    throw (IO.userError (s!"{failures.length} generated programs break a property:\n" ++
+      "\n".intercalate (failures.map fun (seed, text, why) =>
+        s!"seed {seed}: {", ".intercalate why}\n{text}")))
+  let rare := rare (checked.map (·.2.1))
+  unless rare.isEmpty do
+    throw (IO.userError s!"fewer than one in twenty generated programs use {", ".intercalate rare}")
+  unless verbose.get do
+    throw (IO.userError "a generated program of the verbose mode is not defined")
+  unless shrunk.get do
+    throw (IO.userError "shrinking a generated program does not make it smaller and keep its property")
+
+end MojoGrimoireSuite.Generated

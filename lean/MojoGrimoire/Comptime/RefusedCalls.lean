@@ -26,6 +26,10 @@ def lackedByValues (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M (
       if ← standsForValues r sc e then return some (.missingMethod (.struct "ParameterList") "__contains__")
   return none
 
+/-- The error of the operator `op` whose left side `a` is such a parameter. -/
+def operatorOnValues (r : Reader) (sc : Scope) (op : BinOp) (a : Expr) : M (Option CheckError) := do
+  return if ← standsForValues r sc a then some (.missingMethod (.struct "ParameterList") (binaryMethod op)) else none
+
 /-- The error of `brackets` after the name `g` of functions of the program, none of which has
 parameters there. -/
 def refusedBrackets (sc : Scope) (g : Name) (brackets : List BracketArg) : M (Option CheckError) := do

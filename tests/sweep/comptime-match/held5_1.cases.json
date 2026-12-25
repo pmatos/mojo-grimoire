@@ -1,0 +1,3 @@
+{"template": "held5.template", "cases": [
+{"name": "hp_other", "statements": ["def f[p: Pt]():\n    comptime match p:\n        case UI(x=1): print(\"x1\")\n        case _: print(\"o\")\n\n\ndef main():\n    f[Pt(1, 2)]()"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "cannot match value of type 'Pt' against pattern type 'UI'"}
+]}
