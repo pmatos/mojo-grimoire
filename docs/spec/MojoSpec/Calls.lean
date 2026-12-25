@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.Declares
 import MojoSpec.Parse.DefaultValues
 import MojoSpec.Check.Binding
 import MojoSpec.Parse.GenericArgs
@@ -7,14 +8,22 @@ import MojoSpec.Parse.BoundCalls
 import MojoSpec.Core.StaticMethods
 import MojoSpec.Parse.Callees
 import MojoSpec.Parse.CallShapes
+import MojoSpec.Parse.InstanceRounds
 import MojoSpec.Parse.KeywordPacks
 import MojoSpec.Parse.Keywords
 import MojoSpec.Parse.PackBody
 import MojoSpec.Parse.PackSyntax
 import MojoSpec.Parse.Packs
 import MojoSpec.Parse.Subscripts
+import MojoSpec.Parse.MathTraits
+import MojoSpec.Parse.ManyUpdates
+import MojoSpec.Parse.IndexerSource
 import MojoSpec.Parse.VariadicValues
 import MojoSpec.Parse.BindCalls
+import MojoSpec.Parse.Initializers
+import MojoSpec.Parse.DefaultInits
+import MojoSpec.Parse.OpenConversions
+import MojoSpec.Parse.MethodValues
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -55,6 +64,10 @@ of the parameters. The later chapters only know such calls.
 
 {includeReadable "." MojoGrimoire.Parse.CallShapes "The calls of a program" MojoSpec.Parse.CallShapes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Declares "Variables that a body declares" MojoSpec.Parse.Declares (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InstanceRounds "The instances of a program" MojoSpec.Parse.InstanceRounds (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.KeywordPacks "Functions that take arguments by other names" MojoSpec.Parse.KeywordPacks (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PackSyntax "Parameters of a function type" MojoSpec.Parse.PackSyntax (level := 1)}
@@ -63,4 +76,18 @@ of the parameters. The later chapters only know such calls.
 
 {includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.MathTraits "The traits of rounding and division" MojoSpec.Parse.MathTraits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ManyUpdates "Augmented assignments with several getters or setters" MojoSpec.Parse.ManyUpdates (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IndexerSource "Values that stand for an index" MojoSpec.Parse.IndexerSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DefaultInits "The initializer that `Defaultable` gives" MojoSpec.Parse.DefaultInits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OpenConversions "Conversions by initializers with brackets" MojoSpec.Parse.OpenConversions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}

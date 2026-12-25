@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.argumentAt MojoGrimoire.Check.unsettled MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
+:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.argumentAt MojoGrimoire.Check.unsettled MojoGrimoire.Check.rejectOpen MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
 *Definition: a function as a value.* The name of a function of the
 program, written where a value is expected and hidden by no variable, is
 a value of the function's type. Naming it instantiates the function, as a
@@ -33,14 +33,19 @@ one of them: `var g: def(Bool) thin -> Int = h` takes the `h` whose type
 converts to that type. Where a type is expected and none is chosen, the name is
 a `typeMismatch`, and where no type is expected, `ambiguousCall`. As an
 argument it waits for the type of its parameter, so it has no error of its own
-before the call is matched. The method of a value, named without a call, is such a name
+before the call is matched. The type of a parameter that is a type parameter
+chooses none: `ambiguousCall`. The method of a value, named without a call, is such a name
 that nothing can choose: where it is an argument it is a `typeMismatch`.
+
+A generic function is a value once its type arguments are written, `f[Int]`. With
+wrong ones it is the error that a call `f[…](…)` is. Its name alone is
+`arityMismatch` where a variable, a list or a parameter would hold it.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 14128297758167379046
+MojoGrimoire.Check.funRefTy 6311211613111353350
 
-MojoGrimoire.Check.valueAt 5945795376220101657
+MojoGrimoire.Check.valueAt 15775469374492191073
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 
@@ -49,4 +54,6 @@ MojoGrimoire.Check.valueAt_of_ne 258206986263261534
 MojoGrimoire.Check.unsettled 10064035382013948912
 
 MojoGrimoire.Check.argumentAt 11297974184098873451
+
+MojoGrimoire.Check.rejectOpen 1232374661812686083
 ```

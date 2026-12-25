@@ -96,13 +96,13 @@ private def copies (index : String) : String :=
 #guard inMain ["    var xs = [f()]", "    var y = xs[7].copy()"] ==
   rejects (.unknownAttribute "NoneType" "copy")
 
--- `None` as a type argument is a value where Mojo expects a type: the
--- parser reads it as `unknown`, which may not be declared (#183).
-#guard inMain ["    var xs: List[None] = [g(1)]"] == rejects (.invalidType (.list .unknown))
-#guard inMain ["    var xs: Array[None, 1] = [g(1)]"] == rejects (.invalidType (.array .unknown 1))
-#guard inMain ["    var ys = List[None]([g(1)])"] == rejects (.invalidType (.list .unknown))
+-- `None` as a type argument is a value where Mojo expects a type (#183).
+private def notAType : Option Outcome := rejects (.typeMismatch .unknown .unknown)
+#guard inMain ["    var xs: List[None] = [g(1)]"] == notAType
+#guard inMain ["    var xs: Array[None, 1] = [g(1)]"] == notAType
+#guard inMain ["    var ys = List[None]([g(1)])"] == notAType
 #guard inMain ["    var xs = [g(1), g(2)]", "    var ys = List[None](xs)"] ==
-  rejects (.invalidType (.list .unknown))
-#guard inMain ["    var ys = List[None]()"] == rejects (.invalidType (.list .unknown))
+  notAType
+#guard inMain ["    var ys = List[None]()"] == notAType
 
 end MojoGrimoireTest.Parse.NoneValues

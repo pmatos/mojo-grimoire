@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Layout
+import MojoGrimoire.Parse.PlainLines
 import MojoGrimoire.Core.Program
 
 /-!

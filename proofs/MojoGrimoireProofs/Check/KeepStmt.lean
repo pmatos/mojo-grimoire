@@ -18,15 +18,20 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-/-- The record of the variable `x` and the names of all the variables. -/
-def steadyView (x : Name) (s : State) : Option VarState × List Name :=
-  (visible x s, s.vars.map VarState.name)
+/-- The record of the variable `x` and the names of all the variables, where an error can reach the state. -/
+def steadyView (x : Name) (s : State) : Bool × Option VarState × List Name :=
+  (s.phantom, if s.phantom then (none, []) else (visible x s, s.vars.map VarState.name))
 
-/-- Each successful run keeps the record of `x` and the names of all the variables. -/
+/-- Each successful run keeps the record of `x` and the names of all the variables, where an error can reach
+the state. -/
 abbrev Steady (x : Name) {α : Type} (act : CheckM α) := Preserves (steadyView x) act
 
 theorem SameVars.steady {α : Type} {act : CheckM α} (x : Name) (kept : SameVars act) : Steady x act :=
-  fun s out a run => by simp only [steadyView, visible, kept.vars s out a run]
+  fun s out a run => by
+    have reached := kept.phantom s out a run
+    cases quiet : s.phantom with
+    | true => simp only [steadyView, reached, quiet, ite_true]
+    | false => simp only [steadyView, reached, quiet, visible, kept.vars s out a quiet run]
 
 /-- A check that ends in an error, whatever comes before it. -/
 theorem Preserves.bindThrow {α β view : Type} {observe : State → view} (act : CheckM α) (err : CheckError) :
@@ -69,9 +74,9 @@ theorem setVar_names (v : VarState) : (vs : List VarState) →
 theorem setVar_steady {x : Name} {v : VarState} (other : v.name ≠ x) : Steady x (setVar v) := by
   intro s out a run
   cases run
-  show (visible x { s with vars := setVar.go v s.vars }, (setVar.go v s.vars).map VarState.name) =
-    (visible x s, s.vars.map VarState.name)
-  simp only [visible, setVar_other x v other, setVar_names]
+  show (s.phantom, if s.phantom then _ else
+      (visible x { s with vars := setVar.go v s.vars }, (setVar.go v s.vars).map VarState.name)) = _
+  simp only [steadyView, visible, setVar_other x v other, setVar_names]
 
 theorem markMoved_steady (prog : Program) {x : Name} {q : Place} (other : (splitPlace q).1 ≠ x) :
     Steady x (markMoved prog q) := by
@@ -137,11 +142,7 @@ theorem checkExit_readonly (prog : Program) : ReadOnly (checkExit prog) := by
   unfold checkExit flowCheck flowCheckAt
   keep_steps
 
-theorem rejectOriginNames_readonly (t : Ty) : ReadOnly (rejectOriginNames t) := by
-  unfold rejectOriginNames
-  keep_steps
-
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectOriginNames_readonly _).observed)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectOriginNames_readonly _ _).observed)
 
 theorem rejectTypeName_readonly (prog : Program) (t : Ty) : ReadOnly (rejectTypeName prog t) := by
   unfold rejectTypeName

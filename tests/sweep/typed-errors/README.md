@@ -261,11 +261,5 @@ compiler's result on 1,097 of 1,100 random programs of typed errors, and the
 design is in
 [semantics-typed-errors.md](../../../docs/decisions/semantics-typed-errors.md).
 
-Left, by cause:
-
-- `next(it)` of an iterator over a list or a dictionary (`li_iter*`, `le_n*`, `le_stop_*`),
-  which is a part of [iterators](../iterators/README.md);
-- `repr` of the `StopIteration` of an iterator over a text, which is an `Error` there
-  (`le_ti1`, `le_ti6`);
-- a call where a type stands, as after `raises` (`ty_call`), which is a part of
-  [syntax](../syntax/README.md).
+Left: a call where a type stands, as after `raises` (`ty_call`), which is a part of
+[syntax](../syntax/README.md).

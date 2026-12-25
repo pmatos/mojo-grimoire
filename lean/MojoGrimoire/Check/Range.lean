@@ -117,7 +117,7 @@ inductive RangeUse where
 type `elem` that its first argument gives, then read the
 arguments once, keeping the places of earlier arguments live until the
 last, and check the steps of its late getters (`settleOperands`). A list
-rejects a range of another type before instantiation. For other
+rejects a range of another type before instantiation, once its arguments are read. For other
 uses the constraint on the elements (`RangeType.supported`) waits until after flow and constant-index checks.
 An integer literal of the wrong length also fails at instantiation. -/
 def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
@@ -137,7 +137,9 @@ def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
   set s
   if misfit && !boolean then throw bad
   if let .list u misfit := use then
-    if u != elem || boolean then throw misfit
+    if u != elem || boolean then
+      discard (readRangeArgs prog indices check args (Nat.le_refl _))
+      throw misfit
   let t := result (if boolean then .bool else elem)
   operation (readRangeArgs prog indices check args (Nat.le_refl _)) fun r => do
     recheckLocs prog r.reads

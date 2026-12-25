@@ -1,4 +1,6 @@
 import MojoGrimoire.Parse.CallNames
+import MojoGrimoire.Parse.Declares
+import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
@@ -101,30 +103,36 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
-/-- Whether the function `fd` takes any writer. It may do so by a type
+/-- Whether the function `fd` takes any writer or any hasher. It may do so by a type
 parameter, which is then none of its type parameters. -/
-def takesWriter (fd : FunDecl) : Bool := fd.params.any (·.ty == .struct writerName)
+def takesWriter (fd : FunDecl) : Bool := fd.params.any (opensAny ·.ty)
 
 /-- The call `f[a](…)` of a function `f` of the program, with
 type arguments written, as the call of the instance it names
 (`instanceName`), with its type arguments in the order of its type parameters
 (`bindTypeArgs`). A function that takes any writer by a type parameter has no
 instances. With one that reads as a value too, it reads as a call of
-a value of `f` at an index. -/
-def explicitCall (prog : Program) (e : Expr) : Expr :=
+a value of `f` at an index, which it is where a variable `hides` the function. -/
+def explicitCall (prog : Program) (hides : Name → Bool) (e : Expr) : Expr :=
   let callee (f : Name) (as : List String) : Name :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
     let writes := tps.isEmpty && (findFun prog f).any takesWriter
     if writes || !as.isEmpty && as.all (· == "_") then f else instanceName f as
+  let plainOnly (f : Name) : Bool := (prog.generics.lookup f).isNone && prog.funs.countP (·.name == f) > 1
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
-    if (findFun prog f).isNone then e else
+    if (findFun prog f).isNone || plainOnly f || hides f then e else
       .call (callee f (((indices? a).getD [a]).map typeArgText)) args
   | .call f args => match decodeInstance f with
     | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else e
     | none => e
   | e => e
+
+/-- The function `fd` of the program `prog`, with its calls that write type
+arguments read as such (`explicitCall`). -/
+def FunDecl.explicitCalls (prog : Program) (fd : FunDecl) : FunDecl :=
+  FunDecl.mapIn id (explicitCall prog fun x => fd.params.any (·.name == x) || blockDeclares x fd.body) fd
 
 /-- The expression that makes a value of the type `t` with the arguments `args`,
 as `t(…)` written in the program does. -/
@@ -252,11 +260,11 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
       order := prog.order.flatMap fun d => if d == .func j then entries ++ [d] else [d] }
 
 /-- The program `prog` with each call of an instance written with one
-type argument read as such (`explicitCall`) and the archetypes of its
+type argument read as such (`FunDecl.explicitCalls`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
   if prog.generics.isEmpty && !prog.funs.any takesWriter then prog else
-  let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
+  let prog := mapFuns prog (FunDecl.explicitCalls prog)
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 
 /-- The method call `e` in an instance whose type arguments `views` pairs
@@ -289,6 +297,15 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
 
+/-- The default values that a call of `key` with its first `n` inputs given takes for
+the others (`defaultArgs`), where `key` may name an instance: those of the generic function, for
+the types of the instance. -/
+def instanceDefaults (prog : Program) (key : Name) (n : Nat) : List Expr :=
+  match decodeInstance key with
+  | some (g, _) => if (prog.defaults.lookup g).isNone then [] else
+      ((instanceOf prog key).map fun fd => defaultValues prog g ((fd.params.filter (·.conv != .out)).drop n)).getD []
+  | none => defaultArgs prog key n
+
 /-- The names of the functions that the bodies of the program call or that
 write their values (`shownBy`), of the instances of generic methods that they
 call as functions (`methodCallee`), and of the types of vectors that one of
@@ -314,34 +331,5 @@ def Program.adding (prog : Program) (methods : List (Name × FunDecl)) (funs : L
           | some sd => Decl.struct i (ms ++ (List.range (of sd).length).map (Member.method <| sd.methods.length + ·))
           | none => d
         | d => d) ++ (List.range funs.length).map (Decl.func <| prog.funs.length + ·) }
-
-/-- The program `prog` with the instances `insts` declared after its other
-declarations: an instance of a generic method `S.m`, named `S.m[…]`, as
-a method of the struct `S`, after its other members. -/
-def withInstances (prog : Program) (insts : List FunDecl) : Program :=
-  let (methods, funs) := insts.partition fun fd =>
-    (decodeInstance fd.name).any (·.1.contains '.')
-  Program.adding prog (methods.map fun fd => ((fd.name.splitOn ".").headD "", fd)) funs
-
-/-- Infers the program `base`, whose archetypes stand in its generic
-functions (`withArchetypes`), with `infer`, with the instances `insts`
-and then each other instance that an inferred body calls
-(`instanceOf`), declared after the program's declarations, until the
-bodies call no other or `fuel` rounds have passed. What `infer` makes of a generic
-declaration can change its instances (`marked`). -/
-def inferInstances (infer : Program → Program) (marked : Program → FunDecl → FunDecl) (base : Program) :
-    Nat → List FunDecl → Program
-  | 0, insts => infer (withInstances base insts)
-  | n + 1, insts =>
-    let q := infer (withInstances base insts)
-    let called := (programCallNames q).eraseDups.filter fun f => !insts.any (·.name == f)
-    match called.filterMap (instanceOf base) with
-    | [] => q
-    | more => inferInstances infer marked base n (insts ++ more.map (marked q))
-
-/-- The rounds of instances that inference makes at most
-(`inferInstances`): an instance that calls a generic function at a type
-deeper than its own makes another at each round. -/
-def instanceRounds : Nat := 16
 
 end MojoGrimoire.Parse

@@ -98,6 +98,12 @@ def view : Layout := ⟨16, .word, rfl⟩
 /-- A `String` occupies three aligned words regardless of its UTF-8 length. -/
 def string : Layout := ⟨24, .word, rfl⟩
 
+/-- A `Dict` or a `Set`: eight words, whatever its entries are, which lie elsewhere. -/
+def table : Layout := ⟨64, .word, rfl⟩
+
+/-- An `Error`: five words. -/
+def error : Layout := ⟨40, .word, rfl⟩
+
 /-- The layout of a list header, independent of the allocation it owns. -/
 def list : Layout := ⟨24, .word, rfl⟩
 
@@ -106,6 +112,11 @@ even when the count is zero. -/
 def array (element : Layout) (count : Nat) : Layout :=
   ⟨count * element.size, element.alignment, by
     rw [Nat.mul_mod, element.aligned, Nat.mul_zero, Nat.zero_mod]⟩
+
+/-- A vector of `count` lanes, a power of two, lies at a multiple of its own size, unlike an array. -/
+def vector (lane : Layout) (count : Nat) : Layout :=
+  let a : Alignment := ⟨(count * lane.size).log2⟩
+  ⟨a.roundUp (count * lane.size), a, (a.roundUp_least _).2.1⟩
 
 /-- Every array element starts at an aligned offset and fits in the array. -/
 theorem array_element (element : Layout) {i count : Nat} (inside : i < count) :
@@ -202,6 +213,13 @@ byte. When `spare` holds, a value of that type leaves a pattern of its
 bytes unused, which stands for no value, and there is no flag. -/
 def optional (held : Layout) (spare : Bool) : Layout :=
   if spare then held else aggregate [held, bool]
+
+/-- The layout of a value of one of several types, `held`: room for the largest, at the greatest
+alignment, then one byte that says which type it is. -/
+def variant (held : List Layout) : Layout :=
+  let a := fieldAlignment held
+  let n := held.foldl (fun n l => max n l.size) 0
+  aggregate [⟨a.roundUp n, a, (a.roundUp_least n).2.1⟩, bool]
 
 /-- What an optional value holds starts where the optional value does, and
 fits in it. -/

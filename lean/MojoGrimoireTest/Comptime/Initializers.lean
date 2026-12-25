@@ -220,7 +220,7 @@ def main():
 " "raisingCall"
 
 -- A constant that a call must make before another argument of an initializer with
--- `*xs`, and a conversion by an `@implicit` one, are not covered.
+-- `*xs` is not covered.
 #guard rejected "struct S(Copyable):
     var v: Int
     def __init__[T: Writable](out self, a: T, *b: String):
@@ -230,13 +230,18 @@ def main():
     var s = S(N, String(\"u\"))
 " "outside: a constant before other arguments of an initializer with `*xs` and parameters in brackets"
 
-#guard rejected "struct S(Copyable):
+-- An `@implicit` one converts an argument whose type gives its parameters.
+#guard prints "struct S(Copyable):
     var v: Int
     @implicit
     def __init__[T: Writable](out self, x: T):
         self.v = 0
+def take(s: S):
+    print(s.v)
 def main():
     print(S(1).v)
-" "outside: a conversion by an initializer with parameters in brackets"
+    take(1)
+    take(\"a\")
+" ["0", "0", "0"]
 
 end MojoGrimoireTest.Comptime.Initializers

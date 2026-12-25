@@ -161,6 +161,13 @@ def bracketNeeds (prog : Program) (f : Name) : List Need :=
     | .ok (.struct s) => if isAppliedName s then some (.holds (.struct s)) else none
     | _ => none
 
+/-- What the function value `f` needs when it stands for a method, whose name it
+holds after that of its struct: the method. -/
+def methodNeed? (prog : Program) (f : Name) : Option Need := do
+  let (_, [s, m]) ← decodeInstance f | none
+  guard ((← findStruct prog s).methods.any (baseName ·.name == m))
+  return .member (.struct s) m
+
 mutual
 /-- What evaluating the expression `e` needs, where it stands as an operand
 that is only read. -/
@@ -215,9 +222,10 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
   | .list t es => Expr.argNeeds prog env es ++ [.type t, .holds t]
   | .listInit t es => .type (.list t) :: Expr.argNeeds prog env es ++ [.holds t]
   | .withDrops a .. | .temp _ a => Expr.needs prog env a
-  | .funRef f => match referencedMethod? f with
-    | some (m, owner) => (owner.map fun s => Need.member (.struct s) m).toList
-    | none => [.name (if isAmbiguousName f then markedBaseName f else f)]
+  | .funRef f => match referencedMethod? f, methodNeed? prog f with
+    | some (m, owner), _ => (owner.map fun s => Need.member (.struct s) m).toList
+    | none, some n => [n]
+    | none, none => .name (if isAmbiguousName f then markedBaseName f else soughtName (calleeName f)) :: bracketNeeds prog f
   | .callValue _ c es =>
     Expr.needs prog env c ++ operandNeeds prog env "__call__" c ++ Expr.argNeeds prog env es
 
@@ -304,5 +312,17 @@ def firstStmts : Nat → List Stmt → List Stmt × Nat
       | s => (s, n)
     let (b, n) := firstStmts n b
     (s :: b, n)
+
+/-- The getters that the written type `t` calls, where its brackets follow the
+name of one of the parameters `seen` and not of a type: those of the struct that
+the parameter is, each the struct and the index of the method. -/
+def gettersIn (prog : Program) (seen : List Param) (t : Ty) : List (StructDecl × Nat) :=
+  let head := match t with
+    | .list _ => "List"
+    | .array .. => "Array"
+    | .struct s => if s.contains '[' then ((s.splitOn "[").headD "") else ""
+    | _ => ""
+  ((seen.find? (·.name == head)).bind fun p => findStruct prog (typeName p.ty)).elim [] fun sd =>
+    (sd.methods.zipIdx.filter (baseName ·.1.name == "__getitem__")).map fun (_, j) => (sd, j)
 
 end MojoGrimoire.Check

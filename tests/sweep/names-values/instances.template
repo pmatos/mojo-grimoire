@@ -1,0 +1,16 @@
+def ident[T: Copyable](a: T) -> T:
+    return a.copy()
+def gen[T: AnyType](a: T):
+    print("g")
+def two[T: AnyType, U: AnyType](a: T, b: U) -> Int:
+    return 2
+def show[T: Writable](a: T):
+    print(a)
+def f(a: Int) -> Int:
+    return a + 1
+def h2(a: def(Int) thin -> Int):
+    print(a(5))
+def main():
+#each
+    $body
+#end

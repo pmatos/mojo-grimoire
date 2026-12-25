@@ -59,6 +59,13 @@ structs. A search that runs out of steps rejects the struct it is at, so
 the check never accepts a field it has not searched to the end.
 :::
 
+:::readable MojoGrimoire.Check.withOptionalValues MojoGrimoire.Check.optionalCycle
+*Rule: an optional field of the same struct.* An `Optional` holds its value by value, so a
+struct with an `Optional` of itself among its fields, or that reaches itself through
+several structs and an `Optional`, has no size and is rejected as recursive. A `List`
+of the struct is no such field, since the elements of a list lie elsewhere.
+:::
+
 ```pins
 MojoGrimoire.Check.throughList 11354179720893217571
 
@@ -75,4 +82,8 @@ MojoGrimoire.Check.copyCycle 15395774796861061107
 MojoGrimoire.Check.leadsToDeinit 13957239654415254247
 
 MojoGrimoire.Check.deinitCycle 9920716309028177788
+
+MojoGrimoire.Check.withOptionalValues 13396685891020084474
+
+MojoGrimoire.Check.optionalCycle 6411062494430646835
 ```

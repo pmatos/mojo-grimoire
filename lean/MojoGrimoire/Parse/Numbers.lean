@@ -181,7 +181,7 @@ def mergedElems (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
 it is one: an integer, or the truth of a comparison of two that an `Int`
 does not both hold. Two that it holds stay an operation, which the checker
 sees as the constant test it is. A quotient, and a power with a negative
-exponent, are float literals. An operation that has no result here is left
+exponent, are float literals. A shift by a negative count gives 0. An operation that has no result here is left
 as it is. -/
 def foldIntegers (op : BinOp) (x y : Int) : Option (Expr × Option Ty) :=
   let quotient (x y : Int) := some (.num (.literal (FloatOp.div.evalLiteral (.finite x) (.finite y))), some float64)
@@ -191,6 +191,7 @@ def foldIntegers (op : BinOp) (x y : Int) : Option (Expr × Option Ty) :=
   else if op == .div then quotient x y
   else match op.intOp?.map (IntOp.evalLiteral · x y literalBits) with
     | some (.value n) => some (.int n, some .int)
+    | some .negativeShift => some (.int 0, some .int)
     | some .needsFloat => match IntOp.pow.evalLiteral x (-y) literalBits with
       | .value n => quotient 1 n
       | _ => none

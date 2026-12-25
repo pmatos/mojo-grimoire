@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Unsettled
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
@@ -8,6 +9,7 @@ import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Parse.ListCalls
+import MojoGrimoire.Parse.MemberOperands
 
 /-!
 Selection of a binary operation from its two inferred operands.
@@ -19,13 +21,14 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The operation `op`, `==` or `!=`, on the names of two types used as values:
-whether they name the same type (#1597). A trait and a module have no such
-comparison. -/
+whether they name the same type (#1597). A trait, a module and a generic type
+without its parameters have no such comparison. -/
 def typeComparison (prog : Program) (op : BinOp) (a b : Expr) : Option (Expr × Option Ty) := do
   let named (e : Expr) : Option Name := do
     let .call f [] := e | none
     let x ← typeValue? f
-    guard (!isModuleName x && !(findStruct prog x).any (·.trait))
+    guard (!isModuleName x && !(findStruct prog x).any (·.trait) && !namesPreludeTrait prog x &&
+      (openTypeValue? (.struct f)).isNone)
     pure x
   guard (op == .eq || op == .ne)
   pure (.bool (((← named a) == (← named b)) == (op == .eq)), some .bool)
@@ -49,7 +52,11 @@ method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
-  if let some r := referenceOperand? op left right <|> textBinary op left right <|> foreignComparison op left right then r else
+  if let some r := referenceOperand? op left right then r else
+  let right := settledRight prog op left.2 right
+  if let some r := unsettledRight? prog op left right then r else
+  if let some r := textBinary op left right <|> foreignComparison op left right then r else
+  if let some r := memberOperation prog op a b left right then r else
   let (left, right) := balanced op left right
   if let some r := typeComparison prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else
@@ -118,7 +125,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       ta₀.any (env.literalFit prog · b₀ == some false)))
   let (a', ta) := if a matches .list .. then
       let t := tb₀.getD .unknown
-      if t.isNum && !(env.heldCopy prog a && env.literalFit prog t a₀ == some false) then
+      if t.isNum && !((!compares op || env.heldCopy prog a) && env.literalFit prog t a₀ == some false) then
         atA t
       else if before then left
       else env.compared prog op tb₀ true left

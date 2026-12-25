@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.BoundMembers
+import MojoGrimoire.Check.CaseRoom
 import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
@@ -404,6 +405,7 @@ other parts died or were moved out still reads the parts that remain
 def readPlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   requireReadable prog p
+  if let .field q "$case" := p then requireNoRoom prog (← placeTy prog q)
   pure t
 
 end MojoGrimoire.Check

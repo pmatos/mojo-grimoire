@@ -121,10 +121,10 @@ theorem fieldRank_range (prog : Program) (trivial : Thunk (List Name)) (s : Name
 /-- A read-only computation may look at the machine first. -/
 theorem ReadOnly.look {α : Type} {m : Machine} {a : α} {next : Machine → EvalM α}
     (read : ∀ depth, ReadOnly (next {m with depth, deferred := []}) m a) : ReadOnly (get >>= next) m a := by
-  intro depth
+  intro depth alone
   unfold ReadsAs
   rw [runReadBind]
-  exact read depth depth
+  exact read depth depth alone
 
 /-- An operand that reads from `store` as a whole value of the type `t`,
 with no change, and waits for no getter. -/

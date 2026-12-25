@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.MadeCopies
 import MojoGrimoire.Check.InstCalls
 import MojoGrimoire.Check.SetterIndex
 import MojoGrimoire.Check.Transfer
@@ -154,6 +155,12 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
 
+/-- Reads the index `i` of a value that is no collection, given its `check`. The
+misfit of a place comes before its copy. -/
+def readIndex (i : Expr) (check : CheckM Ty) : CheckM Unit :=
+  let read := do expect .int (← check)
+  if i matches .place _ then copyLast read else read
+
 /-- Checks a range element or an integer lane `k[i]` passed to a `mut`
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.
 For an integer lane the compiler passes a
@@ -262,7 +269,7 @@ theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Par
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
-reads it, and an `out` one takes no place. A `mut` parameter is given a
+reads it, and an `out` one takes no place. `T(copy=x)` copies `x` explicitly. A `mut` parameter is given a
 place that may change before its type is matched: an immutable place of
 the wrong type is `immutablePlace`, as the compiler reports it (#884).
 A `mut` or `ref` parameter binds the place whatever the names of the
@@ -278,7 +285,7 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     let u ← readPassed prog callee p
     requireMutableArg prog p fit
     expectBound prog fit t u
-  | .owned | .deinit => expectArg fit t (← copyPlace prog p)
+  | .owned | .deinit => expectArg fit t (← if isCopyMaker callee then do requireCopyable prog (← readPlace prog p) else copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 
 /-- The places a place passed to a parameter passes: through the element
@@ -322,8 +329,8 @@ not checked (`copyChecks`), neither that copy nor a conversion
 that only a function name permits counts (`expectArg`), and a function's name converts as `nameConverts`
 says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
 literal of `Int`s of the wrong length or of elements that do not fit, which
-the call reports later. The
-state is left as it was. -/
+the call reports later, nor a misfit when the getter takes another number of
+arguments, which the call reports (#1537). The state is left as it was. -/
 def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     CheckM Unit := do
   let s0 ← get
@@ -334,7 +341,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
         let ty ← tryCatch t fun err => do
           unless a matches .list .. && err matches .noMatchingInit _ do throw err
           pure .unknown
-        unless ty == .unknown || a matches .funRef _ && nameConverts ty prm.ty do
+        unless ty == .unknown || sig.params.length != rest.length + 1 || a matches .funRef _ && nameConverts ty prm.ty do
           expectArg .call prm.ty ty
           if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
               copyingOf prog ty != .implicit then

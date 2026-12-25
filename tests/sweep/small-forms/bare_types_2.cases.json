@@ -1,0 +1,14 @@
+{"template": "whole.template", "cases": [
+{"name": "l_noinit_dict", "statements": ["def main() raises:\n    var x: Dict"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'Dict[_, _, _]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "l_noinit_tuple", "statements": ["def main() raises:\n    var x: Tuple"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'Tuple[*_]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "l_noinit_simd", "statements": ["def main() raises:\n    var x: SIMD"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'SIMD[_, _]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "l_noinit_arr", "statements": ["def main() raises:\n    var x: Array"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'Array[_, _]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "l_elem_opt", "statements": ["def main() raises:\n    var x: List[Optional] = []"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'AnyStruct[Optional[_]]'"},
+{"name": "l_elem_list", "statements": ["def main() raises:\n    var x: List[List] = []"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'AnyStruct[List[_]]'"},
+{"name": "l_tuple_elem", "statements": ["def main() raises:\n    var x: Tuple[Int, List] = (1, [2])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Tuple' parameter 'Ts' has 'AnyType' type, but value has type 'AnyStruct[List[_]]'"},
+{"name": "l_dict_elem", "statements": ["def main() raises:\n    var x: Dict[Int, List] = {}"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'V' has 'Movable' type, but value has type 'AnyStruct[List[_]]'"},
+{"name": "l_opt_elem", "statements": ["def main() raises:\n    var x: Optional[List] = None"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Optional' parameter 'T' has 'AnyType' type, but value has type 'AnyStruct[List[_]]'"},
+{"name": "l_ret_opt", "statements": ["def f() -> Optional:\n    return 1\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'Optional[_]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "l_ret_list_unused", "statements": ["def f() -> List:\n    return [1]\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'List[_]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "l_field_opt", "statements": ["struct S:\n    var x: Optional\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'Optional[_]' is not concrete, use '[]' to bind missing parameters"}
+]}

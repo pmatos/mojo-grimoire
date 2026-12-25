@@ -290,6 +290,7 @@ which a variable of the function's own holds. -/
 def bindArguments (fd : FunDecl) : FunDecl :=
   let view : Expr → Expr
     | .call "argv" [] => .call "$argumentsView" [.place (.var argumentsVar)]
+    | .call "argv" args => .call (Check.systemCallee "argv") args
     | e => e
   let body := Stmt.blockMapIn id view fd.body
   if body == fd.body then fd else

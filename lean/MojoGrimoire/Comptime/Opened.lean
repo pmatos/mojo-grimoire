@@ -86,7 +86,8 @@ def openLibrary : List (Name × List (Name × List Name)) :=
     ("StaticTuple", [("T", ["ImplicitlyCopyable", "RegisterPassable", "Deinitable"]), ("size", ["Int"])]), ("IndexList", [("size", ["Int"])]),
     ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Copyable", "Deinitable"])]),
     ("LinkedList", [("ElementType", ["Copyable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])]),
-    ("DictKeyError", [("K", key)]), ("EmptyOptionalError", [("T", ["AnyType"])])]
+    ("DictKeyError", [("K", key)]), ("EmptyOptionalError", [("T", ["AnyType"])]),
+    (sharedOwner, [("T", ["Movable", "Deinitable"])]), (singleOwner, [("T", ["Movable", "Deinitable"])])]
 
 /-- The generic types of the library with a number among their parameters:
 where that is open, the type is written as its text. -/
@@ -98,8 +99,9 @@ leaves that open too, but `Dict[_, _]` does not. -/
 def defaultedLibrary : List Name := ["Set", "Dict", "Counter", "IndexList"]
 
 /-- The parameters of the generic type `g` of the library, if the program `p`
-declares nothing of its name. -/
+declares nothing of its name, and imports it when it is an owner of memory. -/
 def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
+  guard (!importedOwners.contains g || p.imported.contains g)
   guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
   pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
 
@@ -246,8 +248,8 @@ def openedDecls (p : Program) (owner : Option Name) (fds : List FunDecl) :
 leaves parameters open. -/
 def takesOpen (p : Program) : Bool :=
   !(openedDecls p none p.funs).2.isEmpty ||
-    p.structs.any fun sd => !sd.trait && (!(openedDecls p (some sd.name) sd.methods).2.isEmpty ||
-      !(openedDecls p (some sd.name) (writtenInits sd)).2.isEmpty)
+    p.structs.any fun sd => !(openedDecls p (some sd.name) sd.methods).2.isEmpty ||
+      !sd.trait && !(openedDecls p (some sd.name) (writtenInits sd)).2.isEmpty
 
 /-- The program with the parameters that `openedDecls` finds. -/
 def withOpened (p : Program) : Program :=
@@ -258,7 +260,7 @@ def withOpened (p : Program) : Program :=
   let (funs, new) := openedDecls p none p.funs
   p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
     fun (q : Program) (sd : StructDecl) =>
-      let (methods, new) := if sd.trait then (sd.methods, []) else openedDecls p (some sd.name) sd.methods
+      let (methods, new) := openedDecls p (some sd.name) sd.methods
       let (inits, more) := if sd.trait then ([], []) else openedDecls p (some sd.name) (writtenInits sd)
       let made := { sd with methods }
       { q with structs := q.structs ++ [if sd.trait then made else withWrittenInits made inits]

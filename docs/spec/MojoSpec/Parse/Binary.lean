@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.typeComparison
 *Rule: comparing types.* $`T == U`, where both name a type, tells whether they
 name the same one, whatever methods the two types have. $`T != U` is its
-opposite. The names of traits and of modules cannot be compared.
+opposite. The names of traits, of modules and of generic types without their
+parameters cannot be compared.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.binary (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
@@ -94,7 +95,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 17386508215632915912
+MojoGrimoire.Parse.TyEnv.binary 3289515384112437024
 
 MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
@@ -113,7 +114,8 @@ MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 MojoGrimoire.Parse.unaryCall 11852180798359755696
 
 MojoGrimoire.Parse.textBinary 5786332389054308693
+
 MojoGrimoire.Parse.TyEnv.wrongReference 15417317077456971782
 
-MojoGrimoire.Parse.typeComparison 9482497943304293822
+MojoGrimoire.Parse.typeComparison 7242906408543452720
 ```

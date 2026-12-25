@@ -1,0 +1,7 @@
+from std.itertools import cycle, drop, product, take
+
+
+def main() raises:
+#each
+    $body
+#end

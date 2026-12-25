@@ -15,14 +15,13 @@ open MojoSpecSite
 equality.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Parse.destroyingDictMethods MojoGrimoire.Core.FunDecl.inLists MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
-its keys and values can be copied, compared or written. It has `clear` only when
-both are `Deinitable`. It is never copied
+its keys and values can be copied, compared or written. What may destroy a key or
+a value, such as `clear`, `pop` or `d[k] = v`, it has only when both are `Deinitable`. It is never copied
 implicitly. The types of its pairs, of what its methods give and of the errors that they
-raise are declared with it. A subscript in the origin of a method's result is one of its
-list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+raise are declared with it. A subscript in the origin of a method's result is one of its list of pairs. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
 `Iterable`.
 :::
 
@@ -60,7 +59,7 @@ MojoGrimoire.Parse.entryDecl 5758330562785470242
 
 MojoGrimoire.Parse.dictParts 4328249073108693294
 
-MojoGrimoire.Parse.dictDecl 3154417572284050544
+MojoGrimoire.Parse.dictDecl 16365235755641982346
 
 MojoGrimoire.Parse.setDecl 2363173468613333693
 
@@ -74,13 +73,15 @@ MojoGrimoire.Parse.counterParts 13145806054125322305
 
 MojoGrimoire.Parse.countedDecl 7864122418494775641
 
-MojoGrimoire.Parse.counterDecl 11952701682707490128
+MojoGrimoire.Parse.counterDecl 4625636579927391500
 
 MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
 
 MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
-MojoGrimoire.Parse.keywordDictDecl 2445567826582159441
+MojoGrimoire.Parse.keywordDictDecl 10663040573004390264
+
+MojoGrimoire.Parse.destroyingDictMethods 5608623613117842019
 
 MojoGrimoire.Core.FunDecl.inLists 5402055009330876099
 ```

@@ -83,7 +83,7 @@ def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → 
   | 0, _ => none
   | fuel + 1, h => do
     let ts ← (partsOf h ms).mapM fun
-      | .assign p _ => ((inferPlace prog env p).ty).filter (· != .unknown)
+      | .assign p _ => ((inferPlace prog env (latePlace p)).ty).filter (· != .unknown)
       | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
     pure (tupleOf ts)
@@ -105,7 +105,7 @@ def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stm
   match tupleTypes? prog u with
   | some ts =>
     if ts.length == ps.length && !ps.any starred then []
-    else if assigns ps then misfit
+    else if (ps.head?.any (· matches .assign ..)) then misfit
     else [.decl (match ps with | .decl x .. :: _ | .refDecl x _ :: _ => x | _ => "_") .unknown none]
   | none => if isTupleTy u then [] else misfit
 
@@ -176,6 +176,21 @@ def ownParts? (prog : Program) (env : TyEnv) (h : Name) (n : Nat) (e : Expr) : O
   guard (ts.any isTextSpan && ts.all fun t => isTextSpan t || t == codepointTy || t matches .num _ | .bool | .string)
   return es.mapIdx fun k e => .decl (ownPart h k) .unknown (some e)
 
+/-- The statements that are the error of an assignment to the parts `ps` of a tuple
+when one of them is a name that is no variable: the parts make a tuple first. The name
+of a type that is not generic, or of several functions, fits no element, and any other
+that has no value, such as that of a generic type, has the error of reading it. -/
+def fixedTargets (prog : Program) (env : TyEnv) (ps : List Stmt) : List Stmt :=
+  let named := ps.filterMap fun
+    | .assign (.var x) _ => if (env.lookup x).isSome then none else some (nameValue prog env x)
+    | _ => none
+  let isGeneric (r : Expr × Option Ty) := r.2.any fun t => (openTypeValue? t).isSome
+  let fitsNone (r : Expr × Option Ty) := r.2.any isTypeValueTy && !isGeneric r ||
+    (if let .funRef f := r.1 then isAmbiguousName f else false)
+  if named.any fitsNone then [.expr (.call (noMatchName tupleCall) [])] else
+  (named.find? fun r => r.2.isNone || isGeneric r).elim [] fun r =>
+    [.decl (unpackName ++ "!") .unknown (some r.1)]
+
 /-- The statements that hold in the hidden variable `h` the tuple `e`, of
 the type `t` if the program writes it, for the statements `rest` after it,
 which start with those of the pattern; `held` says that the places keep their
@@ -192,7 +207,9 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
   let u := (materialized e' u).getD .unknown
   let wrong := if u == .unknown then []
     else if exp != .unknown && u != exp && assigns ms then [Stmt.decl h exp (some e)]
-    else unpackError prog (partsOf h ms) e u
+    else
+      let fixed := if (tupleTypes? prog u).isSome then fixedTargets prog env (partsOf h ms) else []
+      if fixed.isEmpty then unpackError prog (partsOf h ms) e u else fixed
   if !wrong.isEmpty then kept ++ wrong else
     kept ++
     if moved then [.decl (ownedUnpack h) t (some e)]
@@ -262,6 +279,8 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       let part := sharedPart h k
       if env.counters.contains part then
         [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+      -- A name for a view is a view of its own.
+      else if !(e matches .place (.var _)) && (inferExpr prog env .unknown e).2.any isView then [.decl x .unknown (some e)]
       else [.refDecl x (match e with
         | .transfer p => if moved then .place p else e
         | e => e)]
@@ -335,6 +354,9 @@ def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
   let (first, env) := run env opened
   (unpackStmt prog env s rest held).map fun ss =>
     let (own, env) := run env ss
+    let env := match s, ss with
+      | .refDecl .., [.decl x _ (some (.place _))] => { env with loopViews := x :: env.loopViews }
+      | _, _ => env
     (first ++ own, env)
 
 end MojoGrimoire.Parse

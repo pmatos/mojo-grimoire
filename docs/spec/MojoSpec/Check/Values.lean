@@ -27,7 +27,7 @@ statements themselves follow in the next section.
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg (pin := MojoGrimoire.Check.printable)
+:::readable MojoGrimoire.Check.checkPrintArg MojoGrimoire.Check.printedNames? (pin := MojoGrimoire.Check.printable)
 *Rule: printing.* `print` takes string literals and writable values
 (`printable`), including stored Strings, and instantiates their writers
 (`checkWriters`). Other values give `notPrintable`.
@@ -47,7 +47,15 @@ A method of a value that is named without a call is one such name. In the hole o
 t-string it has the error that it has as a value (`referenceError?`).
 A view that is printed is read where it stands. What stands in the hole of a
 t-string is an argument of its initializer: a value that cannot be written is
-`noMatchingInit` there, and the name of a type `typeAsValue`.
+`noMatchingInit` there, and the name of a type `typeAsValue`. A list literal of
+names of types, `print([Int])`, is `typeMismatch`, and `notPrintable` when the
+first of them is a generic type without its parameters.
+:::
+
+:::readable MojoGrimoire.Check.checkBetween
+*Rule: what stands between printed values.* The `sep` and the `end` of a `print` are
+checked after the printed values. A method of a value named without a call is a
+`typeMismatch` there.
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (pin := MojoGrimoire.Check.rangeIndexed)
@@ -94,7 +102,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 11105827953450309682
+MojoGrimoire.Check.checkPrintArg 6084176273815067315
 
 MojoGrimoire.Check.printable 16998723516152850837
 
@@ -107,4 +115,8 @@ MojoGrimoire.Check.checkInitValue 16476352400760593292
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
 MojoGrimoire.Check.checkReturnValue 13867241449572130546
+
+MojoGrimoire.Check.printedNames? 733389563894976557
+
+MojoGrimoire.Check.checkBetween 16585302634764507599
 ```

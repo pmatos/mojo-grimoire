@@ -30,11 +30,14 @@ def backwardRange (e : Expr) (t : Ty) : Bool :=
     | _ => false
 
 /-- The costs of the inferred argument `e` of the type `t`. A range, forwards or
-backwards, is only read, and an iterator that owns what it walks is only owned. -/
+backwards, is only read, as is any iterator that an assignment copies. An iterator that owns what it walks
+is only owned. -/
 def TyEnv.iterableCost (prog : Program) (env : TyEnv) (e : Expr) (t : Ty) : IterableCost :=
   if (rangeType? t).isSome || backwardRange e t then ⟨some 0, none⟩ else
+  if isIteratorTy t && copyingOf prog t == .implicit || t matches .listIter _ .forward | .listIter _ .backward then ⟨some 0, none⟩ else
   match iteratorElement? prog t with
-  | some (owns, _) => ⟨if owns then none else some 1, some 0⟩
+  | some (owns, _) =>
+    if owns then ⟨none, some 0⟩ else if isIteratorTy t && e matches .place _ then ⟨some 0, some 2⟩ else ⟨some 1, some 0⟩
   | none =>
     let (reads, owns) := if e matches .place _ || env.refResult prog e then (0, 2) else (1, 0)
     ⟨some reads, if (programIterable? prog t).isSome then none else some owns⟩
@@ -173,9 +176,10 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
     let elems ← rs.mapM fun (_, t) => iterated? prog t
     let owns ← env.productOwned prog rs
     -- An element is copied from a list that is only read, also from one that
-    -- no place holds.
+    -- no place holds. It borrows a transfer.
     let given := rs.map fun (e, t) => if owns then env.iterableFor prog true e t else typedArgument t
-      (if env.ownsIterable prog (e, t) && (iteratorElement? prog t).isNone then .call keptArgument [e] else e)
+      (if env.ownsIterable prog (e, t) && (iteratorElement? prog t).isNone then
+        match borrowedTransfer e with | .place p => .place p | e => .call keptArgument [e] else e)
     pure (.call (iteratorCallee f) given, some (iteratorTy false (.struct (tupleName (elems.map Print.tyText)))))
   | "reversed", [(e, some t)] =>
     if backwardRange e t then return (.call (unmetMark ++ f) [borrowedTransfer e], none)

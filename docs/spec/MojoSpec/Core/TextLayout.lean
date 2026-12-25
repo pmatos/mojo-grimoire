@@ -17,11 +17,12 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.TextLayout MojoGrimoire.Core.layoutPrefix MojoGrimoire.Core.TextLayout.mark MojoGrimoire.Core.isLayout MojoGrimoire.Core.splitLayout
+:::readable MojoGrimoire.Core.TextLayout MojoGrimoire.Core.layoutPrefix MojoGrimoire.Core.TextLayout.mark MojoGrimoire.Core.isLayout MojoGrimoire.Core.splitLayout MojoGrimoire.Core.isBetween MojoGrimoire.Core.placesAfter
 *Definition: a layout.* It says which of the arguments of a `print` or a `String`
 are `sep` and `end`, since they are evaluated among the values, in the order of the
 text. It stands first among them, under a name that no program can write. It also says
 which arguments are parts of a t-string that go on the one before, and which are holes.
+A value that is no `sep` or `end` stands between two others.
 :::
 
 :::readable MojoGrimoire.Core.TextLayout.fileMark MojoGrimoire.Core.writesOnce
@@ -48,17 +49,6 @@ of the text. A t-string that is its only argument is written once.
 :::
 
 ```pins
-
-MojoGrimoire.Core.TextLayout 4204422380656418962
-
-MojoGrimoire.Core.layoutPrefix 2364081229379918010
-
-MojoGrimoire.Core.TextLayout.mark 126534433086593455
-
-MojoGrimoire.Core.isLayout 12468844148260729927
-
-MojoGrimoire.Core.splitLayout 7122455607984600949
-
 MojoGrimoire.Core.TextLayout.text 2680502883276073860
 
 MojoGrimoire.Core.TextLayout.fileMark 11943398694416723649
@@ -76,4 +66,18 @@ MojoGrimoire.Core.splitOutput 16785273013712167426
 MojoGrimoire.Core.TextLayout.single 11171623326539164188
 
 MojoGrimoire.Core.isHole 13869469021616622705
+
+MojoGrimoire.Core.TextLayout 4204422380656418962
+
+MojoGrimoire.Core.layoutPrefix 2364081229379918010
+
+MojoGrimoire.Core.TextLayout.mark 126534433086593455
+
+MojoGrimoire.Core.isLayout 12468844148260729927
+
+MojoGrimoire.Core.splitLayout 7122455607984600949
+
+MojoGrimoire.Core.isBetween 11333547655433898785
+
+MojoGrimoire.Core.placesAfter 12858505149316703979
 ```

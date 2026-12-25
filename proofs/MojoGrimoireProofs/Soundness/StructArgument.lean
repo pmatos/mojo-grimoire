@@ -89,9 +89,9 @@ theorem placeArgument {prog : Program} {s : Check.State} {p : Place} {Q : Ty →
     · simp only [Check.passPlace_read, bind_assoc]
       exact passedPlaceKnown (known.imp_left fun noStruct t s r h =>
         failsFirst (Check.expectArg_pointer h plain noStruct) s r) direct
-    · rw [show (Conv.owned == Conv.read) = false from rfl, Check.checkExprAs_place, Check.usePlace_false] at direct
-      simp only [Check.passPlace_owned, bind_assoc] at direct ⊢
-      exact direct
+    · simp only [Check.passPlace_owned, bind_assoc]
+      exact copiedKnown (known.imp_left fun noStruct t s r h =>
+        failsFirst (Check.expectArg_pointer h plain noStruct) s r) direct
   apply CheckReads.bind value
   intro t typed
   apply CheckReads.bind (expectSame fit prm.ty t (fixed t typed))

@@ -30,6 +30,7 @@ is a `typeMismatch`.
 A generic type of the library called with nothing, such as `Dict()`, is
 `noMatchingInit`, also where a variable, a parameter or a result has the full type;
 and so is `DictKeyError(3)`.
+A `*e` that the call cannot take is an error once the arguments are typed.
 A library call of `range` gives the range type determined by its
 arguments (`checkRange`). The functions `iter` and `next` on a range
 follow the rules of `checkIteration`. A `for` loop copies the range.
@@ -43,6 +44,7 @@ two declarations fit equally well is `ambiguousCall`, and one whose
 arguments do not bind to the parameters of its only declaration is
 `arityMismatch` or `unexpectedKeyword`, each once its arguments
 are typed, so that an argument's own error comes first.
+In an expression, `var x` and `ref x` declare nothing and are `invalidType`.
 Any other undeclared name may be a method of a string, and is otherwise
 `unknownVariable`.
 :::
@@ -64,7 +66,7 @@ type names (`settledSig`).
 ```pins
 MojoGrimoire.Check.checkMethodCall 10952027295843773891
 
-MojoGrimoire.Check.builtinCall 15959231999052857319
+MojoGrimoire.Check.builtinCall 12018337040113769984
 
 MojoGrimoire.Check.endsBroken 316704749769568211
 

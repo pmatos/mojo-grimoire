@@ -83,7 +83,14 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
           if let some f := foreignFunction? x then (foreignEvent prog f (foreignFixed? x) ps r).forM instRecord
         finishCall prog asRef late valueCallee sig (c :: args) ks
   | _ =>
-    match ← callee with
+    -- Of several functions or methods none takes arguments in brackets.
+    let named (e : CheckError) : CheckError := match e, c with
+      | .ambiguousCall f, .place (.index (.var x) _) =>
+        if (calleeMethod x).isSome then .noMatchingMethod f else .noMatchingInit (.struct f)
+      | .ambiguousCall f, .funRef _ => .noMatchingInit (.struct f)
+      | .ambiguousCall m, .place (.index (.field ..) _) => .noMatchingMethod m
+      | e, _ => e
+    match ← tryCatch callee fun e => if named e == e then throw e else rejectAfter typing (named e) with
     | ct@(.fn ..) => throw (.typeMismatch t ct)
     | ct => rejectAfter typing (.missingMethod ct "__call__")
 

@@ -19,19 +19,25 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The syntax of decorators, which stand before a function, a method, a struct, a
 trait, a constant or a field.
 
-:::readable MojoGrimoire.Parse.argNames MojoGrimoire.Parse.argInt MojoGrimoire.Parse.argEnds MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.levelArgs MojoGrimoire.Parse.decorators
+:::readable MojoGrimoire.Parse.rootName MojoGrimoire.Parse.argNames MojoGrimoire.Parse.argInt MojoGrimoire.Parse.argEnds MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.levelArgs MojoGrimoire.Parse.decorators
 *Definition: decorators.*
 
 $$`\begin{array}{lcl}
-\mathit{decorator} & ::= & @x~(.x)^?~(\,(\,(\mathit{arg}~(,~\mathit{arg})^*~,^?)^?\,)\,)^?~\mathsf{newline} \\
+\mathit{decorator} & ::= & @x~(\,(\,(\mathit{arg}~(,~\mathit{arg})^*~,^?)^?\,)\,)^?~\mathsf{newline} \mid @e~\mathsf{newline} \\
 \mathit{arg} & ::= & \mathit{string} \mid .x \mid \mathsf{InlineLevel}.x \mid k = (\mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid x) \mid e \mid k = e
 \end{array}`
 
 Each decorator is on a line of its own, and blank lines and comments may stand
 between two. An expression $`e` that integers and integer constants make up counts as
 its value, and any other by the names in it. In `@inline(e)` its value at
-compile time is a level: `@inline(LEVEL)`, or `@inline(.never if DEBUG else .always)`. A name with a `.` has arguments, and
-stands for its first part.
+compile time is a level: `@inline(LEVEL)`, or `@inline(.never if DEBUG else .always)`.
+:::
+
+:::readable MojoGrimoire.Parse.expressionDecorated MojoGrimoire.Parse.refuseExpressions
+*Rule: expressions as decorators.* Before a struct, an `enum`, a `union` or a trait, any
+expression may follow the `@`, as in `@a.b` or `@"text"`, though none of them is a decorator with a meaning. A
+function takes only a name, a dotted name with arguments, and a name with arguments: any
+other expression is a syntax error on the line of the decorator.
 :::
 
 :::readable MojoGrimoire.Parse.takeDecorator MojoGrimoire.Parse.MethodDecorators MojoGrimoire.Parse.methodDecorators
@@ -56,27 +62,33 @@ and a syntax error inside the struct comes before it.
 
 ```pins
 
-MojoGrimoire.Parse.decoratorArg 5175433635054980280
+MojoGrimoire.Parse.decoratorArg 3952791101389605637
 
 MojoGrimoire.Parse.decoratorArgs 16026052137392105641
 
-MojoGrimoire.Parse.decorators 6499170050058415506
+MojoGrimoire.Parse.decorators 1447799629147365759
 
 MojoGrimoire.Parse.takeDecorator 13348595560306549417
 
 MojoGrimoire.Parse.MethodDecorators 14825716978381100334
 
-MojoGrimoire.Parse.methodDecorators 10952658583372850753
+MojoGrimoire.Parse.methodDecorators 919357241283369365
 
 MojoGrimoire.Parse.valueDecorators 9023379135337457668
 
 MojoGrimoire.Parse.checkFieldwise 8830124463674157101
 
-MojoGrimoire.Parse.argNames 15278838302136185077
+MojoGrimoire.Parse.argNames 4978765614361148997
 
 MojoGrimoire.Parse.argInt 13857569303279939489
 
 MojoGrimoire.Parse.argEnds 8318146617462139718
 
 MojoGrimoire.Parse.levelArgs 864809717345497033
+
+MojoGrimoire.Parse.rootName 3501566774539769001
+
+MojoGrimoire.Parse.expressionDecorated 8218225406296817860
+
+MojoGrimoire.Parse.refuseExpressions 416732722285920703
 ```

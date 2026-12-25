@@ -44,6 +44,12 @@ def withTypes (t : Ty) (e : Expr) : Expr :=
     lambdaExpr { h with params := List.zipWith typed h.params ps } body
   | _, _ => e
 
+/-- The type `t` that the declaration of a variable or a constant with the value `e` gives, but none
+where `e` is a `lambda` that `t` leaves without the types of its parameters (`withTypes`): that is
+the error, whatever `t` is. -/
+def expectedOf (t : Ty) (e : Option Expr) : Ty :=
+  if (e.bind (·.lambda?)).any fun (h, _) => h.params.any (·.ty == .unknown) then .unknown else t
+
 /-- The function type that bounds the parameter in brackets of `sig` that the
 type `t` is, if one does. -/
 def boundType (sig : CtSig) (t : Ty) : Option Ty :=

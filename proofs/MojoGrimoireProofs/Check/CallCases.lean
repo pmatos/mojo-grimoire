@@ -109,7 +109,8 @@ theorem callOrder_eq {α β : Type} (typing : CheckM Unit) (arity : Option Check
 
 /-- Once its arguments are checked, a call of an ordinary callee that does
 not raise reads them again, loads its getters' arguments, takes what they
-transfer, checks the steps of its getters, records the places it changes
+transfer, checks the steps of its getters, records the places it changes, those that
+the pointers in its arguments lead to among them,
 and the body it instantiates, and gives its result. -/
 theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig : Signature) (args : List Expr)
     (marks : List (List Place × Nat)) (ordinary : OrdinaryCallee callee) :
@@ -119,15 +120,17 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig 
         | none => findCallee prog callee)
       let loaded ← loadedArgs prog callee sig.params args
       let order := callLoadOrder prog callee sig.params
+      prepareArgs prog sig.params args
       recheckArgs prog loaded marks
       let _ ← finishGetterLoads prog loaded order .noneType
       args.forM (checkArgLiteralDrops prog)
       for q in takenArgs sig.params args do markMoved prog q
       leaveEdge
       let own ← changedArgs prog sig.params args
+      let reached ← reachedArgs prog sig.params args
       settleSteps prog order loaded
       claimSlots prog
-      for q in own do changePlace prog q
+      for q in own ++ reached do changePlace prog q
       recheckIntElemArgs prog sig.params args marks
       backDrops prog sig.params args
       instCall prog callee
@@ -195,8 +198,10 @@ theorem lenCall_eq (prog : Program) (args : List Expr) (typing : CheckM Unit) (r
     lenCall prog args typing reading = (do
       let [e] := args | rejectAfter typing (.noMatchingInit .unknown)
       rejectMisfit ((← operandTy prog e).bind lenMisfit) typing
-      if let some err := lenMisfit (← reading) then throw err
+      let t ← reading
+      if let some err := lenMisfit t then throw err
       deadValue prog e
+      reachThrough prog t e
       pure .int) := by
   first | (rw [lenCall]; done) | (rw [lenCall]; rfl) | (unfold lenCall; rfl) | (rw [lenCall] <;> (intros; contradiction))
 
@@ -208,10 +213,19 @@ theorem checkExprAs_bool (prog : Program) (asRef : Bool) (b : Bool) (late : Bool
     (arg : Bool) : checkExprAs prog asRef (.bool b) late target arg = pure .bool := by
   first | (rw [checkExprAs]; done) | (rw [checkExprAs]; rfl) | (unfold checkExprAs; rfl) | (rw [checkExprAs] <;> (intros; contradiction))
 
-/-- A place is checked by its indices, then read by reference or copied. -/
+/-- A place is checked by its indices, then read by reference or copied. A copy that is a call
+may change what the pointers in the value lead to. -/
 theorem checkExprAs_place (prog : Program) (asRef : Bool) (p : Place) (late : Bool) (target : Option Place)
-    (arg : Bool) : checkExprAs prog asRef (.place p) late target arg = (do checkIndices prog p; usePlace prog asRef p) := by
+    (arg : Bool) : checkExprAs prog asRef (.place p) late target arg = (do
+      checkIndices prog p
+      reachWhen prog (.place p) (← usePlace prog asRef p) (!asRef && copyCalls prog ·)) := by
   first | (rw [checkExprAs]; done) | (rw [checkExprAs]; rfl) | (unfold checkExprAs; rfl) | (rw [checkExprAs] <;> (intros; contradiction))
+
+/-- A place read by reference is not copied, so its check is that of its indices and the read. -/
+theorem checkExprAs_placeRef (prog : Program) (p : Place) (late : Bool) (target : Option Place) (arg : Bool) :
+    checkExprAs prog true (.place p) late target arg = (do checkIndices prog p; readPlace prog p) := by
+  rw [checkExprAs_place, usePlace_true]
+  exact congrArg _ (funext fun _ => bind_pure _)
 
 /-- Whether a getter is used, and which place a value is assigned to, does
 not change the check of a literal, a place or an operator. -/

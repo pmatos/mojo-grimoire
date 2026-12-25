@@ -210,6 +210,6 @@ theorem checkExprAs_plainCall (prog : Program) (asRef : Bool) {f : Name} (args :
           (finishCall prog asRef false f sig args)
       | .error err => missingCall prog f args err) := by
   rw [checkExprAs_call prog asRef args late target arg ordinary]
-  simp only [boundFit_plain unbound, sharedLocs_plain unbound, pure_bind, List.nil_append, bind_pure]
+  simp only [boundFit_plain unbound, sharedLocs_plain ((originKey_other ordinary.noMethod).symm ▸ unbound), pure_bind, List.nil_append, bind_pure]
 
 end MojoGrimoire.Check

@@ -104,16 +104,16 @@ C, and what a `StaticString` holds. -/
 def ownText (r : Expr × Option Ty) : Expr × Option Ty :=
   if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf (writtenForeign r)
 
+/-- Whether the inferred `e` is the name of several functions. -/
+def isSeveralRef : Expr → Bool
+  | .funRef f => isAmbiguousName f
+  | _ => false
+
 /-- Whether the text `e` is a literal that asks `format` for no `repr`. -/
 def plainFormat (e : Expr) : Bool :=
   match e with
   | .str s => (s.splitOn "!r").length == 1
   | _ => false
-
-/-- The name of the operation that the method `m` of a receiver of the type `t`
-is, when that is an iterator over a text, which a place may have `held`. -/
-def iterMember? (t : Option Ty) (m : Name) (held := true) : Option Name :=
-  ((t.bind textIter?).bind (·.member held m)).map (·.method)
 
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
@@ -121,17 +121,18 @@ of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). The `__hash__` of a String takes it into the
 hasher given (#1770). A method that gives a view gives a `StaticString` when
 the text is a literal or a `StaticString` itself, and one that cuts it a list
-of them (#1820). -/
+of them (#1820). The name of several functions has no type that `format` could take. -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
   if m.startsWith "format$" && ts.any (·.any isForeignText) && !plainFormat receiver then
     (.call unnamedRepr [receiver], some .string) else
+  if m == "format" && args.any isSeveralRef then (.call chainMisfit [], none) else
   let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map ownText).unzip else (args, ts)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
   let m := if textTy t && t != some .string && ((PieceOp.ofMethod m).isSome || (IterOp.ofMethod m).isSome) then m ++ lastingMark
-    else (iterMember? t m (receiver matches .place _)).getD m
+    else m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
   | some (.str s), _, _ =>
@@ -154,9 +155,9 @@ def unkeptPieces : Expr → Expr
   | e => e
 
 /-- Whether the method `m` of a receiver of the type `t` is an operation on
-its text, or on an iterator over one. -/
+its text. -/
 def textMethod (t : Option Ty) (m : Name) : Bool :=
-  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m || (iterMember? t m).isSome
+  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m
 
 /-- The subscript with the one index `i` of the receiver of the type `t`, a
 text: which unit it counts is not said. A view has no message for that. -/

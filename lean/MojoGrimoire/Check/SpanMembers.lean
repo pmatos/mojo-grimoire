@@ -35,7 +35,7 @@ def onView (m : Name) : Bool :=
 
 /-- Whether a view of a text has the member `m`. -/
 def spanHasMember (m : Name) : Bool :=
-  onView m || m == "__iter__" || m == "unsafe_ptr" || (textWriterBase m).isSome || unmodelledSpanMembers.contains m || overloadedSpanMembers.contains m
+  onView m || m == "__iter__" || givesParts m || m == "unsafe_ptr" || (textWriterBase m).isSome || unmodelledSpanMembers.contains m || overloadedSpanMembers.contains m
 
 /-- The error of the member `m` of a view of a text, named without a call:
 a reference to an overloaded declaration is `ambiguousCall`, and any other

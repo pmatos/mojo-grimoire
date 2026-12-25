@@ -71,7 +71,7 @@ def renameParams (bs : List Block) (b : Block) (kind : ParamList) (ts : List Tok
       | [] => break
     match rest with
     | ⟨.ident x, l⟩ :: more =>
-      let own := kind == .function && inPrelude x
+      let own := kind == .function && inPrelude x && !expressionWords.contains x
       out := out ++ [start ++ [⟨.ident (if own then redeclaredName mark x else x), l⟩] ++ (← renameUses (b :: bs) more)]
       let binding : LocalBinding := if own then .own (redeclaredName mark x) else if kind == .arguments then .hidden else .parameter
       b := { b with names := (x, binding) :: b.names }

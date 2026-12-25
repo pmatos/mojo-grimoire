@@ -307,7 +307,7 @@ result back (`storedGetter`), not taken in its turn (`argTurn`): when the
 reference it returns may not be changed through, the setter stores it
 back, once the call is done (`recheckBack`). A late getter built in its turn into a value
 of its own (`argTurn`) is a temporary then, no element that its setter
-stores back, and reads no place late. -/
+stores back, and reads no place late. `T(copy=x)` copies a returned reference explicitly. -/
 def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) (typing : CheckM Unit := pure ())
     (rest : Option (CheckError → CheckM Unit) := none) : CheckM (List Place × Nat) := do
@@ -316,7 +316,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
       deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty (.str s))))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
-  let check := fun r => lateArg prog rest typing callee e fit prm (check r)
+  let check := fun r => lateArg prog rest typing callee e fit prm (check (r || isCopyMaker callee))
   let built := argTurn prog callee (some prm) e == .built
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
@@ -333,7 +333,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
       mutableTransfer
       deferMatch? rest typing (throw (if built then fit.misfit (temporaryPassedMut callee)
         else notPlaceError prog fit callee e))
-    valueArg prog rest e fit prm.ty (fun r => argumentAt prog callee prm.ty e (check r)) (returnsRef prog e)
+    valueArg prog (if isCopyMaker callee then none else rest) e fit prm.ty (fun r => argumentAt prog callee prm.ty e (check r)) (returnsRef prog e)
     let k ← mark
     pure (← if built then pure [] else lateLocs prog e, k)
 

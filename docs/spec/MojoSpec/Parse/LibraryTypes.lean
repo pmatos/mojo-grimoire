@@ -33,13 +33,13 @@ of. It converts to no other type, and can be neither printed nor tested.
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 3582030776483490428
+MojoGrimoire.Parse.libraryDecl 16624559168545040703
 
-MojoGrimoire.Parse.libraryParts 14856240492059265763
+MojoGrimoire.Parse.libraryParts 11425872879814118172
 
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 
-MojoGrimoire.Parse.hasNoTypes 12321883038209342873
+MojoGrimoire.Parse.hasNoTypes 7056413144539508509
 
 MojoGrimoire.Parse.unfitDecl 9032259815189962894
 ```

@@ -59,9 +59,10 @@ def reservedNames : List String :=
   keywords ++ ["None", "Self", "_", "guard", "enum", "union", "type_of", "origin_of", "conforms_to"]
 
 /-- The name written `w` between backticks: `w` itself, or, when `w` alone
-is no name, `w` with its backticks. -/
+is no name, `w` with its backticks. Any characters may stand there. Those that names of the model
+have a meaning for, such as `.`, are kept as others that no program needs (`Core.Name.hidden`). -/
 def quotedName (w : String) : Core.Name :=
-  if Core.Name.isIdentifier w && !reservedNames.contains w then w else "`" ++ w ++ "`"
+  if Core.Name.isIdentifier w && !reservedNames.contains w then w else "`" ++ w.map Core.Name.hidden ++ "`"
 
 /-- An error in the text of a program, found by the lexer or the parser: its
 line and what went wrong. -/
@@ -333,8 +334,7 @@ def lexChars : Nat → List Char → Spot → Lexed
         match cs.drop name.length with
         | '`' :: rest =>
           if name.isEmpty then stop ⟨p.line, "backtick identifier must not be empty"⟩
-          else if name.all isNameChar then lexChars fuel rest (p.push (.ident (quotedName (String.ofList name))))
-          else stop ⟨p.line, "a name in backticks with other characters than letters, digits and `_`"⟩
+          else lexChars fuel rest (p.push (.ident (quotedName (String.ofList name))))
         | _ => stop ⟨p.line, "unterminated backtick identifier"⟩
       else if c == '"' || c == '\'' then openString { opened := p.line, quote := c, triple := false } cs
       else

@@ -186,6 +186,8 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
     argument it does not fit: `typeMismatch` where one function is meant, and no matching
     function or initializer where several are. Elsewhere it is an `unsupportedBoundMethod`,
     or an `ambiguousCall` if the type has several methods of that name (`mb_*`, `ua_*`, `x_*`).
+    The value of `n += v.m` and the `sep` of a `print` are arguments too, but where the type
+    of `n` lacks the method of the operator, that is the error (`ref_*`).
     An error in the signature of the method comes first (`ms_*`).
     `Path.parts(p)` is `p.parts()` (`pt_pq3`, `pq_*`).
 14. **`stdout`, `stderr` and `stdin` are constants**: an assignment to one is an

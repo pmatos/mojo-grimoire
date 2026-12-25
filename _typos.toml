@@ -1,0 +1,4 @@
+# Names of the Mojo standard library that the spell checker takes for mistakes.
+[default.extend-identifiers]
+CeilDivable = "CeilDivable"
+DivModable = "DivModable"

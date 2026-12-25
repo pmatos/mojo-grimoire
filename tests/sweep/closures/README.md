@@ -228,28 +228,24 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,099 of the 1,117
+Steps 1 to 5 of the loop are done. The model agrees with 1,129 of the 1,141
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The other 18 are in the `behind.json` of their folder:
+The other 12 are in the `behind.json` of their folder:
 
-- 6 use a form that the model reads as a syntax error. The compiler gives
-  another error for five of them: a convention or a type in a capture list
-  (`cl_deinit`, `cl_out`, `cl_typed`, `de_q15`) and a struct inside a function
-  (`de_struct_inside`). It accepts a function type with parameters of its own
-  in brackets, `def[N: Int](Int) -> None` (`fk_brackets`).
-- 5 differ in the settled rules, and most of them without a closure too:
+- One uses a form that the model reads as a syntax error, a function type with
+  parameters of its own in brackets, `def[N: Int](Int) -> None` (`fk_brackets`).
+- 4 differ in the settled rules, and most of them without a closure too:
   when a value that is given to an owner at its last use runs its move
   initializer (`cc_copy_last_use`, `cc_copy_later`, `mk_copy_beside_outer`),
-  what a discarded closure keeps alive in a loop (`dt_loop_discard`), and a
-  list of two functions (`th_list`).
-- 6 are outside the subset or lack a member: a reference as the result to a
+  and what a discarded closure keeps alive in a loop (`dt_loop_discard`).
+- 7 are outside the subset or lack a member: a reference as the result to a
   variable that is used by value (`rr_mut_x_ret_x`, `rr_ref_x_ret_x`), a
   closure that changes a variable that another captured by `var`, as ruled above
   (`sc_nested_mut_in_var`), an `Error` captured by `var`
-  (`sc_except_default`), a decorator on a nested function (`fk_decorated`), and
-  `ty_t23`.
+  (`sc_except_default`), a decorator on a nested function (`fk_decorated`), a
+  struct in a function, which is outside the model (`closures-types/de_struct_inside`), and `ty_t23`.
 
 Step 5 ran fresh programs of the generator above on the compiler and the
 model: 3,000 functions in 96 programs, and 200 programs that break the rule

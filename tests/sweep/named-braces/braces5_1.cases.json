@@ -1,0 +1,6 @@
+{"template": "braces5.template", "cases": [
+{"name": "gen_trait", "statements": ["def g[T: Copyable](a: T, b: T):\n    print(1)\n\n\n@fieldwise_init\nstruct Pt(ImplicitlyCopyable):\n    var x: Int\n    var y: Int\n\n\ndef main():\n    g(Pt(1, 2), {x=1, y=2})"], "outcome": "finished", "stdout": ["1"]},
+{"name": "gen_trait2", "statements": ["def g[T: Copyable](a: T, b: T):\n    print(1)\n\n\n@fieldwise_init\nstruct Pt(ImplicitlyCopyable):\n    var x: Int\n    var y: Int\n\n\ndef main():\n    g({x=1, y=2}, Pt(1, 2))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'g': value passed to 'a' cannot be converted from initializer list or set literal to 'T'"},
+{"name": "gen_box", "statements": ["@fieldwise_init\nstruct Pt(ImplicitlyCopyable):\n    var x: Int\n    var y: Int\n\n\ndef g[T: ImplicitlyCopyable](a: List[T], b: T):\n    print(len(a))\n\n\ndef main():\n    g([Pt(1, 2)], {x=1, y=2})"], "outcome": "finished", "stdout": ["1"]},
+{"name": "gen_opt", "statements": ["@fieldwise_init\nstruct Pt(ImplicitlyCopyable):\n    var x: Int\n    var y: Int\n\n\ndef g[T: ImplicitlyCopyable](a: Pt, b: T):\n    print(a.x)\n\n\ndef main():\n    g({x=1, y=2}, 3)"], "outcome": "finished", "stdout": ["1"]}
+]}

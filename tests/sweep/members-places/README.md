@@ -198,7 +198,7 @@ whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
-hidden variables. The model now agrees with 649 of the
+hidden variables. The model now agrees with 653 of the
 674 probes here, and with 1,220 of the 1,242 in struct-subscripts. The others are
 in the `behind.json` of their folder. A `for ref` loop over a member of a value
 stays outside the subset. `^` on such a member and `P.__init__` and `P.copy`

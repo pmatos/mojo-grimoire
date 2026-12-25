@@ -119,4 +119,16 @@ is a hole of a t-string. -/
 def isHole (args : List Expr) (i : Nat) : Bool :=
   i != 0 && (splitLayout args).1.any (·.holes.contains (i - 1))
 
+/-- Whether the argument at the place `i` among `args`, the layout included,
+is a `sep` or an `end`. -/
+def isBetween (args : List Expr) (i : Nat) : Bool :=
+  i != 0 && (splitLayout args).1.any fun l => l.sep == some (i - 1) || l.stop == some (i - 1)
+
+/-- The places of the `sep` and the `end` among the arguments after `e`, where `places` are those from `e` on. A layout
+tells them. -/
+def placesAfter (places : List Nat) (e : Expr) : List Nat :=
+  match e with
+  | .funRef _ => ((splitLayout [e]).1.map fun l => l.sep.toList ++ l.stop.toList).getD []
+  | _ => places.filterMap fun i => if i == 0 then none else some (i - 1)
+
 end MojoGrimoire.Core

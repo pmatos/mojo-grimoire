@@ -23,6 +23,15 @@ open MojoGrimoire.Core
 /-- The type of the expression `e`, used as a value. -/
 def checkExpr (prog : Program) (e : Expr) : CheckM Ty := checkExprAs prog false e
 
+/-- The error of printing a list literal whose first element names a type, which
+is no value of a list: of a generic type without its parameters it is known that
+it cannot be printed (#1597). -/
+def printedNames? : Expr → Option CheckError
+  | .list _ (.call f [] :: _) =>
+    if (openTypeValue? (.struct f)).isSome then some (.notPrintable (.struct f))
+    else if (typeValue? f).isSome then some (.typeMismatch .unknown (.struct f)) else none
+  | _ => none
+
 /-- Checks a value printed by `print`: a string literal, or a value that
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
@@ -33,6 +42,7 @@ def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
   | .str _ => pure ()
   | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner hole
   | e =>
+    if let some err := printedNames? e then throw err else
     let open_ := unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _)
     if open_ || !hole && unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with
@@ -41,6 +51,13 @@ def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
     if hole then if let .struct s := t then if let some x := typeValue? s then throw (.typeAsValue x)
     unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t
+
+/-- Checks the `sep` or the `end` that `print` takes, which a method of a value named
+without a call does not fit (`referenceError?`). -/
+def checkBetween (prog : Program) (e : Expr) : CheckM Unit := do
+  if let .funRef f := e then
+    if (referenceError? f).isSome then throw (.typeMismatch .string .unknown)
+  discard (checkExprAs prog true e true)
 
 /-- Types the own expression of the argument `e`, which the compiler types
 before it checks the call's misfit (#89): a call by reference, as

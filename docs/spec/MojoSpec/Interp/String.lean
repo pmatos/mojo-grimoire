@@ -106,7 +106,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 4853445868107538786
+MojoGrimoire.Interp.stringValue 10963702937954198002
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
 

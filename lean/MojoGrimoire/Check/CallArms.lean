@@ -51,6 +51,8 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
     checkThrow prog t x (operation (check [⟨.owned, "error", t⟩]) fun _ => pure ())
   | "$unhandled", _, .unknownVariable _ => throw .unhandledError
   | "$noCommon", _, .unknownVariable _ => throw .noCommonError
+  -- `var x` and `ref x` name nothing that has a type (`Parse.declaredHere`).
+  | "$var", _, .unknownVariable _ | "$ref", _, .unknownVariable _ => throw (.invalidType .unknown)
   | "$misraised", [.list t [], .list u []], .unknownVariable _ => throw (.typeMismatch u t)
   | "$broken", [.str x], .unknownVariable _ => do
     flowThrowAt .ends (.partiallyDestroyed x)
@@ -68,8 +70,9 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
     if lacksBrackets g args.length then rejectAfter typing (.noMatchingInit .unknown)
     else rejectStringMethod prog f args typing err
   | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
-  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. | _, _, .badUnpack | _, _, .invalidType .. | "$chainmisfit", _ :: _, _ =>
     rejectAfter typing err
+  | "$elements", _, .typeMismatch .. => rejectAfter typing err
   | _, _, _ => rejectStringMethod prog f args typing err
 
 /-- The type of the method call `p.m(args)`, once `indices` has checked
