@@ -325,7 +325,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
     deferMatch? rest (pure ())
       (if prm.conv matches .mutable | .ref then expectBound prog fit prm.ty t else expectArg fit prm.ty t)
-    pure (← viewedLocs prog e os, ← mark)
+    pure (← passedLocs prog e os (argTurn prog callee (some prm) e == .late), ← mark)
   | none =>
     if prm.conv == .mutable then
       unless built do
