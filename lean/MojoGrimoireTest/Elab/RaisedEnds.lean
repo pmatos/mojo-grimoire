@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
@@ -42,5 +43,18 @@ private def prints (ls out : List String) : Bool := inMain ls == some (.finished
 #guard prints ["    var v = T(1)", "    try:", "        print(give(-1).n, last(3))",
     "    except:", "        print(\"handler\", v.n)"]
   ["handler 1", "del 1"]
+
+private def mixes (value : String) (out : List String) : Bool :=
+  (parseSubset ("\n".intercalate (decls ++ ["comptime K: Int = 4", "struct P(Movable):", "    var a: T", "    var b: T",
+      "    def __init__(out self):", "        self.a = T(1)", "        self.b = T(2)",
+      "def count(n: Int) raises -> Int:", "    return n",
+      "def mix(t: T, k: Int, i: Int) -> T:", "    print(\"mix\", t.n, k, i)", "    return T(k + i)",
+      "def main() raises:", "    var p = P()", "    p.a = " ++ value, "    print(p.a.n, p.b.n)"]))).toOption.map (run · 100000)
+    == some (.finished out)
+
+-- A call that cannot raise, with a constant that it reads last: the old value dies before it runs, once.
+#guard mixes "mix(p.b, K, count(3))" ["del 1", "mix 2 4 3", "7 2", "del 7", "del 2"]
+#guard mixes "mix(p.b, 4, count(3))" ["del 1", "mix 2 4 3", "7 2", "del 7", "del 2"]
+#guard mixes "mix(p.a, K, count(3))" ["mix 1 4 3", "del 1", "move 7", "7 2", "del 7", "del 2"]
 
 end MojoGrimoireTest.Elab.RaisedEnds

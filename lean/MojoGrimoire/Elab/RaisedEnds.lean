@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Moves
 import MojoGrimoire.Elab.Late
 import MojoGrimoire.Elab.RaiseEdges
 
@@ -37,6 +38,25 @@ structure Standing where
 def apartFrom (used ds : List Place) : List Place :=
   ds.filter fun d => !used.any (placeOverlaps d)
 
+/-- Whether reading `e` needs nothing of the field `d`, although it may use other
+parts of the variable that holds it. It says so only of operands that name what
+they read. -/
+def sparesField (st : Standing) (d : Place) (e : Expr) : Bool :=
+  match e with
+  | .place p | .copy p | .transfer p => spared p
+  | .int _ | .num _ | .bool _ | .str _ => true
+  | .withDrops e .. | .temp _ e => sparesField st d e
+  | .method p _ es => spared p && es.attach.all fun ⟨e, _⟩ => sparesField st d e
+  | .call _ es | .list _ es | .listInit _ es => es.attach.all fun ⟨e, _⟩ => sparesField st d e
+  | _ => false
+where
+  spared (p : Place) : Bool :=
+    p.isPath && (expandPlace st.prog st.sl st.env p).all fun o => !placeOverlaps d o.place
+
+/-- The places among `ds` that evaluating the expressions `es` does not use. -/
+def apartFromAll (st : Standing) (es : List Expr) (ds : List Place) : List Place :=
+  ds.filter fun d => !(usesList st.sl es).any (placeOverlaps d) || d matches .field .. && es.all (sparesField st d)
+
 /-- What reaching the place `p` and reading it uses. -/
 def reachUses (st : Standing) (p : Place) : List Place := union (st.sl.of p) (indexUses st.sl p)
 
@@ -47,6 +67,24 @@ def endAt (st : Standing) (ds : List Place) (e : Expr) : Expr :=
   match apartFrom (locSlots st.prog st.sl st.env e) ds with
   | [] => e
   | ds => if isGetter st.prog e then e else .withDrops (.withDrops e [] [] []) [] ds []
+
+/-- The operands of the call `e` if it reads them by their turns
+(`operandTurns`). -/
+def turned? : Expr → Option (List Expr)
+  | .call f args => if (operandTurns f).isEmpty then none else some args
+  | _ => none
+
+/-- The call `e`, which cannot raise itself but reads its operands `args` by
+their turns (`turned?`), and one of them may raise. The places `ds` die once
+they are all read, before the call runs, but for those that it reads where they
+are: these die as it returns. -/
+def endOnceRead (st : Standing) (ds : List Place) (args : List Expr) (e : Expr) : Expr :=
+  let now := apartFromAll st args ds
+  let late := ds.filter (!now.contains ·)
+  endAt st late <| match now, e with
+    | [], e => e
+    | now, .withDrops w pre early post => .withDrops w (pre ++ now) early post
+    | now, e => .withDrops e now [] []
 
 /-- Whether a call of a function value of the type `t` may raise. -/
 def valueRaises : Ty → Bool
@@ -72,34 +110,37 @@ operation that may raise. Those that a part evaluated beside it uses stay. -/
 def endIn (st : Standing) (ds : List Place) (e : Expr) : Expr :=
   match e with
   | .call f args =>
-    if callRaises st.prog f || !(operandTurns f).isEmpty then endAt st ds e
+    if callRaises st.prog f then endAt st ds e
+    else if (turned? e).isSome then endOnceRead st ds args e
     else .call f (endInArgs st ds args)
   | .method p m args =>
     if methodRaises st.prog m then endAt st ds e
     else if exprsRaise st.prog args then .method p m (endInArgs st (apartFrom (reachUses st p) ds) args)
-    else .method (endInPlace st (apartFrom (usesList st.sl args) ds) p) m args
+    else .method (endInPlace st (apartFromAll st args ds) p) m args
   | .callValue t c args =>
-    if !valueRaises t then .callValue t c (endInArgs st (apartFrom (uses st.sl c) ds) args)
+    if !valueRaises t then .callValue t c (endInArgs st (apartFromAll st [c] ds) args)
     else endAt st ds e
   | .unary op a =>
     if operatorRaises st.prog || conditionRaises st.prog then endAt st ds e else .unary op (endIn st ds a)
   | .withDrops (.binary op a b) pre early post =>
     if raisesAtOp st.prog (.binary op a b) then endAt st ds e
     else if skipsRaise st.prog op b then
-      let ds := apartFrom (uses st.sl a) ds
-      endAt st (apartFrom (uses st.sl b) ds) (.withDrops (.binary op a (endIn st ds b)) pre early post)
+      let ds := apartFromAll st [a] ds
+      endAt st (apartFromAll st [b] ds) (.withDrops (.binary op a (endIn st ds b)) pre early post)
     else if exprRaises st.prog b then
-      .withDrops (.binary op a (endIn st (apartFrom (uses st.sl a) ds) b)) pre early post
-    else .withDrops (.binary op (endIn st (apartFrom (uses st.sl b) ds) a) b) pre early post
+      .withDrops (.binary op a (endIn st (apartFromAll st [a] ds) b)) pre early post
+    else .withDrops (.binary op (endIn st (apartFromAll st [b] ds) a) b) pre early post
   | .binary op a b =>
     if operatorRaises st.prog || conditionRaises st.prog then endAt st ds e
     else if skipsRaise st.prog op b then
-      let ds := apartFrom (uses st.sl a) ds
-      endAt st (apartFrom (uses st.sl b) ds) (.binary op a (endIn st ds b))
-    else if exprRaises st.prog b then .binary op a (endIn st (apartFrom (uses st.sl a) ds) b)
-    else .binary op (endIn st (apartFrom (uses st.sl b) ds) a) b
+      let ds := apartFromAll st [a] ds
+      endAt st (apartFromAll st [b] ds) (.binary op a (endIn st ds b))
+    else if exprRaises st.prog b then .binary op a (endIn st (apartFromAll st [a] ds) b)
+    else .binary op (endIn st (apartFromAll st [b] ds) a) b
   | .withDrops w pre early post =>
-    if raisesAtOp st.prog w then endAt st ds e else .withDrops (endIn st ds w) pre early post
+    if raisesAtOp st.prog w then endAt st ds e
+    else if let some args := turned? w then endOnceRead st ds args e
+    else .withDrops (endIn st ds w) pre early post
   | .temp x e => .temp x (endIn st ds e)
   | .list t es => .list t (endInArgs st ds es)
   | .listInit t es => .listInit t (endInArgs st ds es)
@@ -113,8 +154,8 @@ def endInArgs (st : Standing) (ds : List Place) (es : List Expr) : List Expr :=
   match es with
   | [] => []
   | e :: es =>
-    if exprsRaise st.prog es then e :: endInArgs st (apartFrom (uses st.sl e) ds) es
-    else endIn st (apartFrom (usesList st.sl es) ds) e :: es
+    if exprsRaise st.prog es then e :: endInArgs st (apartFromAll st [e] ds) es
+    else endIn st (apartFromAll st es ds) e :: es
 
 /-- `endIn` in what reaching the place `p` evaluates. -/
 def endInPlace (st : Standing) (ds : List Place) (p : Place) : Place :=
@@ -125,7 +166,7 @@ def endInPlace (st : Standing) (ds : List Place) (p : Place) : Place :=
   | .index p i =>
     if subscriptRaises st.prog then .index p i
     else if exprRaises st.prog i then .index p (endIn st (apartFrom (reachUses st p) ds) i)
-    else .index (endInPlace st (apartFrom (uses st.sl i) ds) p) i
+    else .index (endInPlace st (apartFromAll st [i] ds) p) i
   | .deref x e => .deref x (endIn st ds e)
 end
 
@@ -175,14 +216,15 @@ def sparingOld (p : Place) : Expr → Expr
   | e => e
 
 /-- Whether the old value of `p` is among the places `ds`, which die right after
-the operation at the top of `e`, since that may raise and gives no reference to
-it. The assignment then does not destroy it once more (`sparingOld`). -/
+the operation at the top of `e`, since that may raise, or has operands with
+turns that may (`endIn`), and gives no reference to it. The assignment then
+does not destroy it once more (`sparingOld`). -/
 def endsOldAtTop (st : Standing) (p : Place) (ds : List Place) (e : Expr) : Bool :=
   topRaises e && ds.contains p && !(locSlots st.prog st.sl st.env e).any (placeOverlaps p)
 where
   topRaises : Expr → Bool
     | .withDrops e .. => topRaises e
-    | e => raisesAtOp st.prog e
+    | e => raisesAtOp st.prog e || (turned? e).isSome
 
 /-- The statement `s`, where the places `ds` die right after the last
 operation that may raise, and so does the value that it replaces if `old`. -/
@@ -195,7 +237,7 @@ def endStmt (st : Standing) (ds : List Place) (old : Bool) (s : Stmt) : Stmt :=
   | .print es => .print (endInArgs st ds es)
   | .ret (some e) => .ret (some (endIn st ds e))
   | .assign p e =>
-    if !exprRaises st.prog e then .assign (endInPlace st (apartFrom (uses st.sl e) ds) p) e else
+    if !exprRaises st.prog e then .assign (endInPlace st (apartFromAll st [e] ds) p) e else
       let own := ownTarget st p
       let ds := apartFrom (if own then [p] else reachUses st p) ds
       let ds := if own && old && (placeTyOf st.prog st.env p).any needsDrop then amongEnds st p ds else ds
