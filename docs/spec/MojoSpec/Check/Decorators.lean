@@ -105,7 +105,6 @@ program or of the prelude has it.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Decorated 13283336215887437021
 
 MojoGrimoire.Check.argCount 810996435851972939

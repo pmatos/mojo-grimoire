@@ -62,7 +62,6 @@ Where a value is expected, as in `x = var a`, the name has no type: `invalidType
 :::
 
 ```pins
-
 MojoGrimoire.Parse.casesOf? 7021417753564075047
 
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134

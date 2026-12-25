@@ -1,5 +1,7 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Comptime
+import MojoGrimoire.Core.Decorator
+import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.Keywords
 import MojoGrimoire.Core.Raising
 
@@ -34,7 +36,7 @@ structure Capture where
 /-- The head of a function inside a function: its name, its parameters in
 brackets and its claims, its parameters with their default values and
 markers, whether it is declared `raises` and with which errors, its capture list
-if it has one, and its result. A `lambda` may leave out the type of its result and of a
+if it has one, its result, and its decorators. A `lambda` may leave out the type of its result and of a
 parameter, which are `unknown` then. -/
 structure NestedHead where
   name : Name
@@ -45,13 +47,10 @@ structure NestedHead where
   markers : Markers := {}
   raises : Raising := .none
   captures : Option (List Capture) := none
-  origin : Option (List Name) := none
+  origin : Option (List OriginPart) := none
   result : Ty := .noneType
   decorators : List Decorator := []
   deriving BEq
-
-/-- The origin of the reference that a call returns, as a function has it. -/
-def NestedHead.places (h : NestedHead) : Option (List OriginPart) := h.origin.map (·.map ({ root := · }))
 
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
@@ -122,7 +121,7 @@ def NestedHead.toExprs (h : NestedHead) : List Expr :=
     .call "$params" (h.params.map (paramExpr h.defaults)), count h.markers.slash, count h.markers.star,
     raisingExpr h.raises,
     .call "$captures" ((h.captures.getD []).map fun c => .call c.mode c.target.toList), .bool h.captures.isSome,
-    .call "$origin" ((h.origin.getD []).map .str), .bool h.origin.isSome, typeValue h.result] ++
+    .call "$origin" ((h.origin.getD []).map (.str <| heldPart ·)), .bool h.origin.isSome, typeValue h.result] ++
     (if h.decorators.isEmpty then [] else [.call "$decorators" (h.decorators.map decoratorExpr)])
 
 /-- The text of a string literal. -/
@@ -180,7 +179,7 @@ def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
   let count (n : Int) : Option Nat := if n < 0 then none else some n.toNat
   let params ← params.mapM exprParam?
   let captures ← captures.mapM exprCapture?
-  let origin ← origin.mapM Expr.text?
+  let origin ← origin.mapM fun e => (Expr.text? e).bind heldPart?
   let raises ← exprRaising? raises
   pure { name, claims, raises, result
          decorators := ← exprDecorators? (es.drop 12)
@@ -193,7 +192,8 @@ def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
 
 /-- The statement that stands for the `def` in a block with the head `h` and
 the body `body`. -/
-def nestedStmt (h : NestedHead) (body : List Stmt) : Stmt := .ifElse (.call nestedCall h.toExprs) body []
+def nestedStmt (h : NestedHead) (body : List Stmt) : Stmt :=
+  .ifElse (.call nestedCall h.toExprs) body []
 
 /-- The head and the body of the `def` in a block that the statement `s` is, if
 it is one. -/

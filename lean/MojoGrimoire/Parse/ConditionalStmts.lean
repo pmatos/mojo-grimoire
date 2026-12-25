@@ -37,7 +37,7 @@ def storedAs? (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Option (Pl
 with one call of the setter: `p` is a number that a getter reads and a setter
 writes (`lateElement`), with several indices or with one that a getter gives. -/
 def TyEnv.storesNumber (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  (p matches .index _ (.call "$bound" _) || env.lateIndex prog p) && lateElement prog env p
+  ((if let .index _ i := p then severalIndices i else false) || env.lateIndex prog p) && lateElement prog env p
 
 /-- The simple statement `s` once the values of the conditionals in it are
 made, if any is left to do. -/
@@ -123,6 +123,16 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure [.assign p (← sc.heldValue h)]
     | _, _ => pure [.expr (.call f [.place p, ← sc.lower .unknown e])]
   | .expr e =>
+    if let some (t, e, q, args, value) := storesParts? e then
+      let q ← sc.hoistPlace (← sc.lowerPlace q)
+      let args ← args.mapM fun a => do
+        let (x, a) := splitKeyword a
+        let a ← sc.hoist (← sc.lower .unknown a)
+        pure (x.elim a (keywordArg · a))
+      let h ← hiddenName
+      sc.emit (.decl h t (some (← sc.lower t e)))
+      let v ← sc.heldValue h
+      return [.expr (bindMethod prog (← get).env q "__setitem__" (args ++ [keywordArg value v]))]
     let r ← sc.lower .unknown e
     pure (if r matches .call "$none" [] then [] else [.expr r])
   | .discard e => pure [.discard (← sc.lower .unknown e)]
@@ -142,6 +152,7 @@ def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
       env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome &&
         (env.elementOfLate prog p || env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
+  | .expr (.call "$stores" _) => true
   | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||

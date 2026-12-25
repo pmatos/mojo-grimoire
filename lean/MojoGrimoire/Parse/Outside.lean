@@ -97,9 +97,6 @@ def outsideShadow (n : Name) : String := s!"a type argument applied to the struc
 /-- What the function `f` of the program used as a value is. -/
 def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value"
 
-/-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
-def outsideValueCall : String := "a field or method of the result of a call of a value"
-
 /-- What `List[T](…)` with arguments is when `T` is a function type: Mojo
 gives its elements another type, which the subset does not have. -/
 def outsideFnListInit : String := "`List[T](…)` of a function type `T`, with arguments"

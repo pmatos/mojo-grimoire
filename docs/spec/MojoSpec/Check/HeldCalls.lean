@@ -22,7 +22,6 @@ method without `self`.
 :::
 
 ```pins
-
 MojoGrimoire.Check.namedCallee 11293083115119485236
 
 MojoGrimoire.Check.namedOrigins 11891089929826029537

@@ -36,7 +36,7 @@ It is an `Indexer`, so it is an index, and `index(n)` gives it as an `Int`.
 ```pins
 MojoGrimoire.Parse.lengthSource 5282283480259312048
 
-MojoGrimoire.Parse.usesLength 3953983380837612525
+MojoGrimoire.Parse.usesLength 15303892947944879672
 
 MojoGrimoire.Parse.withLength 8751128765324725970
 ```

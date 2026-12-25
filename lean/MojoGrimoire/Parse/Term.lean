@@ -31,9 +31,7 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use, as is that of a literal
-or of the result of an operator (#238, #2056). A call `f[a](…)` is one of a
-value only when `f` is no function with parameters in brackets, and is then
-outside the subset (`outsideValueCall`). -/
+or of the result of an operator (#238, #2056). -/
 def Term.asPlace : Term → P Place
   | .place p | .expr (.place p) => pure p
   | .expr e => callPlace e
@@ -356,6 +354,11 @@ with them. -/
 def takesBrackets (p : Place) (m : Name) : Bool :=
   (takesLanes m || isVariantMethod m || isStaticMethod m || m.startsWith "__init__[" && namesVariant p) && m.endsWith "]"
 
+/-- The construction of the generic type `x` with the arguments `es` and too few types in
+brackets, which fits no initializer. `Dict()` has none of them anyway. -/
+def misfitCall (x : Name) (es : List Expr) : Expr :=
+  .call (if x == "Dict" && es.isEmpty then x else noMatchName x) es
+
 /-- What an expression that starts with the applied type `t` of the generic type
 `x` reads as: the type, where it ends an index of a variant; the type before a
 member of it; or the value that the arguments after it make. `args` and
@@ -372,7 +375,7 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
     | _ => false
   if lacks && (← atSym "(") then
     let es := (← given).map (splitKeyword · |>.2)
-    return .expr (.call (if x == "Dict" && es.isEmpty then x else noMatchName x) es)
+    return .expr (misfitCall x es)
   if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
   let copies := [some (.ident "copy"), some (.ident "move")].contains (← peek2) && (← peek3) == some (.sym "=")
   if x == "Variant" && (t matches .fn .nil ..) then return .expr (bareVariant (← given))

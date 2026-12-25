@@ -124,7 +124,6 @@ branch, which no program as written has, is left without more of them.
 :::
 
 ```pins
-
 MojoGrimoire.Elab.Standing 7603217595984335882
 
 MojoGrimoire.Elab.apartFrom 12223154722469182180

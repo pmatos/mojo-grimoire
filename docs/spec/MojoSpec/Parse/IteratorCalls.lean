@@ -63,7 +63,6 @@ Any other arguments are `noMatchingInit`. When a call inside another one is such
 :::
 
 ```pins
-
 MojoGrimoire.Parse.IterableCost 3124795597654632173
 
 MojoGrimoire.Parse.TyEnv.iterableCost 11577434870298416283

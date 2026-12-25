@@ -93,7 +93,7 @@ place, the walk visits the call supplying the location, if any, then
 the indices in evaluation order. A call at the root of a place that
 returns a value, or a copy or a list literal there, is held in a temporary of its own,
 made when the call runs, of the type `valueRootTy` gives: `mk(1).n` is
-the field `n` of that temporary. A search of a list is no such call, since
+the field `n` of that temporary. So is `h(1).n`, where `h` is a function value. A search of a list is no such call, since
 its result is fresh storage of its own. When operations
 are made explicit, `elabPlace` schedules cleanup for the point where each
 index is read. The temporaries are recorded the last made first, and
@@ -137,8 +137,7 @@ MojoGrimoire.Elab.operandTemps 9365564272555907899
 
 MojoGrimoire.Elab.tempUnused 7688758466544231634
 
-MojoGrimoire.Elab.valueRootTy 6146421133336204494
-
+MojoGrimoire.Elab.valueRootTy 4794456059941932294
 
 MojoGrimoire.Elab.isTempArg 452870463063557742
 
@@ -153,7 +152,6 @@ MojoGrimoire.Elab.intElemPlace 10330907777839933515
 MojoGrimoire.Elab.tempPlace 6308599881764820847
 
 MojoGrimoire.Elab.tempExpr 11664484124710298102
-
 
 MojoGrimoire.Elab.tempArgs 7230409961423136137
 

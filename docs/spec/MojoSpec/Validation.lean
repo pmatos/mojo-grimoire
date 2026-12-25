@@ -5,6 +5,7 @@ import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.IndexErrors
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
@@ -52,9 +53,9 @@ import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.OperatorNames
 import MojoSpec.Check.Operators
-import MojoSpec.Check.MathTypes
 import MojoSpec.Check.VectorCalls
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.Registers
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
@@ -65,7 +66,6 @@ import MojoSpec.Check.NoCopy
 import MojoSpec.Check.FnTypes
 import MojoSpec.Check.ValueCall
 import MojoSpec.Check.ForeignKinds
-import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Decorators
@@ -158,6 +158,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.IndexErrors "Errors of a subscript in a type" MojoSpec.Check.IndexErrors (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BitCopies "Copies that copy bits" MojoSpec.Check.BitCopies (level := 1)}
@@ -246,17 +248,15 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ForeignKinds "What C functions pass" MojoSpec.Check.ForeignKinds (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.LibraryForeign "C functions that the library calls" MojoSpec.Check.LibraryForeign (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.SetterIndex "Indices that a setter changes" MojoSpec.Check.SetterIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.OperatorNames "The methods of operators" MojoSpec.Check.OperatorNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.MathTypes "Types of the functions of numbers" MojoSpec.Check.MathTypes (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.VectorCalls "Operations on vectors" MojoSpec.Check.VectorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Registers "Values in registers" MojoSpec.Check.Registers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 

@@ -54,7 +54,7 @@ MojoGrimoire.Parse.dtypeSource 8523240204555111880
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 
-MojoGrimoire.Parse.withDType 11229774878942914254
+MojoGrimoire.Parse.withDType 18097576620181533921
 
 MojoGrimoire.Parse.dtypeAnswer? 8294511425302636061
 
@@ -62,5 +62,5 @@ MojoGrimoire.Parse.dtypeQuestions 14238606839566529253
 
 MojoGrimoire.Parse.withStructs 15119345194607086710
 MojoGrimoire.Parse.withEllipsisType 1667408154045621006
-MojoGrimoire.Core.Program.withOwnStruct 13650166742592031863
+MojoGrimoire.Core.Program.withOwnStruct 3075728901308837394
 ```

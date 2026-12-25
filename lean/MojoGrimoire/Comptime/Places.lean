@@ -111,9 +111,12 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
       if let some (.value _ t) ← r.known sc q then
         if let some err := unreadIndex? (← get).out t i then return ← heldPlaceOf (← erroneous sc err)
-      if let some t ← typeOf sc (.place q) then
+      let constant ← r.known sc q
+      if let some t ← (if let some (.value _ t) := constant then pure (some t) else typeOf sc (.place q)) then
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
-          return .index (← r.place sc q) (typeValue u)
+          let whole ← r.place sc q
+          -- The use of a constant that cannot be made here is the error, whatever is read of it.
+          return if whole matches .deref _ (.call ..) && !sc.static && !madeImplicitly (← get).out t then whole else .index whole (typeValue u)
       if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
       let i ← ownIndex r sc (← r.place sc q) i
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))

@@ -29,7 +29,7 @@ as it does for a variable.
 ```pins
 MojoGrimoire.Parse.heldExponent 901618701269685111
 
-MojoGrimoire.Parse.powerInPlace 4637446149355035963
+MojoGrimoire.Parse.powerInPlace 2308571251954989220
 
 MojoGrimoire.Parse.exponentOf 9155612122798172384
 ```

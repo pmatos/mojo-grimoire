@@ -44,15 +44,18 @@ A conditional in brackets expects nothing of its arms, so `f[.a if c else .b]` i
 `caseWithoutType`.
 :::
 
-:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.throughBounds MojoGrimoire.Comptime.bindParams
+:::readable MojoGrimoire.Comptime.Start MojoGrimoire.Comptime.openFrom MojoGrimoire.Comptime.namesAround MojoGrimoire.Comptime.namedFunctionTy? MojoGrimoire.Comptime.givenValues MojoGrimoire.Comptime.throughBounds MojoGrimoire.Comptime.bindParams
 *Rule: the parameters of a call.* What brackets have given before, as in
 `comptime g = f[3, _]`, stays. Then each parameter takes the first of these
 that there is: its argument in brackets, what inference finds, its default
 value. A parameter that has none of them is `arityMismatch`, or `typeMismatch` when
 the type of an argument names it: `3` is no `F[k]`. A parameter before `//`
 may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
-`dt` for `def f[dt: DType, //, v: Scalar[dt]]()`. It may also come from the function
-type that bounds a later one: with `[Q: AnyType, G: def(Int) raises Q -> Int](g: G)`
+`dt` for `def f[dt: DType, //, v: Scalar[dt]]()`, and `f[g]()`, where `g` is a function, gives its
+type for `T` in `def f[T: AnyType, //, h: T]()`. An argument of the call whose type is that of a function with a `ref`
+parameter gives a type only to a parameter with a function type as its bound; for any other it is `arityMismatch`. Such a bound also refuses some functions whose type fits it (`boundConversionError?`).
+A value may also come from the function
+type that bounds a later parameter: with `[Q: AnyType, G: def(Int) raises Q -> Int](g: G)`
 the function given for `g` tells `Q`, the type of its errors, which is `Never` for
 one that does not raise. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
@@ -89,7 +92,7 @@ MojoGrimoire.Comptime.checkBounds 10237432485777966629
 
 MojoGrimoire.Comptime.argumentFor 6823436101077149333
 
-MojoGrimoire.Comptime.bindParams 7839637172553497689
+MojoGrimoire.Comptime.bindParams 12359602071323257951
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -99,7 +102,7 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 2655983684306048800
+MojoGrimoire.Comptime.givenValues 11987711711310968626
 
 MojoGrimoire.Comptime.noBrackets 16671860234782589311
 
@@ -110,4 +113,6 @@ MojoGrimoire.Comptime.neededStructs 18140255692799183329
 MojoGrimoire.Comptime.selfNeeding? 3400713520979763496
 
 MojoGrimoire.Comptime.throughBounds 17705545915664260851
+
+MojoGrimoire.Comptime.namedFunctionTy? 12657558430978544564
 ```

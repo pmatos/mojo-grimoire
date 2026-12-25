@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: register-passable origins.* After all origin names resolve,
 naming a register-passable `mut` or `var` parameter is
 `escapingReference`. This includes a `read` parameter of a struct
-declaring `RegisterPassable` (`registerOrigin`). The rule applies at a
+declaring `RegisterPassable`, and one whose type is a type parameter
+(`registerOrigin`). The rule applies at a
 use and at a declaration whose predecessors resolve cleanly. A parameter
 with an origin of its own, `ref [o] a: T`, has a place whatever its type.
 :::
@@ -64,11 +65,11 @@ MojoGrimoire.Check.registerOrigins 12356715890839215817
 
 MojoGrimoire.Check.partsPresent 4738595181445413697
 
-MojoGrimoire.Check.refsPresent 5133350945642556425
+MojoGrimoire.Check.refsPresent 14948038369056087263
 
-MojoGrimoire.Check.checkOrigin 4458845785160313461
+MojoGrimoire.Check.checkOrigin 7792355319041804022
 
-MojoGrimoire.Check.refPresent 0
+MojoGrimoire.Check.refPresent 1479624972516206722
 
-MojoGrimoire.Check.originNameError 0
+MojoGrimoire.Check.originNameError 5317295571732764940
 ```

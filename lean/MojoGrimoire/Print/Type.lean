@@ -2,6 +2,7 @@ import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.ReferenceResult
 import MojoGrimoire.Core.Raising
 
 /-! Printing types, strings, the conventions of parameters and the names of atomic operations. -/
@@ -155,6 +156,7 @@ def tyText : Ty → String
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g.startsWith "." then fnParamsText none ps ++ g else
+      if let some os := referencePlaces? g then "ref [" ++ ", ".intercalate (os.map originPartText) ++ "] " ++ fnParamsText none ps else
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
       else g ++ "[" ++ fnParamsText none ps ++ "]" else
     "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ raisedText ps ++ " -> " ++ (if r == .noneType then "None" else tyText r)

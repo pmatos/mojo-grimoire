@@ -31,7 +31,6 @@ outside the subset. So is a use of the value after a write to its bytes.
 :::
 
 ```pins
-
 MojoGrimoire.Interp.withGap 10677463315570021305
 
 MojoGrimoire.Interp.AddressBook.placed 13578515566260445253

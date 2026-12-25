@@ -33,11 +33,8 @@ import MojoSpec.Core.RangeType
 import MojoSpec.Core.StringCase
 import MojoSpec.Core.StringAffix
 import MojoSpec.Core.TextRepr
-import MojoSpec.Core.TextNumbers
-import MojoSpec.Core.TextPieces
 import MojoSpec.Core.TextView
 import MojoSpec.Core.TextParts
-import MojoSpec.Core.TextBytes
 import MojoSpec.Core.Graphemes
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
@@ -213,15 +210,9 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.TextRepr "How a text is shown" MojoSpec.Core.TextRepr (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.TextNumbers "Numbers read from text" MojoSpec.Core.TextNumbers (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.TextPieces "The pieces of a number" MojoSpec.Core.TextPieces (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.TextView "Views of a text" MojoSpec.Core.TextView (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextParts "Parts of a text" MojoSpec.Core.TextParts (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.TextBytes "Text read from bytes" MojoSpec.Core.TextBytes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Graphemes "Grapheme clusters" MojoSpec.Core.Graphemes (level := 1)}
 

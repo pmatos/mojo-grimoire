@@ -37,7 +37,7 @@ argument. -/
 def lateBase (prog : Program) (env : TyEnv) (p : Place) (getter : Name := "__getitem__") : Bool :=
   let t := env.placeTy prog p
   t.any (·.isNum) || ((declaredMethod prog t getter).isSome &&
-    (setterFor getter).any fun m => (declaredMethod prog t m).isSome)
+    (setterFor (baseName getter)).any fun m => (declaredMethod prog t m).isSome)
 
 /-- Whether each index in the place `p` is an `Int`, or a key of any type
 that a struct's getter and setter take (`lateBase`), which is saved with its
@@ -128,7 +128,7 @@ def getterCalls (prog : Program) (env : TyEnv) (key : Name) : Place → Place
 def getterCallsIn (prog : Program) (env : TyEnv) (key : Name) : Expr → Expr
   | .place p => .place (getterCalls prog env key p)
   | .list .unknown [e] => .list .unknown [getterCallsIn prog env key e]
-  | .call f args => if f == boundIndicesCall then .call f (getterCallsInAll prog env key args) else .call f args
+  | .call f args => if isBoundIndices f then .call f (getterCallsInAll prog env key args) else .call f args
   | e => e
 
 /-- Each of the late indices `es` as `getterCallsIn` gives it. -/
@@ -164,7 +164,7 @@ constants, as an index of a place is read (`placeIndex`). Several indices are
 not saved: the getter that takes them is called once. Of any other late
 place, what is evaluated before the value is saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  fixedIndex i || i matches .call "$bound" _ || (lateBase prog env p && match placeIndex (intIndex .int (inferExpr prog env .int i)) with
+  fixedIndex i || severalIndices i || (lateBase prog env p && match placeIndex (intIndex .int (inferExpr prog env .int i)) with
     | .place q => !placeRunsCall q && !variableIndex q
     | e => !exprRunsCall e)
 

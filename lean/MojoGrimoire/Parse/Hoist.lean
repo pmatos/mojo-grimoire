@@ -85,17 +85,20 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
   | .transfer p => do pure (.transfer (← sc.hoistPlace p))
   | .list .unknown es => do pure (.list .unknown (← sc.hoistAll es))
   | .call "$tuple" es => do pure (.call tupleCall (← sc.hoistAll es))
-  | .call "$bound" es => do pure (.call boundIndicesCall (← sc.hoistAll es))
   | .call "$none" es => pure (.call noneCall es)
   | .call "$attribute" es => pure (.call attributeCall es)
   | .str s => pure (.str s)
   | .funRef f => pure (.funRef f)
   | .call f (.place q :: es) => do
+    if isBoundIndices f then return .call (withoutTurns f) (inTurn (indexTurns f) ((← sc.hoist (.place q)) :: (← sc.hoistAll es)))
     -- The getter of a subscript with several indices is read late too.
     if lateGetter sc.prog ((boundName? f).getD f) then
       let q ← sc.hoistPlace q
       pure (.call f (.place q :: (← sc.hoistAll es)))
     else sc.save (.call f (.place q :: es))
+  | .call f es => do
+    if isBoundIndices f then return .call (withoutTurns f) (inTurn (indexTurns f) (← sc.hoistAll es))
+    if constantArg (.call f es) || madeConstant (.call f es) then pure (.call f es) else sc.save (.call f es)
   | e => if constantArg e || madeConstant e then pure e else sc.save e
 
 /-- Each of the operands `es` as `hoist` gives it, in order. -/

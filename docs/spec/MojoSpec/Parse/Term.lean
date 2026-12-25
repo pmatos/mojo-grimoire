@@ -95,7 +95,7 @@ or a `union`, or a type of numbers where a `DType` is expected. A name follows
 the dot.
 :::
 
-:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
+:::readable MojoGrimoire.Parse.openCollection? MojoGrimoire.Parse.misfitCall MojoGrimoire.Parse.appliedTerm MojoGrimoire.Parse.typeAlone?
 *Definition: making a value of a generic type of the library.* `Counter(xs)`,
 `Deque(1, 2)`, `LinkedList(1, 2)`, `BinaryHeap()` and `Index(i, j)` need no
 types in brackets. No initializer fits `StaticTuple(x)`, nor `Dict[K](x)`, which lacks a type (`lacksArguments`). With brackets, as in
@@ -164,7 +164,9 @@ MojoGrimoire.Parse.memberTypes 5660360192872918802
 MojoGrimoire.Parse.collectionValue 8951300320015419991
 
 MojoGrimoire.Parse.openCollection? 12701675993665274174
-MojoGrimoire.Parse.appliedTerm 7695856080140320345
+MojoGrimoire.Parse.misfitCall 17293650282564878296
+
+MojoGrimoire.Parse.appliedTerm 11880148596211391771
 
 MojoGrimoire.Parse.takesBrackets 5883470705294230954
 

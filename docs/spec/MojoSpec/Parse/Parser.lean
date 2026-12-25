@@ -35,9 +35,9 @@ $$`\begin{array}{lcl}
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{type\_of}(e)~(.x \mid \mathit{args})^* \\
  & \mid & \mathit{type}~(.x)^+ \\
- & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
+ & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to (\mathsf{ref}[p^+])^?~\mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~({*} \mid {*}{*})^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
-\mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
+\mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \\
 \mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises}~\mathit{type}^? \mid \mathsf{abi}(s) \mid \mathsf{abi}(.x))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
  & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, e] \\
@@ -56,12 +56,12 @@ as in a declaration, and a default value is an integer or a Boolean literal. An 
 a colon before the type. The first `mut` in `def(mut: Int) thin` makes
 the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
 parameter. Each named parameter is in scope in later parameter types
-and in the result. If a struct is called `mut`, `def(imm mut) thin` takes an
+and in the result, also in the places that a result by reference names. If a struct is called `mut`, `def(imm mut) thin` takes an
 unnamed parameter of that type. A parameter cannot be named `_`, `None`
 or `__is_run_in_comptime_interpreter`. A function type with no result
 returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
-declaration, and so are a parameter with the convention `ref`, `out` or
-`deinit`, a function type with no `thin`, and an effect written twice. The
+declaration, and so are a parameter with the convention `out` or
+`deinit`, `ref` before a `*`, a function type with no `thin`, and an effect written twice. The
 effects stand in any order. `abi(s)` holds a text, `"C"` or `"c"` for the
 conventions of C, `"Mojo"` or `"mojo"` for those of a function that has no
 `abi`. The conventions of C exclude `raises`, a syntax error. Any other text
@@ -113,5 +113,5 @@ MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 9076741407965359731
+MojoGrimoire.Parse.bareTy 13810405407570405692
 ```

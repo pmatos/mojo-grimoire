@@ -42,7 +42,7 @@ def capturesText (closed : Bool) (cs : List (Expr × String)) : String :=
 /-- The text of a result of the type `t`, which is a reference into `os` when
 `byRef` holds. -/
 def headResultText (os : List Expr) (byRef : Bool) (t : String) : String :=
-  " -> " ++ (if byRef then "ref [" ++ ", ".intercalate (os.filterMap Expr.text?) ++ "] " else "") ++ t
+  " -> " ++ (if byRef then "ref [" ++ ", ".intercalate (os.filterMap fun e => ((Expr.text? e).bind heldPart?).map originPartText) ++ "] " else "") ++ t
 
 /-- The text between the brackets of a slice whose parts are `ps` and
 whose written ones have the texts `args`. -/

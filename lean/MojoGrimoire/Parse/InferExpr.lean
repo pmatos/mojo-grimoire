@@ -258,7 +258,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
-  | .funRef f => (.funRef f, (findFun prog f).map (funTy prog))
+  | .funRef f => (.funRef f, (findFun prog f).map (functionTy prog))
   | .callValue s c args =>
     let (c', t) := inferExpr prog env .unknown c
     let t := foreignType s c' (inferList prog env [] args) <|> t
@@ -285,13 +285,13 @@ def indexGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : 
     Option (Expr × Option Ty × FunDecl) :=
   match i with
   | .call f args =>
-    if f == boundIndicesCall then env.boundGetter prog q t (inferArgs prog env · args) (inferList prog env [] args)
+    if isBoundIndices f then env.boundGetter prog q t i (inferArgs prog env · args) (inferList prog env [] args)
     else env.getterCall prog q t (.call f args) fun t => inferExpr prog env t (.call f args)
   | i => env.getterCall prog q t i fun t => inferExpr prog env t i
   termination_by (sizeOf i, 2)
 
-/-- `inferArgs`, but each argument that `done` already holds inferred
-(`TyEnv.reusedArgs`) is taken from it. -/
+/-- `inferArgs`, with the arguments that are inferred already
+(`TyEnv.reusedArgs`) taken as they are. -/
 def inferArgsWith (prog : Program) (env : TyEnv) :
     List Param → List Expr → List (Expr × (Param → Option Expr)) → List Expr
   | [], _, ds => ds.map (·.1)
@@ -308,8 +308,8 @@ declares `__getitem__` is a call of its getter, whose result
 the setter stores back, or the reference it returns, or a value (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
-    if prm.keepsPlace then (env.inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
-    else (inferExpr prog env prm.ty (.place (.var x))).1
+    (env.inferPassed prog prm (.place (.var x)) fun exp =>
+      if prm.keepsPlace then nameValue prog env x else inferExpr prog env exp (.place (.var x))).1
   | .place p =>
     if prm.keepsPlace && !isCondValue p && !getterSubscript prog env p then (inferPlace prog env p).read
     else (env.inferPassed prog prm (.place p) fun exp => inferExpr prog env exp (.place p)).1

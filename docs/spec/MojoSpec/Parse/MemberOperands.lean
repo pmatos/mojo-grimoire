@@ -46,8 +46,6 @@ here and beside an operator.
 :::
 
 ```pins
-MojoGrimoire.Parse.isUntypedFault 12310616609156998809
-
 MojoGrimoire.Parse.memberMethods 1715834082243495893
 
 MojoGrimoire.Parse.besideMember 14536120801998515095

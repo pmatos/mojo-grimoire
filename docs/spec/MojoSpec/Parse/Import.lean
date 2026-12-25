@@ -139,7 +139,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 6613864132295541658
+MojoGrimoire.Parse.withBuildImports 17387507383482477300
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
@@ -151,7 +151,7 @@ MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
 MojoGrimoire.Parse.structNames 15497095894489452394
 
-MojoGrimoire.Parse.namedTypes 716791555616323555
+MojoGrimoire.Parse.namedTypes 12801999076296989128
 MojoGrimoire.Parse.computesLevel 4120895798242228585
 MojoGrimoire.Parse.namesLevels 8877634617384136104
 

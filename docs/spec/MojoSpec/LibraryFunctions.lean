@@ -15,6 +15,8 @@ import MojoSpec.Parse.SuiteTokens
 import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.FunctionDefaults
+import MojoSpec.Check.LibraryForeign
+import MojoSpec.Check.MathTypes
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -64,3 +66,7 @@ then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionDefaults "Default values of the library's parameters" MojoSpec.Parse.FunctionDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LibraryForeign "C functions that the library calls" MojoSpec.Check.LibraryForeign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MathTypes "Types of the functions of numbers" MojoSpec.Check.MathTypes (level := 1)}

@@ -51,7 +51,9 @@ Not converted:
   `mut` when it is a place; and a slice costs what the value of a call does.
 
 A declaration with `raises` costs one more
-([static-methods](../static-methods/README.md#overloads-that-may-raise)).
+([static-methods](../static-methods/README.md#overloads-that-may-raise)),
+if its result is returned in registers
+([implicit-overloads](../implicit-overloads/README.md)).
 
 ## Probes
 

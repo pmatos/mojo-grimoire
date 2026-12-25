@@ -42,7 +42,7 @@ def countedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
     if short || given > taken && !["Tuple", "Variant"].contains x then
       if ← acceptSym "(" then
         let es ← args
-        return .expr (if short then .call (noMatchName x) (es.map (splitKeyword · |>.2)) else .list t [])
+        return .expr (if short then misfitCall x (es.map (splitKeyword · |>.2)) else .list t [])
   appliedTerm x t values args
 
 /-- Reads an application of `Array` that has not two arguments, and what follows, if one is

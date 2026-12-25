@@ -107,8 +107,8 @@ can be taken from what any call gives. A call that returns a reference
 gives a place. A call that returns a value, a construction, an operator or
 a copy gives a value, held in a temporary whose members are places. A
 successful `List.index` search supplies fresh storage too. Two accesses
-on a value stay outside the subset: one on what `len`, `range`, `iter`,
-`next` or a function value gives, or on a copy of a range, and a `for ref`
+on a value stay outside the subset: one on what `len`, `range`, `iter` or
+`next` gives, or on a copy of a range, and a `for ref`
 loop over a member of a value. A string literal is a value of its own and none of these. For
 a chain of methods each result supplies the receiver type for the next
 method. A call that does not resolve, such as one with the wrong number of
@@ -156,7 +156,7 @@ MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
 MojoGrimoire.Parse.outsideBuiltinValue 12097942976663507171
 
-MojoGrimoire.Parse.TypedScope.boundValue 17800334811616685913
+MojoGrimoire.Parse.TypedScope.boundValue 11521098270167335595
 
 MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
@@ -164,7 +164,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 9293465745503793195
 
-MojoGrimoire.Parse.inferSimpleStmt 13688259911042879853
+MojoGrimoire.Parse.inferSimpleStmt 11553622231562453506
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 
