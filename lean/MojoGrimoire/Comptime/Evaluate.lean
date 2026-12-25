@@ -196,6 +196,12 @@ def withoutHeld (prog : Program) : Program :=
   let funs := prog.funs.map fun f => if held f then { f with body := ending } else f
   if prog.funs.any held then { prog with funs } else prog
 
+/-- Whether a run at compile time that stops outside the subset with the report `what`
+is one that the compiler cannot do either: one that ends the program, or a shift by
+a negative count or by one that is not less than the width of the type. -/
+def neverComputed (what : String) : Bool :=
+  what.startsWith crashReport || what == "a shift by a count outside the width of its type"
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
 nothing left to look up. What `e` does not need is left out, since
@@ -231,7 +237,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
     match (callFun ir evalFuel fd []).run machine with
     | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), if u == staticText then .string else u)
     | (.ok (.ref _), _) => outside "a reference computed at compile time"
-    | (.error (.outside what), _) => if what.startsWith crashReport then reject sc .failedEvaluation else outside what
+    | (.error (.outside what), _) => if neverComputed what then reject sc .failedEvaluation else outside what
     | (.error (.error .outOfFuel), _) => outside "compile-time code that runs too long"
     | (.error _, _) => reject sc .failedEvaluation
 

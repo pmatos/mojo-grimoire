@@ -85,7 +85,7 @@ holds less often. -/
 theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u.get = true → t.get = true)
     (key : Name) (ok : checkOrigin prog fd t key = .ok ()) : checkOrigin prog fd u key = .ok () := by
   let step (v : Thunk Bool) (o : Name) : Except CheckError Param := do
-    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (strayOrigin prog fd.name o)
     if prm.conv == .read && byValueIn prog prm.ty && v.get then throw (.escapingReference fd.name)
     pure prm
   have each (o : Name) (prm : Param) (h : step t o = .ok prm) : step u o = .ok prm := by

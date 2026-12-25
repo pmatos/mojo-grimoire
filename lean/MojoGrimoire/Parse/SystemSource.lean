@@ -15,33 +15,33 @@ open MojoGrimoire.Core
 gives to a directory show only in what `stat` says of it. -/
 def osSources : List (Name × String) := [
   ("remove", "
-def remove(path: Path) raises:
-    _fileRemove(path.path)
+def remove(path: Path) raises IOError:
+    _fileRemoveTyped(path.path)
 "),
   ("unlink", "
-def unlink(path: Path) raises:
-    _fileRemove(path.path)
+def unlink(path: Path) raises IOError:
+    _fileRemoveTyped(path.path)
 "),
   ("mkdir", "
-def mkdir(path: Path, mode: Int = 511) raises:
-    _directoryMake(path.path, mode)
+def mkdir(path: Path, mode: Int = 511) raises IOError:
+    _directoryMakeTyped(path.path, mode)
 "),
   ("makedirs", "
-def makedirs(path: Path, mode: Int = 511, exist_ok: Bool = False) raises:
-    _directoriesMake(path.path, mode, exist_ok)
+def makedirs(path: Path, mode: Int = 511, exist_ok: Bool = False) raises IOError:
+    _directoriesMakeTyped(path.path, mode, exist_ok)
 "),
   ("rmdir", "
-def rmdir(path: Path) raises:
-    _directoryRemove(path.path)
+def rmdir(path: Path) raises IOError:
+    _directoryRemoveTyped(path.path)
 "),
   ("removedirs", "
-def removedirs(path: Path) raises:
-    _directoryRemove(path.path)
+def removedirs(path: Path) raises IOError:
+    _directoryRemoveTyped(path.path)
     _parentsRemove(path.path)
 "),
   ("listdir", "
-def listdir(path: Path) raises -> List[String]:
-    return _directoryNames(path.path)
+def listdir(path: Path) raises IOError -> List[String]:
+    return _directoryNamesTyped(path.path)
 ")]
 
 /-- The functions of `std.os.path`. -/

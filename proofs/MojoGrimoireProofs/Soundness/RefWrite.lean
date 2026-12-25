@@ -67,28 +67,6 @@ theorem RunsStmt.refAssign {prog : Program} {res : Ty} {vars : List VarState} {x
   have over := grown.trans (Overwrites.setCell inside prior hold typed')
   exact ScopePost.same (frame.overwrite over) rfl (Confined.ofOverwrites over)
 
-/-- The check of `x = e` fails where no variable is named `x`. -/
-theorem assignVar_found {prog : Program} {s out : Check.State} {x : Name} {e : Expr}
-    (ok : (checkAssign prog (.var x) e).run s = .ok ((), out)) :
-    ∃ v, s.vars.find? (·.name == x) = some v := by
-  cases found : s.vars.find? (·.name == x) with
-  | some v => exact ⟨v, rfl⟩
-  | none =>
-    exfalso
-    rw [Check.checkAssign_eq] at ok
-    have range : rangeIndexBase prog (.var x) = pure none := rfl
-    have indices : bareIntElemIndices prog (.var x) = pure (.var x) := rfl
-    simp only [Check.rejectSubscriptTarget_var prog x, rejectSetterOnly, valueSubscript, range, indices,
-      indicesOf_var, pure_bind] at ok
-    have run := ScalarAssign.declarationPrefix x e _ ok
-    have marked : mark.run s = .ok (s.changes.length, s) := rfl
-    rw [bindOk _ marked, bindOk _ marked] at run
-    have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
-    obtain ⟨v, _, got, _⟩ := Check.CallInput.bind_success run
-    unfold lookup at got
-    rw [bindOk _ find, found] at got
-    contradiction
-
 /-- An accepted `r = e`, with `r` a reference of the function and `e` a
 scalar operand of the grammar, runs where the checker validates
 ownership, keeps the variables in scope and their states, and preserves
@@ -100,7 +78,7 @@ theorem checkedRefAssignStmt {L R : List Name} {P : List (Name × Ty)} {prog : P
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.assign (.var x) e) s s' := by
   unfold checkSimple at ok
-  obtain ⟨v, found⟩ := assignVar_found ok
+  obtain ⟨v, found⟩ := assignVar_found (aloneReads mode fragment locals.noTemps locals.access h avoid) ok
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == x) found)
   rcases locals.access v (List.mem_of_find?_eq_some found) with ⟨-, notR, -⟩ | ⟨-, -, -, scalar, y, m, ss, access, -⟩
   · exact absurd (name ▸ inR) notR

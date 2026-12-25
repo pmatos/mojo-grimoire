@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.EntryNeeds
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Check.WriteCalls
 
 /-!
@@ -65,12 +66,12 @@ def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
 
 /-- The method call `p.m(args)` of a place of type `t`, when it is the slice of a
 struct (`TyEnv.structSlice`), writes to a writer (`writingCall`), walks a
-dictionary (`TyEnv.entriesCall?`), or is a method of a dictionary or a set that destroys
+dictionary (`TyEnv.entriesCall?`) or a text (`TyEnv.textIterator?`), or is a method of a dictionary or a set that destroys
 what cannot be destroyed (`unmetEntryMethod?`). -/
 def TyEnv.earlyCall (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   env.structSlice prog p t m typed <|> writingCall prog p t m typed (env.refResult prog) <|>
-    env.entriesCall? prog p t m typed <|>
+    env.entriesCall? prog p t m typed <|> env.textIterator? prog p t m typed <|>
     (t.bind (unmetEntryMethod? prog · m)).map fun f => (.call f (typed.get.map (borrowedTransfer ·.1)), none)
 
 end MojoGrimoire.Parse

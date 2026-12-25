@@ -45,7 +45,7 @@ theorem destroyLocal {t v} (h : LocalValue t v) (prog : Program) (fuel : Nat) (m
     cases fuel with
     | zero => exact ReadOnly.out _ _
     | succ n =>
-      simp only [destroy, Value.empty, Bool.false_eq_true, ite_false, endElements]
+      simp only [destroy, Value.empty, Bool.false_and, Bool.false_eq_true, ite_false, endElements]
       split
       · rename_i quiet
         simp only [Bool.and_eq_true] at quiet

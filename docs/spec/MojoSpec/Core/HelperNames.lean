@@ -19,6 +19,12 @@ declares each of them in a program that imports it. A function that holds a valu
 calls another one, `heldInstruction`, that stands for its instruction of the machine.
 :::
 
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
+*Definition: the small names of the library.* These are functions, types and
+constants of the library that a file must import, each with the module that has
+it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
+:::
+
 ```pins
 
 MojoGrimoire.Core.heldInstruction 9379448079759760238
@@ -33,4 +39,8 @@ MojoGrimoire.Core.benchNames 733767540138240621
 MojoGrimoire.Core.benchmarkNames 5860060219854556419
 
 MojoGrimoire.Core.helperNames 247800102771983521
+
+MojoGrimoire.Core.smallNames 7327918836199414205
+
+MojoGrimoire.Core.randomNames 4558647430156373534
 ```

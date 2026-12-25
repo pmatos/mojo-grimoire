@@ -32,13 +32,15 @@ checked that of [traits](../traits/README.md).
    - their names do not matter, nor do defaults, `*` and `//`
      (`gm_req_name`, `gm_kwonly*`, `gm_infer_only`, `gm_value_default*`),
      and `u: Some[Writable]` is the same as `[U: Writable]` with `u: U`
-     (`gm_some*`, `gm_named_vs_some`);
+     (`gm_some*`, `gm_named_vs_some`, `sm_*`);
    - types that use a parameter are compared by its position, with the normal
      forms of values (`gm_dep_*`, `gm_result_other`);
    - a method with a `where` does not meet it (`gm_where`).
 3. **Through a bound**, `x.m(3)` is checked against the trait's declaration,
-   with its names and its defaults (`gm_default_values`,
-   `gm_bound_unmet*`, `gm_kwonly`), and runs the struct's method for the types
+   with its names and its defaults, for parameters in brackets as for arguments
+   (`gm_default_values`, `gm_bound_unmet*`, `gm_kwonly`): a default that only
+   the struct has does not count there, and one that both have is the trait's
+   (`bd_*`). It runs the struct's method for the types
    and values of the call (`gm_dispatch_two`, `gm_overload`,
    `gm_generic_struct`, `gm_static`, `gm_two_fit`).
 4. **A default may be generic**, and may use the members of the trait
@@ -49,5 +51,7 @@ checked that of [traits](../traits/README.md).
 
 `gm_*`: each name says what differs from
 `def m[U: Copyable & Deinitable](self, u: U) -> U`. `gi_*`: initializers.
+`bd_*`: default values of parameters in brackets, in the trait and in the struct.
+`sm_*`: `Some[...]` in a method of a trait.
 `rp_*`: longer programs that use traits, their members and generic methods
 together.

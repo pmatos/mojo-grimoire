@@ -84,8 +84,9 @@ def TyEnv.walkedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List 
     if !t.any (fun t => isIteratorTy t && (originsIn t).any (·.2 matches .parts [⟨"$refPointer", _⟩])) then (false, []) else
     (false, es.map fun a =>
       let (a, t) := inferExpr prog env .unknown a
-      let walked := t.any fun t => t matches .list _ | .array .. || !isIteratorTy t && (collectionElem? prog t).isSome
-      if walked && !(a matches .place _) && !env.refResult prog a then some ⟨.read, "iterable", .listIter .unknown .forward⟩ else none)
+      let walked := t.any fun t => t matches .list _ | .array .. ||
+        if isIteratorTy t then (givenNames f).2 == "zip" && copyingOf prog t != .implicit else (collectionElem? prog t).isSome
+      if walked && !(a matches .place _ | .transfer _) && !env.refResult prog a then some ⟨.read, "iterable", .listIter .unknown .forward⟩ else none)
   | _ => (false, [])
 
 /-- What a pointer from the call `e` may point to, of what no variable holds:
@@ -100,7 +101,7 @@ def TyEnv.pointedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List
     let made := (sig.params.zip args).zip raw |>.map fun ((prm, a), e) =>
       let named := names.contains prm.name || isHeldView prm.ty && (originParts prm.ty).any (names.contains ·.root)
       let value := if isHeldView prm.ty then (env.viewedValue? prog e).isSome else match e with
-        | .place p => env.madePlace prog p
+        | .place p | .transfer p => env.madePlace prog p
         | _ => !env.refResult prog a
       if named && (prm.conv != .owned || isHeldView prm.ty) && prm.conv != .mutable && value then some prm
       else none
