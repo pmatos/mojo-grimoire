@@ -305,7 +305,7 @@ def validTy (prog : Program) : Ty → Bool
 may be declared with (`validTy`). -/
 def validParams (prog : Program) : FnParams → Bool
   | .nil => true
-  | .cons _ _ t ps => validTy prog t && validParams prog ps
+  | .cons x _ t ps => (validTy prog t || x == some raisesName && t == neverType) && validParams prog ps
 end
 
 /-- The type of what a value of type `t` holds through its lists and arrays:
