@@ -17,9 +17,9 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- The types of the numbers that the hashers of `p` may be given: the integers and
 `Bool`, and those of floating point only when a body passes a number itself and `p`
 names the type, or it is `Float64`, that of a literal. A hash gives the bits of these
-as an integer. -/
+as an integer. The struct `DType` of the library names all of them, which says nothing. -/
 def givenNumbers (p : Program) : List NumTy :=
-  let text := p.print
+  let text := { p with structs := p.structs.filter (·.name != "DType") }.print
   let named (x : String) := (text.splitOn x).length > 1
   let passed := named "._update_with_simd("
   NumTy.all.filter fun t => !t.isFloat || passed && (t == .float .float64 || named t.name || named t.dtypeName)

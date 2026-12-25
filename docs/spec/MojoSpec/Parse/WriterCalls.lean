@@ -26,7 +26,7 @@ MojoGrimoire.Parse.isWriter 16898343086913091754
 
 MojoGrimoire.Parse.writesTo 2612152518303476561
 
-MojoGrimoire.Parse.TyEnv.earlyCall 12956979362627037460
+MojoGrimoire.Parse.TyEnv.earlyCall 17186732929603128997
 
 MojoGrimoire.Parse.reprWrite 12753647731270175282
 

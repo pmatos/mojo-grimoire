@@ -176,7 +176,7 @@ MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 14970470851572770708
 
-MojoGrimoire.Core.isLibraryName 1503124267095264267
+MojoGrimoire.Core.isLibraryName 11559838549450245000
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 

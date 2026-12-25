@@ -23,13 +23,13 @@ these. So `p[1:2]` and `p[1:2:1]` may call two methods.
 :::
 
 ```pins
-MojoGrimoire.Parse.contiguousName 0
+MojoGrimoire.Parse.contiguousName 12163912372024235015
 
-MojoGrimoire.Parse.stridedName 0
+MojoGrimoire.Parse.stridedName 16884440254476414245
 
-MojoGrimoire.Parse.sliceKindsSource 0
+MojoGrimoire.Parse.sliceKindsSource 2472750422566632114
 
-MojoGrimoire.Parse.withSliceKinds 0
+MojoGrimoire.Parse.withSliceKinds 18349206918718121898
 
-MojoGrimoire.Parse.ofKind 0
+MojoGrimoire.Parse.ofKind 355468069240163956
 ```

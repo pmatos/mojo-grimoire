@@ -26,13 +26,13 @@ it gives is the hash.
 :::
 
 ```pins
-MojoGrimoire.Interp.takingCall 0
+MojoGrimoire.Interp.takingCall 12557331191659861594
 
-MojoGrimoire.Interp.hashCallOf 0
+MojoGrimoire.Interp.hashCallOf 12753445169976844802
 
-MojoGrimoire.Interp.hashedNumber 0
+MojoGrimoire.Interp.hashedNumber 4117091270306291509
 
-MojoGrimoire.Interp.giveHasher 0
+MojoGrimoire.Interp.giveHasher 16467757045701320221
 
-MojoGrimoire.Interp.givenHash 0
+MojoGrimoire.Interp.givenHash 11219475938129904547
 ```

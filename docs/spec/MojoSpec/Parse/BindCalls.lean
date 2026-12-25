@@ -81,13 +81,13 @@ MojoGrimoire.Parse.bindBinary 16431434603628863863
 
 MojoGrimoire.Parse.bindPlace 5953038359572777232
 
-MojoGrimoire.Parse.bindExpr 9090611933021156751
+MojoGrimoire.Parse.bindExpr 1628335495782465144
 
 MojoGrimoire.Parse.bindCalled 17745970495781031896
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 15085776828174431927
+MojoGrimoire.Parse.bindCalls 4022296241959808137
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 

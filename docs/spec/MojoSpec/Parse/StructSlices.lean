@@ -38,7 +38,7 @@ takes no part in the error that it reports.
 ```pins
 MojoGrimoire.Parse.takesSlice 5646628045404516577
 
-MojoGrimoire.Parse.TyEnv.structSlice 4000483786867430790
+MojoGrimoire.Parse.TyEnv.structSlice 12205034813837189344
 
 MojoGrimoire.Parse.heldSlice 16106513179348694516
 
@@ -48,5 +48,5 @@ MojoGrimoire.Parse.slicedBy 5639068206457211651
 
 MojoGrimoire.Parse.TyEnv.listSlice 8104824110613996980
 
-MojoGrimoire.Parse.sliceWrite 289545768101886340
+MojoGrimoire.Parse.sliceWrite 13500971367657831104
 ```

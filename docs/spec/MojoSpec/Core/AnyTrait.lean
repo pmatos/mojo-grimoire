@@ -18,9 +18,9 @@ methods of the type of the place.
 :::
 
 ```pins
-MojoGrimoire.Core.anyHasherName 0
+MojoGrimoire.Core.anyHasherName 654745757003223591
 
-MojoGrimoire.Core.openTrait? 0
+MojoGrimoire.Core.openTrait? 13480765070998687529
 
-MojoGrimoire.Core.opensAny 0
+MojoGrimoire.Core.opensAny 2629618408145959111
 ```

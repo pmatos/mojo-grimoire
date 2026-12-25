@@ -37,19 +37,19 @@ program that runs a function which hashes one of its values.
 :::
 
 ```pins
-MojoGrimoire.Parse.isHasher 0
+MojoGrimoire.Parse.isHasher 11070620634441479510
 
-MojoGrimoire.Parse.hasherCall 0
+MojoGrimoire.Parse.hasherCall 11426920284242801894
 
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
 MojoGrimoire.Parse.hashConversion 770866708586139666
 
-MojoGrimoire.Parse.hashUpdate 15562133111384226825
+MojoGrimoire.Parse.hashUpdate 4444283777570144555
 
 MojoGrimoire.Parse.placeValue 15498059477092665006
 
-MojoGrimoire.Parse.hashingCall 5808785015479954409
+MojoGrimoire.Parse.hashingCall 11695988964088099375
 
 MojoGrimoire.Parse.withHash 4921534761984565997
 
@@ -59,5 +59,5 @@ MojoGrimoire.Parse.fittingHash? 8741756514884973775
 
 MojoGrimoire.Parse.ownHash? 15483069458929258816
 
-MojoGrimoire.Parse.hashDefault 9509557831286044288
+MojoGrimoire.Parse.hashDefault 13170144146615127972
 ```

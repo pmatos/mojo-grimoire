@@ -15,7 +15,7 @@ open MojoSpecSite
 equality.
 :::
 
-:::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Parse.destroyingDictMethods MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. It has `clear` only when
@@ -58,7 +58,7 @@ MojoGrimoire.Parse.entryDecl 5758330562785470242
 
 MojoGrimoire.Parse.dictParts 5423014761084662511
 
-MojoGrimoire.Parse.dictDecl 10367747097801958488
+MojoGrimoire.Parse.dictDecl 9312454938277676685
 
 MojoGrimoire.Parse.setDecl 2363173468613333693
 
@@ -72,11 +72,13 @@ MojoGrimoire.Parse.counterParts 13145806054125322305
 
 MojoGrimoire.Parse.countedDecl 7864122418494775641
 
-MojoGrimoire.Parse.counterDecl 14735932458741793540
+MojoGrimoire.Parse.counterDecl 17151941294832080688
 
 MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
 
 MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
 
-MojoGrimoire.Parse.keywordDictDecl 13995093545149550983
+MojoGrimoire.Parse.keywordDictDecl 376711122717517940
+
+MojoGrimoire.Parse.destroyingDictMethods 5608623613117842019
 ```
