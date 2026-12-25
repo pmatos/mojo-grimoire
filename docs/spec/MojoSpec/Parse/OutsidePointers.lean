@@ -42,7 +42,7 @@ MojoGrimoire.Parse.outsideAnyPointer 352343596786471559
 
 MojoGrimoire.Parse.endShows 5150095364245875905
 
-MojoGrimoire.Parse.TyEnv.pointerArgOutside 7982325443315621052
+MojoGrimoire.Parse.TyEnv.pointerArgOutside 367295464006217905
 
 MojoGrimoire.Parse.pointersOutside 1669207679301377082
 
