@@ -32,9 +32,9 @@ def readsUntracked (os : List String) : Bool := os.contains "ImmUntrackedOrigin"
 
 /-- A step from a value to a part of it, as an origin names the part: a field,
 or an element of a list. A program may
-write three more, which the types of its variables replace by those
+write four more, which the types of its variables replace by those
 (`MojoGrimoire.Check.OriginEnv`): `index` is a subscript of a list or an
-array, `pointee` the place that a pointer names, `p[]`, and `origin` the
+array by a number, `indexBy` one by a variable or by the field of one that `path` leads to, `pointee` the place that a pointer names, `p[]`, and `origin` the
 origin of a pointer or a view, `p.origin`. `mut can` leads to no part: it is
 the same place, which may be changed only when `can` holds, as the bound of an
 origin parameter says (`Origin[mut=True]`). -/
@@ -42,6 +42,7 @@ inductive OriginStep where
   | field (name : String)
   | element
   | index
+  | indexBy (path : List String)
   | pointee
   | origin
   | mut (can : Bool)
@@ -82,7 +83,7 @@ inductive PointerOrigin where
 def OriginStep.key : OriginStep → String
   | .field f => "." ++ f
   | .element => "[]"
-  | .index => "[i]"
+  | .index | .indexBy _ => "[i]"
   | .pointee => "[*]"
   | .origin => ".origin"
   | .mut can => if can then ".mut" else ".imm"
@@ -109,11 +110,12 @@ def OriginPart.bare (p : OriginPart) : OriginPart :=
   { p with steps := p.steps.filter fun s => !(s matches .mut _) }
 
 /-- Whether the place `p` is the place `q` or a part of it, whatever each says of
-changes. -/
+changes. The parts of an element of a list are none of the origin of the elements, `origin_of(xs[0])`. -/
 def OriginPart.within (p q : OriginPart) : Bool :=
   let (p, q) := (p.bare, q.bare)
   p.root == q.root && q.steps.isPrefixOf p.steps &&
-    (p.steps.drop q.steps.length).all (· matches .field _)
+    let rest := p.steps.drop q.steps.length
+    rest.isEmpty || (rest.all (· matches .field _) && !(q.steps.getLast? matches some .element))
 
 /-- What the origin itself says of changes to the place `p`, if anything. -/
 def OriginPart.canChange? (p : OriginPart) : Option Bool :=

@@ -65,7 +65,8 @@ The construction of a type parameter that can be moved and not copied is
 `arityMismatch` instead: the initializer that moves a value lacks its argument.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A method called through a trait's name,
+receiver as its first argument. In `V[o].m(…)` the origin that the call names stands in
+that signature (`namedSignature`). A method called through a trait's name,
 $`K.m(x)`, is `unknownAttribute`: a trait is no value that has
 attributes. A call of an instance of a generic
 function that cannot exist has that instance's error (`instanceError`),
@@ -211,7 +212,7 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 11230274237022499691
+MojoGrimoire.Check.callSig 9960600025688753588
 
 MojoGrimoire.Check.methodSig 4653345353707195924
 

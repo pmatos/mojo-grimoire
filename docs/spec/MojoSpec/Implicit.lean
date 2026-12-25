@@ -70,6 +70,7 @@ import MojoSpec.Parse.ViewOperators
 import MojoSpec.Parse.ViewNames
 import MojoSpec.Parse.PointerInfer
 import MojoSpec.Parse.PointerOrigins
+import MojoSpec.Parse.WrittenOrigins
 import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.GetterCalls
 import MojoSpec.Parse.InferExpr
@@ -332,6 +333,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ViewNames "The values that views show" MojoSpec.Parse.ViewNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerInfer "The types of pointers" MojoSpec.Parse.PointerInfer (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WrittenOrigins "Reading what is no origin" MojoSpec.Parse.WrittenOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerOrigins "Origins that a function declares" MojoSpec.Parse.PointerOrigins (level := 1)}
 

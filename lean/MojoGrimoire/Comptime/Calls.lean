@@ -168,10 +168,13 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     let more ← hiddenArgs (heldStruct x ++ "." ++ m')
     if more.isEmpty then keep sc q
     pure (.method q m' (args ++ more))
-  match ← r.known sc p with
+  let known ← match p with
+    | .var x => if (heldParts x).2.isEmpty then r.known sc p else do pure (some (.type (← r.ty sc (.struct x))))
+    | _ => r.known sc p
+  match known with
   | some (.type t) => if isLiteralType t then return ← erroneous sc (.unknownAttribute (Print.tyText t) m)
   | _ => pure ()
-  match ← r.known sc p with
+  match known with
   | some (.handle t) => if m == "T" then constructed r sc t call args else ask r sc t m brackets args
   | some (.fieldTypes t) => askTypes r sc t m brackets args
   | some (.family s given closed) =>
@@ -186,7 +189,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | k => callOf r sc m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
-      finish x (.var (heldStruct x)) (← withTraitValues r p m (pure (some t)) args) true
+      finish x (.var (namedReceiver x)) (← withTraitValues r p m (pure (some t)) args) true
     | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
       .method (.var (Print.tyText t)) m args)
   | _ =>
