@@ -324,7 +324,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
         else
           let refB := !logic && !r && !ownedB && (← returnsRef prog b)
           let tb ← tryCatch (checkB (r || refB)) fun err => do
-            unless err matches .recursiveStruct _ && b matches .place _ do throw err
+            unless err matches .recursiveStruct _ | .implicitCopy _ && b matches .place _ do throw err
             discard (checkedBinaryTy prog op a b ta (← typeB) ka (← mark))
             throw err
           rest tb refB

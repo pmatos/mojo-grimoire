@@ -62,9 +62,10 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
   else match findStruct prog x with
   | some sd => if hasMember sd m then none else some (lackedMember x m)
   | none =>
-    if (preludeTypes ++ preludeTraits ++ preludeFunctions).contains x then some (.unknownAttribute x m)
     -- A parameter that nothing gives has no value.
-    else if (genericParameters.lookup x).any (·.contains m) then some (.arityMismatch x 1 0)
+    if (genericParameters.lookup x).any (·.contains m) then some (.arityMismatch x 1 0)
+    else if (preludeTypes ++ preludeTraits ++ preludeFunctions ++ preludeGenerics.filter (· != "List")).contains x then
+      some (.unknownAttribute x m)
     else none
 
 end MojoGrimoire.Check

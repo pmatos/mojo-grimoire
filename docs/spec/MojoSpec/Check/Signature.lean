@@ -58,20 +58,22 @@ use and at a declaration whose predecessors resolve cleanly. A parameter
 with an origin of its own, `ref [o] a: T`, has a place whatever its type.
 :::
 
-:::readable MojoGrimoire.Check.partsPresent MojoGrimoire.Check.refsPresent
+:::readable MojoGrimoire.Check.partsPresent MojoGrimoire.Check.refPresent MojoGrimoire.Check.refsPresent
 *Rule: the parts in an origin.* A part that an origin names must be there. In
 `ref [a.x] T` the type of `a` has a field `x`, or the declaration is
 `unknownAttribute`. In `ref [a[0]] T` it is a list, since an array has no
 place for its elements alone. `ref [a[]] T` needs a pointer, and is
 `noMatchingMethod` for a list. The origin before a parameter names only
-parameters that come before it; any other name is `unknownVariable`. A
-parameter that is passed by value there is `escapingReference`.
+parameters that come before it; any other name has the error that it has in the
+origin of a result (`originNameError`). A
+parameter that is passed by value there is `escapingReference`. These errors come after
+that of the parameter's type, and before those of the next parameter.
 :::
 
 :::readable MojoGrimoire.Check.checkOrigin
 *Rule: declared origins.* The origin of a function that returns a
 reference names only parameters passed as `read`, `mut`, `ref` or
-`var`. A `read` parameter of a type used by value
+`var`; any other name is an error of what it means (`originNameError`). A `read` parameter of a type used by value
 (`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
 struct, is passed by value and has no memory origin, which is
 $`\mathsf{escapingReference}`: where a body first uses the function,
@@ -101,7 +103,8 @@ checks the result. In `def other(a: Nope)`, the unknown type takes
 precedence over any receiver error. Likewise, an origin
 on a `read` $`\mathsf{Int}` comes before a missing receiver or a wrong
 number of operands. The remaining origin conventions are checked
-with the body, after the receiver.
+with the body, after the receiver. No struct has a method `__new__`: once the types of its
+parameters are found, it is `invalidSelf`.
 :::
 
 :::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
@@ -168,7 +171,7 @@ other type has none.
 ```pins
 MojoGrimoire.Check.partsPresent 14730786198676293983
 
-MojoGrimoire.Check.refsPresent 5133350945642556425
+MojoGrimoire.Check.refsPresent 14948038369056087263
 
 MojoGrimoire.Check.registerOrigins 12356715890839215817
 
@@ -180,9 +183,9 @@ MojoGrimoire.Check.resolveParams 7858928629437743796
 
 MojoGrimoire.Check.resolveSignature 15459399515103851896
 
-MojoGrimoire.Check.checkOrigin 17039237425782434801
+MojoGrimoire.Check.checkOrigin 12499647886787368843
 
-MojoGrimoire.Check.originNames 8384721876169006083
+MojoGrimoire.Check.originNames 11839262709533846268
 
 MojoGrimoire.Check.methodSignature 3709124954484731043
 
@@ -192,7 +195,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.methodResolution 8386552603133521402
 
-MojoGrimoire.Check.funResolution 13271468830473597170
+MojoGrimoire.Check.funResolution 4827196918199651096
 
 MojoGrimoire.Check.calleeResolution 2909343551510868380
 
@@ -212,7 +215,7 @@ MojoGrimoire.Check.subscriptCallee 5835345224169826306
 
 MojoGrimoire.Check.methodResolution_inOrder 11045288443499650549
 
-MojoGrimoire.Check.funResolution_inOrder 15749119926800587529
+MojoGrimoire.Check.funResolution_inOrder 3131676082843258078
 
 MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 
@@ -221,4 +224,6 @@ MojoGrimoire.Check.malformedRepeat 12918188295986796944
 MojoGrimoire.Check.namedLookupOperators 12658123239459195130
 
 MojoGrimoire.Check.resolveArguments 3312537484712263933
+
+MojoGrimoire.Check.refPresent 8900033749822656512
 ```

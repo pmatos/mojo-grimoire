@@ -32,6 +32,13 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
+:::readable MojoGrimoire.Check.checkInPlaceFunction (pin := MojoGrimoire.Check.operatorMisfit)
+*Rule: a free function named as an operator in place.* A free function may have the
+name of an operator that changes its left operand, such as `__iadd__`. It is held to
+the rule of the method: two parameters, or `arityMismatch`, and no result, or
+`invalidReturn`. This comes after its signature and origins, and before its body.
+:::
+
 :::readable MojoGrimoire.Check.checkParamOrder
 *Rule: what comes before the names of a signature.* An `abi` whose text
 names no conventions is the first error of a signature (`abiError`). Then,
@@ -97,7 +104,7 @@ MojoGrimoire.Check.memberParam 2399248387841431005
 
 MojoGrimoire.Check.memberParams 7867842345021935132
 
-MojoGrimoire.Check.checkMethodShape 6481429350933897997
+MojoGrimoire.Check.checkMethodShape 6136697994145305399
 
 MojoGrimoire.Check.initReceiver 10112853571120012962
 
@@ -110,4 +117,8 @@ MojoGrimoire.Check.checkDeinitDecls 16763203160419936426
 MojoGrimoire.Check.checkOuts 336975423373605488
 
 MojoGrimoire.Check.validParam 7565834137390431964
+
+MojoGrimoire.Check.checkInPlaceFunction 6060109648550974698
+
+MojoGrimoire.Check.operatorMisfit 13601727014169234870
 ```

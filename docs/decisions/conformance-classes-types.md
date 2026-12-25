@@ -148,8 +148,7 @@ compiler reports "expected a type, not a value", `valueAsType`, and an
 overloaded one "cannot form a reference to overloaded declaration",
 `ambiguousCall`; inside `List[…]` or `Array[…]` either is a value of the
 wrong type for the parameter, `typeMismatch`. The rule and its probes are
-in `tests/sweep/error-classes/README.md` (#1596). The model still reports
-`unknownVariable` for all of them.
+in `tests/sweep/error-classes/README.md` (#1596).
 
 For undeclared types, #237 rejected `invalidType` and treating the
 programs as outside the subset. Exit 3 would hide a disagreement.
@@ -177,7 +176,7 @@ covers both uses and supersedes the [December 1 choice of `invalidType` on #203]
 for the first message. No declaration can be named `Self` (#1000): the rule is in
 [syntax-forms](../../tests/sweep/syntax-forms/README.md).
 In a method of `T`, `print(Self)` gives the same `notPrintable` as
-`print(T)` on the pin. The model still reports `unknownVariable` (#1166).
+`print(T)` (#1166).
 
 ## Unknown traits of a struct
 
@@ -205,14 +204,12 @@ restricts which parameters may supply an origin (#225,
 [references](semantics-references.md#references)). `Equatable` and
 `Comparable` provide [comparison methods](semantics-comparison-traits.md)
 without changing copying (`structs/trait_without_copying`). A conformance that
-names a declaration which is no trait, a type or a function of the
-prelude or of the program's, gets a message from the compiler that no
-pattern classes; the model reports `unknownVariable` for it too. A struct
-that names itself is `recursiveStruct` in the compiler, and a struct of
-the program's that hides a prelude trait of its name is no trait there,
-which the model still reads as the trait;
-[#638](https://github.com/pmatos/mojo-grimoire/issues/638) tracks all
-three. A trait declaration is outside the subset.
+names a type is `traitConformance`, also a struct of the program that
+hides a trait of its name; one that names a function is `valueAsType`; a
+generic type without its arguments is `invalidType`; and a struct that
+names itself, or another whose list leads back to it, is
+`recursiveStruct` ([#638](https://github.com/pmatos/mojo-grimoire/issues/638)).
+The rule is in [error-places](../../tests/sweep/error-places/README.md).
 
 Rejected: accepting a conformance that names a declaration of the
 program's, which would leave it accepted where the compiler rejects it;

@@ -205,5 +205,5 @@ MojoGrimoire.Parse.FunDecl.withSelfSignature 10378557691941814302
 
 MojoGrimoire.Check.badParamOrder 5353927709105295613
 
-MojoGrimoire.Parse.Ty.withSelf 14819159610035077295
+MojoGrimoire.Parse.Ty.withSelf 2695557693954721715
 ```

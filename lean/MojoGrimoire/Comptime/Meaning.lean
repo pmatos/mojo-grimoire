@@ -333,7 +333,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
 parameters is none there. -/
 def elementTy (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   if let .struct s := t then
-    if isTypeExpression s then rejectValue r sc s
+    unless s.startsWith "$" do rejectValue r sc s
     if s == "_" || (libraryParams? (← get).source (openedName s)).isSome || !s.startsWith "$" && ((← r.known sc (.var s)) matches some (.family ..)) then
       reject sc (.typeMismatch (.struct "AnyType") t)
   r.ty sc t

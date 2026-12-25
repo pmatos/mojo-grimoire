@@ -98,27 +98,37 @@ def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   if !movesApart v.name && cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
 
-/-- Whether the type `t` is a struct whose values are passed in registers
-(`passedInRegisters`): its `__init__` returns `self`, so a part of it with no
-value is a use of one. -/
-def inRegisters (prog : Program) : Ty → Bool
-  | .struct s => (findStruct prog s).any passedInRegisters
-  | _ => false
+/-- Whether a function gives back a result of the type `t` in registers, looking at
+most `n` types deep: one used by value (`byValueIn`), a struct that is passed so
+(`passedInRegisters`), a view, a `StaticString`, a `DType`, an optional value or a tuple
+of such types. -/
+def inRegisters (prog : Program) : Nat → Ty → Bool
+  | 0, _ => false
+  | n + 1, t => byValueIn prog t || t == staticText || t matches .listIter _ (.view _) || match t with
+    | .struct "DType" => true
+    | .struct s => (findStruct prog s).any fun sd => passedInRegisters sd ||
+      (isOptionalTy t || isTupleTy t) && sd.fields.all fun
+        | (_, .list u) => if isOptionalTy t then inRegisters prog n u else false
+        | (_, u) => inRegisters prog n u
+    | _ => false
 
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
 and every variable must be allowed to end. A parameter left uninitialized is
 reported first: the `mut` parameters in
-their order, then the `self` of `__init__`. The caller uses a `mut`
-parameter whole, so the compiler reports one that is itself built field by
-field as a use of it. -/
+their order, then the `self` of `__init__` or another `out` parameter. The
+caller uses a `mut` parameter whole, so the compiler reports one that is itself
+built field by field as a use of it. A result given back in registers
+(`inRegisters`) is read at the return, a use of what has no value; one in
+memory, as every result of a function that may raise is, is uninitialized at
+the return (#1596). -/
 def checkExit (prog : Program) : CheckM Unit := flowCheck do
   let vars := (← get).vars
   let params := vars.reverse.filter (·.access == .mutable) ++ vars.filter (·.access == .constructing)
+  let raises := (← get).raises
   for v in params do
-    if (v.access == .constructing && !v.uninit.isEmpty && inRegisters prog v.ty) ||
-        (v.access == .constructing && v.name != "self" && v.uninit == [[]]) ||
-        (v.uninit.isEmpty && v.pieces == [[]]) then
+    let read := v.access == .constructing && !raises && inRegisters prog (prog.structs.length + 1) v.ty
+    if (read && !v.uninit.isEmpty) || (v.uninit.isEmpty && v.pieces == [[]]) then
       throw (CheckError.uninitializedUse (.var v.name))
     if !v.uninit.isEmpty || !v.pieces.isEmpty then
       throw (CheckError.uninitializedAtExit v.name)

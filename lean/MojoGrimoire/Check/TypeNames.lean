@@ -193,11 +193,40 @@ def isTraitTy (prog : Program) : Ty → Bool
   | .struct s => isTraitName prog s
   | _ => false
 
+/-- The error of the name `o` in the origin of the function `f`, which has
+no parameter `o` (#1596): a name of nothing, a field or a method among them,
+is unknown, an overloaded function has no one value, and a type, a trait, a
+constant or a compile-time parameter (both marked by `constMark`), a
+`Bool`, or a function declared once has a value, but none with a place in memory. -/
+def originNameError (prog : Program) (f o : Name) : CheckError :=
+  if o.startsWith constMark || o == "True" || o == "False" then .escapingReference f else
+  match nameKind prog o with
+  | .unknown => .unknownVariable o
+  | .overloaded => .ambiguousCall o
+  | _ => .escapingReference f
+
 /-- The error of a compile-time value given as a type argument whose
 parameter's type is `AnyType`, as each argument of `List` and the element
 argument of `Array` are (#1596): "'List' parameter 'T' has 'AnyType' type,
 but value has type …". A type value has no type in the core calculus. -/
 def typeArgumentMismatch : CheckError := .typeMismatch .unknown .unknown
+
+/-- The error of the name `s`, which stands for no type, where it is `x.k`, a
+member `k` of the type, trait or function `x` (#1596). A method of a struct
+of the program, `copy` and the methods that every struct has among them, is a
+value; a field needs an instance, and has no meaning on the type; and any other
+is no attribute of `x`. -/
+def typeMemberError? (prog : Program) (param : Bool) (s : Name) : Option CheckError := do
+  let x :: k :: _ := s.splitOn "." | none
+  match nameKind prog x with
+  | .type | .trait | .function =>
+    let some sd := findStruct prog x | return .unknownAttribute x k
+    if sd.fields.any (·.1 == k) then none else
+    let declared := sd.methods.countP (·.name == k) + sd.methods.countP (·.name == overloadName k 1)
+    if declared == 0 && !(["__init__", "__deinit__"].contains k || k == "copy" && sd.copying != .none) then
+      return .unknownAttribute x k
+    return if param then typeArgumentMismatch else if declared > 1 then .ambiguousCall k else .valueAsType s
+  | _ => none
 
 /-- The error of the name `s` written where a type is expected (#1596): in
 a type place (`param` false), a variable or a literal hiding it
@@ -208,7 +237,8 @@ not bound `invalidType`, and a type or a trait none; as a type argument
 a type is `typeArgumentMismatch`, while a variable stays `valueAsType`,
 since an argument must be known at compile time before its type is
 asked, and so does a value of the prelude known only when the program
-runs. A name of nothing is `unknownVariable` in either place. -/
+runs. A name of nothing is `unknownVariable` in either place, and a member
+of a type has its own errors (`typeMemberError?`). -/
 def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
   match (Ty.struct s).hidden with
   | some x => some (if param && x.startsWith "#" then typeArgumentMismatch else hiddenTypeError x)
@@ -228,7 +258,7 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
         | .function => .arityMismatch x 0 1
         | .trait => .notAList (.struct x)
         | _ => .unknownVariable s
-      | _ => .unknownVariable s
+      | _ => (typeMemberError? prog param s).getD (.unknownVariable s)
 
 /-- The error of `abi(text)` whose text names no conventions: it converts to no
 value of Mojo's `CallingConvention` (#1907), or is `.x` for a member that this

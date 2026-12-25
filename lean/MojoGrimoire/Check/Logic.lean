@@ -167,8 +167,14 @@ def copiedValue (prog : Program) : Expr → CheckM Bool
   | .withDrops e _ _ _ => copiedValue prog e
   | _ => pure false
 
+/-- The error `err` of the types of the operands of `op`, on the left a
+number: `**` has several overloads there, for an exponent of each kind of
+number, so that none takes any other type (#1596). -/
+def powerMisfit (op : BinOp) (ta : Ty) (err : CheckError) : CheckError :=
+  if op == .pow && ta matches .num _ && err matches .typeMismatch .. then .noMatchingMethod "__pow__" else err
+
 /-- The type of the binary operation `a op b`, of operand types `ta` and `tb`
-(`methodBinaryTy`), once both operands are checked, the places among
+(`methodBinaryTy`, `powerMisfit`), once both operands are checked, the places among
 them read late (`recheckPlaces`, from the marks `ka` and `kb`), and, once
 the operation is typed, what a literal operand reads late
 (`recheckLiterals`, #282), but those of `and` and `or`, which are read
@@ -180,7 +186,7 @@ def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka 
     CheckM Ty := do
   unless op == .and || op == .or do
     recheckPlaces prog [a, b] [ka, kb]
-    let t ← lift (methodBinaryTy prog op ta tb)
+    let t ← lift ((methodBinaryTy prog op ta tb).mapError (powerMisfit op ta))
     (binaryConstraint op ta tb).forM instThrow
     recheckLiterals prog [a, b] [ka, kb]
     return t

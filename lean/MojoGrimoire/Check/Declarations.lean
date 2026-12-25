@@ -85,9 +85,18 @@ def listsClash (prog : Program) (sd : StructDecl) : Bool :=
   let given := given ++ given.flatMap preludeParents
   out.any fun k => out.count k > 1 || given.contains k
 
+/-- Whether the struct `s` names itself in its list of traits, or a struct whose
+list leads back to it, in at most `n` steps. -/
+def listsItself (prog : Program) (s : Name) : Nat → Name → Bool
+  | 0, _ => false
+  | n + 1, c => c == s || (findStruct prog c).any fun sd =>
+    !sd.trait && sd.conformances.any fun c => listsItself prog s n (entryTrait c)
+
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
-(`nameKind`): a type there, a struct of the program or of the prelude,
+(`nameKind`). A generic type whose parameters are not given is `invalidType`,
+and the struct itself, or one that names it there, needs itself
+(`recursiveStruct`). Any other type, a struct of the program or of the prelude,
 `Int` among them, is `traitConformance`, since only traits can be
 conformed to (#1333, #1596), a function or another value is the error
 it is in any type place (`nameError`), and a name of nothing the
@@ -106,7 +115,11 @@ def checkTraitNames (prog : Program) (sd : StructDecl) : Except CheckError Unit 
     let c := entryTrait e
     match nameKind prog c with
     | .trait => pure ()
-    | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)
+    | .type | .generic =>
+      if sd.archetype then throw (.valueAsType c)
+      if listsItself prog sd.name (prog.structs.length + 1) c then throw (.recursiveStruct sd.name)
+      if nameKind prog c == .generic || prog.generics.any (·.1 == c) then throw (.invalidType (.struct c))
+      throw (.traitConformance sd.name c)
     | _ => throw ((nameError prog false c).getD (.unknownVariable c))
 
 /-- Checks the list of traits of the struct or trait `sd`: a trait does not

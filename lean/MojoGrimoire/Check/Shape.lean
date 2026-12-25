@@ -28,6 +28,12 @@ def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
     throw (.notAMethod fd.name)
   else pure ()
 
+/-- Rejects a free function with the name of an in-place operator that takes
+another number of operands than the operator, or has a result, as a method
+of the name is (`operatorMisfit`, #1596). -/
+def checkInPlaceFunction (fd : FunDecl) : Except CheckError Unit :=
+  if inPlaceOperator fd.name then (operatorMisfit fd).forM throw else pure ()
+
 /-- Rejects a parameter list in which more than one parameter has the
 convention `out`: a function has one result. -/
 def checkOuts (fn : Name) (params : List Param) : Except CheckError Unit :=
@@ -74,9 +80,10 @@ type, whatever its name. A leading `out` is followed by that input. A
 method has at most one `out` parameter. The special `out self` still
 takes the struct's type here and has type `None` in the body
 (`outSelfState`). A later `deinit` parameter also has the struct's type.
-A static method has no receiver. -/
+A static method has no receiver. No struct has a method `__new__` (#1596). -/
 def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
     Except CheckError Unit := do
+  if fd.name == "__new__" then throw (.invalidSelf fd.name)
   unless static do
     let some first := fd.params.head? | throw (.invalidSelf fd.name)
     if first.conv == .out then

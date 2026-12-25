@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "invalidSelf",
   "diagnostic": "'self' argument must have type 'A', but actually has type 'Int'"
 }

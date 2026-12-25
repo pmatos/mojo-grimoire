@@ -38,12 +38,14 @@ So is an origin in one of these types that names neither a parameter nor an
 origin parameter.
 :::
 
-:::readable MojoGrimoire.Check.checkTraitNames
+:::readable MojoGrimoire.Check.listsItself MojoGrimoire.Check.checkTraitNames
 *Rule: a struct's conformances.* Each trait a struct declares is a trait
 of the prelude (`preludeTraits`) or of the program. The first one, in the
 order written, that is not is `traitConformance` when it names a type, a
 struct of the program or a type of the prelude such as `Int`, since only
-a trait can be conformed to; a function or another value has the error
+a trait can be conformed to. A struct that names itself, or another whose list leads
+back to it (`listsItself`), is `recursiveStruct` instead, and a generic type without its
+arguments, `struct S(Dict)`, `invalidType`; a function or another value has the error
 it has in any type place (`nameError`), and a name of nothing is
 `unknownVariable`, as Mojo reports "use of unknown
 declaration" for it; `_` is one, which Mojo reports as a read of the
@@ -157,5 +159,7 @@ MojoGrimoire.Check.listsClash 5948642842157557419
 
 MojoGrimoire.Check.checkFileNames 9724492457314177438
 
-MojoGrimoire.Check.checkTraitNames 2621590369881936501
+MojoGrimoire.Check.checkTraitNames 14536139843023019771
+
+MojoGrimoire.Check.listsItself 10202658918117921990
 ```

@@ -65,6 +65,15 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     checks ++ [.ifElse (.call "Bool" [.bool false]) (st.extra ++ stubBody) []] }
   return e
 
+/-- The origin `os` of a declaration with the parameters `params`, where
+`names` surround it: a constant or a parameter in brackets that it names is
+marked as one (`constMark`), since the checked program declares neither. -/
+def markedOrigin (st : State) (names : List (Name × Meaning)) (params : List Param) (os : List OriginPart) :
+    List OriginPart :=
+  os.map fun o =>
+    let value := (names.lookup o.root).isSome || st.source.constants.any fun c => c.owner.isNone && c.name == o.root
+    if value && !params.any (·.name == o.root) then { o with root := constMark ++ o.root } else o
+
 /-- The signature of the function `fd` in the scope of the names `names`, with
 a stub for its body. A type may ask for the type of a parameter before it
 (`typeOfMeaning`). It is the declaration `site` of the program, in whose
@@ -80,7 +89,7 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Si
   let raises ← match fd.raises with
     | .error t => do pure (.error (← noting site "" (r.ty (after params) t)))
     | raises => pure raises
-  pure { fd with params, result, raises, body := stubBody }
+  pure { fd with params, result, raises, body := stubBody, origin := fd.origin.map (markedOrigin (← get) names params) }
 
 /-- Copies the decorators of `key`, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
@@ -95,7 +104,9 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
   let out := (← get).out
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
     let m ← withSlotMarkers r { names, within := declScope key } ps m
-    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
+    modify fun st =>
+      let m := { m with refs := m.refs.map fun (x, os) => (x, markedOrigin st names ps os) }
+      { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
     let struct := source.structs.any (·.name == key)
     let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)

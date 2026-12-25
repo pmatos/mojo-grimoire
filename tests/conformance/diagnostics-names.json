@@ -7,6 +7,8 @@
     {"pattern": "^no '.*' candidates have type '.*'$", "class": "typeMismatch"},
     {"pattern": "^invalid call to '.*': cannot convert function to non-function type '.*'$", "class": "typeMismatch"},
     {"pattern": "^invalid call to '__call__': parameter '_Self' has '.*' type, but value has type 'Any(Struct|Trait)\\[.*\\]'$", "class": "typeMismatch"},
-    {"pattern": "^types are not subscriptable$", "class": "notAList"}
+    {"pattern": "^types are not subscriptable$", "class": "notAList"},
+    {"pattern": "^'self' argument must have type '.*', but actually has type '.*'$", "class": "invalidSelf"},
+    {"pattern": "^'__new__' is not supported on structs; use '__init__' instead$", "class": "invalidSelf"}
   ]
 }

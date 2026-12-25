@@ -107,18 +107,23 @@ def partsPresent (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
       | .pointee, .list _ => throw (.noMatchingMethod "__getitem__")
       | _, _ => throw (.escapingReference fd.name)
 
-/-- Rejects an origin of a parameter of the function `fd`, which the program
-keeps under `key`, that names no parameter before it (`unknownVariable`), or
-one that is used by value, whose place is not the caller's (#1822). -/
-def refsPresent (prog : Program) (key : Name) (fd : FunDecl) : Except CheckError Unit := do
+/-- Rejects an origin of the parameter `x` of the function `fd`, which the
+program keeps under `key`, that names no parameter before it
+(`originNameError`), or one that is used by value, whose place is not the
+caller's (#1822). -/
+def refPresent (prog : Program) (key : Name) (fd : FunDecl) (x : Name) : Except CheckError Unit := do
   let refs := refOrigins prog key
-  for (x, os) in refs do
-    for o in os do
-      if isOpenRoot o.root then continue
-      let some prm := (fd.params.takeWhile (·.name != x)).find? (·.name == o.root)
-        | throw (.unknownVariable o.root)
-      if prm.conv != .ref && (refs.lookup prm.name).isNone && byValueIn prog prm.ty then
-        throw (.escapingReference fd.name)
+  for o in (refs.lookup x).getD [] do
+    if isOpenRoot o.root then continue
+    let some prm := (fd.params.takeWhile (·.name != x)).find? (·.name == o.root)
+      | throw (originNameError prog fd.name o.root)
+    if prm.conv != .ref && (refs.lookup prm.name).isNone && byValueIn prog prm.ty then
+      throw (.escapingReference fd.name)
+
+/-- Rejects the first origin of a parameter of `fd` that names no place
+(`refPresent`). -/
+def refsPresent (prog : Program) (key : Name) (fd : FunDecl) : Except CheckError Unit :=
+  (refOrigins prog key).forM fun (x, _) => refPresent prog key fd x
 
 /-- Rejects register-passable origins after all their names resolve ("cannot
 return 'a's origin", #225, #888), and the parts that are missing
@@ -144,7 +149,7 @@ def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Na
   let tracked := fd.origin.map fun _ => fd.originNames.filter (!untrackedResults.contains ·)
   let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
   let prms ← os.mapM fun o => do
-    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd.name o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
     pure prm
   registerOrigins prog key fd byValue os
@@ -160,7 +165,7 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
   | [] => pure ()
   | o :: os => do
     if untrackedResults.contains o then return ← originNames prog fd byValue os
-    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    let some prm := fd.params.find? (·.name == o) | throw (originNameError prog fd.name o)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
       throw (.escapingReference fd.name)
     originNames prog fd byValue os
@@ -245,6 +250,7 @@ def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
   refsPresent prog fd.name fd
   originNames prog fd (Thunk.pure true) fd.originNames
   registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
+  checkInPlaceFunction fd
 
 /-- What Mojo reports as it resolves the callee of a call of `f` where a
 body calls it: every overload of a free function (`namedFuns`,
@@ -341,6 +347,7 @@ theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
       checkSignature prog fd
       refsPresent prog fd.name fd
       originNames prog fd (Thunk.pure true) fd.originNames
-      registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames) := rfl
+      registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames
+      checkInPlaceFunction fd) := rfl
 
 end MojoGrimoire.Check

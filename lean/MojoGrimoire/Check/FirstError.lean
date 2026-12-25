@@ -310,6 +310,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       resolveUses prog (resolveFun prog true fuel) fd.name (leastDepth p) (usesIn prog p.ty)
       let structs ← resolveParams prog fd.name seen (← get).structs [p]
       modify ({ · with structs })
+      own (refPresent prog fd.name fd p.name)
       seen := p.name :: seen
       runNeeded (.func i) (defaultPart p.name)
     runNeeded (.func i) ""
@@ -322,6 +323,7 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
       own (refsPresent prog fd.name fd)
       own (originNames prog fd (Thunk.pure true) fd.originNames)
       own (registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames)
+      own (checkInPlaceFunction fd)
     modify fun st => { st with funs := (i, true) :: st.funs }
 
 /-- Resolves the signature of a free function that something uses. -/

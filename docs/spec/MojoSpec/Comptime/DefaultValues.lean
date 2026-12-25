@@ -26,6 +26,12 @@ What a default value needs is a part of its declaration, after the type of its
 parameter.
 :::
 
+:::readable MojoGrimoire.Comptime.markedOrigin
+*Definition: constants in an origin.* A constant or a parameter in brackets that the origin of a
+reference names is known there, but it has no place (`MojoGrimoire.Check.originNameError`). The
+program that runs has no such names, so the origin keeps them with a mark.
+:::
+
 :::readable MojoGrimoire.Comptime.stub
 *Definition: a signature.* The types of a signature are read one after the
 other: that of a parameter may ask for the type of one before it, `type_of(a)`.
@@ -35,11 +41,13 @@ The claims of the declaration are known to hold there (`signatureFacts`).
 ```pins
 MojoGrimoire.Comptime.defaultValue 6999496730650890028
 
-MojoGrimoire.Comptime.copyDefaults 9508198144043172299
+MojoGrimoire.Comptime.copyDefaults 12745205411218320848
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
-MojoGrimoire.Comptime.stub 6907713663182330848
+MojoGrimoire.Comptime.stub 12523128287155362800
 
 MojoGrimoire.Comptime.memberSite 16428253076119984982
+
+MojoGrimoire.Comptime.markedOrigin 8629090564328685222
 ```

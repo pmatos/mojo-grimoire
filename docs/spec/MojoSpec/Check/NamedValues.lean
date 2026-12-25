@@ -36,7 +36,7 @@ looked up, which is `unknownVariable`. The names of the types of the prelude, of
 functions and of modules follow the same rule. A trait of the prelude has no member
 that its name gives, not even one that it asks for: `Writer.write` is
 `unknownAttribute`. A parameter of a generic type has no value while nothing gives it one, so
-`Optional.T` is `arityMismatch`. A subscript of a type's name
+`Optional.T` is `arityMismatch`; any other member of such a type is an unknown attribute. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
 none, and `notAList` for a trait or a module. Any member or subscript of the
 name of several functions is `ambiguousCall`.
@@ -51,7 +51,7 @@ MojoGrimoire.Check.missingIterError 2596521214693755164
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 13431391022538357687
+MojoGrimoire.Check.lackedError? 4555935025326756160
 
 MojoGrimoire.Check.genericParameters 16737038166610676387
 ```

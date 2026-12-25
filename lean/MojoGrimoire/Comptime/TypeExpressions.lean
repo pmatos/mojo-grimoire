@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.TypeOf
 import MojoGrimoire.Parse.TypeExpression
+import MojoGrimoire.Check.Resolve
 
 /-!
 What an expression is that stands where a type does (#1596).
@@ -60,10 +61,18 @@ def typeExpression (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
   | _, .type _ => notType sc a
   | _, _ => r.meaning sc .unknown e
 
-/-- Rejects the expression named `x` as an argument in brackets that must be a
-type, if it is a value: with the error of the value, if it has one. -/
+/-- Rejects the constant, the parameter in brackets or the expression named `x` as
+an argument in brackets that must be a type, if it is a value: with the error of the
+value, if it has one, or of a name in it that nothing declares. -/
 def rejectValue (r : Reader) (sc : Scope) (x : Name) : M Unit := do
-  let some (.value e _) ← r.known sc (.var x) | return
-  unless ← rejectMarked sc e do reject sc typeArgumentMismatch
+  match ← r.known sc (.var x) with
+  | some (.value e _) =>
+    let st ← get
+    for y in argNames (if isTypeExpression x then (writtenExpression? x).getD e else e) do
+      if (sc.names.lookup y).isNone && (← r.known sc (.var y)).isNone then
+        if let some y := unknownIn st (.struct y) then reject sc (.unknownVariable y)
+    unless ← rejectMarked sc e do reject sc typeArgumentMismatch
+  | some (.traits _) => reject sc typeArgumentMismatch
+  | _ => pure ()
 
 end MojoGrimoire.Comptime
