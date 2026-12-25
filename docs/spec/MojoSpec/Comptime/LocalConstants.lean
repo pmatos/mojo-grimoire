@@ -24,6 +24,13 @@ of as many parts as the pattern has, or it is `typeMismatch`. A tuple holds valu
 only, so a type in it is `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Comptime.askedFunction?
+*Rule: a function that a trait asks for.* With `comptime j: def(Int) thin -> Int` in the
+trait `P`, code for any `X: P` may call `X.j(3)`, but `X.j` is no value there:
+`unexpectedKeyword`, in a constant that nothing uses too. For a known type it is a
+function like any other.
+:::
+
 :::readable MojoGrimoire.Comptime.isNoValue
 *Definition: what is no value.* A type, a trait and a constant with parameters that
 its use leaves open are names of compile time and not values. Printing one is
@@ -41,4 +48,6 @@ MojoGrimoire.Comptime.familyChecks 15571672169578981470
 MojoGrimoire.Comptime.checkUnpacked 6120616008226480817
 
 MojoGrimoire.Comptime.isNoValue 14164406853008304932
+
+MojoGrimoire.Comptime.askedFunction? 15444581287088995604
 ```

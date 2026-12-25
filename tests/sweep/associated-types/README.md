@@ -190,9 +190,15 @@ tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` an
     (`at_two_defaults*`, `at_two_consts`). It is reported in the order of the
     declarations, among the bodies (`tv_*`, `tm_after_body`).
 
+14. **A member that is a function**, `comptime j: def(Int) thin -> Int`, can only
+    be called in generic code, `X.j(4)`. As a value (a constant, a variable, an
+    argument, alone in a statement) it is `unexpectedKeyword`, in a body that
+    nothing calls too (`fm_*`, `fn_req`). Where the type is known it is a function
+    like others (`fm_known`, `fm_struct_self`).
+
 ### Generic code over the library's `Iterator`
 
-14. **`I: Iterator`** has a member `Element: AnyType` and
+15. **`I: Iterator`** has a member `Element: AnyType` and
     `__next__(mut self) raises StopIteration -> Self.Element` (`ig_first`,
     `ig_collect*`, `ig_noraise`, `ig_unmet*`). So a value that it gives is only
     moved, unless a `where` says more (`ig_discard`, `ig_print`, `ig_sum`). There is no
@@ -202,7 +208,7 @@ tuple and a `Variant` hold when they do for every part, and a `Dict`, a `Set` an
 
 ### Which error is first
 
-15. The pairs of errors are in
+16. The pairs of errors are in
     [trait-inheritance](../trait-inheritance/README.md#which-error-is-first).
 
 ## Left out: two likely compiler bugs

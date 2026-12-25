@@ -16,7 +16,8 @@ run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name
 the parameters before it. The type of a type, `type_of(Int)`, is one that no
 value of the program has. `type_of` takes one expression, or it is
-`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`.
+`arityMismatch`, and a method that is not called is `unsupportedBoundMethod`. The type of a module is
+none for a variable or a parameter: `valueAsType`.
 :::
 
 :::readable MojoGrimoire.Comptime.errorOf
@@ -40,7 +41,7 @@ MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfMeaning 12539027971075850838
+MojoGrimoire.Comptime.typeOfMeaning 6953723304286165990
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 

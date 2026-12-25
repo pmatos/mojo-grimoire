@@ -189,6 +189,11 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     `List`, an `Array`, a `Deque` or a `LinkedList`, that of a dictionary to a
     `Dict`, and `{1}` to a `Set`, a `Counter`, a `Deque` or a `LinkedList`
     (`co_ov_literal_*`, `co_*_set_literal`, `co_se_list_literal`).
+    None converts to an `Optional` of its own type: `noMatchingInit` (`ob_*`,
+    `co_op_dict_literal`). There braces hold the arguments of the initializer:
+    `{}` is `None`, `{3}` holds `3`, and `{1, 2}` fits none (`ob_e_*`, `ob_s_*`).
+    A dictionary literal for any other `Optional[T]` is `typeMismatch` as an
+    argument. A comprehension converts.
 22. **The body knows only the bounds** of the library's own parameter. They are
     weak: with `d: Deque`, a value of the type `d.ElementType` has no `copy`, and
     a `List` of such values, or of a `Dict`'s `d.K`, must be destroyed

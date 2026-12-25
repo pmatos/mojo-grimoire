@@ -125,6 +125,12 @@ them.
 15. **Types compare as their `DType`s do**: `Scalar[a] == Scalar[b]`,
     `Scalar[dt] == Int` (`dt_struct_eq`, `dt_type_is`, `dt_eq_param`,
     `sc_dt_eq`, `bo_ctif_*`, `dt_match`).
+16. **More values than lanes.** `Int8(3, 4)` is `3`, and `SIMD[DType.int8, 2](1, 2, 3)`
+    is `[1, 2]`: the first values fill the lanes, and the others are only
+    evaluated (`nv_*`, `bo_ctor_two`). Each must fit the element type as a
+    single one of several does, so an `Int16` or a `Bool` beside an `Int8` is
+    `noMatchingInit`, and so are two variables of `Int8` for `Int`, and any two
+    values for `Bool`.
 
 ## What the model does not do
 
@@ -133,8 +139,7 @@ The probes that disagree with the model, in [behind.json](behind.json), need:
 - a number of lanes that is half or twice an unknown one (`ve_auto_dtype`,
   `ve_len_other`), or a value (`ve_reduce_doc`);
 - a literal as an operand of an operator of the program's own struct
-  (`dt_mix_dunder`);
-- `Scalar[dt](x, x)` (`bo_ctor_two`).
+  (`dt_mix_dunder`).
 
 ## Probes
 

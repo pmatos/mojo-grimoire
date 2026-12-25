@@ -107,6 +107,10 @@ code that uses it is ordinary compile-time code
     keyword gives its name and a `:` in front. The result and an `out` parameter
     are not told. `reflect_fn[f]` has both, as `display_name()` and
     `linkage_name()` (`np_handles`). All need an import.
+    A function of the library answers alike when the library declares it once or
+    all its declarations have brackets, and is `ambiguousCall` otherwise
+    (`ln_*`, `ff_name_lib`). Brackets on the name are checked first: too many are
+    `arityMismatch`. A type is no function (`ln_16`).
 
 ### Places in the text
 

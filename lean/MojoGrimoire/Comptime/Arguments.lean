@@ -145,7 +145,10 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       return .value v .unknown
     let m ← argumentValue t e (r.meaning sc t e)
     match m with
-    | .value .. => pure m
+    | .value v _ =>
+      if let (.fn .., some (.call x _)) := (t, markIn? [v]) then
+        if let some why := (← get).marks.lookup x then reject sc why
+      pure m
     | _ => reject sc (.typeMismatch t .unknown)
 
 /-- What a declaration with parameters has of them already, where brackets

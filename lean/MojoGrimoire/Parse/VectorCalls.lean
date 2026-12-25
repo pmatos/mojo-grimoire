@@ -50,10 +50,21 @@ def vectorUnary (op : UnOp) (a : Operand) : Option Operand := do
   guard (op matches .neg | .pos | .invert)
   pure (vectorCall { fn := unaryMethod op, self := v } [borrowedTransfer a.1])
 
+/-- A vector of the type `v`, or a number when it has one lane, made of `es`, more
+values of the type of its lanes than it has: all are computed, and the first
+ones count. -/
+def firstLanes (v : VectorTy) (es : List Operand) : Operand :=
+  let n := es.length.nextPowerOfTwo
+  let wide : VectorTy := { v with length := n }
+  let zeros := List.replicate (n - es.length) (given (.num v.lane) (.int 0, some .int))
+  let zeros := if v.lane == .bool then List.replicate (n - es.length) (.num (.bool false), some (.num .bool)) else zeros
+  let whole := vectorOfLanes wide ((es ++ zeros).map fun (e, t) => (borrowedTransfer e, t))
+  vectorCall { fn := "slice", args := [0], self := wide, to := v } [whole.1]
+
 /-- The construction of a vector of the type `v` from the inferred `args`:
 of zeros, of one value in every lane, converted as the type of the lanes
 converts it, of a vector of as many lanes, each converted, or of a value for
-each lane. A `Bool` must fill the lanes by its name. -/
+each lane, or more (`firstLanes`). A `Bool` must fill the lanes by its name. -/
 def vectorOf (v : VectorTy) (args : List Operand) : Option Operand :=
   let misfit := some (.call (noMatchName (methodCallee v.name "__init__")) (args.map (borrowedTransfer ·.1)), some v.ty)
   match args with
@@ -71,9 +82,10 @@ def vectorOf (v : VectorTy) (args : List Operand) : Option Operand :=
     | none => misfit
   | rs => if rs.length == v.length || v.isOpen then
       some (vectorOfLanes v (rs.map fun r => let (e, t) := given (.num v.lane) r; (borrowedTransfer e, t)))
-    else if rs.all fun r => (given (.num v.lane) r).2 == some (.num v.lane) then
-      some (.call vectorOutside (rs.map (·.1)), some v.ty)
-    else misfit
+    else
+      let es := rs.map (given (.num v.lane))
+      if !es.all (·.2 == some (.num v.lane)) then misfit
+      else some (if es.length < v.length then (.call vectorOutside (rs.map (·.1)), some v.ty) else firstLanes v es)
 
 /-- The construction `V(fill=b)` that the callee `f` names (`fillCallee`): `b`,
 a `Bool` or a boolean scalar, in every lane of a vector of booleans. -/
@@ -320,6 +332,7 @@ another function of the prelude, or a function of `std.math` or `std.memory`
 that `prog` imports. -/
 @[irreducible] def vectorConversion (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
   if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get
+  else if (numberCallee? prog f).isSome && args.get.length > 1 then (numberCallee? prog f).bind fun t => vectorOf ⟨t, 1⟩ args.get
   else if f.startsWith (fillCallee "") then vectorFilled f args.get
   else if prog.imported.any fun g => memoryFunctions.contains g && f.startsWith g then bitsFunction f args.get
   else if mathFunctions.contains f && prog.imported.contains f then vectorFunction f args.get

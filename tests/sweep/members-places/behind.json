@@ -22,7 +22,6 @@
     "members-places/s_int_init": 1599,
     "members-places/s_list_for_ref_field": 1599,
     "members-places/x_init_arity": 1599,
-    "members-places/x_init_temp": 1599,
-    "members-places/x_int_two": 1599
+    "members-places/x_init_temp": 1599
   }
 }

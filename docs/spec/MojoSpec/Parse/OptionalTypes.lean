@@ -21,12 +21,15 @@ an origin parameter for each origin in what they hold (`holdingTy`), and `self` 
 methods has the type with these parameters.
 :::
 
-:::readable MojoGrimoire.Parse.wrapped
+:::readable MojoGrimoire.Parse.wrapped MojoGrimoire.Parse.isDictLiteral MojoGrimoire.Parse.bracedElems? MojoGrimoire.Parse.braced
 *Rule: becoming optional.* Where an `Optional[T]` is expected, `None` is the
 empty one, a value of the type $`T` gives one that holds it, and an
 `Optional[T]` stays what it is. Nothing else fits. The type of the value is the one it has
 with nothing expected of it, so `3` is an `Int` and fits no
-`Optional[Float64]`. A list literal without a type fits no initializer. Where
+`Optional[Float64]`. A list literal without a type fits no initializer, and a
+dictionary literal fits none of an optional dictionary. Braces hold the arguments of
+the initializer: `{3}` is an `Optional[Int]` that holds `3`, and `{1, 2}` fits
+none. Where
 the type has an origin parameter of the function that is called, such as `Optional[Pointer[Int, _]]`, the
 value says what it is.
 :::
@@ -64,7 +67,7 @@ MojoGrimoire.Parse.holding 3862683576097442548
 
 MojoGrimoire.Parse.holds 17412311238671048270
 
-MojoGrimoire.Parse.wrapped 16931670690533103831
+MojoGrimoire.Parse.wrapped 2351685886238576317
 
 MojoGrimoire.Parse.optionalMembers 3474775856327182820
 
@@ -81,4 +84,10 @@ MojoGrimoire.Parse.heldSlotsIn 14613594250199625988
 MojoGrimoire.Parse.slotsOf 16500308606494655096
 
 MojoGrimoire.Parse.holderTy 10748918455228987052
+
+MojoGrimoire.Parse.isDictLiteral 6773927574495433379
+
+MojoGrimoire.Parse.bracedElems? 1545001319487885848
+
+MojoGrimoire.Parse.braced 5277135139665181794
 ```

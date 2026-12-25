@@ -256,7 +256,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       if let some (.value v _) ← r.known sc p then
         unless v matches .place _ do
           if ← isCheck v then addExtra (.expr v)
-          return { out := [], scope := sc }
+          return { out := (← askedFunction? r sc e).toList.map .discard, scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do
     let es ← writtenArgs r sc es

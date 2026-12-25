@@ -11,9 +11,17 @@
     "open-types/co_me_deque": 2061,
     "open-types/co_me_dict": 1770,
     "open-types/co_me_set": 1770,
-    "open-types/co_op_dict_literal": 2052,
     "open-types/co_ov_list_kw": 1600,
     "open-types/io_not_only_bad": 1596,
+    "open-types/ob_bad": 1770,
+    "open-types/ob_d_arg_list": 1770,
+    "open-types/ob_d_arg_text": 1770,
+    "open-types/ob_e_arg": 1770,
+    "open-types/ob_e_ret": 1770,
+    "open-types/ob_e_var_int": 1770,
+    "open-types/ob_empty_var": 1770,
+    "open-types/ob_int": 1770,
+    "open-types/ob_opt_set": 1770,
     "open-types/setter_several_getter": 2047,
     "open-types/tp_bound_bad": 1597
   }

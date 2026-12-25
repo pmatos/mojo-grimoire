@@ -17,18 +17,19 @@ or a vector of another type, which a constraint then judges, and so may the base
 of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
 :::
 
-:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber
+:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.firstLanes MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber
 *Rule: constructions.* $`\mathsf{SIMD}[t, n](\dots)` takes
 
 - nothing, for zeros;
 - one number of any type, which is converted to $`t` as $`t(x)` does and fills
   every lane;
 - one vector of $`n` lanes, each of which is converted so;
-- $`n` values, each a literal or a number of the type $`t`;
+- $`n` values or more, each a literal or a number of the type $`t`: all are
+  evaluated, and the first $`n` fill the lanes;
 - a $`\mathsf{Bool}` or a boolean scalar with the name `fill`, for a mask.
 
 Any other arguments are `noMatchingInit`. The meaning of a construction with
-fewer or more values than lanes is not fixed. Where the number of lanes is not
+fewer values than lanes is not fixed. Where the number of lanes is not
 known yet, any number of values fits. `v.cast[DType.t]()` converts each
 lane.
 :::
@@ -87,7 +88,7 @@ boolean scalars for `pack_bits`.
 
 :::readable MojoGrimoire.Parse.vectorConversion
 *Rule: the calls that are operations on vectors.* They are the constructions
-of a vector, a function of the prelude or of `std.math` whose first argument is
+of a vector or of a number from several values, a function of the prelude or of `std.math` whose first argument is
 one, and `bitcast` and `pack_bits`. Those of `std.math` are outside the subset. `SIMD` without brackets is `noMatchingInit`. A function that
 the program declares hides the one of its name.
 :::
@@ -106,7 +107,7 @@ MojoGrimoire.Parse.vectorOperator 9755984951410206019
 
 MojoGrimoire.Parse.vectorUnary 2119671600382334959
 
-MojoGrimoire.Parse.vectorOf 5205655753159991492
+MojoGrimoire.Parse.vectorOf 11620687950890342291
 
 MojoGrimoire.Parse.vectorFilled 18405125786587401016
 
@@ -134,7 +135,9 @@ MojoGrimoire.Parse.vectorFunction 2128529101058690866
 
 MojoGrimoire.Parse.bitsFunction 3060602259539412351
 
-MojoGrimoire.Parse.vectorConversion 5906546159139973129
+MojoGrimoire.Parse.vectorConversion 9908017344246011513
 
 MojoGrimoire.Parse.pointerHelper 18119539733241650527
+
+MojoGrimoire.Parse.firstLanes 13732286784156534265
 ```
