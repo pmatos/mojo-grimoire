@@ -19,5 +19,5 @@ the struct has no member $`x`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.parameterPart? 0
+MojoGrimoire.Comptime.parameterPart? 15032539329735088085
 ```

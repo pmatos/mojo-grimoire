@@ -37,7 +37,7 @@ one that asks for each, `x.f()` runs the one that is not static.
 ```pins
 MojoGrimoire.Comptime.traitGives 3785093060603504028
 
-MojoGrimoire.Comptime.mixesStatic 6952704636535166683
+MojoGrimoire.Comptime.mixesStatic 2349828869089079077
 
 MojoGrimoire.Comptime.viaTraitName 1498520722923136330
 

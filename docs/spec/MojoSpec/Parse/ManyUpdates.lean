@@ -19,9 +19,9 @@ neither takes an index.
 :::
 
 ```pins
-MojoGrimoire.Parse.manyParts? 0
+MojoGrimoire.Parse.manyParts? 4031101605439711933
 
-MojoGrimoire.Parse.manyOperands? 0
+MojoGrimoire.Parse.manyOperands? 5630371633854544208
 
-MojoGrimoire.Parse.BodyScope.updateMany 0
+MojoGrimoire.Parse.BodyScope.updateMany 6079666710596188977
 ```

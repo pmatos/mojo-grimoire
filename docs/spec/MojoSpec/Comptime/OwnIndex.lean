@@ -18,9 +18,9 @@ program goes to the getter as it is.
 :::
 
 ```pins
-MojoGrimoire.Comptime.indexedOperand 0
+MojoGrimoire.Comptime.indexedOperand 15531814009805050935
 
-MojoGrimoire.Comptime.ownIndex 0
+MojoGrimoire.Comptime.ownIndex 6372511426846347330
 
-MojoGrimoire.Comptime.ownIndices 0
+MojoGrimoire.Comptime.ownIndices 10274502519845046619
 ```

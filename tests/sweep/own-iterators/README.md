@@ -117,11 +117,9 @@ printed the same. 30 are `random_*`.
 
 ## In the model
 
-The model agrees with 91 of the 104 probes and [behind.json](behind.json)
-lists the other 13:
+The model agrees with 117 of the 124 probes and [behind.json](behind.json)
+lists the other 7:
 
-- a `__next__` that returns a reference, and iterators whose fields hold a
-  pointer (`rf_*`), which wait for pointers in fields (#1822);
 - `enumerate`, `zip` and `List(r)` over a struct of the program (`it_conf`,
   `it_list_of`);
 - a loop in a function whose type parameter is `Iterable` (`it_generic`,

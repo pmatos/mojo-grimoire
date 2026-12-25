@@ -10,7 +10,6 @@
     "hashers/dg_keys": 1770,
     "hashers/dg_or": 2056,
     "hashers/dg_setitem": 2056,
-    "hashers/hc_trait_default": 2056,
     "hashers/hg_dict_generic": 2056,
     "hashers/hh_builder": 2056,
     "hashers/hh_dict_h": 2056,

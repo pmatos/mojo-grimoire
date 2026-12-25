@@ -88,7 +88,7 @@ MojoGrimoire.Parse.slicesFor 11283007919948754373
 
 MojoGrimoire.Parse.sliceSubscript? 569447626856523152
 
-MojoGrimoire.Parse.sliceTarget 5844575220082086674
+MojoGrimoire.Parse.sliceTarget 11053416760531543399
 
 MojoGrimoire.Parse.misboundIndices 18067181156709056525
 
@@ -96,7 +96,7 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 10458569549554172605
 
-MojoGrimoire.Parse.bindIndices 8169807380400505173
+MojoGrimoire.Parse.bindIndices 1821530925993831708
 
 MojoGrimoire.Parse.readIndices 494943747501691699
 
@@ -112,9 +112,9 @@ MojoGrimoire.Parse.misfitIndices 15801900129383743100
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 10889922308319501249
+MojoGrimoire.Parse.textSubscript 5933549942334161582
 
-MojoGrimoire.Parse.memberBase 2408073064577526898
+MojoGrimoire.Parse.memberBase 4753015773752151957
 
-MojoGrimoire.Parse.elementIndex 0
+MojoGrimoire.Parse.elementIndex 6282274894065153831
 ```

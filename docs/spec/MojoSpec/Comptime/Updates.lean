@@ -25,11 +25,11 @@ in the order of the text.
 :::
 
 ```pins
-MojoGrimoire.Comptime.OpenPart.kind 0
+MojoGrimoire.Comptime.OpenPart.kind 8975944412171933914
 
-MojoGrimoire.Comptime.updateStep 0
+MojoGrimoire.Comptime.updateStep 10893042097931534800
 
-MojoGrimoire.Comptime.readsAnyTime 0
+MojoGrimoire.Comptime.readsAnyTime 11979866404275758704
 
-MojoGrimoire.Comptime.heldOperands 0
+MojoGrimoire.Comptime.heldOperands 2679874435037223426
 ```

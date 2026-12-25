@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
 MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
-MojoGrimoire.Comptime.reached 13493301305235596367
+MojoGrimoire.Comptime.reached 11258449647083106676
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 
@@ -76,5 +76,5 @@ MojoGrimoire.Comptime.iterationTraits 1344058461706497540
 
 MojoGrimoire.Comptime.withNamedTraits 17270814532250547483
 
-MojoGrimoire.Comptime.traitTypes 0
+MojoGrimoire.Comptime.traitTypes 13708730240723291802
 ```

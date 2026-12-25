@@ -96,7 +96,7 @@ choice, since a program does not see the initializer that its cases use.
 ```pins
 MojoGrimoire.Parse.Declared.memResult 11132317303470654128
 
-MojoGrimoire.Parse.Declared.distinct 5737151566445505936
+MojoGrimoire.Parse.Declared.distinct 10954456914374041665
 
 MojoGrimoire.Parse.pairwiseDistinct 2420756751560744417
 
@@ -108,7 +108,7 @@ MojoGrimoire.Parse.overloads 11583705832682948278
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 1029533585399195862
+MojoGrimoire.Parse.resolvedName 2833776400055356160
 
 MojoGrimoire.Parse.supportedOverloads 5993220464848462232
 

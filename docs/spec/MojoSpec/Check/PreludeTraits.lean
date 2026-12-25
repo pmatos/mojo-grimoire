@@ -39,10 +39,9 @@ with the length 1, and a `Bool` is `Intable` and
 :::
 
 ```pins
-
 MojoGrimoire.Check.preludeParents 9842795713309622639
 
-MojoGrimoire.Check.intTraits 44470397403367119
+MojoGrimoire.Check.intTraits 5235157619583718673
 
 MojoGrimoire.Check.boolTraits 5628433282628884940
 
@@ -52,5 +51,5 @@ MojoGrimoire.Check.errorTraits 18312651608359429847
 
 MojoGrimoire.Check.staticStringTraits 15819012429600606402
 
-MojoGrimoire.Check.mathTraitNames 0
+MojoGrimoire.Check.mathTraitNames 1523033894448283516
 ```

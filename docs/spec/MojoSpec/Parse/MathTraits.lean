@@ -20,11 +20,11 @@ All but `Roundable` come from `std.math`.
 :::
 
 ```pins
-MojoGrimoire.Parse.mathTraits 0
+MojoGrimoire.Parse.mathTraits 16713907383801608585
 
-MojoGrimoire.Parse.mathMethods 0
+MojoGrimoire.Parse.mathMethods 16011302414763221362
 
-MojoGrimoire.Parse.withMathTraits 0
+MojoGrimoire.Parse.withMathTraits 13328120492743535442
 
-MojoGrimoire.Parse.askedMath? 0
+MojoGrimoire.Parse.askedMath? 5742158280079420704
 ```

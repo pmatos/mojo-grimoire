@@ -57,7 +57,7 @@ loop goes over, a temporary lives until the loop ends.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.ownLoop? 18342822300915394064
+MojoGrimoire.Parse.TyEnv.ownLoop? 8316051123780991591
 
 MojoGrimoire.Parse.TyEnv.loopOver 9413600395114851668
 
@@ -67,7 +67,7 @@ MojoGrimoire.Parse.namedMethods 13334122755864873098
 
 MojoGrimoire.Parse.failing 15595395581184601151
 
-MojoGrimoire.Parse.TyEnv.ownWalkable 4087789950750835672
+MojoGrimoire.Parse.TyEnv.ownWalkable 9086806536974568150
 
-MojoGrimoire.Parse.TyEnv.referredElement 0
+MojoGrimoire.Parse.TyEnv.referredElement 12337159385006476680
 ```

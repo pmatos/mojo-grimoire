@@ -76,5 +76,5 @@ MojoGrimoire.Comptime.Own.repeats 2027547497873689759
 
 MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
 
-MojoGrimoire.Comptime.throughTrait 0
+MojoGrimoire.Comptime.throughTrait 6494890465033371677
 ```

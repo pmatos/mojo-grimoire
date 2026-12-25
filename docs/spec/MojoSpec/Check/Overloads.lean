@@ -212,7 +212,7 @@ MojoGrimoire.Check.pickScored 10930904929023155116
 
 MojoGrimoire.Check.pickBound 4384016067025951885
 
-MojoGrimoire.Check.displaces 8913110319966086103
+MojoGrimoire.Check.displaces 5937178512721494634
 
 MojoGrimoire.Check.boundParams 1978717908002995374
 

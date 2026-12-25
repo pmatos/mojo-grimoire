@@ -73,13 +73,13 @@ MojoGrimoire.Comptime.use 11380519914983409812
 
 MojoGrimoire.Comptime.callOpen 12901916455756562839
 
-MojoGrimoire.Comptime.methodOpen 11097169922631093408
+MojoGrimoire.Comptime.methodOpen 4361027722328110755
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 3511166491275031691
+MojoGrimoire.Comptime.placeStep 1255744497741303552
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 
@@ -95,5 +95,5 @@ MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
 
-MojoGrimoire.Comptime.readPart? 0
+MojoGrimoire.Comptime.readPart? 7400793207287065401
 ```

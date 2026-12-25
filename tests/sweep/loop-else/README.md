@@ -147,7 +147,7 @@ prints its argument and returns it, so it shows when the target is evaluated.
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 20
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 18
 probes on which it is behind:
 
 - a call in parentheses or among several targets, and targets that start with an
@@ -158,8 +158,7 @@ probes on which it is behind:
   (`tp_wrong_len`), and a place that `enumerate` reads (`tp_enum_place`, #1822);
 - a field of a value, which it assigns to (`tf_val_call_field`);
 - a target whose call can raise (`tf_raise*`, see above);
-- a source of which it does not know the type (`tf_ty_src_first`), and iterators
-  that the program declares (`ti_own*`, #2047);
+- a source of which it does not know the type (`tf_ty_src_first`);
 - moves into an array literal, which are missing without a target too
   (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`), and a copy of a place into itself
   (`tf_call_T_same`).

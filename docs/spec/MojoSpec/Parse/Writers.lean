@@ -57,7 +57,7 @@ name of one of these methods is `duplicate`.
 :::
 
 ```pins
-MojoGrimoire.Parse.defaultBody 5893673190380344110
+MojoGrimoire.Parse.defaultBody 11785700827578941332
 
 MojoGrimoire.Parse.writerDecl 4829435759674802833
 

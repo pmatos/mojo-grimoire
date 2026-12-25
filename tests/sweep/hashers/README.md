@@ -111,16 +111,14 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 252 of the 275 probes and [behind.json](behind.json) lists the
-other 23:
+The model agrees with 253 of the 275 probes and [behind.json](behind.json) lists the
+other 22:
 
 - `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`, `hh_dict_h`,
   `ho_dict*`);
 - vectors given to a hasher (`oh_vector*`, `oh_calls_hash`), the hash of a `Deque`
   (`o3_deque`), and loops over a dictionary of a type parameter (`dg_keys`,
   `dg_items`);
-- a trait that inherits `Hashable` with a `__hash__` of its own
-  (`hc_trait_default`);
 - a list as a key where the key is not copied implicitly (`ky_list_key`, `b1_k`);
 - the class or the order of errors: a method that destroys entries as an operator
   or after another error (`dg_or`, `dg_ior`, `dg_setitem`, `dg_copy`, `b1_g`, `b2_conc`),

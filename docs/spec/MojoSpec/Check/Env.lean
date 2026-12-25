@@ -229,7 +229,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 15858053759609861004
+MojoGrimoire.Check.equatable 9272623789144781591
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
@@ -243,5 +243,5 @@ MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Check.keptByTransfer 14634347513381568848
 
-MojoGrimoire.Check.namesEquatable 0
+MojoGrimoire.Check.namesEquatable 10363004456116810069
 ```

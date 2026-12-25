@@ -27,15 +27,15 @@ method and not the trait does not fit, and a floating-point number does not eith
 :::
 
 ```pins
-MojoGrimoire.Parse.machineIndexName 0
+MojoGrimoire.Parse.machineIndexName 16882689000733324831
 
-MojoGrimoire.Parse.indexerSource 0
+MojoGrimoire.Parse.indexerSource 3957946984729109148
 
-MojoGrimoire.Parse.indexSource 0
+MojoGrimoire.Parse.indexSource 16775001092720293766
 
-MojoGrimoire.Parse.machineIndexCall 0
+MojoGrimoire.Parse.machineIndexCall 9698062683713421601
 
-MojoGrimoire.Parse.withIndexer 0
+MojoGrimoire.Parse.withIndexer 14980374858596671932
 
-MojoGrimoire.Parse.indexedBy 0
+MojoGrimoire.Parse.indexedBy 2381949415863922809
 ```

@@ -37,23 +37,23 @@ MojoGrimoire.Comptime.Default 4813252636699294835
 
 MojoGrimoire.Comptime.sameCall 9043812740385480993
 
-MojoGrimoire.Comptime.offeredDefaults 13774697388283255226
+MojoGrimoire.Comptime.offeredDefaults 18378901541764272995
 
 MojoGrimoire.Comptime.Default.clash 14135939091092492721
 
 MojoGrimoire.Comptime.asDeclared 12469670645233318609
 
-MojoGrimoire.Comptime.doubleDefaults 12553001486233822361
+MojoGrimoire.Comptime.doubleDefaults 16424698959618677203
 
-MojoGrimoire.Comptime.withDefaults 4521279708457946734
+MojoGrimoire.Comptime.withDefaults 3929001578942057114
 
 MojoGrimoire.Comptime.takingInit 6558382003124681821
 
-MojoGrimoire.Comptime.standsFor 0
+MojoGrimoire.Comptime.standsFor 802957096621890973
 
-MojoGrimoire.Comptime.Default.same 0
+MojoGrimoire.Comptime.Default.same 6231730815031418049
 
-MojoGrimoire.Comptime.libraryDefaults 0
+MojoGrimoire.Comptime.libraryDefaults 16516284707826328690
 
-MojoGrimoire.Comptime.Default.libraryClash? 0
+MojoGrimoire.Comptime.Default.libraryClash? 15455195267046041449
 ```

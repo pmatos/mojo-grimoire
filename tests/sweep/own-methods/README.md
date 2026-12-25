@@ -180,21 +180,24 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 256 of the 283 probes and [behind.json](behind.json)
-lists the other 27:
+The model agrees with 350 of the 372 probes and [behind.json](behind.json)
+lists the other 22:
 
 - a `Slice` getter beside those of the two other kinds, a list sliced by a
   `ContiguousSlice`, and a written slice that no getter for the other kind takes
   (`sl_all_three`, `sl_contig_make`, `sl_strided_only`);
-- `a[] = v` by a setter (`la_empty_set`);
-- `op=` through several setters (`gi_set_ov`), or through a getter with parameters
-  in brackets in a program with compile-time code (`ct_getter_in_place`);
 - a static special method called on a value (`ca_static`, `ga_static`), `*` in
   the parameters of a getter and a setter (`la_var_getset`), and a call of a
   value through a `ref self` that the result refers to (`ca_ref`);
-- `__getattr_param__`, `__getitem_param__` and a `StringLiteral` parameter
-  (`ga_param`, `gi_param_set`, `ga_literal_type`);
-- `Indexer` (`ix_*`, `gi_generic`), and the traits of `std.math` (`dv_*`,
-  `mt_round`);
-- the class of some errors (`ga_type`, `ga_dunder`, `ln_mut`),
+- a store through the reference that `__getitem_param__` returns (`gp_c`), a setter
+  that differs from another by its keyword-only parameters (`st_k`), and the turn of
+  two getters of one struct in one call (`st_g`);
+- a call and a subscript of a constant of such a type (`ct_op`), and `comptime for`
+  over one (`ct_for`);
+- the death of the two bounds of a `range` (`iq_places`: here each dies before the next
+  is made);
+- a trait of `std.math` whose method gives a tuple of `Self` (`dv_divmod`, `mt_e`);
+- a `StringLiteral` parameter (`ga_literal_type`), a store to a field of an attribute
+  (`ga_field_of`) and `del` (`gi_del`);
+- the class of some errors (`ga_type`, `ga_dunder`, `ln_mut`, `ja_attr`),
   and what has no class yet, listed above.
