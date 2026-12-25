@@ -228,7 +228,7 @@ termination_by d => (d, 0)
 one: `take()`, `or_else(e)`, also of what a call returns, or `o[]`. -/
 def heldOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
   firstOf [takeOf t, raisingValue env t, do
-    if env.copying t != .implicit then return none
+    if env.copying t != .implicit || hasParts t && copiesBytes env 4 t then return none
     let made ← if ← lift (chance 1 3) then attempt (callOf env (optionalTy t) d) else pure none
     let some p ← (match made with
       | some e@(.call ..) => pure (some (valuePlace e))
