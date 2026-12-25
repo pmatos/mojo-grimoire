@@ -3,8 +3,6 @@
   "behind": {
     "vector-lengths/sv_ctoru": 2052,
     "vector-lengths/sw_s": 2052,
-    "vector-lengths/sx_genidx": 2052,
-    "vector-lengths/sy_idxc": 2052,
     "vector-lengths/sy_slc": 2052
   }
 }

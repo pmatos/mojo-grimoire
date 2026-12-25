@@ -86,8 +86,7 @@ the member `length` (`MojoGrimoire.Parse.lengthSource`). Inference converts it
 `join` and `split` their number of lanes. The model agrees with all but these
 probes, listed in [behind.json](behind.json): `SIMDLength(k)` of an integer
 that is no `Int` (`sv_ctoru`), `length` of a number that no variable holds
-(`sw_s`), a `SIMDLength` as the bound of a slice (`sy_slc`), and the function
-`index` (`sx_genidx`, `sy_idxc`), which the model lacks for every type.
+(`sw_s`), and a `SIMDLength` as the bound of a slice (`sy_slc`).
 
 ## Predictions
 

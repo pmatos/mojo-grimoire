@@ -64,5 +64,5 @@ construction is outside the subset and not recorded.
 
 `SIMD[t](…)` is a hidden call that names `t` (`MojoGrimoire.Core.anyLengthOf?`), and
 the type of its argument gives the rest. The folder's own `behind.json` lists the
-programs that the model does not have: a name in braces, `None[0:1]`,
-the three small float types, and braces for an argument whose type leaves a parameter open.
+programs that the model does not have: `None[0:1]`, the three small float types, and
+braces for an argument whose type leaves a parameter open.
