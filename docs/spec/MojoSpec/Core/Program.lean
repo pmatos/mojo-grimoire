@@ -308,7 +308,7 @@ MojoGrimoire.Core.StructDecl.variant 7984614042428567361
 
 MojoGrimoire.Core.typeArgTexts 7669392319903073273
 
-MojoGrimoire.Core.Program.shownName 5821392554940932585
+MojoGrimoire.Core.Program.shownName 5801967210748737850
 
 MojoGrimoire.Core.Program.moduleOf 14330229431672458210
 

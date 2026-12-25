@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Print.Expr
 import MojoGrimoire.Core.Foreign
 
@@ -18,12 +19,14 @@ def ctParamText (p : CtParam) : String :=
   (if p.kind == .variadic then "*" else "") ++ p.name ++ bound ++ (p.default.map (" = " ++ exprText 0 ·)).getD ""
 
 /-- The texts of the parameters `ps` after one of the kind `last`, with the
-marks `//`, after those that take no argument in brackets, and `*`, before
+marks `//`, after those that take no argument in brackets, `/`, after those
+that take theirs only by position, and `*`, before
 those that take theirs by name. -/
 def ctParamTexts (last : CtKind) : List CtParam → List String
-  | [] => if last == .inferred then ["//"] else []
+  | [] => if last == .inferred then ["//"] else if last == .positional then ["/"] else []
   | p :: ps =>
     (if last == .inferred && p.kind != .inferred then ["//"] else []) ++
+    (if last == .positional && p.kind != .positional then ["/"] else []) ++
     (if p.kind == .keyword && last != .keyword && last != .variadic then ["*"] else []) ++
     ctParamText p :: ctParamTexts p.kind ps
 
@@ -139,8 +142,22 @@ def decoratorArgText : DecoratorArg → String
   | .other xs => " + ".intercalate xs
   | .keyOther k => k ++ "=0"
 
-/-- The text of a decorator. -/
-def decoratorText (d : Decorator) : String :=
+/-- The names of the constants and of the imports of `prog`. -/
+def constantNames (prog : Program) : List Name := prog.constants.map (·.name) ++ prog.imported
+
+/-- The text of a decorator, where the names in `constants` are those of constants. Of one
+that is an expression (`expressionDecorator`), it is an expression with the same names. -/
+def decoratorText (constants : List Name) (d : Decorator) : String :=
+  let known := constants.headD "C"
+  if d.name == expressionDecorator || d.name == calledDecorator then
+    match d.args with
+    | some [.other [], .level a] => "@" ++ known ++ "." ++ a ++ (if d.name == calledDecorator then "()" else "")
+    | some [.other (x :: xs), .level a] =>
+      let call := x ++ "." ++ a ++ "(" ++ ", ".intercalate xs ++ ")"
+      if d.name == calledDecorator then "@" ++ call else if xs.isEmpty then "@" ++ x ++ "." ++ a else "@(" ++ call ++ ")"
+    | some [.other xs] => if d.name == calledDecorator then "@" ++ known else "@(" ++ (if xs.isEmpty then "0.5" else " + ".intercalate xs) ++ ")"
+    | _ => "@" ++ known
+  else
   "@" ++ d.name ++ (d.args.map fun as => "(" ++ ", ".intercalate (as.map decoratorArgText) ++ ")").getD ""
 
 /-- The texts of the constants of `owner` that stand after exactly `k`
@@ -149,11 +166,11 @@ of them: the lines of each, its decorators first. One that an import declares st
 def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List (List String) :=
   (prog.constants.filter fun c =>
       c.owner == owner && !c.isForeign && (c.before == k || (k == size && c.before > k))).map
-    fun c => ((prog.decorators.lookup (constantKey c.owner c.name)).getD []).map decoratorText ++
+    fun c => ((prog.decorators.lookup (constantKey c.owner c.name)).getD []).map (decoratorText (constantNames prog)) ++
       [constText c.name c.sig c.ty c.value c.bounds]
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, that of `DefaultHasher`, and those of the functions and types that it
+its functions or methods takes any hasher, that of `DefaultHasher`, and those of the functions and types that it
 imports and of the names of `std.ffi` that it declares (#1907). -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
@@ -168,7 +185,7 @@ def importLines (prog : Program) : List String :=
     ("std.testing", prog.imported.filter assertFunctions.contains),
     ("std.time", prog.imported.filter clockFunctions.contains), ("std.ffi", foreign ++ prog.imported.filter (foreignTextName :: errorNames).contains),
     ("std.atomic", prog.imported.filter ["Atomic", "Ordering", "fence"].contains)]
-  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
+  (if funs.any (·.params.any (·.ty == .struct anyHasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 
 end MojoGrimoire.Print

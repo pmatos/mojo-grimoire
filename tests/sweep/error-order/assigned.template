@@ -1,0 +1,66 @@
+struct C(Copyable):
+    var v: Int
+    def __init__(out self):
+        self.v = 5
+
+
+struct RC(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, var c: C) -> Int:
+        return c.v + 2
+    def __setitem__(mut self, var c: C, v: Int):
+        self.v = 1
+
+
+struct NC(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, var c: C) -> Int:
+        return c.v + 2
+
+
+struct RI(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, g: def(def(Int) thin -> Int) thin -> Int) -> Int:
+        return 7
+    def __setitem__(mut self, g: def(def(Int) thin -> Int) thin -> Int, v: Int):
+        self.v = 1
+
+
+struct S(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, i: Int) -> Int:
+        return i
+    def __setitem__(mut self, i: Int, v: Int):
+        self.v = v
+
+
+def apply(f: def(x: Int) thin -> Int) -> Int:
+    return f(1)
+
+
+def mk2(a: Int, b: Int) -> Int:
+    return a + b
+
+
+def main():
+    var c = C()
+    var rc = RC()
+    var nc = NC()
+    var ri = RI()
+    var h = apply
+    var s = S()
+    var x = 1
+    var xs: List[Int] = [1, 2]
+    var xss: List[List[Int]] = [[1], [2]]
+    var arr: Array[Int, 2] = [1, 2]
+#each
+    $body
+#end

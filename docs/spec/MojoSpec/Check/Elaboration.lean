@@ -18,7 +18,7 @@ An accepted source program yields the form with ownership made explicit that was
 Validation of an explicit program uses its supplied terms for typing, ownership and instantiation, with each move written as the transfer of its variable. Every inserted destruction participates in the type and ownership rules.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.variant_eq MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.equatable_eq
+:::readable MojoGrimoire.Check.DeclPreservation.variant_eq MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.namesEquatable_eq MojoGrimoire.Check.DeclPreservation.equatable_eq
 Making ownership explicit selects the same struct declarations with their
 bodies made explicit. A construction retains its choice of initializer.
 All types retain their copy policy and their
@@ -50,6 +50,8 @@ If making ownership explicit leaves a program identical, and no value in it must
 MojoGrimoire.Check.DeclPreservation.findStruct_eq 1769151302522711174
 
 MojoGrimoire.Check.DeclPreservation.copyingOf_eq 105253443576116687
+
+MojoGrimoire.Check.DeclPreservation.namesEquatable_eq 12376186594145046240
 
 MojoGrimoire.Check.DeclPreservation.equatable_eq 3726242616892581737
 

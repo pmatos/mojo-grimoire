@@ -229,7 +229,6 @@ for a variadic parameter (`va_tuple_part`,
 The probes in [behind.json](behind.json) need:
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
-- parameters of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
 - the class of the error when none of several setters fits
   (`setter_several_getter`);
 - a struct with a variadic parameter as the type of an argument

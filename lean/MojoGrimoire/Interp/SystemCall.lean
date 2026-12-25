@@ -229,6 +229,10 @@ def executePath (path : Nat) : EvalM Int := do
     | .outside what => .outside what
   pure (failing (match there with | .ok _ => 13 | .error e => e.number))
 
+/-- The number of the program among those that run. The machine gives it, and
+the model has always the same. -/
+def processNumber : Int := 1000
+
 /-- What the call of the system with the number `n` reads from the registers
 for arguments, and what it does, if the model has it. -/
 def systemCall (n : Int) : Option (List IntKind × (List Int → EvalM Int)) :=
@@ -244,6 +248,7 @@ def systemCall (n : Int) : Option (List IntKind × (List Int → EvalM Int)) :=
     | _ => none
   | 11 => entry [.int64, .int64] fun | [at_, n] => unmapMemory at_ n | _ => none
   | 28 => entry [.int64, .int64, .int32] fun | [at_, n, what] => adviseMemory at_ n what | _ => none
+  | 39 => entry [] fun _ => some (pure processNumber)
   | 59 => entry [.uint64, .uint64, .uint64] fun | [path, _, _] => executePath (address path) | _ => none
   | 98 => entry [.int32, .uint64] fun | [who, to] => readUse who (address to) | _ => none
   | 228 => entry [.int32, .uint64] fun | [k, to] => readTime k (address to) | _ => none

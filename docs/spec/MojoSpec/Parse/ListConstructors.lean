@@ -19,6 +19,7 @@ constructor.
   `Int`, and `fill` a $`T` or a value that converts to it. When no type is
   written, `T` is the type that a variable holding `fill` has.
 - `capacity` stands alone, with `T` written, and is an `Int`.
+- So does `unsafe_uninit_length`. The elements hold no value yet, and `T` can be any type.
 - `copy=xs` and `move=xs` are the constructors that every type has.
 - `iterable=e` is the same as $`e` without its name.
 
@@ -53,13 +54,13 @@ only is `noMatchingInit`: `List("abc")` is no list of characters.
 ```pins
 MojoGrimoire.Parse.defaultArray 11367607545699957895
 
-MojoGrimoire.Parse.TyEnv.newList 827616371927073311
+MojoGrimoire.Parse.TyEnv.newList 15040061400528973892
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
 MojoGrimoire.Parse.filledArray 4896424817387315946
 
-MojoGrimoire.Parse.bindNewList 11062237369858829543
+MojoGrimoire.Parse.bindNewList 17553280167187391452
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```

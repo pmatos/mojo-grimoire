@@ -104,6 +104,12 @@ and `write_repr_to` among them.
       which has fewer parameters (`bd_22`).
     A field with the name of the default is `duplicate` (`bd_23` to `bd_26`; in
     [hashers](../hashers/README.md), `bd_19`).
+    The traits of the program are no exception (`tq_*`, `tr_*`), and a call through one
+    of two traits runs the default of that one (`ts_other_via`). A default of a trait of
+    the program that inherits `Writable`, `Hashable`, `Equatable` or `Comparable` for a
+    method that the library's trait gives too is a second default, so it is
+    `traitConformance` in each struct without an own method (`writers/eo_trait_inherits`,
+    `hashers/hc_trait_default`). That error comes after all others (`tr_main`, `tr_eqm`).
 14. **What asks for the trait always takes the default then**: `print`,
     `String`, a generic function, another default (`rd_both`, `rq_raises`,
     `rd_inner`). `write_to(self, mut w: String)` is therefore not what `print`

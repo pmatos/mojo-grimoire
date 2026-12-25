@@ -1,0 +1,49 @@
+def f(a: Int):
+    print("f", a)
+
+
+def f1(a: Int):
+    print("f1", a)
+
+
+def g(b: Int):
+    print("g", b)
+
+
+def r(a: Int) raises:
+    print("r", a)
+
+
+def rg(b: Int) raises:
+    print("rg", b)
+
+
+def d(a: Int = 3):
+    print("d", a)
+
+
+def d1(a: Int = 3):
+    print("d1", a)
+
+
+def d2(a: Int = 4):
+    print("d2", a)
+
+
+def v(var a: Int):
+    print("v", a)
+
+
+def s(a: String):
+    print("s", a)
+
+
+def main() raises:
+    var x = f
+    var y = g
+    var xr = r
+    var xv = v
+    var xd = d
+#each
+    $body
+#end

@@ -10,6 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Comptime.nameInFile
+*Rule: functions inside those of another file.* A function that is declared
+inside a function belongs to the same file. In another file than the main one,
+the errors of its paths count only if something that is reached calls it or uses
+it as a value, as for every function there.
+:::
+
 :::readable MojoGrimoire.Comptime.headNames MojoGrimoire.Comptime.clauseNames MojoGrimoire.Comptime.placeUses MojoGrimoire.Comptime.exprUses MojoGrimoire.Comptime.usesIn MojoGrimoire.Comptime.stmtUses MojoGrimoire.Comptime.blockUses
 *Definition: the variables that a body uses.* They are the names in its text
 that it does not declare before, in the order of their first use. A use in a
@@ -60,4 +67,6 @@ MojoGrimoire.Comptime.referredPlace 347062075705833427
 MojoGrimoire.Comptime.closuresIn 468434338383245604
 
 MojoGrimoire.Comptime.clauseNames 8743764450978886159
+
+MojoGrimoire.Comptime.nameInFile 14179214286090789705
 ```

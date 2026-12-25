@@ -276,7 +276,7 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,390 of the 1,403 recorded probes here. The others are
+The model agrees with 1,391 of the 1,403 recorded probes here. The others are
 listed in `behind.json` files under #1594, by cause:
 
 - The old value of an element that a call's reference replaces, when the

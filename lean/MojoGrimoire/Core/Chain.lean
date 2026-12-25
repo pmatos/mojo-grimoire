@@ -1,7 +1,8 @@
 import MojoGrimoire.Core.Syntax
 
 /-!
-Chained comparisons, `a < b < c` (#1819).
+Chained comparisons, `a < b < c` (#1819), and what chained assignments ask of
+the types (#1600).
 
 A chain is a call of a callee that no program can name, until its operands
 are evaluated one after another. Its first argument is the first comparison,
@@ -39,5 +40,15 @@ def joinChains : Expr → Expr
   | .binary .or a b => .binary .or (joinChains a) (joinChains b)
   | .call "$chain" (.binary op a b :: links) => joinLinks (.binary op a b) b links
   | e => e
+
+/-- The callee, in a chain of assignments, that gives the value of an element that was just assigned. -/
+def storedCall : Name := "$stored"
+
+/-- The callee that asks whether a place can change, and evaluates it. -/
+def mutableCall : Name := "$mutable"
+
+/-- The callee that stands for `var` or `ref` between two operands, where the
+grammar has an operator that no type has. -/
+def noOperator : Name := "$operator"
 
 end MojoGrimoire.Core

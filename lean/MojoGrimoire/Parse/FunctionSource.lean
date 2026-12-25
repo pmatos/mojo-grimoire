@@ -285,6 +285,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
+  | "flush", [_] => some "def F(flush: T) -> String:\n    return ''\n"
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
       sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g

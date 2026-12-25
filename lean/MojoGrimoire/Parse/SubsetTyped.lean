@@ -1,6 +1,8 @@
+import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
 import MojoGrimoire.Parse.OutsideStatements
 import MojoGrimoire.Parse.ShownBytes
+import MojoGrimoire.Parse.UndeclaredNames
 
 /-!
 The statements of a body that hold a construct outside the subset which only
@@ -91,6 +93,7 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
+  if storage == .unknown && Expr.hasUndeclared sc.prog env source then return env.push x .unknown
   if let some loop := env.viewTupleLoop? sc.prog x source then
     (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
     return loop.inner
@@ -227,6 +230,9 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     if let some (x, t) := env.namedPart? st then return (k + 1, env.push x t)
     let (st, env) ← Stmt.compsOutside sc env k st
     let st := bindCalls sc.prog env (env.entering sc.prog st)
+    if let some es := manyOperands? sc.prog env st then
+      foundTyped k (Expr.listTypedOutside sc env es)
+      return (k + 1, env)
     if let .assign (.index l _) _ := st then
       if env.viewList sc.prog l then throw (k, .expression "an assignment to an element of a list of views")
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
@@ -296,13 +302,13 @@ of the function `d`, as declared in the program `raw`, which inference
 reads as `prog`, at the line where its statement starts: `lines` gives
 the line of each statement of the body, in the order of the walk. The
 body is read as inference reads it, with its written type arguments
-(`explicitCall`) and builtin type names bound,
+(`FunDecl.explicitCalls`) and builtin type names bound,
 the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
-  let fd := FunDecl.mapIn id (explicitCall raw) (FunDecl.packsAsLists d.decl)
+  let fd := FunDecl.explicitCalls raw (FunDecl.packsAsLists d.decl)
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw fd)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, _, env) := FunDecl.inferStart prog resolved fd

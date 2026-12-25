@@ -81,10 +81,21 @@ theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copy
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
   | num _ | bool | str | string | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
 
+theorem namesEquatable_eq (p : Program) (n : Nat) (ks : List Name) :
+    namesEquatable (elabProgram p) n ks = namesEquatable p n ks := by
+  induction n generalizing ks with
+  | zero => rfl
+  | succ n ih =>
+    simp only [namesEquatable, findStruct_eq, Option.any_map, ih]
+    rfl
+
 theorem equatable_eq (p : Program) (t : Ty) :
     equatable (elabProgram p) t = equatable p t := by
   induction t using Ty.ind with
-  | struct s => simp only [equatable, findStruct_eq]; cases findStruct p s <;> rfl
+  | struct s =>
+    have hl : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
+    simp only [equatable, findStruct_eq, Option.any_map, namesEquatable_eq, hl]
+    rfl
   | list _ ih | array _ _ ih => simp only [equatable, ih]
   | listIter _ l ih => cases l <;> simp only [equatable, ih]
   | num _ | bool | str | string | noneType | unknown | fn _ _ _ _ _ => rfl

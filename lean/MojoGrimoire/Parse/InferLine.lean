@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ChainValues
 import MojoGrimoire.Parse.InferElements
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.Templates
@@ -145,7 +146,7 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
   | .ret (some e) => (sc.returned env e, env)
   | s =>
     if let some r := env.testLength sc.prog sc.result s then r else
-    let s := env.takeElement sc.prog s
+    let s := env.takeElement sc.prog (chainLine sc.prog env s)
     let simple (env : TyEnv) (s : Stmt) :=
       match inferWrites sc.prog sc.result env s rest sc.kept with
       | some r => r

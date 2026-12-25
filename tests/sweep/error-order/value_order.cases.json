@@ -1,0 +1,23 @@
+{"template": "../../conformance/generated/error.template", "cases": [
+{"name": "order_c00", "statements": ["rli[[p, x]] = 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from list literal to 'List[Int]'"},
+{"name": "order_c01", "statements": ["rli[[p, x]] = p.nope"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from list literal to 'List[Int]'"},
+{"name": "order_c02", "statements": ["rli[[p, x]] = usea([rc[c]], True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from list literal to 'List[Int]'"},
+{"name": "order_c03", "statements": ["rli[[p, x]] = usea([1, p.nope], True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from list literal to 'List[Int]'"},
+{"name": "order_c04", "statements": ["rli[[x, x]] = usea([rc[c], p.nope], True)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_c05", "statements": ["rli[[p, x]] = rc[c]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from list literal to 'List[Int]'"},
+{"name": "order_c06", "statements": ["_ = usea([rc[c], p.nope], True)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_c07", "statements": ["rli[[p, x]] = zz"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from list literal to 'List[Int]'"},
+{"name": "order_c08", "statements": ["rli[p] = p.nope"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from 'P' to 'List[Int]'"},
+{"name": "order_c09", "statements": ["rli[p] = rc[c]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from 'P' to 'List[Int]'"},
+{"name": "order_c10", "statements": ["x = usea([rc[c], p.nope], True)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d00", "statements": ["return List[Int]([rc[c], p.nope])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d01", "statements": ["return List[Int]([rc[c], [1], p.nope])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d02", "statements": ["return List[Int]([1, [rii[x]], p.nope])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d03", "statements": ["return [rc[c], p.nope]"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d04", "statements": ["print(rc[c], p.nope)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d05", "statements": ["print([rc[c], p.nope])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d06", "statements": ["print([rc[c], [1], p.nope])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d07", "statements": ["return List[Int]([rc[c], zz])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "order_d08", "statements": ["_ = List[Int]([rc[c], [1], p.nope])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"},
+{"name": "order_d09", "statements": ["return List[Int]([rc[c], [1], zz])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"}
+]}
