@@ -78,9 +78,9 @@ def TyEnv.pointerLookOutside (env : TyEnv) (t : Option Ty) (m : Name) : Option S
 /-- What is outside the subset in the operand `e` of a call, passed for the parameter `prm`,
 for the pointers that it holds. -/
 def TyEnv.pointerArgOutside (env : TyEnv) (prog : Program) (prm : Option Param) (e : Expr) : Option String :=
-  let given : Bool := prm.any (Elab.namesAny ·.ty) || (e matches .call .. | .method ..) &&
-    (inferExpr prog env .unknown e).2.any Elab.namesAny
-  if !env.holdsAny e && env.endsShow && given then some outsideAnyPointer else none
+  if !env.holdsAny e && env.endsShow && (prm.any (Elab.namesAny ·.ty) ||
+      (e matches .call .. | .method ..) && (env.leafTy prog e).any Elab.namesAny)
+    then some outsideAnyPointer else none
 
 /-- Whether the program `prog` with the tokens `toks` may pass a pointer or a
 view for a type parameter: it has one, and names a type of these or makes a
