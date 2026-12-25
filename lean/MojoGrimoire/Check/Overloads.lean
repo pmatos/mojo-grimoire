@@ -359,10 +359,11 @@ def funCandidates (prog : Program) (base : Name) : List Candidate :=
   candidatesIn prog.funs base
 
 /-- Whether the method `d`, a default of a trait, is what each call of the
-method `fd` of the struct runs, since the two differ only in that `fd` raises. -/
+method `fd` of the struct runs, since the two differ only in that `fd` raises. One
+whose parameters have other names takes a call that gives them (`ownMismatch`). -/
 def displaces (d fd : FunDecl) : Bool :=
   fd.raises && !d.raises && d.result == fd.result &&
-    d.params.map (fun p => (p.conv, p.ty)) == fd.params.map fun p => (p.conv, p.ty)
+    d.params.map (fun p => (p.name, p.conv, p.ty)) == fd.params.map fun p => (p.name, p.conv, p.ty)
 
 /-- The declarations of the method `base` of the type `t` that a call
 chooses among (`candidatesIn`). -/

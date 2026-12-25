@@ -31,6 +31,9 @@ import MojoSpec.Comptime.Construct
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.OpenCalls
 import MojoSpec.Comptime.OpenGetters
+import MojoSpec.Comptime.ParameterParts
+import MojoSpec.Comptime.Updates
+import MojoSpec.Comptime.OwnIndex
 import MojoSpec.Comptime.Hashers
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
@@ -166,6 +169,12 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.MadeStructs "Values of structs from compile time" MojoSpec.Comptime.MadeStructs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.OpenGetters "Subscripts and attributes with parameters in brackets" MojoSpec.Comptime.OpenGetters (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ParameterParts "Subscripts whose index is a parameter in brackets" MojoSpec.Comptime.ParameterParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Updates "Augmented assignments with parameters in brackets" MojoSpec.Comptime.Updates (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.OwnIndex "Values that stand for an index with parameters in brackets" MojoSpec.Comptime.OwnIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Hashers "Hashers of the program for each type of number" MojoSpec.Comptime.Hashers (level := 1)}
 

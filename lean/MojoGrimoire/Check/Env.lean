@@ -195,13 +195,19 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
+/-- Whether the traits `ks`, or those that the traits of the program among them
+inherit, up to so many levels, compare their values with `==`. -/
+def namesEquatable (prog : Program) : Nat → List Name → Bool
+  | 0, _ => false
+  | n + 1, ks => ["Equatable", "Comparable", "KeyElement"].any ks.contains ||
+    ks.any fun k => (findStruct prog k).any fun sd => sd.trait && namesEquatable prog n sd.conformances
+
 /-- Whether the type `t` implements Equatable. Comparable and KeyElement
 inherit Equatable. A method named `__eq__` alone does not declare either trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
-  | .struct s => (findStruct prog s).any fun sd =>
-    ["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains
+  | .struct s => (findStruct prog s).any fun sd => namesEquatable prog (prog.structs.length + 1) sd.conformances
   | .listIter _ (.pointer ..) => true
   | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
   | t => isTextSpan t

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.EntryNeeds
+import MojoGrimoire.Parse.IndexerSource
 import MojoGrimoire.Parse.Keywords
 import MojoGrimoire.Parse.SliceKinds
 
@@ -81,9 +82,14 @@ def sliceSubscript? (prog : Program) (env : TyEnv) (q : Place) (m : Name) (args 
   pure (.index q ((slicesFor prog s [e]).headD e))
 
 /-- The assignment or the augmented one `st` to a slice of a struct, as one to a
-subscript with one index (`sliceSubscript?`). -/
+subscript with one index (`sliceSubscript?`), and one to `q[]`, as one to a subscript with
+none. -/
 def sliceTarget (prog : Program) (env : TyEnv) (st : Stmt) : Stmt :=
   let target : Place → Option Place
+    -- `q[]` is read as a call of the getter.
+    | .deref _ (.method q "__getitem__" []) => match (inferBase prog env q).ty with
+      | some (.struct s) => if (indexCallees prog s "__setitem__").isEmpty then none else some (.index q (indices []))
+      | _ => none
     | .deref _ (.method q m args) => sliceSubscript? prog env q m args
     | _ => none
   match st with
@@ -116,7 +122,9 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   let t := (inferBase prog env q).ty
   guard (textTy t || viewsText t)
   let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
-  let item := part (textItemMethod unit) [intIndex .int (i, (inferExpr prog env .unknown i).2)]
+  let i := (i, (inferExpr prog env .unknown i).2)
+  let item := part (textItemMethod unit) [intIndex .int (indexedBy prog "_one_index" i, i.2)]
+  let i := i.1
   let .call f vs := i | return item
   let some s := sliceOf f | return item
   let ts := vs.map fun v => (inferExpr prog env .unknown v).2
@@ -130,6 +138,12 @@ def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) 
   let last := bound s.stop ((if s.start == .absent then ts else ts.drop 1).headD none)
   if s.step != .absent || unit == .grapheme && textTy t then return part (noMatchName "__getitem__") vs
   return part (textSliceMethod unit first last) vs
+
+/-- The index `e` of an element of the type `t` of the library as an `Int`, if it is a
+value of a type of the program that stands for one (#2047). -/
+def elementIndex (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : Expr :=
+  if !(t matches .list _ | .array .. | .listIter ..) || (findFun prog "_element_index").isNone then e else
+  indexedBy prog "_element_index" (e, (inferExpr prog env .unknown e).2)
 
 /-- The place that the subscript of `q` with the indices `args` is, whose
 own calls are bound: of the one index `args` gives, when the getter or the
@@ -145,7 +159,7 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
   match (inferBase prog env q).ty, values with
   | some t, values =>
     if !(libraryGetter t).isEmpty then match libraryIndex t args with
-      | some (.ok e) => .index q e
+      | some (.ok e) => .index q (elementIndex prog env t e)
       | some (.error f) => .index q (.call f values)
       | none => kept
     else match t, values with
@@ -171,12 +185,13 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
 /-- The place `p`, whose own calls are bound, where a member of it is used: a
 subscript with several indices of a struct holds an index for each parameter
 of the getter (`boundIndicesCall`). It stays as it is when the getter and the
-setter do not take the same ones, when they are evaluated in another order than
+setter do not take the same ones, or take none, when they are evaluated in another order than
 that of the parameters, or when one of the two takes any number of them. -/
 def memberBase (prog : Program) (env : TyEnv) (p : Place) : Place :=
   let bound? : Option Place := do
     let .index q i := p | none
     let args ← indices? i
+    guard !args.isEmpty
     let some (.struct s) := (inferBase prog env q).ty | none
     let (names, values) := (args.map splitKeyword).unzip
     let [getter] := indexCallees prog s "__getitem__" | none

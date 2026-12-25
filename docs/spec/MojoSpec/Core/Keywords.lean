@@ -27,7 +27,7 @@ name.
 that is a reference may have an origin before its name, `ref [o] a: T`. With them
 stand the facts of a declaration that has parameters in brackets, for the choice
 among overloads: their number, which parameters have the type that one of them
-gives, how many arguments stand for `*a: *Ts`, and the type of the values that `**k`
+gives, how many arguments stand for `*a: *Ts`, whether a trait supplied it as a default, and the type of the values that `**k`
 takes.
 :::
 

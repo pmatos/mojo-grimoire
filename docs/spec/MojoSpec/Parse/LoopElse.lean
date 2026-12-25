@@ -62,8 +62,8 @@ its jumps are those of the loop around.
 A `for` over an iterator of the program leaves its loop where `__next__` raises
 `StopIteration`, so $`e` stands there, before the `break`.
 
-The statements that a `for` needs before its first value, such as the one
-that makes its iterator, stand before the loop, and those that the condition of
+The statements that a `for` needs before its first value, such as those
+that make its iterator and hold what it refers to, stand before the loop, and those that the condition of
 a `while` needs stand in it. Their variables get names of their own, since
 what `e` needs may have the same ones.
 

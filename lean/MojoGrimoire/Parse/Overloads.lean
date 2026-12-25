@@ -59,9 +59,9 @@ both results are of types not used by value, under two names, one of
 which may be a result's, which has none (`memResult`): `def f() -> T`
 and `def f(out r: S)` are overloads. Two results of one name, or one of
 a type used by value, or one result where the other has none, are a
-redefinition. -/
+redefinition. The default of a trait is none of the struct's method beside it. -/
 def Declared.distinct (prog : Program) (a b : Declared) : Bool :=
-  a.signature != b.signature ||
+  a.signature != b.signature || a.markers.supplied != b.markers.supplied ||
     match a.memResult prog, b.memResult prog with
     | some (n, _), some (m, _) => n != m
     | _, _ => false
@@ -115,12 +115,12 @@ name the standard library's too, and a method's, but one that the
 language calls by a test, a conversion or a copy, whose name is a special name
 `__m__` or `copy`. The `__enter__` and `__exit__` that a `with` calls are
 resolved (#1821), and so are the methods of the binary operators, of a call of
-a value, of a subscript, of an attribute and of a loop (#2047), and `__hash__`. -/
+a value, of a subscript, of an attribute and of a loop (#2047), `__round__` and `__hash__`. -/
 def resolvedName (owner : Option Name) (f : Name) : Bool :=
   match owner with
   | none => !["print", "len", "range"].contains f
   | some _ => ["__init__", "__enter__", "__exit__", "__hash__", "__pow__", "__ipow__", "__is__", "__isnot__",
-      "__call__", "__getitem__", "__setitem__", "__getattr__", "__setattr__", "__iter__", "__next__"].contains f ||
+      "__call__", "__round__", "__getitem__", "__setitem__", "__getattr__", "__setattr__", "__iter__", "__next__"].contains f ||
     inferredOperatorArity f == some 2 || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an

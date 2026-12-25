@@ -18,12 +18,6 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A program with compile-time code stands for one without it.
 
-:::readable MojoGrimoire.Comptime.hidesDefault
-*Definition: a default beside another result.* A struct may have a method for the
-same calls as a default of its trait, but with another result. This
-specification does not cover calls of such a method.
-:::
-
 :::readable MojoGrimoire.Comptime.mapTypes MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkedState MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
@@ -85,8 +79,6 @@ MojoGrimoire.Comptime.declarationTypes 8736445164655088168
 MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
 MojoGrimoire.Comptime.lackingWhere 16287916202285805945
-
-MojoGrimoire.Comptime.hidesDefault 6051419641741936593
 
 MojoGrimoire.Comptime.checkedState 1858728908931381595
 ```

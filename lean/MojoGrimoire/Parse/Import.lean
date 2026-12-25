@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
@@ -64,7 +65,7 @@ def modelled : List (String × List Name) :=
      "simd_bit_width", "bit_width_of", "is_64bit", "is_32bit"] ++ layoutFunctions),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic", "_RegisterPackType"] ++ adviceFunctions),
    ("std.itertools", iterationFunctions),
-   ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.math", mathFunctions ++ mathConstants.map (·.1) ++ Check.mathTraitNames),
    ("std.algorithm", ["vectorize"]),
    ("std.algorithm.functional", ["vectorize"]),
    ("std.bit", bitFunctions),

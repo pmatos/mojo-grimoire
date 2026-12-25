@@ -1,80 +1,313 @@
-import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Interp.Run
+import MojoGrimoire.Driver.Main
 
 /-!
-Tests of returning a reference into an element under the origin of the
-parameter that holds it. The pinned compiler rejects a returned place that
-goes through a list element or a field as `escapingReference`; an element
-of an array alone may be returned. Each
-verdict and output is the pinned compiler's for the program.
+Tests of loops whose `__next__` returns a reference (#2047), and of writers behind a
+reference that a call returns (#2056). The rules are checked by the probes of
+`tests/sweep/own-iterators/` and `tests/sweep/writers/`. Each verdict is the pinned
+compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.ReturnedElements
 
-open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
+open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
 
-/-- Parses and runs the program whose lines are `ls`; a syntax error gives
-`none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parse ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+/-- What the program `source` prints, or the class of its error and the
+declaration that it is in. -/
+private def result (source : String) : Except (String × String) (List String) :=
+  let bad (r : Rejection) := .error (CheckError.className r.error, r.decl)
+  match parseSubset source with
+  | .error (.rejected r) => bad r
+  | .error (.syntax e) => .error ("syntax", e.message)
+  | .error (.outside o) => .error ("outside", o.message)
+  | .ok prog => match run prog 100000 with
+    | .rejected r => bad r
+    | .finished out => .ok out
+    | _ => .error ("stopped", "")
 
-/-- `P` is a struct of one `Int`, and `H` holds a list. -/
-private def lib : List String := [
-  "@fieldwise_init",
-  "struct P(Copyable):",
-  "    var a: Int",
-  "",
-  "@fieldwise_init",
-  "struct H(Movable):",
-  "    var xs: List[Int]",
-  "",
-  "def id(ref x: Int) -> ref [x] Int:",
-  "    return x",
-  ""]
+private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
 
-/-- The program that declares `def get(header) -> ref [arg] Int` with the body
-`body`, and a `main` that declares `decl` and prints `get(arg)`. -/
-private def prog (header : String) (body : List String) (decl arg : String) :
-    List String :=
-  lib ++ (s!"def get({header}) -> ref [{arg}] Int:" :: body.map ("    " ++ ·)) ++
-    ["", "def main():", s!"    var {decl}", s!"    print(get({arg}))"]
+private def rejected (source error decl : String) : Bool :=
+  match result source with
+  | .error e => e == (error, decl)
+  | .ok _ => false
 
-private def escapes (header : String) (body : List String) (decl arg : String) : Bool :=
-  runLines (prog header body decl arg) ==
-    some (.rejected ⟨"get", .escapingReference "get"⟩)
+-- The name stands for what the reference refers to, and alone it may not change.
+#guard prints "struct Tt(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print(\"new\", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print(\"copy\", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print(\"del\", self.n)
+struct Itt[m: Bool, //, o: Origin[mut=m]](Movable):
+    var i: Int
+    var p: Pointer[Rr, Self.o]
+    def __init__(out self, p: Pointer[Rr, Self.o]):
+        self.i = 0
+        self.p = p
+    def __deinit__(deinit self): print(\"del It\")
+    def __next__(mut self) raises StopIteration -> ref [Self.o] Tt:
+        self.i += 1
+        if self.i == 1: return self.p[].a
+        if self.i == 2: return self.p[].b
+        raise StopIteration()
+struct Rr(Movable):
+    var a: Tt
+    var b: Tt
+    def __init__(out self):
+        self.a = Tt(1)
+        self.b = Tt(2)
+    def __deinit__(deinit self): print(\"del Rr\")
+    def __iter__(ref self) -> Itt[origin_of(self)]: return Itt(Pointer(to=self))
+def main():
+    var r = Rr()
+    for x in r:
+        if x.n > 1:
+            print(\"big\", x.n)
+        else: print(\"s\")
+    print(\"end\")
+"
+  ["new 1", "new 2", "s", "big 2", "del It", "del 1", "del 2", "del Rr", "end"]
+#guard rejected "struct Tt(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print(\"new\", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print(\"copy\", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print(\"del\", self.n)
+struct Itt[m: Bool, //, o: Origin[mut=m]](Movable):
+    var i: Int
+    var p: Pointer[Rr, Self.o]
+    def __init__(out self, p: Pointer[Rr, Self.o]):
+        self.i = 0
+        self.p = p
+    def __deinit__(deinit self): print(\"del It\")
+    def __next__(mut self) raises StopIteration -> ref [Self.o] Tt:
+        self.i += 1
+        if self.i == 1: return self.p[].a
+        if self.i == 2: return self.p[].b
+        raise StopIteration()
+struct Rr(Movable):
+    var a: Tt
+    var b: Tt
+    def __init__(out self):
+        self.a = Tt(1)
+        self.b = Tt(2)
+    def __deinit__(deinit self): print(\"del Rr\")
+    def __iter__(ref self) -> Itt[origin_of(self)]: return Itt(Pointer(to=self))
+def f(mut t: Tt): t.n += 1
+def main():
+    var r = Rr()
+    for ref x in r: f(x)
+    print(r.a.n)
+    for x in r: f(x)
+" "immutablePlace" "main"
 
-private def prints (header : String) (body : List String) (decl arg : String)
-    (out : List String) : Bool :=
-  runLines (prog header body decl arg) == some (.finished out)
+-- A temporary that the iterator refers to lives until the loop ends, and cannot change.
+#guard prints "struct Tt(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print(\"new\", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print(\"copy\", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print(\"del\", self.n)
+struct Itt[m: Bool, //, o: Origin[mut=m]](Movable):
+    var i: Int
+    var p: Pointer[Rr, Self.o]
+    def __init__(out self, p: Pointer[Rr, Self.o]):
+        self.i = 0
+        self.p = p
+    def __deinit__(deinit self): print(\"del It\")
+    def __next__(mut self) raises StopIteration -> ref [Self.o] Tt:
+        self.i += 1
+        if self.i == 1: return self.p[].a
+        if self.i == 2: return self.p[].b
+        raise StopIteration()
+struct Rr(Movable):
+    var a: Tt
+    var b: Tt
+    def __init__(out self):
+        self.a = Tt(1)
+        self.b = Tt(2)
+    def __deinit__(deinit self): print(\"del Rr\")
+    def __iter__(ref self) -> Itt[origin_of(self)]: return Itt(Pointer(to=self))
+def main():
+    for var x in Rr():
+        x.n += 1
+        print(x.n)
+    print(\"end\")
+"
+  ["new 1", "new 2", "copy 1", "102", "del 102", "copy 2", "103", "del 103", "del It", "del 1", "del 2", "del Rr", "end"]
+#guard rejected "struct Tt(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print(\"new\", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print(\"copy\", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print(\"del\", self.n)
+struct Itt[m: Bool, //, o: Origin[mut=m]](Movable):
+    var i: Int
+    var p: Pointer[Rr, Self.o]
+    def __init__(out self, p: Pointer[Rr, Self.o]):
+        self.i = 0
+        self.p = p
+    def __deinit__(deinit self): print(\"del It\")
+    def __next__(mut self) raises StopIteration -> ref [Self.o] Tt:
+        self.i += 1
+        if self.i == 1: return self.p[].a
+        if self.i == 2: return self.p[].b
+        raise StopIteration()
+struct Rr(Movable):
+    var a: Tt
+    var b: Tt
+    def __init__(out self):
+        self.a = Tt(1)
+        self.b = Tt(2)
+    def __deinit__(deinit self): print(\"del Rr\")
+    def __iter__(ref self) -> Itt[origin_of(self)]: return Itt(Pointer(to=self))
+def main():
+    for ref x in Rr(): x.n += 1
+" "immutablePlace" "main"
 
-private def ints : String := "xs: List[Int] = [1, 2]"
-private def arr : String := "xs: Array[Int, 2] = [1, 2]"
+-- A copy is made where a value is taken.
+#guard prints "struct Tt(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print(\"new\", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print(\"copy\", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print(\"del\", self.n)
+struct Itt[m: Bool, //, o: Origin[mut=m]](Movable):
+    var i: Int
+    var p: Pointer[Rr, Self.o]
+    def __init__(out self, p: Pointer[Rr, Self.o]):
+        self.i = 0
+        self.p = p
+    def __deinit__(deinit self): print(\"del It\")
+    def __next__(mut self) raises StopIteration -> ref [Self.o] Tt:
+        self.i += 1
+        if self.i == 1: return self.p[].a
+        if self.i == 2: return self.p[].b
+        raise StopIteration()
+struct Rr(Movable):
+    var a: Tt
+    var b: Tt
+    def __init__(out self):
+        self.a = Tt(1)
+        self.b = Tt(2)
+    def __deinit__(deinit self): print(\"del Rr\")
+    def __iter__(ref self) -> Itt[origin_of(self)]: return Itt(Pointer(to=self))
+def f(var t: Tt): print(\"f\", t.n)
+def main():
+    var r = Rr()
+    for x in r: f(x)
+    for var x in r: f(x^)
+    print(\"end\")
+"
+  ["new 1", "new 2", "copy 1", "f 101", "del 101", "copy 2", "f 102", "del 102", "del It", "copy 1", "f 101", "del 101", "copy 2", "f 102", "del 102", "del It", "del 1", "del 2", "del Rr", "end"]
 
--- A list element, through a `ref` or a `mut` parameter.
-#guard escapes "ref xs: List[Int]" ["return xs[0]"] ints "xs"
-#guard escapes "mut xs: List[Int]" ["return xs[0]"] ints "xs"
--- ... through a `ref` binding, to the element or to the list.
-#guard escapes "ref xs: List[Int]" ["ref r = xs[0]", "return r"] ints "xs"
-#guard escapes "ref xs: List[Int]" ["ref ys = xs", "return ys[0]"] ints "xs"
--- ... as the origin of a call that returns a reference.
-#guard escapes "ref xs: List[Int]" ["return id(xs[0])"] ints "xs"
--- ... of a list held in a field, or in an array.
-#guard escapes "ref h: H" ["return h.xs[0]"] "h = H([1, 2])" "h"
-#guard escapes "ref xs: Array[List[Int], 2]" ["return xs[0][0]"]
-  "xs: Array[List[Int], 2] = [[1], [2]]" "xs"
--- A field of an element, of a list or of an array.
-#guard escapes "ref xs: List[P]" ["return xs[0].a"] "xs: List[P] = [P(1)]" "xs"
+-- An `else`, and a name outside the loop.
+#guard prints "struct Tt(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print(\"new\", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print(\"copy\", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print(\"del\", self.n)
+struct Itt[m: Bool, //, o: Origin[mut=m]](Movable):
+    var i: Int
+    var p: Pointer[Rr, Self.o]
+    def __init__(out self, p: Pointer[Rr, Self.o]):
+        self.i = 0
+        self.p = p
+    def __deinit__(deinit self): print(\"del It\")
+    def __next__(mut self) raises StopIteration -> ref [Self.o] Tt:
+        self.i += 1
+        if self.i == 1: return self.p[].a
+        if self.i == 2: return self.p[].b
+        raise StopIteration()
+struct Rr(Movable):
+    var a: Tt
+    var b: Tt
+    def __init__(out self):
+        self.a = Tt(1)
+        self.b = Tt(2)
+    def __deinit__(deinit self): print(\"del Rr\")
+    def __iter__(ref self) -> Itt[origin_of(self)]: return Itt(Pointer(to=self))
+def main():
+    var r = Rr()
+    for x in r: print(x.n)
+    else: print(\"else\")
+    print(\"end\")
+"
+  ["new 1", "new 2", "1", "2", "del It", "del 1", "del 2", "del Rr", "else", "end"]
+#guard prints "struct Tt(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self, n: Int):
+        print(\"new\", n)
+        self.n = n
+    def __init__(out self, *, copy: Self):
+        print(\"copy\", copy.n)
+        self.n = copy.n + 100
+    def __deinit__(deinit self): print(\"del\", self.n)
+struct Itt[m: Bool, //, o: Origin[mut=m]](Movable):
+    var i: Int
+    var p: Pointer[Rr, Self.o]
+    def __init__(out self, p: Pointer[Rr, Self.o]):
+        self.i = 0
+        self.p = p
+    def __deinit__(deinit self): print(\"del It\")
+    def __next__(mut self) raises StopIteration -> ref [Self.o] Tt:
+        self.i += 1
+        if self.i == 1: return self.p[].a
+        if self.i == 2: return self.p[].b
+        raise StopIteration()
+struct Rr(Movable):
+    var a: Tt
+    var b: Tt
+    def __init__(out self):
+        self.a = Tt(1)
+        self.b = Tt(2)
+    def __deinit__(deinit self): print(\"del Rr\")
+    def __iter__(ref self) -> Itt[origin_of(self)]: return Itt(Pointer(to=self))
+def main():
+    var r = Rr()
+    var t = Tt(0)
+    for t in r: print(t.n)
+    print(t.n)
+"
+  ["new 1", "new 2", "new 0", "1", "2", "del It", "del 1", "del 2", "del Rr", "0", "del 0"]
 
--- An element of an array may be returned, directly, through a `ref`
--- binding or a call, and in an array of arrays, and so may a field of one
--- (#1395).
-#guard prints "ref xs: Array[P, 1]" ["return xs[0].a"] "xs: Array[P, 1] = [P(1)]" "xs" ["1"]
-#guard prints "ref xs: Array[Int, 2]" ["return xs[0]"] arr "xs" ["1"]
-#guard prints "ref xs: Array[Int, 2]" ["ref r = xs[1]", "return r"] arr "xs" ["2"]
-#guard prints "ref xs: Array[Int, 2]" ["return id(xs[1])"] arr "xs" ["2"]
-#guard prints "ref xs: Array[Array[Int, 2], 2]" ["return xs[1][0]"]
-  "xs: Array[Array[Int, 2], 2] = [[1, 2], [3, 4]]" "xs" ["3"]
+-- A writer behind a reference.
+#guard prints "struct Bff(Writer):
+    var s: String
+    def __init__(out self): self.s = \"\"
+    def write_string(mut self, string: StringSpan): self.s += \"[\" + string + \"]\"
+struct H2:
+    var b: Bff
+    var t: String
+    def __init__(out self):
+        self.b = Bff()
+        self.t = \"\"
+    def get(mut self) -> ref[self.b] Bff: return self.b
+    def txt(mut self) -> ref[self.t] String: return self.t
+def main():
+    var h = H2()
+    h.get().write(\"a\", 1)
+    print(h.b.s)
+"
+  ["[a][][1]"]
 
 end MojoGrimoireTest.Parse.ReturnedElements

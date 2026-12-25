@@ -52,6 +52,13 @@ def requestExported (r : Reader) (w : Name) : M Unit := do
       callMethod r x m
   | _ => pure ()
 
+/-- The structs without parameters that the methods of the traits of `p` name in their
+signatures, which the program holds with those traits. -/
+def traitTypes (p : Program) : List Name :=
+  let named := ((p.structs.filter (·.trait)).flatMap (·.methods)).flatMap fun fd =>
+    (fd.result :: fd.params.map (·.ty)).filterMap fun | .struct s => some s | _ => none
+  (named.eraseDups.filter fun s => (findStruct p s).any fun sd => !sd.trait && (signature? p s).isNone)
+
 /-- The program that runs, from the functions that `main` reaches and those
 that the program exports. -/
 def reached (r : Reader) : M Program := do
@@ -63,6 +70,7 @@ def reached (r : Reader) : M Program := do
   modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
+  for s in traitTypes source do let _ ← requestStruct r s []
   drain r 1000000
   pure (← get).out
 

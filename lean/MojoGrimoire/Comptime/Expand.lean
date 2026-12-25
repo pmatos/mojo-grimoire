@@ -156,17 +156,6 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
     | .error r => some (lackingWhere st (unmarked st r))
     | .ok _ => none
 
-/-- Whether some struct of `p` has a method for the same calls as a default of
-one of its traits, but with another result: a call through the trait takes the
-default then, and any other call is ambiguous. -/
-def hidesDefault (p : Program) : Bool :=
-  let called (m : Name) := timesNamed p.print m > (p.structs.map fun sd => sd.methods.countP (·.name == m)).sum
-  p.structs.any fun sd => !sd.trait && (conformedTraits p sd).any fun tr => tr.methods.zipIdx.any fun (fd, k) =>
-    !tr.requires fd && called fd.name && sd.methods.zipIdx.any fun (gd, j) =>
-      let own := FunDecl.renameStruct tr.name sd.name fd
-      sameCall p sd own gd ((signature? p (methodKey tr k)).getD {}) ((signature? p (methodKey sd j)).getD {}) &&
-        tr.staticAt k == sd.staticAt j && typeIn p sd own.result != typeIn p sd gd.result
-
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
@@ -176,7 +165,6 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
     if (initSignatures source sd).zipIdx.any fun ((_, sig), i) => sig != {} && sd.implicitInits.contains i then
       throw (.outside "a conversion by an initializer with parameters in brackets")
   let found ← checkDeclared uncovered source
-  if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := (withAnyWriters (withOpened (withHasherMethods (withDefaults source false)))).indexed, checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }

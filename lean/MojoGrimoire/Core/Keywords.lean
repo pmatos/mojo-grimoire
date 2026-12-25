@@ -24,7 +24,9 @@ declaration has in brackets, one that takes any number of values counting as
 two, and `generic` names the parameters whose type is one of those and may be
 any type (#1917). `pack` tells how many
 parameters are written before `*a: *Ts`, and how many arguments stand for it.
-`keywords` is the type of the values that the last parameter, `var **k: X`, takes. -/
+`keywords` is the type of the values that the last parameter, `var **k: X`, takes.
+`supplied` tells the default of a trait beside a method of the struct for the same
+calls, which does not stand for it (#2056). -/
 structure Markers where
   slash : Option Nat := none
   star : Option Nat := none
@@ -33,6 +35,7 @@ structure Markers where
   generic : List Name := []
   pack : Option (Nat × Nat) := none
   keywords : Option Ty := none
+  supplied : Bool := false
   deriving BEq, Repr
 
 /-- Whether the parameter at the index `i` stands after `*`, so that only

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.MathTraits
 import MojoGrimoire.Parse.Subscripts
 import MojoGrimoire.Parse.NamedMembers
 import MojoGrimoire.Parse.Expr
@@ -149,7 +150,9 @@ another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
 that is given it needs (`unmoved`). -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
   | .call f args =>
-    if let some e := askedMethod? prog env f args then e else
+    if let some e := askedMethod? prog env f args <|> askedMath? prog env iteratedPlace f args then e else
+    let args := if f != "range" || !builtinName prog f || (env.lookup f).isSome || (findFun prog "_one_index").isNone then args else
+      args.map fun a => indexedBy prog "_one_index" (a, (inferExpr prog env .unknown a).2)
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args

@@ -34,10 +34,11 @@ a method of one name. Any other program stays as it is.
 brackets takes a string literal. Inside, it is used as a `StaticString` is.
 :::
 
-:::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withAnyWriters MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached MojoGrimoire.Comptime.withNamedTraits
+:::readable MojoGrimoire.Comptime.traitTypes MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withAnyWriters MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached MojoGrimoire.Comptime.withNamedTraits
 *Definition: the program that runs.* The program that runs holds `main` and
 the instances that are reached from it, then each exported function and method
-and the instances that are reached from those. A struct has the methods that its traits
+and the instances that are reached from those. The structs that the traits of the program name
+in their methods stay with the traits. A struct has the methods that its traits
 give it, besides its own (`withDefaults`). A function that writes to a parameter whose type is a type
 parameter with the bound `Writer` counts the bytes of its values before it writes
 them, whatever writer it is called with, as one that takes `Some[Writer]` does.
@@ -74,4 +75,6 @@ MojoGrimoire.Comptime.usedMark 12832077460282324239
 MojoGrimoire.Comptime.iterationTraits 1344058461706497540
 
 MojoGrimoire.Comptime.withNamedTraits 17270814532250547483
+
+MojoGrimoire.Comptime.traitTypes 0
 ```

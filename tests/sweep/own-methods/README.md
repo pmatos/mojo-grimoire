@@ -65,8 +65,14 @@ are functions, such as `len(a)`, need a trait as well.
    - A slice that fits no parameter is `typeMismatch`, also one with a part that is no
      number (`gi_slice_none`, `gi_slice_bad`, `sl_bad_*`).
    - `__getitem_param__[i: Int]` takes the index as a parameter, known at
-     compile time (`gi_param_set`). `__getitem__[i: Int]` does not
-     (`gi_param`).
+     compile time (`gi_param_set`, `gp_a`). `__getitem__[i: Int]` does not
+     (`gi_param`). There is no such setter: a store needs a reference from the getter
+     (`gp_c`, `gp_h`).
+   - An index of a list, an array, a view, a text or `range` may be a value of a type that
+     declares `Indexer`. The library calls `__mlir_index__` twice for an element of a list,
+     an array or a view, once for the test of the bounds, and once for a text and
+     for `range` (`iq_places`, `ir_a`, `ir_d`). The method without the trait does not
+     fit (`iq_no_trait`), nor does a floating-point number (`jf_a`).
    - In a store, `v` must first fit what the getter gives, though the setter
      takes another type (`gi_set_val_type`, `gi_set_val_type_ov`).
 4. **Attributes.** A member that exists always wins (`ga_real_wins`,
@@ -93,6 +99,9 @@ are functions, such as `len(a)`, need a trait as well.
      change it and write it back (`gi_two_set`, `ga_set_order`,
      `la_getter_iadd`, `la_method_through`, `la_mutarg_ok`,
      `la_two_mutarg`).
+   - `op=` evaluates the indices once and in order, then the operand, then calls the
+     getter and the setter, each chosen by its own arguments: the setter by the
+     type of what the operator gives (`st_e`, `st_g`, `st_h`, `su_a`).
    - A getter that returns a reference can be stored through, and then the
      setter is only used by `=` (`ga_ref`, `ga_ref_set`, `gi_empty_ref`).
    - A getter alone that gives a value cannot be stored to:
@@ -120,6 +129,7 @@ are functions, such as `len(a)`, need a trait as well.
    | `Float64(a)` | `Floatable`, `FloatableRaising` | `__float__` |
    | the index of a list | `Indexer` | `__mlir_index__` |
    | `round`, `divmod` | `Roundable`, `DivModable` | `__round__`, `__divmod__` |
+   | `ceil`, `floor`, `trunc`, `ceildiv` | `Ceilable`, `Floorable`, `Truncable`, `CeilDivable` | `__ceil__`, … (`mt_a` to `mt_j`) |
 
    - The method must be the trait's: a `mut self`, another result or a method
      that raises under a trait that does not is `traitConformance`

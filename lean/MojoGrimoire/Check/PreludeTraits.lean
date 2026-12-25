@@ -20,12 +20,16 @@ def preludeParents : Name → List Name
   | "TrivialRegisterPassable" => ["Copyable", "Deinitable", "ImplicitlyCopyable", "Movable", "RegisterPassable"]
   | _ => []
 
+/-- The traits of `std.math` that its functions ask for (#2047). -/
+def mathTraitNames : List Name :=
+  ["Ceilable", "Floorable", "Truncable", "CeilDivable", "DivModable"]
+
 /-- The traits of the prelude that `Int` and the other number types conform to. -/
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
    "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized",
-   "Roundable"]
+   "Roundable"] ++ mathTraitNames
 
 /-- The traits of the prelude that `Bool` conforms to. -/
 def boolTraits : List Name :=

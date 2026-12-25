@@ -32,7 +32,8 @@ parameter, but an `out self`, named with that parameter's name, or else
 the type of its `-> T`, with no name. Two declarations of one name in
 one scope are distinct when their signatures differ, or when both
 results are of types neither `None` nor used by value, such as
-$`\mathsf{Int}`, under two names, one of which may be the result's:
+$`\mathsf{Int}`, under two names, one of which may be the result's. A default of a trait that stands beside a
+method of the struct is distinct from it too. For example
 `def f() -> S` and `def f(out r: S)` are distinct, and so are
 `def f() -> T` and `def f(out r: S)`, and `def f(out r: S)` and
 `def f(out q: T)`. Any other two are a redefinition, such as

@@ -1,6 +1,6 @@
 import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.Rounds
-import MojoGrimoire.Comptime.PartsRead
+import MojoGrimoire.Comptime.Updates
 import MojoGrimoire.Comptime.Globals
 
 /-!
@@ -124,7 +124,8 @@ def keeping (sc : Scope) (read : M Read) : M Read := do
 /-- The place `p` that an assignment writes. Its last step is the setter's
 alone, whatever the getter of the same part is (`placeStep`). -/
 def writtenPlace (r : Reader) (sc : Scope) (p : Place) : M Place := do
-  if (← openPart? r sc p).isNone then return ← r.place sc p
+  let some part ← openPart? r sc p | return ← r.place sc p
+  if !(← part.kind r sc (Print.exprText 0 (.place p))).1 then return ← r.place sc p
   match p with
   | .index q i => pure (.index (← r.place sc q) (← r.expr sc i))
   | .field q x => pure (.field (← r.place sc q) x)
@@ -235,8 +236,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       | some m => unless m.isVariable do
         return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
       | none => pure ()
-      if (← openPart? r sc p).isSome || (← openPart? r sc p true).isSome then
-        outside "an operator that changes what a getter or a setter with parameters in brackets gives"
+      if let some out ← updateStep r sc f p e then return { out, scope := out.foldl Scope.after sc }
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do
     -- A type alone does nothing.

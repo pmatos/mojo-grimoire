@@ -62,8 +62,7 @@ be unrecognized.
 - Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
-- Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
-  with a call among the indices, and names in backticks with other characters than
+- Type arguments in a call of a method, a member of `s[i, j]`, and names in backticks with other characters than
   letters, digits and `_`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
@@ -101,8 +100,7 @@ be unrecognized.
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).
 - Of a loop over a struct of the program with an iterator of its own: a
-  `__next__` that returns a reference or raises another error than
-  `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
+  `__next__` that raises another error than `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
   `zip` and `List(r)` over such a struct, and a loop over a value whose type
   is a parameter that is `Iterable`
   ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).

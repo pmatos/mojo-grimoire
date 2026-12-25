@@ -31,6 +31,11 @@ A pointer names its index `unsafe_offset`. An attribute that a method answers is
 read in the same way, with its name as the one index.
 :::
 
+:::readable MojoGrimoire.Parse.elementIndex
+*Rule: an element at an index of the program's type.* `xs[i]` of a list, an array or a view takes
+a value $`i` of a type that conforms to `Indexer` as the `Int` that it stands for.
+:::
+
 :::readable MojoGrimoire.Parse.slicePart? MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget
 *Rule: slices among the indices.* A slice is an index as any other: it binds to a parameter of
 the getter or the setter, by its position or by its name, and chooses among several of them.
@@ -110,4 +115,6 @@ MojoGrimoire.Parse.misfit? 14788257245804677979
 MojoGrimoire.Parse.textSubscript 10889922308319501249
 
 MojoGrimoire.Parse.memberBase 2408073064577526898
+
+MojoGrimoire.Parse.elementIndex 0
 ```

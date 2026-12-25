@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ManyUpdates
 import MojoGrimoire.Parse.ComprehensionTypes
 import MojoGrimoire.Parse.OutsideExpressions
 import MojoGrimoire.Parse.ShownBytes
@@ -271,6 +272,9 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     if let some (x, t) := env.namedPart? st then return (k + 1, env.push x t)
     let (st, env) ← Stmt.compsOutside sc env k st
     let st := bindCalls sc.prog env (env.entering sc.prog st)
+    if let some es := manyOperands? sc.prog env st then
+      foundTyped k (Expr.listTypedOutside sc env es)
+      return (k + 1, env)
     if let .assign (.index l _) _ := st then
       if env.viewList sc.prog l then throw (k, .expression "an assignment to an element of a list of views")
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st

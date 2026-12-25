@@ -86,7 +86,9 @@ and it held (`it_manual`, `it_manual_ok`).
      (`it_elem_moves`).
    - A reference is bound as for a list: `x` reads it, `ref x` can change
      what it refers to if the iterator's origin can change, `var x` copies
-     (`rf_ptr`, `rf_ptr_ref_self`, `rf_ro_mut`, `rf_plain_mut`).
+     (`rf_ptr`, `rf_ptr_ref_self`, `rf_ro_mut`, `rf_plain_mut`). A temporary `r` cannot
+     change (`ri_tmp_ref`), and `x` is a name of its own beside a variable `x`
+     outside (`ri_target`).
    - A tuple can be taken apart, `for a, b in r` (`it_tuple_elem`,
      `it_pack`). Comprehensions are the same loops (`it_compr`).
 5. **Which error.** The iterable is checked before the body

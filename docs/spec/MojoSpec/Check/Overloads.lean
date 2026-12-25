@@ -142,8 +142,8 @@ more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate. In the same way a default of a trait
-takes the calls of a method of the struct that differs from it only in that it
-raises (`displaces`).
+takes the calls of a method of the struct with parameters of the same names and types that differs
+from it only in that it raises (`displaces`).
 An argument for `*xs`, or for a parameter whose type is a parameter in brackets
 that may be any type, is taken in memory (`memoryMismatches`). It mismatches a
 `read` one by nothing when it is a place of a type that is not used by value, by
