@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.LateLiterals
@@ -37,9 +38,7 @@ The constructs outside the subset that only the types of a program find
   `ref` bound to the list a slice gives (#124). One whose parts do not
   fit is left to the checker.
 
-The uses of a range that still need another feature (#239) are found here too. A range initializer is enough to recognize
-an annotation naming the overloaded `range`, even when it uses a stored
-range or a method that gives one.
+The uses of a range that still need another feature (#239) are found here too.
 -/
 
 namespace MojoGrimoire.Parse
@@ -67,13 +66,13 @@ of a list or array whose types the model lacks. -/
 def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name) (call : Bool) :
     Option String := do
   let t ← receiver
+  if !call && (MojoGrimoire.Check.boundMethod? sc.prog t m).isSome then none
   if compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
   if let some r := rangeType? t then return ← rangeMemberOutside r m call
   match t with
   | .list _ =>
     -- A supported call already has its sized name (#1218).
-    if unmodelledListMembers.contains m || m == "byte_length" ||
-        (!call && (m == "__init__" || m == "__deinit__")) then some (outsideListMember m) else none
+    if unmodelledListMembers.contains m || m == "byte_length" then some (outsideListMember m) else none
   | .array .. =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
   | .string =>
@@ -194,7 +193,7 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
   -- A number's `__hash__` is modelled, so a call with one argument is wrong.
   let member := if m == "__hash__" && args.length == 1 then none else sc.memberOutside t m true
-  (found <|> turnsOutside true m <|> viewListOutside t m <|> member <|> sc.sliceOutside env p t m <|>
+  (found <|> env.typeMemberOutside sc.prog p m (some args.length) <|> turnsOutside true m <|> viewListOutside t m <|> member <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
 /-- An operand `e` that is a text for C, where the parameter `prm` does not take
@@ -260,7 +259,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .var x => (none, env.lookup x)
   | .field p f =>
     let (found, t) := Place.typedOutside sc env p
-    (found <|> sc.memberOutside t f false,
+    (found <|> env.typeMemberOutside sc.prog p f none <|> sc.memberOutside t f false,
       t.bind fun u => (MojoGrimoire.Check.fieldOf sc.prog u f).toOption)
   | .index p i =>
     let (found, t) := Place.typedOutside sc env p
@@ -272,6 +271,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .deref x e =>
     let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e) <|>
       if e matches .call .. | .method .. || writtenNumber e then none else (inferExpr sc.prog env .unknown e).2
+    if x == typeMemberMark && (memberValueOutside sc.prog e).isSome then (none, t) else
     let range := if let .copy q := e then ((env.placeTy sc.prog q).bind rangeType?).isSome else false
     (Expr.typedOutside sc env e <|> sc.boundValue env e <|> (if range then some outsideBuiltinValue else none), t)
 
@@ -282,7 +282,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .place (.var _) => none
   | .transfer (.var x) | .copy (.var x) =>
     if (env.lookup x).any fun t => MojoGrimoire.Check.isView t && t matches .list _ then some outsideViewListCopy else none
-  | .place p | .transfer p | .copy p => (Place.typedOutside sc env p).1
+  | .place p | .copy p => (Place.typedOutside sc env p).1
+  | .transfer p => if env.namesMember sc.prog p then none else (Place.typedOutside sc env p).1
   | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>
     let params := match t with
@@ -299,7 +300,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
+    memberValueOutside sc.prog (.call f args) <|> (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>
@@ -319,7 +320,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|> env.lateLiteral sc.prog e es <|>
+  | e :: es => Expr.typedOutside sc env e <|> env.lateLiteral sc.prog e es <|>
       env.pointerArgOutside params.head? <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end

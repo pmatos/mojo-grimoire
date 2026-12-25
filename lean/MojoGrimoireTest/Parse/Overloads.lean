@@ -50,6 +50,15 @@ private def twoMethods (a b : String) : List String :=
 error nor outside the subset, so that the checker decides it. -/
 private def inSubset (ls : List String) : Bool := readLines ls matches .ok _
 
+-- Several functions of the program may have the name of one of the library, which
+-- they hide (#417). A loop over a list does not call the program's `len`.
+#guard ["len", "print", "range"].all fun f =>
+  inSubset [s!"def {f}(x: Bool) -> Int:", "    return 1", s!"def {f}(x: Int) -> Int:", "    return 2",
+    "def main():", s!"    _ = {f}(3)"]
+#guard runLines ["def len(x: Bool) -> Int:", "    return 1", "def len(x: Int) -> Int:", "    return 2",
+    "def main():", "    var xs: List[Int] = [5]", "    for x in xs:", "        print(len(True), len(x), xs.__len__())"] ==
+  some (.finished ["1 2 1"])
+
 private def overloadedM : String := outsideOverload (some "S") "m"
 
 private def dupF : Option Outcome := some (.rejected ⟨"", .duplicate "f"⟩)
