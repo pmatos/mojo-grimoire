@@ -178,6 +178,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       if base.isNum then checkInitValue prog base e value) (.immutablePlace p)
   let k ← mark
   checkIndices prog (← bareIntElemIndices prog p)
+  let located ← mark
   if let .field q m := p then
     if boundListMethod m then
       if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
@@ -206,13 +207,14 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
         throw err
       let wanted ← placeTy prog p
       unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
+      convertPointer prog wanted e
   if let .iteratorArray os := (← lookup (splitPlace p).1).access then
     let vars := (← get).vars
     if (iteratorSources e).any fun q => iteratorOrigins vars q != os then
       let t ← placeTy prog p
       throw (.typeMismatch t t)
   checkConstructed prog p e
-  requireUnchanged prog p k
+  requireUnchanged prog p located
   if let .index q _ := p then
     if (← placeTy prog q).isNum then
       requireUnchanged prog q k
@@ -260,6 +262,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
     if let .method q g [] := e then
       if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
+      -- A loop over a view that a place holds begins with a call.
+      if g == "__iter__" && x.startsWith "$items" then reachThrough prog (← placeTy prog q) (.place q)
     bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with

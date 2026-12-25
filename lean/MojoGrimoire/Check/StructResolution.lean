@@ -188,7 +188,8 @@ Each field must satisfy the register trait its struct declares
 and before going on to the next field (#1402). A direct struct field
 needs only its declared traits here. Then each field's values must be ones that
 the struct can destroy (`checkFieldEnds`, #2051).
-Second, field by field, a synthesized fieldwise initializer needs each
+Second, a struct whose only field is of its own type has a fieldwise
+initializer like the one that copies or moves, `duplicate`. Then, field by field, a synthesized fieldwise initializer needs each
 field to move (`fieldwiseCycle`). An array leading back without a list
 to `s` or to a waiting struct rejects `s`. A direct field of a struct
 type that is not register-passable resolves that struct now. If the
@@ -245,6 +246,7 @@ def resolveStruct (prog : Program) :
         (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
       (checkFieldEnds prog sd).mapError (⟨s, ·⟩)
       if synthesizesFieldwise sd then
+        if sd.fields.map (·.2) == [.struct s] then throw ⟨s, .duplicate "__init__"⟩
         for (_, t) in sd.fields do
           if let some v ← fieldwiseCycle prog s pending t then
             r ← resolveStruct prog fuel chain true r v

@@ -146,6 +146,45 @@ def main():
 ")
   ["exit", "1"]
 
+-- A function that cannot raise is told so, whatever `__exit__` takes.
+#guard rejected (structs ++ "def main():
+    with G(True):
+        raise B(1)
+") "raisingCall"
+
+-- A `with` with no `__exit__` for errors makes the errors of its body one type, and a
+-- `finally` does not.
+#guard rejected (structs ++ "struct P(Movable):
+    def __init__(out self):
+        pass
+    def __enter__(self):
+        pass
+    def __exit__(self):
+        print(\"exit\")
+def main():
+    try:
+        with P():
+            fa(0)
+            fb(1)
+    except A as e:
+        print(\"A\", e.n)
+    except B as e:
+        print(\"B\", e.n)
+") "unhandledError"
+#guard prints (structs ++ "def main():
+    try:
+        try:
+            fa(0)
+            fb(1)
+        finally:
+            print(\"finally\")
+    except A as e:
+        print(\"A\", e.n)
+    except B as e:
+        print(\"B\", e.n)
+")
+  ["finally", "B 1"]
+
 -- A function needs a `return` where an error goes on past a cleanup, even if the
 -- cleanup returns.
 #guard rejected (structs ++ "def f() -> Int:
