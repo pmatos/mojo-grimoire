@@ -13,11 +13,12 @@ open MojoSpecSite
 A slice is written `p[a:b]` or `p[a:b:c]`, where each part may be left
 out. It is read as the call that it makes.
 
-:::readable MojoGrimoire.Parse.writtenPart MojoGrimoire.Parse.boundMark MojoGrimoire.Parse.sliceCall
+:::readable MojoGrimoire.Parse.writtenPart MojoGrimoire.Parse.boundMark MojoGrimoire.Parse.sliceCall MojoGrimoire.Parse.sliceIndex
 *Definition: the call of a slice.* A part written as the literal `None`
 counts as not written. A start or an end written as a list literal is
 recorded as one. The call takes the written parts, in order, and its name
-records which parts are written.
+records which parts are written. A slice may be one of several indices, `m[a:b, c:d]`, and then
+its name is that of a call.
 :::
 
 :::readable MojoGrimoire.Parse.sliceMaker MojoGrimoire.Parse.sliceIndex MojoGrimoire.Parse.keywordSlice
@@ -52,4 +53,6 @@ MojoGrimoire.Parse.retypeParts 17983298165332254145
 MojoGrimoire.Parse.retype 3363265554646811528
 
 MojoGrimoire.Parse.sliceName 12719100667860374639
+
+MojoGrimoire.Parse.sliceIndex 5554569488233320641
 ```

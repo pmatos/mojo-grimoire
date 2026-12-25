@@ -86,7 +86,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
   | .struct "Codepoint" => if builtinName prog "Codepoint" then codepointTy else .struct "Codepoint"
   | .fn ps r effect =>
     let keys := ps.types.head?.any (Ty.writtenKey prog)
-    -- What such a type holds decides, though its struct may be declared later.
+    -- What such a type holds decides, though its struct may come later.
     let known := ps.types.head?.any fun | .fn _ r _ => keyGenerics.contains ((appliedGeneric? r).getD "") | _ => false
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
@@ -147,7 +147,7 @@ def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   let taking := if slots.isEmpty then [] else prog.markers.filterMap fun (x, m) =>
     if m.refs.isEmpty then none else
     some (x, m.refs.map fun (o, _) => HeldSlot.mk ((o.dropPrefix? "Self.").elim o (·.toString)) (some (.same [])) .either)
-  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run
+  let read := (ty (expr toks.length) (fun _ p => p) (2 * toks.length + 2)).run
     { textState s toks with library := true, originParams := slots, ownOrigins := slots, heldStructs := taking }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome

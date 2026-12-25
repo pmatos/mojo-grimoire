@@ -82,7 +82,9 @@ them, is `typeMismatch`, since the argument is a value of the wrong type
 for a parameter whose type is `AnyType`. A variable, or a value known
 only when the program runs, is `valueAsType` in either place, since an
 argument must be known at compile time before its type is asked. A name
-of nothing is `unknownVariable` in both. For example, with `trait K`,
+of nothing is `unknownVariable` in both. Brackets after a type or a function that has
+no parameters are `arityMismatch`, whatever they hold, and after `None` or a trait
+`notAList`. For example, with `trait K`,
 `var x: K` is fine and `var xs: List[K] = []` is `typeMismatch`; with a
 function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
@@ -107,7 +109,9 @@ type.
 An argument of `Tuple` that is `None`, a literal or a trait is
 `typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
 type is expected, and `noMatchingInit` as a type argument.
-`Optional` takes exactly one type, and any other number is `arityMismatch`.
+A generic type takes as many arguments as it has parameters: `List[]`, `List[A, B]` and
+`Array[A]` are `arityMismatch`. The names of the arguments are resolved
+before they are counted, and their kinds after that.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
 arguments is `arityMismatch`.
@@ -205,7 +209,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 7701789674814619194
 
-MojoGrimoire.Check.annotationErrorIn 242264641527643898
+MojoGrimoire.Check.annotationErrorIn 14208981473952917417
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
@@ -213,5 +217,5 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
-MojoGrimoire.Check.needlessBrackets 382439050198808140
+MojoGrimoire.Check.needlessBrackets 8103666270221250231
 ```

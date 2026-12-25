@@ -42,10 +42,11 @@ the getter or the setter, by its position or by its name, and chooses among seve
 So a struct may have one `__getitem__` for an `Int` and another for a `Slice`.
 :::
 
-:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
+:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices MojoGrimoire.Parse.isSliceIndex MojoGrimoire.Parse.evaluatedIndices
 *Rule: the types of the library.* A list, an array, a String, a number and a
 `range` take one index. For the first three, other indices match no method; for a
-number or a `range` they are an error of the arguments.
+number or a `range` they are an error of the arguments. None of them takes a slice among
+several indices, and an error in a part of such a slice comes first.
 :::
 
 :::readable MojoGrimoire.Parse.textSubscript
@@ -106,9 +107,9 @@ MojoGrimoire.Parse.augmentIndices 1810811926123648079
 
 MojoGrimoire.Parse.readAttribute 1809149760689276699
 
-MojoGrimoire.Parse.libraryIndex 8450625834599593216
+MojoGrimoire.Parse.libraryIndex 9896015965819203094
 
-MojoGrimoire.Parse.misfitIndices 15801900129383743100
+MojoGrimoire.Parse.misfitIndices 12314960748473517961
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
@@ -117,4 +118,6 @@ MojoGrimoire.Parse.textSubscript 5933549942334161582
 MojoGrimoire.Parse.memberBase 4753015773752151957
 
 MojoGrimoire.Parse.elementIndex 6282274894065153831
+
+MojoGrimoire.Parse.evaluatedIndices 14432769758290386627
 ```

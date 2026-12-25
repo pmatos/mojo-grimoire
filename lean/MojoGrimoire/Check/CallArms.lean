@@ -43,6 +43,8 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
     checkThrow prog t x (operation (check [⟨.owned, "error", t⟩]) fun _ => pure ())
   | "$unhandled", _, .unknownVariable _ => throw .unhandledError
   | "$noCommon", _, .unknownVariable _ => throw .noCommonError
+  -- `var x` and `ref x` name nothing that has a type (`Parse.declaredHere`).
+  | "$var", _, .unknownVariable _ | "$ref", _, .unknownVariable _ => throw (.invalidType .unknown)
   | "$misraised", [.list t [], .list u []], .unknownVariable _ => throw (.typeMismatch u t)
   | "$broken", [.str x], .unknownVariable _ => do
     flowThrowAt .ends (.partiallyDestroyed x)

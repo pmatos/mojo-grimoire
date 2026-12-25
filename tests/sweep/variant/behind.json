@@ -21,7 +21,6 @@
     "variant/initwith": 2059,
     "variant/initwith_U": 2059,
     "variant/initwith_wrong": 2059,
-    "variant/isa_list_bare": 2059,
     "variant/isa_nocall": 2059,
     "variant/none_as_T": 2059,
     "variant/none_call": 2059,

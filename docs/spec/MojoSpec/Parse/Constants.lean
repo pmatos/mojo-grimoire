@@ -17,7 +17,7 @@ $$`\begin{array}{lcl}
 \mathit{tparam} & ::= & *^?~x~(:~\mathit{bound})^?~(= \mathit{arg})^? \mid * \mid /\!/ \\
 \mathit{bound} & ::= & K~(\&~K)^* \mid \mathit{type}
 \end{array}`
-The parameters before `//` take their arguments only from the types of a
+No $`x` is `_`, `None` or `Self`. The parameters before `//` take their arguments only from the types of a
 call's arguments and of the values of later parameters, and those after `*`, or after a parameter `*ns`, only by
 name. So there is one `*` at most, and a parameter `*ns` has no default value.
 `//` stands at most once, and after a parameter. Whether a single name after `:` is a trait or the type of a value
@@ -65,11 +65,11 @@ the `try`, and each is tried when those before it do not take the error.
 :::
 
 ```pins
-MojoGrimoire.Parse.ctParams 4380370690384390203
+MojoGrimoire.Parse.ctParams 1683798067019079137
 
 MojoGrimoire.Parse.paramBound 16163906451377023193
 
-MojoGrimoire.Parse.markInferred 2004524524627171262
+MojoGrimoire.Parse.markInferred 9555874257694227439
 
 MojoGrimoire.Parse.plainTypeParams? 12091027679321870816
 
@@ -87,11 +87,11 @@ MojoGrimoire.Parse.ctConstant 3389018872929814417
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
-MojoGrimoire.Parse.handlerHead 18445843653827676640
+MojoGrimoire.Parse.handlerHead 15676983590536673082
 
 MojoGrimoire.Parse.lineDocstring 6830251554830353584
 
-MojoGrimoire.Parse.boundName 2835737795456299521
+MojoGrimoire.Parse.boundName 855300544683062555
 
 MojoGrimoire.Parse.memberValue 12337082487268592523
 

@@ -1,9 +1,11 @@
 import MojoGrimoire.Comptime.Opened
+import MojoGrimoire.Parse.VariadicValues
 
 /-!
 The types of a file that only compile-time code gives a meaning, found in its
 tokens: a vector type that computes its number of lanes (#1813), and a type that
-leaves parameters open (#2052).
+leaves parameters open (#2052). An expression in the place of a type is found in the
+program (#1596).
 -/
 
 namespace MojoGrimoire.Parse
@@ -44,5 +46,22 @@ def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Na
   | _ :: ts => openTypeLine prog heads ts
   | [] => none
 termination_by ts => 2 * ts.length
+
+/-- Whether the brackets of a generic type of the library among the tokens hold an
+expression that is no type in form, as in `List[Int if big else Bool]()`. -/
+def appliesToExpression : List Token → Bool
+  | [] => false
+  | t :: ts =>
+    let applied : Bool := match t.tok with
+      | .ident x => (["List", "Array"] ++ appliedGenerics).contains x && ts.head?.any (·.tok == .sym "[")
+      | _ => false
+    let inner := if applied then ((closedBrackets 0 ts).elim [] (·.1)).drop 1 else []
+    inner.contains (.ident "if") || inner.head?.any startsNoType || appliesToExpression ts
+
+/-- Whether a type that the program `prog`, of the tokens `toks`, writes is an expression that is no
+type in form (`typeOrExpression`), or an array whose length is no number. -/
+def writesTypeExpression (prog : Program) (toks : List Token) : Bool :=
+  appliesToExpression toks ||
+  (programTypes prog).any fun t => (Ty.structNames t).any fun x => isTypeExpression x || x.startsWith "Array["
 
 end MojoGrimoire.Parse

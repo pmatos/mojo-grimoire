@@ -54,7 +54,7 @@ MojoGrimoire.Core.lambdaSet 8371766395140419458
 
 MojoGrimoire.Core.convOrder 7671469836126933201
 
-MojoGrimoire.Core.kindOrder 7085432479457695518
+MojoGrimoire.Core.kindOrder 10191783239946001260
 
 MojoGrimoire.Core.paramExpr 2961664703795839074
 

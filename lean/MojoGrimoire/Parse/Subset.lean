@@ -307,7 +307,7 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
     openVectorLine toks <|> openTypeLine prog [] toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
     typeSubjectLine prog toks <|> expectedMemberLine prog .newline toks <|>
-    if Comptime.usesComptime prog || passesOrigins prog toks then some 1 else none
+    if Comptime.usesComptime prog || passesOrigins prog toks || writesTypeExpression prog toks then some 1 else none
 
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
 of the library that read what surrounds it (`withInput`), and its functions

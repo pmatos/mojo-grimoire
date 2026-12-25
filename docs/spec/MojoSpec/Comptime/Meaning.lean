@@ -43,7 +43,7 @@ type needs a member that a trait of this type asks for and the type lacks, it is
 `traitConformance` of the type.
 :::
 
-:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.elementTy MojoGrimoire.Comptime.tyStep
+:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
@@ -52,7 +52,9 @@ of the type that is expected, a case of an `enum` included, or
 `unknownAttribute`. A
 type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
-another type, or where a type parameter needs a type, it is a `typeMismatch`. The origins of a
+another type, or where a type parameter needs a type, it is a `typeMismatch`. An
+expression in the place of a type is what the section on types that an expression
+picks says (`typeExpression`). The origins of a
 struct are kept as written, beside the instance that its other arguments choose.
 :::
 
@@ -68,7 +70,7 @@ MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 14573588854983813271
 
-MojoGrimoire.Comptime.headOf 11487119198390308102
+MojoGrimoire.Comptime.headOf 5793016519296434914
 
 MojoGrimoire.Comptime.knownStep 3237485278438466314
 
@@ -76,11 +78,9 @@ MojoGrimoire.Comptime.memberMeaning 12355323408128752596
 
 MojoGrimoire.Comptime.meaningStep 11398832432383028331
 
-MojoGrimoire.Comptime.tyStep 3655946768750666585
+MojoGrimoire.Comptime.tyStep 4936626508914763721
 
 MojoGrimoire.Comptime.memberKey 13573109357443811778
-
-MojoGrimoire.Comptime.elementTy 6531360421520353872
 
 MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

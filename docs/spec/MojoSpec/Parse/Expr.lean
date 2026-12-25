@@ -34,9 +34,9 @@ with arguments is a call of `List`'s initializer, which is valid only
 for one argument, a list or an array of `T` that it copies, or an
 integer range when `T` is `Int`. Other iterables are outside the subset.
 
-`List.a` written without `[…]` is a field of the name `List` when the type
-lacks `a`, and when `a` is a member of `List` that is assigned to. The other
-uses of the prelude type without `[…]` are syntax errors. A local variable
+`List` alone is the name of the type, a value of its own, and `List.a` a member of
+that. A type with its parameters, `List[Int]` or `Dict[Int, Int]`, that no call
+follows is a value too (`typeAlone`). A local variable
 named `List` follows the ordinary rules for variables.
 
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
@@ -161,7 +161,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 14023240462912424854
 
-MojoGrimoire.Parse.primary 11862284184843405391
+MojoGrimoire.Parse.primary 4970160567884743931
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
@@ -183,7 +183,7 @@ MojoGrimoire.Parse.condRest 6619654977932855498
 
 MojoGrimoire.Parse.braces 3126860031587954998
 
-MojoGrimoire.Parse.assignRest 11619950056637455950
+MojoGrimoire.Parse.assignRest 10293566989464390896
 
 MojoGrimoire.Parse.valueExpr 10462749370801925516
 

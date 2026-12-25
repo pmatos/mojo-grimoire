@@ -15,8 +15,8 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The type of `k` for the parameter `var **k: t`, unknown if `t` is not written. -/
-def keywordsTy (t : Ty) : Ty := if t == .unknown then .unknown else .struct (appliedName "StringDict" [Print.tyText t])
+/-- The type of `k` for the parameter `var **k: t`: a parameter without a type has none. -/
+def keywordsTy (t : Ty) : Ty := if t == .unknown || t == untypedTy then t else .struct (appliedName "StringDict" [Print.tyText t])
 
 /-- The parameter `**k` of the function `fd`, which is the last. -/
 def keywordsParam? (fd : FunDecl) : Option Param := fd.params.getLast?.filter fun p => (keywordsOf? p.name).isSome

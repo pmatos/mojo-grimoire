@@ -78,11 +78,9 @@ private def prints (ls out : List String) : Bool :=
     "hex", "index", "iter", "map", "materialize", "next", "oct", "open", "partition", "rebind",
     "rebind_var", "reflect", "round", "slice", "sort", "std", "CallingConvention", "ImmAnyOrigin",
     "ImmUnsafeUntrackedOrigin", "MutUnsafeUntrackedOrigin", "UnsafeUntrackedOrigin"].all preludeNonTraits.contains
-#guard preludeNonTraits.length == 144
+#guard preludeNonTraits.length == 145
 #guard unsubscriptablePreludeNames.all fun (x, _) => preludeNonTraits.contains x
--- `List` reads as a type, so its assignment is outside the subset, where
--- the compiler reports `immutablePlace`.
-#guard runLines (mainOf ["List = 1", "print(1)"]) == none
+#guard rejects ["List = 1", "print(1)"] (.immutablePlace (.var "List"))
 -- `deinit` is a name of the prelude as well as a convention (#78).
 #guard rejects ["deinit = 1"] (.immutablePlace (.var "deinit"))
 #guard rejects ["deinit += 1"] (.immutablePlace (.var "deinit"))

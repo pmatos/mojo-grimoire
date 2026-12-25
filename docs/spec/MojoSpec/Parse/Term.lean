@@ -32,9 +32,8 @@ transfer reads from a place. Parentheses around a place change nothing:
 parentheses, it reads from the location that the value names.
 :::
 
-:::readable MojoGrimoire.Parse.atVariantType MojoGrimoire.Parse.variantValues
-*Rule: brackets and arguments of a variant.* In a file that imports `Variant`, a
-type such as `List[Int]` may stand alone in brackets, as in `v[List[Int]]`. The
+:::readable MojoGrimoire.Parse.variantValues
+*Rule: arguments of a variant.* The
 value of a new variant may be named, `value=x`. A name that no initializer has
 is an argument too many.
 :::
@@ -141,7 +140,7 @@ MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
 MojoGrimoire.Parse.Term.asPlace 10269752227837584337
 
-MojoGrimoire.Parse.atListField 15062524428773369965
+MojoGrimoire.Parse.atListField 1043956177739062074
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
@@ -152,8 +151,6 @@ MojoGrimoire.Parse.memoryArguments 8646765609993870496
 MojoGrimoire.Parse.stackedType 6209162131279057537
 
 MojoGrimoire.Parse.typedQuestion 13017182584711659197
-
-MojoGrimoire.Parse.atVariantType 1739162804754270839
 
 MojoGrimoire.Parse.variantValues 1941355561996219395
 
@@ -167,7 +164,7 @@ MojoGrimoire.Parse.collectionValue 8951300320015419991
 
 MojoGrimoire.Parse.openCollection? 6961974900311022662
 
-MojoGrimoire.Parse.appliedTerm 10786081048943669563
+MojoGrimoire.Parse.appliedTerm 10790853242926188081
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
 

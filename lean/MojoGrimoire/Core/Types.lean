@@ -107,10 +107,19 @@ def isFunctionTrait (k : Name) : Bool := k.startsWith "def("
 @[simp] theorem isFunctionTrait_hidden (x : Name) : isFunctionTrait ("$" ++ x) = false := by
   simp [isFunctionTrait]
 
+/-- Whether the name `n` is written between backticks, because it is no identifier or a
+keyword (#1600). -/
+def Name.isQuoted (n : Name) : Bool := n.startsWith "`"
+
+/-- The name of a hidden type is not between backticks. -/
+@[simp] theorem Name.isQuoted_hidden (x : Name) : Name.isQuoted ("$" ++ x) = false := by
+  simp [Name.isQuoted]
+
 /-- The names that a declared struct or trait may have: a non-keyword
-identifier token, as after `struct`, or the text of a function type, whose
-trait a program uses with no declaration. -/
-def Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n || isFunctionTrait n
+identifier token, as after `struct`, or any name between backticks, or the text of a
+function type, whose trait a program uses with no declaration. -/
+def Name.isStructName (n : Name) : Bool :=
+  isIdentifier n && !keywords.contains n || isQuoted n || isFunctionTrait n
 
 /-- The argument conventions. `read` is the default, which Mojo writes with no
 keyword; `mutable` is Mojo's `mut`, and `owned` is Mojo's `var`. `out` is
