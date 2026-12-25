@@ -170,6 +170,8 @@ private def printsBack (body : List String) (before : List String := []) : Bool 
 #guard printsBack ["var x = 1", "var p = MutPointer[Int, MutUntrackedOrigin].unsafe_dangling()",
   "p = Pointer(to=x).unsafe_origin_cast[MutUntrackedOrigin]()", "print(Int(p.unsafe_bitcast[UInt8]()))",
   "print(p.unsafe_mut_cast[False]().__getitem__())"]
+#guard printsBack ["var p: MutPointer[Int, MutUntrackedOrigin] = {unsafe_from_address=4096}",
+  "var xs: List[Int] = {length=3, fill=2}"]
 #guard printsBack ["print(size_of[List[Int]](), align_of[Bool]() * 2)"] ["from std.sys import size_of, align_of"]
 
 end MojoGrimoireTest.Interp.Addresses
