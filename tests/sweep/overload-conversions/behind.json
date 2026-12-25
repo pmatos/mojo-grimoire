@@ -15,6 +15,6 @@
     "overload-conversions/littext_text_3": 1946,
     "overload-conversions/slice_mut": 1225,
     "overload-conversions/view_ref": 1225,
-    "overload-conversions/viewlit_ref": 1819
+    "overload-conversions/viewlit_ref": 1917
   }
 }

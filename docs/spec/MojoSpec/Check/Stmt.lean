@@ -98,6 +98,7 @@ statement.
 `immutablePlace` once the indices in the receiver have been checked.
 An element that is assigned is located after its index is evaluated, so the index may be a call that
 changes the list, as in `a[h(a)] = 5`.
+A loop target that is a part of a value just made, as in `for f().x in xs`, is `immutablePlace`.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
@@ -286,7 +287,7 @@ MojoGrimoire.Check.checkAssign 2488045063520757965
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 8667758863683225703
+MojoGrimoire.Check.checkSimple 2342972958742294207
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

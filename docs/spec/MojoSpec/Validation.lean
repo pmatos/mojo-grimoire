@@ -23,6 +23,7 @@ import MojoSpec.Check.ErrorTypes
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.MemberNames
+import MojoSpec.Check.TypeMembers
 import MojoSpec.Check.MemberKinds
 import MojoSpec.Check.BoundMembers
 import MojoSpec.Check.NamedValues
@@ -186,6 +187,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.MemberNames "The members of the types of the library" MojoSpec.Check.MemberNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.MemberKinds "What a member of a type is" MojoSpec.Check.MemberKinds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TypeMembers "Members of library types where a type stands" MojoSpec.Check.TypeMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BoundMembers "Members of a value named without a call" MojoSpec.Check.BoundMembers (level := 1)}
 

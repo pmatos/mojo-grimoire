@@ -95,7 +95,8 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 trait or a function and `k` is no type that `S` holds, `k` is an attribute that `S` lacks,
 `unknownAttribute`. A field of the struct `S` needs a value of it, and is `unknownVariable`. A method of it,
 also `__init__`, `__deinit__` and `copy`, is a value: `valueAsType`, or `typeMismatch` as an
-argument in brackets, and `ambiguousCall` when it is overloaded.
+argument in brackets, and `ambiguousCall` when it is overloaded. The types of the library
+follow the same rule, in a section of its own.
 :::
 
 :::readable MojoGrimoire.Check.originNameError
@@ -127,7 +128,8 @@ An argument of `Tuple` that is `None`, a literal or a trait is
 `typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
 type is expected, and `noMatchingInit` as a type argument.
 A generic type takes as many arguments as it has parameters: `List[]`, `List[A, B]` and
-`Array[A]` are `arityMismatch`. The names of the arguments are resolved
+`Array[A]` are `arityMismatch`. One argument more for `Dict`, `Set` or `Counter` says how keys are hashed,
+and a type does not, so that is `typeArgumentMismatch`. The names of the arguments are resolved
 before they are counted, and their kinds after that.
 The type of the elements of a view is resolved as that of a list.
 `Span` and `Pointer` take a type and an origin, and any other number of
@@ -226,7 +228,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 3108558227166626063
 
-MojoGrimoire.Check.annotationErrorIn 14208981473952917417
+MojoGrimoire.Check.annotationErrorIn 2948595048822418330
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 
@@ -236,7 +238,7 @@ MojoGrimoire.Check.archetypeName 15880518158240584641
 
 MojoGrimoire.Check.needlessBrackets 8103666270221250231
 
-MojoGrimoire.Check.memberTypeError? 15368216030335264739
+MojoGrimoire.Check.memberTypeError? 5728599356088448086
 
 MojoGrimoire.Check.originNameError 5317295571732764940
 ```

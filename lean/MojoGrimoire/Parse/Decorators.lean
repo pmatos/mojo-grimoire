@@ -29,6 +29,7 @@ def argNames : Expr → List Name
   | .method p _ es => rootName p ++ es.attach.flatMap fun ⟨e, _⟩ => argNames e
   | .unary _ a => argNames a
   | .binary _ a b => argNames a ++ argNames b
+  | .callValue _ c es => argNames c ++ es.attach.flatMap fun ⟨e, _⟩ => argNames e
   | .call f es => (if f.startsWith "$" then [] else [(f.takeWhile (· != '[')).toString]) ++ es.attach.flatMap fun ⟨e, _⟩ => argNames e
   | _ => []
 
@@ -102,10 +103,11 @@ def levelArgs (fuel : Nat) : Nat → P (List DecoratorArg)
 
 /-- The decorator that is the expression `e` (`expressionDecorator`), where `constants`
 are the names of the constants. The attribute counts only when the name before it is
-declared. -/
+declared. A text that is called stands in its place. -/
 def expressionDecorated (constants : List Name) (e : Expr) : Decorator :=
   let member := match e with
     | .place (.field (.var _) a) | .method (.var _) a _ => [.level a]
+    | .callValue _ (.str s) _ => [.text s]
     | _ => []
   { name := if e matches .method (.var _) _ _ | .place (.var _) then calledDecorator else expressionDecorator, args := some (.other ((argNames e).filter (!constants.contains ·)) :: member) }
 

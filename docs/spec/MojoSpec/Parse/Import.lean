@@ -98,6 +98,11 @@ and has a declaration of each. A call of
 of one of the two functions without a call has no effect.
 :::
 
+:::readable MojoGrimoire.Parse.namedTypes
+*Rule: small types that every file has.* `AddressSpace`, `SIMDLength`, `CallingConvention`,
+`RawFileDescriptor` and `OriginSet` need no import.
+:::
+
 :::readable MojoGrimoire.Parse.importedTwice
 *Rule: no second declaration.* An import declares the names that it lists. A
 struct, a trait or a function with the name of an import is a `duplicate`.
@@ -122,7 +127,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 12813211477536848778
+MojoGrimoire.Parse.withBuildImports 17299841936822251714
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
@@ -133,4 +138,6 @@ MojoGrimoire.Parse.memoryOwn 1829562043275103188
 MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
 MojoGrimoire.Parse.structNames 15497095894489452394
+
+MojoGrimoire.Parse.namedTypes 716791555616323555
 ```

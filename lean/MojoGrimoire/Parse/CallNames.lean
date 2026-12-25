@@ -89,4 +89,7 @@ def Stmt.blockCallNames : List Stmt → List Name
   | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
 end
 
+/-- Whether the function `fd` calls something with empty brackets, `f[](x)`. -/
+def FunDecl.emptyBrackets (fd : FunDecl) : Bool := (Stmt.blockCallNames fd.body).any (·.endsWith "[]")
+
 end MojoGrimoire.Parse

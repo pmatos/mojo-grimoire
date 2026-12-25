@@ -19,6 +19,11 @@ about the build describes, so `optimization_level` is 3,
 `std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
 `always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
 hold one, for a decorator `@inline(e)`.
+An `AddressSpace` holds a number, which `value()` gives as a `SIMDLength`, and prints as its name,
+such as `AddressSpace.shared`, or as `AddressSpace(7)`. A `SIMDLength` is made of an `Int`,
+also implicitly, is compared and computed with like one, and does not print. A
+`CallingConvention` is made of a text, also implicitly, a `RawFileDescriptor` of an `Int`. An
+`OriginSet` has no value that a program can write.
 `abort()` and `abort(m)`, for a text $`m`, are of the type `Never` and end the
 program. What the machine then reports has no meaning here.
 :::
@@ -41,7 +46,7 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 8677255815502746072
+MojoGrimoire.Parse.smallSource 6511308249600820281
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 

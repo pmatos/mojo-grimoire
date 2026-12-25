@@ -62,6 +62,7 @@ private def g : List String := ["def g(i: Int) -> Int:", "    print(\"g\", i)", 
 
 -- A target of `for` that is no place, after the names in it.
 #guard rejects ["var y = 1", "for y + 1 in range(2):", "    print(nosuch)"] "immutablePlace"
+#guard rejects ["for (g(1)) in range(2):", "    pass"] "immutablePlace" g
 #guard rejects ["for nosuch + 1 in range(2):", "    print(1)"] "unknownVariable"
 
 -- `var` between two operands, after their names.
@@ -86,6 +87,9 @@ private def decorated (d : String) : List String :=
 #guard rejects ["print(1)"] "unknownVariable" (decorated "@(nosuch + 1)")
 #guard rejects ["print(1)"] "invalidDecorator" (decorated "@(0.5)")
 #guard rejects ["print(1)"] "invalidDecorator" (decorated "@C")
+#guard rejects ["print(1)"] "missingMethod" (decorated "@\"a\"()")
+#guard rejects ["print(1)"] "noMatchingInit" (decorated "@Q()")
+#guard rejects ["print(1)"] "typeMismatch" (g ++ decorated "@g(\"a\")")
 
 -- The decorators before `pass`, a docstring after a constant and a `;` at file scope
 -- change nothing.

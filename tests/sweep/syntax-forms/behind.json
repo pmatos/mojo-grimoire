@@ -2,17 +2,12 @@
   "note": "Probes of tests/sweep/syntax-forms/ on which the model is behind the compiler, each with its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "syntax-forms/al_f1": 1600,
-    "syntax-forms/cv_elem_getitem_ref": 1600,
+    "syntax-forms/cv_elem_getitem_ref": 2047,
     "syntax-forms/dots_21": 1600,
     "syntax-forms/dp_dotted_order": 1600,
-    "syntax-forms/f_gty": 1600,
-    "syntax-forms/f_struct2": 1600,
     "syntax-forms/fi_async_call": 1600,
     "syntax-forms/fi_async_main": 1600,
     "syntax-forms/rn_store": 1600,
-    "syntax-forms/s_gty": 1600,
-    "syntax-forms/s_sqrt0": 1600,
-    "syntax-forms/s_str_call": 1600,
-    "syntax-forms/sl_dict": 1600
+    "syntax-forms/sl_dict": 1770
   }
 }

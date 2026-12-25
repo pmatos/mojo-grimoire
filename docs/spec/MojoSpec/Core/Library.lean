@@ -288,7 +288,7 @@ MojoGrimoire.Core.orderedForm 2970131445786515002
 
 MojoGrimoire.Core.orderedForm? 12348010419780051706
 
-MojoGrimoire.Core.smallNames 7327918836199414205
+MojoGrimoire.Core.smallNames 17597704211468421779
 
 MojoGrimoire.Core.randomNames 4558647430156373534
 

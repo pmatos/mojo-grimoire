@@ -65,5 +65,5 @@ the members of structs, numbers and the library's types.
 
 Probed and modelled on 2026-12-25 (#1819): `MojoGrimoire.Parse.ExpectedMembers`,
 `MojoGrimoire.Parse.CaseValues` and `MojoGrimoire.Comptime.ExpectedConstants`. The programs on which the
-model is behind are in [`behind.json`](behind.json): `min` and `max`, a keyword argument of `.m(n=3)`, `.a`
+model is behind are in [`behind.json`](behind.json): `min(.a, .b)`, a keyword argument of `.m(n=3)`, `.a`
 in a comprehension or a loop's list, and the errors of a few rare places.

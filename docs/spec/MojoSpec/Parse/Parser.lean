@@ -34,6 +34,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{type\_of}(e)~(.x \mid \mathit{args})^* \\
+ & \mid & \mathit{type}~(.x)^+ \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~({*} \mid {*}{*})^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
@@ -96,7 +97,7 @@ MojoGrimoire.Parse.effects 17824087933242100734
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 18321208960548702247
+MojoGrimoire.Parse.ty 4319558573732215246
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -112,5 +113,5 @@ MojoGrimoire.Parse.functionTrait 17049494224781683363
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.bareTy 810829851796878544
+MojoGrimoire.Parse.bareTy 11610869694695220624
 ```

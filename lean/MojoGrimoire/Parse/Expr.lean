@@ -4,7 +4,7 @@ import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Slices
-import MojoGrimoire.Parse.Term
+import MojoGrimoire.Parse.TypeCounts
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
@@ -323,27 +323,20 @@ def primary (fuel : Nat) : P Term :=
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
       if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
-      let applied := bareTy (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
+      dropEmptyBrackets x
+      let argument := collectionArgument (arith n [addOps, mulOps])
+      let applied := bareTy (expr n) argument (n + 1)
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication applied x then
           return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
-        let _ ← next
-        unless ← acceptSym "[" do
-          if (← atSym ".") && !(← atListField) then fail "a method of `List` as a value"
-          return .place (.var "List")
-        let t := typeArgument (← heldType (annotation n))
-        let _ ← acceptSym ","
-        expectSym "]"
-        unless (← acceptSym "(") do return .expr (typeValue (.list t))
-        match ← argList n with
-        | [] => return .expr (.list (.list t) [])
-        | args =>
-          return .expr (.listInit t args)
+        return ← listTerm (annotation n) (typeArgs (expr n) argument n "]") (exprList n ")") (argList n)
+      if x == "Array" && (← bracketsFollow x) then
+        if let some t ← countedArray? applied (exprList n ")") (argList n) then return t
       if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
       if (← appliesHere x) && (← bracketsFollow x) then
         let t ← applied
-        return ← appliedTerm x t (exprList n ")") (argList n)
+        return ← countedTerm x t (exprList n ")") (argList n)
       if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
         return .expr (← pointerFrom (pointerApplied (← applied)) (argList n))
       if ← fenceNext x then return .expr (← fenceCall)

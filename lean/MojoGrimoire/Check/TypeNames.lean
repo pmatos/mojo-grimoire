@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.WrittenValue
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.TypeMembers
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Foreign
@@ -234,10 +235,10 @@ of the program, `copy` and the methods that every struct has among them, is a
 value; a field needs an instance, and has no meaning on the type; and any other
 is no attribute of `x`. -/
 def memberTypeError? (prog : Program) (param : Bool) (s : Name) : Option CheckError := do
-  let x :: k :: _ := s.splitOn "." | none
+  let x :: k :: more := s.splitOn "." | none
   match nameKind prog x with
-  | .type | .trait | .function =>
-    let some sd := findStruct prog x | return .unknownAttribute x k
+  | .type | .trait | .function | .generic =>
+    let some sd := findStruct prog x | return libraryMemberError param (namedTy x) x (k :: more)
     if sd.fields.any (·.1 == k) then none else
     let declared := sd.methods.countP (·.name == k) + sd.methods.countP (·.name == overloadName k 1)
     if declared == 0 && !(["__init__", "__deinit__"].contains k || k == "copy" && sd.copying != .none) then
@@ -292,14 +293,19 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .fn _ _ (.abi text) => some (abiError text)
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
-      if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
+      if g.startsWith "." then
+        argumentError prog ps <|> ps.types.head?.map (libraryMemberError param · "" ((g.splitOn ".").drop 1))
+      else if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
       else
         let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
         match known.filter (· != ps.types.length), argumentError prog ps with
         -- The names of the arguments come before their number, and that before their kinds.
         | some _, some e@(.unknownVariable _) => some e
-        | some n, _ => some (.arityMismatch g n ps.types.length)
+        | some n, _ =>
+          -- One more is how keys are hashed, which no type says.
+          if ["Dict", "Set", "Counter"].contains g && ps.types.length == n + 1 then some typeArgumentMismatch
+          else some (.arityMismatch g n ps.types.length)
         | none, e => e
     else if isIndexInvalid ps effect then some (.invalidType r)
     else paramNameError prog [] ps <|> annotationErrorIn prog false r

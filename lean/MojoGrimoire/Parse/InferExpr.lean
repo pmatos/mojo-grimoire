@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.ExpectedMembers
 import MojoGrimoire.Parse.GetterCalls
+import MojoGrimoire.Parse.TypeCounts
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -142,7 +143,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call f args =>
-    let typed := Thunk.mk fun _ => inferList prog env [] args
+    let typed := Thunk.mk fun _ => inferList prog env (besideArgs prog f args fun _ => inferList prog env [] args) args
     if f == typeCall then typeAlone prog args else
     if let some g := boundName? f then
       boundCall prog env g typed (inferArgs prog env · args) else
@@ -178,7 +179,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (borrowedTransfer <| env.printArg prog ·)
         else if params.isEmpty then typed.get.map (textArg prog f)
         else inferArgs prog env params args
-      (.call f (xs ++ pad), if hidden then none else
+      (.call (unboundCallee prog f) (xs ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env xs)
         else sig.elim (unsignedResult prog f args) (some ·.result))
   | .method p "$seen" args =>

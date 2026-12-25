@@ -370,10 +370,12 @@ def crashReport : String := "the report of "
 
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
-it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
+it. Every file has `debug_assert`, `breakpoint` and the types without an import. -/
 def smallNames : List (Name × String) :=
   [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
-   ("InlineLevel", "std.builtin.inline_level"),
+   ("InlineLevel", "std.builtin.inline_level"), ("AddressSpace", "std.memory"), ("OriginSet", "std.origin"),
+   ("RawFileDescriptor", "std.io"), ("CallingConvention", "std.builtin.calling_convention"),
+   ("SIMDLength", "std.builtin.simd_length"),
    ("platform_map", "std.sys.info"),
    ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
    ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),

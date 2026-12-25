@@ -78,7 +78,7 @@ MojoGrimoire.Parse.valueDecorators 9023379135337457668
 
 MojoGrimoire.Parse.checkFieldwise 8830124463674157101
 
-MojoGrimoire.Parse.argNames 4978765614361148997
+MojoGrimoire.Parse.argNames 16434040923839842499
 
 MojoGrimoire.Parse.argInt 13857569303279939489
 
@@ -88,7 +88,7 @@ MojoGrimoire.Parse.levelArgs 9542688039245594088
 
 MojoGrimoire.Parse.rootName 3501566774539769001
 
-MojoGrimoire.Parse.expressionDecorated 8218225406296817860
+MojoGrimoire.Parse.expressionDecorated 4365509499528916420
 
 MojoGrimoire.Parse.refuseExpressions 416732722285920703
 ```

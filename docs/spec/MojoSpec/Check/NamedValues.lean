@@ -37,7 +37,8 @@ functions and of modules follow the same rule. A trait of the prelude has no mem
 that its name gives, not even one that it asks for: `Writer.write` is
 `unknownAttribute`. A parameter of a generic type has no value while nothing gives it one, so
 `Optional.T` is `arityMismatch`; any other member of such a type is an unknown attribute, also of
-one that the file imports, such as `Set`. A subscript of a type's name
+one that the file imports, such as `Set`. Which members `AddressSpace` has depends on the
+machine, so one that it lacks is `violatedConstraint`. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
 none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
 parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
@@ -63,7 +64,7 @@ MojoGrimoire.Check.missingIterError 2596521214693755164
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 8890860986118561604
+MojoGrimoire.Check.lackedError? 4459400622302870743
 
 MojoGrimoire.Check.lackedPart? 14991066121651149211
 

@@ -80,4 +80,13 @@ def TyEnv.expectedMember (prog : Program) (env : TyEnv) (exp : Ty) (f : Name) (a
       | t, none => (.method (.var (Print.tyText t)) c (rest infer []), none)
     | _, _ => (.call CaseFault.untyped.callee [], none)
 
+/-- The types that are expected of the arguments `args` of a call of `f`: of `min` and `max`,
+where one starts with `.name`, the type that another has alone, which `typed` infers. -/
+def besideArgs (prog : Program) (f : Name) (args : List Expr) (typed : Unit → List (Expr × Option Ty)) :
+    List Ty :=
+  if !["min", "max"].contains f || !args.any startsExpected || (findFun prog f).isSome then [] else
+  match (args.zip (typed ())).find? (!startsExpected ·.1) with
+  | some (_, _, some t) => args.map fun _ => t
+  | _ => []
+
 end MojoGrimoire.Parse

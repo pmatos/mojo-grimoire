@@ -102,4 +102,7 @@ private def two : List String :=
 #guard prints ["p(L.a, .b)", "p(.b, L.a)"] ["L(v=1)", "L(v=0)"]
   ["def p[T: Copyable & Writable](x: T, y: T):", "    print(y)"]
 
+-- `min` and `max` take the type of the other argument.
+#guard prints ["var x = 5", "x = min(x, .MAX)", "print(x, max(3, .MIN), min(.MAX, 3))"] ["5 3 3"]
+
 end MojoGrimoireTest.Parse.ExpectedMembers

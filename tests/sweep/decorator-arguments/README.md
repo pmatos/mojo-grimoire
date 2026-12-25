@@ -79,6 +79,5 @@ its message.
 
 The model follows these rules. `behind.json` lists what it leaves out:
 
-- the class of the error of a function of the library that is not imported (`al_size`);
 - an alignment that is a parameter, whose value it does not check (`al_param_bad`);
 - a decorator before an `import` (`st_import`).

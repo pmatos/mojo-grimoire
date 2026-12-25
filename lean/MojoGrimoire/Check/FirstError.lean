@@ -270,7 +270,7 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
     | [] =>
       if nameKind prog u.name == .unknown && (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
         let some (x, e) := needlessBrackets prog u.name |
-          throw ⟨who, (nameError prog false u.name).getD (.unknownVariable u.name)⟩
+          throw ⟨who, (nameError prog (u.depth ≥ 1 && !u.inFn) u.name).getD (.unknownVariable u.name)⟩
         resolveTraits prog x
         throw ⟨who, e⟩
       resolveTraits prog u.name

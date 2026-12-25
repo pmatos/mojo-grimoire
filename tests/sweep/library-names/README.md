@@ -100,6 +100,21 @@ This rule explains the recorded result of every probe in this folder.
     names of the module (`star_*`), as
     [modules](../modules/README.md) says for any file.
 
+11. **Types that every file has and few programs name** (`nt_*`).
+    - `AddressSpace(n)` is made of an `Int`, and from no other value nor by
+      itself. `GENERIC`, `GLOBAL`, `SHARED`, `CONSTANT` and `LOCAL`, also in small
+      letters, are 0, 1, 3, 4 and 5. It is written `AddressSpace.generic`, or
+      `AddressSpace(9)` for a number without a name, can be compared by
+      `==` alone, and `Int(a)` is its number. `value()` is an `SIMDLength`. Any
+      other member is `violatedConstraint` (`nt_as_*`).
+    - `SIMDLength` is a number of lanes: it is made from an `Int` without a call,
+      has the operators of whole numbers and all comparisons, and `Int(n)`
+      gives the number. It is not written and has no truth (`nt_sl_*`).
+    - `CallingConvention` is made from a text that names one, also without a call,
+      and can be compared (`nt_cc_*`). `RawFileDescriptor(n)` holds the number of a
+      file and shows nothing of it (`nt_fd_*`), and `OriginSet` can only be named
+      (`nt_os_*`).
+
 ## Not recorded
 
 | What | Result |

@@ -110,19 +110,26 @@ type arguments written, as the call of the instance it names
 (`instanceName`), with its type arguments in the order of its type parameters
 (`bindTypeArgs`). A function that takes any writer by a type parameter has no
 instances. With one that reads as a value too, it reads as a call of
-a value of `f` at an index. -/
+a value of `f` at an index. Empty brackets give a function nothing, and are an error
+of a type without parameters, as any argument there is. -/
 def explicitCall (prog : Program) (e : Expr) : Expr :=
   let callee (f : Name) (as : List String) : Name :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
     let writes := tps.isEmpty && (findFun prog f).any takesWriter
-    if writes || !as.isEmpty && as.all (· == "_") then f else instanceName f as
+    if writes || as.all (· == "_") && (tps.isEmpty || !as.isEmpty) then f else instanceName f as
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
     if (findFun prog f).isNone then e else
       .call (callee f (((indices? a).getD [a]).map typeArgText)) args
   | .call f args => match decodeInstance f with
-    | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else e
+    | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else
+      -- A type of the library under a name of its own, `Path[]`, is no call with empty brackets.
+      if as.any (· != "") || (findStruct prog f).isSome then e
+      else if (Check.preludeFunctions ++ Check.preludeOverloaded).contains g then .call g args
+      else if (findStruct prog g).isSome || Check.preludeTypes.contains g then
+        .callValue .unknown (.place (.index (.var g) (.int 0))) args
+      else e
     | none => e
   | e => e
 
@@ -255,7 +262,9 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
 type argument read as such (`explicitCall`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
-  if prog.generics.isEmpty && !prog.funs.any takesWriter then prog else
+  let empty := prog.funs.any FunDecl.emptyBrackets || prog.structs.any fun sd =>
+    (sd.init.toList ++ sd.replacedInits ++ sd.methods).any FunDecl.emptyBrackets
+  if prog.generics.isEmpty && !prog.funs.any takesWriter && !empty then prog else
   let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 

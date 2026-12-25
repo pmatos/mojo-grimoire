@@ -283,7 +283,7 @@ def lowered (raw : Program) : Program :=
 each `type_of(e)` in its signature, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
-  let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.mapIn id (explicitCall raw) fd)
+  let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter && !FunDecl.emptyBrackets fd then fd else FunDecl.mapIn id (explicitCall raw) fd)
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
   let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
   let fd := FunDecl.withTuples raw fd

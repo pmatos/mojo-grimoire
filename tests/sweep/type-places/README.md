@@ -43,6 +43,19 @@ this one is about everything else that a program can write in such a place.
    - After `None`, a trait or a type parameter they are `notAList`
      (`a_none_br`, `a_trait_br`, `a_param_br`).
    - A comma may follow the last argument (`t_*_trail`).
+   - In a call, `X[](…)` is `X(…)`, whose arguments give the parameters: a
+     type of the library, or a function, also one without parameters
+     (`br_26`, `br_41`, `br_52`, `br_57`). A type without parameters
+     has none to give, so `Int[](3)` is `arityMismatch` (`br_10`, `br_54`).
+   - A call that gives only some of the parameters fits no initializer:
+     `Array[Int](1, 2)` and `Dict[Int]()` are `noMatchingInit`, once the
+     names in the arguments are found (`br_13`, `br_31` to `br_37`). So is a call
+     of the name alone whose arguments do not give the parameters, `Optional()`
+     (`br_3`, `br_44`).
+   - More arguments than parameters are `arityMismatch`, before the
+     arguments of the call are looked at (`br_4`, `br_34`). `Dict`, `Set` and
+     `Counter` have one more, which says how keys are hashed and is no type:
+     `Set[Int, Int]` is `typeMismatch` (`br_62`, `br_69`).
 
 5. **A type alone in an expression is a value**, of a type of its own,
    `AnyStruct[List[Int]]`. It may be left unused and compared (`l_expr_stmt`,
@@ -56,14 +69,23 @@ this one is about everything else that a program can write in such a place.
    `Optional.T`, is `arityMismatch` (`b_opt_T`), and one that the type lacks
    `unknownAttribute`. A method can be called with its receiver as the first
    argument (`b_opt_method_call`).
+7. **A member of a type where a type stands** (`mb_*`). `List[Int].T` is the type that the
+   parameter has, so `x: List[Int].T` holds an `Int`. Without parameters `List.T` is
+   `arityMismatch`. A method or a constant, as in `x: Int.MAX`, is `valueAsType`, a
+   method that the type declares several times `ambiguousCall`, a field `unknownVariable`, and any
+   other name `unknownAttribute`. As a type argument, in `List[Int.MAX]`, a method and a
+   constant are `typeMismatch`, and the rest is the same. An error in the brackets
+   comes first. The members of a variable follow the rule too (`mb_param`), which the model
+   does not.
 
 ## Probes
 
 `t_*` put each form of an expression into each place of a type. `g_*` and
 `c_*` have conditions that are not known or no `Bool`, `a_*` compare names,
 number and kind of what the brackets hold, and `e_*` have such brackets in an
-expression. `l_*` have types with brackets as parts of expressions, `n_*` as
-values in each kind of statement, and `b_*` types without their parameters.
+expression, as `br_*` do in calls. `l_*` have types with brackets as parts of expressions, `n_*` as
+values in each kind of statement, `b_*` types without their parameters, and `mb_*` members of
+types in places for a type.
 
 A conditional type without its `else` and a loop over `List, 1` are syntax errors, and
 are in `tests/parse/type_places.cases.json`.
@@ -71,10 +93,12 @@ are in `tests/parse/type_places.cases.json`.
 ## Status
 
 The model follows these points (`Parse/TypeExpression.lean`,
-`Comptime/TypeExpressions.lean`, `Check/NamedValues.lean`). `behind.json` lists what it differs on:
+`Comptime/TypeExpressions.lean`, `Check/NamedValues.lean`, `Check/TypeMembers.lean`). `behind.json` lists what it differs on:
 brackets after a variable, a constant or a type parameter of the function
-(`a_var_br`, `a_const_br`, `a_param_br`), wrong brackets in an expression
-(`e_*`), a conditional type that is called (`t_expr_if_ctor`), and an unknown
-name in an arm beside other errors (`c_order_4`), members of generic types
-that are missing or methods (`b_*`), and a type that a `for` or an `if` takes
+(`a_var_br`, `a_const_br`, `a_param_br`), a conditional type that is called (`t_expr_if_ctor`), and an unknown
+name in an arm beside other errors (`c_order_4`), methods of generic types
+as values or with their receiver as an argument (`b_*`), members of a parameter in the type of
+the next (`mb_param*`), methods of a dictionary, a set or a view where a type stands (`mb_dict_get`,
+`mb_set_add`, `mb_span_len`), brackets before a member or keyword arguments (`br_40`, `br_55`), a call of
+`Scalar`, `Counter` or a number with empty brackets (`br_59`, `br_68`, `br_81`), and a type that a `for` or an `if` takes
 (`n_list_for`, `n_list_if`).

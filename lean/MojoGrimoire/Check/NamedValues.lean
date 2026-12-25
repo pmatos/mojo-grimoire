@@ -58,7 +58,8 @@ assignment changes a flag that every struct has (`triviallyFlags`). A subscript
 origins, which take theirs by name; a trait takes none at all (#1597). A function
 has no members and no parameters either, and one of several of a name is
 `ambiguousCall`. A parameter of a generic type
-has no value while nothing gives it one (`genericParameters`). -/
+has no value while nothing gives it one (`genericParameters`). Any other member of
+`AddressSpace` is one that its machine lacks, a constraint. -/
 def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
   if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
   else if (findFun prog x).isSome then
@@ -70,7 +71,8 @@ def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
     then some (.arityMismatch x 0 1) else none
   else match (findStruct prog x).filter (!isLibraryDType ·) with
   | some sd =>
-    if !hasMember sd m then some (lackedMember x m)
+    if !hasMember sd m then
+      some (if x == "AddressSpace" && prog.imported.contains x then .violatedConstraint (.struct x) m else lackedMember x m)
     else if triviallyFlags.contains m && (fieldTy sd m).isNone then some (.immutablePlace (.field (.var x) m))
     else none
   | none => typeMemberError? prog x m <|>

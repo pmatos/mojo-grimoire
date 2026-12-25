@@ -1,11 +1,8 @@
 {
   "note": "Probes of tests/sweep/expected-names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "expected-names/call_10": 1819,
     "expected-names/call_11": 1819,
     "expected-names/call_21": 1819,
-    "expected-names/call_8": 1819,
-    "expected-names/call_9": 1819,
     "expected-names/form_25": 1819,
     "expected-names/form_33": 1819,
     "expected-names/form_34": 1819,
@@ -14,7 +11,6 @@
     "expected-names/num_18": 1819,
     "expected-names/num_22": 1819,
     "expected-names/num_23": 1819,
-    "expected-names/num_5": 1819,
     "expected-names/op_18": 1819,
     "expected-names/op_21": 1819,
     "expected-names/place_19": 1819,

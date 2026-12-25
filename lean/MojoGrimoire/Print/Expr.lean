@@ -139,6 +139,10 @@ def pairsText (args : List String) : String :=
 as it is read. -/
 def misfitNames : List Name := "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
+/-- What stands in the brackets after a type of the library that has fewer arguments there than
+parameters (`MojoGrimoire.Parse.countedTerm`). -/
+def shortNames : List (Name × String) := [("Array", "Int"), ("Dict", "Int"), ("DictEntry", "Int"), ("Tuple", "")]
+
 /-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
 `V[origin_of(a)].make`. -/
 def calleeText (f : Name) : String :=
@@ -147,11 +151,14 @@ def calleeText (f : Name) : String :=
   | _ => f
 
 /-- The text of the call `f` with arguments of the texts `args`. A construction
-that fits no initializer is written with keywords that no initializer has. -/
+that fits no initializer is written with keywords that no initializer has, or with too few
+arguments in brackets. -/
 def callText (f : Name) (args : List String) : String :=
   match misfitNames.find? (noMatchName · == f) with
   | some g => g ++ "(" ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
-  | none => calleeText f ++ "(" ++ ", ".intercalate args ++ ")"
+  | none =>
+    let f := (shortNames.find? (noMatchName ·.1 == f)).elim (calleeText f) fun (g, t) => g ++ "[" ++ t ++ "]"
+    f ++ "(" ++ ", ".intercalate args ++ ")"
 
 /-- What the cast `m` of a pointer has in its brackets when it makes one of
 the type `t` (`MojoGrimoire.Parse.pointerCast`). -/

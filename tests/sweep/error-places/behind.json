@@ -21,11 +21,8 @@
     "error-places/origin_value_43": 1596,
     "error-places/origin_value_47": 1596,
     "error-places/origin_value_58": 1596,
-    "error-places/out_span": 1596,
+    "error-places/out_span": 1946,
     "error-places/q_self_generic": 1596,
-    "error-places/t_int_method": 1596,
-    "error-places/t_list_zz": 1596,
-    "error-places/t_listint_zz": 1596,
     "error-places/t_new_self_nope": 1596,
     "error-places/t_var_zz": 1596
   }

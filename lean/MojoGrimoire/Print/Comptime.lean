@@ -154,6 +154,7 @@ def decoratorText (constants : List Name) (d : Decorator) : String :=
     | some [.other (x :: xs), .level a] =>
       let call := x ++ "." ++ a ++ "(" ++ ", ".intercalate xs ++ ")"
       if d.name == calledDecorator then "@" ++ call else if xs.isEmpty then "@" ++ x ++ "." ++ a else "@(" ++ call ++ ")"
+    | some [.other xs, .text s] => "@" ++ stringText s ++ "(" ++ ", ".intercalate xs ++ ")"
     | some [.other xs] => if d.name == calledDecorator then "@" ++ known else "@(" ++ (if xs.isEmpty then "0.5" else " + ".intercalate xs) ++ ")"
     | _ => "@" ++ known
   else
