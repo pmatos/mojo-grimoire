@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Constructed
 import MojoGrimoire.Check.Subscript
 import MojoGrimoire.Check.Target
 import MojoGrimoire.Check.PrintDrops
+import MojoGrimoire.Check.PointerCalls
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.Exit
 import MojoGrimoire.Check.ViewAccess
@@ -106,6 +107,7 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
       fun
         | .typeMismatch expected actual => throw (misfitPointer expected actual)
         | err => throw err
+  convertPointer prog t e
 
 /-- The type of the value of `return e`: a variable is copied, one that the
 function owns as much as any other, so its type must be implicitly copyable
