@@ -179,7 +179,7 @@ theorem exprStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : R
     simp only [expr, Option.bind_eq_bind, Option.bind_eq_some_iff] at acc
     obtain ⟨⟨_, _⟩, k, k'⟩ := acc
     simp only [stripExpr, evalExpr, explicitBuiltinCopy, Expr.asTransfer, Bool.and_true]
-    exact Sim.nested 1 1 (Ls st st' k k' g sc)
+    exact Sim.nested 1 1 (Ls _ _ st st' k k' g sc)
   | call =>
     have := Rs.kept st st' acc g sc (t := t) (T := T)
     obtain ⟨_, is, strip, -⟩ := call_shape acc (by rw [stripExpr]; rfl)

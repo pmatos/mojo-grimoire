@@ -87,7 +87,7 @@ omit [NoCopies prog] in
 theorem assign_elem {n : Nat} {x : Name} {b : Binding} {i e : Expr} {t : Ty} (look : env.lookup x = some b) (al : b.alias = false)
     (ty : b.ty = .list t) (same : ∀ p i j, locatedDrops (.index p i) j e = e) :
     (do if assignsSelf (.index (.var x) i) e = true then
-          storeSelf prog n (evaluators prog n env) (← placeRef prog n env (.index (.var x) i))
+          storeSelf prog n (evaluators prog n env) env (.index (.var x) i)
         else
           assignTo prog env (placeRef prog n env) (evalOperand prog n env) (loadOperand prog n env) (evalExpr prog n env)
             (evalExpr prog n env · true) (loadGetter prog n env)
@@ -157,7 +157,7 @@ theorem ends_vars {a : Expr} {pre early post : List Place} (acc : expr q h (.wit
   cases shape acc with
   | bare b => cases b
   | twice is =>
-    obtain ⟨_, -, k⟩ := place_twice is acc
+    obtain ⟨_, -, -, k⟩ := place_twice is acc
     exact one k
   | ends b =>
     cases b with
@@ -197,14 +197,14 @@ theorem same_drops {e : Expr} (k : expr q h e = some h') (p : Place) (i : Expr) 
   | bare b => exact b.drops
   | ends b => exact around k b.drops
   | twice is =>
-    obtain ⟨_, k', -⟩ := place_twice is k
+    obtain ⟨_, -, k', -⟩ := place_twice is k
     refine around k ?_
     have vars := ends_vars k'
     rw [locatedDrops, (Bare.place is).drops, keep fun p m => vars p (.inl m), keep fun p m => vars p (.inr (.inl m)), keep fun p m => vars p (.inr (.inr m))]
 
 omit [NoCopies q] in
 theorem value_drops {e : Expr} (k : value q h e = some h') (p : Place) (i : Expr) (j : Place) : locatedDrops (.index p i) j e = e := by
-  rcases value_acc k with k | ⟨a, pre, early, post, g, rfl, k, k'⟩
+  rcases value_acc k with k | ⟨a, pre, early, post, g, rfl, k, k', -⟩
   · exact same_drops k p i j
   · have keep {ps : List Place} (all : ∀ p ∈ ps, p ∈ pre ++ early ++ post) : (ps.map fun r => if r == .index p i then j else r) = ps := by
       refine (List.map_congr_left fun r m => ?_).trans (List.map_id ps)
@@ -269,7 +269,7 @@ theorem list_full {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.l
 omit [NoCopies q] in
 /-- The statement `xs[i] = e`. -/
 theorem elementStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (moves : ownsInits q false = false) {x : Name} {i e : Expr}
-    (list : h.list x = true)
+    (no : (Stmt.assign (.index (.var x) i) e).unmade? = none) (list : h.list x = true)
     (k : (expr q h i >>= read x >>= fun h => value q h e >>= read x) = some h') (g : Good s S) (sc : Scope s.store S.store h env)
     (inn : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.assign (.index (.var x) i) e)) (fun N => execStmt (stripProgram q) (N + 1) false env
@@ -281,9 +281,9 @@ theorem elementStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (moves : ownsInits q
   obtain ⟨b, u, look, ty⟩ := sc.isList list
   obtain ⟨b', look', -, al, -⟩ := sc.lookup (list_full sc list).choose_spec
   cases look'.symm.trans look
-  have unmade : ∀ i e, (Stmt.assign (.index (.var x) i) e).unmade? = none := fun _ _ => by simp [Stmt.unmade?]
+  have no' : (Stmt.assign (.index (.var x) (stripExpr i)) (stripExpr e)).unmade? = none := by simp [Stmt.unmade?, (value_bare ke).unmade]
   have right : ∀ p i j, locatedDrops (.index p i) j (stripExpr e) = stripExpr e := fun _ _ _ => (value_bare ke).drops
-  simp only [execStmt, unmade, assign_elem look al ty (value_drops ke), assign_elem look al ty right]
+  simp only [execStmt, no, no', assign_elem look al ty (value_drops ke), assign_elem look al ty right]
   have here : ExprOk q n := E n (Nat.le_refl _)
   refine Sim.level (Sim.noReturn ?_)
   refine (here false false ki g sc).bind fun v v' s₁ S₁ g₁ ⟨e, _, m₁⟩ => ?_

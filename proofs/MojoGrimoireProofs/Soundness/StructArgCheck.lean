@@ -110,7 +110,7 @@ theorem plainFields {prog : Program} {s : Check.State} {p : Place} {x : Name} {s
   | none => exact (placeTyFound prog s path).weaken fun _ ⟨v, hv⟩ => by rw [found] at hv; cases hv
   | some v =>
     obtain ⟨u, leads, plain⟩ := typed v found
-    exact CheckReads.ofRun (fun c => placeTy_fields (s := {s with changes := c}) found p steps u path leads) plain
+    exact (placeTyFields found path leads).weaken fun _ same => same ▸ plain
 
 /-- The parameter table and this operand's root variable agree on
 the declared struct type, and its convention permits the intended use.
