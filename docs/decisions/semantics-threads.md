@@ -31,10 +31,20 @@ thread can wait for what `main` does later; and a turn that can end at every
 step, since that is many times as slow and finds nothing more in a program
 without data races.
 
-## The order of an atomic operation
+## A data race stops the run
 
-The model gives each read the newest value, whatever its ordering, and also a
-`relaxed` one. The compiler can give an older one there, so a program that relies
-on more than `relaxed` promises can pass here. For a program with a data race the
-model gives the result of the order of turns that the run takes. The compiler
-gives it no defined result.
+Two accesses to one place race when two threads make them, one of them writes,
+they are not both atomic, and nothing says which comes first. The run stops with
+an error of the model's own, which names the place and both threads
+(ADR-2026-12-23-2355). With `--races` it writes the race to standard error and
+goes on.
+
+An access is to a place in the store and not to an address. The length of a list
+and its elements are different places, and so are two elements. The end of a
+value counts as a write. A place that no pointer leads to can be used only by
+its own thread, so nothing is noted for it.
+
+What the four orders of atomic operations and a fence hand from one thread to
+another follows the rules of C++, which the probes confirm. The model gives a
+`relaxed` read the newest value. The compiler can give an older one, so a program
+that relies on more than `relaxed` promises can pass here.
