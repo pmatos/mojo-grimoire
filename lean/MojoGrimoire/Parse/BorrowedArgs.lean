@@ -22,9 +22,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Whether a value of type `t` is register-passable and needs no
 destruction, so that a `@fieldwise_init` initializer borrows it. -/
 def borrowedField (prog : Program) (t : Ty) : Bool :=
-  trivialType (trivialStructs prog.structs) t && match t with
+  (match t with
     | .struct s => (findStruct prog s).any passedInRegisters
-    | t => t.byValue
+    | t => t.byValue) && trivialType (trivialStructs prog.structs) t
 
 /-- The parameters of the call of `f`, each with whether it borrows a
 transfer given to it: a read or a `ref` parameter, and a field of a

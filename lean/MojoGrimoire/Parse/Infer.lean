@@ -244,8 +244,8 @@ def inferDeclared (prog : Program) : Program :=
   let infer := fun (p : Program) =>
     let p := p.indexed
     let resolved := resolvedInOrder p
-    borrowProgram (withConversions
-      { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) })
+    borrowProgram (withConversions (Program.indexed
+      { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }))
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what
@@ -280,7 +280,7 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
   let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
   let fd := FunDecl.withTuples raw fd
-  if FunDecl.namesPointer fd then FunDecl.origins (unlocated raw) fd else fd
+  if FunDecl.namesPointer fd then FunDecl.origins (if FunDecl.namesField fd then unlocated raw else raw) fd else fd
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: inference fills in what the program leaves open, from the

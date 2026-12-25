@@ -14,7 +14,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 parameters in brackets. -/
 def isOpenMethod (m : Name) : M Bool := do
   let p := (← get).source
-  let ends (key : Name) := ((key.splitOn "#").headD "").endsWith ("." ++ m)
+  let last := "." ++ m
+  let ends (key : Name) := (key.takeWhile (· != '#')).endsWith last
   pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
 
 /-- A part of a value that a method reads or writes, with the struct of the

@@ -52,6 +52,32 @@ theorem overloadIndex_eq_none {n : Name} (h : n.back.isDigit = false) :
   · rfl
   · exact overloadIndex_eq_none (Bool.eq_false_iff.2 ‹_›)
 
+/-- `baseName`, for a run: a name whose last character is no digit and no `$`
+stays itself. -/
+def quickBaseName (n : Name) : Name :=
+  let c := n.back
+  if c.isDigit || c == '$' then baseName n else n
+
+@[csimp] theorem baseName_eq_quickBaseName : baseName = quickBaseName := by
+  funext n
+  unfold quickBaseName
+  dsimp only
+  split
+  · rfl
+  · rename_i h
+    rw [Bool.or_eq_true, not_or, String.back_eq, String.back?_eq, ← List.head?_reverse] at h
+    unfold baseName
+    rcases hr : n.toList.reverse with _ | ⟨c, r⟩
+    · rfl
+    · simp only [hr, List.head?_cons, Option.getD_some, Bool.not_eq_true] at h
+      rw [List.dropWhile_cons, h.1]
+      simp only [Bool.false_eq_true, ite_false]
+      split
+      · rename_i heq
+        injection heq with e _
+        simp [e] at h
+      · rfl
+
 /-- `wrap`, for a run: a small integer stays itself, and no power is
 computed. -/
 def quickWrap (n : Int) : Int :=

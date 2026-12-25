@@ -131,7 +131,7 @@ MojoGrimoire.Parse.inferRaw 6168603920247392898
 
 MojoGrimoire.Parse.lowered 441460508494787634
 
-MojoGrimoire.Parse.loweredFun 9385242901757771509
+MojoGrimoire.Parse.loweredFun 3861361059434643922
 
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
@@ -139,7 +139,7 @@ MojoGrimoire.Parse.parse 12017452527819454013
 
 MojoGrimoire.Parse.supplied 12686551972514329629
 
-MojoGrimoire.Parse.inferDeclared 17515592532569200966
+MojoGrimoire.Parse.inferDeclared 17826932586321672547
 
 MojoGrimoire.Parse.inferWithTuples 2421543642703986318
 
