@@ -1,0 +1,4 @@
+{"template": "element23.template", "cases": [
+{"name": "db_unV", "statements": ["def main():\n    var s = SXV()\n    match s:\n        case [.two(a, b), _]: print(\"x\", a.n, b.n)\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["get 0", "new 1", "new 2", "move 1", "move 2", "x 1001 1002", "del 1001", "del 1002", "end"]},
+{"name": "db_unVvar", "statements": ["def main():\n    var s = SXV()\n    match s:\n        case [.two(var a, V(n=2)), _]: print(\"x\", a.n)\n        case _: print(\"no\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["get 0", "new 1", "new 2", "move 1", "move 2", "del 1001", "del 1002", "no", "end"]}
+]}
