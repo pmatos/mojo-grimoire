@@ -1,0 +1,19 @@
+{"template": "borrowed.template", "cases": [
+{"name": "bt_p1", "statements": ["def rd(t: T) -> List[Int]: return [t.n]\nvar r = T(1)\nprint(\"s\")\nprint(len(rd(r^).copy()))\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "del 1", "1", "end"]},
+{"name": "bt_p2", "statements": ["def rd(t: T) -> T: return T(t.n + 1)\nvar r = T(1)\nprint(\"s\")\nprint(rd(r^).n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "del 1", "2", "del 2", "end"]},
+{"name": "bt_p3", "statements": ["def rd(t: T) -> Optional[T]: return Optional(T(t.n + 1))\nvar r = T(1)\nprint(\"s\")\nprint(rd(r^).value().n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "move 2", "del 1", "2", "del 2", "end"]},
+{"name": "bt_p7", "statements": ["var r = T(1)\nvar xs = [W(1), W(2)]\nprint(\"s\")\nfor ref w in xs: \n    var q = T(5)\n    w.rd(q^)\n    print(\"i\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["del 1", "s", "rd 5", "del 5", "i", "rd 5", "del 5", "i", "end"]},
+{"name": "bt_p8", "statements": ["var r = T(1)\nvar xs = [W(1), W(2)]\nprint(\"s\")\nref w = xs[0]\nprint(w.gt(r^))\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "del 1", "2", "end"]},
+{"name": "bt_p9", "statements": ["var r = T(1)\nvar xs = [1, 2]\nprint(\"s\")\nprint(xs[at(r^)])\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "del 1", "2", "end"]},
+{"name": "bt_p10", "statements": ["var r = T(1)\nvar xs = [1, 2]\nprint(\"s\")\nxs[at(r^)] = 4\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "del 1", "end"]},
+{"name": "bt_p11", "statements": ["var r = T(1)\nprint(\"s\")\nvar y = made(r^).m\nprint(\"end\", y)"], "outcome": "finished", "stdout": ["s", "del 1", "end 1"]},
+{"name": "bt_p12", "statements": ["var r = T(1)\nprint(\"s\")\nmade(r^).m += 1\nprint(\"end\")"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "bt_p13", "statements": ["var o = Optional(W(3))\nvar r = T(1)\nprint(\"s\")\nref w = o.value()\nw.rd(r^)\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "rd 1", "del 1", "end"]},
+{"name": "bt_p14", "statements": ["var xs = [(W(1), 2), (W(2), 3)]\nfor a, b in xs:\n    var q = T(5)\n    a.rd(q^)\n    print(\"i\", b)\nprint(\"end\")"], "outcome": "finished", "stdout": ["rd 5", "del 5", "i 2", "rd 5", "del 5", "i 3", "end"]},
+{"name": "bt_p15", "statements": ["var xs = [W(1), W(2)]\nfor i, a in enumerate(xs):\n    var q = T(5)\n    a.rd(q^)\n    print(\"i\", i)\nprint(\"end\")"], "outcome": "finished", "stdout": ["rd 5", "del 5", "i 0", "rd 5", "del 5", "i 1", "end"]},
+{"name": "bt_p16", "statements": ["var d = {1: W(1)}\nfor e in d.items():\n    var q = T(5)\n    e.value.rd(q^)\n    print(\"i\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["rd 5", "del 5", "i", "end"]},
+{"name": "bt_v1", "statements": ["var r = T(1)\nprint(\"s\")\nat(r^)\nprint(r.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "1", "del 1", "end"]},
+{"name": "bt_v2", "statements": ["var r = T(1)\nvar y = T(2)\nprint(\"s\")\nvar p = two(r^, y)\nprint(\"m\")\nprint(p[0][].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "m", "del 2", "1", "del 1", "end"]},
+{"name": "bt_v3", "statements": ["var r = T(1)\nvar y = T(2)\nprint(\"s\")\nvar p = two(r^, y)\nprint(\"m\")\nprint(p[0][].n)\nprint(r.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["s", "m", "del 2", "1", "1", "del 1", "end"]},
+{"name": "bt_v6", "statements": ["var a: List[T] = [T(1)]\nvar p = same(a^)\nprint(\"m\")\nprint(a[0].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["move 1", "m", "1", "del 1", "end"]}
+]}

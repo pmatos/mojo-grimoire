@@ -40,10 +40,11 @@ rule a second time.
 - A call whose elements lack what the function needs is
   `violatedConstraint`, and a constructor that fits no form is
   `noMatchingInit`, once its arguments are typed.
-- `List[T](copy=xs)` copies `xs` even at its last use, where the pin takes
-  the list itself: the copies and the destruction of the old elements can
-  be seen (`ct_copy_last`). It stays behind until a last use can be passed
-  on (#1891).
+- `T(copy=x)` and `T(move=x)` are calls of a hidden function that returns
+  its `var` parameter (`MojoGrimoire.Core.copyMaker`), so the pass that moves
+  a variable at its last use needs no rule for them
+  (`tests/sweep/made-copies/README.md`). Rejected: a kind of expression of
+  its own, which every pass and proof over expressions would have to know.
 - `unsafe_uninit_length=n` leaves elements that hold no value
   (`MojoGrimoire.Interp.unsetOf`, #1226). Each part of one gets its value on
   its own. A use before that is outside the subset, and so is the end of one

@@ -89,6 +89,11 @@ def itemsOf (piece : List Token) : Except SyntaxError (List Item) := do
   | .ident "__enum" :: .ident x :: _ => return item (.declares .struct x)
   | .ident "trait" :: .ident x :: _ => return item (.declares .trait x)
   | .ident "comptime" :: .ident x :: _ => return item (.declares .constant x)
+  -- A pattern stands under its first name.
+  | .ident "comptime" :: .sym "(" :: rest =>
+    match rest.find? (· != .sym "(") with
+    | some (.ident x) => return item (.declares .constant x)
+    | _ => throw ⟨first.line, "expected a name"⟩
   | .ident "comptime" :: _ => throw ⟨first.line, "expected a name"⟩
   | _ => return []
 

@@ -190,6 +190,8 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
     pure .none
   | "$temporaryName", [], _ =>
     .string <$> onFile "" fun s => let (name, random) := s.random.name 8; .done (name, { s with random })
+  | "$errorCode", [.string text], _ => pure (.int (errorCode text))
+  | "$errorShown", [.string text, .string kind], _ => pure (.string (errorShown text kind))
   | "$pathName", [.string path], _ => pure (.string (pathName path))
   | "$pathHead", [.string path], _ => pure (.string (pathHead path))
   | "$pathJoin", [.string path, .string other], _ => pure (.string (joinPaths path other))

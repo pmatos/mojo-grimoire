@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.iteratorOf MojoGrimoire.Parse.isIteratorTy MojoGrimoire.Parse.ownsElements
+:::readable MojoGrimoire.Parse.iteratorOf MojoGrimoire.Parse.isIteratorTy MojoGrimoire.Parse.borrowedIterator? MojoGrimoire.Parse.ownsElements
 *Definition: the type of an iterator.* It names the kind of iterator and the
 types of what it holds: the iterators it asks, a function, or a value. What
 points to a list, an array or a dictionary names its origin too, so the iterators over
 two lists have two types, and one variable cannot hold first the one and then the other.
-A range is an iterator itself. An iterator owns elements when one that it holds does.
+A range is an iterator itself. A `zip` names the iterators that it
+copied by `copy()` in the same way. An iterator owns elements when one that it holds does.
 :::
 
 :::readable MojoGrimoire.Parse.referenceIterators MojoGrimoire.Parse.givesReferences MojoGrimoire.Parse.reversedWalk?
@@ -43,6 +44,8 @@ its kind.
   walks, and `take(it, n)` at most `n`. `drop(it, n)` has `n` fewer, and `zip` the least of all
   iterators that have a bound. `cycle`, `count`, `take_while`, `drop_while` and `repeat` have at least 0, and no most.
   `product(a, b)` has the number of `a` times that of `b`, and what is left of the present round.
+- An iterator over a text is `ImplicitlyCopyable`, and it only reads the text. It has no bounds but for that of `bytes`,
+  whose bounds are the number of bytes left.
 - Only an iterator of values of `Bool` can be given to `any` and `all`.
 :::
 
@@ -78,5 +81,7 @@ MojoGrimoire.Parse.boundTexts 8287599181034546275
 
 MojoGrimoire.Parse.leastText 11092676978096403021
 
-MojoGrimoire.Parse.iteratorDecl 14673360223818590854
+MojoGrimoire.Parse.iteratorDecl 9666273864719230085
+
+MojoGrimoire.Parse.borrowedIterator? 18062091101152504098
 ```

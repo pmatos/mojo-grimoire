@@ -34,7 +34,8 @@ knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
 parameters, with their assigned parts. Where a name is declared more than
 once, the slots it stands for take the place of the declaration in scope in that
-order (`Ctx.ownedAfter`). An operation uses
+order (`Ctx.ownedAfter`), and a variable that takes a copy out of the hidden tuple of a pattern dies after
+the tuple (`takenAfter`). An operation uses
 directly the slots of the places among its operands, and, by reference,
 the slots that a call returning a reference passed by reference points
 into, so that they outlive it: `len(first(xs))` destroys `xs` once `len`
@@ -116,7 +117,7 @@ whole.
 *Lemma.* A release with nothing to release is the place read itself, and one with at least one place is that release around it.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.endDrops MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt
 *Definition: the explicit form.* An explicit expression, or list of
 operands, with the slots the input uses, the owners it transfers in whole or
 in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
@@ -131,7 +132,8 @@ the reference may point into: the other local variables die once the call is
 done, before the statement copies what the reference refers to. When the store
 makes a bit copy last (`Ctx.stored`), or the statement binds the reference with
 `ref` and copies nothing (`Ctx.bound`), the call leaves all of them to the
-statement. The hidden variables of the temporaries made in its operands
+statement. A value with a pointer that the operation takes at its last use dies
+once the operands are read, not when the operation is done (`givenLast`). The hidden variables of the temporaries made in its operands
 die with the temporaries that a call borrows, the last made first.
 :::
 
@@ -140,7 +142,7 @@ MojoGrimoire.Elab.Elaborated 866661503174140629
 
 MojoGrimoire.Elab.Elaborated.op 7459052283942305576
 
-MojoGrimoire.Elab.Elaborated.opAt 14695404334283378695
+MojoGrimoire.Elab.Elaborated.opAt 13634067550531398010
 
 MojoGrimoire.Elab.Ctx 14373941751466331731
 
@@ -210,9 +212,11 @@ MojoGrimoire.Elab.Ctx.valueOf_sl 12899233688166702449
 
 MojoGrimoire.Elab.literalMoved 6428830715317314853
 
-MojoGrimoire.Elab.Ctx.ownedAfter 8975250214680570052
+MojoGrimoire.Elab.Ctx.ownedAfter 3894157214799507168
 
 MojoGrimoire.Elab.Ctx.stored 732555023207181775
 
 MojoGrimoire.Elab.Ctx.bound 9285442180369127840
+
+MojoGrimoire.Elab.endDrops 15409475985423480295
 ```

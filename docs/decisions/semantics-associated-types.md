@@ -70,6 +70,22 @@ A value of a type parameter does not have the members of its type:
 `x.E` is `unknownAttribute`, while `T.E` and `type_of(x).E` name one
 (`MojoGrimoire.Comptime.valueMember`).
 
+This follows the value through a variable without a type and through a list, so
+the scope remembers the bounds that each variable's value lacks
+(`MojoGrimoire.Comptime.withSeen`).
+
+## A type that generic code knows
+
+With `comptime E = Int` in a trait, `T.E` is replaced by `Int` in the pass that checks
+each declaration once, so that a value of one is a value of the other. What the
+compiler does not do with `T.E` is refused where the type is still as
+written: a literal that would convert to it, `T.E(3)`, and the methods of
+`List[T.E]` that ask something of the elements
+(`MojoGrimoire.Comptime.refuseFixed`, `MojoGrimoire.Comptime.refuseHeld`).
+
+Rejected: an archetype of its own for such a member. Everything else that a
+program does with `T.E` needs `Int`, and each such use would need a conversion.
+
 ## Which error comes first
 
 Errors have turns (`MojoGrimoire.Check.Turn`), in the order in which the
@@ -87,10 +103,10 @@ earlier one.
 
 ## What waits
 
-- A literal does not convert to `T.E`, even where the trait fixes it as `Int`
-  (`at_const`, `ct_opaque_*`).
-- What the trait of `f` hides is forgotten when the value goes through a variable
-  without a type or a list (`pv_var_untyped`, `pv_list`).
+- A list or an `Optional` of a member that a trait fixes has to be given away, and
+  has no `==` and no `in` (`kn_l_drop`, `kn_l_eq`, `kn_optnone`).
+- Generic code copies a value of a type parameter also at its last use, and never
+  moves it (`at_loud`).
 - An error in the body of a default initializer is not found.
 - Two traits that bound one member differently, of which the struct takes the
   value from the other: the compiler loses the value, which is a likely bug
