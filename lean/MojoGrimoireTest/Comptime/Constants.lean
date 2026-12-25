@@ -204,4 +204,38 @@ def main():
     print(N)
 " ["7"]
 
+-- A vector, a static tuple and a variant are values of constants, of
+-- parameters and of the parts of other constants.
+#guard prints "from std.utils import StaticTuple, Variant
+def first[v: SIMD[DType.int32, 2]]() -> Int:
+    return Int(v[0])
+struct S:
+    comptime K = SIMD[DType.float32, 4](1, 2, 0.5, 4)
+comptime T = StaticTuple[Int, 2](4, 5)
+comptime V = Variant[Int, Bool](3)
+comptime P = (SIMD[DType.int32, 2](1, 2), 4)
+def main():
+    print(first[SIMD[DType.int32, 2](7, 8)](), S.K, S.K[2])
+    var t = T
+    var v = V
+    var p = P
+    print(t[1], v[Int], p[0], p[1])
+"
+  ["7 [1.0, 2.0, 0.5, 4.0] 0.5", "5 3 [1, 2] 4"]
+
+-- A text that is known at compile time keeps its type where a method, a field
+-- and a parameter pass it on.
+#guard prints "def size(what: StaticString) -> Int:
+    return what.byte_length()
+struct P[d: StaticString]:
+    var name: StaticString
+    def __init__(out self, name: StaticString):
+        self.name = name
+    def sum(self, what: StaticString) -> Int:
+        return size(what) + size(self.name) * 10 + size(Self.d) * 100
+def main():
+    print(P[\"abc\"](\"de\").sum(\"f\"))
+"
+  ["321"]
+
 end MojoGrimoireTest.Comptime.Constants

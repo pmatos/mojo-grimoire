@@ -3,8 +3,6 @@
   "behind": {
     "comptime-match/cu_generic": 1814,
     "comptime-match/hl_notlist": 1810,
-    "comptime-match/ho_optstr": 1820,
-    "comptime-match/ho_ssct": 1820,
     "comptime-match/ht_tupct2": 1810,
     "comptime-match/hx_dupassign2": 1810,
     "comptime-match/rd_intmax": 1810,
