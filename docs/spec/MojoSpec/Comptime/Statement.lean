@@ -41,7 +41,8 @@ variable that holds the name of a type is a `StaticString`. A `def` in a block
 declares a plain function or makes a closure. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
 A variable whose type leaves parameters open has them from its first value.
-A handler takes its error before anything else in it.
+A handler takes its error, of the common type of the errors in the body before it, before
+anything else in it.
 :::
 
 :::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.matchOfType? MojoGrimoire.Comptime.blockStep

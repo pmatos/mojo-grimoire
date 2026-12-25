@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.SelfType
 import MojoSpec.Parse.Dispatch
 import MojoSpec.Parse.BuiltinNames
+import MojoSpec.Parse.TupleMethods
 import MojoSpec.Parse.TupleTypes
 import MojoSpec.Parse.VectorTypes
 import MojoSpec.Parse.OptionalTypes
@@ -27,6 +28,7 @@ import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.FunctionSource
 import MojoSpec.Parse.InputSource
 import MojoSpec.Parse.SystemSource
+import MojoSpec.Parse.ErrorSource
 import MojoSpec.Parse.TemporarySource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.VectorSource
@@ -148,6 +150,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.TupleTypes "Declarations of tuple types" MojoSpec.Parse.TupleTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TupleMethods "Methods of tuples" MojoSpec.Parse.TupleMethods (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.VectorTypes "Declarations of vector types" MojoSpec.Parse.VectorTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OptionalTypes "The members of optional values" MojoSpec.Parse.OptionalTypes (level := 1)}
@@ -181,6 +185,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InputSource "Files, paths, input and arguments" MojoSpec.Parse.InputSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files, and the output streams" MojoSpec.Parse.SystemSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ErrorSource "The library's types of errors" MojoSpec.Parse.ErrorSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TemporarySource "Links and temporary files of the library" MojoSpec.Parse.TemporarySource (level := 1)}
 

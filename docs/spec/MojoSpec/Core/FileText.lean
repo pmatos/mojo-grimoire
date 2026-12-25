@@ -25,6 +25,13 @@ a directory that cannot be made because a file has its name, have texts of
 their own.
 :::
 
+:::readable MojoGrimoire.Core.errorCode MojoGrimoire.Core.errorShown
+*Definition: the parts of an error.* `repr` shows an error on a file as `IOError(…)` with
+its parts by name: the operation, the path if the text names one, the number if it has
+one, the kind and the reason. An error of the library's own has no number there. It counts as
+22, an invalid argument, for a mode that is none, and as 84, invalid bytes, otherwise.
+:::
+
 :::readable MojoGrimoire.Core.invalidFrom MojoGrimoire.Core.textOf
 *Definition: bytes as text.* Bytes are a text when they are valid UTF-8. When
 they are not, the error is the index of the first byte that starts no valid
@@ -68,4 +75,8 @@ MojoGrimoire.Core.pathHead 8489136793080749179
 MojoGrimoire.Core.pathSuffix 16378836034744665768
 
 MojoGrimoire.Core.joinPaths 15525128897691462563
+
+MojoGrimoire.Core.errorCode 6594954541921342256
+
+MojoGrimoire.Core.errorShown 1254845054551594676
 ```

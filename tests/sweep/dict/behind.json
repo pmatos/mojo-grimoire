@@ -3,8 +3,6 @@
   "behind": {
     "dict/en_o_def_int_thin_int": 1332,
     "dict/er_noraise_vs_type": 1770,
-    "dict/er_typed_raises_fn": 1770,
-    "dict/er_typed_raises_mismatch": 1770,
     "dict/im_type_use": 1770,
     "dict/im_use_value": 1770,
     "dict/l_ctor_bare": 1770,
