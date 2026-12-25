@@ -43,6 +43,7 @@ import MojoSpec.Comptime.Updates
 import MojoSpec.Comptime.OwnIndex
 import MojoSpec.Comptime.Hashers
 import MojoSpec.Comptime.Expression
+import MojoSpec.Comptime.Places
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Operators
@@ -207,6 +208,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Hashers "Hashers of the program for each type of number" MojoSpec.Comptime.Hashers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Places "Places in compile-time code" MojoSpec.Comptime.Places (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
 
