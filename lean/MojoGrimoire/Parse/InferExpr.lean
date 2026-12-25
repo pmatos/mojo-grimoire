@@ -51,8 +51,7 @@ struct that declares the method become calls of the method, as `Dispatch`
 decides (#191); a literal operand is inferred as an argument of the method's
 other parameter (`inferArg`, `literalArg`), so that one passed `mut` or `ref`
 stays a temporary. No method is chosen whose `mut` parameter an operand cannot
-be passed to: a `ref` binding may change what it points to when its target may.
-The value of an assignment through a setter is read when evaluated
+be passed to. The value of an assignment through a setter is read when evaluated
 (`eagerValue`). A user-defined subscript passed `mut` or `ref`, bound with `ref`
 or returned by reference stays a place without calling the getter (#198). A
 field, an element or a method of such a subscript is one of what the getter
@@ -148,7 +147,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
-    if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
+    if let some r := declaredValue? f args <|> (expectedCase prog exp f args (inferArgs prog env · args)).or
       (env.identity prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
