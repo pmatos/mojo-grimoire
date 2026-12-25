@@ -119,8 +119,6 @@ MojoGrimoire.Parse.chainStmts 13444975157640327319
 
 MojoGrimoire.Parse.linkValue 3528162328418068092
 
-MojoGrimoire.Parse.fixedIndices 0
-
 MojoGrimoire.Parse.lastTarget 17709750644658594862
 
 MojoGrimoire.Parse.targetRoot 8525670451697985976

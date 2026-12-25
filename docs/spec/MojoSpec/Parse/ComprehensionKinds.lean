@@ -48,5 +48,4 @@ MojoGrimoire.Parse.compKey? 11320202580960409957
 
 MojoGrimoire.Parse.compType? 5786965441392418719
 
-MojoGrimoire.Parse.untypedNumber 3964456067719739409
 ```
