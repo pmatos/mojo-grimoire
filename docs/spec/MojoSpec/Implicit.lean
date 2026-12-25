@@ -108,6 +108,7 @@ import MojoSpec.Parse.Lowering
 import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ComprehensionTypes
+import MojoSpec.Parse.ComprehensionPlace
 import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
 import MojoSpec.Parse.With
@@ -343,6 +344,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ComprehensionTypes "The type of a comprehension" MojoSpec.Parse.ComprehensionTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ComprehensionPlace "A comprehension given to a place" MojoSpec.Parse.ComprehensionPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ConditionalStmts "Statements with conditional expressions" MojoSpec.Parse.ConditionalStmts (level := 1)}
 

@@ -100,21 +100,25 @@ def isField : Place → Bool
 
 /-- The statements that start the body of a `for` which assigns each value to `e`
 (#1819). A place that an index or a call finds is first bound to a reference
-(`placeName`), since it is found once in each round. -/
-def storeTarget (e : Expr) : List Stmt :=
-  let value : Expr := .place (.var targetName)
-  let found := [.refDecl placeName e, .assign (.var placeName) value]
+(`placeName`), since it is found once in each round. `mark` tells the hidden
+names from those of another loop. -/
+def storeTarget (e : Expr) (mark : Name := "") : List Stmt :=
+  let value : Expr := .place (.var (targetName ++ mark))
+  let found := [.refDecl (placeName ++ mark) e, .assign (.var (placeName ++ mark)) value]
   match e with
   | .place p => if isField p then [.assign p value] else found
   | _ => found
 
 /-- The variable that a `for` which binds the pattern `bound` as `b` says gives
 each element, and the statements that take the element apart, a tuple or a sequence held by
-a hidden variable, `h` for a tuple, or that store it into a place that exists already. -/
+a hidden variable, `h` for a tuple, or that store it into a place that exists already.
+Another `h` than that of a `for` marks the other hidden names too. -/
 def loopTarget (b : LoopBinding) (bound : Expr) (h : Name := unpackName) : Name × List Stmt :=
   match bound with
   | .place (.var x) => (x, [])
-  | .place p => (targetName, storeTarget (.place p))
+  | .place p =>
+    let mark := if h == unpackName then "" else h
+    (targetName ++ mark, storeTarget (.place p) mark)
   | .call "$elements" ps =>
     let h := nestedName sequenceName h 0
     -- A view of the elements that `*` takes is a value of its own.

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.ComprehensionTypes
+import MojoGrimoire.Parse.ComprehensionPlace
 
 /-!
 The statements that hold conditional expressions (#1753).
@@ -46,6 +47,11 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
   match s with
   | .decl x t (some e) =>
     let exp := env.collectionType prog false t
+    if x != "_" && !isUnpacked x && (env.lookup x).isNone && !Expr.names x e then
+      if let some f ← sc.filling? exp e then
+        sc.emit (.decl x f.ty (some f.start))
+        sc.fill (.var x) f
+        return []
     match (if x == "_" || isUnpacked x then none else sc.madeInPlace? env exp e) with
     | some (u, c, a, b) =>
       sc.emit (.decl x u none)
@@ -53,6 +59,12 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure []
     | none => pure [.decl x t (some (← sc.loadLiteral (← sc.lower exp e)))]
   | .refDecl x e =>
+    if !isUnpacked x && (env.lookup x).isNone && !Expr.names x e then
+      if let some f ← sc.filling? .unknown e then
+        sc.emit (.decl x f.ty (some f.start))
+        modify fun st => { st with env := { st.env with localRefs := x :: st.env.localRefs } }
+        sc.fill (.var x) f
+        return []
     match sc.madeInPlace? env .unknown e with
     | some (u, c, a, b) =>
       if registerValue prog u then
@@ -80,6 +92,12 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.emit (.decl h t (some (← sc.lower t e)))
       return [.assign (.index q i) (← sc.heldValue h)]
     let exp := ((inferPlace prog env p).ty).getD .unknown
+    -- A setter takes the finished value.
+    if let some f ← (if setsSubscript prog env p then pure none else sc.filling? exp e) then
+      let p ← sc.hoistPlace (← sc.lowerPlace p)
+      sc.emit (.assign p f.start)
+      sc.fill p f
+      return []
     match (if storesDirectly prog env p then sc.madeInPlace? env exp e else none) with
     | some (u, c, a, b) =>
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b

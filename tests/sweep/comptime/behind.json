@@ -1,11 +1,6 @@
 {
   "note": "Probes of tests/sweep/comptime/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime/comp_key_constant": 1814,
-    "comptime/comp_key_local": 1814,
-    "comptime/comp_key_parameter": 1814,
-    "comptime/comp_key_part": 1814,
-    "comptime/comp_set_constant": 1814,
     "comptime/const_list_for": 1814,
     "comptime/const_multi_tuple": 1814,
     "comptime/const_underscore": 1814,

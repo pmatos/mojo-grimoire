@@ -23,7 +23,7 @@ the brackets do not choose the type. A type without the method is
 `missingMethod` where a list is expected.
 :::
 
-:::readable MojoGrimoire.Parse.compType? MojoGrimoire.Parse.compKey? MojoGrimoire.Parse.textLiteral
+:::readable MojoGrimoire.Parse.compType? MojoGrimoire.Parse.compKey? MojoGrimoire.Parse.numberLiteral MojoGrimoire.Parse.textLiteral
 *Rule: the type of a comprehension.* Where no type is expected, the brackets
 give it: `List[T]`, `Set[T]` or `Dict[K, V]`, of the types that `var y = e`
 gives `y` for the element, the key and the value. The elements of a set and the
@@ -31,17 +31,19 @@ keys of a dictionary must be ones that a hash table can hold: hashable, equatabl
 and copyable. Any other is a `typeMismatch`. A literal of a number or a text is
 such an error too, as in `{1 for x in xs}` and `{"a": x for x in xs}`, although
 `{1}` is a set. `True`, a literal as the value and a literal in a
-comprehension whose type is expected are not.
+comprehension whose type is expected are not, and neither is `UInt8(1)`.
 :::
 
 ```pins
+MojoGrimoire.Parse.numberLiteral 12787018383163588885
+
 MojoGrimoire.Parse.emptyValue 5802110229557791313
 
 MojoGrimoire.Parse.fills 3706464385358164482
 
 MojoGrimoire.Parse.textLiteral 10204038599732976955
 
-MojoGrimoire.Parse.compKey? 16197560088090172665
+MojoGrimoire.Parse.compKey? 11320202580960409957
 
 MojoGrimoire.Parse.compType? 5786965441392418719
 ```

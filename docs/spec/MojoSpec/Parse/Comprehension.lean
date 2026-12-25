@@ -24,15 +24,16 @@ $$`\begin{array}{lcl}
 The first clause is a `for`. An iterable and a condition $`o` are expressions
 other than a conditional, so an `if` after one begins the next clause. The
 names that a `for` binds are known in the clauses after it and in the element, the
-key and the value $`e`, but not in its own iterable.
+key and the value $`e`, but not in its own iterable. A part of a pattern may be a
+place that exists already, as in `[1 for a[0] in xs]`, which each round assigns to.
 :::
 
 ```pins
-MojoGrimoire.Parse.compClauses 1209456156020116190
+MojoGrimoire.Parse.compClauses 0
 
 MojoGrimoire.Parse.startsComprehension 5976343924884523302
 
 MojoGrimoire.Parse.compEnd 9451876139931209771
 
-MojoGrimoire.Parse.comprehension? 9531270716882622725
+MojoGrimoire.Parse.comprehension? 3515431125434992866
 ```

@@ -361,12 +361,12 @@ def primary (fuel : Nat) : P Term :=
       pure (.expr e)
     | some (.sym ".") => .expr <$> memberOfExpected (argList n)
     | some (.sym "[") =>
-      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) (do pure (← chain n).toExpr) n then
         return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | some (.sym "{") =>
-      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) (do pure (← chain n).toExpr) n then
         return .expr e
       let _ ← next
       .expr <$> braces n [] []
