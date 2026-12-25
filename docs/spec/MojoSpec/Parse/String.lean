@@ -42,12 +42,12 @@ literals does not fit `join`, though a variable holding the same lists
 does: its elements have no type of their own yet.
 :::
 
-:::readable MojoGrimoire.Parse.iterMember? MojoGrimoire.Parse.ownText MojoGrimoire.Parse.textMethod MojoGrimoire.Parse.textIndex
+:::readable MojoGrimoire.Parse.ownText MojoGrimoire.Parse.textMethod MojoGrimoire.Parse.textIndex
 *Rule: a view as the receiver.* A view of a text takes the methods of a `String` that only
 read it, `isnewline` and `is_codepoint_boundary`. A method that gives a view gives a
 `StaticString` when the text is a literal or a `StaticString`. `format` writes a copy of
 each view among its arguments. A subscript must name its unit, so `v[0]` has no
-matching getter. An iterator over a text has methods of its own.
+matching getter.
 :::
 
 :::readable MojoGrimoire.Parse.splitForm MojoGrimoire.Parse.unkeptPieces
@@ -124,5 +124,4 @@ MojoGrimoire.Parse.splitForm 10232673772560209756
 
 MojoGrimoire.Parse.unkeptPieces 4896707316742348180
 
-MojoGrimoire.Parse.iterMember? 9743175927360161762
 ```

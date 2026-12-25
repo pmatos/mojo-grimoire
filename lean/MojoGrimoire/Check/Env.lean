@@ -37,8 +37,8 @@ def byValueIn (prog : Program) (t : Ty) : Bool :=
     | _ => false
 
 /-- Whether `p^` leaves the value of type `t` in `p` usable: one used by
-value, and a view (#1225), but no iterator (#1820). -/
-def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t && !isTextIter t
+value, and a view (#1225). -/
+def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
@@ -51,7 +51,7 @@ def typeName : Ty → Name
   | .struct s => (rangeType? (.struct s)).elim (heldStruct s) (·.baseName)
   | .list _ => "List"
   | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) => "StringSpan"
-  | t@(.listIter _ (.view _)) => (textIter? t).elim "Span" (·.typeName)
+  | .listIter _ (.view _) => "Span"
   | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ (.held ..) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"

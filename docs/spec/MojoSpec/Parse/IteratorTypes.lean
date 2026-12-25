@@ -43,6 +43,8 @@ its kind.
   walks, and `take(it, n)` at most `n`. `drop(it, n)` has `n` fewer, and `zip` the least of all
   iterators that have a bound. `cycle`, `count`, `take_while`, `drop_while` and `repeat` have at least 0, and no most.
   `product(a, b)` has the number of `a` times that of `b`, and what is left of the present round.
+- An iterator over a text is `ImplicitlyCopyable`, and it only reads the text. It has no bounds but for that of `bytes`,
+  whose bounds are the number of bytes left.
 - Only an iterator of values of `Bool` can be given to `any` and `all`.
 :::
 

@@ -201,7 +201,12 @@ def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : S
 /-- The loop `loop`, whose variables know the places that its references are
 bound to (`TyEnv.locate`, #1822). -/
 def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=
-  let outer := loop.setup.foldl (TyEnv.locate prog) loop.outer
+  -- The list that no place of the program holds has a hidden name, of which only the loop knows the type.
+  let named (env : TyEnv) : Stmt → TyEnv
+    | .refDecl x e => if (env.lookup x).isSome then env else ((exprAt prog env.located e).map (env.push x ·.ty)).getD env
+    | _ => env
+  let origins := (loop.setup.foldl (fun env s => (named env s).locate prog s) loop.outer).origins
+  let outer := { loop.outer with origins }
   { loop with outer, inner := loop.next.foldl (TyEnv.locate prog) { loop.inner with origins := outer.origins } }
 
 end MojoGrimoire.Parse

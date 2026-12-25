@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Check.WriteCalls
 
 /-!
@@ -59,10 +60,10 @@ def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
   | _, _ => none
 
 /-- The method call `p.m(args)` of a place of type `t`, when it is the slice of a
-struct (`TyEnv.structSlice`), writes to a writer (`writingCall`) or walks a
-dictionary (`TyEnv.entriesCall?`). -/
+struct (`TyEnv.structSlice`), writes to a writer (`writingCall`), or walks a
+dictionary (`TyEnv.entriesCall?`) or a text (`TyEnv.textIterator?`). -/
 def TyEnv.earlyCall (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  env.structSlice prog p t m typed <|> writingCall prog p t m typed <|> env.entriesCall? prog p t m typed
+  env.structSlice prog p t m typed <|> writingCall prog p t m typed <|> env.entriesCall? prog p t m typed <|> env.textIterator? prog p t m typed
 
 end MojoGrimoire.Parse

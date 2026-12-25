@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Whether the method `m` of a text gives views of it, or a list or an iterator
 of them. -/
 def partMethod (m : Name) : Bool :=
-  (ViewOp.ofMethod m).isSome || (PieceOp.ofMethod m).isSome || (IterOp.ofMethod m).isSome || (sliceOf m).isSome ||
+  (ViewOp.ofMethod m).isSome || (PieceOp.ofMethod m).isSome || loopedPieces.any (·.1 == m) || (sliceOf m).isSome ||
     ["strip", "lstrip", "rstrip", "split", "splitlines", "removeprefix", "removesuffix"].contains m
 
 /-- The names that a loop of a comprehension over `source` with the pattern
@@ -53,7 +53,7 @@ def viewRoot (loops : List (Name × Expr)) : Nat → Expr → Option Place
     | .place p | .transfer p | .copy p => placeRoot loops fuel p
     | .method p m _ => if partMethod m then placeRoot loops fuel p else none
     | .call f [a] => if f == "List" || f == "reversed" || f == "StringSpan" then viewRoot loops fuel a
-      else if f == compCall then clausesRoot loops fuel a else none
+      else if f == "enumerate" then viewRoot loops fuel a else if f == compCall then clausesRoot loops fuel a else none
     | _ => none
 
 /-- The place that the elements of the comprehension with the clauses `e` are

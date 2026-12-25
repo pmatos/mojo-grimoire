@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ErrorTypes
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.IteratorSource
+import MojoGrimoire.Parse.TextIterSource
 import MojoGrimoire.Parse.PointerOrigins
 
 /-!
@@ -183,7 +184,7 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
       (bound : String × String) : Option StructDecl := do
     let copying := if copies.contains .none then Copying.none else .explicit
     let listed := takeText self "self"
-    let sd ← read elem (("I", i) :: more) (("TAKE2", takeText ((ts[1]?).getD .unknown) "self.rest") :: ("TAKEN", listed) ::
+    let sd ← read elem (("I", i) :: more) (("AGAIN", takeText ((ts[1]?).getD .unknown) "self.rest") :: ("TAKEN", listed) ::
       texts ++ [("TAKE", takeText i "self.inner"), ("LEAST", bound.1), ("MOST", bound.2)])
       ([source, nextIterSource, boundsIterSource, takenIterSource] ++ walking copying ++ tested elem)
     pure { sd with copying, conformances := ["Movable", "Deinitable", "Iterator", "Iterable"] ++ if copying == .none then [] else ["Copyable"] }
@@ -207,6 +208,18 @@ def iteratorDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl 
       some { fd with name := "$read", origin := fd.origin.map (·.map fun o => { o with steps := o.steps.filter (!· matches .mut _) ++ [.mut false] }) }
     return { sd with methods := sd.methods ++ read, copying := .implicit
                      conformances := ["Movable", "Deinitable", "Iterator", "Iterable", "Copyable", "ImplicitlyCopyable"] }
+  -- An iterator over a text only shows it.
+  if let some (m, _) := textIterKinds.find? (·.2 == g) then
+    let p := match ← ts.head? with
+      | .listIter t (.held _ o) => Ty.listIter t (.held .reading o)
+      | t => t
+    let u := if m == "codepoints" then codepointTy else if m == "bytes" then .num (.int .uint8)
+      else if m == "grapheme_indices" then tuple [.int, p] else p
+    let count := if m == "bytes" then "self.__len__()" else ""
+    let sd ← read u [("P", p)] [("TAKEN", "self.__next__()"), ("LEAST", if count == "" then "0" else count), ("MOST", if count == "" then "-1" else count)]
+      (textIterSources m ++ [nextIterSource, boundsIterSource, takenIterSource, copiedIterSource, listedIterSource])
+    return { sd with copying := .implicit, conformances := (if m == "grapheme_indices" then [] else ["Sized"]) ++
+                      ["Movable", "Deinitable", "Iterator", "Iterable", "Copyable", "ImplicitlyCopyable"] }
   match g, ts, elems with
   | "_OwnedIter", [.list u], _ => owning u (.list u) ownedIterSource "len(self.items)" .none
   | "_OwnedKeyIter", [t], _ => do owning (← collectionPart? prog "_KeyIter" t).1 t ownedKeySource "len(self.items._entries)" .none

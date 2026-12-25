@@ -163,7 +163,7 @@ def StringOp.onlyView : StringOp → Bool
 /-- Whether the prelude String declares the member `m`, modelled or
 not. -/
 def stringHasMember (m : Name) : Bool :=
-  (StringOp.ofMethod m).any (!·.onlyView) || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
+  (StringOp.ofMethod m).any (!·.onlyView) || givesParts m || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
     unmodelledStringMembers.contains m
 
 /-- The members of the prelude String that are not methods: constants,
@@ -256,7 +256,7 @@ def unmodelledLiteralMembers : List Name :=
 
 /-- Whether a literal declares the member `m`, modelled or not. -/
 def literalHasMember (m : Name) : Bool :=
-  literalModelled m || (textWriterBase m).isSome || unmodelledLiteralMembers.contains m
+  literalModelled m || givesParts m && m != "bytes" && m != "grapheme_indices" || (textWriterBase m).isSome || unmodelledLiteralMembers.contains m
 
 /-- The members of a literal that are not methods, each probed on the
 pin: a type, a value, and the compile-time flags. -/
@@ -390,7 +390,6 @@ def StringOp.raises (op : StringOp) (literal : Bool) : Bool :=
   | .format _ => !literal
   | .text op => op.raises literal
   | .view op => op == .decode true
-  | .iter op => op.raises
   | _ => false
 
 /-- Whether the operation `op` takes only a value of a literal type for

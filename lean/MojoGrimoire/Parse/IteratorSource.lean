@@ -373,7 +373,7 @@ struct Walk:
                 self.asks = False
                 self.rest = self.second.copy()
             try:
-                return TAKE2
+                return AGAIN
             except:
                 self.asks = True
 
@@ -483,6 +483,10 @@ struct Walk:
 
     def nth(var self, n: Int) -> Maybe:
         var left = n
+        if n < 0:
+            # The run ends here.
+            var none = [n]
+            left = none[n]
         while True:
             try:
                 var taken = TAKEN

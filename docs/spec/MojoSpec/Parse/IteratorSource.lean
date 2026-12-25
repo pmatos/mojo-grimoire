@@ -77,7 +77,7 @@ that no variable holds is never copied.
 - `next(it)` moves the element once more than `__next__` does.
 - `it.bounds()` gives the least number of elements that are left, and the most if there is one.
 - `it.count()` and `it.nth(n)` own the iterator and take elements to the end, or up to the one
-  after `n` others, which `nth` gives in an `Optional`.
+  after `n` others, which `nth` gives in an `Optional`. A negative `n` ends the run.
 - `List(it)` makes a copy of `it` that says how many elements there are at least, reserves room for them, and
   walks another copy. Each element moves three times.
 - `any(it)` and `all(it)` take elements until the answer is known.

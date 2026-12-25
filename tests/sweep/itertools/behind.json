@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/itertools/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "itertools/i_str": 1825,
     "itertools/ij_product_take_1_product": 1825,
     "itertools/ir_68": 1825,
     "itertools/ir_71": 1825,

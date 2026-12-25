@@ -17,7 +17,20 @@ private def text : String := "var s: String = \"aéb\""
 #guard prints [text, "var it = s.codepoints()", "_ = it.next()", "print(List(it), len(it))"] ["[é, b] 2"]
 #guard rejects [text, "var it = s.codepoints()", "s += \"x\"", "print(len(it))"] "invalidatedReference"
 #guard rejects [text, "print(Bool(s.codepoints()))"] "noMatchingInit"
-#guard outside [text, "print(s.codepoints().count())"] 2
+#guard prints [text, "print(s.codepoints().count(), s.bytes().bounds())"] ["3 (4, 4)"]
+#guard prints [text, "var it = s.codepoint_slices()", "var o = it.next()", "print(o.value(), it.peek_next().value(), it.next_back().value())"]
+  ["a é b"]
+#guard rejects [text, "print(s.codepoints().next().value())"] "immutablePlace"
+#guard rejects [text, "var it = s.graphemes()", "var o = it.next()", "s += \"x\"", "print(o.value())"] "invalidatedReference"
+
+-- Each grapheme cluster comes with the number of its first byte.
+#guard prints [text, "for i, g in s.grapheme_indices():", "    print(i, g)"] ["0 a", "1 é", "3 b"]
+#guard rejects [text, "print(len(s.grapheme_indices()))"] "noMatchingInit"
+
+-- An iterator that a variable holds stays where it is when a loop walks it.
+#guard prints [text, "var it = s.codepoint_slices()", "for c in it:", "    print(c)", "print(len(it))"] ["a", "é", "b", "3"]
+#guard prints [text, "var e = enumerate(s.graphemes())", "_ = next(e)", "print(next(e)[1])"] ["é"]
+#guard rejects [text, "var it = s.graphemes()", "for c in it:", "    c = s[byte=0:1]"] "immutablePlace"
 
 -- A list of views shows the text that they are taken from.
 #guard prints [text, "print([c for c in s.codepoint_slices()])"] ["[a, é, b]"]

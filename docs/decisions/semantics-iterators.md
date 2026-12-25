@@ -30,5 +30,15 @@ program with an iterator of its own are in
 - **`product` of three or four** is `product` of the first and of the rest, with a struct around it that makes one tuple of the two
   (`flatIterSource`).
 
+- **An iterator over a text holds a view of the text that is left** (`TextIterSource`), of a type that names
+  the origin, or a `StaticString`. It asks the text for two things that no program can name, its first part and the
+  number of its parts (`IterOp`), and cuts the first part off by a slice. So `next()`, `peek_next()`, `nth` and the
+  bounds are Mojo text, and a change of the text invalidates the iterator, its parts and its `Optional`s by the rules of
+  held views. This replaced an iterator type of the text operations, for which each method was a case in
+  the checker and the interpreter. A loop or `List` over `s.codepoints()` itself still takes a list of the parts
+  (`iterPieces`), which is faster. In `enumerate` or `zip` the iterator makes the tuples, since the type of a tuple names
+  the origin of the view in it.
+- **The parts only read the text**, also where the program could change it: `StringSpan` has an origin that only reads.
+
 Left for later: functions with a parameter `I: Iterator`, the order in which some values without a name
-die, and iterators over a text, which are lists of views until they have a type of their own (#1820).
+die.

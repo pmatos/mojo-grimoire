@@ -104,7 +104,6 @@ of a `StaticString` to a byte that never dies (#1820). -/
 def elementsPointer (t : Ty) : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩
-  if isTextIter t then none else
   match t with
   | .listIter (.struct "$text") (.view _) =>
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], bytePointer .reading (.parts [⟨pointedSelf, []⟩]), none, false⟩

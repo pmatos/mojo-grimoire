@@ -103,7 +103,7 @@ where
       (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
-  | t@(.listIter u l) => !isTextIter t && refConforms u l (meets u k) k
+  | .listIter u l => refConforms u l (meets u k) k
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
@@ -141,7 +141,7 @@ def tyKey : Ty → String
   | .list t => s!"List[{tyKey t}]"
   | .array t n => s!"Array[{tyKey t}, {n}]"
   | t@(.listIter u (.view _)) =>
-    if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
+    if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
   | _ => "?"
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among

@@ -11,7 +11,8 @@ def main():
 ```
 
 - Of an iterator that a variable holds: one as an argument of a function whose
-  parameter is an `Iterator` or an `Iterable`. When a value that an iterator
+  parameter is an `Iterator` or an `Iterable`; and `iter(a^)` of an array whose elements are values of a
+  struct that the program declares. When a value that an iterator
   owns is passed on to another iterator, a value it no longer needs may die earlier than in
   the compiler, and the tuple of a round of `enumerate` or `zip` may die after a variable
   that was copied out of it
@@ -65,8 +66,7 @@ def main():
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
-  gives inside a `try`; an import of `TString`. Of an iterator over a text:
-  `s.grapheme_indices()`, `nth`, `count` and `bounds`, and `next()` of one that gives views.
+  gives inside a `try`; an import of `TString`.
   Of the views of a text: a change or a copy of a list of them, a list literal of them
   followed by a use of their text, one in a tuple that is not taken apart at once, in a set or in a
   dictionary, the result of a generic function that gives one back, one as a value of a

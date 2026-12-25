@@ -74,10 +74,9 @@ or a comprehension. A copy or a transfer of such a list, its methods, such as `a
 `pop`, and a list literal of views as the argument of a function are outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.hiddenView MojoGrimoire.Parse.TyEnv.takesIterator
+:::readable MojoGrimoire.Parse.hiddenView
 *Views in other values.* A dictionary, or another value that holds a view and is no list, tuple or optional
-value, is outside the subset, unless the view is a text for C. So is an iterator over a text as an argument of a function that has
-no rule for it.
+value, is outside the subset, unless the view is a text for C. An iterator that holds a view is in the subset.
 :::
 
 :::readable MojoGrimoire.Parse.outsideTemplate MojoGrimoire.Parse.TypedScope.heldTemplate
@@ -196,8 +195,6 @@ MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
 MojoGrimoire.Parse.hiddenView 5307533265143909418
-
-MojoGrimoire.Parse.TyEnv.takesIterator 12612300741895710895
 
 MojoGrimoire.Parse.TyEnv.viewList 5988034476714359447
 ```

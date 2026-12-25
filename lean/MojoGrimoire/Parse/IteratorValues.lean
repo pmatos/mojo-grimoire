@@ -26,7 +26,8 @@ def TyEnv.pointingIterator (prog : Program) (env : TyEnv) (g : Name) (reads : Bo
 
 /-- The iterator over the argument `a` of the type `t` that an iterator function
 takes, with its type. The version of the function that `taken` says owns it asks an iterator
-that no variable holds for itself, and the other one for a copy. -/
+that no variable holds for itself, and the other one for a copy. The owning version also takes
+one that a variable holds, which then has to be implicitly copyable. -/
 def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a : Expr) (taken := false) : Option (Expr × Ty) := do
   if (rangeType? t).isSome || isIteratorTy t && copyingOf prog t == .implicit then return (a, t)
   if isIteratorTy t then
@@ -34,7 +35,7 @@ def TyEnv.iteratorOver (prog : Program) (env : TyEnv) (reads : Bool) (t : Ty) (a
       | .place p => p
       | .transfer p => .transferred p
       | a => .deref "$refIterator" a
-    return (if a matches .place _ then .copy p else .method p (if taken then "$into" else "copy") [], t)
+    return (if a matches .place _ then (if taken then a else .copy p) else .method p (if taken then "$into" else "copy") [], t)
   if let .listIter _ (.view _) := t then
     let (e, u) := env.heldElement prog (a, some t)
     let u := iteratorOf "_ListIter" [← u]
@@ -85,8 +86,8 @@ def iteratorKinds : List (Name × Name) :=
 def TyEnv.iteratorValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   let typed (r : Expr × Ty) : Expr × Option Ty := (r.1, some r.2)
   let value : Option (Expr × Ty) := do
-    let over (reads : Bool) (a : Expr) (taken := true) : Option (Expr × Ty) := match a with
-      | .callValue t a [] => env.iteratorOver prog reads t a taken
+    let over (reads : Bool) (a : Expr) (taken : Option Bool := none) : Option (Expr × Ty) := match a with
+      | .callValue t a [] => env.iteratorOver prog reads t a (taken.getD !(a matches .place _))
       | _ => none
     let iterables (args : List Expr) : List (Expr × Ty) := args.filterMap fun
       | .callValue t a [] => some (match a with
@@ -119,9 +120,9 @@ def TyEnv.iteratorValue (prog : Program) (env : TyEnv) (r : Expr × Option Ty) :
         let t := iteratorOf g ((is ++ more).map (·.2))
         (construction t ((is ++ more).map (·.1) ++ last), t)
       match f, args with
-      | "zip", args => return make (← args.mapM (over true · ((env.iterablesOwned prog (iterables args)).getD true))) [] []
+      | "zip", args => return make (← args.mapM (over true · (env.iterablesOwned prog (iterables args)))) [] []
       | "product", args => do
-        let taken := (env.productOwned prog (iterables args)).getD true
+        let taken := env.productOwned prog (iterables args)
         let places := args.zipIdx.filterMap fun
           | (.callValue _ (.place p) [], k) => some (p, k)
           | _ => none
@@ -216,7 +217,7 @@ def TyEnv.iterValue? (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (Li
   let [(e, some t)] := args.get | none
   if f == "iter" then
     guard (t matches .list _ | .array .. | .listIter _ (.view _) || (collectionEntry? prog t).isSome || isOptionalTy t)
-    let (e, t) ← env.iteratorOver prog false t e
+    let some (e, t) := env.iteratorOver prog false t e | return (.call (iteratorCallee f) [e], none)
     return (e, some t)
   guard (isIteratorTy t)
   let u ← iteratorElem? prog t

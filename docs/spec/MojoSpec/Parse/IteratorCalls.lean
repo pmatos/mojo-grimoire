@@ -16,9 +16,12 @@ open MojoSpecSite
 its iterables and one that owns them. A place given to the version that owns
 costs 2, and an owned value, such as `xs^` or the result of a call, given to
 the one that reads costs 1. The lower sum wins, and equal sums are
-`ambiguousCall`. A range, and `reversed` of one, can only be read, and an
+`ambiguousCall`. A range, and any other iterator that can be copied implicitly, such as `iter(xs)`, `reversed(xs)` or
+`s.codepoints()`, can only be read, and an
 iterator that owns the elements it walks can only be owned. One over
-`enumerate(xs)`, such as `enumerate(enumerate(xs))`, does not own them.
+`enumerate(xs)`, such as `enumerate(enumerate(xs))`, does not own them. A variable that holds
+such an iterator is a place: with `e = enumerate(xs)`, `zip(e, [1])` reads both, `zip(e, [1], [2])` is
+`ambiguousCall`, and `zip(e, [1], [2], [3])` owns all and is `implicitCopy`.
 
 So `zip(a, b^)` reads both, and the elements of `b` are copied too. With
 three lists, `zip(a, b^, c^)` is `ambiguousCall`, and with four

@@ -12,8 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.TyEnv.pointingIterator MojoGrimoire.Parse.TyEnv.iteratorOver
 *Rule: the iterator over an argument.* Over a place it holds a pointer to it, over a view the view, and over a value the
-elements themselves. An iterator that a variable holds is copied when the variable gives it by name,
-and moved after `^`. A struct that declares `Iterable` gives its own iterator.
+elements themselves. An iterator that a variable holds is copied when the variable gives it by name to the version that reads,
+and moved after `^`. The version that owns copies it only if its type can be copied implicitly. A struct that declares `Iterable` gives its own iterator.
 :::
 
 :::readable MojoGrimoire.Parse.iteratorKinds MojoGrimoire.Parse.TyEnv.iteratorValue

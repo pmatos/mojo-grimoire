@@ -262,6 +262,8 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       let part := sharedPart h k
       if env.counters.contains part then
         [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+      -- A name for a view is a view of its own.
+      else if !(e matches .place (.var _)) && (inferExpr prog env .unknown e).2.any isView then [.decl x .unknown (some e)]
       else [.refDecl x (match e with
         | .transfer p => if moved then .place p else e
         | e => e)]
@@ -335,6 +337,9 @@ def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
   let (first, env) := run env opened
   (unpackStmt prog env s rest held).map fun ss =>
     let (own, env) := run env ss
+    let env := match s, ss with
+      | .refDecl .., [.decl x _ (some (.place _))] => { env with loopViews := x :: env.loopViews }
+      | _, _ => env
     (first ++ own, env)
 
 end MojoGrimoire.Parse
