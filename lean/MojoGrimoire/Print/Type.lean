@@ -133,7 +133,11 @@ def tyText : Ty → String
       | .reading => "ImmPointer["
       | _ => "Pointer[") ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter (.struct "$text") (.held k o) => "StringSpan[" ++ originText k o ++ "]"
-  | .listIter t (.held k o) => "Span[" ++ tyText t ++ ", " ++ originText k o ++ "]"
+  | .listIter t (.held k o) =>
+    (match k with
+      | .changing => "Span[mut=True, "
+      | .reading => "Span[mut=False, "
+      | _ => "Span[") ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"

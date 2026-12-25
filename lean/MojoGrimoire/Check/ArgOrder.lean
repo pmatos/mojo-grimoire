@@ -18,10 +18,9 @@ match (`copiesRef`). So a failing argument is checked once, and a chain of
 failing nested calls is checked once at each level. An argument checked
 on its own, such as an index or an operand, or an element of a literal,
 has no arguments after it, and its match does not wait (`deferMatch?`).
-The elements of a literal argument are not yet checked once (#335 part 3),
-nor is a call of a method whose receiver holds an index, which is checked
-again by reference as `resultCopyLast` does, so a chain of them still
-doubles at each level.
+Not yet checked once are the elements of a literal argument (#335 part 3) and a
+call of a method whose receiver holds an index (`resultCopyLast`): a
+chain of them doubles at each level.
 -/
 
 namespace MojoGrimoire.Check

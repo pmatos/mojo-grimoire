@@ -94,10 +94,11 @@ private def roundTrip (body : List String) (before : List String := []) : Bool :
 #guard prints ["print(f(xs[1:]))"] ["2"]
   ["def f[E: Copyable](s: Span[E, _]) -> Int:", "    return len(s)"]
 
--- Outside the subset: a value that holds views, and the origin of a whole
--- variable.
+-- Outside the subset: a value that holds views.
 #guard outside ["var l = List[Span[Int, origin_of(xs[0])]]()"]
-#guard outside ["var a: Span[Int, origin_of(xs)] = xs[1:]"]
+
+-- The origin of a whole variable is not that of its elements.
+#guard rejects ["var a: Span[Int, origin_of(xs)] = xs[1:]"] (· matches .typeMismatch ..)
 
 #guard roundTrip ["f(xs)", "var a: Span[mut=False, Int, _] = xs[0:]"]
   ["def f(s: Span[Int, _], t: Span[mut=True, Int, _]) -> Span[Int, s.origin]:", "    return s"]

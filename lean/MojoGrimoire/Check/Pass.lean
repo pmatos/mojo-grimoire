@@ -45,8 +45,7 @@ abbrev Below (β α : Type) [SizeOf β] (r : List Expr) : Type :=
   (x : β) → sizeOf x ≤ sizeOf r → CheckM α
 
 /-- Proves that a part of a value whose size the hypothesis `h` bounds,
-such as an element of a list or the elements of a literal in it, is no
-larger than that bound, for a check of `Below`. -/
+such as an element of a list, is no larger than that bound (`Below`). -/
 macro "below_bound " h:ident : tactic => `(tactic| (subst_vars; simp at $h:ident ⊢; omega))
 
 /-- Rejects unless the type `actual` is the type `expected`, or converts
@@ -71,9 +70,8 @@ def misfitOf (e : Expr) (expected actual : Ty) : CheckError :=
     if m == viewMade && t == u then .unprovenConstraint "__init__" else misfitPointer expected actual
   | _, _, _ => misfitPointer expected actual
 
-/-- Records the value put into the hidden variable `x` by an elaborated
-temporary expression. The slot is owned, empty and of the value's type.
-After the store it may be read or destroyed. -/
+/-- Records the value put into the hidden variable `x` by a temporary
+expression: the slot is owned, empty and of the value's type. -/
 def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   let v ← lookup x
   unless isTempName x && v.access == .owned do throw (CheckError.immutablePlace (.var x))
@@ -140,10 +138,9 @@ def resultCopyLast (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty)
       if ← retry then expectArg fit t (← tryCatch (check true) fun _ => throw err)
     throw err)
 
-/-- Whether `e` is a call or a method call that may return a reference, as
-its signature says, leaving the state as it was. Only then can checking `e`
-by reference differ from checking it as a value (`refResult`), so a
-nested index is not checked again at each level (#356). -/
+/-- Whether `e` is a call that may return a reference, as its signature says.
+Only then can checking `e` by reference differ from checking it as a value
+(`refResult`), so a nested index is not checked again at each level (#356). -/
 def returnsRef (prog : Program) : Expr → CheckM Bool
   | .call f _ => pure ((callSig prog f).toOption.any (·.origin.isSome))
   | .method p m args => do
