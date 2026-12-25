@@ -66,7 +66,7 @@ MojoGrimoire.Check.missingIterError 3729910453523538431
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 18341845564260167607
+MojoGrimoire.Check.lackedError? 1964053691897387201
 
 MojoGrimoire.Check.namesGeneric 14453350859531303463
 
@@ -75,4 +75,8 @@ MojoGrimoire.Check.namesPreludeTrait 6428332737771826821
 MojoGrimoire.Check.lackedPart? 14991066121651149211
 
 MojoGrimoire.Check.lackedCall? 2011483609154305016
+
+MojoGrimoire.Check.importsGeneric 9570863971755608176
+
+MojoGrimoire.Check.importedMisfit? 1206706432904588468
 ```

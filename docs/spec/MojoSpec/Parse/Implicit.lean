@@ -57,7 +57,7 @@ MojoGrimoire.Parse.fitsParam 16804870019157641070
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 
-MojoGrimoire.Parse.mergedValues 16728290207557898023
+MojoGrimoire.Parse.mergedValues 7572118895259015876
 
 MojoGrimoire.Parse.clashingFunctions 13480433804285173810
 ```
