@@ -16,10 +16,11 @@ one fails, or its `if` clause does, the program goes on with the next case,
 and what lives only in the case ends before that.
 :::
 
-:::readable MojoGrimoire.Parse.choiceName MojoGrimoire.Parse.addInferred MojoGrimoire.Parse.BodyScope.condition MojoGrimoire.Parse.BodyScope.runTest MojoGrimoire.Parse.BodyScope.runTests
+:::readable MojoGrimoire.Parse.choiceName MojoGrimoire.Parse.addInferred MojoGrimoire.Parse.BodyScope.condition MojoGrimoire.Parse.BodyScope.runTest MojoGrimoire.Parse.BodyScope.runTests MojoGrimoire.Parse.BodyScope.runReads
 *Rule: running a test.* The condition of a test is an expression over the
 subject, evaluated when its turn comes, with the calls that it makes. For
-`p | q`, the tests of `q` run only when one of `p` failed.
+`p | q`, the tests of `q` run only when one of `p` failed. What a case has read ends
+when the program goes on with the next case, the last value read first.
 :::
 
 :::readable MojoGrimoire.Parse.TestKey.alike MojoGrimoire.Parse.caseQuestion MojoGrimoire.Parse.BodyScope.caseTree
@@ -41,7 +42,6 @@ not needed: the subject is used for it, but it decides nothing.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.CaseRow 6968398094176667292
 
 MojoGrimoire.Parse.CaseRow.shared? 5060817551289552923
@@ -60,7 +60,7 @@ MojoGrimoire.Parse.addInferred 9903042251224841777
 
 MojoGrimoire.Parse.BodyScope.condition 1633700483457192428
 
-MojoGrimoire.Parse.BodyScope.runTest 956848069857740634
+MojoGrimoire.Parse.BodyScope.runTest 15152648168026521064
 
 MojoGrimoire.Parse.BodyScope.runTests 4454275400244927801
 
@@ -68,5 +68,7 @@ MojoGrimoire.Parse.TestKey.alike 5373820648801380098
 
 MojoGrimoire.Parse.caseQuestion 1209624231906061674
 
-MojoGrimoire.Parse.BodyScope.caseTree 14790239587123852040
+MojoGrimoire.Parse.BodyScope.caseTree 15560007208438809340
+
+MojoGrimoire.Parse.BodyScope.runReads 17184888436469118786
 ```

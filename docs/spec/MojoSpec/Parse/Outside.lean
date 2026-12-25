@@ -25,11 +25,11 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.outsideRest
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
-a reversal or overloaded type name, a range
+a reversal, a range
 member outside the subset, a `for` over anything other than a range,
 a list, an array, a view or a list iterator, a `for var` or `for ref` loop the subset does
 not cover (`outsideBinding`), a type argument applied to a struct of the
@@ -37,8 +37,7 @@ program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
 types are not specified yet, a member of a String or of a string literal that is not specified
-yet, a compile-time member of a value, or a pattern after the `*` of a list pattern
-that is no name. A type argument applied to
+yet, or a compile-time member of a value. A type argument applied to
 a name that the program declares as a struct, $`\mathsf{List}[\ldots]` or
 $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
 at the line of the name: the struct takes no type arguments, so Mojo
@@ -62,42 +61,39 @@ is a name, so a method may be named `lambda`.
 ```pins
 MojoGrimoire.Parse.thinFollows 8121384863584726275
 
+MojoGrimoire.Parse.isThin 12527225895785108232
+
+MojoGrimoire.Parse.nestedLine 9506652066522039534
+
 MojoGrimoire.Parse.Outside 11459961351761570382
-
-MojoGrimoire.Parse.outsideListMember 5954994708783797562
-
-MojoGrimoire.Parse.outsideArrayMember 15594161646418006343
 
 MojoGrimoire.Parse.ReadError 1850427191055935617
 
 MojoGrimoire.Parse.outsideOutSelf 704553898655704254
 
-MojoGrimoire.Parse.outsideRange 4030166704925271180
+MojoGrimoire.Parse.outsideRange 18096861195523671141
+
+MojoGrimoire.Parse.outsideFor 13923718055725877888
+
+MojoGrimoire.Parse.outsideBinding 14969819853443873045
 
 MojoGrimoire.Parse.outsideShadow 16110696893179396695
 
 MojoGrimoire.Parse.outsideFunValue 17424807065251365185
 
-MojoGrimoire.Parse.outsideOverload 17630947386767281919
-
-MojoGrimoire.Parse.shadowApplication 14171795658580987421
-
-MojoGrimoire.Parse.Outside.first 7009154487788037521
-
 MojoGrimoire.Parse.outsideFnListInit 5312157785749361821
 
-MojoGrimoire.Parse.outsideFor 13923718055725877888
+MojoGrimoire.Parse.outsideOverload 17630947386767281919
+
+MojoGrimoire.Parse.outsideListMember 5954994708783797562
+
+MojoGrimoire.Parse.outsideArrayMember 15594161646418006343
 
 MojoGrimoire.Parse.outsideStringMember 3993939839470259694
 
 MojoGrimoire.Parse.outsideLiteralMember 6861595464121548945
 
-MojoGrimoire.Parse.outsideBinding 14969819853443873045
+MojoGrimoire.Parse.shadowApplication 14171795658580987421
 
-MojoGrimoire.Parse.isThin 12527225895785108232
-
-MojoGrimoire.Parse.nestedLine 9506652066522039534
-
-MojoGrimoire.Parse.outsideRest 1779817625416678723
-
+MojoGrimoire.Parse.Outside.first 7009154487788037521
 ```

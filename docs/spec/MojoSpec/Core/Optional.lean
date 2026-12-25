@@ -22,8 +22,7 @@ hashers, `Slice`, `StaticString` and `Codepoint` are declared by the programs th
 *Definition: what an optional value holds.* An `Optional[T]` holds a list of at most
 one value of the type $`T`, which no program can name. What it holds is a
 place, the element of that list, and the reference that a method of the
-optional value returns points there. For a dictionary the reference points
-to the value of one of its pairs. Such a place lies in a part of the struct
+optional value returns points there. Such a place lies in a part of the struct
 that its user cannot name (`insideHidden`). An optional value can be copied when
 what it holds can. It holds the value itself, as an array of one element does
 (`heldInside`), so a move of the optional value moves what it holds. The lanes of
@@ -37,7 +36,6 @@ of the cases of a `union`.
 :::
 
 ```pins
-
 MojoGrimoire.Core.optionalName 16316088690998782927
 
 MojoGrimoire.Core.isOptionalName 2692298025639764681
@@ -52,7 +50,7 @@ MojoGrimoire.Core.heldField 17964420330779208588
 
 MojoGrimoire.Core.heldPlace 16422632311819507757
 
-MojoGrimoire.Core.referent 3874522161965010299
+MojoGrimoire.Core.referent 7272597635454555517
 
 MojoGrimoire.Core.heldBy 229326461103735015
 

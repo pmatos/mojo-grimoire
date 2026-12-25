@@ -61,8 +61,9 @@ open MojoGrimoireTest.Parse.RangeProgram
   some (.finished ["0"])
 #guard rejects ["var r = range(2)", "print(r.__iter__().__next__())"] "immutablePlace"
   (raises := true)
-#guard outside ["var r = range(2)", "var f = r.__next__"] 2 (raises := true)
-#guard outside ["var r = range(2)", "var t: range = iter(r)"] 2 (raises := true)
+#guard rejects ["var r = range(2)", "var f = r.__next__"] "unsupportedBoundMethod"
+  (raises := true)
+#guard rejects ["var r = range(2)", "var t: range = iter(r)"] "ambiguousCall" (raises := true)
 #guard prints ["var r = range(2)", "var t = iter(r)", "t.curr = 1", "print(next(t), next(r))"]
   ["1 0"] (raises := true)
 #guard prints ["var r = range(2)", "print(len(iter(r)))"] ["2"] (raises := true)

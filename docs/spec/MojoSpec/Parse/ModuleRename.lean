@@ -10,9 +10,29 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.Block.bind MojoGrimoire.Parse.useOf MojoGrimoire.Parse.renameParams MojoGrimoire.Parse.renameParams.splitCommas MojoGrimoire.Parse.renameParams.weave MojoGrimoire.Parse.renameHeader
+:::readable MojoGrimoire.Parse.Block.bind MojoGrimoire.Parse.useOf MojoGrimoire.Parse.ParamList MojoGrimoire.Parse.renameParams MojoGrimoire.Parse.renameParams.splitCommas MojoGrimoire.Parse.renameParams.weave MojoGrimoire.Parse.renameHeader
 *Rule: parameters.* The parameters of a function are bound in its body, and
 each one also in the types and the default values of those after it.
+:::
+
+:::readable MojoGrimoire.Parse.Block.asBody MojoGrimoire.Parse.Block.hasOwn MojoGrimoire.Parse.Block.repeatsParameter
+*Rule: parameters in brackets, declared again.* A parameter in the brackets of a
+function cannot be declared again by a variable, a constant or a nested function
+right in the body, which is `duplicate`, but it can in a block inside the body.
+The same holds in a method for the parameters of its struct:
+
+```
+struct S[n: Int]:
+    def m(self):
+        var n = 4      # duplicate
+
+    def k(self):
+        if True:
+            var n = 4  # fine
+```
+
+The members of a struct write its parameter `n` as `Self.n`, and the name `n`
+alone is nothing there, even when the prelude has that name.
 :::
 
 :::readable MojoGrimoire.Parse.importError MojoGrimoire.Parse.renameImport
@@ -29,14 +49,17 @@ import in a function of the main file, but not one in a `comptime if` or
 
 :::readable MojoGrimoire.Parse.renameSimple
 *Rule: variables.* `var`, `ref` and a local `comptime` bind their names after
-the value on their line, which is looked up without them. `_ = a` may name a
+the value on their line, which is looked up without them. In a `var` or a `ref`
+that is `duplicate`, a name of nothing in its type or its value is the first
+error, while in such a `comptime` it is the second. `_ = a` may name a
 module, and does nothing.
 :::
 
-:::readable MojoGrimoire.Parse.blockWords MojoGrimoire.Parse.catchesType MojoGrimoire.Parse.renameCompound MojoGrimoire.Parse.renameLine MojoGrimoire.Parse.renameLine.renameLineIn
+:::readable MojoGrimoire.Parse.blockWords MojoGrimoire.Parse.catchesType MojoGrimoire.Parse.isPlace MojoGrimoire.Parse.renameTarget MojoGrimoire.Parse.renameCompound MojoGrimoire.Parse.renameLine MojoGrimoire.Parse.renameLine.renameLineIn
 *Rule: blocks.* A nested function is bound in the block that holds it, and its
 parameters in its body. The variables of `for`, of `except e` and of
-`with x as y` are bound in the body alone. The names of a pattern are bound in the block of its case. In
+`with x as y` are bound in the body alone. A place there, as in
+`for xs[0] in ys`, binds nothing, and its names are looked up. The names of a pattern are bound in the block of its case. In
 `except n:`, `n` is the type to
 catch when it is the bare name of a struct, and a new variable otherwise.
 :::
@@ -48,32 +71,31 @@ declaration of a file declares gets its own name (`joinedName`).
 :::
 
 ```pins
-
 MojoGrimoire.Parse.Block.bind 16909874465453040283
 
 MojoGrimoire.Parse.useOf 8384975868555096928
 
-MojoGrimoire.Parse.renameParams 11923499686631288518
+MojoGrimoire.Parse.renameParams 2174387428694938217
 
 MojoGrimoire.Parse.renameParams.splitCommas 8555348704193421330
 
 MojoGrimoire.Parse.renameParams.weave 15469903232444616055
 
-MojoGrimoire.Parse.renameHeader 11322856496654507817
+MojoGrimoire.Parse.renameHeader 2968463980213406938
 
 MojoGrimoire.Parse.importError 2732816346610835139
 
 MojoGrimoire.Parse.renameImport 11722598785566339201
 
-MojoGrimoire.Parse.renameSimple 2251791853436057328
+MojoGrimoire.Parse.renameSimple 12546913105043807939
 
 MojoGrimoire.Parse.blockWords 12330602894032063945
 
 MojoGrimoire.Parse.catchesType 13251855601290983070
 
-MojoGrimoire.Parse.renameCompound 12887549061460867190
+MojoGrimoire.Parse.renameCompound 4807365389515530588
 
-MojoGrimoire.Parse.renameLine 9841346698406309349
+MojoGrimoire.Parse.renameLine 339068651668929751
 
 MojoGrimoire.Parse.renameLine.renameLineIn 903623871929288724
 
@@ -82,4 +104,16 @@ MojoGrimoire.Parse.renameDeclared 11354686202883187808
 MojoGrimoire.Parse.renameLines 14119502878584381516
 
 MojoGrimoire.Parse.renameItem 4532340580368881597
+
+MojoGrimoire.Parse.ParamList 6554129532785807098
+
+MojoGrimoire.Parse.Block.asBody 2293859880475928092
+
+MojoGrimoire.Parse.Block.hasOwn 7290247361924151134
+
+MojoGrimoire.Parse.Block.repeatsParameter 4530229844332030466
+
+MojoGrimoire.Parse.isPlace 16629190304641349767
+
+MojoGrimoire.Parse.renameTarget 17510330093701436307
 ```

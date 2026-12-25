@@ -33,7 +33,7 @@ holds a value of that type, or a type when that is a trait, so
 convert: with `[N: Int]`, `comptime K: Bool = N` is `typeMismatch` too.
 :::
 
-:::readable MojoGrimoire.Comptime.nestedLimit MojoGrimoire.Comptime.forceOf MojoGrimoire.Comptime.isGiven
+:::readable MojoGrimoire.Comptime.nestedLimit MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.forceOf MojoGrimoire.Comptime.isGiven
 *Rule: a constant does not name itself.* A constant with parameters, or of a
 struct with parameters, that needs itself with other ones is `recursiveStruct`
 too, as in `comptime F[n: Int] = n * F[n - 1]`. A constant may call a function
@@ -116,6 +116,8 @@ MojoGrimoire.Comptime.dynamicError 12617692517360173433
 MojoGrimoire.Comptime.declares 13726360160183679051
 
 MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
+
+MojoGrimoire.Comptime.memberKey 13573109357443811778
 
 MojoGrimoire.Comptime.forceOf 8211945508216084212
 

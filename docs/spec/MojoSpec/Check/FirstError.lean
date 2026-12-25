@@ -76,7 +76,8 @@ it is rejected.
 *Rule: naming a struct.* The name of a struct needs the traits that it
 declares, and those that they inherit. So `def f(s: S)` reports an unknown
 trait of `S`, but not an unknown type of one of its fields. A trait that
-inherits from itself, through any number of others, is a cycle.
+inherits from itself, through any number of others, is a cycle, and so is a
+struct that names itself among its traits, `struct S(S)`.
 :::
 
 :::readable MojoGrimoire.Check.namesUnknown MojoGrimoire.Check.repaired MojoGrimoire.Check.resolvePart MojoGrimoire.Check.resolveParts MojoGrimoire.Check.resolveContentsIn MojoGrimoire.Check.resolveContents
@@ -127,9 +128,9 @@ MojoGrimoire.Check.overloadsOf 9257732507489863685
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 4000161692704219602
+MojoGrimoire.Check.resolveUses 4029235669487377862
 
-MojoGrimoire.Check.resolveTraitsIn 13503749250208043180
+MojoGrimoire.Check.resolveTraitsIn 143055442406775112
 
 MojoGrimoire.Check.resolveTraits 8560682157295934898
 
@@ -139,13 +140,11 @@ MojoGrimoire.Check.resolveContents 14162497242980738882
 
 MojoGrimoire.Check.resolveFun 580718704803332400
 
-
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
 MojoGrimoire.Check.resolveName 2273293460154157130
 
 MojoGrimoire.Check.resolveMethod 17767737907732356003
-
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 

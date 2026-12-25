@@ -114,6 +114,8 @@ apart, which moves what `var a = part` would copy.
    (`mvb_*`). After any other case, a failed one included, it still has it:
    `match x^` alone does not end `x` (`z_xfer_*`, `mvb_second_wild`), as
    `_ = x^` does not.
+   A field given as `p.t^` stays where it is: `var a` is the field by another name,
+   and `a^` moves the field out of `p` (`na_*`, `mb_*` in the other folder).
 8. **Lifetimes.** All follows from the destruction rule, with these uses of
    the subject:
    - Each test of the subject is a use of it, and so is each use of a name
@@ -139,6 +141,11 @@ apart, which moves what `var a = part` would copy.
      conditions of all cases are checked, in the order of the text, and only
      then the bodies, those of cases that never run included (`z_two_err_*`).
      Uses without a value and missing returns come after all of these.
+9. **A type as the subject**, `match T:`, `match Int:`, `match List[Int]:` or
+   `match type_of(x):`, is decided when the program is built (`ta_*`). The cases ask
+   `== U`, or match everything with `_`. They are a chain of `comptime if`, so all are
+   checked and one is built, but the `if` of a case runs in the program. A name for
+   a type, a type with no `==` and `if case` are errors.
 
 ## Left out
 
@@ -149,8 +156,10 @@ record, and those with a draft report are listed on #177:
   ([record](../../../docs/conformance/compiler-bugs/issue-1810-literal-order.json)).
   The compiler tests the literals of a group by the order of their spelling,
   so a later case can run. In what order and how often a type's own `__eq__`
-  is called for literals is left open until Modular answers. The probes that
-  print from `__eq__` use `==`, which is never shared, or literals in order.
+  is called for literals is left open until Modular answers, and the model takes
+  the order of the text. The probes that print from `__eq__` use `==`, which is
+  never shared, or literals in order. A negative literal is tested in its place
+  too, and shared with no other case (`ha_*`).
 - A use of `x` after `match x^` whose case `var a` does not give `a` away,
   and `case var a as b` of an owned subject: the two are one value
   ([record](../../../docs/conformance/compiler-bugs/issue-1810-moved-subject.json)).
@@ -207,6 +216,8 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 - `rs_*`: changes and moves of the subject, and references; `sb_*`: other
   subjects, and names; `ub_*`: unions as values, and what binding uses;
   `us_*`, `up_*`, `uc_*`, `pk_*`, `od_*`: uses and the order of deaths.
+- `ta_*`: types as the subject. `ha_*`, `fb_*`, `ia_*`, `li_*`: literals and a type
+  that prints its `==`.
 - `ra_*`, `rb_*`, `rc_*`, `rd_*`, `re_*`, `sm_*`: shared tests.
 - `z_*`: values after `==`, generic functions, loops, two errors.
 - `r_*`: the random functions.
@@ -214,9 +225,9 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 ## Status
 
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
-folders, 1,560 probes recorded at both of the suite's compiler settings. The
+folders, about 1,900 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but the 37 in the folders' `behind.json`:
+and agrees with all but those in the folders' `behind.json`:
 
 - Forms that other features bring: an `enum` as the key of a dictionary
   (`en_dict_key`), the type `NoneType` written out (`x_none*`, `y_bnone`), and a set where an
@@ -224,19 +235,14 @@ and agrees with all but the 37 in the folders' `behind.json`:
   [generic-cases](../generic-cases/README.md) and
   [comptime-match](../comptime-match/README.md) have more programs, and
   their own lists.
-- A literal that is compared by a program's own `__eq__` (`trace_lit_eq`,
-  `li_user_lit`).
-- A type or a case used as a value (`sb_type`, `un_nocall`).
-- A field moved out of a variable as the subject (`sb_field_xfer*`).
-- The order of effects and errors: an element of a list type of a program's
-  own is taken when its test is reached, and by the model after the tests
-  (`li_custom`), and which of two errors comes first (`z_two_err_guard_pat`,
-  `z_two_err_or`).
-- A name for the slice after `*` can be assigned as a whole in the model
-  (`rest_assign`).
-- Two layouts: the `if` of a case on the next line at the column of its `case`
-  (`ln_if_line_same`), and a later `case` less deep than the first but deeper
-  than its `match` (`ln_shallower_case`).
+- A literal that is compared by a program's own `__eq__` with a parameter of a
+  literal's type (`trace_lit_eq`, `li_user_lit`, `li_7`, #1814).
+- Which of two errors comes first (`z_two_err_guard_pat`, `z_two_err_or`), and the
+  class of a value as a case for a type (`ta_9`).
+- A member with no type before it in a default value (`sb_6`, `rb_9`), or as an
+  argument of a method (`sb_12`) or of `print` (`sb_11`).
+- A later `case` less deep than the first but deeper than its `match`
+  (`ln_shallower_case`).
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the

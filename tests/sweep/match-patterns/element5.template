@@ -1,0 +1,16 @@
+struct SE(Sized):
+    def __init__(out self):
+        pass
+
+    def __len__(self) -> Int:
+        print("len")
+        return 2
+
+    def __getitem__(self, i: Int) raises -> Int:
+        print("get", i)
+        return i
+
+
+#each
+$body
+#end

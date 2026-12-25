@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
 import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Raising
 
 /-!
 Functions inside functions, and what they capture (#937).
@@ -34,8 +35,8 @@ structure Capture where
 
 /-- The head of a function inside a function: its name, its parameters in
 brackets and its claims, its parameters with their default values and
-markers, whether it is declared `raises`, its capture list if it has one, its
-result, and its decorators. A `lambda` may leave out the type of its result and of a
+markers, whether it is declared `raises` and with which errors, its capture list
+if it has one, its result, and its decorators. A `lambda` may leave out the type of its result and of a
 parameter, which are `unknown` then. -/
 structure NestedHead where
   name : Name
@@ -44,7 +45,7 @@ structure NestedHead where
   params : List Param := []
   defaults : List (Name × Expr) := []
   markers : Markers := {}
-  raises : Bool := false
+  raises : Raising := .none
   captures : Option (List Capture) := none
   origin : Option (List OriginPart) := none
   result : Ty := .noneType
@@ -83,12 +84,24 @@ def bracketExpr (p : CtParam) : Expr :=
   .call "$bracket" ([.int (kindOrder.idxOf p.kind), .str p.name, .call "$bounds" (p.bounds.map .str), typeValue p.ty]
     ++ p.default.toList)
 
+/-- What a head declares of its errors, as an expression: the type that it names, or
+whether it is declared `raises`. -/
+def raisingExpr : Raising → Expr
+  | .error t => typeValue t
+  | r => .bool r.any
+
+/-- What `raisingExpr` writes. -/
+def exprRaising? : Expr → Option Raising
+  | .bool b => some b
+  | .call "$type" [.list t []] => some (.error t)
+  | _ => none
+
 /-- The head `h`, but for its decorators, as the arguments of a marked call. -/
 def NestedHead.toExprs (h : NestedHead) : List Expr :=
   let count (n : Option Nat) : Expr := .int ((n.map fun (k : Nat) => (k : Int)).getD (-1))
   [.str h.name, .call "$brackets" (h.brackets.map bracketExpr), .call "$claims" h.claims,
     .call "$params" (h.params.map (paramExpr h.defaults)), count h.markers.slash, count h.markers.star,
-    .bool h.raises,
+    raisingExpr h.raises,
     .call "$captures" ((h.captures.getD []).map fun c => .call c.mode c.target.toList), .bool h.captures.isSome,
     .call "$origin" ((h.origin.getD []).map (.str <| heldPart ·)), .bool h.origin.isSome, typeValue h.result]
 
@@ -116,12 +129,13 @@ def exprCapture? : Expr → Option Capture
 
 /-- The head that `NestedHead.toExprs` writes as `es`, with the decorators after it. -/
 def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
-  let .str name :: .call _ brackets :: .call _ claims :: .call _ params :: .int slash :: .int star :: .bool raises ::
+  let .str name :: .call _ brackets :: .call _ claims :: .call _ params :: .int slash :: .int star :: raises ::
     .call _ captures :: .bool closed :: .call _ origin :: .bool byRef :: .call _ [.list result []] :: ds := es | none
   let count (n : Int) : Option Nat := if n < 0 then none else some n.toNat
   let params ← params.mapM exprParam?
   let captures ← captures.mapM exprCapture?
   let origin ← origin.mapM fun e => (Expr.text? e).bind heldPart?
+  let raises ← exprRaising? raises
   pure { name, claims, raises, result
          brackets := ← brackets.mapM exprBracket?
          params := params.map (·.1)

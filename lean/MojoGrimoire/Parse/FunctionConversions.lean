@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Core.Pack
+import MojoGrimoire.Core.Raising
 import MojoGrimoire.Core.ReferenceResult
 import MojoGrimoire.Parse.CallNames
 
@@ -24,6 +25,7 @@ other names only those that a call must write are left and that of `**k`, and no
 def FnParams.unnamedPacks (plain : Bool) : FnParams → FnParams
   | .nil => .nil
   | .cons x c t ps =>
+    if x == some raisesName then .cons x c t (FnParams.unnamedPacks plain ps) else
     let p := typeFormal x
     let x := match p.kind with
       | .variadic => { p with name := "$xs", default := none }.encode
@@ -90,7 +92,7 @@ def conversion? (t u : Ty) : Option FunctionConversion :=
   | .fn ps r e, .fn qs s f => match packType true ps r e, packType true qs s f with
     | .fn ps r e, .fn qs s f =>
       if ps == qs && r == s && e == f && !holdsMany t then some .always
-      else if callsConvert ps qs r s && (e == f || e == .plain && f == .mayRaise) then
+      else if e == f && callsConvert ps qs r s || e == .plain && f == .mayRaise && callsConvert ps qs.unraised r s then
         match packConv? qs with
         | some c => some (.broken (c == .mutable))
         | none =>

@@ -15,7 +15,7 @@ open MojoSpecSite
 parameters, as `T` stands two types deep in the text of a value, and
 `base_name()` leaves both out. `name[qualified_builtins=True]()` also gives the
 modules of the types that otherwise stand without theirs, such as
-`std.simd.SIMD`. A name is a constant, but not one that is known before the
+`std.simd.SIMD`. A name is a constant of the type `StaticString`, but not one that is known before the
 program is expanded, so it proves no claim. A type with a parameter that has no
 text here is outside this semantics.
 :::
@@ -57,10 +57,9 @@ has the trait `K`. A question that `reflect` does not know is
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.reflectWord 1381641842827183842
 
-MojoGrimoire.Comptime.answerText 15072419552774069856
+MojoGrimoire.Comptime.answerText 13770547610919618085
 
 MojoGrimoire.Comptime.fullName 15942981823426567673
 
@@ -94,7 +93,7 @@ MojoGrimoire.Comptime.fieldGetter 1988932947233903854
 
 MojoGrimoire.Comptime.rebound 3983942548004081126
 
-MojoGrimoire.Comptime.ask 1459983331385721927
+MojoGrimoire.Comptime.ask 466996460856666689
 
 MojoGrimoire.Comptime.askTypes 12450069178501182653
 ```

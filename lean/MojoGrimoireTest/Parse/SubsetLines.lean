@@ -79,9 +79,9 @@ private def inMain (body : List String) : List String :=
 -- before `main`, or in a destructor that a struct declares before its
 -- initializer.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def k(self) -> Int:",
-  "        var r: range = range(1)", "    def m(self) -> Int:",
+  "        return len(String(1).resize(2))", "    def m(self) -> Int:",
   "        return reversed(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).resize(2)", "def main():", "    print(String(1).resize(2))"] 4 outsideRange
+  "        self.n = String(1).resize(2)", "def main():", "    print(String(1).resize(2))"] 4 reserveMember
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(String(1).resize(2))",
   "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 reserveMember

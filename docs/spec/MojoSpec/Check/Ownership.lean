@@ -63,7 +63,7 @@ MojoGrimoire.Check.finishGetterLoads 5354079752838919753
 
 MojoGrimoire.Check.loadLiteral 2415552755082342207
 
-MojoGrimoire.Check.finishCallWith 749262424056960232
+MojoGrimoire.Check.finishCallWith 12258457551555403923
 
 MojoGrimoire.Check.finishCall 16589337394106669992
 

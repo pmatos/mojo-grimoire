@@ -220,8 +220,11 @@ private def verdict (p : Program) : Option CheckError :=
   [.decl "x" .bool (some (.bool true))]]) == none
 
 -- A struct that contains itself directly or through an array, and a program
--- without `main`. Through a list it is accepted.
+-- without `main`. Through a list it is accepted. With no other field, its
+-- fieldwise initializer takes what the one that copies takes (#1597).
 #guard verdict (prog [] [] [⟨"Loop", [("next", .struct "Loop")], .none, true, none, none, [], [], false, [], false, [], false, [], []⟩]) ==
+  some (.duplicate "__init__")
+#guard verdict (prog [] [] [⟨"Loop", [("next", .struct "Loop"), ("v", .int)], .none, true, none, none, [], [], false, [], false, [], false, [], []⟩]) ==
   some (.recursiveStruct "Loop")
 #guard verdict (prog [] [] [⟨"Loop", [("next", .list (.struct "Loop"))], .none, true, none, none, [], [], false, [], false, [], false, [], []⟩]) ==
   none
@@ -291,7 +294,8 @@ private def uncopyable : Option CheckError := some (.uncopyableField "Bad" "r" (
 #guard cyc [twin (.array (.struct "Twin") 2), resR, bad] == some (.recursiveStruct "Twin")
 #guard cyc [resR, bad, twin (.array (.array (.struct "Twin") 2) 2)] ==
   some (.recursiveStruct "Twin")
-#guard cyc [resR, bad, twin (.struct "Twin")] == uncopyable
+#guard cyc [resR, bad, fw "Twin" [("half", .struct "Twin"), ("v", .int)]] == uncopyable
+#guard cyc [resR, bad, twin (.struct "Twin")] == some (.duplicate "__init__")
 -- A `@fieldwise_init` struct synthesizes its initializer whether or not it
 -- declares a destructor, so its cycle of arrays is rejected there too.
 #guard cyc [resR, bad, withDeinit (twin (.array (.struct "Twin") 2))] ==

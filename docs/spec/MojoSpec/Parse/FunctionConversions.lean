@@ -45,7 +45,7 @@ as `gs: List[def(*Int) thin -> Int]` does, that conversion too makes the program
 :::
 
 ```pins
-MojoGrimoire.Parse.FnParams.unnamedPacks 7821381749246819430
+MojoGrimoire.Parse.FnParams.unnamedPacks 9742329228439265956
 
 MojoGrimoire.Parse.packType 742995659803413602
 
@@ -57,7 +57,7 @@ MojoGrimoire.Parse.packConv? 6660406599642099598
 
 MojoGrimoire.Parse.holdsMany 13374557945389911801
 
-MojoGrimoire.Parse.conversion? 9643053431363765712
+MojoGrimoire.Parse.conversion? 4650242563703914449
 
 MojoGrimoire.Parse.typeConverts 2333133643585027450
 

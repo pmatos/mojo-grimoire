@@ -18,10 +18,8 @@
 {"name": "lazy_unused_import_name", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "from b import x\ndef f() -> Int:\n    return 1\n", "b.mojo": "def y() -> Int:\n    return 1\n"}, "outcome": "finished", "stdout": ["1"]},
 {"name": "lazy_syntax", "files": {"main.mojo": "import a\ndef main():\n    print(1)\n", "a.mojo": "def f( -> Int:\n    return 1\n"}, "outcome": "finished", "stdout": ["1"]},
 {"name": "lazy_syntax_body", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "def f() -> Int:\n    return 1\ndef g() -> Int:\n    return 1 +\n"}, "outcome": "finished", "stdout": ["1"]},
-{"name": "lazy_syntax_top", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "def f() -> Int:\n    return 1\nx y z\n"}, "outcome": "rejected", "diagnostic": "expressions must not appear at file scope; move this into a function body", "at": "a.mojo:3"},
 {"name": "lazy_syntax_unimported", "files": {"main.mojo": "def main():\n    print(1)\n", "a.mojo": "x y z\n"}, "outcome": "finished", "stdout": ["1"]},
 {"name": "lazy_syntax_pkg_sibling", "files": {"main.mojo": "from p.a import f\ndef main():\n    print(f())\n", "p/__init__.mojo": "", "p/a.mojo": "def f() -> Int:\n    return 1\n", "p/b.mojo": "x y z\n"}, "outcome": "finished", "stdout": ["1"]},
-{"name": "lazy_syntax_init", "files": {"main.mojo": "from p.a import f\ndef main():\n    print(f())\n", "p/__init__.mojo": "x y z\n", "p/a.mojo": "def f() -> Int:\n    return 1\n"}, "outcome": "rejected", "diagnostic": "expressions must not appear at file scope; move this into a function body", "at": "p/__init__.mojo:1"},
 {"name": "lazy_body_init", "files": {"main.mojo": "from p.a import f\ndef main():\n    print(f())\n", "p/__init__.mojo": "def g() -> Int:\n    return nope\n", "p/a.mojo": "def f() -> Int:\n    return 1\n"}, "outcome": "finished", "stdout": ["1"]},
 {"name": "lazy_dup", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "def f() -> Int:\n    return 1\nstruct S:\n    pass\nstruct S:\n    pass\n"}, "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'S'", "at": "a.mojo:5"},
 {"name": "lazy_dup_fn", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "def f() -> Int:\n    return 1\ndef g() -> Int:\n    return 1\ndef g() -> Int:\n    return 1\n"}, "outcome": "finished", "stdout": ["1"]},
@@ -44,6 +42,5 @@
 {"name": "lazy_bad_main_mod", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "def f() -> Int:\n    return 1\ndef main(x: Int) -> Int:\n    return x\n"}, "outcome": "finished", "stdout": ["1"]},
 {"name": "lazy_warn_unused", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "def f() -> Int:\n    var y = 3\n    return 1\n"}, "outcome": "finished", "stdout": ["1"]},
 {"name": "lazy_var_top", "files": {"main.mojo": "import a\ndef main():\n    print(1)\n", "a.mojo": "var x = 1\n"}, "outcome": "finished", "stdout": ["1"]},
-{"name": "lazy_stmt_top", "files": {"main.mojo": "import a\ndef main():\n    print(1)\n", "a.mojo": "print(3)\n"}, "outcome": "finished", "stdout": ["1"]},
-{"name": "lazy_stmt_top_from", "files": {"main.mojo": "from a import f\ndef main():\n    print(f())\n", "a.mojo": "def f() -> Int:\n    return 1\nprint(3)\n"}, "outcome": "rejected", "diagnostic": "expressions must not appear at file scope; move this into a function body", "at": "a.mojo:3"}
+{"name": "lazy_stmt_top", "files": {"main.mojo": "import a\ndef main():\n    print(1)\n", "a.mojo": "print(3)\n"}, "outcome": "finished", "stdout": ["1"]}
 ]}

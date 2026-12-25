@@ -107,7 +107,7 @@ struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
 the struct is no list (`notAList`). The name of a type is no variable, but
 stands for what is known at compile time (`transferFromConstant`, #1814), and
-that of a function is a value with no origin. -/
+that of a function is a value with no origin, as a method is. -/
 def subscriptTransfer (prog : Program) (p : Place) : CheckError → CheckError
   | .notAList (.struct s) =>
     if p matches .index .. && hasMethod prog (.struct s) "__getitem__" then .transferFromElement p
@@ -116,7 +116,19 @@ def subscriptTransfer (prog : Program) (p : Place) : CheckError → CheckError
     if p != .var x then .unknownVariable x
     else if namesType prog x then .transferFromConstant p
     else if (findFun prog x).isSome then .transferFromElement p else .unknownVariable x
-  | e => e
+  | .immutablePlace q =>
+    if q != p then .immutablePlace q else match p with
+    | .field (.var x) m =>
+      if (typeKind? prog x m).any (·.isMethod) then .transferFromElement p else .transferFromConstant p
+    | _ => .immutablePlace q
+  | e => if namesMethod e then .transferFromElement p else e
+where
+  /-- Whether `e` is the error of `p` when it names a method without a call. -/
+  namesMethod (e : CheckError) : Bool :=
+    match p, e with
+    | .field _ f, .unsupportedBoundMethod m | .field _ f, .ambiguousCall m => f == m
+    | .field _ f, .ambiguousStringLength => f == "__len__"
+    | _, _ => false
 
 /-- Rejects `p^` inside a place whose own value is not moved, when the value
 in `p` is not used by value and no transfer could take it: it has no origin

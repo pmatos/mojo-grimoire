@@ -58,5 +58,5 @@ are syntax errors.
 - `s[i]` where the getter or the setter gives a second index a default value.
 - `X()` where a bound of `X` is `Defaultable` or a trait with an initializer,
   and the initializer that `Defaultable` gives a struct.
-- Values of types that the model lacks, such as `Dict`, `DType` and string
-  views, and default values of nested functions and lambdas.
+- Values of types that the model lacks, such as `Counter` and string views, a
+  dictionary, a set or a variant that holds a struct of the program, and default values of nested functions and lambdas.

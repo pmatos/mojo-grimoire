@@ -18,7 +18,7 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. When several
@@ -67,19 +67,17 @@ parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the typ
 ```pins
 MojoGrimoire.Comptime.unknownValue 758714898845132179
 
-MojoGrimoire.Comptime.valueOf 9395984501737470565
+MojoGrimoire.Comptime.valueOf 14573588854983813271
 
 MojoGrimoire.Comptime.headOf 11487119198390308102
 
 MojoGrimoire.Comptime.knownStep 9926392998898979761
 
-MojoGrimoire.Comptime.memberMeaning 6200275018119354452
+MojoGrimoire.Comptime.memberMeaning 12355323408128752596
 
-MojoGrimoire.Comptime.meaningStep 9357807455700299095
+MojoGrimoire.Comptime.meaningStep 11398832432383028331
 
-MojoGrimoire.Comptime.tyStep 7826957257418261046
-
-MojoGrimoire.Comptime.memberKey 13573109357443811778
+MojoGrimoire.Comptime.tyStep 3655946768750666585
 
 MojoGrimoire.Comptime.elementTy 6531360421520353872
 

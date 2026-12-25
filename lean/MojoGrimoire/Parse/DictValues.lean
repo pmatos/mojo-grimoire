@@ -61,6 +61,10 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
       some t)
   | none => (.call dictCall ((elements []).map Prod.fst), none)
 
+/-- The callee that stands for a dictionary of a known type: its first argument is an
+empty one of that type, and the others are the keys and then the values. -/
+def dictOfCall : Name := "$dictOf"
+
 /-- The type of the elements of the sets of the type `t`, if the program
 declares it. -/
 def setType? (prog : Program) (t : Ty) : Option Ty := do
@@ -202,6 +206,9 @@ def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
   else if f == layoutCall then
     if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int))) else none
   else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
+  else if f == dictOfCall then
+    let t := ((elements []).head?.bind (·.2)).getD exp
+    some (dictLiteral prog env t (n / 2) fun ts => (elements (.unknown :: ts)).tail)
   else if f == setCall then some (setLiteral prog env exp n elements)
   else if f == inCall then containsCall prog elements
   else if f == notInCall then (containsCall prog elements).map fun (e, t) => (.unary .not e, t)

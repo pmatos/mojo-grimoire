@@ -18,20 +18,29 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- The generic types of the library whose values no use copies by itself. -/
+def explicitGenerics : List Name :=
+  ["Dict", "StringDict", "Set", "Counter", "Deque", "LinkedList", "BinaryHeap"]
+
 /-- Whether a value of the type `t` is made from a constant wherever the
-constant is used. -/
-def madeImplicitly (prog : Program) : Ty → Bool
-  | .list _ | .array .. | .listIter .. => false
-  | .struct s => match findStruct prog s with
-    | some sd => sd.copying == .implicit
-    | none => match writtenTy (.struct s) with
-      | .fn ps _ _ => ps.toList.all fun (_, _, t) => !(t matches .list _ | .array ..)
-      | _ => true
-  | .fn ps r _ => (appliedGeneric? r).isNone || ps.toList.all fun (_, _, t) => match t with
-    | .list _ | .array .. => false
-    | .struct s => (findStruct prog s).all (·.copying == .implicit)
+constant is used, as far as `fuel` levels deep: one that a use may copy by itself. -/
+def madeImplicitly (prog : Program) (t : Ty) (fuel : Nat := 100) : Bool :=
+  match fuel with
+  | 0 => true
+  | n + 1 =>
+    let holding (ps : FnParams) (r : Ty) : Bool := match appliedGeneric? r with
+      | some g => !explicitGenerics.contains g &&
+        ps.toList.all fun (_, _, t) => t matches .listIter .. || madeImplicitly prog t n
+      | none => true
+    match t with
+    | .list _ | .array .. | .listIter .. => false
+    | .struct s => match findStruct prog s with
+      | some sd => sd.copying == .implicit
+      | none => match writtenTy (.struct s) with
+        | .fn ps r _ => holding ps r
+        | _ => true
+    | .fn ps r _ => holding ps r
     | _ => true
-  | _ => true
 
 /-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
 constant that holds a type or a trait stands for its name. -/
@@ -316,15 +325,23 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     if let some part ← openPart? r sc p then return ← heldPlaceOf (← partCall r sc part (Print.exprText 0 (.place p)))
     match p with
     | .var x => pure (.var x)
-    | .field q k => pure (.field (← r.place sc q) k)
+    | .field q k => do
+      let q' ← r.place sc q
+      -- `S.m` may name a method of the struct `S`, as a value that something calls.
+      if let .var s := q' then
+        unless (sc.names.lookup s).any (·.isVariable) do callMethod r (some s) k
+      pure (.field q' k)
     | .index q i => do
       if let some (.pack a n texts) ← r.known sc q then
         return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
-      if let some t ← typeOf sc (.place q) then
+      let constant ← r.known sc q
+      if let some t ← (if let some (.value _ t) := constant then pure (some t) else typeOf sc (.place q)) then
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
-          return .index (← r.place sc q) (typeValue u)
+          let whole ← r.place sc q
+          -- The use of a constant that cannot be made here is the error, whatever is read of it.
+          return if whole matches .deref _ (.call ..) && !sc.static && !madeImplicitly (← get).out t then whole else .index whole (typeValue u)
       if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))

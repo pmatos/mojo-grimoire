@@ -10,17 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.unmodelledCodepointMembers MojoGrimoire.Check.codepointMembers MojoGrimoire.Check.boundCodepointMember
-*Table: the methods of `Codepoint`.* Those of the first list are outside the subset. A
-method named without a call is rejected: `ambiguousCall` when it has several
-forms, and `unsupportedBoundMethod` otherwise.
+:::readable MojoGrimoire.Check.unmodelledCodepointMembers
+*Table: methods of `Codepoint` outside the subset.* A call of one of these is outside
+the subset.
 :::
 
 ```pins
-
 MojoGrimoire.Check.unmodelledCodepointMembers 5361777004327817619
-
-MojoGrimoire.Check.codepointMembers 18193598992892934484
-
-MojoGrimoire.Check.boundCodepointMember 15833475406938723858
 ```

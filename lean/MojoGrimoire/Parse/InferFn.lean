@@ -53,8 +53,9 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : E
       | none => (.funRef (ambiguousName x), none)
     | none =>
       if x == "None" then (.call noneCall [], some .noneType)
-      else if namesType prog x then
+      else if namesType prog x || isOriginName x && builtinName prog x then
         (.call (typeValueName x) [], some (.struct (typeValueName x)))
+      else if preludeOverloaded.contains x && builtinName prog x then (.funRef (ambiguousName x), none)
       else (.place (.var x), none)
 
 /-- The type of the callee `c` of a call that inference has read, when it is a

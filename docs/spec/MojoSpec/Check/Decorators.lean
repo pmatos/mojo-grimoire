@@ -95,7 +95,6 @@ program or of the prelude has it.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Decorated 13283336215887437021
 
 MojoGrimoire.Check.argCount 810996435851972939
@@ -118,7 +117,7 @@ MojoGrimoire.Check.dropBrackets 17245122336480503354
 
 MojoGrimoire.Check.decoratorsOf 4733282789560519710
 
-MojoGrimoire.Check.declaresName 1300011192180682797
+MojoGrimoire.Check.declaresName 9093178513218998377
 
 MojoGrimoire.Check.decoratorErrors 8587255236499080678
 

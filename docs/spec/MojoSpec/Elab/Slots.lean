@@ -60,7 +60,7 @@ an initializer and its assigned parts, so they are not live at it
 assignment replaces does. In a function that returns a reference,
 `return x` only locates the variable $`x`. While a cleanup runs, the value of
 a pending `return` is a slot too, which the caller reads unless the cleanup
-leaves another way.
+leaves another way. The slots also tell which variables may hold no value and which hold a pointer to any origin.
 :::
 
 :::readable MojoGrimoire.Elab.Exits MojoGrimoire.Elab.Exits.at MojoGrimoire.Elab.Raising MojoGrimoire.Elab.Slots.keptOut MojoGrimoire.Elab.Slots.wayOn MojoGrimoire.Elab.Slots.keptBy MojoGrimoire.Elab.Slots.raiseDest MojoGrimoire.Elab.Slots.wayDest MojoGrimoire.Elab.Slots.armExits MojoGrimoire.Elab.blockEnd MojoGrimoire.Elab.Slots.yesArm MojoGrimoire.Elab.Slots.noArm MojoGrimoire.Elab.Slots.atLoop MojoGrimoire.Elab.Slots.jumps MojoGrimoire.Elab.wayOn_jumps MojoGrimoire.Elab.head_ne
@@ -139,7 +139,7 @@ MojoGrimoire.Elab.Raising 2394944232087128838
 
 MojoGrimoire.Elab.Exits 16320590101041568838
 
-MojoGrimoire.Elab.Slots 3046222951734272426
+MojoGrimoire.Elab.Slots 5635860524439637025
 
 MojoGrimoire.Elab.Slots.within 4008739346679049866
 
@@ -202,5 +202,4 @@ MojoGrimoire.Elab.head_ne 9089732536780691563
 MojoGrimoire.Elab.heldAlias 2678218642654207799
 
 MojoGrimoire.Elab.Slots.held 11749656946749412027
-
 ```

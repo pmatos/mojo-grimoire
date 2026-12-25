@@ -49,7 +49,7 @@ def holdsThin (named : Name → Bool) (ps : List Param) (ds : List (Name × Ty �
 
 /-- Whether the argument `e` is a place that holds a function of the type `def(…) thin` in the running program:
 not one whose own type is a type parameter. -/
-def heldFunction (sc : Scope) (e : Expr) : M Bool := do
+def holdsThinFunction (sc : Scope) (e : Expr) : M Bool := do
   let given := sc.names.filterMap fun (_, m) => if let .type t := m then some t else none
   let params := sc.within.params.filter fun p => !given.contains p.ty
   match argumentPlace? e with
