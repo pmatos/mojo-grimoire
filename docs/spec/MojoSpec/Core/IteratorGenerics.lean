@@ -17,5 +17,6 @@ functions `enumerate`, `zip`, `map`, `filter`, `reversed` and those of `itertool
 the types of ranges.
 :::
 
-```leanHashes
+```pins
+MojoGrimoire.Core.iteratorGenerics 9713537337506780938
 ```

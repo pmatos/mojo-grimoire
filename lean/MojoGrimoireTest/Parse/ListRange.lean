@@ -154,8 +154,9 @@ private def minS : String := "-9223372036854775808"
 #guard prints ["var xs = List[Int](range(len(range(3))))", "print(xs)"] ["[0, 1, 2]"]
 #guard rejects ["var xs = List[Int](range(len(range(3)), range(2)))"]
   (.noMatchingInit (.list .int))
-#guard outside ["var xs = List[Int](range(reversed(range(3))))"] 1 outsideIterator
-#guard outside ["var xs = List[Int](range(reversed(range(3)), range(2)))"] 1 outsideIterator
+#guard rejects ["var xs = List[Int](range(reversed(range(3))))"] (.noMatchingInit (.list .int))
+#guard rejects ["var xs = List[Int](range(reversed(range(3)), range(2)))"]
+  (.noMatchingInit (.list .int))
 
 -- A variable or a parameter named `range` hides the standard library's:
 -- an `Int` has no `__call__` (#176).
@@ -169,7 +170,7 @@ private def minS : String := "-9223372036854775808"
 -- A length is available on stored and direct ranges (#239).
 #guard prints ["var r = range(3)", "print(r.curr, r.end)"] ["0 3"]
 #guard prints ["print(1)", "print(len(range(3)))"] ["1", "3"]
-#guard outside ["print(1)", "print(reversed(range(3)))"] 2 outsideIterator
+#guard outside ["print(1)", "print(String(1).resize(2))"] 2 (outsideStringMember "resize")
 #guard rejects ["var xs = List[Int](range(3), 4)"] (.noMatchingInit (.list .int))
 
 -- A function of the program named `range` is called instead.

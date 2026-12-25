@@ -92,8 +92,8 @@ private def inMain (body : List String) : List String :=
 -- Each statement is recorded at its line, so that a construct outside the
 -- subset after a line of several statements is reported at its own line.
 #guard outside (inMain ["var x = 1; x = 2; print(x)", "if x == 2: print(1); print(2)",
-  "print(3); print(4)", "var s = reversed(range(1))"]) 5 outsideIterator
-#guard outside (inMain ["print(1)", "print(2); var s = reversed(range(1)); print(3)"]) 3 outsideIterator
+  "print(3); print(4)", "var s = String(1).resize(2)"]) 5 (outsideStringMember "resize")
+#guard outside (inMain ["print(1)", "print(2); var s = String(1).resize(2); print(3)"]) 3 (outsideStringMember "resize")
 
 -- A `;` where a statement starts, alone on the first line of a block, after
 -- another `;`, or after a block's `:`.

@@ -64,4 +64,6 @@ MojoGrimoire.Parse.keptTy 11312744150730369686
 MojoGrimoire.Parse.TyEnv.readingValue 12726799299035209867
 
 MojoGrimoire.Parse.TyEnv.viewedValue? 14643826568154237585
+
+MojoGrimoire.Parse.TyEnv.walkedValues 10396305285591492048
 ```
