@@ -98,7 +98,8 @@ the arguments for its other parameters.
 An argument `_` leaves its origin to the value, and `...` leaves all that
 follow. `V` alone leaves all of them to the value. In a type, brackets that leave out an
 origin with no `...` are `arityMismatch`. In a call, `V[Int](x)`, the arguments give what the
-brackets leave out. In the struct, `Self` has the struct's own origins.
+brackets leave out. In the struct, `Self` has the struct's own origins. An origin says itself whether its value
+can change, whatever the parameter that takes it asks for.
 :::
 
 :::readable MojoGrimoire.Parse.opaqueImports MojoGrimoire.Parse.foreignPointer? MojoGrimoire.Parse.bracketsFollow MojoGrimoire.Parse.foreignHere MojoGrimoire.Parse.foreignMade
@@ -158,7 +159,7 @@ MojoGrimoire.Parse.originName 17573715768976728691
 
 MojoGrimoire.Parse.paramOrigin 1950707357318502442
 
-MojoGrimoire.Parse.heldArgs 10630780740317638693
+MojoGrimoire.Parse.heldArgs 8871083998838681941
 
 MojoGrimoire.Parse.heldType? 17631497551032622684
 
