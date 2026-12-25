@@ -31,7 +31,7 @@ past a format's largest value becomes.
    or both: `1.5`, `1.`, `.5`, `00.5`, `1e3`, `1E-3`, `2.5e+1`, with `_`
    anywhere after the first digit, even before the `.` or in the exponent
    (`l_forms`, `l_form_*`). `1e` with no exponent digit and a hexadecimal
-   float are syntax errors (`l_form_bare_e`, `l_form_hex`). The literal's
+   float are syntax errors (`tests/parse/floats.cases.json`). The literal's
    value is the exact decimal, and arithmetic on literals is exact:
    `0.1 + 0.2 == 0.3` holds and prints `0.3`, `1e300 * 1e10 / 1e10` is
    `1e+300`, and `7 / 2` of two integer literals is the float literal 3.5
@@ -147,12 +147,10 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 172 of the 181 probes. This folder's own
-`behind.json` lists the other 9 under #1028, which wait on:
+The model agrees with 172 of the 179 probes. This folder's own
+`behind.json` lists the other 7 under #1028, which wait on:
 
 - `min` of the four-bit format (`s_f4_min`), which it lacks;
-- the two spellings that are syntax errors (`l_form_bare_e`,
-  `l_form_hex`): the model leaves them outside the subset;
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and
   rounding through a wider type differ, which the model leaves outside the
   subset when the running program computes them (D-0027);
