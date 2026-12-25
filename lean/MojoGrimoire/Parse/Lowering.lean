@@ -69,6 +69,18 @@ def BodyScope.typeOf (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) : Opti
   let r := inferOwn sc.prog env exp (onceAssigned e)
   (materialized r.1 r.2).filter (· != .unknown)
 
+/-- The type that is expected of an arm `.c` of the conditional with the arms `a` and
+`b`, where `exp` is expected of it (`armBeside`). -/
+def BodyScope.armsTy (sc : BodyScope) (env : TyEnv) (exp : Ty) (a b : Expr) : Ty :=
+  let infer := inferExpr sc.prog env .unknown
+  if startsExpected a then armBeside exp a b fun _ => infer b else armBeside exp b a fun _ => infer a
+
+/-- Evaluates the arm `e` of a conditional whose arms have no common type, for the
+errors in it. The type `t` is expected of `.c`. -/
+def BodyScope.dropArm (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Unit := do
+  let env := (← get).env
+  sc.emit (.discard (if startsExpected e then (inferExpr sc.prog env t e).1 else e))
+
 /-- Whether the inferred arm `e` is a value that a call or an operation
 makes, and not a place, a transfer, a constant or a reference. -/
 def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=

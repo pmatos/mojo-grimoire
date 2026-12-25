@@ -3,11 +3,9 @@ import MojoGrimoire.Parse.ComprehensionKinds
 import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.OwnLoops
 import MojoGrimoire.Parse.BindCalls
-import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
-import MojoGrimoire.Parse.TextLoops
 import MojoGrimoire.Parse.ViewRoots
 
 /-!
@@ -101,8 +99,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.choose (fun e => sc.emit (.assign (.var h) e)) none t c a b
         sc.heldValue h
       | none =>
-        -- The errors inside the parts come first, and then that of the arms.
-        sc.choose (fun e => sc.emit (.discard e)) none .noneType c a b
+        -- The errors in the parts come first, then that of the arms.
+        sc.choose (sc.dropArm (sc.armsTy env exp a b)) none .noneType c a b
         sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
         pure (.call noneCall [])
   | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
@@ -255,7 +253,7 @@ def BodyScope.findReceiver (sc : BodyScope) (read : Bool) : Place → LowerM Uni
   termination_by p => sizeOf p + 1
 
 /-- Runs what finding the conditional receiver `a if c else b` runs: the
-condition, and the arm that it chooses, whose value is made as that of any
+condition, and the chosen arm, whose value is made as that of any
 conditional. An arm that is a place is read, unless both are found freely or
 `read` holds. -/
 def BodyScope.findChosen (sc : BodyScope) (read : Bool) (c a b : Expr) : LowerM Unit := do
@@ -292,8 +290,8 @@ before is true. One of literals alone has its value at once. -/
 def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a b : Expr) (links : List Expr) :
     LowerM Expr := do
   if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
-  let x ← sc.hoist (← sc.lower .unknown a)
-  let (first, last) ← sc.twoUses true (compare x) (← sc.lower .unknown b)
+  let x ← sc.hoist (← sc.beside (compare a b) false (← sc.lower .unknown a))
+  let (first, last) ← sc.twoUses true (compare x) (← sc.beside (compare x b) true (← sc.lower .unknown b))
   let h ← hiddenName
   sc.emit (.decl h .unknown (some (compare x first)))
   let middle ← sc.keepSecond last
@@ -323,7 +321,7 @@ def BodyScope.lowerLink (sc : BodyScope) (h : Name) (t : Ty) (compare : Expr →
   let outer ← get
   let test := inferCond sc.prog outer.env (.place (.var h))
   set { outer with done := [] }
-  let y ← sc.lower .unknown b
+  let y ← sc.beside (compare middle b) true (← sc.lower .unknown b)
   let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses false (compare middle) y
   let e := compare middle first
   let same := (sc.typeOf (← get).env .unknown e).all (· == t)

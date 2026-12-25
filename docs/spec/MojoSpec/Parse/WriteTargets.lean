@@ -67,7 +67,8 @@ a use of an uninitialized value. A `mut` parameter does not take it at all.
 *Rule: an in-place operator on a struct.* `a op= b` is the call of the method
 that `op=` names on `a`, such as `a.__iadd__(b)`, chosen among its overloads as any
 call is, and nothing else: `b` has no reflected form of it, and `a = a op b`
-does not stand in for it.
+does not stand in for it. The error of a struct without the method comes before that of
+a member `b` of the expected type.
 :::
 
 :::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough MojoGrimoire.Parse.partGetter
@@ -183,7 +184,7 @@ MojoGrimoire.Parse.inPlaceStruct 1886211704370168373
 
 MojoGrimoire.Parse.inPlaceThrough 17211975153156071702
 
-MojoGrimoire.Parse.inPlaceCall 16727435712853772403
+MojoGrimoire.Parse.inPlaceCall 9294262041578665690
 
 MojoGrimoire.Parse.refSubscript 10470820088658562183
 

@@ -357,12 +357,12 @@ def resolveMethod (prog : Program) (used : Bool) (sd : StructDecl) (j : Nat) : R
   for p in fd.params do
     runNeeded (.method sd.name j) p.name
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)
-    if wrong p then checkAt who (methodSignature prog sd.name fd (Thunk.pure false))
+    if wrong p then checkAt who (methodHead prog sd.name fd (Thunk.pure false))
     runNeeded (.method sd.name j) (defaultPart p.name)
   runNeeded (.method sd.name j) ""
   resolveUses prog (resolveUsed prog) who (some 1) (usesIn prog fd.result)
   let byValue := Thunk.mk fun _ => used || resolvesBefore prog (some sd.name, fd.name)
-  checkAt who (methodSignature prog sd.name fd byValue)
+  checkAt who (methodHead prog sd.name fd byValue)
 
 /-- Resolves the member `m` of the struct `s`: what the struct holds, then
 the signatures of all methods of that name, those of a type parameter's

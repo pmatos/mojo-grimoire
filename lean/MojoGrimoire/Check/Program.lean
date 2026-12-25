@@ -114,20 +114,22 @@ def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (f
     checkInPlaceFunction fd
   checkBody prog strict phase stage fd (owner := some none) (resolved := resolved)
 
-/-- Checks a method of the struct `s`: its signature (`methodSignature`),
+/-- Checks a method of the struct `s`: its signature (`methodHead`),
 which the compiler resolves here, once the bodies of the functions are
 checked, unless a body looked the method up first and found its error
 there (#231): its parameters and result have types, its origin is
 accepted, its first input has the struct's type, with the convention
 `read`, `mut`, `var`, `ref` or `deinit`, and an operator method takes as
 many operands as its operator and meets its result requirement.
-Then its body. -/
+Then its body, and then that the language knows its decorators (`unknownDecorators`). -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
     (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
-  methodSignature prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
-  checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
+  methodHead prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
+  let result ← checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
     (place := methodCallee s fd.name)
+  unknownDecorators prog .method (s ++ "." ++ fd.name)
+  pure result
 
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/

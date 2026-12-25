@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.Numbers
@@ -309,7 +310,8 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Ex
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
-  | (e, _) => e
+  -- `.c` has no type to be a member of, and is no value of the pack.
+  | (e, _) => if startsExpected e then .call chainMisfit [] else e
 
 /-- The literal `lit`, inferred with no type expected, and its type, once
 it is compared by `op` with an operand of type `t`, on the left when

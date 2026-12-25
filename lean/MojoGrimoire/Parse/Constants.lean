@@ -137,19 +137,6 @@ def constValue (fuel : Nat) : P Expr := do
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
     | .error _ => throw e
 
-/-- Reads a value of the type `t` with `value`, or in a form that leaves `t`
-out: `.x` for its member `t.x`, also as the first value of `.x if c else e`. -/
-def memberValue (t : Ty) (value : P Expr) : Nat → P Expr
-  | 0 => value
-  | n + 1 => do
-    let .struct s := t | value
-    unless ← acceptSym "." do return ← value
-    let e := Expr.place (.field (.var s) (← memberName))
-    unless ← acceptKw "if" do return e
-    let c ← expr n
-    unless ← acceptKw "else" do fail "expected `else`"
-    return .call condCall [c, e, ← memberValue t value n]
-
 /-- Reads the names of `comptime a, b = e` after the first, `x`, and gives
 them all as one name. -/
 def constNames : Nat → Name → P Name
@@ -181,7 +168,7 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   let line ← curLine
   let (bounds, ty) ← if ← acceptSym ":" then constType fuel else pure ([], .unknown)
   let claims ← ctClaims fuel
-  let value ← if ← acceptSym "=" then some <$> memberValue ty (constValue fuel) fuel else pure none
+  let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
   let c : CtConst := { owner, name := x, sig := { params, claims }, ty, value, before, bounds }
   unless ((← get).originNames.lookup x).isSome do
@@ -197,7 +184,7 @@ def ctConstant (fuel : Nat) : P Stmt := do
   if ← atSym "[" then fail "outside the subset: a constant with parameters in a block"
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
   expectSym "="
-  let value ← memberValue ty (constValue fuel) fuel
+  let value ← constValue fuel
   lineDocstring
   return .decl (constMark ++ x) ty (some value)
 

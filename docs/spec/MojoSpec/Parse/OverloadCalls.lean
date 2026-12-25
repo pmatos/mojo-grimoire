@@ -48,6 +48,8 @@ without any parameter expectations.
 A call that no declaration fits, or that two fit equally well, is
 rejected once its arguments are typed, as `noMatchingInit` or
 `noMatchingMethod`, or as `ambiguousCall`.
+A member of the expected type, `.a`, fits every parameter, so only the other arguments
+choose. This holds even when the type of one parameter alone has a member `a`.
 
 A method of the element that a struct's getter gives, `u[0].bump()`, is
 a call of the element's method with the getter's call as its receiver
@@ -73,9 +75,9 @@ MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
 MojoGrimoire.Parse.TyEnv.resArg 3915202250721532744
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
+MojoGrimoire.Parse.TyEnv.reusedArgs 18182495003065819406
 
-MojoGrimoire.Parse.TyEnv.overloadCall 17530871182049428598
+MojoGrimoire.Parse.TyEnv.overloadCall 16728116000704474485
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 

@@ -18,7 +18,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A decorator that Mojo knows is checked with the signature of its function, or
 with the declaration of its struct or trait. An unknown one is an error of its
-own, which comes later.
+own, which comes later: after the body of its function or method, or at the end of
+the declaration of its struct or trait.
 
 :::readable MojoGrimoire.Check.Decorated MojoGrimoire.Check.argCount MojoGrimoire.Check.knownDecorators
 *Definition: what a decorator stands on.*

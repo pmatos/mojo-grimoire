@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.Overloads
 
 /-!
@@ -123,7 +124,7 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       else if i matches .list .. | .withDrops .. | .temp .. then none
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
-    | _, _ =>
+    | _, _ => if startsExpected a then none else
       let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
       let r := held <|> converted? prog prm.ty (e, t)
       some ((r.getD (given prm.ty (e, t))).1))) args typed
@@ -155,7 +156,8 @@ none fits or two fit equally well. `build` makes the call of a name.
 None when `f` is not overloaded, or when an argument has no type, as an
 argument with an error has, which the call then reports first: a list
 literal with no type of its own counts by its elements
-(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` are chosen for. -/
+(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` are chosen for, and a member
+`.c` of the type that is expected fits every parameter (`startsExpected`). -/
 def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) (method : Bool)
     (argsFor : List Param → List Expr) (build : Name → List Expr → Expr) :
@@ -164,14 +166,14 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
   if cands.length < 2 || args.get.any (fun (e, t) =>
       match untypedList e with
       | some es => !env.knownLeavesAll prog es
-      | none => t.isNone) then none else
+      | none => t.isNone && !startsExpected e) then none else
     let rest := if method then args.get.tail else args.get
     match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands method with
     | .one c =>
       let sig := funSig c.fd method
       some (build c.name (argsFor sig.params), some sig.result)
     | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
-    | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
+    | .ambiguous => some (build (ambiguousName f) ((rest.map (·.1)).filter (!startsExpected ·)), none)
 
 /-- The call of the method `m` of the struct `s` with the receiver `recv`
 and arguments inferred as `typed`, and by `argsFor` for the parameters

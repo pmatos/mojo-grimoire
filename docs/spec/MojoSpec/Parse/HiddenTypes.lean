@@ -187,7 +187,7 @@ MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 
 MojoGrimoire.Parse.TyEnv.indexOperand 6211418399831669260
 
-MojoGrimoire.Check.methodResolution 8386552603133521402
+MojoGrimoire.Check.methodResolution 6775674564069897138
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
 

@@ -96,8 +96,9 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    one belongs to the signature: after its types, before the receiver and a
    redefinition, and found by an earlier body that calls the function
    (`dc_o_call_before`, `dc_o_method_own_self`, `dc_q_free_dup_known`). An
-   unknown one on a function comes right before its body
-   (`dc_q_call_before_unknown`, `dc_q_main_unknown`). Those of a struct come at
+   unknown one on a function or a method comes right after its body, before the next
+   declaration (`dc_q_call_before_unknown`, `dc_q_main_unknown`, and `late_*` in
+   [decorator-arguments](../decorator-arguments/README.md)). Those of a struct come at
    the end of its own declaration (`dc_o_struct_field`, `dc_o_struct_method`),
    with the known ones of its initializers and destructor before them
    (`dc_o_init`, `dc_o_deinit`).
@@ -217,8 +218,9 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 
 On decorators it is behind on purpose:
 
-- `.x` for a level outside a decorator and the value of a constant, as in
-  `f[.always]()`, which is a form of its own (`inl_param`, `inl_nested`);
+- a level that is a parameter of the function itself (`inl_param*`,
+  `inl_struct_param*`); `.x` elsewhere is in
+  [expected-names](../expected-names/README.md);
 - `@explicit_destroy` and nested functions, which are outside it;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,
   or on the line of its `def`, which it reports as a syntax error;

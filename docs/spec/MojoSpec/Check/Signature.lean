@@ -87,7 +87,7 @@ The parameters that the origin of a returned pointer names are subject to the
 same rule. An untracked origin names no parameter and is always allowed.
 :::
 
-:::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
+:::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodHead MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a method's signature.* A method's signature is resolved in this
 order. First check parameter order in the function types of the entire
 signature. For each parameter check the type, the `deinit` restriction
@@ -95,9 +95,10 @@ and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
 remaining register-passable origins, then the decorators that Mojo knows
-(`decoratorErrors`), then the receiver, then an operator
-method's operand count and any result requirement, and finally the other
-decorators (`unknownDecorators`).
+(`decoratorErrors`), then the receiver, and finally an operator
+method's operand count and any result requirement (`methodHead`). The other
+decorators (`unknownDecorators`) have their turn after the body, or right here
+for a method without one.
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
 checks the result. In `def other(a: Nope)`, the unknown type takes
 precedence over any receiver error. Likewise, an origin
@@ -187,13 +188,15 @@ MojoGrimoire.Check.checkOrigin 12499647886787368843
 
 MojoGrimoire.Check.originNames 11839262709533846268
 
-MojoGrimoire.Check.methodSignature 3709124954484731043
+MojoGrimoire.Check.methodHead 5080761812444587483
+
+MojoGrimoire.Check.methodSignature 11663167916004323138
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.methodResolution 8386552603133521402
+MojoGrimoire.Check.methodResolution 6775674564069897138
 
 MojoGrimoire.Check.funResolution 4827196918199651096
 
@@ -213,7 +216,7 @@ MojoGrimoire.Check.resolvedInOrder 1540137869547856007
 
 MojoGrimoire.Check.subscriptCallee 5835345224169826306
 
-MojoGrimoire.Check.methodResolution_inOrder 11045288443499650549
+MojoGrimoire.Check.methodResolution_inOrder 13151916040960571581
 
 MojoGrimoire.Check.funResolution_inOrder 3131676082843258078
 

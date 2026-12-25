@@ -39,14 +39,22 @@ as in `var o: Optional[Int] = 1 if c else None` and in
 `var x: Float64 = 1 if c else 2`. Otherwise two literals of one kind have
 their default type, so `1 if c else 2` alone is an `Int`, and any other
 conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A list literal
-in an arm takes the type expected of the conditional; no other arm is
-expected to have one.
+in an arm takes the type expected of the conditional, and so does a member `.a` of the expected
+type. No other arm is expected to have one.
 
 The conditional then converts to the type expected of it as any value of its
 type does. `var x: Float64 = 1 if c else 1` is a `typeMismatch`, because an
 `Int` does not convert to a `Float64`.
 Two pointers to one type of value give a pointer that may point to what either
 does, and can change its target only when both can.
+:::
+
+:::readable MojoGrimoire.Parse.armBeside
+*Rule: an arm that is a member of the expected type.* Where nothing is expected of the
+conditional, the arm `.a` is a member of the type of the other arm: in `var x = L.a if c else .b`
+it is `L.b`. A number written out has a type of its own here, which has no members, so
+`.a if c else 3` is an `unknownAttribute`. When both arms are of this form nothing gives them a
+type, and the program is rejected with `caseWithoutType`.
 :::
 
 :::readable MojoGrimoire.Parse.functionArm? MojoGrimoire.Parse.armsTy
@@ -103,7 +111,9 @@ MojoGrimoire.Parse.mergedTy 4083314106988511630
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
-MojoGrimoire.Parse.armExpected 6262842867822044976
+MojoGrimoire.Parse.armExpected 10803415186220752656
+
+MojoGrimoire.Parse.armBeside 962455049079007219
 
 MojoGrimoire.Parse.truthTest 18319633557194169452
 
@@ -111,7 +121,7 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 15768881719698224457
+MojoGrimoire.Parse.TyEnv.conditional 15940535943460014096
 
 MojoGrimoire.Parse.functionArm? 13327366558156344734
 

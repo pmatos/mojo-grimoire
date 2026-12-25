@@ -268,7 +268,8 @@ def inPlaceCall (prog : Program) (env : TyEnv) (s : Name) (op : BinOp) (recv e :
       (fun ps => inferArgsWith prog env ps [e] (env.reusedArgs prog [e] typed.get)) build with
   | some r => r.1
   | none =>
-    let prms := ((declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)).getD []
+    let prms := ((declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)).getD
+      (if startsExpected e then [⟨.read, "", .struct s⟩] else [])
     build m (inferArgs prog env prms [e] ++ defaultArgs prog (methodCallee s m) 2)
 
 /-- The inferred `p op= e` through the getter of the struct `s`, whose

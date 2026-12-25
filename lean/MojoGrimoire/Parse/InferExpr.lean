@@ -4,7 +4,7 @@ import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.WriterCalls
-import MojoGrimoire.Parse.NamedCalls
+import MojoGrimoire.Parse.ExpectedMembers
 import MojoGrimoire.Parse.GetterCalls
 
 /-!
@@ -68,7 +68,7 @@ mutual
 def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
   | .var x => ⟨.var x, env.lookup x, false⟩
   | .deref x e =>
-    let r := inferExpr prog env .unknown e
+    let r := if startsExpected e then env.settle prog (inferOwn prog env env.start e) else inferExpr prog env .unknown e
     valuePlace x (if r.1 matches .list .unknown _ then env.retype prog (r.2.getD .unknown) r.1 else r)
   | .field p f =>
     have := sizeOf_name_pos f
@@ -108,7 +108,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 (`unknown` when nothing is expected), and gives its type, if it has one.
 An integer literal takes the type of a number expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
-  env.givenAs prog exp (inferConverted prog exp fun exp => env.settle prog (inferOwn prog env exp e))
+  env.givenAs prog exp (inferConverted prog exp fun exp => env.settle prog (inferOwn prog { env with start := exp } exp e))
   termination_by (sizeOf e, 1)
 
 /-- `inferExpr`, but for the type that a literal takes. -/
@@ -142,21 +142,20 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call f args =>
+    let typed := Thunk.mk fun _ => inferList prog env [] args
     if f == typeCall then typeAlone prog args else
     if let some g := boundName? f then
-      boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
+      boundCall prog env g typed (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (fun ts => (inferList prog env ts args).map (env.heldElement prog)) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
-    if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
-      (env.identity prog f (inferList prog env [] args)) then r else
+    if let some r := env.expectedMember prog exp f args typed (inferArgs prog env · args) <|> env.identity prog f typed.get then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
       let hidden := (env.lookup f).isSome
-      let typed := Thunk.mk fun _ => inferList prog env [] args
-      if let some r := (if hidden then none else env.conversion prog f typed) then r else
-      if let some r := (if hidden then none else sharedConversion prog f typed (inferArgs prog env · args)) then r else
+      if let some r := (if hidden then none else
+        env.conversion prog f typed <|> sharedConversion prog f typed (inferArgs prog env · args)) then r else
       if !hidden && builtinIteration prog f then
         let (es, ts) := typed.get.unzip
         (.call f es, env.iterationType f ts)
@@ -168,21 +167,19 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none =>
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
-      match if hidden || (inferredCallee prog f).isNone then none
-          else env.genericCall prog f typed.get pad with
+      match if hidden || (inferredCallee prog f).isNone then none else env.genericCall prog f typed.get pad with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
-      let params := sig.elim
-        (if builtinRange prog f && !hidden then
-          rangeParams args.length (rangeElement prog env (typed.get.map (·.1))) else []) (·.params)
-      let args' := if cands.length ≥ 2 then argsFor params
+      let params := sig.elim (if builtinRange prog f && !hidden then
+        rangeParams args.length (rangeElement prog env (typed.get.map (·.1))) else []) (·.params)
+      let xs := if cands.length ≥ 2 then argsFor params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
-        else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
+        else if f == "print" && !hidden && builtinPrint prog then typed.get.map (borrowedTransfer <| env.printArg prog ·)
         else if params.isEmpty then typed.get.map (textArg prog f)
         else inferArgs prog env params args
-      (.call f (args' ++ pad), if hidden then none else
-        if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
+      (.call f (xs ++ pad), if hidden then none else
+        if builtinRange prog f then env.rangeResult args.length (rangeElement prog env xs)
         else sig.elim (unsignedResult prog f args) (some ·.result))
   | .method p "$seen" args =>
     have := sizeOf_args_pos args
@@ -247,8 +244,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    let x := inferExpr prog env (besideCase (env.leafTy prog b) a) a
-    env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
+    let x := inferExpr prog env (besideTy prog op true a fun _ => (inferExpr prog env .unknown b).2) a
+    env.binary prog op a b x (inferExpr prog env (besideTy prog op false b fun _ => x.2) b)
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else resolveOrigins prog env.located (env.collectionType prog true t)
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else

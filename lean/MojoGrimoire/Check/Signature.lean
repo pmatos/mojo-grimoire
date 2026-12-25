@@ -176,12 +176,11 @@ then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` of a type used by value is rejected when `byValue`
 holds, and then other register-passable origins (`registerOrigins`), then the
 decorators that the language knows (`decoratorErrors`), its receiver
-(`checkMethodShape`), an operator method's operand count and result
-requirement (`operatorMisfit`), and last its other decorators
-(`unknownDecorators`). So `def other(a: Nope)` reports the
+(`checkMethodShape`), and last an operator method's operand count and result
+requirement (`operatorMisfit`). So `def other(a: Nope)` reports the
 unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
-def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
+def methodHead (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   checkParamOrder fd
   memberParams prog s fd.name [] fd.params
@@ -192,6 +191,12 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   decoratorErrors prog .method (s ++ "." ++ fd.name)
   checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
+
+/-- Checks the signature of the method `fd` of the struct `s` (`methodHead`) and that the
+language knows its decorators, whose error comes after those of its body. -/
+def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
+    Except CheckError Unit := do
+  methodHead prog s fd byValue
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 
 /-- The structs whose declarations the declarations resolve in their order
@@ -228,9 +233,9 @@ method's signature, rejecting register-passable origins unless passed by
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
   let _ ← (resolveRoot prog (prog.structs.length + 1) resolved s).mapError (·.error)
-  methodSignature prog s fd (Thunk.pure true)
+  methodHead prog s fd (Thunk.pure true)
   if let some other := malformedRepeat prog s fd.name then
-    methodSignature prog s other (Thunk.pure true)
+    methodHead prog s other (Thunk.pure true)
 
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its
@@ -331,9 +336,9 @@ theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
       let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) []).1
         s).mapError (·.error)
-      methodSignature prog s fd (Thunk.pure true)
+      methodHead prog s fd (Thunk.pure true)
       if let some other := malformedRepeat prog s fd.name then
-        methodSignature prog s other (Thunk.pure true)) := rfl
+        methodHead prog s other (Thunk.pure true)) := rfl
 
 /-- Resolving a free function from the structs resolved in declaration
 order (`resolvedInOrder`) is what it was when it found them again at each

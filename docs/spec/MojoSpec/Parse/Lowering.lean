@@ -73,6 +73,12 @@ once into the value of the conditional.
 A pointer in an arm takes the type of the conditional, which may point to more.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.armsTy MojoGrimoire.Parse.BodyScope.dropArm
+*Rule: arms with no common type.* A conditional whose arms have no common type is an
+error, and an error inside an arm comes before it. The arm `.a` is then still
+a member of the type expected of it.
+:::
+
 :::readable MojoGrimoire.Parse.dryRun
 *Rule: evaluating a comprehension.* A comprehension is a hidden variable and the
 statements that it abbreviates, which run before the statement that holds it.
@@ -119,6 +125,10 @@ MojoGrimoire.Parse.elementsOf 4948928353019047182
 MojoGrimoire.Parse.BodyScope.giveArm 1250168799972158015
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
+
+MojoGrimoire.Parse.BodyScope.armsTy 11723470156956630870
+
+MojoGrimoire.Parse.BodyScope.dropArm 17505009888904474311
 
 MojoGrimoire.Parse.dryRun 4306499214311671483
 

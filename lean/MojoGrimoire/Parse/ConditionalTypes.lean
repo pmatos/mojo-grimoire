@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.Initializers
 
@@ -132,9 +133,21 @@ def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := 
   | _, _, _, _ => mergedTy prog exp (← armTy? x) (← armTy? y)
 
 /-- The type expected of the arm `a` of a conditional that `exp` is
-expected of: that type for a list literal, and nothing otherwise. -/
+expected of: that type for a list literal and for an arm that starts with `.c`
+(`startsExpected`), and nothing otherwise. -/
 def armExpected (exp : Ty) (a : Expr) : Ty :=
-  if a matches .list .unknown _ then exp else .unknown
+  if a matches .list .unknown _ || startsExpected a then exp else .unknown
+
+/-- The type expected of the arm `a` beside the arm `b` (`armExpected`). Where nothing
+is expected of the conditional, `.c` is a member of the type of `b`, which `infer` gives. A
+literal has a type of its own, without the members of the one that it gets by default. -/
+def armBeside (exp : Ty) (a b : Expr) (infer : Expr → Expr × Option Ty) : Ty :=
+  if exp != .unknown || !startsExpected a || startsExpected b then armExpected exp a else
+  match armTy? (infer b) with
+  | some (.integer _) => .struct "IntLiteral"
+  | some (.float _) => .struct "FloatLiteral"
+  | some (.text _) => .struct "StringLiteral"
+  | r => (r.map ArmTy.ty).getD .unknown
 
 /-- The test for truth of the inferred condition `r` of an `if`, a loop or
 a conditional, which calls `__bool__` on a struct that declares it. A type
@@ -175,7 +188,9 @@ def TyEnv.conditional (prog : Program) (env : TyEnv) (exp : Ty) (args : List Exp
     (infer : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   match args with
   | [_, a, b] =>
-    match infer [.unknown, armExpected exp a, armExpected exp b] with
+    let alone := Thunk.mk fun _ => infer [.unknown, .unknown, .unknown]
+    let other (i : Nat) := fun (e : Expr) => alone.get.getD i (e, none)
+    match infer [.unknown, armBeside exp a b (other 2), armBeside exp b a (other 1)] with
     | [c, x, y] =>
       match env.picked prog a b with
       | some (fixed, t) =>

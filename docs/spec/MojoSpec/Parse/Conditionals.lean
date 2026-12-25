@@ -53,7 +53,7 @@ transfer beside a place is a place.
 
 ```pins
 
-MojoGrimoire.Parse.BodyScope.lower 6408539277008057099
+MojoGrimoire.Parse.BodyScope.lower 5400662847337374883
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
@@ -63,11 +63,11 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 8948223273831149574
 
 MojoGrimoire.Parse.BodyScope.comprehend 4608803185641857310
 
-MojoGrimoire.Parse.BodyScope.lowerChain 15921560384272780498
+MojoGrimoire.Parse.BodyScope.lowerChain 12525828865115398054
 
 MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
 
-MojoGrimoire.Parse.BodyScope.lowerLink 9795917116541868152
+MojoGrimoire.Parse.BodyScope.lowerLink 18401269273914292659
 
 MojoGrimoire.Parse.BodyScope.findReceiver 12646595814878692557
 

@@ -30,7 +30,7 @@ literal, as in `where (n > 0, "too small")`, or a text after it, `where c else "
 The claims of a constant stand between its type and its `=`.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.memberValue MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
 \mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type}~(\&~K)^*)^?~(\mathsf{where}~e)^*~(= (e \mid \mathit{type}))^? \\
@@ -42,8 +42,8 @@ is a member of a trait. If that member is a type, its bounds follow the `:`,
 several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant with parameters may claim something of them with
 `where`, as a function does. A constant in a block has a value, and one there with
 parameters is outside the subset.
-Where the type is a struct, a member of it may be written without its name:
-`comptime L: InlineLevel = .never`, also in the arms of a conditional.
+Where the type is written, a member of it needs no name for the type:
+`comptime L: InlineLevel = .never`.
 `comptime a, b = e` declares two constants from the parts of one tuple.
 A string literal after a constant on its line is the constant's docstring, and so
 is one alone on the line after a constant of the file, a struct or a trait. A
@@ -81,9 +81,9 @@ MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 1768282255400618408
+MojoGrimoire.Parse.constDecl 5483014047592202285
 
-MojoGrimoire.Parse.ctConstant 3389018872929814417
+MojoGrimoire.Parse.ctConstant 12993355834115532936
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
@@ -92,8 +92,6 @@ MojoGrimoire.Parse.handlerHead 15676983590536673082
 MojoGrimoire.Parse.lineDocstring 6830251554830353584
 
 MojoGrimoire.Parse.boundName 855300544683062555
-
-MojoGrimoire.Parse.memberValue 12337082487268592523
 
 MojoGrimoire.Parse.bracketedType 15833847410797050199
 

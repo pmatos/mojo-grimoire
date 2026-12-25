@@ -40,7 +40,7 @@ own place.
 :::readable MojoGrimoire.Check.firstRound
 *Rule: the first round.* What no use has brought forward is looked at in
 rounds, each in the order of the text. In the first, a function has its
-signature looked at, then its decorators that mean nothing, and then its body,
+signature looked at, then its body, and then its decorators that mean nothing,
 one overload after the other, and a struct its traits and what it holds. A
 trait that declares a field is an error here, whatever the type of the field. Then
 comes a constant that a trait declares twice, or beside a method of its name:
@@ -49,8 +49,8 @@ for the trait itself, and for each struct that has it.
 
 :::readable MojoGrimoire.Check.resolveDefaults MojoGrimoire.Check.secondRound
 *Rule: the second round.* Next, each struct and each trait has its members
-looked at, the signature of each before its body, and then the signatures of
-what its traits require, with the types of the constants that these promise.
+looked at, the signature of each before its body and its decorators that mean
+nothing after it, and then the signatures of what its traits require, with the types of the constants that these promise.
 An unused constant of a function has its turn in this round, where the function
 stands. The body of a default method is looked at after the signature of the method. So an error in the body of any function comes before
 one in the body of any method.
@@ -80,9 +80,9 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 11272010660965562473
+MojoGrimoire.Check.firstRound 18104609882222590583
 
-MojoGrimoire.Check.secondRound 16143877770475068573
+MojoGrimoire.Check.secondRound 7423094370428933514
 
 MojoGrimoire.Check.lastRound 468445035735886453
 

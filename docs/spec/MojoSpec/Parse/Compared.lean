@@ -170,6 +170,7 @@ are empty lists of integers. In `print([1, []])`, the second element
 must initialize an `Int`. An argument that cannot take the required type
 leaves the argument pack unresolved. So does a bound method such
 as `xs.index`, `s.upper`, `s.strip` or `"ab".find`. An error in the receiver comes first.
+The arguments of `print` expect no type, so `.a` there is a `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.lenConverted
@@ -220,7 +221,7 @@ MojoGrimoire.Parse.rangeElement 8715399891995143320
 
 MojoGrimoire.Parse.TyEnv.indexCall 7735411568381139287
 
-MojoGrimoire.Parse.TyEnv.printArg 11599126602210760044
+MojoGrimoire.Parse.TyEnv.printArg 15556582624147998800
 
 MojoGrimoire.Parse.openLiteralTy 1104153350109229787
 

@@ -87,6 +87,11 @@ Every comparison but the last needs a truth value. All of them give one type,
 which is passed by value, and the first may not raise.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.beside
+*Rule: a member of the expected type in a chain of comparisons.* In `.MIN < x < .MAX` each
+operand of the form `.a` is a member of the type that its neighbour has for the comparison.
+:::
+
 ```pins
 MojoGrimoire.Parse.BodyScope.keepPlace 12010859841681147171
 
@@ -125,6 +130,8 @@ MojoGrimoire.Parse.inParamOrder 14670492378232981562
 MojoGrimoire.Parse.BodyScope.loadTuple 4811843000029068583
 
 MojoGrimoire.Parse.BodyScope.twoUses 8540445712881990720
+
+MojoGrimoire.Parse.BodyScope.beside 14527786800668177762
 
 MojoGrimoire.Parse.BodyScope.hoistMade 17710134121863428911
 

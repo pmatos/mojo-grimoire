@@ -105,6 +105,9 @@ def heldArgument? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
 bounds are read in the scope `own`. -/
 def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meaning := do
+  -- A conditional in brackets has no type to expect of `.c`, but that of its other arm.
+  if let .call "$if" [_, a, b] := e then
+    if startsExpected a && startsExpected b then reject sc .caseWithoutType
   match ← paramTy r own p with
   | none =>
     -- `None` is a value, whose type is `NoneType`.
