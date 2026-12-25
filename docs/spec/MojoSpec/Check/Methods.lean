@@ -150,7 +150,9 @@ receiver is passed before the arguments are matched, a misfit of the
 receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
-checked last (`callOrder`); a generic index, which the `unsafe_get` of an
+checked last (`callOrder`). A method that changes the elements of a view needs one that
+may change them: `fill` is `violatedConstraint` where it is known that they may not, and
+`unprovenConstraint` where only the caller knows. A generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list or a
@@ -254,7 +256,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 8096113162229211106
 
-MojoGrimoire.Check.methodCall 4999611427272163294
+MojoGrimoire.Check.methodCall 14780804577444468965
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

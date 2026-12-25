@@ -93,7 +93,7 @@ origin. Binding such a result by reference gives
 `escapingReference` once the call and its arguments have been checked.
 Any other $`e` left bound by reference is a value: one of a
 register-passable type has no memory origin, $`\mathsf{escapingReference}`
-(`registerValue`), as is a conditional whose arms are values of such a
+(`registerValue`), as a `read` parameter that takes a view has none (`noMemoryOrigin`), as is a conditional whose arms are values of such a
 type, and any other gives no reference,
 $`\mathsf{notAReference}`, but only after $`e` itself is checked whole: its own errors, of its callee,
 its arguments and its indices, come first, as an error inside an
@@ -201,7 +201,7 @@ MojoGrimoire.Check.readOuterIndexBase 2217071027048450941
 
 MojoGrimoire.Check.refOfPlace 9349383384109949717
 
-MojoGrimoire.Check.noMemoryOrigin 1715059330498898117
+MojoGrimoire.Check.noMemoryOrigin 14789821337159998169
 
 MojoGrimoire.Check.patternPart 5780071376714154467
 

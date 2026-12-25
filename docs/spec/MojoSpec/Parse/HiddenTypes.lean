@@ -191,7 +191,7 @@ MojoGrimoire.Check.methodResolution 8386552603133521402
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
 
-MojoGrimoire.Check.funSig 1549491303206443590
+MojoGrimoire.Check.funSig 11591130746016848215
 
 MojoGrimoire.Parse.TyEnv.signatureType 15792628459163442886
 

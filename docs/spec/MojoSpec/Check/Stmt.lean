@@ -286,7 +286,7 @@ MojoGrimoire.Check.checkAssign 2488045063520757965
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 8667758863683225703
+MojoGrimoire.Check.checkSimple 7698391241553041000
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

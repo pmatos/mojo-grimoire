@@ -28,7 +28,8 @@ README, and this page adds to it.
    - No variable takes a literal: `var a: Span[Int, _] = [1, 2]`, and
      `a = [1, 2]` for a view `a`, are `noMatchingInit` (`../views/li_bind*`,
      `../views/li_assign*`, `../views/rebind_list`). Neither does a parameter
-     written `ref`, which takes only a view (`../views/li_ref*`).
+     written `ref`, which takes only a view (`../views/li_ref*`,
+     [view-parameters](../view-parameters/README.md)).
    - The conversion borrows the list as the slice `xs[:]` does, so it can
      change the elements when the list can be, it is made invalid by a
      change of the list, and it counts in aliasing (`cv_ctor_append`,

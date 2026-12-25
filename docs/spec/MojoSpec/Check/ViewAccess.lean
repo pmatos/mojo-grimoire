@@ -15,14 +15,6 @@ valid while such a reference is, and it keeps the list alive. In two things
 it differs from a reference: every use of it counts as an access of what it
 shows, and a variable that holds it can be assigned another view.
 
-:::readable MojoGrimoire.Check.borrowedLoc MojoGrimoire.Check.checkViewAccess
-*Definition: views among the operands of an operation.* An operand that is
-a view that can change its elements is an access that changes them, also
-when the operation only reads. When an operation has a view among its
-operands, no operand may change what another one reads. So
-`print(xs[0:1], xs[1:2])` is not valid for a list `xs` that may change.
-:::
-
 :::readable MojoGrimoire.Check.assignView
 *Definition: the assignment of a view.* An assignment to a variable that
 holds a view makes it show other elements, and writes no element. The new
@@ -33,9 +25,5 @@ is `var` or `mut`.
 :::
 
 ```pins
-MojoGrimoire.Check.borrowedLoc 18251594611668108237
-
-MojoGrimoire.Check.checkViewAccess 13807087615523267755
-
-MojoGrimoire.Check.assignView 15284796712703049476
+MojoGrimoire.Check.assignView 495153747557203347
 ```

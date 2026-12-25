@@ -244,8 +244,6 @@ are in the two folders' `behind.json` under #1225. They wait for:
   view declared with no initial value;
 - slices of transferred lists, such as `(xs^)[0:]`, and a slice as a statement
   of its own;
-- a parameter written `ref s: Span[Int, _]`, which takes only a view
-  (`li_ref`, `li_ref_list`): the model converts a list for it;
 - a list or a tuple of views;
 - a new value for the element of a `for ref` loop, by an assignment, `+=`, a
   `mut` parameter or a method, which ends every other reference into the list

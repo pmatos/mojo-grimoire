@@ -65,7 +65,8 @@ is a function of the variables in scope (`canChangeIn`).
 :::readable MojoGrimoire.Check.passOnAs
 *Definition: mutability through a parameter.* A reference that a callee
 returns through a `mut` or `var` parameter may be changed; through a `ref`
-parameter, when its argument may be; through a `read` parameter, never.
+parameter, when its argument may be; through a `read` parameter, never, unless it takes a view: the reference is then
+into the elements, which may change when the view that is given may change them.
 An origin parameter `[o: ImmOrigin]` gives a reference that only reads.
 :::
 
@@ -221,7 +222,7 @@ MojoGrimoire.Check.intElemBool_var 13576921191758782814
 
 MojoGrimoire.Check.intElemBool_field 12219460587641980162
 
-MojoGrimoire.Check.locationArgs 15116316941432626879
+MojoGrimoire.Check.locationArgs 18016557722937911276
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
@@ -242,5 +243,5 @@ MojoGrimoire.Check.computedElement 5651054008451001870
 
 MojoGrimoire.Check.calledOn 16059778873725258152
 
-MojoGrimoire.Check.passOnAs 13243573633328705366
+MojoGrimoire.Check.passOnAs 15039214554371281917
 ```

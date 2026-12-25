@@ -277,7 +277,7 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
   | .ref => expectBound prog fit t (← readPassed prog callee p)
   | .mutable => do
     let u ← readPassed prog callee p
-    requireMutableArg prog p fit
+    requirePassedMut prog callee u p fit
     expectBound prog fit t u
   | .owned | .deinit => expectArg fit t (← if isCopyMaker callee then do requireCopyable prog (← readPlace prog p) else copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)

@@ -286,7 +286,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     rejectCalledVar prog "print" (typeArgs prog args)
     operation (deferMatch? (some fun _ => pure ())
         ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
-      (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
+      (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark))
       (finishText prog false args)
     recordPrint
   | .ret value => do

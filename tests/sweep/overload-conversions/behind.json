@@ -12,9 +12,6 @@
     "overload-conversions/littext_s_3": 1819,
     "overload-conversions/littext_text_1": 1819,
     "overload-conversions/littext_text_2": 1819,
-    "overload-conversions/littext_text_3": 1819,
-    "overload-conversions/slice_mut": 1225,
-    "overload-conversions/view_ref": 1225,
-    "overload-conversions/viewlit_ref": 1819
+    "overload-conversions/littext_text_3": 1819
   }
 }

@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.ViewedLiterals
 import MojoGrimoire.Check.Change
+import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.FnTypes
 
@@ -174,6 +175,14 @@ def staticArg (callee : Name) (prm : Param) (t : Ty) : CheckM Ty := do
     throw (CheckError.typeMismatch prm.ty t)
   pure t
 
+/-- Whether the variable `v` holds a view that may be assigned another one: every
+view but one passed to a `read` or a `ref` parameter (`paramState`, #1225). -/
+def VarState.assignableView (v : VarState) : Bool :=
+  match v.access with
+  | .alias _ shapes _ _ =>
+    isView v.ty && shapes != [(v.name, [])] && shapes != [(v.name, [.part refPart])]
+  | _ => false
+
 /-- Rejects unless the place `p` may be changed: not through `q^`. It
 reports the error that `fit` gives when `p` is an argument. -/
 def requireMutable (p : Place) (fit : Fit := .call) : CheckM Unit := do
@@ -190,6 +199,17 @@ def requireMutableArg (prog : Program) (p : Place) (fit : Fit)
   if base.all (·.isNum) then laneType
   if base.isSome then throw (fit.misfit (.immutablePlace p))
   requireMutable p fit
+
+/-- Rejects unless the place `p` may be passed to a `mut` parameter of the type `t` of
+`callee`. A variable that holds a view may be when it may be assigned another one,
+whatever its elements allow (`VarState.assignableView`, #1225). `swap` leaves that to
+the check of its two arguments, as a loop over `zip(s, s)` is checked by it. -/
+def requirePassedMut (prog : Program) (callee : Name) (t : Ty) (p : Place) (fit : Fit) :
+    CheckM Unit := do
+  let v ← lookup (splitPlace p).1
+  if isView t && p matches .var _ && !callee.startsWith "$swap[" then
+    unless v.assignableView do throw (fit.misfit (.immutablePlace p))
+  else requireMutableArg prog p fit
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may
 not change, as the compiler reports it, whether a literal, a call's

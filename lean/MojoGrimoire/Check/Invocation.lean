@@ -5,6 +5,7 @@ import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Check.PointerUse
+import MojoGrimoire.Check.BorrowedViews
 
 /-!
 Shared checks at a call site, after resolving its name. A call may
@@ -164,9 +165,11 @@ def checkPointerAccess (prog : Program) (es : List Expr) : CheckM Unit := do
 
 /-- Checks what `print`, or `String` when `construct`, does once its
 arguments `args` are evaluated, given the changes `ks` recorded when each
-was (`finishPrint`). -/
+was (`finishPrint`). The holes of a t-string are written one by one, so a view
+among them clashes with none of the others. -/
 def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List Nat) :
     CheckM Unit := do
+  checkViewAccess prog (args.zipIdx.filterMap fun (e, i) => if isHole args i then none else some e)
   checkPointerAccess prog args
   checkLayout prog construct args
   finishPrint prog args ks

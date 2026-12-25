@@ -293,7 +293,7 @@ MojoGrimoire.Parse.literalResult 13936988745632136948
 
 MojoGrimoire.Parse.inferArgs 9662830012869568668
 
-MojoGrimoire.Parse.inferArg 16523110934652199327
+MojoGrimoire.Parse.inferArg 14566388047506637649
 
 MojoGrimoire.Parse.inferLenArgs 6584396952503481550
 
@@ -309,7 +309,7 @@ MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Parse.TyEnv.mutableAt 6241384702569640131
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
+MojoGrimoire.Parse.TyEnv.mutableArgs 7287862094743689875
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 

@@ -72,7 +72,7 @@ def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
   | .view _, "__iter__" | .view _, "$moveIterator" | .view _, "copy" =>
     some ⟨some { read with conv := .ref }, [], self, some ["self"], false⟩
   | .view _, "$reading" =>
-    some ⟨some read, [], .listIter t (.view .reading), some ["self"], false⟩
+    some ⟨some { read with name := fixedParam }, [], .listIter t (.view .reading), some [fixedParam], false⟩
   | .view _, "__len__" => some ⟨some read, [], .int, none, false⟩
   | .view _, "__bool__" => some ⟨some read, [], .bool, none, false⟩
   | .view _, "__contains__" => some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩

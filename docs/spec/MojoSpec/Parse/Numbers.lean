@@ -34,7 +34,8 @@ converts to a view where a view is expected, and shows all of its elements,
 as the slice `a[:]` does. A view converts
 to a list of copies of its elements where a list is expected. `Span(a)`
 of a view $`a` only reads the elements. A parameter
-taken `mut` accepts no converted argument.
+taken `mut` or `ref` accepts no converted argument, but a `ref` one whose view names its
+origin takes a view with that origin (`keepsPlace`).
 :::
 
 :::readable MojoGrimoire.Parse.heldView MojoGrimoire.Parse.shownView
@@ -139,7 +140,7 @@ MojoGrimoire.Core.FloatFormat.maxFinite 9759899685804441055
 
 MojoGrimoire.Parse.viewable 14104252344805578396
 
-MojoGrimoire.Core.Param.keepsPlace 2442911207965524022
+MojoGrimoire.Core.Param.keepsPlace 17339261858095177344
 
 MojoGrimoire.Parse.wholeSlice 2135124133628709844
 

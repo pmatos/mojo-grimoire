@@ -324,7 +324,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
   termination_by p => (sizeOf p, 0)
 
 /-- Checks `args` of a call of `callee` against `params`, in order, and
-gives each argument's places, read once every argument is evaluated, with
+gives the places of each, read after every argument, with
 the changes recorded when it was checked. A located call that returns a
 reference, passed by reference, is passed uncopied, and must be mutable
 for `mut`; one with a temporary origin is checked as a value. A value
@@ -384,7 +384,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
         pure t
-    expectLiteralArg fit callee prm.ty es t'
+    expectLiteralArg prog fit callee prm es t'
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p (typePlace prog p)) (checkIndices prog p) rest

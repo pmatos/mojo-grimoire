@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.FunValue
+import MojoGrimoire.Check.ViewParams
 
 /-!
 The order of the errors among a call's arguments (#89, #96 part 9, #335).
@@ -28,14 +29,14 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Whether the error `err` of an argument's match comes as an implicit copy
-does, after every argument's misfit: an implicit copy, a literal that
-initializes a `Bool` that no initializer of it takes (`expectLiteralArg`,
-#883), a rejected cycle that a copy finds (`requireImplicitCopy`, #1417),
-and a function conversion available only to a name (`lateFnConversion`,
-#1398, #1413). -/
+does, after every argument's misfit: an implicit copy, a literal for a
+`Bool` or a view that no initializer takes (`expectLiteralArg`), a cycle that
+a copy finds (`requireImplicitCopy`, #1417), and a function
+conversion only a name has (`lateFnConversion`). -/
 def copyTier : CheckError → Bool
   | .implicitCopy _ | .noMatchingInit .bool | .recursiveStruct _ => true
   | .typeMismatch e a => lateFnConversion e a
+  | .noMatchingInit t => isView t
   | _ => false
 
 /-- Runs `x` while copies are not checked, so that its errors of the tier
@@ -282,11 +283,10 @@ def valueArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (e : 
 
 /-- Runs `x`, the check of the argument `e` of `callee` for `prm`, as
 `lateCheck` does, taking a list literal's element type (`asElement`) and
-requiring a literal type where the callee takes only one (`staticArg`). A
-literal that `prm` views fits it (`Param.viewsLiteral`).
-Without the checks of copies, a misfit of a value with `prm` counts as an
+requiring a literal type where the callee takes only one (`staticArg`), and
+a view that fits (`viewedAs`). Without the checks of copies, a misfit of a value with `prm` counts as an
 error of `x`, so that it comes before the copies of a subscript read late.
-An argument passed `ref` as the index of a late getter is evaluated in
+An argument passed `ref` as a late getter's index is evaluated in
 its turn (`withTurn`), so that the changes of its late getters do not
 wait for the call (`slotted`). -/
 def lateArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
@@ -294,7 +294,7 @@ def lateArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (typin
   lateCheck prog rest typing e do
     let x := withTurn prog callee prm e x
     let t ← staticArg callee prm (← asElement callee e x)
-    let t := if prm.viewsLiteral e then prm.ty else t
+    let t ← viewedAs prog fit prm e t
     unless (← get).copyChecks || prm.conv matches .mutable | .ref do expectArg fit prm.ty t
     pure t
 
@@ -323,7 +323,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
-    if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog callee (some prm) e == .late) then
+    if prm.conv == .mutable && (!mq || isView prm.ty) && !(storedGetter prog e && argTurn prog callee (some prm) e == .late) then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
     deferMatch? rest (pure ())
       (if prm.conv matches .mutable | .ref then expectBound prog fit prm.ty t else expectArg fit prm.ty t)

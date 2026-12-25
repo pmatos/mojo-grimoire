@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Check.Errors
 
@@ -44,11 +45,11 @@ def isView : Ty → Bool
   | .listIter _ (.view _) | .list (.listIter (.struct "$text") (.view _)) => true
   | _ => false
 
-/-- The parameter `prm` as the caller of `fd` meets it: a view whose origin
-the result has, `s.origin`, gives the result what it can do to its elements,
-as a `ref` parameter does. -/
-def originParam (fd : FunDecl) (prm : Param) : Param :=
-  if isView prm.ty && fd.originNames.contains prm.name then { prm with conv := .ref } else prm
+/-- Whether what the caller passes to the parameter `prm` says if a reference
+that the call returns may change what it refers to: a `ref` parameter, or a
+`read` one that takes a view, whose elements the reference is into (#1225). -/
+def _root_.MojoGrimoire.Core.Param.passesOn (prm : Param) : Bool :=
+  (prm.conv == .ref || prm.conv == .read && isView prm.ty) && prm.name != fixedParam
 
 /-- The signature of a function or method. Remove the `out` result
 (`FunDecl.resultOut`) before separating the receiver from a method's
@@ -57,7 +58,7 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   let result := fd.resultOut
   let inputs := match result with
     | some _ => fd.params.filter (·.conv != .out)
-    | none => fd.params.map (originParam fd)
+    | none => fd.params
   let ps := if method then inputs.tail else inputs
   let self := if method then inputs.head? else none
   match result with

@@ -74,8 +74,8 @@ later operands are located.
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest MojoGrimoire.Check.misfitsInTurn
 *Rule: what comes after an argument.* After a failed match, the own
 expressions of the later arguments are typed; when the error is an
-implicit copy, or a literal passed to a $`\mathsf{Bool}` that no
-initializer of it takes, or a rejected cycle that a copy finds, or a
+implicit copy, or a literal passed to a $`\mathsf{Bool}` or to a `ref` view that no
+initializer takes, or a rejected cycle that a copy finds, or a
 function value requiring a conversion available only to a name, which come in the same
 tier, the later
 arguments are also matched with the checks of copies off, so that a
@@ -122,7 +122,7 @@ overload only where it converts to the parameter's type, and nothing may
 be passed `out`. An operand located
 somewhere and taken by reference is checked where it is located and must
 fit, and passed `mut` it must be a place that may change, before its
-type fits, but a subscript read late, not taken in its turn (`argTurn`),
+type fits, and a view passed `mut` must be a variable, but a subscript read late, not taken in its turn (`argTurn`),
 whose getter returns a reference that may not be changed through, such as
 one into a temporary index: its setter stores it back, as `lateMutArg`
 says, so `bump(gr[[k]])` and `bump(gr[3])` run where the getter of `gr`
@@ -166,11 +166,11 @@ MojoGrimoire.Check.elementCallee 2344616767401427606
 
 MojoGrimoire.Check.withoutCopies 14071485727473816382
 
-MojoGrimoire.Check.lateArg 6862474037462880243
+MojoGrimoire.Check.lateArg 5512102194980438669
 
 MojoGrimoire.Check.lateCheck 8032553755557381742
 
-MojoGrimoire.Check.copyTier 3204239438113285788
+MojoGrimoire.Check.copyTier 12411026086866433711
 
 MojoGrimoire.Check.misfitRest 6178303394632478635
 
@@ -182,7 +182,7 @@ MojoGrimoire.Check.resultArg 11532856226306515431
 
 MojoGrimoire.Check.valueArg 16815613488020204733
 
-MojoGrimoire.Check.passExprArg 1446555391318055823
+MojoGrimoire.Check.passExprArg 0
 
 MojoGrimoire.Check.passTransferArg 14089963989806505051
 

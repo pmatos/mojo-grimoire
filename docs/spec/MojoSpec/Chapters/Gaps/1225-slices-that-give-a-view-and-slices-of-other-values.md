@@ -30,11 +30,6 @@ a program that holds one of these as outside the subset:
 - A `ref` bound to the list that a slice gives, as in `ref r = xs[::2]`
   ([#124](https://github.com/pmatos/mojo-grimoire/issues/124)).
 
-A parameter written `ref s: Span[Int, _]` takes only a view in Mojo. The
-specification also accepts a list, an array or a list literal there, and
-converts it as for a `read` parameter
-([#1225](https://github.com/pmatos/mojo-grimoire/issues/1225)).
-
 A contiguous positional slice of a stored String, read or assigned,
 gives `ambiguousStringSlice`. A strided read gives `noMatchingMethod`
 ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).

@@ -47,10 +47,10 @@ def viewable (t exp : Ty) : Bool :=
   | _, _ => false
 
 /-- Whether an argument passed to `prm`, a `mut` or a `ref` parameter, stays
-the place that it names. A view is converted to first, whatever its origin
-says (#1225). -/
+the place that it names. A view passed `ref` where the type names its origin is
+converted to that type first (#1225). -/
 def _root_.MojoGrimoire.Core.Param.keepsPlace (prm : Param) : Bool :=
-  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.view _) | .listIter _ (.held ..))
+  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.held ..))
 
 /-- The method that the slice `r[:]` calls. -/
 def wholeSlice : Name := Slice.name ⟨.absent, .absent, .absent⟩

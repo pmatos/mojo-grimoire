@@ -27,6 +27,12 @@ where one type is expected, as that of an overloaded function of the program is.
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
+:::readable MojoGrimoire.Parse.passedName
+*Rule: a name passed `mut` or `ref`.* It stays the place that it names, but for the name
+that a loop gives to a view with no `var`: a `mut` parameter is given a view that may not
+be changed, so `for v in s.split(): f(v)` is `immutablePlace` where `f` takes its view `mut`.
+:::
+
 :::readable MojoGrimoire.Parse.foreignType
 *Definition: the type of a C function.* A C function has no declaration in the
 program. Its parameters at a call are the arguments of that call, each `read`,
@@ -44,6 +50,8 @@ the value has a function type or declares `__call__`.
 :::
 
 ```pins
+MojoGrimoire.Parse.passedName 16621399521760726696
+
 MojoGrimoire.Parse.foreignType 13576433977547817031
 
 MojoGrimoire.Parse.valueCall 7162431422065195953

@@ -5,6 +5,7 @@ import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.OpenViews
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
@@ -89,7 +90,9 @@ import MojoSpec.Check.CallArms
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
+import MojoSpec.Check.BorrowedViews
 import MojoSpec.Check.ViewAccess
+import MojoSpec.Check.ViewParams
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
@@ -149,6 +152,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.OpenViews "Views that the caller decides about" MojoSpec.Check.OpenViews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
@@ -311,6 +316,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Invocation "Validating a call" MojoSpec.Check.Invocation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ViewParams "What a parameter that takes a view accepts" MojoSpec.Check.ViewParams (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.BorrowedViews "Views among the operands of an operation" MojoSpec.Check.BorrowedViews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewAccess "Views and the places they show" MojoSpec.Check.ViewAccess (level := 1)}
 

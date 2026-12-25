@@ -311,7 +311,7 @@ whose result the setter stores back, or which is the reference it returns,
 or else a value that may not change (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
-    if prm.keepsPlace then (inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
+    if prm.keepsPlace then passedName prog env prm x
     else (inferExpr prog env prm.ty (.place (.var x))).1
   | .place p =>
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1

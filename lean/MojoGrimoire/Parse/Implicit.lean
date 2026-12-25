@@ -33,10 +33,11 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
-passed in registers, or from a literal. -/
+passed in registers, or from a literal, and never to a view (#1225). -/
 def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
+  if (prm.conv == .mutable || prm.conv == .ref) && isView exp && !(a matches .str _) then infer .unknown else
   if exp == .unknown then
     let r := infer exp
     (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r

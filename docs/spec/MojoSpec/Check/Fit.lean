@@ -115,6 +115,13 @@ supply a mutable argument. For an integer lane, even one of a range
 element, match its type before checking the write-back.
 :::
 
+:::readable MojoGrimoire.Check.VarState.assignableView MojoGrimoire.Check.requirePassedMut
+*Definition: a view passed `mut`.* A `mut` parameter that takes a view may be
+assigned another one. So it takes a variable that may be: a local one, or a `var` or
+`mut` parameter, whatever the elements that the view shows allow. A `read` or `ref`
+parameter is `immutablePlace`.
+:::
+
 :::readable MojoGrimoire.Check.temporaryPassedMut
 *Definition: a temporary passed `mut`.* A temporary passed `mut`, a
 literal, a call's result, a construction, an operation or a transfer, is
@@ -190,6 +197,10 @@ MojoGrimoire.Check.bindsSourceName 11252559561738792655
 MojoGrimoire.Check.requireMutable 7826170288325141847
 
 MojoGrimoire.Check.requireMutableArg 81686143620044043
+
+MojoGrimoire.Check.VarState.assignableView 16944180868566775142
+
+MojoGrimoire.Check.requirePassedMut 920056969808702710
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
