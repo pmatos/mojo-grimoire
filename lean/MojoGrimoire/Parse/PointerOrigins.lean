@@ -48,6 +48,11 @@ the declarations of a program tell its type. -/
 def FunDecl.namesField (fd : FunDecl) : Bool :=
   ((fd.result :: fd.params.map (·.ty)).flatMap originParts ++ fd.origin.getD []).any (·.steps.any (· matches .field _))
 
+/-- Whether an origin in the signature of the function `fd` names what a value holds or points to, as
+`origin_of(o[])` does: only the declaration of its type tells which place that is. -/
+def FunDecl.namesPointee (fd : FunDecl) : Bool :=
+  ((fd.result :: fd.params.map (·.ty)).flatMap originParts ++ fd.origin.getD []).any (·.steps.contains .pointee)
+
 /-- The function `fd` with the origins in the types of its parameters and of
 its result resolved, each by the parameters before it. -/
 def FunDecl.origins (prog : Program) (fd : FunDecl) : FunDecl :=
@@ -61,14 +66,18 @@ def FunDecl.origins (prog : Program) (fd : FunDecl) : FunDecl :=
       else l.origin.places.map fun q => { q with steps := q.steps ++ o.canChange?.toList.map .mut })
   { fd with params, origin, result := resolveOrigins prog (env params) fd.result }
 
-/-- The program `prog` with the origins in every signature resolved
+/-- The declared functions of the program `prog`, methods included. -/
+def signatures (prog : Program) : List FunDecl :=
+  prog.funs ++ prog.structs.flatMap fun sd => sd.init.toList ++ sd.replacedInits ++ sd.methods
+
+/-- The program `target` with the origins in every signature resolved by the declarations of `prog`
 (`FunDecl.origins`). -/
-def declaredOrigins (prog : Program) : Program :=
-  { prog with
-    structs := prog.structs.map fun sd =>
+def declaredOrigins (prog target : Program) : Program :=
+  { target with
+    structs := target.structs.map fun sd =>
       { sd with init := sd.init.map (FunDecl.origins prog),
                 replacedInits := sd.replacedInits.map (FunDecl.origins prog),
                 methods := sd.methods.map (FunDecl.origins prog) }
-    funs := prog.funs.map (FunDecl.origins prog) }
+    funs := target.funs.map (FunDecl.origins prog) }
 
 end MojoGrimoire.Parse
