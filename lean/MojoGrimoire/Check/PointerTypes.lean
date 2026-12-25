@@ -17,12 +17,22 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- What a call passes for the parameter `name`: the type of the argument,
-the places that it is, and whether it may change. -/
+the origin of the place that it is, and whether it may change. -/
 structure PassedOrigin where
   name : Name
   ty : Ty
-  places : List OriginPart
+  origin : PointerOrigin
   kind : PointerKind
+
+/-- The places that the argument `a` is. -/
+def PassedOrigin.places (a : PassedOrigin) : List OriginPart := a.origin.places
+
+/-- The origin of the part to which `steps` lead of a place with the origin `o`. What memory that no
+variable holds has inside it, no variable holds. -/
+def _root_.MojoGrimoire.Core.PointerOrigin.below (o : PointerOrigin) (steps : List OriginStep) : PointerOrigin :=
+  match o with
+  | .untracked | .static | .any => o
+  | o => .of (o.places.map fun r => { r with steps := r.steps ++ steps })
 
 /-- The names of the library's pointer types, and what each says that a
 pointer may do. -/
@@ -52,10 +62,18 @@ def receiverOrigins (params : List Param) (args : List PassedOrigin) : List (Poi
   | some p, some a => if p.ty == a.ty then pointedParts p.ty else []
   | _, _ => []
 
+/-- The root of an origin in a signature that stands for the place `x` of the caller, not for the parameter
+with that name. -/
+def callerRoot (x : Name) : Name := "$caller " ++ x
+
+/-- The place that `callerRoot` gives the root `x` for. -/
+def callerRoot? (x : Name) : Option Name :=
+  if x.startsWith "$caller " then some (x.drop 8).toString else none
+
 /-- The type `t` of a signature as a call that passes `args` for the
 parameters `params` meets it: each origin that names a parameter is that of
 its argument. One that the type of the receiver brings stays as it is
-(`receiverOrigins`), and an origin parameter of a struct that no argument gives
+(`receiverOrigins`), as does one that the callee names (`callerRoot`), and an origin parameter of a struct that no argument gives
 stays open. -/
 def substOrigins (params : List Param) (args : List PassedOrigin) (t : Ty) : Ty :=
   if !holdsPointer t then t else
@@ -64,13 +82,14 @@ def substOrigins (params : List Param) (args : List PassedOrigin) (t : Ty) : Ty 
     ((params.find? (·.name == a.name)).map fun p => bindOpen p.ty a.ty).getD []
   let part (q : OriginPart) : PointerOrigin :=
     if given.any (·.2 == q) then .parts [q] else
+    if let some x := callerRoot? q.root then .parts [{ q with root := x }] else
     match opened.lookup q.root, args.find? (·.name == q.root) with
     | some (o, _), _ => o
-    | none, some a => .of (a.places.map fun r => { r with steps := r.steps ++ q.steps })
+    | none, some a => a.origin.below q.steps
     | none, none => if q.root.startsWith "$Self." then .open else .parts [q]
   mapOrigins (fun k o =>
     let k := if given.any (·.1 == k) then k else match k with
-      | .same xs => (xs.map fun x => match opened.lookup x, args.find? (·.name == x) with
+      | .same xs => (xs.map fun x => if let some y := callerRoot? x then .same [y] else match opened.lookup x, args.find? (·.name == x) with
         | some (_, l), _ => l
         | none, some a => a.kind
         | none, none => if x.startsWith "$Self." then .inferred else .same [x]).foldl .join .changing
@@ -85,7 +104,7 @@ def substOrigins (params : List Param) (args : List PassedOrigin) (t : Ty) : Ty 
 def _root_.MojoGrimoire.Core.OriginPart.below (p : OriginPart) (q : Place) : Place :=
   p.steps.foldl (fun q s => match s with
     | .field f => .field q f
-    | .element | .index => .index q (.int 0)
+    | .element | .index | .indexBy _ => .index q (.int 0)
     | .origin | .pointee | .mut _ => q) q
 
 /-- The place that the part `p` of an origin is. -/
@@ -139,6 +158,21 @@ def reachesHeld (prog : Program) (t : Name) : Bool :=
   match ownType prog (heldStruct t) with
   | .struct s => !(heldParts t).2.isEmpty && ((heldParts s).2.zip (heldParts t).2).all fun ((k, _), (l, _)) =>
       k != .changing || l != .reading
+  | _ => false
+
+/-- Whether the type `t` gives a parameter `[o: MutOrigin]` of its struct an origin that may only be
+read, or that only some callers let the function change. The origin that one of the parameters `openFor`
+leaves open, `v: V[_]`, is one that may be changed. -/
+def narrowsHeld (prog : Program) (openFor : List Name) : Ty → Bool
+  | .struct t => match ownType prog (heldStruct t) with
+    | .struct s => ((heldParts s).2.zip (heldParts t).2).any fun ((k, _), (l, _)) =>
+        k == .changing && match l with
+          | .reading => true
+          | .same [x] => ((originName? x).bind fun y => (y.splitOn ".").head?).all (!openFor.contains ·)
+          | .same _ => true
+          | _ => false
+    | _ => false
+  | .list t | .listIter t _ | .array t _ => narrowsHeld prog openFor t
   | _ => false
 
 /-- The type `t` that the struct `s` declares for a field or a method, in a value

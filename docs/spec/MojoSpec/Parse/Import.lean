@@ -73,7 +73,8 @@ needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::readable MojoGrimoire.Parse.withUnknownTypes
 *Rule: a library type without its import.* The name of a generic type that needs an
 import, such as `Deque`, names nothing in a file that has neither the import
-nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there.
+nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there,
+and so is `Deque.x`.
 :::
 
 :::readable MojoGrimoire.Parse.structNames
@@ -129,7 +130,7 @@ MojoGrimoire.Parse.modelled 258747194248308176
 
 MojoGrimoire.Parse.memoryOwn 1829562043275103188
 
-MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
+MojoGrimoire.Parse.withUnknownTypes 2635651113912776581
 
 MojoGrimoire.Parse.structNames 15497095894489452394
 ```

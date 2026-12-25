@@ -44,10 +44,11 @@ the $`T` that is stored. So `x: List[Int8] = [1]` is an error when $`x` is a
 `List[Int]`.
 
 `_: T = e` converts $`e` to $`T` and discards it. A tuple or a list of targets
-takes apart the value. A tuple has no operator such as `+=`.
+takes apart the value. A tuple has no operator such as `+=`, and a list of targets
+is a new value there, which cannot change: `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
+:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.ChainLink.takesElements MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.keepsIndex MojoGrimoire.Parse.hoistIndices MojoGrimoire.Parse.chainIndices
 *Rule: chains.* `a = b = e` is read from the right. It stores $`e` into $`b`,
 and then the value of $`b` into $`a`, as the statements `b = e` and `a = b`
 do. So `var a = b = 3` declares $`a` alone, and a value that cannot be copied
@@ -62,6 +63,9 @@ it is converted to the type after `_:`. A tuple of targets has a value that noth
 
 The indices in the targets are evaluated first, those of the first target before those of the
 second, and $`e` after them all.
+
+The value of a list pattern is what it took apart, so in `a = [b, c] = e` the variable
+$`a` takes the whole sequence.
 :::
 
 :::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed MojoGrimoire.Parse.writtenItems? MojoGrimoire.Parse.firstName MojoGrimoire.Parse.declareOnly
@@ -93,7 +97,7 @@ MojoGrimoire.Parse.target 6526987947325604121
 
 MojoGrimoire.Parse.namesTarget 696450851648325744
 
-MojoGrimoire.Parse.storeInto 15265351352197519445
+MojoGrimoire.Parse.storeInto 17388442396522280586
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 
@@ -101,7 +105,7 @@ MojoGrimoire.Parse.typedName 1636993919966820155
 
 MojoGrimoire.Parse.takesContext 10517453275856821426
 
-MojoGrimoire.Parse.chainStmts 12479989073015946364
+MojoGrimoire.Parse.chainStmts 13444975157640327319
 
 MojoGrimoire.Parse.linkValue 3528162328418068092
 
@@ -128,4 +132,6 @@ MojoGrimoire.Parse.firstName 534935182253559796
 MojoGrimoire.Parse.declareOnly 10305713379072696039
 
 MojoGrimoire.Parse.bindsSelf 18038307493695281373
+
+MojoGrimoire.Parse.ChainLink.takesElements 6355822090783989702
 ```

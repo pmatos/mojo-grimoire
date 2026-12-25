@@ -103,14 +103,15 @@ def partsPresent (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
     let _ ← o.steps.foldlM (init := prm.ty) fun t s => match s, t with
       | .field f, t => fieldOf prog t f
       | .element, .list t => pure t
+      | .indexBy path, _ => throw ((indexError prog (fun x => (fd.params.find? (·.name == x)).map (·.ty)) path).getD
+          (.noMatchingMethod "__getitem__"))
       | .mut _, t => pure t
       | .pointee, .list _ => throw (.noMatchingMethod "__getitem__")
       | _, _ => throw (.escapingReference fd.name)
 
-/-- Rejects an origin of the parameter `x` of the function `fd`, which the
-program keeps under `key`, that names no parameter before it
-(`originNameError`), or one that is used by value, whose place is not the
-caller's (#1822). -/
+/-- Rejects an origin of the parameter `x` of `fd`, kept under `key`, that names
+no parameter before it (`originNameError`), or one that is used by value, whose
+place is not the caller's (#1822). -/
 def refPresent (prog : Program) (key : Name) (fd : FunDecl) (x : Name) : Except CheckError Unit := do
   let refs := refOrigins prog key
   for o in (refs.lookup x).getD [] do
@@ -120,8 +121,7 @@ def refPresent (prog : Program) (key : Name) (fd : FunDecl) (x : Name) : Except 
     if prm.conv != .ref && (refs.lookup prm.name).isNone && byValueIn prog prm.ty then
       throw (.escapingReference fd.name)
 
-/-- Rejects the first origin of a parameter of `fd` that names no place
-(`refPresent`). -/
+/-- Checks the origins of all parameters of `fd` (`refPresent`). -/
 def refsPresent (prog : Program) (key : Name) (fd : FunDecl) : Except CheckError Unit :=
   (refOrigins prog key).forM fun (x, _) => refPresent prog key fd x
 
@@ -193,8 +193,8 @@ def methodHead (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool)
   checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
 
-/-- Checks the signature of the method `fd` of the struct `s` (`methodHead`) and that the
-language knows its decorators, whose error comes after those of its body. -/
+/-- Checks the method `fd` of the struct `s` as `methodHead` does, and that the
+language knows its decorators, an error after those of its body. -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   methodHead prog s fd byValue
@@ -269,7 +269,7 @@ def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except
   match calleeMethod f with
   | none => (namedFuns prog (calleeName f)).forM (funResolution prog resolved)
   | some (s, m, _) => match (findStruct prog s).bind (findMethod · m) with
-    | some fd => methodResolution prog resolved s fd
+    | some fd => methodResolution prog resolved (heldStruct s) fd
     | none => pure ()
 
 /-- Whether the callee `f` is the getter or the setter of a subscript. -/
@@ -302,8 +302,11 @@ are typed (`resolvedEarly`) and whose resolution fails
 The receiver of a subscript, which `recv` types, comes before the
 resolution of its getter or its setter, which Mojo looks up on the
 receiver's type: `xs[zz][0]` reports `zz` first (#231). The structs
-resolved in declaration order are the state's (`State.resolved`). -/
+resolved in declaration order are the state's (`State.resolved`). The origins that the callee
+gives its struct, `V[origin_of(a)].make(p)`, come first. -/
 def resolveCallee (prog : Program) (f : Name) (recv : CheckM Unit := pure ()) : CheckM Unit := do
+  if let some (s, _, _) := calleeMethod f then
+    unless (heldParts s).2.isEmpty do rejectOriginNames prog (.struct s)
   if resolvedEarly f && (← findVar f).isNone then
     if let .error err := calleeResolution prog (← get).resolved f then
       (if subscriptCallee f then inTypePhase recv else pure ()) >>= fun _ => throw err

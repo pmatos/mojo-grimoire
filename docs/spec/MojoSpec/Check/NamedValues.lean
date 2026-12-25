@@ -28,7 +28,7 @@ name is no value of that type, and over any other value without the method
 `missingMethod`.
 :::
 
-:::readable MojoGrimoire.Check.typeSubscript MojoGrimoire.Check.genericParameters MojoGrimoire.Check.lackedError?
+:::readable MojoGrimoire.Check.typeSubscript MojoGrimoire.Check.genericParameters MojoGrimoire.Check.unlistedGenerics MojoGrimoire.Check.lackedError?
 *Rule: a member that a name lacks.* In $`S.m`, where $`S` names a struct and no
 variable in scope, a member $`m` that $`S` lacks is an unknown attribute of
 $`S`, or `notCopyable` for `copy`. A member that $`S` has leaves $`S` to be
@@ -36,13 +36,25 @@ looked up, which is `unknownVariable`. The names of the types of the prelude, of
 functions and of modules follow the same rule. A trait of the prelude has no member
 that its name gives, not even one that it asks for: `Writer.write` is
 `unknownAttribute`. A parameter of a generic type has no value while nothing gives it one, so
-`Optional.T` is `arityMismatch`; any other member of such a type is an unknown attribute. A subscript of a type's name
+`Optional.T` is `arityMismatch`; any other member of such a type is an unknown attribute, also of
+one that the file imports, such as `Set`. A subscript of a type's name
 gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
-none, and `notAList` for a trait or a module. Any member or subscript of the
+none, and `notAList` for a trait or a module. An origin such as `AnyOrigin` takes a
+parameter by its name, so its subscript is `arityMismatch` too, and that of any other origin is `notAList`. Any member or subscript of the
 name of several functions is `ambiguousCall`.
 :::
 
+:::readable MojoGrimoire.Check.lackedPart? MojoGrimoire.Check.lackedCall?
+*Rule: a part of a member of a type.* In `Int.clamp.x` the method `clamp` has no
+members, which is `unknownAttribute`, and in `DType.int8[0]` a constant has no
+subscript, which is `notAList`. A call `S.m()` on the name of a struct of the program
+is checked as a member that $`S` may lack, and one on a type of the library follows
+the rule of a member named on a type.
+:::
+
 ```pins
+MojoGrimoire.Check.unlistedGenerics 1206099601833419627
+
 MojoGrimoire.Check.namesType 17122942782024727701
 
 MojoGrimoire.Check.overloadedFun 6861103713317005701
@@ -51,7 +63,11 @@ MojoGrimoire.Check.missingIterError 2596521214693755164
 
 MojoGrimoire.Check.typeSubscript 4776282864535645055
 
-MojoGrimoire.Check.lackedError? 4555935025326756160
+MojoGrimoire.Check.lackedError? 8890860986118561604
 
-MojoGrimoire.Check.genericParameters 16737038166610676387
+MojoGrimoire.Check.lackedPart? 14991066121651149211
+
+MojoGrimoire.Check.lackedCall? 14700061692897584109
+
+MojoGrimoire.Check.genericParameters 422736439424383365
 ```

@@ -118,7 +118,15 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
           if (packOf? x).isNone then fail "variadic unpacking with '*' requires a variadic argument"
           let .struct s ← type n | fail "expected the name of types after `*`"
           pure (packTy s) else
-        match ← someType with
+        if ← atSomeFunction then
+          let _ ← next
+          let _ ← next
+          let t ← type n
+          expectSym "]"
+          pure (match t with
+            | .struct k => .struct (someName [k])
+            | t => t)
+        else match ← someType with
         | some t => pure t
         | none => type n
       else

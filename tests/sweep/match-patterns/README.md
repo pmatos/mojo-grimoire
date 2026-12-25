@@ -67,8 +67,14 @@ and [enums](../enums/README.md) the types with cases, point 9.
    - **`.c` for a type without cases** is `== T.c`, where `T` is the type of the
      subject: a member of `DType`, `Int.MAX`, or a constant of the program's own
      struct (`rd_dt*`, `re_*`). It is tested again in each case that has it
-     (`re_own`), and `.c()` is `caseWithoutType` (`re_mk`).
-   - A type can be the subject too, `match T: case ==Int:` (`ti_matchrt*`).
+     (`re_own`), and `.c()` is `caseWithoutType` (`re_mk`). A value takes the same
+     `.c` from the type expected of it: beside an operator, in a declaration, an
+     argument, a list or tuple with a type, a `return` or an assignment
+     (`rb_*`, `sb_*`). What is wrong with `T.c` is wrong with it. In a conditional,
+     each side takes the type expected of the whole, or else that of the other side
+     (`tb_*`, `ub_*`).
+   - A type can be the subject too, `match T: case ==Int:` (`ti_matchrt*`, and
+     `ta_*` in the other folder).
    - **A bare name always binds**, even one that already names a variable
      or a type (`p_name_shadow`, `p_type_name`). One name twice in a pattern
      is `duplicate` (`p_name_twice`), and a value after `==` does not see the
@@ -88,14 +94,33 @@ and [enums](../enums/README.md) the types with cases, point 9.
      and calls `len`, then the subscript for each element it needs
      (`li_custom`, `li_array*`). `String` and `Set` are out (`li_string`,
      `li_set`). A number that is no literal is a list of itself: `[a]` matches
-     an `Int`, and `[a, *b]` is `typeMismatch` (`hl_*`).
+     an `Int`, and `[a, *b]` is `typeMismatch` (`hl_*`). A literal is no list
+     (`ka_*`). A range and a vector are lists without slices too (`ja_*`, `jc_*`).
+     A tuple takes a list pattern of any length: with too few elements no case
+     matches, and a name after `*` is `typeMismatch` (`ma_*`).
    - **`*a` in a list pattern** is a view of the elements that the others
      leave, a `Span`, made in the order of the elements even when the name is
      not used. The name cannot be assigned, but its elements can be changed
      when the subject can be, and those of an owned subject only read.
      `*var a` is a variable that holds the view, `*_` makes none, and
      `*ref a` is `escapingReference`. `*a as b` is a syntax error. In the
-     sides of `|` the name needs `var` (`rest_*`).
+     sides of `|` the name needs `var` (`rest_*`). A pattern may stand after `*`,
+     `[a, *[b, c]]`, and is matched with the view (`rn_*`).
+   - **When elements are read.** The elements of a list, an array or a view are
+     places. Those of a program's own type are made by its `__getitem__`, and a
+     program can see when: where a test first looks at one or a name stands for it,
+     from left to right, after `len` (`cg_*`). `_`, `S()` and `(_, _)` read
+     nothing. What is read is kept until its last use, and what a failed case has
+     read dies before the next case, the last first. `p | q` reads its elements
+     again on each side, and they are gone after it, so a name in it for a new
+     value is `uninitializedUse` (`da_*`). `p as a` reads once.
+   - `var a` for such an element is the value itself, with no copy, but moves out of
+     it when the case has an `if` (`ce_*`, `db_*`). `ref a` for one that is passed
+     in registers is `escapingReference`, and a new tuple or `Optional` of such
+     values can be looked at only once (`da_*`). A getter that returns a reference
+     is called once for each part.
+   - After a name with `*`, `len` is asked again and the slice is made by
+     `__getitem__` of a `Slice`, whose end is `None` when nothing follows (`cr_*`).
    - A tuple or list pattern may stand left of an assignment and in a
      `for` (`ds_*`). A list of another length raises there
      (`ds_list_wrong`).
@@ -186,7 +211,10 @@ A syntax error has no class, so these are not recorded.
 `li_*`, `op_*`: patterns of structs, tuples, lists and `Optional`; `ic_*`,
 `wc_*`, `gd_*`: `if case`, `while case`, `guard`; `ds_*`: patterns in an
 assignment or a `for` ([list-targets](../list-targets/README.md)); `cm_*`: `comptime match`; `unr_*`: cases that are
-never reached; `rest_*`: a `*` in a list pattern. `ret_*`, `x_*` and `y_*` test coverage by a function that
+never reached; `rest_*`, `rn_*`, `cr_*`: a `*` in a list pattern; `cg_*`, `ce_*`,
+`da_*`, `db_*`: the elements of a type whose getter prints; `ja_*`, `jc_*`, `ka_*`,
+`ma_*`: list patterns for numbers, ranges, vectors and tuples; `rb_*`, `sb_*`,
+`tb_*`, `ub_*`: members with no type before them. `ret_*`, `x_*` and `y_*` test coverage by a function that
 returns only from its cases: in `x_*` and `y_*`, `b` stands for `Bool`, `e`
 an enum, `o` an `Optional`, `u` a union, `t` a tuple, `s` a struct, `i` an
 `Int`.

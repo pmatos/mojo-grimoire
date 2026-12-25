@@ -60,13 +60,22 @@ def valueParts (value : P Expr) (closing : String) : Nat → P (List OriginPart)
     expectSym closing
     return parts
 
+/-- Whether the part `p` of an origin, as `refPlaces` reads it, is no place but a
+value or a type that is written out: a literal, or `List[T]`. -/
+def writtenOut (p : OriginPart) : Bool :=
+  p.root.toList.head?.any (fun c => c.isDigit || c == '"') || p.root == "List" && !p.steps.isEmpty
+
 /-- Reads the places of the origin of a reference, after its `[` and up to its
-`]`, with `value` as the reader of an expression: names and their parts (`refPlaces`), or else expressions (`valueParts`).
+`]`, with `value` as the reader of an expression: names and their parts (`refPlaces`), or else expressions (`valueParts`),
+also where a part is a value or a type (`writtenOut`), whose names count.
 What neither reads is the error of the first. -/
 def writtenOrigin (value : P Expr) (views : List Name) (fuel : Nat) : P (List OriginPart) := do
   let start ← get
   match (refPlaces views fuel).run start with
-  | .ok (parts, st) => set st; return parts
+  | .ok (parts, st) =>
+    if parts.any writtenOut then
+      if let .ok (parts, st) := (valueParts value "]" fuel).run start then set st; return parts
+    set st; return parts
   | .error err =>
     match (valueParts value "]" fuel).run start with
     | .ok (parts, st) => set st; return parts

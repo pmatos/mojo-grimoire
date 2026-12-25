@@ -158,7 +158,7 @@ MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 12158624286981649117
+MojoGrimoire.Check.finishText 2723689091571954502
 
 MojoGrimoire.Check.checkPointerAccess 12698320904240562592
 

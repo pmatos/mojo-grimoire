@@ -291,15 +291,13 @@ supplies the type for the others at each depth, even for an empty
 literal (#1158). A misfit stays open. When a conversion to `Bool` is
 undecided, leave a nonempty argument as it was. With an empty literal,
 the context distinguishes an unresolved element from a `Bool`
-initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a list or
-of a String named without a call leaves the pack unresolved too. -/
+initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a value
+named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
   match shownForeign arg with
   | (e@(.place (.field p m)), _) =>
     let t : Option Ty := if let .deref _ (.str s) := p then some (.str s) else env.placeTy prog p
-    if boundListMethod m && (t matches some (.list _)) ||
-        (boundTextMember false m).isSome && t == some .string ||
-        (boundTextMember true m).isSome && (t matches some (.str _)) then
+    if t.any fun t => (boundMethod? prog t m).isSome then
       -- The argument pack is unresolved. Keep its receiver as the
       -- sole operand for own-expression errors, including subscripts.
       .list (.struct "$unresolvedMethod") [.place p]

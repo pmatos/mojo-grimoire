@@ -39,10 +39,20 @@ in `.a + s`, and the program is then rejected with `caseWithoutType`. The type t
 whole operation says nothing of its operands.
 :::
 
+:::readable MojoGrimoire.Parse.memberQuestion
+*Definition: a member asked of a type.* A pattern `.a` that is no case of the type of
+the value is a member of that type, which compile-time code finds.
+:::
+
 :::readable MojoGrimoire.Parse.memberOfDType
 *Rule: a member of `DType` where one is expected.* `.int8` is `DType.int8` as the
 value of a variable, an argument, a result or an operand of `==` that has the
 type `DType`.
+:::
+
+:::readable MojoGrimoire.Parse.declaredValue?
+*Rule: a declaration in the place of a value.* `var a` and `ref a` are targets.
+Where a value is expected, as in `x = var a`, the name has no type: `invalidType`.
 :::
 
 ```pins
@@ -62,4 +72,9 @@ MojoGrimoire.Parse.placeStartedBy 4974667524829525275
 MojoGrimoire.Parse.besideTy 137556371126624347
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
+
+MojoGrimoire.Parse.memberQuestion 13822863893756011388
+
+MojoGrimoire.Parse.declaredValue? 5180596525482967236
+
 ```

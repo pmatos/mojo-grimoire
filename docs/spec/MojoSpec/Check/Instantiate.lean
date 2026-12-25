@@ -58,6 +58,8 @@ drops come before control enters a branch.
 A hidden temporary or the element replaced by an assignment has no
 separate drop statement here. A struct that declares no `__deinit__`
 has a destructor that destroys its fields, the last first.
+A function that a statement only names, `f` or `_ = f`, is not instantiated,
+but one that a variable takes is.
 :::
 
 :::readable MojoGrimoire.Check.instTemporary MojoGrimoire.Check.instConversion MojoGrimoire.Check.instBorrowed MojoGrimoire.Check.instExprTemps MojoGrimoire.Check.instArgTemps MojoGrimoire.Check.instPlaceTemps MojoGrimoire.Check.instStmtTemps
@@ -81,7 +83,7 @@ temporary, if any. The last-call-first rule below visits this
 destruction before the element comparison.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.abandonedAtBody MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkProgram
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -98,7 +100,7 @@ errors, which come before instantiation errors. A struct that misses a
 requirement of a trait it conforms to (`checkTraitRequirements`) is
 rejected after the type errors of every body and before any flow
 error. With the flow errors of a body comes a value that it would destroy
-though only a call may (`abandonedAtBody`). The last flow check reads the bodies with their points of
+though only a call may (`BodyEnds.abandonedAt`). The last flow check reads the bodies with their points of
 destruction explicit: a part that dies on its own on one path while
 another assigns whole the field of a variable that holds it is
 `partiallyDestroyed` (`checkSplitParts`). In a program of several files,
@@ -120,7 +122,7 @@ MojoGrimoire.Check.stmtDrops 8098375499638887040
 
 MojoGrimoire.Check.keptDrops 2120073856334405599
 
-MojoGrimoire.Check.withDropStmt 14786722513204169041
+MojoGrimoire.Check.withDropStmt 2739427303733936703
 
 MojoGrimoire.Check.InstExits 9510275328540663986
 
@@ -154,7 +156,7 @@ MojoGrimoire.Check.checkInstBodies 13762568795785592570
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
-MojoGrimoire.Check.checkTiers 103331272686759027
+MojoGrimoire.Check.checkTiers 13716028099209014903
 
 MojoGrimoire.Check.checkProgramAs 5061641647715994266
 
@@ -165,6 +167,4 @@ MojoGrimoire.Check.checkedElaboration 9412906138241079015
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
 MojoGrimoire.Check.instConversion 12071888790840635210
-
-MojoGrimoire.Check.abandonedAtBody 13943808492844834688
 ```

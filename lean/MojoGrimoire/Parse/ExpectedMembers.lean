@@ -59,11 +59,12 @@ def TyEnv.memberOfType (prog : Program) (env : TyEnv) (t : Ty) (c : Name) : Expr
 /-- The value that `.c`, the call of `f` with `args`, stands for, if it is one
 (`caseOfExpected`), where the type `exp` is expected; `.c(…)` calls the member.
 `typed` are the arguments inferred with no type expected, the name `c` first, and
-`infer` infers them for the parameters that they are passed to. -/
+`infer` infers them for the parameters that they are passed to. A declaration in the
+place of a value has no type either (`declaredValue?`). -/
 def TyEnv.expectedMember (prog : Program) (env : TyEnv) (exp : Ty) (f : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) (infer : List Param → List Expr) :
     Option (Expr × Option Ty) :=
-  if f != caseOfExpected true && f != caseOfExpected false then none else
+  if f != caseOfExpected true && f != caseOfExpected false then declaredValue? f args else
   some <| match exp, args with
     | .unknown, _ | _, [] => (.call CaseFault.untyped.callee [], none)
     | t, .str c :: args =>

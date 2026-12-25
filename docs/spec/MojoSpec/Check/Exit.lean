@@ -128,6 +128,21 @@ that cannot run or cannot reach its end does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
 :::
 
+:::readable MojoGrimoire.Check.phantomState MojoGrimoire.Check.phantomOf
+*Rule: joining in a handler that no error reaches.* In such a handler no variable
+has a value where two ways meet, even one that both of them give it, and even if
+one of them leaves the function. Only a borrowed parameter that is passed by value
+keeps its value:
+
+```
+except EB:  # never reached
+    var y = T(1)
+    if y.n > 0:
+        use(y)
+    use(y)  # uninitializedUse
+```
+:::
+
 :::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join
 Marking a part uninitialized also removes definite initialization from
 its ancestors and descendants. After two paths join, a field or nested
@@ -185,7 +200,11 @@ MojoGrimoire.Check.joinUninit 9985997485344381992
 
 MojoGrimoire.Check.joinMay 2602750657888549283
 
-MojoGrimoire.Check.joinStates 10283930027099134827
+MojoGrimoire.Check.joinStates 3544575906815465572
+
+MojoGrimoire.Check.phantomState 4792513748016956389
+
+MojoGrimoire.Check.phantomOf 4593745829240993798
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 

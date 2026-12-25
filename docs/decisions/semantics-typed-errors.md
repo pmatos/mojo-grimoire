@@ -40,8 +40,11 @@ selects among them (`State.taking`).
 The compiler rejects most programs that do anything with a value in a handler
 that no error of the body can reach, although the manual promises a warning. The
 model does the same: such a handler starts from a state in which nothing has a
-value (`phantomOf`), and it does so again after each branch, loop and call that
-may raise. This follows a compiler bug that is reported and open
+value (`phantomOf`), and it does so again wherever two ways meet and after each
+call that may raise. Three places where ways meet are left out, since only a
+program that has such a handler shows them: after an `and` or `or`, after a loop
+that only a `break` leaves, and a variable that a conditional expression gives
+its value, which the compiler lets the program use. This follows a compiler bug that is reported and open
 (modular/modular#7812). The code for it is a flag of the state, `phantom`, so that
 it can go when the pin moves past the fix.
 
@@ -50,7 +53,10 @@ it can go when the pin moves past the fix.
 A `with` whose manager has an `__exit__` for errors is a `try` whose handler
 calls it. The body has an error type of its own, the one that `__exit__` takes,
 and the error that leaves the `with` is raised again in the type of the `try`
-around it. The compiler also counts such a body as raising wherever it is left by
+around it. A generic `__exit__` gets the type of the error from the errors of
+the body, so the pass that expands compile-time code reads the call of it as if
+it stood in a handler for all of them, and keeps it beside the manager
+(`toldExit`). The compiler also counts such a body as raising wherever it is left by
 `return`, `break` or `continue`, with an error that is only raised again, so the
 check adds that edge (`checkEnds`).
 
@@ -67,6 +73,18 @@ every error. So inference needs the list of the library's structs
 still a type, but the variable takes none, and a type that is no plain name needs
 `as` (`handlerHead`).
 
+## The error type of a function type
+
+`def(Int) raises E -> Int` keeps `E` as a last entry of its parameters, under a
+name that no program can write (`raisesName`), and a list of the parameters
+leaves it out (`FnParams.toList`). A field of the function type in `Core` would
+have changed every place that builds or takes apart one, the proofs included,
+although all but a few of them do not care about the errors. What walks through
+the types inside a type, to put a type in the place of a parameter or to find the
+names in it, needs no change either. `Raising.fnTy` and `Raising.ofFnTy` are the
+only two ways in and out. `raises` alone and `raises Error` are one type and have
+no such entry.
+
 ## The library's `Error`
 
 A program may declare a struct named `Error`, and `raises` alone still means the
@@ -76,7 +94,5 @@ a program's own type `Error` keeps its name.
 ## What is left
 
 `Core` keeps the library's errors as `Error`: `DictKeyError`, `StopIteration`,
-`EmptyOptionalError` and `IOError` have no types yet. Function types cannot name
-an error type, `-> Never` is not known, and neither is an error type that a trait
-leaves open. The [status](../../tests/sweep/typed-errors/README.md#status) of the
+`EmptyOptionalError` and `IOError` have no types yet. The [status](../../tests/sweep/typed-errors/README.md#status) of the
 feature lists the probes.

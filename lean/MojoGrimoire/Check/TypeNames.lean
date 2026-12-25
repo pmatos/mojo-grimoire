@@ -210,6 +210,18 @@ def originNameError (prog : Program) (fd : FunDecl) (o : Name) : CheckError :=
   | .overloaded => .ambiguousCall o
   | _ => .escapingReference fd.name
 
+/-- The type, the function or the trait that the type `s` gives parameters,
+such as `T` in `T[0]`, and the error of its brackets when it takes none: one
+parameter too many, and for a trait and for `None` no subscript at all (#1597). -/
+def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :=
+  match s.splitOn "[" with
+  | "None" :: _ :: _ => some ("None", .notAList .noneType)
+  | x :: _ :: _ => if !s.endsWith "]" then none else match nameKind prog x with
+    | .type | .function => some (x, .arityMismatch x 0 1)
+    | .trait => some (x, .notAList (.struct x))
+    | _ => none
+  | _ => none
+
 /-- The error of a compile-time value given as a type argument whose
 parameter's type is `AnyType`, as each argument of `List` and the element
 argument of `Array` are (#1596): "'List' parameter 'T' has 'AnyType' type,
@@ -221,7 +233,7 @@ member `k` of the type, trait or function `x` (#1596). A method of a struct
 of the program, `copy` and the methods that every struct has among them, is a
 value; a field needs an instance, and has no meaning on the type; and any other
 is no attribute of `x`. -/
-def typeMemberError? (prog : Program) (param : Bool) (s : Name) : Option CheckError := do
+def memberTypeError? (prog : Program) (param : Bool) (s : Name) : Option CheckError := do
   let x :: k :: _ := s.splitOn "." | none
   match nameKind prog x with
   | .type | .trait | .function =>
@@ -242,8 +254,9 @@ not bound `invalidType`, and a type or a trait none; as a type argument
 a type is `typeArgumentMismatch`, while a variable stays `valueAsType`,
 since an argument must be known at compile time before its type is
 asked, and so does a value of the prelude known only when the program
-runs. A name of nothing is `unknownVariable` in either place, and a member
-of a type has its own errors (`typeMemberError?`). -/
+runs. A name of nothing is `unknownVariable` in either place, but for one that
+gives parameters to what takes none (`needlessBrackets`), and a member
+of a type has its own errors (`memberTypeError?`). -/
 def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
   match (Ty.struct s).hidden with
   | some x => some (if param && x.startsWith "#" then typeArgumentMismatch else hiddenTypeError x)
@@ -255,15 +268,7 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .value | .function => some (if param then typeArgumentMismatch else .valueAsType s)
     | .overloaded => some (if param then typeArgumentMismatch else .ambiguousCall s)
     | .dynamic => some (.valueAsType s)
-    | .unknown => some <| match s.splitOn "[" with
-      -- Brackets after what has no parameters, whatever they hold.
-      | "None" :: _ => .notAList .noneType
-      | x :: _ :: _ => match nameKind prog x with
-        | .type => .arityMismatch x 0 1
-        | .function => .arityMismatch x 0 1
-        | .trait => .notAList (.struct x)
-        | _ => .unknownVariable s
-      | _ => (typeMemberError? prog param s).getD (.unknownVariable s)
+    | .unknown => some <| ((needlessBrackets prog s).map (·.2) <|> memberTypeError? prog param s).getD (.unknownVariable s)
 
 /-- The error of `abi(text)` whose text names no conventions: it converts to no
 value of Mojo's `CallingConvention` (#1907), or is `.x` for a member that this

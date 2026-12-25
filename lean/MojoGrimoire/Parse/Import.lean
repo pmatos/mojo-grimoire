@@ -166,8 +166,8 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
   (toks.foldl step (false, false, [])).2.2.reverse
 
 /-- The tokens `toks` of a file that imports `imports`, where a type that is the
-name alone of a generic type of the library, neither imported nor declared,
-has a name that nothing declares, as `ownName` gives one before brackets. -/
+name alone of a generic type of the library, neither imported nor declared, or
+has a member after it, has a name that nothing declares, as `ownName` gives one before brackets. -/
 def withUnknownTypes (imports : List Name) (toks : List Token) : List Token :=
   -- The result of a function stands before a `:`, which binds nothing.
   let results := (toks.zip (.newline :: toks.map (·.tok))).filterMap fun (t, before) =>
@@ -178,7 +178,9 @@ def withUnknownTypes (imports : List Name) (toks : List Token) : List Token :=
   let opens (t : Tok) : Bool := [.sym ":", .sym "->", .sym "[", .sym ","].contains t
   (toks.zip ((.newline :: toks.map (·.tok)).zip ((toks.map (·.tok)).drop 1 ++ [.newline]))).map fun (t, before, after) =>
     match t.tok with
-    | .ident x => if unknown.contains x && opens before && ![.sym "[", .sym "."].contains after then { t with tok := .ident (x ++ " ") } else t
+    | .ident x =>
+      let alone := opens before && ![.sym "[", .sym "."].contains after || before != .sym "." && after == .sym "."
+      if unknown.contains x && alone then { t with tok := .ident (x ++ " ") } else t
     | _ => t
 
 /-- The tokens `toks` of a file, whose calls `Set(…)` make a set where the

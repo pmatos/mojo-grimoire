@@ -1,0 +1,12 @@
+{"template": "main.template", "cases": [
+{"name": "mv_round2", "statements": ["var a = SIMD[DType.float32, 4](-1.55, 2.345, 3.25, -0.55)\nprint(round(a, 1), round(a, 2), round(a, 0), round(a, -1))"], "outcome": "finished", "stdout": ["[-1.6, 2.3, 3.2, -0.6] [-1.55, 2.34, 3.25, -0.55] [-2.0, 2.0, 3.0, -1.0] [-0.0, 0.0, 0.0, -0.0]"]},
+{"name": "mv_round2_d", "statements": ["var a = SIMD[DType.float64, 4](-1.55, 2.345, 3.25, -0.55)\nprint(round(a, 1), round(a, 2), round(a, 0), round(a, -1))"], "outcome": "finished", "stdout": ["[-1.6, 2.3, 3.2, -0.6] [-1.55, 2.35, 3.25, -0.55] [-2.0, 2.0, 3.0, -1.0] [-0.0, 0.0, 0.0, -0.0]"]},
+{"name": "mv_round2_i", "statements": ["var a = SIMD[DType.int32, 2](15, 25)\nprint(round(a, 1), round(a, -1))"], "outcome": "finished", "stdout": ["[15, 25] [10, 20]"]},
+{"name": "mv_round_kw", "statements": ["var a = SIMD[DType.float64, 2](-1.55, 2.345)\nprint(round(a, ndigits=1))"], "outcome": "finished", "stdout": ["[-1.6, 2.3]"]},
+{"name": "mv_abs_u", "statements": ["print(abs(SIMD[DType.uint8, 2](200, 1)), abs(SIMD[DType.float16, 2](-0.0, -2)))"], "outcome": "finished", "stdout": ["[200, 1] [0.0, 2.0]"]},
+{"name": "mv_noimport", "statements": ["print(sqrt(SIMD[DType.float32, 2](4, 9)))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'sqrt'; did you mean to import it from 'std.math'? Add 'from std.math import sqrt'"},
+{"name": "sb_round", "statements": ["var b = SIMD[DType.bool, 2](True, False)\nprint(round(b, 1))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be numeric"},
+{"name": "e_round_f16", "statements": ["print(round(SIMD[DType.float16, 4](1.55, 2.345, 3.25, -0.55), 1), round(Float16(1.55), 1))"], "outcome": "finished", "stdout": ["[1.5996094, 2.3007812, 3.1992188, -0.60009766] 1.5996094"]},
+{"name": "e_roundi8", "statements": ["print(round(SIMD[DType.int8, 2](127, -5), -1), round(SIMD[DType.int8, 2](127, -5), -3))"], "outcome": "finished", "stdout": ["[120, -10] [-112, 0]"]},
+{"name": "e_roundi", "statements": ["print(round(SIMD[DType.int32, 4](14, 15, -14, -15), -1), round(Int32(-15), -1))"], "outcome": "finished", "stdout": ["[10, 10, -20, -20] -20"]}
+]}

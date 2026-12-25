@@ -80,7 +80,7 @@ def nestedLine (d : Nat) (members : Bool) (before : Tok) : List Token → Option
 def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
 
 /-- Range operations not yet covered (#239, #1387). -/
-def outsideRange : String := "a range length, reversal or overloaded type name"
+def outsideRange : String := "a range length or reversal"
 
 /-- A loop whose iterable has no supported traversal. -/
 def outsideFor : String := "a `for` loop over an iterable other than `range`, a list, an array or a list iterator"
@@ -99,10 +99,6 @@ def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value
 
 /-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
 def outsideValueCall : String := "a field or method of the result of a call of a value"
-
-/-- What a pattern for the rest of a list that is no name, `[a, *[b, c]]`,
-is (#1810). -/
-def outsideRest : String := "a pattern after `*` that is no name"
 
 /-- What `List[T](…)` with arguments is when `T` is a function type: Mojo
 gives its elements another type, which the subset does not have. -/

@@ -36,7 +36,7 @@ rejected with `caseWithoutType`.
 
 MojoGrimoire.Parse.TyEnv.memberOfType 286195370626459277
 
-MojoGrimoire.Parse.TyEnv.expectedMember 6565460555817847420
+MojoGrimoire.Parse.TyEnv.expectedMember 293710138826242300
 
 MojoGrimoire.Parse.constantOfStruct 4003274468749085126
 

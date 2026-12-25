@@ -73,7 +73,9 @@ reported before every error of a declaration's signature, of a struct's member
 or of a body, even one earlier in the file.
 
 A string literal alone on the first line of a file is the docstring of the
-file, and one alone on the line after a constant is that of the constant. A
+file, and one alone on the line after a constant is that of the constant. The
+first line of a file may be indented, and then every line at file scope stands at
+its column. A
 line that starts with `;` is an error, except after such a docstring.
 
 What a decorator decorates stands at the decorator's own column. A deeper line
@@ -126,7 +128,7 @@ MojoGrimoire.Parse.statementError 11497764180680742980
 
 MojoGrimoire.Parse.LineWalk 9668498199756650291
 
-MojoGrimoire.Parse.walkLines 17313607373626281338
+MojoGrimoire.Parse.walkLines 10287416448244223498
 
 MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
 

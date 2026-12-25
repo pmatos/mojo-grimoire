@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/syntax/ on which the model is behind the compiler, each with its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "syntax/as_e_var_paren2": 1600,
-    "syntax/as_f_list": 1600,
     "syntax/as_move_tuple_vars": 1600,
     "syntax/ce_noeq_paren": 1600,
     "syntax/co_params": 1600,
@@ -15,7 +14,6 @@
     "syntax/id_guard": 1600,
     "syntax/id_origin_of": 1600,
     "syntax/id_type_of": 1600,
-    "syntax/lo_list_target": 1600,
     "syntax/ma_def_1line_deeper": 1600,
     "syntax/ma_elif_1line_deeper": 1600,
     "syntax/ma_else_1line_deeper": 1600,

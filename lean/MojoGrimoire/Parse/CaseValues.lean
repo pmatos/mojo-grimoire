@@ -94,4 +94,15 @@ def besideTy (prog : Program) (op : BinOp) (reflected : Bool) (e : Expr) (t : Un
       | _ => .unknown
   | some t => t
 
+/-- The callee of the question which type is expected of the member `.c` with
+the number that is its argument: a list of that type is the other. The pass for
+compile-time code asks it (`MojoGrimoire.Comptime.withMembers`). -/
+def memberQuestion : Name := "$membertype"
+
+/-- What the declaration of `a` that stands where a value does means, `var a` or
+`ref a` with the callee `f`: no type is known for the name. -/
+def declaredValue? (f : Name) (args : List Expr) : Option (Expr × Option Ty) :=
+  if f != "$var" && f != "$ref" then none else
+  some (.call (CaseFault.type (match args with | [.place (.var x)] => x | _ => "_")).callee [], none)
+
 end MojoGrimoire.Parse

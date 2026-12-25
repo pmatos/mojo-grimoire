@@ -63,6 +63,12 @@ overloaded. The prelude's names have the kinds its tables give
 the declaration, as for any type.
 :::
 
+:::readable MojoGrimoire.Check.needlessBrackets
+*Rule: brackets on what takes none.* A type or a function without parameters
+that is given one where a type stands, as in `Int[0]`, is `arityMismatch`,
+whatever is in the brackets. A trait is `notAList`.
+:::
+
 :::readable MojoGrimoire.Check.typeArgumentMismatch MojoGrimoire.Check.nameError
 *Rule: the error of a name by its place.* The places where a type is
 written come in two families, and only the family decides the error. In
@@ -76,7 +82,7 @@ them, is `typeMismatch`, since the argument is a value of the wrong type
 for a parameter whose type is `AnyType`. A variable, or a value known
 only when the program runs, is `valueAsType` in either place, since an
 argument must be known at compile time before its type is asked. A name
-of nothing is `unknownVariable` in both, and a member of a type has errors of its own (`typeMemberError?`). Brackets after a type or a function that has
+of nothing is `unknownVariable` in both, and a member of a type has errors of its own (`memberTypeError?`). Brackets after a type or a function that has
 no parameters are `arityMismatch`, whatever they hold, and after `None` or a trait
 `notAList`. For example, with `trait K`,
 `var x: K` is fine and `var xs: List[K] = []` is `typeMismatch`; with a
@@ -84,7 +90,7 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.typeMemberError?
+:::readable MojoGrimoire.Check.memberTypeError?
 *Rule: a member of a type in the place of a type.* In `x: S.k`, where `S` names a type, a
 trait or a function and `k` is no type that `S` holds, `k` is an attribute that `S` lacks,
 `unknownAttribute`. A field of the struct `S` needs a value of it, and is `unknownVariable`. A method of it,
@@ -218,7 +224,7 @@ MojoGrimoire.Check.isTraitTy 13552270037642767101
 
 MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 7098612319889781277
+MojoGrimoire.Check.nameError 3108558227166626063
 
 MojoGrimoire.Check.annotationErrorIn 14208981473952917417
 
@@ -228,7 +234,9 @@ MojoGrimoire.Check.calleeStruct 13830329785833644662
 
 MojoGrimoire.Check.archetypeName 15880518158240584641
 
-MojoGrimoire.Check.typeMemberError? 7793639385834008057
+MojoGrimoire.Check.needlessBrackets 8103666270221250231
+
+MojoGrimoire.Check.memberTypeError? 15368216030335264739
 
 MojoGrimoire.Check.originNameError 5317295571732764940
 ```

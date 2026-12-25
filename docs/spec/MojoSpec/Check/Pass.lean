@@ -181,7 +181,16 @@ as it was.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
+:::readable MojoGrimoire.Check.passedLocs
+*Rule: a reference from a subscript read late.* In `f(d[k], g(d))` the getter runs after `g`. So a change that
+`g` makes ends no reference that `d[k]` gives, and only the operands of the getter must still be readable then.
+Any other argument that is a reference points to its place from its turn on, and a change by
+a later argument may end it (`invalidatedReference`).
+:::
+
 ```pins
+MojoGrimoire.Check.passedLocs 16133040326009562016
+
 MojoGrimoire.Check.Below 16582498270125715131
 
 MojoGrimoire.Check.lift 5963033531978230434

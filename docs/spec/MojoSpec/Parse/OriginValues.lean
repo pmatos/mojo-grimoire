@@ -17,12 +17,13 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.placePart? MojoGrimoire.Parse.valueParts MojoGrimoire.Parse.writtenOrigin
+:::readable MojoGrimoire.Parse.placePart? MojoGrimoire.Parse.valueParts MojoGrimoire.Parse.writtenOut MojoGrimoire.Parse.writtenOrigin
 *Rule: an expression in an origin.* In `ref [o] T`, and in the `origin_of(…)` of it, a place may
 stand in parentheses, `ref [(x)] T`, and its index may be any expression:
 `ref [xs[i]] T` names every element of $`xs`. An expression that is no place, such as
 `3`, `x + 1` or `f(x)`, has no place in memory, so it is `escapingReference`, unless it
-uses a name that nothing has, which is `unknownVariable`.
+uses a name that nothing has, which is `unknownVariable`. The same holds of a literal in
+`origin_of(3)`, and of a type with its arguments, `ref [List[T]] T`.
 :::
 
 :::readable MojoGrimoire.Parse.writtenWords MojoGrimoire.Parse.writtenText
@@ -41,5 +42,7 @@ MojoGrimoire.Parse.writtenWords 1635096772105755553
 
 MojoGrimoire.Parse.writtenText 11807448549352732370
 
-MojoGrimoire.Parse.writtenOrigin 15054539020887829587
+MojoGrimoire.Parse.writtenOrigin 9471197067404102436
+
+MojoGrimoire.Parse.writtenOut 3979462747745775643
 ```

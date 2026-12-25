@@ -39,8 +39,9 @@ as in `var o: Optional[Int] = 1 if c else None` and in
 `var x: Float64 = 1 if c else 2`. Otherwise two literals of one kind have
 their default type, so `1 if c else 2` alone is an `Int`, and any other
 conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A list literal
-in an arm takes the type expected of the conditional, and so does a member `.a` of the expected
-type. No other arm is expected to have one.
+in an arm takes the type expected of the conditional. So does a member with no type
+before it, `.a`, which takes the type of the other arm when none is expected. No
+other arm is expected to have one.
 
 The conditional then converts to the type expected of it as any value of its
 type does. `var x: Float64 = 1 if c else 1` is a `typeMismatch`, because an
