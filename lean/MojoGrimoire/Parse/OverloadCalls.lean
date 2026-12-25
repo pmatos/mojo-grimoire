@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.MemberOperands
+import MojoGrimoire.Parse.NamedBraces
 
 /-!
 The call of a name with several declarations, once its arguments are inferred:
@@ -70,7 +72,8 @@ def elementMethod (prog : Program) (fd : FunDecl) (m : Name) : Option Name :=
   | .struct s => if (declaredMethod prog (some (.struct s)) m).isSome then some s else none
   | _ => none
 
-/-- What a call knows of the argument `e`, of the type `t`: its type, the
+/-- What a call knows of the argument `e`, of the type `t`, but which types fit braces
+with names (`TyEnv.resArg`): its type, the
 form it is passed with, a place that may change being one of a variable
 that may (`TyEnv.freePlace`), or an `Int` element of an `Int` of any
 variable (`TyEnv.intElemPlace`), and a
@@ -83,7 +86,7 @@ known to fit, it does not); whether it is a constant (`constantArg`); and
 the types that it converts to, those of optional values that hold it (#1332)
 or of views of it (#1225), and those with an initializer that takes it
 (#1753). -/
-def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
+def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   -- A view that a call gives is a value, although it has an origin.
   let given : Expr → ArgForm := fun e => if t.any isView then .value else match e with
     | .call f _ => if let some (fixed, _) := pickArg? f then .place (!fixed) else
@@ -100,12 +103,26 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
     | e => given e
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
+  let litFit := if isUntypedFault e then some fun _ => true else litFit
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
-  ⟨t, form, litFit, constantArg e, numLiteral e, t.any (conformsTo prog · "Writer"),
+  ⟨t, form, litFit, constantArg e, numLiteral e, fun k => t.any (conformsTo prog · k),
     constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false,
     env.inMemory prog (e, t)⟩
+
+/-- What a call knows of the argument `e`, of the type `t` (`TyEnv.typedArg`). Braces
+with names fit the types that have an initializer for what they hold (#1810). -/
+def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
+  let known := env.typedArg prog e t
+  if !isUntypedBraces e then known else
+    let fits := takesValue prog (fun e => env.typedArg prog e (env.leafTy prog e)) e
+    { known with litFit := some fun u => fits ⟨.read, "value", u⟩ }
+
+/-- Whether each value in the braces with names `e` has a type, or is such braces too. -/
+def TyEnv.knownBraces (prog : Program) (env : TyEnv) : Expr → Bool
+  | e@(.call _ es) => if isUntypedBraces e then es.attach.all fun ⟨e, _⟩ => env.knownBraces prog e else (env.leafTy prog e).isSome
+  | e => (env.leafTy prog e).isSome
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a
@@ -115,7 +132,7 @@ call of its getter, as with one declaration (`inferArg`, #1582).
 Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
-  List.zipWith (fun a (e, t) => (e, fun prm => match a, e with
+  List.zipWith (fun a (e, t) => (e, fun prm => if isUntypedFault e || isUntypedBraces e then none else match a, e with
     | .list .unknown _, .list .unknown _ =>
       some (literalArg prm (env.retype prog prm.ty e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
@@ -166,14 +183,16 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
   if cands.length < 2 || args.get.any (fun (e, t) =>
       match untypedList e with
       | some es => !env.knownLeavesAll prog es
-      | none => t.isNone) then none else
+      | none => t.isNone && !isUntypedFault e && !(isUntypedBraces e && env.knownBraces prog e)) then none else
     let rest := if method then args.get.tail else args.get
+    -- Which function is meant is asked before what a member with no type is.
+    let written := fun (e, _) => if isUntypedFault e || isUntypedBraces e then .int 0 else e
     match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands method with
     | .one c =>
       let sig := funSig c.fd method
       some (build c.name (argsFor sig.params), some sig.result)
-    | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
-    | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
+    | .noneFit => some (build (noMatchName f) (rest.map written), none)
+    | .ambiguous => some (build (ambiguousName f) (rest.map written), none)
 
 /-- The call of the method `m` of the struct `s` with the receiver `recv`
 and arguments inferred as `typed`, and by `argsFor` for the parameters

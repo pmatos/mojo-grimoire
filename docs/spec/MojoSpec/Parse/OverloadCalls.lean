@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
+:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.typedArg MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.knownBraces MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -33,7 +33,8 @@ no matching method for `p.m(…)`; and when two fit equally well, the call
 is ambiguous. A list literal with no type of its own has one when each of its
 elements, at any depth, but such a literal, has a type
 (`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` take part, and
-`[1, nope]` does not. When an argument has no type, as one with an
+`[1, nope]` does not. A member with no type before it, `.c`, takes part too and fits
+each parameter equally well: `f(1, .MAX)` is decided by `1`. When an argument has no type, as one with an
 error has, the call names the first declaration, and the argument's
 error comes first. An
 argument is inferred once: for the declaration chosen, a list literal
@@ -71,11 +72,11 @@ MojoGrimoire.Parse.constantArg 17120495392814793013
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 1794626559169173004
+MojoGrimoire.Parse.TyEnv.resArg 9434667934184102485
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
+MojoGrimoire.Parse.TyEnv.reusedArgs 7431757577821235845
 
-MojoGrimoire.Parse.TyEnv.overloadCall 17530871182049428598
+MojoGrimoire.Parse.TyEnv.overloadCall 18409118113684242613
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 
@@ -88,4 +89,8 @@ MojoGrimoire.Parse.vectorMark 9525331593954097670
 MojoGrimoire.Parse.valueCandidates 6890989770498379648
 
 MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
+
+MojoGrimoire.Parse.TyEnv.typedArg 15573877020906324358
+
+MojoGrimoire.Parse.TyEnv.knownBraces 2123403969386225557
 ```

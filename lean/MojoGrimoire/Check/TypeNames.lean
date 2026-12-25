@@ -88,6 +88,7 @@ def indexCallError (x : Name) : Option CheckError := do
   | ["origin", n] => pure (.invalidOrigin n)
   | ["escape", n] => pure (.escapingReference n)
   | ["manager", n] => pure (.consumingManager n)
+  | ["type", n] => pure (.typeAsValue n)
   | _ => none
 
 /-- Carry a malformed type from a callee's signature to the point
@@ -124,6 +125,7 @@ def indexErrorType : CheckError → Ty
   | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
   | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
   | .consumingManager s => hiddenTy (indexCall ++ "manager:" ++ s)
+  | .typeAsValue x => hiddenTy (indexCall ++ "type:" ++ x)
   | .invalidType t => indexInvalidType t
   | _ => hiddenTy "$indexType"
 
@@ -196,9 +198,10 @@ def isTraitTy (prog : Program) : Ty → Bool
 
 /-- The type, the function or the trait that the type `s` gives parameters,
 such as `T` in `T[0]`, and the error of its brackets when it takes none: one
-parameter too many, and for a trait no subscript at all (#1597). -/
+parameter too many, and for a trait and for `None` no subscript at all (#1597). -/
 def needlessBrackets (prog : Program) (s : Name) : Option (Name × CheckError) :=
   match s.splitOn "[" with
+  | "None" :: _ :: _ => some ("None", .notAList .noneType)
   | x :: _ :: _ => if !s.endsWith "]" then none else match nameKind prog x with
     | .type | .function => some (x, .arityMismatch x 0 1)
     | .trait => some (x, .notAList (.struct x))
@@ -252,16 +255,24 @@ and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .struct s => nameError prog param s
   | .listIter (.struct "$text") _ => none
+  | .list .unknown | .array .unknown _ => some typeArgumentMismatch
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
   | .fn _ _ (.abi text) => some (abiError text)
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" || g == "Pointer" then some (.arityMismatch g 2 ps.types.length)
-      else if g == "Optional" && ps.types.length != 1 then some (.arityMismatch g 1 ps.types.length)
       else match typeSlots? g with
-        | some slots => slotError prog g (neededSlots slots) 0 slots ps
-        | none => argumentError prog ps
+        -- The names of the arguments come before their number.
+        | some slots =>
+          let unknown := if ps.types.length > slots.length then (argumentError prog ps).filter (· matches .unknownVariable _) else none
+          unknown <|> slotError prog g (neededSlots slots) 0 slots ps
+        | none =>
+        let known := if g == "Array" then some 2 else if g == "List" || g == "Optional" then some 1 else libraryArity g
+        match known.filter (· != ps.types.length), argumentError prog ps with
+        | some _, some e@(.unknownVariable _) => some e
+        | some n, _ => some (.arityMismatch g n ps.types.length)
+        | none, e => e
     else if isIndexInvalid ps effect then some (.invalidType r)
     else paramNameError prog [] ps <|> annotationErrorIn prog false r
   | _ => none

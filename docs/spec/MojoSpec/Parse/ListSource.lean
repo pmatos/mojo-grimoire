@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.filledSource MojoGrimoire.Parse.reservedSource
+:::readable MojoGrimoire.Parse.filledSource MojoGrimoire.Parse.reservedSource MojoGrimoire.Parse.unsetSource
 *Rule: the constructors by keyword.* `List[T](length=n, fill=v)` is an empty
 list resized to `n` copies of `v`, which it borrows, with room for exactly
 `n`. `List[T](capacity=n)` is an empty list with room for `n`
-elements. `List[T](move=xs^)` is the list `xs`, and moves no element.
+elements. `List[T](unsafe_uninit_length=n)` is an empty list that `resize` gives the length `n`
+and elements without a value. `List[T](move=xs^)` is the list `xs`, and moves no element.
 :::
 
 :::readable MojoGrimoire.Parse.filledArraySource
@@ -82,7 +83,7 @@ on how many bounds the call gives.
 :::
 
 ```pins
-MojoGrimoire.Parse.listSource 7833797981941521405
+MojoGrimoire.Parse.listSource 10602787084513456432
 
 MojoGrimoire.Parse.filledSource 4462184482140493363
 
@@ -117,4 +118,6 @@ MojoGrimoire.Parse.beforeArraySource 476395000091084949
 MojoGrimoire.Parse.eachArraySource 9144066122352534297
 
 MojoGrimoire.Parse.builtArraySource 10873192532494741048
+
+MojoGrimoire.Parse.unsetSource 6981642513178034411
 ```

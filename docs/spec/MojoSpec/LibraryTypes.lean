@@ -3,10 +3,12 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Check.TypeArity
 import MojoSpec.Check.HeldTypes
 import MojoSpec.Parse.Library
+import MojoSpec.Core.AnyTrait
 import MojoSpec.Core.Hash
 import MojoSpec.Core.VectorHash
 import MojoSpec.Core.HashTable
 import MojoSpec.Parse.HashTypes
+import MojoSpec.Parse.HasherSource
 import MojoSpec.Parse.AllocationCalls
 import MojoSpec.Parse.AllocationSource
 import MojoSpec.Parse.ArcSource
@@ -15,6 +17,9 @@ import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.DictKeys
+import MojoSpec.Parse.KeepIf
+import MojoSpec.Parse.EntryNeeds
 import MojoSpec.Parse.StaticTupleTypes
 import MojoSpec.Parse.DequeSource
 import MojoSpec.Parse.LinkedListSource
@@ -52,9 +57,13 @@ names such a type has. The rules of the other chapters then hold for them too.
 
 {includeReadable "." MojoGrimoire.Core.VectorHash "The hash of a vector" MojoSpec.Core.VectorHash (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.AnyTrait "Parameters of any writer or hasher" MojoSpec.Core.AnyTrait (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.HasherSource "The trait Hasher and hash with a hasher" MojoSpec.Parse.HasherSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
 
@@ -73,6 +82,12 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.CounterSource "The methods of counters" MojoSpec.Parse.CounterSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DictKeys "Dictionaries from keys" MojoSpec.Parse.DictKeys (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.KeepIf "Keeping some pairs of a dictionary" MojoSpec.Parse.KeepIf (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.EntryNeeds "What methods of entries need" MojoSpec.Parse.EntryNeeds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VariantTypes "Declaring the types of variants" MojoSpec.Parse.VariantTypes (level := 1)}
 

@@ -72,13 +72,13 @@ def scalar (h : Hasher) (width bits : Nat) : Hasher :=
 def bool (h : Hasher) (b : Bool) : Hasher := h.word (if b then 1 else 0)
 
 /-- Take a number. The two zeros of a floating-point type are equal, and
-have the hash of the positive one. -/
-def number (h : Hasher) (x : Number) : Hasher :=
+have the hash of the positive one, unless the number is taken as it is, `raw`. -/
+def number (h : Hasher) (x : Number) (raw : Bool := false) : Hasher :=
   match x.settled with
   | .int x => h.scalar x.kind.width x.bits.toNat
   | .bool b => h.bool b
-  | .float x => h.scalar x.format.width (if x.value == .negativeZero then 0 else x.bits.toNat)
-  | .special x => h.scalar x.format.width (if x.value == .negativeZero then 0 else x.bits.toNat)
+  | .float x => h.scalar x.format.width (if !raw && x.value == .negativeZero then 0 else x.bits.toNat)
+  | .special x => h.scalar x.format.width (if !raw && x.value == .negativeZero then 0 else x.bits.toNat)
   | .literal _ => h
 
 /-- The `n` bytes of `bytes` from the offset `i`, the first in the lowest

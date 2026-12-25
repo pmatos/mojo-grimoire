@@ -52,7 +52,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
 - *Destruction.* Destroying a value requires it to be initialized.
   Attempting to destroy an empty place again is stuck, except in memory of the
   program's own (`nothingAt`). Destruction of a
-  partly built struct is also stuck (Appendix A). Destroying a struct
+  partly built struct is also stuck (Appendix A), and `endUnset` says what the end of an
+  element without a value does. Destroying a struct
   with a `__deinit__` runs it on the value, and its explicit body destroys the fields. A struct
   without one has its fields destroyed in order, and a list its elements
   (`endElements`);
@@ -260,9 +261,9 @@ MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 4540650292402975667
+MojoGrimoire.Interp.builtinResult 13405762491629733227
 
-MojoGrimoire.Interp.destroy 18140888596386349364
+MojoGrimoire.Interp.destroy 3455714623644333356
 
 MojoGrimoire.Interp.runBody 2802583990499825140
 
@@ -290,7 +291,7 @@ MojoGrimoire.Interp.evalLogic 12520126890713791872
 
 MojoGrimoire.Interp.evalArgs 9013943958594975111
 
-MojoGrimoire.Interp.callFun 16057830767444950962
+MojoGrimoire.Interp.callFun 8933163032649227455
 
 MojoGrimoire.Interp.evalCall 10249128745018491501
 

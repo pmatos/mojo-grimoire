@@ -138,6 +138,13 @@ the last use of the pointer. The model puts such an argument in a hidden
 variable before the statement (`MojoGrimoire.Parse.PointerTemps`), as it does
 for the value of a conditional. Then the rules for variables give its lifetime.
 
+## A value with a pointer at its last use
+
+A call that takes such a value for the last time gets the value itself, while what the pointer leads to
+lives until the call is done, since the callee may read it. The elaboration therefore keeps two times
+apart: the value dies with the operands (`givenLast`), the target with the operation. Rejected: one time for both,
+which copied the value and destroyed the original after the call.
+
 ## Outside the subset
 
 A pointer with an origin of any value keeps every variable in scope alive at

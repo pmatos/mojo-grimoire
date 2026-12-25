@@ -8,8 +8,8 @@ How a program names a case of an `enum` or a `union` (#1810).
 `E.a` and `E.a(x)` make a value by the static method of the case. An `enum`
 has no parentheses, so there the name alone is the call, and it can be
 reached through a value of the type too. `.a` and `.a(x)` take the type from
-the one that is expected where they stand, which for the right side of an
-operator is the type of the left one.
+the one that is expected where they stand; `MojoGrimoire.Parse.besideMember`
+tells which one that is beside an operator.
 -/
 
 namespace MojoGrimoire.Parse
@@ -27,6 +27,17 @@ def caseOfEnum (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option Ty)
   let k ← casesOf? prog t
   guard (!k.union && k.cases.any (·.1 == c))
   pure (.call (methodCallee k.name c) [], some t)
+
+/-- The call `p.m(args)` where `m` is a case of the `enum` that `p` names or that
+the value at `p`, of the type `pt`, has: a call of that case, which is a value.
+`infer` gives the arguments where the parameters it takes are expected. -/
+def calledCase (prog : Program) (p : Place) (pt : Option Ty) (m : Name) (infer : List Param → List Expr) :
+    Option (Expr × Option Ty) := do
+  let t ← pt <|> (match p with | .var x => some (.struct x) | _ => none)
+  let (e, _) ← caseOfEnum prog t m
+  match (findStruct prog (typeName t)).bind (findMethod · "__call__") with
+  | some fd => pure (.method (.deref "$refCase" e) "__call__" (infer (fd.params.drop 1)), some fd.result)
+  | none => pure (.callValue t e (infer []), none)
 
 /-- The value of the library's `DType` that its member `c` is, if `t` is that
 type (`MojoGrimoire.Comptime.runningDType`). -/
@@ -53,7 +64,8 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
       some (.call memberQuestion [.int i, .list exp []], some exp)
   asked.or <| some <| match exp, args with
     | .struct s, .str c :: _ =>
-      let made := if f == caseOfExpected false then (caseOfEnum prog exp c).or (memberOfDType prog exp c) else do
+      let made := if f == caseOfExpected false then (caseOfEnum prog exp c).or (memberOfDType prog exp c) else
+        calledCase prog (.var s) (some exp) c (fun ps => (infer (⟨.read, "case", .string⟩ :: ps)).tail) <|> do
         let sd ← findStruct prog s
         guard (sd.statics.contains c)
         let fd ← findMethod sd c
@@ -62,34 +74,20 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
       made.getD (if s == "DType" then .call (CaseFault.member s c).callee [] else .place (.field (.var s) c), none)
     | _, _ => (.call CaseFault.untyped.callee [], none)
 
-/-- Whether the expression is a member written with no type, `.c` (#1810). -/
+/-- Whether the expression is a member written with no type, `.c`, or braces with names,
+`{x=e}` (#1810). -/
 def isUntypedMember : Expr → Bool
-  | .call f _ => f == caseOfExpected true || f == caseOfExpected false
+  | .call f _ => [caseOfExpected true, caseOfExpected false, "$braces", "$askedbraces"].contains f
   | _ => false
 
 /-- Whether `e` is a literal in braces: a set, a dictionary, or the arguments of
 an initializer. -/
 def inBraces (e : Expr) : Bool := e matches .call "$setOf" _ | .call "$dict" _
 
-/-- The type that one side `e` of an operator is expected to have, beside
-another of the type `t`: `t` for a case of no written type, and for a literal in
-braces beside a dictionary or a set (#1770). -/
-def besideCase (t : Option Ty) (e : Expr) : Ty :=
-  let braces := inBraces e && t.any fun t => isDictTy t || isSetTy t
-  if isUntypedMember e || braces then t.getD .unknown else .unknown
-
-/-- The right side `e` of an operator, which `infer` gives where a type is
-expected, beside a left one of the type `t`. A literal in braces that does not
-fit `t` has its own type, which the operator does not take. -/
-def besideValue (t : Option Ty) (e : Expr) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
-  let r := infer (besideCase t e)
-  if inBraces e && r.2.isNone then infer .unknown else r
-
-/-- The type that the left side `a` of the operator `op` is expected to have, before
-another of the type `t` (`besideCase`). In braces it has one only in a
-comparison, which the right side may answer. -/
-def beforeCase (op : BinOp) (t : Option Ty) (a : Expr) : Ty :=
-  if [.eq, .ne, .lt, .le, .gt, .ge].contains op || isUntypedMember a then besideCase t a else .unknown
+/-- The type that a literal in braces `e` on one side of an operator is expected to
+have, beside another of the type `t`: `t`, when that is a dictionary or a set (#1770). -/
+def besideBraces (t : Option Ty) (e : Expr) : Ty :=
+  if inBraces e && t.any fun t => isDictTy t || isSetTy t then t.getD .unknown else .unknown
 
 /-- What the declaration of `a` that stands where a value does means, `var a` or
 `ref a` with the callee `f`: no type is known for the name. -/

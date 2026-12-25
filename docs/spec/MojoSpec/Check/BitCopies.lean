@@ -19,7 +19,8 @@ its allocation. A struct that is not register-passable and whose copy
 copies its bits, such as one of `Int` fields, or of fields of such
 structs, is copied at the last use of a variable that holds it, and the
 variable then dies: by `return x`, and by giving $`x` to any destination
-that owns it. A variable of any other type moves out at its last use
+that owns it. So is, in generic code, a variable whose type is a type parameter
+(`copiedAt`). A variable of any other type moves out at its last use
 instead.
 :::
 

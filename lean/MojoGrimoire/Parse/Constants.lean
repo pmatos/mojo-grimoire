@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Lines
+import MojoGrimoire.Parse.PlainType
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -11,8 +12,8 @@ by `&` are kept as they are: whether `K` in `[n: K]` is a trait or the type
 of a value depends on its declaration.
 
 The value of a constant is an expression, or a type that is none, such as
-`List[Int]` (`typeValue`). A constant with parameters in a block is outside
-the subset.
+`List[Int]` (`typeValue`). A constant with parameters in a block is kept
+in its statement (`localFamily?`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -22,7 +23,7 @@ open MojoGrimoire.Core
 /-- Reads the name of a trait, or a function type that is one. -/
 def boundName (fuel : Nat) : P Name := do
   unless ← atKw "def" do return ← name
-  match ← annotation fuel with
+  match ← plainType fuel with
   | .struct k => pure k
   | _ => fail "expected a trait"
 
@@ -61,6 +62,10 @@ def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P 
       if slash then fail "only one `//` in a parameter list"
       unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
       return ← ctParams n kind before true
+    if ← acceptSym "/" then
+      if before == 0 then fail "'/' marker cannot be used at the start of the parameter list"
+      unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
+      return ← ctParams n kind before slash
     if (← atSym "*") && (← peek2) == some (.sym ",") then
       let _ ← next
       let _ ← next
@@ -68,7 +73,7 @@ def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P 
       return ← ctParams n .keyword before slash
     let variadic ← acceptSym "*"
     if variadic && kind == .keyword then fail twoStars
-    let x ← name
+    let x ← nonDiscardName
     let (bounds, ty) ← if ← acceptSym ":" then paramBound n else pure ([], .unknown)
     let default ← if ← acceptSym "=" then
         match ← wholeArg (expr n) with
@@ -81,17 +86,19 @@ def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P 
     let p : CtParam := { kind := if variadic then .variadic else kind, name := x, bounds, ty, default }
     let more ← acceptSym ","
     unless more || (← atSym "]") do fail "expected `]`"
-    let inferred := more && (← atSym "//")
+    let ends ← peek
+    let kind' : Option CtKind := if !more then none else if ends == some (.sym "//") then some .inferred
+      else if ends == some (.sym "/") then some .positional else none
     let rest ← ctParams n (if variadic then .keyword else kind) (before + 1) slash
-    return (if inferred then { p with kind := .inferred } else p) :: rest
+    return { p with kind := kind'.getD p.kind } :: rest
 
 /-- The parameters `ps` with those before the last one that is `inferred`
-inferred too: they stand before one `//`. -/
+inferred too: they stand before one `//`. Those after them and before the last
+one that is `positional`, before a `/`, are positional too. -/
 def markInferred (ps : List CtParam) : List CtParam :=
-  let last := (ps.zipIdx.filter fun (p, _) => p.kind == .inferred).getLast?
-  match last with
-  | some (_, k) => ps.zipIdx.map fun (p, i) => if i ≤ k then { p with kind := .inferred } else p
-  | none => ps
+  let last (k : CtKind) := ((ps.zipIdx.filter fun (p, _) => p.kind == k).getLast?.map (·.2 + 1)).getD 0
+  ps.zipIdx.map fun (p, i) => if i < last .inferred then { p with kind := .inferred }
+    else if i < last .positional then { p with kind := .positional } else p
 
 /-- The type parameters that the parameters `ps` are, each with its bounds,
 when they are nothing more. -/
@@ -124,8 +131,11 @@ def constValue (fuel : Nat) : P Expr := do
   let st ← get
   let whole (s : PState) : Bool := s.toks.head?.all fun t => t.tok == .newline || t.tok == .sym ";"
   match (exprs fuel).run st with
-  | .ok (e, st') => if whole st' then set st' else fail notAtEnd
-                    return e
+  | .ok (e, st') =>
+    if whole st' then set st' else fail notAtEnd
+    -- The name of a generic type alone is another name for it, and no value.
+    if let .call f [] := e then if let some g := openTypeValue? (.struct f) then return .place (.var g)
+    return e
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
     | .error _ => throw e
@@ -143,12 +153,59 @@ def memberValue (t : Ty) (value : P Expr) : Nat → P Expr
     unless ← acceptKw "else" do fail "expected `else`"
     return .call condCall [c, e, ← memberValue t value n]
 
-/-- Reads the names of `comptime a, b = e` after the first, `x`, and gives
-them all as one name. -/
-def constNames : Nat → Name → P Name
-  | 0, _ => fail "too many constants"
-  | n + 1, x => do
-    if ← acceptSym "," then constNames n (x ++ ", " ++ (← nonDiscardName)) else pure x
+/-- What stands before the `=` of a constant: a name, or several of these with
+commas, in parentheses or not. -/
+inductive ConstPattern where
+  | name (x : Name)
+  | tuple (ps : List ConstPattern)
+
+/-- Reads the patterns of `comptime a, (b, _) = e`, and whether they form a tuple:
+one alone does with a comma after it. Each `_` is a constant with a name of its own, which
+the text that is printed for the program shows. -/
+def constPatterns : Nat → P (List ConstPattern × Bool)
+  | 0 => fail "too many constants"
+  | n + 1 => do
+    let p ← if ← acceptSym "(" then
+        let (ps, tuple) ← constPatterns n
+        expectSym ")"
+        pure (match ps, tuple with
+          | [p], false => p
+          | ps, _ => .tuple ps)
+      else if ← acceptKw "_" then pure (.name s!"_discard{(← get).toks.length}")
+      else .name <$> nonDiscardName
+    unless ← acceptSym "," do return ([p], false)
+    if ← atSym ")" then return ([p], true)
+    return (p :: (← constPatterns n).1, true)
+
+/-- The name of the constant that the patterns `ps` of a tuple give, all of the names
+at once (`constMeanings`), and the further constants with their values: a part that
+is a tuple itself is one named with the number of its place
+after `key`. -/
+def constParts (key : Name) : Nat → List ConstPattern → Name × List (Name × Expr)
+  | 0, _ => (key, [])
+  | n + 1, ps =>
+    let named := ps.zipIdx.map fun
+      | (.name x, _) => (x, [])
+      | (.tuple qs, i) =>
+        let inner := s!"{key}_{i}"
+        let (x, parts) := constParts inner n qs
+        (inner, if x == inner then parts else (x, .place (.var inner)) :: parts)
+    let parts := named.flatMap (·.2)
+    match named with
+    | [(x, _)] => (key, (x, .place (.index (.var key) (.int 0))) :: parts)
+    | _ => (", ".intercalate (named.map (·.1)), parts)
+
+/-- Reads the pattern of a constant after its `comptime`: the name that its value has
+(`constParts`), the further constants, and whether it is one name alone, which
+may have parameters and a type. -/
+def constPattern (fuel : Nat) : P (Name × List (Name × Expr) × Bool) := do
+  let plain := !((← atSym "(") || (← atKw "_"))
+  let key := s!"_unpack{(← get).toks.length}"
+  match ← constPatterns fuel with
+  | ([.name x], false) => return (x, [], plain)
+  | ([.tuple ps], false) | (ps, _) =>
+    let (x, parts) := constParts key fuel ps
+    return (x, parts, plain)
 
 /-- Skips the docstring of a constant on the line where it ends, as in
 `comptime N = 1 "a"`. -/
@@ -169,7 +226,10 @@ and records it. A string literal alone on the line after it is its docstring,
 and the end of that line is left. Where a value is `required`, as everywhere
 but in a trait, one without is an error at its `:`. -/
 def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P Unit := do
-  let x ← constNames fuel (← nonDiscardName)
+  let (x, parts, plain) ← constPattern fuel
+  unless plain do
+    if owner.isSome then fail "'comptime' constants inside structs must be declared separately"
+    unless ← atSym "=" do fail "expected '=' after comptime declaration"
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let line ← curLine
   let (bounds, ty) ← if ← acceptSym ":" then constType fuel else pure ([], .unknown)
@@ -178,21 +238,28 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
   let c : CtConst := { owner, name := x, sig := { params, claims }, ty, value, before, bounds }
   unless ((← get).originNames.lookup x).isSome do
-    modify fun st => { st with constants := st.constants ++ [c] }
+    let others := parts.map fun (y, e) => { c with name := y, value := some e }
+    modify fun st => { st with constants := st.constants ++ c :: others }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
     let _ ← next
     let _ ← next
   else lineDocstring
 
-/-- Reads a constant in a block after its `comptime`. -/
-def ctConstant (fuel : Nat) : P Stmt := do
-  let x ← constNames fuel (← nonDiscardName)
-  if ← atSym "[" then fail "outside the subset: a constant with parameters in a block"
+/-- Reads a constant in a block after its `comptime`: one statement, and one more for
+each part of a pattern that is a pattern itself. -/
+def ctConstant (fuel : Nat) : P (List Stmt) := do
+  let (x, parts, plain) ← constPattern fuel
+  unless plain || (← atSym "=") do fail "expected '=' after comptime declaration"
+  let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
+  let claims ← ctClaims fuel
   expectSym "="
   let value ← memberValue ty (constValue fuel) fuel
   lineDocstring
-  return .decl (constMark ++ x) ty (some value)
+  if !params.isEmpty || !claims.isEmpty then
+    let head : NestedHead := { name := x, brackets := params, claims, result := ty }
+    return [.decl (constMark ++ x) .unknown (some (.call familyCall (value :: head.toExprs)))]
+  return .decl (constMark ++ x) ty (some value) :: parts.map fun (y, e) => .decl (constMark ++ y) .unknown (some e)
 
 /-- Reads the claim, and the message, of a `comptime assert` after its
 keywords. -/
@@ -235,6 +302,7 @@ def handlerHead (fuel : Nat) : P (Option Ty × Option Name) := do
           else annotation fuel
         for _ in List.range opened do let _ ← next
         return (some t, none)
+      if x == "Self" then fail "expected a name"
       return (none, some (← declName))
   | _ => pure ()
   let t ← bracketedType fuel

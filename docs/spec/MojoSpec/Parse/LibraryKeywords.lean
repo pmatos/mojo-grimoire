@@ -22,7 +22,8 @@ when the Lean changes under it.
 overload that takes them. When the function has one form and they do not bind to
 it, the reason is the error; when it has several, no form matches. The names are
 covered where no parameter is left out before one that is given, but for one
-that is 0 then: `xs.index(3, stop=2)` starts at 0.
+that is 0 then: `xs.index(3, stop=2)` starts at 0. The name `unsafe_uninit_length` alone chooses the
+form of `resize` that adds elements without a value.
 :::
 
 :::readable MojoGrimoire.Parse.unboundValues
@@ -51,8 +52,9 @@ function on blocks of memory gives every parameter, so it leaves none out.
 
 :::readable MojoGrimoire.Parse.bindText MojoGrimoire.Parse.staticBytes
 *Rule: `print` and `String`.* Both take any number of values, `sep` and `end`, and
-`print` takes `flush`, which must be a literal here. The values and the keywords
-run in the order of the text. Any other keyword is unexpected for `print`, and
+`print` takes `flush`, a `Bool`. The values and the keywords
+run in the order of the text. A `sep`, `end` or `flush` of another type is
+`typeMismatch`, after the errors of the values. Any other keyword is unexpected for `print`, and
 no form of `String` matches it, but for `unsafe_from_utf8`, `from_utf8` and
 `from_utf8_lossy`, each of which alone gives the bytes of the new text, and
 `unsafe_from_utf8_ptr`, which gives a pointer to them, with a zero byte after the
@@ -67,9 +69,9 @@ order. `None` as the separator is none, so the text is cut at whitespace.
 ```pins
 MojoGrimoire.Parse.leading 10698552636184227038
 
-MojoGrimoire.Parse.bindLibrary 15594618199745588458
+MojoGrimoire.Parse.bindLibrary 7062904714556896496
 
-MojoGrimoire.Parse.bindText 13070852987243053864
+MojoGrimoire.Parse.bindText 16806680468061201172
 
 MojoGrimoire.Parse.fillers 17083518599711019756
 

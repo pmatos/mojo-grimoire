@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.AnyTrait
 import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Core.TextView
 import MojoGrimoire.Check.Traits
@@ -50,7 +51,7 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is a literal of a number, whether it is a writer, whether it is a constant that a `var` parameter
+it is a literal of a number, whether it has a trait such as `Writer` (`openTrait?`), whether it is a constant that a `var` parameter
 copies, as `Int(3)` is and `2 + 2` is not (`copiedConstant`), which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, and whether the parameter that it
@@ -62,7 +63,7 @@ structure ResArg where
   litFit : Option (Ty → Bool) := none
   constant : Bool := false
   number : Bool := false
-  writes : Bool := false
+  hasTrait : Name → Bool := fun _ => false
   copied : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
@@ -147,7 +148,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     | .listIter t (.view _) => if fits (.list t) then some valueConversion else none
     | t => if fits t then some 1 else none
   | none, some t =>
-    if t == p.ty || a.writes && p.ty == .struct writerName then some 0
+    if t == p.ty || (openTrait? p.ty).any a.hasTrait then some 0
     else if let some n := textConversions? t p.ty then if p.conv matches .mutable | .out then none else some n
     else if isPointer t && isPointer p.ty then pointerCost t p.ty
     else if nameConverts t p.ty then
@@ -245,9 +246,9 @@ def viewBindings (t : Ty) : Nat :=
 
 /-- What a call binds for the parameters `ps` beside their arguments: what gives the origin of
 each `ref` parameter, of each view and of the pointers (`pointerBindings`), and the type of each
-that takes any writer. -/
+that takes any writer or any hasher. -/
 def originBindings (ps : List Param) : Nat :=
-  2 * ps.countP (·.conv == .ref) + ps.countP (·.ty == .struct writerName) + (ps.map (viewBindings ·.ty)).sum +
+  2 * ps.countP (·.conv == .ref) + ps.countP (opensAny ·.ty) + (ps.map (viewBindings ·.ty)).sum +
     pointerBindings (ps.map (·.ty))
 
 /-- The number of bound parameters among the parameters `ps`: those a caller
@@ -359,10 +360,11 @@ def funCandidates (prog : Program) (base : Name) : List Candidate :=
   candidatesIn prog.funs base
 
 /-- Whether the method `d`, a default of a trait, is what each call of the
-method `fd` of the struct runs, since the two differ only in that `fd` raises. -/
+method `fd` of the struct runs, since the two differ only in that `fd` raises. One
+whose parameters have other names takes a call that gives them (`ownMismatch`). -/
 def displaces (d fd : FunDecl) : Bool :=
   fd.raises && !d.raises && d.result == fd.result &&
-    d.params.map (fun p => (p.conv, p.ty)) == fd.params.map fun p => (p.conv, p.ty)
+    d.params.map (fun p => (p.name, p.conv, p.ty)) == fd.params.map fun p => (p.name, p.conv, p.ty)
 
 /-- The declarations of the method `base` of the type `t` that a call
 chooses among (`candidatesIn`). -/

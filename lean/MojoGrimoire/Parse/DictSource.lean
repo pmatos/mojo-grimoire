@@ -87,10 +87,10 @@ struct Pairs:
         else:
             self._entries[i] = entry^
 
-    def __getitem__(ref self, ref key: K) raises -> ref [self._entries[0].value] V:
+    def __getitem__(ref self, ref key: K) raises Missing -> ref [self._entries[0].value] V:
         var i = self._find(key, self._hash(key))
         if i < 0:
-            raise Error(\"DictKeyError[KEY]()\")
+            raise MISSING
         return self._entries[i].value
 
     def __contains__(self, key: K) -> Bool:
@@ -116,10 +116,10 @@ struct Pairs:
         var entry = self._entries._take(i)
         return entry^
 
-    def pop(mut self, ref key: K) raises -> V:
+    def pop(mut self, ref key: K) raises Missing -> V:
         var i = self._find(key, self._hash(key))
         if i < 0:
-            raise Error(\"DictKeyError[KEY]()\")
+            raise MISSING
         var entry = self._take(i)
         return entry^.reap_value()
 
@@ -130,9 +130,9 @@ struct Pairs:
         var entry = self._take(i)
         return entry^.reap_value()
 
-    def popitem(mut self) raises -> Entry:
+    def popitem(mut self) raises Empty -> Entry:
         if len(self._entries) == 0:
-            raise Error(\"EmptyDictError()\")
+            raise Empty()
         var entry = self._take(_tableAt(self._table, len(self._entries) - 1))
         return entry^
 

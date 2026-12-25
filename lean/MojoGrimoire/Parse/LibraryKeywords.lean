@@ -78,7 +78,7 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
     let filler : Filler → Option Expr
       | .given i => values[i]?
       | .value e => some e
-    some (if blockFunctions.contains f then f else givenCallee given f, order.filterMap filler, turns)
+    some (if blockFunctions.contains f then f else if names == [some uninitLength] then unsetResize else givenCallee given f, order.filterMap filler, turns)
   | [ps], [] => match bindArgs ps names with
     | .error why => some (misboundCallee why, values, [])
     | .ok _ => none
@@ -110,9 +110,9 @@ def staticBytes (x : Name) : Name := "$static_" ++ x
 
 /-- The callee and the arguments of a call of `print` or `String`, `f`, whose
 arguments `values` are given by the names `names`: the arguments in the order
-of the text, after the layout that says which are `sep` and `end`. A
-literal `flush` changes nothing that a program sees, and any other is
-outside the subset, which none stands for. `String(unsafe_from_utf8=b)` is a
+of the text, after the layout that says which are `sep` and `end`. What
+`flush` is changes nothing that a program sees: its value, a `Bool`, is computed
+in its turn, and an empty text on that of the value before stands for it. `String(unsafe_from_utf8=b)` is a
 conversion of the bytes `b`, and so is that of `StringSpan`, which takes no
 other keyword (#1820), and `String(unsafe_from_utf8_ptr=p)` one of the bytes at
 the pointer `p` up to a zero one (#2086). -/
@@ -133,9 +133,14 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
   let known := if f == "print" then ["sep", "end", "flush"] else ["sep", "end"]
   if let some x := names.findSome? fun n => n.filter (!known.contains ·) then
     return (if f == "print" then misboundCallee (.unexpected x) else noMatchName f, values)
-  let given := (names.zip values).filter fun (n, e) => !(n == some "flush" && e matches .bool _)
-  guard (given.all (·.1 != some "flush"))
+  let given : List (Option Name × Expr) := (names.zip values).filter fun (n, e) => !(n == some "flush" && e matches .bool _)
   let place (x : Name) := given.findIdx? (·.1 == some x)
-  pure (f, TextLayout.mark { sep := place "sep", stop := place "end" } :: given.map (·.2))
+  let flush := place "flush"
+  -- The text for `flush` joins that of the last value, whatever stands between them.
+  let last := given.countP (·.1.isNone)
+  let given : List (Option Name × Expr) := match flush with
+    | some i => given.set i (some "flush", Expr.call (functionName "flush" [Print.tyText .bool]) ((given[i]?).map (·.2)).toList)
+    | none => given
+  pure (f, TextLayout.mark { sep := place "sep", stop := place "end", joined := if last == 0 || flush.isNone then [] else [last] } :: given.map (·.2))
 
 end MojoGrimoire.Parse

@@ -174,10 +174,19 @@ rejections. A sample is recorded as `random_*`.
     operators (`me_init`). A destructor must not raise. In a nested function
     the error type comes before the captures (`nf_local*`).
 
-16. **The library's errors.** `d["b"]` of a `Dict` raises
-    `DictKeyError[K]`, `next(it)` `StopIteration`, `o[]` of an `Optional`
-    `EmptyOptionalError[T]`, `open` `IOError`. `Int("x")`, `Float64("x")`,
-    `xs.index` and `d.pop` raise `Error` (`li_*`). All convert to `Error`.
+16. **The library's errors** (`li_*`, `le_*`). `d["b"]` and `d.pop("b")` of a `Dict` or a
+    `StringDict` raise `DictKeyError[K]`, `d.popitem()` `EmptyDictError`, `next(it)`
+    `StopIteration`, `o[]` of an `Optional` `EmptyOptionalError[T]`, and files `IOError`
+    ([input](../input/README.md)). `Int("x")`, `Float64("x")`, `xs.index`, and the methods of `Set`, `Counter`,
+    `Deque` and `LinkedList` raise `Error`, `s.remove(x)` with the text
+    `DictKeyError[…]()`. All convert to `Error`.
+    - A program imports `DictKeyError` and `EmptyDictError` from `std.collections.dict` and
+      `EmptyOptionalError` from `std.collections.optional`, not from `std.collections`.
+      Without the import a handler with no type still gets one as `e`.
+    - Each is made with `()`, is written and shown by `repr` as its name with `()`, and
+      copies implicitly. None has `==`, a hash or a field (`le_dk_eq`, `le_hashit`). The
+      argument may be left out where it is known (`le_make_noarg_type`).
+    - Two different ones in a `try` have the common type `Error` (`le_two_types`).
 
 17. **When the program is compiled** a function that raises can be called
     inside one that handles the error (`ct_caught`), but not in the value of a
@@ -226,7 +235,7 @@ value of a variable, `nv_` `Never`, `pa_` generic, `ft_` function types,
 `fy_` and
 `fb_` more function types, `tr_` traits, `me_` methods, `na_` names in `except`, `fl_` flow, bare
 `raise` and `finally`, `bm_` `e` given away before a bare `raise`, `wi_`
-`with`, `li_` the library, `ct_` compile time, `en_` enums, `ch_` order of
+`with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `ch_` order of
 the errors, `un_` errors not used, `random_` and `random2_` generated programs.
 
 ## Status
@@ -238,9 +247,8 @@ design is in
 
 Left, by cause:
 
-- errors of the library that have a type of their own (`li_*`): the model
-  raises `Error` for each of them but `StopIteration`, which a program that
-  names it gets ([own-iterators](../own-iterators/README.md));
+- a type of the library's errors whose argument is left out (`le_dk_raise_bare`,
+  `le_make_noarg_type`);
 - a handler that names a generic struct of the program without its parameters,
   which the model rejects as no type (`ex_gen_struct` of
   [names](../names/README.md));

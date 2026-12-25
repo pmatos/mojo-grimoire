@@ -23,7 +23,8 @@ statements call and the structs in the types written there, those in the type of
 argument included. A type of the library before a member that the program names
 counts, as in `Atomic[Int].load(p)`, and so does the type that a call of a C function
 gives. A statement that prints calls `print`. A name that stands
-for a value is told apart from one that is called.
+for a value is told apart from one that is called. An instance of a generic function
+counts as both when it is a value.
 :::
 
 :::readable MojoGrimoire.Parse.methodValueMark MojoGrimoire.Parse.destructorName
@@ -35,7 +36,7 @@ as a member, as in `x^.__deinit__()`, counts as a call of it.
 ```pins
 MojoGrimoire.Parse.Place.callNames 7887177171513562703
 
-MojoGrimoire.Parse.Expr.callNames 1793938514747079591
+MojoGrimoire.Parse.Expr.callNames 6778790457024166239
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 

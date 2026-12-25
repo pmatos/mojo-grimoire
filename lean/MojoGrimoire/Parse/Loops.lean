@@ -188,7 +188,7 @@ def bindsPlace : Stmt → Bool
 /-- The loop `loop` with the body `body`. A body that first finds the place that each
 element is assigned to (#1819) does so before the iterator is asked for an element,
 and so once more than there are elements, when the iterator gives values. One that
-gives references to them is asked first. `kept` finds the places of a target that is a
+gives references to them is asked first. One without a test leaves by itself. `kept` finds the places of a target that is a
 pattern (`keptTargets`). -/
 def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : Stmt :=
   let (before, rest) := if kept.isEmpty then body.span (!bindsPlace ·) else ([], body)
@@ -196,12 +196,18 @@ def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : S
   if found.isEmpty || (loop.next.getLast? matches some (.refDecl ..)) then
     .whileLoop loop.more (loop.next ++ kept ++ body) else
   .whileLoop (.bool true)
-    (before ++ found ++ .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
+    (before ++ found ++ (if loop.more matches .bool true then [] else [.ifElse loop.more [] [.loopExit .breakLoop]]) ++
+      loop.next ++ rest)
 
 /-- The loop `loop`, whose variables know the places that its references are
 bound to (`TyEnv.locate`, #1822). -/
 def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=
-  let outer := loop.setup.foldl (TyEnv.locate prog) loop.outer
+  -- The list that no place of the program holds has a hidden name, of which only the loop knows the type.
+  let named (env : TyEnv) : Stmt → TyEnv
+    | .refDecl x e => if (env.lookup x).isSome then env else ((exprAt prog env.located e).map (env.push x ·.ty)).getD env
+    | _ => env
+  let origins := (loop.setup.foldl (fun env s => (named env s).locate prog s) loop.outer).origins
+  let outer := { loop.outer with origins }
   { loop with outer, inner := loop.next.foldl (TyEnv.locate prog) { loop.inner with origins := outer.origins } }
 
 end MojoGrimoire.Parse

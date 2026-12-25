@@ -158,7 +158,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let r := elabOps ctx es (if top then union after (opKeep ctx e) else after) []
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
-    let d := opDrops ctx.owned (directArgs ctx (literalOrder ctx.prog (es.filter (!ctx.inTurn ·))) (es.map fun _ => true)) after
+    let d := opDrops ctx.owned (directArgs ctx (literalOrder ctx.prog (es.filter (!ctx.inTurn ·))) (elementModes t es)) after
     let gone := literalMoved ctx t es
     let pre := diff d.1 gone
     let elems := elementDrops ctx es pre

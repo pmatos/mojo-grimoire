@@ -11,7 +11,6 @@
     "simd/k_nan_int": 1813,
     "simd/l_iter": 1813,
     "simd/l_len": 1813,
-    "simd/l_slice": 1813,
     "simd/n_ann_nolen": 1813,
     "simd/o_matmul": 1813,
     "simd/pb_infer_2": 1813,

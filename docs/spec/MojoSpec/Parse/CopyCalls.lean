@@ -17,13 +17,18 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.copyOrMove MojoGrimoire.Parse.literalOf
-*Rule: `T(copy=x)` and `T(move=x)`.* `T(copy=x)` is a copy of the place `x`, whose
-type is `T` and can be copied. `T(move=x^)` is the transfer of `x`, and
-`T(move=x)` gives `x` by value, which needs a type that can be copied
-implicitly. Any other value of the type `T` is itself the new value. A literal
-is one of the type `T` when it converts to it, as in `Int(copy=3)`. No other
-argument has a matching constructor.
+:::readable MojoGrimoire.Parse.TyEnv.copyOrMove MojoGrimoire.Parse.literalOf MojoGrimoire.Parse.seenMoving
+*Rule: `T(copy=x)` and `T(move=x)`.* `T(copy=x)` gives the value of $`x`, whose
+type is `T` and can be copied, and `T(move=x^)` that of $`x`, which ends it.
+`T(move=x)` gives $`x` by value, which needs a type that can be copied
+implicitly. Any other value of the type `T` may stand for $`x`, and so may a literal
+that converts to `T`, as in `Int(copy=3)`. No other argument has a matching
+constructor.
+
+`T(copy=x)` takes its value as an argument by value does: the last use of $`x` moves it,
+and an earlier one copies it. The transfer in `T(copy=x^)` ends nothing, and $`x` may be
+used again. For a struct, a list or an array, whose moves can be seen,
+both expressions are calls of a function (`copyMaker`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.libraryCopy MojoGrimoire.Parse.writtenType? MojoGrimoire.Parse.ofBareType MojoGrimoire.Parse.bareTable
@@ -34,14 +39,9 @@ argument has a matching constructor.
 name that the program declares is not the library's.
 :::
 
-:::readable MojoGrimoire.Parse.unmoved
-*Rule: a value that no variable held.* `T(copy=f())` moves the result of `f` once
-more into a variable that takes it. Anywhere else it is the result itself.
-:::
-
 ```pins
 
-MojoGrimoire.Parse.TyEnv.copyOrMove 1427534535505076618
+MojoGrimoire.Parse.TyEnv.copyOrMove 8231284275801283508
 
 MojoGrimoire.Parse.literalOf 1126082835851476513
 
@@ -52,6 +52,6 @@ MojoGrimoire.Parse.writtenType? 10782392706475893913
 MojoGrimoire.Parse.ofBareType 8819696726588542391
 
 MojoGrimoire.Parse.unmoved 15509610509155120455
-
 MojoGrimoire.Parse.bareTable 8269324066515748439
+MojoGrimoire.Parse.seenMoving 11756554451301767215
 ```

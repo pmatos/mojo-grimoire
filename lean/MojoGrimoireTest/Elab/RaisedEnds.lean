@@ -1,5 +1,7 @@
-import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Interp.Run
+import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.Subset
 
 /-!
 What dies as the last call that may raise returns (#1593, rules 1 and 7 of
@@ -22,6 +24,12 @@ private def inMain (ls : List String) : Option Outcome :=
 
 private def prints (ls out : List String) : Bool := inMain ls == some (.finished out)
 
+/-- Whether the program `ls` is accepted, and once more after its elaboration. -/
+private def rechecks (ls : List String) : Option Bool := do
+  let prog ← (parseSubset ("\n".intercalate ls)).toOption
+  let ir ← (checkSource (← SourceProgram.ofCore? prog)).toOption
+  pure (checkElaborated ir).isOk
+
 -- What only the handler needs dies as `give` returns, before the operands that follow.
 #guard prints ["    var v = T(1)", "    try:", "        print(give(7).n, last(3))",
     "    except:", "        print(\"handler\", v.n)"]
@@ -42,5 +50,10 @@ private def prints (ls out : List String) : Bool := inMain ls == some (.finished
 #guard prints ["    var v = T(1)", "    try:", "        print(give(-1).n, last(3))",
     "    except:", "        print(\"handler\", v.n)"]
   ["handler 1", "del 1"]
+
+-- A handler whose error stays, since a call there never returns, is accepted once more after its elaboration.
+#guard (rechecks ["from std.os import abort", "@fieldwise_init", "struct E(Copyable):", "    var n: Int",
+  "def give(n: Int) raises E -> Int:", "    if n < 0:", "        raise E(1)", "    return n",
+  "def main():", "    try:", "        print(give(2))", "    except e:", "        abort()"]) == some true
 
 end MojoGrimoireTest.Elab.RaisedEnds

@@ -32,11 +32,20 @@ $`xs`, and of other arguments those arguments. A list literal is a list here, bu
 is one element: `Set(a)` of an array $`a` holds $`a`. With none it is empty.
 :::
 
-:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.namedBraces MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
+:::readable MojoGrimoire.Parse.openCreation?
+*Rule: one value in braces for a struct.* Where a struct is expected whose `@implicit`
+initializer has parameters in brackets, `{e}` is what `e` converts to.
+:::
+
+:::readable MojoGrimoire.Parse.sizedBraces?
+*Rule: a size in braces.* Where a dictionary or a deque is expected, `{capacity = n}` is a
+value with room for $`n` elements.
+:::
+
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it. Where a struct of the program is expected,
-or a number, the braces are a call of that type, whose arguments may have names:
-`{x = 1, y = 2}`. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
+or a number, the braces are a call of that type. For an `Optional`, `{}` is the empty one, and `{x}` holds $`x`, which must have
 the type itself. Where no type is expected,
 the elements take one type together, as those of a list literal do.
 Literals of integers and of other numbers do not, and neither do tuples of
@@ -44,8 +53,9 @@ different types, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
 no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
-is expected. `Set(…)` takes the type of its
-elements from its arguments.
+is expected, and braces with names, such as `{x = 1}`, are a call of the expected type. Where a pointer is expected, `{to = x}` and `{unsafe_from_address = n}` call its type
+with the same arguments, and names that fit no initializer are `noMatchingInit`. `Set(…)` takes the type of its
+elements from its arguments. A range and an iterator are no such argument, so `Set(range(3))` is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.containsCall
@@ -75,7 +85,7 @@ MojoGrimoire.Parse.dictLiteral 3199793587013759731
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 16688974752764521247
+MojoGrimoire.Parse.bracesValue 12208941089504983397
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -91,13 +101,13 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
-MojoGrimoire.Parse.setLiteral 12243113867830035276
-
-MojoGrimoire.Parse.containsCall 4469559889746031880
+MojoGrimoire.Parse.setLiteral 9349489492647957275
+MojoGrimoire.Parse.containsCall 3926479902851338802
+MojoGrimoire.Parse.openCreation? 17840241697684239527
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 
 MojoGrimoire.Parse.listLiteral 11428585960388642433
 
-MojoGrimoire.Parse.namedBraces 762272571891079158
+MojoGrimoire.Parse.sizedBraces? 0
 ```

@@ -56,6 +56,17 @@ def makerDecl (self : Name) (sd : StructDecl) (cases : List CaseShape) (c : Case
   let make := overloadName self (sd.earlierInits.length + 1)
   { fd with result := .struct self, body := [.ret (some (.call make (.int c.number :: held)))] }
 
+/-- Whether the decorators of the type with cases `t` ask for a larger alignment
+than its values have: that of the largest of the types that its cases hold, or
+that of a byte for an `enum`. The type has room then that no case fills. -/
+def hasRoom (prog : Program) (t : CaseType) (sd : StructDecl) : Bool :=
+  match (prog.decorators.lookup t.name).bind alignmentOf with
+  | none | some 1 => false
+  | some n =>
+    let table := structLayouts prog.structs prog.decorators
+    let held := (caseShapes t sd).flatMap (·.held)
+    !t.union || (held.mapM fun u => (typeLayout table u).map (·.layout.alignment.bytes)).any (·.all (· < n))
+
 /-- The initializer of a type that declares none, which only a value of the
 type itself fits: a program makes its values by their cases. -/
 def noInitDecl (s : Name) : FunDecl :=
@@ -70,7 +81,10 @@ def StructDecl.withCases (prog : Program) (t : CaseType) (sd : StructDecl) : Str
   let shapes := caseShapes t sd
   let makers := sd.methods.map fun fd =>
     match shapes.find? (·.name == fd.name) with
-    | some c => if isMakerBody fd.body then makerDecl self sd shapes c fd else fd
+    | some c => if isMakerBody fd.body then
+        let made := makerDecl self sd shapes c fd
+        if t.union && hasRoom prog t sd then { made with body := .expr (.call (lacking "align") []) :: made.body } else made
+      else fd
     | none => fd
   { sd with
     fields := (tagField, .int) :: shapes.flatMap fun c => c.fields.map fun (f, u) => (f, .list u)
@@ -80,7 +94,7 @@ def StructDecl.withCases (prog : Program) (t : CaseType) (sd : StructDecl) : Str
     init := some (sd.init.getD (noInitDecl self))
     methods := makers
     conformances := (sd.conformances ++ if t.union then [] else
-      ["Copyable", "ImplicitlyCopyable", "Movable", "Equatable"]).eraseDups }
+      ["Copyable", "ImplicitlyCopyable", "Movable", "Equatable", "Hashable"]).eraseDups }
 
 /-- The program `prog` with the struct of each of its types with cases
 completed (`StructDecl.withCases`), and the declarations in their order. -/

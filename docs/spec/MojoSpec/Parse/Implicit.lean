@@ -26,7 +26,8 @@ places a boolean scalar becomes a $`\mathsf{Bool}`.
 borrowed or owned by the parameter that takes it. A `mut` parameter takes
 none. A `ref` parameter takes one only when it is made from a value passed in
 registers (`TyEnv.inMemory`), such as a literal or the `Int` that a call
-returns, and not from a place, a tuple or what a function that raises gives.
+returns, and not from a place, a tuple or what a function that raises gives. A member `.c` and
+braces with names, `{x=1}`, get their type from the parameter whatever its convention is.
 :::
 
 :::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
@@ -37,10 +38,14 @@ takes `2`. In `1 == a` the comparison is that of `a` with `1`, so `1`
 converts, while in `2 + a` nothing does.
 :::
 
-:::readable MojoGrimoire.Parse.mergedValues
+:::readable MojoGrimoire.Parse.clashingFunctions MojoGrimoire.Parse.mergedValues
 *Rule: elements that convert to another.* In a list literal of which no type
 is expected, an element whose type the others convert to gives the list its
-type: `[C(1), 2]` is a list of `C`.
+type: `[C(1), 2]` is a list of `C`. Two functions whose parameters have different
+names have no type in common, although each would fit where the other is expected, and
+neither do an instance `g[Int]` and another function. As the first two elements they are a
+`typeMismatch`, unless a type is expected of them. When the first two agree, their type
+is that of any function value, so `[f, f, g]` is a list.
 :::
 
 ```pins
@@ -48,10 +53,13 @@ type: `[C(1), 2]` is a list of `C`.
 MojoGrimoire.Parse.inferConverted 1185273900914359879
 
 MojoGrimoire.Parse.TyEnv.inferPassed 600565875783334778
+MojoGrimoire.Parse.inferPassed 15508658519167816128
 
 MojoGrimoire.Parse.fitsParam 16804870019157641070
 
 MojoGrimoire.Parse.operandFor 11492207104917024389
 
-MojoGrimoire.Parse.mergedValues 7053043029704096323
+MojoGrimoire.Parse.mergedValues 7572118895259015876
+
+MojoGrimoire.Parse.clashingFunctions 13480433804285173810
 ```

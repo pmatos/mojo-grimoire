@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: the value of a hash operation.* A hasher holds the word
 of `MojoGrimoire.Core.Hasher`, as the `Int` with the same bits. Taking a number, a
 vector, a `Bool`, a string or a view of bytes into it changes that word as defined there. An integer
-literal is taken as the `Int` that it becomes.
+literal is taken as the `Int` that it becomes. A negative zero is taken as a positive one,
+unless the program passes the number to `_update_with_simd` itself.
 :::
 
 ```pins
@@ -26,7 +27,7 @@ MojoGrimoire.Interp.settledInt 4658861309058321628
 
 MojoGrimoire.Interp.hashResult 112500955705639242
 
-MojoGrimoire.Interp.hashInto 4703685882690415664
+MojoGrimoire.Interp.hashInto 17267507241876773540
 
 MojoGrimoire.Interp.byteArray? 1827836260308998044
 ```

@@ -31,12 +31,12 @@ def optional (x : Name) : Formal := ⟨x, .regular, some (.bool false)⟩
 def optionalStart (x : Name) : Formal := ⟨x, .regular, some (.int 0)⟩
 
 /-- The name of the parameter of a form of `resize` that leaves new elements
-with no value, which the model does not cover. -/
+with no value. -/
 def uninitLength : Name := "unsafe_uninit_length"
 
-/-- The parameters that the model does not cover: that of `uninitLength`, and
-the place in the program that an assert reports instead of its own. -/
-def unmodelledParameters : List Name := [uninitLength, "location"]
+/-- The parameters that the model does not cover: the place in the program that an
+assert reports instead of its own. -/
+def unmodelledParameters : List Name := ["location"]
 
 /-- The parameters of the names `xs`, which only a keyword reaches and a call
 may leave out. -/
@@ -192,6 +192,7 @@ def viewParameters : Name → List (List Formal)
   | "fill" => [required ["value"]]
   | "copy_from" => [required ["other"]]
   | "swap_elements" => [required ["a", "b"]]
+  | "unsafe_get" => [required ["idx"]]
   | "reverse" | "__len__" => [[]]
   | "__getitem__" => [required ["idx"], unnamed ["slice"]]
   | _ => []
