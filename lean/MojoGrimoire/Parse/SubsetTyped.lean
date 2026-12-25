@@ -89,11 +89,12 @@ def subjectName : Name := "$subject"
 names, each with its type. -/
 def TyEnv.withParts (env : TyEnv) (prog : Program) (p : Expr) : TyEnv :=
   let t := (env.lookup subjectName).getD .unknown
-  match (patternMeaning prog env (.var subjectName) t false p).run 0 with
+  match (patternMeaning prog env (.var subjectName) t .whole p).run true |>.run 0 with
   | .ok (m, _) =>
     let typed (part : Part) : Part := match part.rest with
-      | some r => { part with ty := (inferExpr prog env .unknown (r.value part.place)).2.getD .unknown }
+      | some r => { part with ty := (inferExpr prog env .unknown (r.value part.ty part.place)).2.getD .unknown }
       | none => part
+    let env := readTypes prog env m.tests
     { env with parts := (m.names.head?.getD {}).parts.map typed }
   | .error _ => { env with parts := [] }
 
@@ -274,9 +275,10 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     if let .assign (.index l _) _ := st then
       if env.viewList sc.prog l then throw (k, .expression "an assignment to an element of a list of views")
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
-    let (st', env') := inferSimpleStmt sc.prog sc.result env st
+    let st' := (inferSimpleStmt sc.prog sc.result env st).1
     foundTyped k (Stmt.ownTypedOutside sc env st')
-    pure (k + 1, env')
+    -- The names of a list pattern have types once they are taken.
+    pure (k + 1, (inferSimpleStmt sc.prog sc.result env (env.takeElement sc.prog st)).2)
 
 /-- Test the iterable of a loop before the rest of the header. -/
 def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :

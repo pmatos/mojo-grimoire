@@ -16,12 +16,12 @@ open MojoSpecSite
 whatever `e` holds.
 :::
 
-:::readable MojoGrimoire.Parse.expectedCase MojoGrimoire.Parse.besideCase
+:::readable MojoGrimoire.Parse.expectedCase MojoGrimoire.Parse.besideCase MojoGrimoire.Parse.memberQuestion
 *Rule: a case of the expected type.* `.a` and `.a(x)` are cases of the type
 that is expected where they stand: that of a declared variable, a parameter, a
 result, or the left operand of an operator, whose right operand they are.
 Where no type is expected the program is rejected with `caseWithoutType`, and
-where the type has no such case with `unknownAttribute`.
+where the type has no such case or other member with `unknownAttribute`.
 :::
 
 :::readable MojoGrimoire.Parse.memberOfDType
@@ -30,15 +30,24 @@ value of a variable, an argument, a result or an operand of `==` that has the
 type `DType`.
 :::
 
+:::readable MojoGrimoire.Parse.declaredValue?
+*Rule: a declaration in the place of a value.* `var a` and `ref a` are targets.
+Where a value is expected, as in `x = var a`, the name has no type: `invalidType`.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.casesOf? 7021417753564075047
 
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
-MojoGrimoire.Parse.expectedCase 1101681426930319184
+MojoGrimoire.Parse.expectedCase 14371670884331774073
 
 MojoGrimoire.Parse.besideCase 9269502561253074534
 
 MojoGrimoire.Parse.memberOfDType 11228369372762739137
+
+MojoGrimoire.Parse.memberQuestion 13822863893756011388
+
+MojoGrimoire.Parse.declaredValue? 5180596525482967236
 ```

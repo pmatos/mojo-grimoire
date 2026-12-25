@@ -117,9 +117,9 @@ MojoGrimoire.Core.binders 7446730006036136263
 
 MojoGrimoire.Core.BindingWay 3708117753622793321
 
-MojoGrimoire.Core.Rest 15609557769129303769
+MojoGrimoire.Core.Rest 10323244175587343364
 
-MojoGrimoire.Core.Part 4935639252660330107
+MojoGrimoire.Core.Part 6412107584707763368
 
 MojoGrimoire.Core.caseCondition 3958764315839857559
 
@@ -127,11 +127,11 @@ MojoGrimoire.Core.fieldPattern 17481516239777831733
 
 MojoGrimoire.Core.patternField? 4787498032175219623
 
-MojoGrimoire.Core.CaseFault 9056525277106965873
+MojoGrimoire.Core.CaseFault 4847794584480636434
 
-MojoGrimoire.Core.CaseFault.callee 1949081958996263281
+MojoGrimoire.Core.CaseFault.callee 7000784546744678155
 
-MojoGrimoire.Core.caseFault? 18427562293937539811
+MojoGrimoire.Core.caseFault? 11782132654886438250
 
 MojoGrimoire.Core.isMatchHead 1617599730227975717
 

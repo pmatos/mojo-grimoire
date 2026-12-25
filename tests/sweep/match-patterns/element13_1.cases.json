@@ -1,0 +1,3 @@
+{"template": "element13.template", "cases": [
+{"name": "ce_nest", "statements": ["def main():\n    var s = SS2()\n    match s:\n        case [[a, 5, _], _]: print(\"w\", a)\n        case [[a, 1, _], [_, b, *_]]: print(\"x\", a, b)\n        case _: print(\"no\")"], "outcome": "finished", "stdout": ["outer 0", "len", "get 0", "get 1", "outer 0", "len", "get 0", "get 1", "outer 1", "len", "get 1", "x 0 1"]}
+]}

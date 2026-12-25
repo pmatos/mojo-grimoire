@@ -1,0 +1,3 @@
+{"template": "inferred2.template", "cases": [
+{"name": "rb_8", "statements": ["struct E[T: AnyType]:\n    pass\n\n\ndef main():\n    match Optional[Int]:\n        case ==Optional[Int]: print(\"l\")\n    match E[Int]:\n        case ==E[Int]: print(\"l\")\n    if case .MAX = 7: print(\"no\")\n    var n = 3\n    while n != .MIN:\n        n = .MIN\n    print(\"e\", [Int.MAX, 3][0] == .MAX)\n    print(.MAX if n == 1 else Int.MIN)"], "outcome": "finished", "stdout": ["l", "l", "e True", "-9223372036854775808"]}
+]}

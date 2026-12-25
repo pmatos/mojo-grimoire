@@ -56,6 +56,7 @@ import MojoSpec.Comptime.PatternValues
 import MojoSpec.Comptime.TypeComparison
 import MojoSpec.Comptime.Grant
 import MojoSpec.Comptime.Decided
+import MojoSpec.Comptime.ExpectedMembers
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.Statement
@@ -228,6 +229,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Grant "What a claim gives a type" MojoSpec.Comptime.Grant (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Decided "Conditions known in every instance" MojoSpec.Comptime.Decided (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ExpectedMembers "Members of the expected type" MojoSpec.Comptime.ExpectedMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.OpenVariables "Variables whose first value completes their type" MojoSpec.Comptime.OpenVariables (level := 1)}
 

@@ -56,7 +56,7 @@ def isStaticType (k : Name) : Bool := .struct k == lengthTy || .struct k == dtyp
 one is expected. -/
 def dtypeName? : Expr → Option Name
   | .place (.field (.var "DType") k) => some k
-  | .call f [.str k] => if f == expectedMember then some k else none
+  | .call f [.str k] | .call f [.str k, .int _] => if f == expectedMember then some k else none
   | .call "$case" [.list .unknown [], .str k] => some k
   | _ => none
 

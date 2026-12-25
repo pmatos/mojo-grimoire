@@ -49,9 +49,9 @@ be unrecognized.
   `__exit__` for errors that is generic or takes an error of the program's
   own type in a function declared `raises T`, a static `__enter__` or
   `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
-- A `match` of the running program on a type, a pattern `.c` for a member `c` of
-  the subject's type that is no case, a list pattern on a number, and a struct
-  pattern in an assignment or a `for` loop
+- A member `.c` with no type before it that is no case of an `enum`, in a default
+  value or as an argument of a method, and a struct pattern in an assignment or a
+  `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
   ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the type

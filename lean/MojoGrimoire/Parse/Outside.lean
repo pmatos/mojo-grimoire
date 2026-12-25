@@ -94,10 +94,6 @@ def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value
 /-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
 def outsideValueCall : String := "a field or method of the result of a call of a value"
 
-/-- What a pattern for the rest of a list that is no name, `[a, *[b, c]]`,
-is (#1810). -/
-def outsideRest : String := "a pattern after `*` that is no name"
-
 /-- What `List[T](…)` with arguments is when `T` is a function type: Mojo
 gives its elements another type, which the subset does not have. -/
 def outsideFnListInit : String := "`List[T](…)` of a function type `T`, with arguments"

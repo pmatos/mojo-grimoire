@@ -84,6 +84,13 @@ def itemPart (h : Name) (i n : Nat) (star : Int) : Expr :=
 def restItems (h : Name) (before after : Nat) : Expr :=
   .place (.index (.var h) (.call "$rest" [.int before, .int after]))
 
+/-- The hidden variable that holds the value of a list pattern in a chain for the
+targets before it. -/
+def chainedName : Name := "$chained"
+
+/-- What the hidden variable of a chain holds. -/
+def chainedValue : Expr := .place (.var chainedName)
+
 /-- The test that the sequence `h` has `n` elements, or no fewer when `open`
 holds. -/
 def lengthTest (h : Name) (n : Nat) (more : Bool) : Stmt :=
@@ -112,7 +119,9 @@ def elementsInto (kind : PatternKind) (fuel : Nat) (h : Name) (ps : List Expr) :
     let n := ps.length - (if star.isSome then 1 else 0)
     lengthTest h n star.isSome :: ps.zipIdx.flatMap fun ((p, i) : Expr × Nat) =>
       match p with
-      | .call "$star" [q] => if q == .place (.var "_") then [] else partInto kind fuel h i q (restItems h i (n - i))
+      | .call "$star" [q] =>
+        let rest := restItems h i (n - i)
+        if q == .place (.var "_") then [.discard rest] else partInto kind fuel h i q rest
       | p => partInto kind fuel h i p
           (itemPart h (if star.any (· < i) then i - 1 else i) n (star.elim (-1) Int.ofNat))
 
