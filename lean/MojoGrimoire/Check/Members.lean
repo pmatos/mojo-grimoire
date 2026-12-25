@@ -56,7 +56,7 @@ def raisesAtTop (prog : Program) (tyOf : Place → Option Ty) : Expr → Bool
   | .call f _ => match findFun prog f with
     | some fd => fd.raises
     | none => (calleeStruct prog f).any (·.init.any (·.raises))
-  | .callValue (.fn _ _ effect) _ _ => effect == .mayRaise
+  | .callValue t@(.fn ..) _ _ => t.callRaises
   | .method p m _ => match tyOf p with
     | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).any (·.raises)
     | _ => false
