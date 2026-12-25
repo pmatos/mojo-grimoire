@@ -25,6 +25,9 @@ import MojoSpec.Check.ErrorTypes
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
+import MojoSpec.Check.MemberNames
+import MojoSpec.Check.MemberKinds
+import MojoSpec.Check.BoundMembers
 import MojoSpec.Check.NamedValues
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
@@ -35,6 +38,7 @@ import MojoSpec.Check.State
 import MojoSpec.Check.Places
 import MojoSpec.Check.PointerValid
 import MojoSpec.Check.PointerUse
+import MojoSpec.Check.PointerCalls
 import MojoSpec.Check.PassedLoc
 import MojoSpec.Check.Loc
 import MojoSpec.Check.SharedOrigin
@@ -192,6 +196,12 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.MemberNames "The members of the types of the library" MojoSpec.Check.MemberNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MemberKinds "What a member of a type is" MojoSpec.Check.MemberKinds (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.BoundMembers "Members of a value named without a call" MojoSpec.Check.BoundMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
@@ -227,6 +237,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.LiteralFit "Literals and list sources that fit" MojoSpec.Check.LiteralFit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Change "Changes and late re-checks" MojoSpec.Check.Change (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerCalls "What a call may change through a pointer" MojoSpec.Check.PointerCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ConstantOperand "Constant operands" MojoSpec.Check.ConstantOperand (level := 1)}
 

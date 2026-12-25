@@ -57,8 +57,10 @@ def keptDrops (ps : List Place) : List Stmt :=
 
 /-- A simple statement and the drops of its expression form a single
 instantiation site. The drops of a return value's operands still count
-when the return cuts off the rest of the block. -/
+when the return cuts off the rest of the block. Nothing instantiates a function
+that a statement only names, `f` or `_ = f` (#1184). -/
 def withDropStmt : Stmt → List Stmt
+  | .expr (.funRef _) | .discard (.funRef _) => []
   | .drop p => keptDrops [p]
   | .dropIfPresent p => if isTempName (splitPlace p).1 then [] else [.dropIfPresent p]
   | s => stripStmt s ++ keptDrops (stmtDrops s)

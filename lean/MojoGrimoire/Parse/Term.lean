@@ -301,7 +301,7 @@ member of it; or the value that the arguments after it make. `args` and
 `values` are as for `appliedCall`. -/
 def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
   -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
-  if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
+  if (← peek).any [.sym ",", .sym ")", .sym "]", .sym ":"].contains then return .expr (typeValue t)
   if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
   let given : P (List Expr) := do
     expectSym "("

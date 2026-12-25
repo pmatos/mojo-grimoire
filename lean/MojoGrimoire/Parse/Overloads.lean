@@ -110,15 +110,15 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
   !clash && !repeated && ds.all (·.valid prog) && pairwiseDistinct prog ds
 
 /-- Whether the model resolves the calls of the overloaded name `f` in the
-scope `owner`: a free function's, but `print`, `len` and `range`, which
-name the standard library's too, and a method's, but one that the
+scope `owner`: a free function's, whatever name of the library it hides (#417),
+and a method's, but one that the
 language calls by a test, a conversion or a copy, whose name is a special name
 `__m__` or `copy`. The `__enter__` and `__exit__` that a `with` calls are
 resolved (#1821), and so are the methods of the binary operators, of a call of
 a value, of a subscript, of an attribute and of a loop (#2047), and `__hash__`. -/
 def resolvedName (owner : Option Name) (f : Name) : Bool :=
   match owner with
-  | none => !["print", "len", "range"].contains f
+  | none => true
   | some _ => ["__init__", "__enter__", "__exit__", "__hash__", "__pow__", "__ipow__", "__is__", "__isnot__",
       "__call__", "__getitem__", "__setitem__", "__getattr__", "__setattr__", "__iter__", "__next__"].contains f ||
     inferredOperatorArity f == some 2 || f != "copy" && !(f.startsWith "__" && f.endsWith "__")

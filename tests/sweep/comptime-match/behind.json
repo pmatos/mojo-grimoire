@@ -1,18 +1,10 @@
 {
   "note": "Probes of tests/sweep/comptime-match/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comptime-match/cm_union": 1810,
-    "comptime-match/cn_len": 1810,
-    "comptime-match/cn_opt": 1810,
-    "comptime-match/cn_structpat": 1810,
-    "comptime-match/cn_unionmiss": 1810,
-    "comptime-match/co_casewrongT": 1810,
-    "comptime-match/co_list": 1810,
-    "comptime-match/co_orguard": 1810,
-    "comptime-match/co_ortypes": 1810,
-    "comptime-match/cr_tupbool": 1810,
-    "comptime-match/ct_tuplevar": 1810,
-    "comptime-match/cu_generic": 1814,
-    "comptime-match/cu_types2": 1810
+    "comptime-match/hl_notlist": 1810,
+    "comptime-match/ht_tupct2": 1810,
+    "comptime-match/hx_dupassign2": 1810,
+    "comptime-match/rd_intmax": 1810,
+    "comptime-match/ti_or": 1814
   }
 }

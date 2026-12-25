@@ -101,9 +101,12 @@ language does not have. The others have theirs in
 | '…' must be inside a function; move this into a function body | `assert_file`, `assert_struct` |
 | '…' cannot be used with '…' | `while` |
 
+They are errors of syntax, so the programs are in `tests/parse/comptime.cases.json`,
+with the line of the error.
+
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 436 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 433 probes.
 In `again_init_raise_again` one branch raises and the other replaces a field;
 the model destroys the old value too late, with a run-time `if` too (#1592).
 The model has no arguments by keyword in the `range` of a `comptime for`

@@ -58,6 +58,8 @@ drops come before control enters a branch.
 A hidden temporary or the element replaced by an assignment has no
 separate drop statement here. A struct that declares no `__deinit__`
 has a destructor that destroys its fields, the last first.
+A function that a statement only names, `f` or `_ = f`, is not instantiated,
+but one that a variable takes is.
 :::
 
 :::readable MojoGrimoire.Check.instTemporary MojoGrimoire.Check.instConversion MojoGrimoire.Check.instBorrowed MojoGrimoire.Check.instExprTemps MojoGrimoire.Check.instArgTemps MojoGrimoire.Check.instPlaceTemps MojoGrimoire.Check.instStmtTemps
@@ -120,7 +122,7 @@ MojoGrimoire.Check.stmtDrops 8098375499638887040
 
 MojoGrimoire.Check.keptDrops 2120073856334405599
 
-MojoGrimoire.Check.withDropStmt 14786722513204169041
+MojoGrimoire.Check.withDropStmt 2739427303733936703
 
 MojoGrimoire.Check.InstExits 9510275328540663986
 

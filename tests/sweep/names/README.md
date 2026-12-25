@@ -52,6 +52,12 @@ only: inside a function the order of the text decides.
      the block are `duplicate` (`param_redecl`, `loopvar_redecl`,
      `except_redecl`, `out_name_redecl`, `ref_name_redecl`,
      `comptime_local_dup_var`, `imp_local_var*`, `tuple_unpack_dup`).
+     A variable, a constant or a nested function right in a method's body
+     cannot take the name of a parameter of the struct either
+     (`param_again_*`, `struct_param_again_*`).
+   - A name of nothing in the type or the value of a `var` comes before its
+     `duplicate`, and one in a `comptime` after it. A wrong type of the value
+     comes after both (`param_again_order_*`, `import_again_order_*`).
    - `_` can be declared any number of times and never read
      (`underscore_var`, `underscore_for`, `underscore_read`).
 3. **Setting an unknown name.** `x = 1` with no `x` in scope is an error of
@@ -121,12 +127,20 @@ only: inside a function the order of the text decides.
    - **A name in its own declaration is itself.** `def Int() -> Int` uses
      the function `Int` as a type while it is being resolved, which is
      `recursiveStruct`, as are `struct Movable(Movable)`,
-     `comptime Int = Int` and `trait T(T)` (`int_fn`,
+     `comptime Int = Int`, `trait T(T)`, `struct S(S)` and a struct with
+     itself among its fields (`inherit_cycle_*`, `own_field_*`, `int_fn`,
      `movable_struct_self`, `int_comptime_self`, `trait_self`). `def Int()
      -> Bool` is fine (`int_fn_bool`), and `Int` is then no type anywhere in
      the file (`int_fn_ann`, `valueAsType`).
+     One case is `duplicate`: with `@fieldwise_init`, a struct whose only
+     field is of its own type gets two initializers of one form.
    - An imported name replaces the prelude's in the same way
-     (`imp_prelude_name`).
+     (`imp_prelude_name`), and so do a local constant and a parameter in
+     brackets (`prelude_again_*`).
+   - **Brackets on a type or a function that takes no parameters** are
+     `arityMismatch` where a type stands, whatever they hold, and on a trait
+     `notAList`. The errors of the type's own declaration come first
+     (`brackets_*`).
 7. **Members are never found by a bare name**, in any part of the struct.
    - A bare field, method or constant refers to the local, file or prelude
      name that is spelled so (`m_bare_*_file`, `m_bare_field_local`,
@@ -230,8 +244,8 @@ The messages of names used as values are in
 ## Status
 
 Steps 1 to 5 of the loop are done
-([design](../../../docs/decisions/semantics-names.md)). Of the 990 probes here
-the model agrees with 951. The others are in this folder's `behind.json`. Most of
+([design](../../../docs/decisions/semantics-names.md)). Of the 1,104 probes here
+the model agrees with 1,082. The others are in this folder's `behind.json`. Most of
 them use a form or a function of the library that the model lacks, such as a
 handler for errors of one type (`ex_*`). On 1,400 random programs with imports
 (`lib_random_*` are 60 of the kind) the model gives the compiler's output, or its first error at the same
