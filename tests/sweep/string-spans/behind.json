@@ -5,7 +5,6 @@
     "string-spans/bs_origin": 1820,
     "string-spans/sc_nested_list": 1820,
     "string-spans/sc_take_span": 1820,
-    "string-spans/sp_append_span": 1820,
     "string-spans/sp_list_infer": 1820,
     "string-spans/ternary_spans": 1820
   }

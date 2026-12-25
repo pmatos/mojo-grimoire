@@ -80,7 +80,11 @@ def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt ×
   | some (x, e, s) =>
     let env := env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
     let (bindings, store, after) := (bindTarget prog env s).getD ([], s, id)
-    some (.refDecl x e :: bindings, store, after)
+    -- The view that a call returns lies in no place, and is held in a variable.
+    let bound := match e with
+      | .place (.deref _ made) => Stmt.decl x .unknown (some made)
+      | e => .refDecl x e
+    some (bound :: bindings, store, after)
 
 /-- Resolve a destination in its own scope, then expand a write into a
 read, late through a setter (`lateStore`), and a write. Each saved index

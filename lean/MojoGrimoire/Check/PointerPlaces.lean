@@ -231,6 +231,14 @@ def passedArgs (prog : Program) (env : OriginEnv) : List Param → List Expr →
       passedArgs prog env prms args
   | _, _ => []
 end
+/-- The arguments `passed` as the types of the parameters `params` meet them. Only a `ref` parameter stands for a
+place of the caller there. The origin of any other is its own, which no pointer of the caller has. The receiver of a
+method of a list, a pointer or a view is the caller's place. -/
+def ownOrigins (params : List Param) (passed : List PassedOrigin) : List PassedOrigin :=
+  passed.map fun a =>
+    if params.any fun p => p.name == a.name && p.conv != .ref && (p.name != "self" || a.ty matches .struct _) then
+      { a with origin := .parts [⟨"$param " ++ a.name, []⟩] } else a
+
 /-- The signature `sig` as the call that passes `args`, and `self` as its
 receiver, meets it (`substOrigins`). -/
 def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self : Option Place)
@@ -240,8 +248,10 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     | some s, some l => [⟨s.name, l.ty, (l.givenTo prog env sig.result).origin, passedKind s.conv (some l)⟩]
     | _, _ => []
   let passed := recv ++ passedArgs prog env sig.params args
-  let subst := substOrigins sig.allParams passed
-  { sig with params := sig.params.map (fun p => { p with ty := subst p.ty }), result := subst sig.result }
+  let own := substOrigins sig.allParams (ownOrigins sig.allParams passed)
+  { sig with
+    params := sig.params.map (fun p => { p with ty := own p.ty })
+    result := substOrigins sig.allParams passed sig.result }
 
 /-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or the
 reference that the method `__getitem__` of a struct returns, such as that of the owner of a value. -/

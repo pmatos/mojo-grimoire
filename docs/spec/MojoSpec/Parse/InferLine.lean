@@ -32,7 +32,7 @@ setter, is read after the value (`lateStore`). The target of a pointer is found
 first, once (`bindPointed`): `q()[].n += 1` calls `q` once. The offset in
 `p[unsafe_offset=i] = e` is read before `e` in the same way (`offsetTarget`), so
 an `e` that changes `i` still writes where the pointer led before. The view
-`v.s` in `v.s[i] = e` is read first too (`heldTarget`). A value that
+`v.s` in `v.s[i] = e` is read first too (`heldTarget`), and so is the view that `f()` returns in `f()[i] = e`. A value that
 is saved too is made after them.
 :::
 

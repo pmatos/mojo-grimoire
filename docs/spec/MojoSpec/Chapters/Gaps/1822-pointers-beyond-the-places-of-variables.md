@@ -35,9 +35,8 @@ of these
   is given a parameter `s: Span[List[T], _]` of the function. The specification lets the reference stay valid.
 - A type of a struct that names some of its parameters, some of them origins, and leaves the
   rest open with `...`, as in `V[n=3, ...]`.
-- A view in brackets whose type names a whole variable, as in
-  `f[Span[Int, origin_of(xs)]](Span(xs))`, and a variable that holds a view as the
-  argument for `mut x: T` with a type parameter `T`.
+- A view of a text in brackets whose type names its origin, as in `f[StringSpan[origin_of(s)]](s)`, and a
+  variable that holds a view as the argument for `mut x: T` with a type parameter `T`.
 - Operators other than the comparisons on lists of pointers, as in `xs + ys`, a list literal of `Span` values, and the
   hash of a struct with an origin parameter.
 - A list of `StringSpan` values as the argument for `xs: List[T]`, as in

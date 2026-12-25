@@ -76,6 +76,12 @@ them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
 `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Parse.heldSpanOf
+*Rule: a view with a written origin.* `Span[T, origin_of(p)](x)` and `StringSpan[origin_of(p)](x)` are the views
+`Span(x)` and `StringSpan(x)` when the origin of these is the one written, and `noMatchingInit` when it is not. So
+`Span[Int, origin_of(a)](a)` is a view for an array `a`, and for a list `a` it is `Span[Int, origin_of(a[0])](a)`.
+:::
+
 ```pins
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
