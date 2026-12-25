@@ -120,7 +120,7 @@ def sliceText (ps : List String) : String :=
   let shown := ps.map fun p => if p == "None" then "" else p
   ":".intercalate (if shown.getLast? == some "" then shown.dropLast else shown)
 
-/-- The text of the ordering whose number has the text `k` (#2069). -/
+/-- The text of the ordering with the number `k` (#2069). -/
 def orderingText (k : String) : String :=
   "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
 
@@ -130,7 +130,7 @@ assignment to one, which the program does not keep, as `None`. -/
 def methodText (r : String) (m : Name) (args : List String) : String :=
   if let some m := orderedForm? m then
     s!"{r}.{m}[ordering={orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
-  let slice (s : Slice) := r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
+  let slice (s : Slice) := indexedText r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
   match sliceOf m, storeOf m with
   | some s, _ => slice s
   | _, some s => slice s ++ " = None"
@@ -193,7 +193,7 @@ def placeText : Place → String
   -- after a name such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
-  | .index p i => placeText p ++ (match p with
+  | .index p i => indexedText (placeText p) ++ (match p with
       | .var g => if Parse.importedGenerics.contains g then " " else ""
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"

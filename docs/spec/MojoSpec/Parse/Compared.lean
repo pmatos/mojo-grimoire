@@ -235,8 +235,6 @@ MojoGrimoire.Parse.foldable 15250810531883105228
 
 MojoGrimoire.Parse.literalResult 9203658175087819042
 
-MojoGrimoire.Parse.showable 11791840984412135660
-
 MojoGrimoire.Parse.boundLiteral 6735693844699325527
 
 MojoGrimoire.Parse.TyEnv.leafTy 2455345501254837879

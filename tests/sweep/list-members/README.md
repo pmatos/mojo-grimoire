@@ -199,8 +199,6 @@ The programs on which the model is behind are in `behind.json`. By cause:
 - A `for` over an array literal, or over `a^`, moves the array whole into the
   iterator, and all its elements once more when the iterator dies, those that
   the loop has taken too (`lx_forlit`, `lx_for_*`, #1594).
-- A generic function with its type arguments, given to `deinit_with`
-  (`dwf_24`, #934).
 - `var x = f()`, where `f` may raise and nothing uses `x`: the value moves once
   more before it dies (`lr_4`, `lt_it2`, #1594).
 - `List` of `map` stops the model, which should reject it (`it_map`, #1825), and

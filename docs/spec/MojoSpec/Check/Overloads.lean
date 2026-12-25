@@ -41,6 +41,7 @@ hasTrait \mathsf{hasTrait}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
+changes  \mathsf{changes}
 ```
 
 ```grammar MojoGrimoire.Check.Candidate
