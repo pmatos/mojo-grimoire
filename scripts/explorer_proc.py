@@ -3,13 +3,14 @@
 
 Every process runs with no shell and no input, in a session of its own,
 under resource limits, and holds a slot of one bounded gate while it runs,
-so that the explorer never has more than a few running at once. Its output is
-read with no thread, up to a cap. When it ends, times out or prints too much,
-explorer_reap.py kills whatever of it is left. The rlimits are set by a
-short Python launcher that then executes the command, not by `preexec_fn`,
-which is unsafe in a threaded server; the launcher reports its own failure
-on a pipe of its own, closed when the command starts, so that no output of
-the command can pass for it.
+so that the explorer never has more than a few running at once. The gate
+admits or refuses a whole request, so that one it admits always finishes.
+The output of a process is read with no thread, up to a cap. When it ends,
+times out or prints too much, explorer_reap.py kills whatever of it is left.
+The rlimits are set by a short Python launcher that then executes the
+command, not by `preexec_fn`, which is unsafe in a threaded server; the
+launcher reports its own failure on a pipe of its own, closed when the
+command starts, so that no output of the command can pass for it.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,22 +65,24 @@ class Proc:
 
 
 class Gate:
-    """The bounded gate that every child process passes through: at most
-    `size` run at once, and at most `queue` more wait for a slot."""
+    """The bounded gate that every request and each of its processes pass
+    through. It admits at most `size + queue` requests at once, each a run
+    or a sweep, and refuses the others at once. The processes of those it
+    admitted wait, as long as it takes, for one of its `size` slots."""
 
     def __init__(self, size: int, queue: int) -> None:
         self.slots = threading.BoundedSemaphore(max(1, size))
         self.places = threading.BoundedSemaphore(max(1, size) + max(0, queue))
 
-    def __enter__(self):
+    @contextmanager
+    def request(self):
+        """A place for a whole request; Busy when there is none."""
         if not self.places.acquire(blocking=False):
             raise Busy("the explorer is busy; try again when a run ends")
-        self.slots.acquire()
-        return self
-
-    def __exit__(self, *exc):
-        self.slots.release()
-        self.places.release()
+        try:
+            yield
+        finally:
+            self.places.release()
 
 
 class Busy(Exception):
@@ -158,11 +162,11 @@ def run_capped(
     argv: list[str], cwd: Path, timeout: float, cap: int, limits: dict[str, int]
 ) -> Proc:
     """Runs `argv` in `cwd` under `limits`, for at most `timeout` seconds and
-    `cap` bytes on each stream, then contains it. OSError when it cannot
-    start; Busy when the gate's queue is full."""
+    `cap` bytes on each stream, then contains it, once the gate has a slot.
+    OSError when it cannot start."""
     marker = secrets.token_hex(12)
     env = {**os.environ, MARKER: marker}
-    with GATE:
+    with GATE.slots:
         report, report_w = os.pipe()
         command = [sys.executable, "-I", "-c", TRAMPOLINE, str(report_w)]
         command += [json.dumps(limits), *argv]
