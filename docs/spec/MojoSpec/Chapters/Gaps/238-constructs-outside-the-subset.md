@@ -24,16 +24,7 @@ def main():
 - A range of floating-point numbers whose number of elements no `Int`
   holds, once an element is asked for
   ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).
-- A variable or parameter initialized with a range and annotated with
-  the overloaded `range` ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
-  A range can be stored, copied, indexed, iterated or passed to
-  `List[Int]`. Both `iter(r)` and `r.__iter__()` make a copy.
-  Taking an element with `next(r)` or `r.__next__()` advances `r`.
-  The fields of all three forms can be read, written or passed by reference.
-  The constraints of the private count queries are tracked in
-  [#1387](https://github.com/pmatos/mojo-grimoire/issues/1387).
-  Other remaining uses include methods used as values and
-  `bounds`, which gives a tuple
+- The method `bounds` of a range, which gives a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
@@ -45,11 +36,13 @@ def main():
 - `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
   gives a type that its compiler makes for them
   ([#969](https://github.com/pmatos/mojo-grimoire/issues/969)).
-- A compile-time member of a value, including the type `xs.T` of the
-  elements of a list or array, its iterator types and the flags for
-  trivial copy, move and destruction. For example, Mojo prints `False`
-  for `print(xs.__unsafe_is_trivially_deinitable)` on a list of integers
-  ([#977](https://github.com/pmatos/mojo-grimoire/issues/977)).
+- Some members that the type of a number alone gives, such as
+  `x.device_type` or `x.is_tuple`, a method named on a type that a variable
+  or an argument keeps, as in `var f = Int.copy`, and `List` without the type
+  of its elements before a member, as in `List.append`
+  ([#1597](https://github.com/pmatos/mojo-grimoire/issues/1597)). An origin that a variable
+  keeps, as in `var o = MutAnyOrigin`, is outside too
+  ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)).
 - A member of an array that takes or gives a type the specification does
   not define yet, such as `write_to`, `__iter__`, `__hash__`
   or `get_type_name`, and the private members of an array,
@@ -82,29 +75,18 @@ def main():
   holds, such as `f().x^`, and two transfers in a row, `f()^^`. The
   value itself is in the subset, `f()^`
   ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
-- Overloads of `print`, `len` or `range`, or of a method that an operator,
-  a subscript, a test, a call of a value or a copy calls
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
-  of a free function, and of a method called by its name, are not
-  outside the subset, and a call of one that two declarations fit
-  equally well is rejected as ambiguous
-  ([#761](https://github.com/pmatos/mojo-grimoire/issues/761)). Several
-  initializers of a struct are also in the subset, the one from
-  `@fieldwise_init` among them. Construction selects the better fit
-  ([#1405](https://github.com/pmatos/mojo-grimoire/issues/1405)).
+- Overloads of a method that a test, a conversion or a copy calls, such as
+  `__bool__` or `copy`
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
 - A use of a member of `List` whose types the specification does not
   define yet, such as `xs.try_index(2)`,
   `xs.write_to(w)`, or a private member such as
-  `xs._storage` or `xs._storage_ptr()`, and a bare `xs.__init__` or
-  `xs.__deinit__` that is not called
+  `xs._storage` or `xs._storage_ptr()`
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). So is a keyword
   argument whose parameter the specification does not name, or one with an
   effect out of the order of the parameters
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
-- The method `byte_length` of a list used without a call, such as
-  `var f = xs.byte_length`, which makes a method a value
-  ([#935](https://github.com/pmatos/mojo-grimoire/issues/935)). A call,
-  `xs.byte_length()`, is defined, except on a list whose element type
+- A call of the method `byte_length` on a list whose element type
   has no known layout. In particular `List[String]` has a known
   layout of 24 bytes per element
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
