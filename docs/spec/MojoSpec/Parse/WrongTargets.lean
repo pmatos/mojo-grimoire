@@ -37,4 +37,16 @@ A target that finds its place late takes the value into a variable first. So
 :::
 
 ```pins
+
+MojoGrimoire.Parse.fieldOfCall? 8886861124053969278
+
+MojoGrimoire.Parse.TyEnv.findsNone 11072865938510221617
+
+MojoGrimoire.Parse.targetValue 17267647147465615372
+
+MojoGrimoire.Parse.wrongTargets 5510161679932162630
+
+MojoGrimoire.Parse.readParts 17589469283041505247
+
+MojoGrimoire.Parse.TyEnv.wrongTarget? 9287351435560713695
 ```
