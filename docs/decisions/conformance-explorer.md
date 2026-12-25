@@ -1,7 +1,37 @@
 # Current decisions: the published explorer
 
-This page continues [conformance.md](conformance.md#the-explorer) with the
-copy of the explorer that the spec's site publishes.
+This page continues [conformance.md](conformance.md#the-explorer) with how
+the explorer admits requests and ends their processes, and with the copy of
+it that the spec's site publishes.
+
+## The gate and the reaper
+
+The gate admits a whole request, a run or a sweep, or refuses it at once
+with a 503. The processes of the requests that it admitted wait for one of
+`--jobs` slots, so an admitted request always finishes. While the gate
+counted processes, two sweeps and three runs at once left one of the sweeps
+with a 503 partway through (#374).
+
+The reaper kills each child of the server that is not a live run, and
+holds the lock without which no run can start. So it never waits there for a
+process to die. One that SIGKILL does not end yet, in uninterruptible sleep,
+is reaped by a later round, a few seconds apart.
+
+The reaper spares nothing, which has two effects on what a run does:
+
+- `mojo build` starts a `modular-crashpad-handler` that outlives the build.
+  The reaper kills it, so the explorer collects no crash report when the
+  compiler crashes. The build itself is not affected, and the page shows its
+  exit code and messages. To get a report, build the program outside the
+  explorer. Rejected: sparing the handler by its name, which any program can
+  take, and would then outlive its run.
+- A program that detaches a worker with a double fork and then waits for it
+  can lose the worker while it runs, since the worker is by then a child of
+  the server, and a round comes every few seconds and after each run. No
+  program of the suite does this; run such a program outside the explorer.
+  Rejected: sparing an orphan until the run that started it ends. Only the
+  marker in its environment names that run, and a process can copy the marker
+  of another run and so outlive its own.
 
 ## The published explorer
 

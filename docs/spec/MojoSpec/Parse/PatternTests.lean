@@ -41,7 +41,8 @@ held values match the patterns. The parentheses are there exactly when the
 type is a `union`. An `Optional` has the cases `some`, which holds its value,
 and `none`. There `.some` alone matches too, and says nothing about the value.
 A type without cases gives no type for the case `.c(p)`: `caseWithoutType`. There
-`.c` alone is an `unknownAttribute`, and so is either on a `Bool`.
+`.c` alone is an `unknownAttribute`, and so is either on a `Bool`. For a `DType`,
+`.c` tests whether the value equals that member.
 :::
 
 :::readable MojoGrimoire.Parse.structMismatch MojoGrimoire.Parse.patternTy
@@ -129,7 +130,7 @@ MojoGrimoire.Parse.patternTy 15026423680891696961
 
 MojoGrimoire.Parse.fieldMeanings 546030779660563135
 
-MojoGrimoire.Parse.patternMeaning 13434927389982186522
+MojoGrimoire.Parse.patternMeaning 6894987273904471698
 
 MojoGrimoire.Parse.patternMeanings 7780839418056936117
 
