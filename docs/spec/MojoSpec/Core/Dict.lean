@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.tableField
+:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isSetTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.tableField
 *Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
 struct, named by their text as a type of tuples is. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
@@ -56,6 +56,8 @@ even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 :::
 
 ```pins
+MojoGrimoire.Core.isSetTy 17471820557124029766
+
 MojoGrimoire.Core.isDictTy 8129089159524071852
 
 MojoGrimoire.Core.entriesField 13470830320684516676
