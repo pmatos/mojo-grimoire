@@ -3,7 +3,6 @@
   "behind": {
     "names-order/constant_trait_type": 1597,
     "names-order/counter_name_discarded": 1597,
-    "names-order/cyc_fn_name_result": 1597,
     "names-order/cyc_fn_name_result_comptime": 1597,
     "names-order/dtype_constant_called": 1597,
     "names-order/fn_asarg_default": 1597,
