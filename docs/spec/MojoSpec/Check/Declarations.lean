@@ -24,8 +24,8 @@ conformances, fields and initializers.
 *Rule: declarations.* Names that must be unique are rejected when one
 repeats. In a file no struct has the name of another struct or of a function,
 and no declaration is named `std`, the name that every file has for the
-standard library (`checkFileNames`). A struct's fields have distinct names, and no method of a struct
-has the name of one of its fields (`checkFieldNames`). The conventions of each declaration's parameters are checked on
+standard library (`checkFileNames`). A struct's fields have distinct names, and no method, initializer or
+destructor of a struct has the name of one of its fields (`checkFieldNames`). The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
 
@@ -121,9 +121,9 @@ method `copy`, so a field named `copy` redefines it, `duplicate`
 ```pins
 MojoGrimoire.Check.checkDistinct 4570307363609692942
 
-MojoGrimoire.Check.checkFieldNames 2517487468709039435
+MojoGrimoire.Check.checkFieldNames 11235060014144060482
 
-MojoGrimoire.Check.checkSignature 3062886810471839391
+MojoGrimoire.Check.checkSignature 15833898036107960309
 
 MojoGrimoire.Check.checkConformances 9495136074977550438
 

@@ -20,7 +20,7 @@ unknown number of lanes, as `split` gives, is outside the subset. A number of an
 `typeMismatch`, and a variable of the running program is `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
+:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.isDTypeMethod MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
 *Definition: values of `DType`.* `DType.uint8` is a value at compile time that
 names the type of a scalar. A constant or a parameter may be one, and `.uint8`
 is short for it where a `DType` is expected: in the brackets of a vector type,
@@ -85,7 +85,7 @@ MojoGrimoire.Comptime.dtypeTy 12836346690317878005
 
 MojoGrimoire.Comptime.dtypeValue 17311526491650766792
 
-MojoGrimoire.Comptime.dtypeName? 8479165728753243847
+MojoGrimoire.Comptime.dtypeName? 7801140978316195839
 
 MojoGrimoire.Comptime.dtypeMember 6260103190241570996
 
@@ -124,4 +124,6 @@ MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 MojoGrimoire.Comptime.State.doubledKey? 10675055539115009542
 
 MojoGrimoire.Comptime.noteLanes 484739185926842250
+
+MojoGrimoire.Comptime.isDTypeMethod 6249985068239584011
 ```

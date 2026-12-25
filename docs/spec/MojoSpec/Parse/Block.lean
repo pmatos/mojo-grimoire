@@ -167,7 +167,7 @@ MojoGrimoire.Parse.condition 13314631735035448484
 
 MojoGrimoire.Parse.matchRest 6745490528970366584
 
-MojoGrimoire.Parse.matchCases 4280872141688784528
+MojoGrimoire.Parse.matchCases 17555719849873867168
 
 MojoGrimoire.Parse.guardRest 13964784329083315891
 ```

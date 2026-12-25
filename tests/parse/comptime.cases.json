@@ -1,0 +1,22 @@
+{"template": "program.template", "page": "conformance-parse-rejections.md", "rows": {
+
+}, "cases": [
+{"name": "comptime_prose_associated_types_at_associatedtype", "statements": ["trait D:\n    associatedtype E: Copyable\n\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "bare expressions must not appear within traits; use 'comptime' for an associated type or move this into a method body"},
+{"name": "comptime_prose_associated_types_at_no_value_no_type", "statements": ["trait D:\n    comptime E\n\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
+{"name": "comptime_prose_associated_types_at_two_comma", "statements": ["trait D:\n    comptime E: Copyable, F: Copyable\n\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
+{"name": "comptime_prose_comptime_if_assert_file", "statements": ["comptime assert 1 < 2, \"m\"\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'comptime assert' must be inside a function; move this into a function body"},
+{"name": "comptime_prose_comptime_if_assert_struct", "statements": ["struct S[n: Int]:\n    comptime assert Self.n > 0, \"m\"\ndef main():\n    print(1)"], "line": 2, "diagnostic": "'comptime assert' must be inside a function; move this into a function body"},
+{"name": "comptime_prose_comptime_if_while", "statements": ["def main() raises:\n    comptime while True:\n        print(1)"], "line": 2, "diagnostic": "'comptime' cannot be used with 'while'"},
+{"name": "comptime_prose_comptime_const_expr_noparen", "statements": ["def main() raises:\n    print(comptime 1 + 2)"], "line": 2, "diagnostic": "expected '(' after 'comptime'"},
+{"name": "comptime_prose_comptime_const_no_value", "statements": ["def main() raises:\n    comptime N: Int\n    print(1)"], "line": 2, "diagnostic": "only traits may contain a comptime member without an initializer"},
+{"name": "comptime_prose_open_types_al_dots_first", "statements": ["@fieldwise_init\nstruct P[a: Int, b: Int](Copyable, Writable):\n    var n: Int\n\n\n@fieldwise_init\nstruct D[a: Int, b: Int = 7](Copyable, Writable):\n    var n: Int\n\n\n@fieldwise_init\nstruct Z[a: Int, b: Int = a + 1](Copyable, Writable):\n    var n: Int\n\n\ncomptime Q = P[..., 3]\n\n\ndef main():\n    print(Q[4](1))"], "line": 16, "diagnostic": "parameter after `...` must be passed by keyword"},
+{"name": "comptime_prose_open_types_al_dots_twice", "statements": ["@fieldwise_init\nstruct P[a: Int, b: Int](Copyable, Writable):\n    var n: Int\n\n\n@fieldwise_init\nstruct D[a: Int, b: Int = 7](Copyable, Writable):\n    var n: Int\n\n\n@fieldwise_init\nstruct Z[a: Int, b: Int = a + 1](Copyable, Writable):\n    var n: Int\n\n\ncomptime Q = P[..., ...]\n\n\ndef main():\n    print(1)"], "line": 16, "diagnostic": "parameter after `...` must be passed by keyword"},
+{"name": "comptime_prose_open_types_io_first", "statements": ["def f[//, k: Int]():\n    print(k)\n\n\ndef main():\n    f[3]()"], "line": 1, "diagnostic": "'//' marker cannot be used at the start of the parameter list"},
+{"name": "comptime_prose_open_types_io_two_slashes", "statements": ["def f[k: Int, //, j: Int, //]():\n    print(k)\n\n\ndef main():\n    pass"], "line": 1, "diagnostic": "cannot have two '//' markers in the same parameter list"},
+{"name": "comptime_prose_open_types_va_tuple_star", "statements": ["def main():\n    var x: Tuple[*_] = (1, \"a\")\n    print(x[1])"], "line": 2, "diagnostic": "'*_' not supported on parameter list, using '...' instead"},
+{"name": "comptime_prose_trait_inheritance_rf_nested_trait", "statements": ["struct A:\n    trait P:\n        pass\n\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "nested trait not supported here"},
+{"name": "comptime_prose_trait_inheritance_rf_trait_params", "statements": ["trait P[n: Int]:\n    pass\n\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "trait declarations do not support parameters; remove the parameter list"},
+{"name": "comptime_prose_type_of_ta_noparen", "statements": ["def main() raises:\n    var x = 1\n    var y: type_of x = 4"], "line": 3, "diagnostic": "expected '('"},
+{"name": "comptime_prose_type_of_ta_star", "statements": ["def main() raises:\n    var y: type_of(*[1]) = 4"], "line": 2, "diagnostic": "can't use starred expression here"},
+{"name": "comptime_prose_type_of_use_kw", "statements": ["def main() raises:\n    var x = 5\n    var y: type_of(x=x) = 3"], "line": 3, "diagnostic": "expected ')'"}
+]}

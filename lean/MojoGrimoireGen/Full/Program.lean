@@ -187,7 +187,7 @@ def genFunction (env : Env) (sh : Shape) (values : List (Name × Ty)) (i : Nat) 
     | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter (!isScalar ·)) .noneType
   let raises ← if env.features.raising then chance 1 2 else pure false
   let ctx : Ctx := { vars := own.reverse.map fun p => { paramVar p with
-      kept := env.isArchetype p.ty || raises && p.conv == .mutable && showsEnd p.ty }, raises,
+      kept := env.isArchetype p.ty, partsKept := raises && p.conv == .mutable && showsEnd p.ty }, raises,
                          valued := !values.isEmpty,
                          consts := values.map (fun (x, t) => { name := x, ty := t, small := true }) ++ env.consts }
   let name := s!"f{i}"

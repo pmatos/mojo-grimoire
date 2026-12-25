@@ -1,8 +1,10 @@
 import MojoGrimoire.Comptime.OpenVariables
 import MojoGrimoire.Comptime.NestedDecorators
 import MojoGrimoire.Comptime.Rounds
+import MojoGrimoire.Comptime.ErrorExit
 import MojoGrimoire.Comptime.PartsRead
 import MojoGrimoire.Comptime.Globals
+import MojoGrimoire.Comptime.ExpectedMembers
 
 /-!
 The statements of a program with their compile-time code replaced by the plain
@@ -26,10 +28,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- A condition that is false, but not known to be before the program runs. -/
 def neverTaken : Expr := .binary .eq (.num (.ofInt (.int .int) 0)) (.num (.ofInt (.int .int) 1))
-
-/-- The scope inside a statement whose block `around` puts there. -/
-def Scope.inside (sc : Scope) (around : List Stmt → Stmt) : Scope :=
-  { sc with wrap := fun rest => sc.wrap [around rest], around := sc.names.length }
 
 /-- The value of the condition `c` of compile-time code. -/
 def truth (r : Reader) (sc : Scope) (c : Expr) : M Bool := do
@@ -66,9 +64,10 @@ def chooseArm (r : Reader) (sc : Scope) : List Arm × List Stmt → M (List Stmt
     if ← truth r sc c then
       let rec rest : List Arm → M (List (List Stmt))
         | [] => pure [last]
-        | (n, _, b) :: arms => do
+        | (n, c, b) :: arms => do
           match ← decided? (some n) none with
-          | some true => pure [b]
+          -- No path takes the block after cases that cover every value.
+          | some true => pure (if c matches .call "$covers" _ then [] else [b])
           | some false => rest arms
           | none => (b :: ·) <$> rest arms
       let others ← if known.isSome then pure [] else rest arms
@@ -87,6 +86,7 @@ def isNoValue (r : Reader) (sc : Scope) (e : Expr) : M Bool :=
       | some _ => pure false
       | none => pure ((← typeOrTraits? r sc e).isSome)
     | .method _ "field_types" [] => do pure (← fieldTypes? r sc e).isSome
+    | .call "$type" _ => do pure (← typeOrTraits? r sc e).isSome
     | _ => pure false
   caught read fun _ => pure false
 
@@ -216,17 +216,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     unless ← truth r sc c do reject sc (.violatedConstraint .bool "comptime assert")
     pure { out := [], scope := sc }
   | .expr (.call "$beyond" [.str what]) => outside what
-  | .expr (.call "$parts" [e, .int n]) => do
-    if let .value e t ← r.meaning { sc with static := true } .unknown e then
-      let made := (← get).out
-      let length : Option Nat := match e with
-        | .call f es => if f == tupleCall then some es.length else none
-        | _ => (tupleTypes? made t).map (·.length)
-      let isTuple := t matches .unknown || match t with
-        | .struct s => isTupleName s
-        | _ => false
-      if !isTuple || length.any (· != n.toNat) then
-        reject sc (.invalidPattern "a tuple pattern for a value that is no tuple of its length")
+  | .expr (.call "$fits" [e, p]) => do
+    checkFits r sc e p
     pure { out := [], scope := sc }
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then
@@ -316,6 +307,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let s := match s with
       | .ifElse c [] b => .ifElse c [.pass] b
       | s => s
+    let s ← withErrorExit r sc s
     pure { out := [s], scope := sc.after s, goesOn := !(ends 100 [s]) }
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ _ :: body) => do
     let values ← visited r sc source
@@ -368,11 +360,19 @@ def computeRest (r : Reader) : Nat → Scope → List Stmt → M Unit
       | _ => pure sc
     computeRest r n sc rest
 
+/-- What the statement `s` stands for when it is a `match` of a type: a chain
+of `comptime if`, as a type has no value (#1810). -/
+def matchOfType? (r : Reader) (sc : Scope) (s : Stmt) : M (Option (List Stmt)) := do
+  let .ifElse (.call "$at" [.int n, .call "$match" [e]]) cases _ := s | return none
+  unless ← isNoValue r sc e do return none
+  pure (some ((typeChain e cases).run n.toNat).1)
+
 /-- One step of the reading of a block. -/
 def blockStep (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
-    let (read, places) ← withPlaces (keeping sc (stmtStep r { sc with next := rest ++ sc.next } s))
+    if let some chain ← matchOfType? r sc s then return ← r.block sc (chain ++ rest)
+    let (read, places) ← withPlaces (keeping sc (withMembers (stmtStep r) { sc with next := rest ++ sc.next } s))
     let read := { read with out := places ++ read.out }
     if read.goesOn then return read.out ++ (← blockStep r { read.scope with next := sc.next } rest)
     if s matches .ifElse (.call "$at" [_, .call "$ctif" _]) .. then computeRest r 10000 read.scope rest

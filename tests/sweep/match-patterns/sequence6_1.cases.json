@@ -1,0 +1,4 @@
+{"template": "sequence6.template", "cases": [
+{"name": "ja_nosized", "statements": ["def main():\n    match NS():\n        case [a, b]: print(\"y\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'NS' does not conform to 'Sized'"},
+{"name": "jc_nosized", "statements": ["def main():\n    var s = NS()\n    match s:\n        case [a, *_]: print(\"y\")\n        case _: print(\"no\")"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "value of type 'NS' does not conform to 'Sized'"}
+]}
