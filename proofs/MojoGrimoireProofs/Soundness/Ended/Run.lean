@@ -14,7 +14,7 @@ variable {q : Program}
 
 theorem noCopies (good : Ended.program q = true) : NoCopies q := by
   simp only [Ended.program, Bool.and_eq_true, Bool.not_eq_true'] at good
-  exact ⟨good.2⟩
+  exact ⟨good.1.2, good.2⟩
 
 /-- All that the proof shows of the evaluators with the budget `n`. -/
 structure AllOk (q : Program) (n : Nat) : Prop where
@@ -102,8 +102,8 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
   | some fd =>
     have good' := good
     simp only [Ended.program, Bool.and_eq_true, List.all_eq_true] at good'
-    have none : fd.params = [] := by simpa [k] using good'.1.2
-    have fine := good'.1.1.1 fd (findFun_mem (by simp [calleeTurns]) k)
+    have none : fd.params = [] := by simpa [k] using good'.1.1.2
+    have fine := good'.1.1.1.1 fd (findFun_mem (by simp [calleeTurns]) k)
     let s : St := ⟨#[], #[], some system, _, quiet_start q.structs q.decorators⟩
     let S : St := ⟨#[], #[], some system, _, quiet_start (stripProgram q).structs (stripProgram q).decorators⟩
     have g : Good s S := ⟨rfl, rfl, rfl, by intro l v e; simp [s] at e, by intro l v e; simp [S] at e⟩
