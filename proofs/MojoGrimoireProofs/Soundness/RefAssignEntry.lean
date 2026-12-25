@@ -48,7 +48,8 @@ theorem refAssign_entry {prog : Program} {s out : State} {r y : Name} {v : VarSt
   obtain ⟨convEq, -⟩ := convertLiteral_reads prog v.ty e s s.changes _ _ converted
   generalize conv.changes = b at convEq
   subst conv
-  obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed target checked) b () mid value
+  obtain ⟨midEq, typed⟩ := standingReads (assignmentValueReads fixed
+    (whole.plain v (List.mem_of_find?_eq_some found)) target checked) b () mid value
   generalize mid.changes = d at midEq
   subst mid
   obtain ⟨builtEq, -⟩ := constructedReads prog (.var r) e s d () c built

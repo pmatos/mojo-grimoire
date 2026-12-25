@@ -257,7 +257,8 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
     ScalarTypedAs prog (Strict s) s.vars a t ∧ (t = .int ∨ t = .bool))
   · refine CheckReads.operation (CheckReads.deferMatch? _ _ (printArgsReads (P := P) args fieldsAll
       (fun a mem ref => argChecks a mem (eachAvoid a mem) ⟨true, s.deferred.size, s.standing⟩ ref))) fun ks typed => ?_
-    exact (ScalarStmtCheck.finishTextReads (s := {s with slotFrom := s.deferred.size}) printed (Nat.le_refl _) ks).weaken
+    exact (ScalarStmtCheck.finishTextReads (s := {s with slotFrom := s.deferred.size}) printed (fun a mem => .inl (typed a mem))
+      (Nat.le_refl _) ks).weaken
       fun _ _ => typed
   · intro _ typed
     apply CheckReads.bind (P := fun _ => True)

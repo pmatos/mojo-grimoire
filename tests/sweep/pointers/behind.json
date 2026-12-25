@@ -27,13 +27,10 @@
     "pointers/dv_rvals": 1822,
     "pointers/dv_vals": 1822,
     "pointers/ex_meth_unt": 1822,
-    "pointers/ex_print2": 1822,
-    "pointers/ex_printimm": 1822,
     "pointers/lst_addr": 1822,
     "pointers/lt_w_kill_usedafter": 1822,
     "pointers/mo_any_arg": 1822,
     "pointers/mo_int_plus": 1822,
-    "pointers/mo_print_imm": 1822,
     "pointers/mv_13": 1822,
     "pointers/mv_14": 1822,
     "pointers/mv_15": 1822,
@@ -46,10 +43,11 @@
     "pointers/ov_M_OM_mut": 1822,
     "pointers/ov_P_O_mut": 1822,
     "pointers/r_73": 1822,
+    "pointers/tx_format": 1822,
+    "pointers/tx_reprs": 1822,
     "pointers/ut_mf": 1822,
     "pointers/ut_mg3": 1822,
     "pointers/ut_r": 1822,
-    "pointers/ut_t": 1822,
-    "pointers/va_print_ptr": 1822
+    "pointers/ut_t": 1822
   }
 }

@@ -244,6 +244,8 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
         | [.ident "mut", .sym "=", .ident b] => if b == "True" then .changing else .reading
         | _ => access
       let t := viewApplied written (← type)
+      -- The type itself, among the arguments of a declaration.
+      if (← atSym "]") || (← atSym ",") then return some (typeValue t)
       expectSym "("
       return some (.call typedSpan (.list t [] :: (← args)))
   if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then

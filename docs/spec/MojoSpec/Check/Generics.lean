@@ -117,7 +117,7 @@ argument written for it, or else to a type that the arguments give. It
 matches the type of each parameter with its argument's, in order, and the
 first argument that has a type where the type parameter stands binds it. The
 type parameter may be the whole type, the element of a list, an array, a view
-or an optional value, one of the elements of a tuple, or a parameter or the
+or an optional value, the target of a pointer, one of the elements of a tuple, or a parameter or the
 result of a function type, at any depth. The value `None` binds it to `NoneType`, but
 meets no bound `Writable` or `Defaultable`, which `NoneType` in brackets does. A list, an array or a view given
 for a view binds the type of its elements, and a value given for an optional
@@ -174,7 +174,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 4341194865199069132
+MojoGrimoire.Check.bindTypes 4955631513750987581
 
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
