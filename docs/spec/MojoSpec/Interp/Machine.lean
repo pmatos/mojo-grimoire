@@ -70,6 +70,7 @@ the reason and evaluation stops with the output so far.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
 A program that uses an address where there is no value stops with `noValueAt`.
+A data race between two threads stops it with `dataRace`.
 `exit(c)` stops the run with its code $`c`, which no handler catches.
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
@@ -83,7 +84,15 @@ operation of the library raises an `Error` with a text.
 *Definition: what a thread tells the others.* During its turn a thread can make
 other threads, and at the end of the turn it can wait: for the end of another
 thread, or for a time. The machine holds this until the turn is over, and how
-many other threads have not ended.
+many other threads have not ended. Once a second thread has been made, it also
+holds who has used which place.
+:::
+
+:::readable MojoGrimoire.Interp.withRaces MojoGrimoire.Interp.noteAccess MojoGrimoire.Interp.noteReachable
+*Rule: a data race stops the run.* The machine notes each use of a place that a
+pointer leads to, once there has been more than one thread. When a use races
+with an earlier one, the run stops with an error that names the place and the
+two threads, or it writes this to the standard error output and goes on.
 :::
 
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.StepM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
@@ -208,7 +217,7 @@ MojoGrimoire.Interp.Binding 7813640023825317684
 
 MojoGrimoire.Interp.Env 1085648136421704798
 
-MojoGrimoire.Interp.RunError 5334069288022902668
+MojoGrimoire.Interp.RunError 407245455995430741
 
 MojoGrimoire.Interp.Result 16336357655891057598
 
@@ -236,9 +245,9 @@ MojoGrimoire.Interp.inspectRef 14503181641922980833
 
 MojoGrimoire.Interp.readValue 2893684512621514445
 
-MojoGrimoire.Interp.readRef 17400836442913388391
+MojoGrimoire.Interp.readRef 6042572235623915876
 
-MojoGrimoire.Interp.writeRef 11913427139792628977
+MojoGrimoire.Interp.writeRef 5435485091120822318
 
 MojoGrimoire.Interp.emit 17375040445110312388
 
@@ -275,7 +284,13 @@ MojoGrimoire.Interp.allocAs 10484290742642879799
 
 MojoGrimoire.Interp.Wait 15371787641285048901
 
-MojoGrimoire.Interp.NewThread 587578962831561162
+MojoGrimoire.Interp.NewThread 4888078752101906461
 
-MojoGrimoire.Interp.Threads 4104131157460032825
+MojoGrimoire.Interp.Threads 5255768951551084959
+
+MojoGrimoire.Interp.withRaces 16118289469132838867
+
+MojoGrimoire.Interp.noteAccess 7405910054634981945
+
+MojoGrimoire.Interp.noteReachable 687474358758659008
 ```

@@ -139,12 +139,20 @@ def pairsText (args : List String) : String :=
 as it is read. -/
 def misfitNames : List Name := "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
+/-- The text of the callee `f`: the method of a struct whose origins the call gives has them in brackets,
+`V[origin_of(a)].make`. -/
+def calleeText (f : Name) : String :=
+  match calleeMethod f with
+  | some (s, m, false) => if (heldParts s).2.isEmpty then f else tyText (.struct s) ++ "." ++ m
+  | _ => f
+
 /-- The text of the call `f` with arguments of the texts `args`. A construction
 that fits no initializer is written with keywords that no initializer has. -/
 def callText (f : Name) (args : List String) : String :=
   match misfitNames.find? (noMatchName · == f) with
   | some g => g ++ "(" ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
-  | none => f ++ "(" ++ ", ".intercalate args ++ ")"
+  | none => calleeText f ++ "(" ++ ", ".intercalate args ++ ")"
+
 /-- What the cast `m` of a pointer has in its brackets when it makes one of
 the type `t` (`MojoGrimoire.Parse.pointerCast`). -/
 def castText (m : Name) : Ty → String
@@ -279,7 +287,12 @@ def exprText (ctx : Nat) : Expr → String
       else if m == Check.stackMethod then s!"unsafe_stack_allocation[{exprText 0 n}, {tyText u}{aligned}]()"
       else methodText (placeText (.deref x (.list t es))) m (argTexts (n :: alignment))
     | _ => methodText (placeText (.deref x (.list t es))) m (argTexts (n :: alignment))
-  | .method p m args => methodText (placeText p) m (argTexts args)
+  | .method p m args =>
+    -- A struct whose origins the call gives, `V[origin_of(a)].make(p)`.
+    let receiver := match p with
+      | .var s => if (heldParts s).2.isEmpty then placeText p else tyText (.struct s)
+      | _ => placeText p
+    methodText receiver m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
   | .unary .pos a => parenIf (ctx > 11) ("+" ++ exprText 11 a)
   | .unary .not a => parenIf (ctx > 3) ("not " ++ exprText 3 a)

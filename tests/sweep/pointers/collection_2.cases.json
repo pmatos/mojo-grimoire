@@ -1,0 +1,8 @@
+{"template": "programs.template", "cases": [
+{"name": "dv_g_items", "statements": ["def main() raises:\n    var d = {1: 2, 3: 4}\n    ref r = d[1]\n    for x in d.items():\n        print(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'd[\"value\"]'"},
+{"name": "dv_g_keys", "statements": ["def main() raises:\n    var d = {1: 2, 3: 4}\n    ref r = d[1]\n    for x in d.keys():\n        print(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'd[\"value\"]'"},
+{"name": "dv_i2", "statements": ["def main() raises:\n    var d = {1: 2, 3: 4}\n    for x in d.items():\n        ref r = d[1]\n        print(r)\n    for x in d.items():\n        d[1] += x.value\n    print(d[1])"], "outcome": "finished", "stdout": ["2", "2", "8"]},
+{"name": "dv_i3", "statements": ["def main() raises:\n    var d = {1: 2, 3: 4}\n    for x in d.items():\n        for y in d.items():\n            print(x.key, y.key)"], "outcome": "finished", "stdout": ["1 1", "1 3", "3 1", "3 3"]},
+{"name": "dv_i4", "statements": ["def main() raises:\n    var d = {1: 2, 3: 4}\n    for x in d.values():\n        for y in d.values():\n            print(x, y)"], "outcome": "finished", "stdout": ["2 2", "2 4", "4 2", "4 4"]},
+{"name": "dv_i5", "statements": ["def main() raises:\n    var d = {1: 2, 3: 4}\n    for x in d:\n        for y in d:\n            print(x, y)"], "outcome": "finished", "stdout": ["1 1", "1 3", "3 1", "3 3"]}
+]}

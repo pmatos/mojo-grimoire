@@ -10,8 +10,8 @@ import MojoGrimoire.Interp.Pointer
 A method call on a place, and the copies and moves that run a struct's own
 copy or move initializer (#1594, `tests/sweep/transfers/README.md`).
 
-Evaluation passes its own functions here as `Evaluators`, so that the
-method call and the initializers run inside its recursion.
+Evaluation passes its own functions as `Evaluators`, so that calls
+and initializers run inside its recursion.
 
 A copy of a value whose struct declares a copy initializer,
 `__init__(out self, *, copy: Self)`, runs it with `copy` borrowing the
@@ -19,7 +19,7 @@ value. A move of a value whose struct declares a move initializer,
 `__init__(out self, *, deinit move: Self)`, runs it with `move` taking the
 value, whose destructor then does not run. A struct with neither copies
 or moves its fields one by one, and so a list its elements: each field or
-element with an initializer of its own runs it.
+element with its own initializer runs it.
 -/
 
 namespace MojoGrimoire.Interp
@@ -335,7 +335,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure res.owned) []
     pure res
-  if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if m == pointerMaker then
+    noteReachable r.loc
+    return ← give (.value (.pointer (.place r)))
   if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
   if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
     match ← readRef r (elements := false) with
