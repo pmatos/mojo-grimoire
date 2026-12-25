@@ -1,6 +1,5 @@
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.WriteTo
-import MojoGrimoire.Check.TypeNames
 
 /-!
 The parsing of the parameters of a function: their conventions, their types
@@ -87,10 +86,6 @@ def paramName (c : Conv) : P Name := do
   | _ => modify fun s => { s with paramMarkers := { m with star := some (k + 1) } }
   packName <$> nonDiscardName
 
-/-- What stands for the type of a parameter that is written without one: an error of
-its signature, and not of its form. -/
-def untypedTy : Ty := Check.indexErrorType (.invalidType .unknown)
-
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
 named `self` still needs a type. The `out` parameter of an initializer has the
@@ -135,9 +130,8 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
       | some t =>
         if receiver && (packOf? x).isSome then fail "'self' argument must not be variadic"
         else if receiver || (x == "self" || init) && c == .out || x == "self" && init then pure t
-        else if c == .out then pure Ty.noneType
-        else pure (if init then untypedTy else Ty.unknown)
-      | none => if c == .out then pure Ty.noneType else pure (if untyped then Ty.unknown else untypedTy)
+        else pure (if c == .out then .noneType else .unknown)
+      | none => pure (if c == .out then .noneType else .unknown)
     let p : Param := ⟨c, x, t⟩
     if ← acceptSym "=" then
       if x.startsWith "*" then fail "variadic arguments must not have defaults"

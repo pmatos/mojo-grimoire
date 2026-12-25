@@ -259,7 +259,7 @@ def exprText (ctx : Nat) : Expr → String
     let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ ((exprRaising? raises).elim "" raisingText) ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
-  | .call "$type" [.list t []] => if t == untypedTy then "" else tyText t
+  | .call "$type" [.list t []] => tyText t
   | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>

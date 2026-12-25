@@ -182,7 +182,7 @@ stays absent so that it remains an invalid type. One whose reference has an orig
 `ref [o] x: T`. -/
 def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
   ((refs.lookup p.name).elim (paramConvText p.conv p.name) fun os =>
-    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown || p.ty == untypedTy then "" else ": " ++ tyText p.ty)
+    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
