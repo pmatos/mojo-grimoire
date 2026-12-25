@@ -32,7 +32,7 @@ def traitType? (k : Name) : Option Ty := do
   let toks ← (lex (thinText k)).toOption
   let (t, _) ← ((annotation (10 * toks.length + 100)).run { toks, lines := [], bodies := [] }).toOption
   match t with
-  | .fn .. => some t
+  | .fn .. => some (Ty.substStructs [("Never", neverType)] t)
   | _ => none
 
 /-- The name in such a trait of the parameter `p`, the one at `i` of the function type. -/
@@ -47,9 +47,9 @@ def traitParam (i : Nat) (p : Formal) : Name :=
 def traitOf (t : Ty) : StructDecl :=
   let k := functionTrait t
   let methods : List FunDecl := match t with
-    | .fn ps r effect =>
+    | .fn ps r _ =>
       let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, traitParam i (typeFormal x), t⟩ : Param)
-      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], raises := .ofEffect effect }]
+      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], raises := .ofFnTy t }]
     | _ => []
   { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
     methods, conformances := ["Movable", "Deinitable"], trait := true, required := ["__call__"] }
@@ -88,11 +88,12 @@ says. -/
 def fits (want have_ : Ty) : Bool :=
   match want, have_ with
   | .fn ps r effect, .fn qs r' effect' =>
+    let (raised, raised') := (ps.raised, qs.raised)
     let ps := ps.toList
     let qs := qs.toList
     let conv (want have_ : Conv) : Bool := have_ != .ref &&
       (want == have_ || (have_ == .read && (want == .mutable || want == .owned)))
-    ps.length == qs.length && r == r' && (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
+    ps.length == qs.length && r == r' && (effect == effect' && raised == raised' || (effect == .mayRaise && effect' == .plain)) &&
       (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c'
   | _, _ => false
 
@@ -120,7 +121,7 @@ def callTypes (st : State) (t : Ty) : List Ty :=
     | some sd =>
       match st.closures.lookup s, sd.methods.find? (·.name == "__call__") with
       | some _, some fd =>
-        [.fn (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) fd.result fd.effect]
+        [fd.raises.fnTy (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) fd.result]
       | _, _ => (boundNames st.out (st.out.structs.length + 1) sd.conformances).filterMap traitType?
   | _ => []
 
@@ -139,13 +140,16 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
 /-- The function type whose trait bounds the parameter in brackets `p`. -/
 def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
 
-/-- What the parameter in brackets `p` stands for when it is given `m`: the
-type of a function takes the names, the markers and the default values of the
-function type that bounds `p`. -/
-def asBound (p : CtParam) (m : Meaning) : Meaning :=
-  match m, calledAs? p with
-  | .type (.fn qs r raises), some (.fn ps ..) =>
-    .type (.fn (.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (_, c, t)) => (x, c, t))) r raises)
+/-- What a parameter in brackets that the function type `want` bounds stands for when
+it is given `m`: the type of a function takes the names, the markers and the
+default values of `want`, and its errors, which the function may never raise. One that
+a variable has `held` keeps its own. -/
+def asBound (want : Ty) (m : Meaning) (held : Bool := false) : Meaning :=
+  match m, want with
+  | .type (.fn qs r effect), .fn ps _ effect' =>
+    let named := FnParams.ofList ((ps.toList.zip qs.toList).map fun ((x, _, _), (_, c, t)) => (x, c, t))
+    let (raised, effect) := if !held && effect' == .mayRaise then (ps.raised, effect') else (qs.raised, effect)
+    .type (.fn (raised.elim named (named.raising ·)) r effect)
   | _, _ => m
 
 /-- The start of the name under which a scope holds the function type that the

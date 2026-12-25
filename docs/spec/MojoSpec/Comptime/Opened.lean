@@ -78,7 +78,7 @@ MojoGrimoire.Comptime.openTy 1259985530004944666
 
 MojoGrimoire.Comptime.openedSig 17331533011116694428
 
-MojoGrimoire.Comptime.openedParams 16483689083353307411
+MojoGrimoire.Comptime.openedParams 12499357670046531982
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 

@@ -1,0 +1,25 @@
+import VersoManual
+import MojoGrimoire.Comptime.FunctionTypes
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Function types at compile time: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.refuseTrait MojoGrimoire.Comptime.functionTy
+*Definition: a function type as a type.* `def(Int) thin raises E -> Int` is a type,
+and `E` in it is read before the types of the parameters and that of the result.
+`raises Error` is the same as `raises`. Without `thin` it is a trait, so where a type
+is needed it is a `typeMismatch`, but a name in it that nothing declares is an error
+that comes first.
+:::
+
+```pins
+MojoGrimoire.Comptime.refuseTrait 1650660427601600473
+
+MojoGrimoire.Comptime.functionTy 15770810531620289254
+```

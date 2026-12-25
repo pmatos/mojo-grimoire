@@ -31,6 +31,11 @@ structure Found where
   filled : List Ty := []
   got : List (Name × Meaning) := []
 
+/-- What `Found.hidden` holds for an argument that is a function in a variable, or a
+second function for one parameter: such a value has a function type, and no
+function trait (#1918). -/
+def heldFunction : Name := "$function"
+
 /-- `m` as the value of the parameter `x`, unless it is not open or has one. The type of
 the elements of `[]` is none. -/
 def Found.add (f : Found) (x : Name) (m : Meaning) : Found :=
@@ -204,7 +209,9 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         if g == g' then matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f else pure f
       | _ => pure f
     | .fn ps g _, .fn us g' _ => do
-      matchTy r sc n g g' (← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f)
+      let f ← matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f
+      let f ← ps.raised.elim (pure f) (matchTy r sc n · (Raising.ofFnTy u).errors f)
+      matchTy r sc n g g' f
     | _, _ => pure f
 
 /-- Compares types in pairs (`matchTy`). -/

@@ -20,7 +20,7 @@ def nestedText (h : NestedHead) : String :=
     headResultText ((h.origin.getD []).map .str) h.origin.isSome (tyText h.result)
   "def " ++ h.name ++ bracketsText { params := h.brackets } ++ "(" ++
     markedText slash star (h.params.map fun p => exprText 0 (paramExpr h.defaults p)) ++ ")" ++
-    (if h.raises then " raises" else "") ++
+    raisingText h.raises ++
     capturesText h.captures.isSome ((h.captures.getD []).map fun c => (.call c.mode [], exprText 0 (.call c.mode c.target.toList))) ++
     result ++ claimsText { claims := h.claims }
 
@@ -176,12 +176,6 @@ def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
   let type := if p.ty == .struct hasherName then "Some[Hasher]" else tyText p.ty
   ((refs.lookup p.name).elim (paramConvText p.conv p.name) fun os =>
     "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ type)
-
-/-- What a function says of its calls, with the type of its errors, if it is
-written. -/
-def raisingText : Raising → String
-  | .error t => " raises " ++ tyText t
-  | r => effectText r.effect
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
