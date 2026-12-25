@@ -70,7 +70,7 @@ MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 15489646729635910200
 
-MojoGrimoire.Comptime.headOf 11487119198390308102
+MojoGrimoire.Comptime.headOf 7628174393848728442
 
 MojoGrimoire.Comptime.knownStep 3237485278438466314
 

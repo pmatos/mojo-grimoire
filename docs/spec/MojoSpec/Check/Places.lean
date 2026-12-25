@@ -196,7 +196,7 @@ MojoGrimoire.Check.resolvePlace 11356786076240736974
 
 MojoGrimoire.Check.requireInit 4401835159486752308
 
-MojoGrimoire.Check.readPlace 1457241651888432666
+MojoGrimoire.Check.readPlace 7821901186718946685
 
 MojoGrimoire.Check.memberTy 12392277368635125005
 

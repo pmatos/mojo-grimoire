@@ -157,11 +157,15 @@ MojoGrimoire.Core.caseOfExpected 3978119477474947723
 
 MojoGrimoire.Core.makeCall 8012913618961507472
 
-MojoGrimoire.Core.makerBody 13638643892010821948
+MojoGrimoire.Core.makerBody 5792374603460005433
 
 MojoGrimoire.Core.isMakerBody 12110886150726965679
 
 MojoGrimoire.Core.payloadName 4846414047285020767
 
 MojoGrimoire.Core.CaseType.isNamed 2779380268982798731
+
+MojoGrimoire.Core.heldBy? 3565530082389256034
+
+MojoGrimoire.Core.caseKey 681823619641862424
 ```

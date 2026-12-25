@@ -59,7 +59,9 @@ MojoGrimoire.Parse.makerDecl 14848752201861150161
 
 MojoGrimoire.Parse.noInitDecl 17214890477195201524
 
-MojoGrimoire.Parse.StructDecl.withCases 8054195209979326741
+MojoGrimoire.Parse.StructDecl.withCases 11369204606942663021
 
 MojoGrimoire.Parse.completeCases 15411792275737643545
+
+MojoGrimoire.Parse.hasRoom 14831697936480557640
 ```

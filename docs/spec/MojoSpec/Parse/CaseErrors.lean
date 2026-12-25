@@ -60,9 +60,15 @@ these rules is reported, with the first rule in this order:
 
 MojoGrimoire.Parse.holdsCopyable 7901629504271255603
 
-MojoGrimoire.Parse.caseTypeError 13421758533407141925
+MojoGrimoire.Parse.caseTypeError 7474485282685045240
 
 MojoGrimoire.Parse.withCases 5531876053432895949
 
 MojoGrimoire.Parse.holdsUndying 2670832772732687623
+
+MojoGrimoire.Parse.caseMemberError 10044721891374250987
+
+MojoGrimoire.Parse.caseShapeError 14323655472947890893
+
+MojoGrimoire.Parse.payloadError 17899083291961140390
 ```

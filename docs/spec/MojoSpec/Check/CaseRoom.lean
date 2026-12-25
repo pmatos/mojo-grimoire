@@ -24,4 +24,6 @@ only makes such a value and passes it on is valid.
 :::
 
 ```pins
+
+MojoGrimoire.Check.requireNoRoom 11045261230244605204
 ```

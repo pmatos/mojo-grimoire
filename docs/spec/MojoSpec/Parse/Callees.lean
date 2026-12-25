@@ -68,7 +68,7 @@ MojoGrimoire.Parse.funCallees 12195300917816633222
 
 MojoGrimoire.Parse.methodCallees 12893045392879961489
 
-MojoGrimoire.Parse.viewCallees 11700231691068077770
+MojoGrimoire.Parse.viewCallees 17234476938610779770
 
 MojoGrimoire.Parse.initCallees 16540439676453424418
 
