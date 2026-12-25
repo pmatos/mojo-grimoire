@@ -36,7 +36,7 @@ def calledCase (prog : Program) (p : Place) (pt : Option Ty) (m : Name) (infer :
   let t ← pt <|> (match p with | .var x => some (.struct x) | _ => none)
   let (e, _) ← caseOfEnum prog t m
   match (findStruct prog (typeName t)).bind (findMethod · "__call__") with
-  | some fd => pure (.method (.deref "" e) "__call__" (infer (fd.params.drop 1)), some fd.result)
+  | some fd => pure (.method (.deref "$refCase" e) "__call__" (infer (fd.params.drop 1)), some fd.result)
   | none => pure (.callValue t e (infer []), none)
 
 /-- The value of the library's `DType` that its member `c` is, if `t` is that

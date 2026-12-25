@@ -14,14 +14,15 @@ open MojoSpecSite
 *Definition: code of compile time without a word for it.* A `match` whose subject
 is a type, and a member `.c` that is no case of an `enum`, no member of `DType`
 and not called, are decided when the program is built. So a program with one of
-them has compile-time code.
+them has compile-time code. The value of a call `T.m()` is no type, and the
+members in a decorator have their own meaning.
 :::
 
 ```pins
 
-MojoGrimoire.Parse.beforeMember 1022355834288457477
+MojoGrimoire.Parse.beforeMember 920073128749768170
 
-MojoGrimoire.Parse.typeSubjectLine 1170173929766208059
+MojoGrimoire.Parse.typeSubjectLine 14600364734090429669
 
-MojoGrimoire.Parse.expectedMemberLine 3308479708887487460
+MojoGrimoire.Parse.expectedMemberLine 12939461850529335732
 ```
