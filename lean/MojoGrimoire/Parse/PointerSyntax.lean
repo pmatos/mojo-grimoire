@@ -271,7 +271,9 @@ def heldArgs (slots : List HeldSlot) (value : P Expr) (type : P Ty) (fuel : Nat)
           let _ ← next
           let _ ← next
         let (l, o) ← pointerOrigin fuel
-        pure { read with origins := read.origins ++ [(slot.name, if k matches .same _ then l else k, o)] }
+        -- What the origin itself lets the value change shows whether it fits `[o: MutOrigin]`.
+        let kind := if k matches .same _ || (k == .changing && o != .open) then l else k
+        pure { read with origins := read.origins ++ [(slot.name, kind, o)] }
       | none => do
         let _ ← bracketArg value type
         let taken := (before.take (before.length - (← get).toks.length)).map (·.tok)

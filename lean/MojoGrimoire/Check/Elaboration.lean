@@ -140,7 +140,9 @@ theorem checkInstBodies_elaborateSource (p : SourceProgram) (strict : Bool) :
 whatever explicit bodies stand by for them. -/
 theorem checkTiers_edged (p : Program) (bodies edged edged' : Thunk Program) (e : anyExplicit p = false) :
     checkTiers p bodies false edged = checkTiers p bodies false edged' := by
-  have same : abandonedAtBody p edged = abandonedAtBody p edged' := by simp [abandonedAtBody, e]
+  have same : (bodyEnds p edged).abandonedAt = (bodyEnds p edged').abandonedAt := by
+    funext w
+    simp [bodyEnds, BodyEnds.abandonedAt, Thunk.get, e]
   unfold checkTiers
   rw [same]
 
