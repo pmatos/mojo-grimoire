@@ -46,7 +46,11 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     | none => .call (noMatchName "$List") read
   if names.isEmpty && t.isNone then return unfit
   if let ([none], [.list .unknown es]) := (names, values) then
-    if let some made := listOfLiteral t es (es.map (inferExpr prog env .unknown)) unfit then return made
+    let typed := es.map (inferExpr prog env .unknown)
+    -- An element that does not convert is found before anything that is wrong in another.
+    let misfit (t : Ty) (r : TypedArg) := (materialized r.1 r.2).any (· != t) && (argumentFor prog env t r).isNone
+    if !t.any fun t => typed.any (misfit t) then
+      if let some made := listOfLiteral t es typed unfit then return made
   guard !given.isEmpty
   if let ([some x], [e]) := (names, values) then
     if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
