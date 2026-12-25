@@ -1,9 +1,11 @@
-{"template": "program.template", "cases": [
-{"name": "constants_il_bare", "statements": ["def main():\n    comptime (print(\"x\"))\n    print(2)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
-{"name": "constants_il_expr_in_line", "statements": ["def main():\n    if True: comptime (print(\"x\"))\n    print(2)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
-{"name": "constants_up_bracket", "statements": ["def main() raises:\n    comptime [a, b] = [1, 2]\n    print(a)"], "line": 2, "diagnostic": "cannot destructure into list patterns yet"},
-{"name": "constants_up_struct", "statements": ["@fieldwise_init\nstruct S:\n    comptime (a, b) = (1, 2)\n    var n: Int\n\n\ndef main():\n    print(S.a, S.b)"], "line": 3, "diagnostic": "'comptime' constants inside structs must be declared separately; break this into individual declarations"},
-{"name": "constants_up_struct_us", "statements": ["@fieldwise_init\nstruct S:\n    comptime _ = 3\n    var n: Int\n\n\ndef main():\n    print(S(1).n)"], "line": 3, "diagnostic": "'comptime' constants inside structs must be declared separately; break this into individual declarations"},
-{"name": "constants_up_typed", "statements": ["def main() raises:\n    comptime (a, b): Tuple[Int, Int] = (1, 2)\n    print(a, b)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
-{"name": "constants_up_us_typed", "statements": ["def main() raises:\n    comptime _: Int = \"a\"\n    print(1)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"}
+{"template": "program.template", "page": "conformance-parse-rejections.md", "rows": {
+
+}, "cases": [
+{"name": "constants_prose_il_bare", "statements": ["def main():\n    comptime (print(\"x\"))\n    print(2)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
+{"name": "constants_prose_il_expr_in_line", "statements": ["def main():\n    if True: comptime (print(\"x\"))\n    print(2)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
+{"name": "constants_prose_up_bracket", "statements": ["def main() raises:\n    comptime [a, b] = [1, 2]\n    print(a)"], "line": 2, "diagnostic": "cannot destructure into list patterns yet"},
+{"name": "constants_prose_up_struct", "statements": ["@fieldwise_init\nstruct S:\n    comptime (a, b) = (1, 2)\n    var n: Int\n\n\ndef main():\n    print(S.a, S.b)"], "line": 3, "diagnostic": "'comptime' constants inside structs must be declared separately; break this into individual declarations"},
+{"name": "constants_prose_up_struct_us", "statements": ["@fieldwise_init\nstruct S:\n    comptime _ = 3\n    var n: Int\n\n\ndef main():\n    print(S(1).n)"], "line": 3, "diagnostic": "'comptime' constants inside structs must be declared separately; break this into individual declarations"},
+{"name": "constants_prose_up_typed", "statements": ["def main() raises:\n    comptime (a, b): Tuple[Int, Int] = (1, 2)\n    print(a, b)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
+{"name": "constants_prose_up_us_typed", "statements": ["def main() raises:\n    comptime _: Int = \"a\"\n    print(1)"], "line": 2, "diagnostic": "expected '=' after comptime declaration"}
 ]}

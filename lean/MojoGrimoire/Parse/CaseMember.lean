@@ -16,7 +16,11 @@ def valueType? (fuel : Nat) : P (Option Ty) := do
     let t ← annotation fuel
     pure (t, (← peek).any fun k => [.sym ",", .sym ")", .sym "="].contains k)
   match read.run (← get) with
-  | .ok ((t, true), st) => set st; pure (some t)
+  | .ok ((t, true), st) =>
+    -- What is read as the text of an expression is a value here (`expressionAsType`).
+    if let .struct x := t then if isTypeExpression x then return none
+    set st
+    pure (some t)
   | _ => pure none
 
 /-- Reads the `i`th value of a case, from 1: its parameter, and what the body of

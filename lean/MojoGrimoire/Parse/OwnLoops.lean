@@ -103,7 +103,8 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
   let outer := env.push it u
   let (call, elem) := inferExpr prog outer .unknown (bindMethod prog outer (.var it) "__next__" [])
   let elem := elem.getD .unknown
-  let byRef := outer.refResult prog call
+  -- A view that the element holds is read as one (`heldShown`), which is no reference to the element.
+  let byRef := outer.refResult prog call && !(call matches .method _ "$seen" _)
   let (y, b) := nameElement x (!byRef) b body
   let late := y.startsWith (lateName "")
   let (x, y) := if late then

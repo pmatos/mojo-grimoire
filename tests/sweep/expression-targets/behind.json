@@ -1,14 +1,12 @@
 {
   "note": "Probes of tests/sweep/expression-targets/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "expression-targets/fr_12": 1597,
     "expression-targets/na_13": 1595,
     "expression-targets/oa_29": 1595,
     "expression-targets/oa_30": 1595,
     "expression-targets/oa_38": 1595,
     "expression-targets/ob_10": 1595,
     "expression-targets/ob_9": 1595,
-    "expression-targets/od_3": 1597,
     "expression-targets/od_7": 1825,
     "expression-targets/od_8": 1825,
     "expression-targets/od_9": 1825,
@@ -19,11 +17,6 @@
     "expression-targets/pf_4": 1595,
     "expression-targets/ra_19": 1819,
     "expression-targets/ra_20": 1819,
-    "expression-targets/ra_24": 1595,
-    "expression-targets/ty_1": 1600,
-    "expression-targets/ty_3": 1600,
-    "expression-targets/ty_4": 1600,
-    "expression-targets/ty_5": 1600,
-    "expression-targets/ty_6": 1600
+    "expression-targets/ra_24": 1595
   }
 }
