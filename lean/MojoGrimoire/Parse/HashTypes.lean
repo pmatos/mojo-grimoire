@@ -46,22 +46,36 @@ def hasherDecl : Option StructDecl := do
   let sd ← fromSource [("Hasher", .struct hasherName)] [] hasherSource
   pure { sd with conformances := ["Movable", "Deinitable"] }
 
+/-- The type whose hash a value of type `t` has: a view, or what holds one, has the same whatever its origin
+(#1822). -/
+def hashedTy : Ty → Ty
+  | .struct s =>
+    let (b, os) := heldParts s
+    .struct (if isAppliedName b then b else heldName b (os.map fun (k, _) => (k, .open)))
+  | .listIter u (.view _) | .listIter u (.held ..) => .listIter u (.view .reading)
+  | t => t
+
 /-- Whether the values of the type `t` have a hash: those of a list, an
-array or another type of the library when what they hold has one. -/
+array, a view or another type of the library when what they hold has one. -/
 def hashable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list t | .array t _ => hashable prog t
+  | .listIter t (.view _) | .listIter t (.held ..) => t == .struct "$text" || hashable prog t
   | .struct s => conformsTo prog (.struct s) "Hashable"
   | _ => false
 
 /-- The statements that take the parts of the `value` of the type `t` into
-the `hasher`: the elements of a list, an array or a tuple in order, 1 and
+the `hasher`: the elements of a list, an array or a tuple in order, the length of a view of a list and then its
+elements, the text of a view of a text, 1 and
 the value that an optional value holds or 0, the number of its type and the
 value of a variant, the text of a `StaticString`, and the combined hashes of the elements of a set. -/
 def hashParts (prog : Program) (t : Ty) : String :=
   let lines (ls : List String) := String.join (ls.map fun l => "        " ++ l ++ "\n")
   match t with
   | .list _ | .array .. => lines ["for i in range(len(value)):", "    hasher._update(value[i])"]
+  | .listIter (.struct "$text") (.view _) => lines ["hasher._update(String(value))"]
+  | .listIter _ (.view _) =>
+    lines ["hasher._update(len(value))", "for i in range(len(value)):", "    hasher._update(value[i])"]
   | .struct s =>
     if let some ts := variantTypes? prog t then
       lines ((List.range ts.length).flatMap fun k => [s!"if len(value._held{k}) != 0:",

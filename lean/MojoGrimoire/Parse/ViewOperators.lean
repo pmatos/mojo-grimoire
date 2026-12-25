@@ -48,13 +48,12 @@ def TyEnv.viewComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr
   | _, _ => none
 
 /-- The comparison `op` of the inferred operands `a` and `b`, one of them a list
-or an array of views of a text (`holdsCompared`): the method of the left one. A literal takes the type of the other operand. -/
+or an array of views of a text or of pointers (`holdsCompared`, `ordersPointers`): the method of the left one. A literal takes the type of the other operand. -/
 def TyEnv.listComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
     Option (Expr × Option Ty) := do
-  guard (op == .eq || op == .ne)
   let literal (r : Expr × Option Ty) : Bool := r.1 matches .list .unknown _
   let t ← if literal a && !literal b then b.2 else a.2
-  guard (holdsCompared t)
+  guard ((op == .eq || op == .ne) && holdsCompared t || compares op && ordersPointers t)
   let typed (r : Expr × Option Ty) : Expr := if literal r then (env.retype prog t r.1).1 else (given t r).1
   let p := match typed a with
     | .place p => p

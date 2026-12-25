@@ -26,9 +26,14 @@ def seqElem : Ty → Bool
 
 /-- Whether the elements of the type `t` of a list or an array, or what they
 hold when they are lists or arrays too, are views of a text, whose own `__ne__`
-compares them (#1820). -/
+compares them (#1820), or pointers (#1822). -/
 def holdsCompared : Ty → Bool
-  | .list u | .array u _ => holdsCompared u || isTextSpan u
+  | .list u | .array u _ => holdsCompared u || isTextSpan u || (u matches .listIter _ (.pointer ..))
+  | _ => false
+
+/-- Whether the type `t` is one of arrays of pointers, or of arrays of them, which have an order (#1822). -/
+def ordersPointers : Ty → Bool
+  | .array u _ => ordersPointers u || (u matches .listIter _ (.pointer ..))
   | _ => false
 
 /-- Whether the method `m` compares two lists, and whether for equality. -/
@@ -287,11 +292,11 @@ def overloaded (t : Ty) (m : Name) : Bool :=
 of two sequences (#236): an array has the six comparison methods, and a
 list `__eq__` and `__ne__`, when its element type is one that the model
 covers (`seqElem`). A list has no order, so it lacks the others. Elements that
-compare themselves give both `__eq__` and `__ne__` (`holdsCompared`). -/
+compare themselves give both `__eq__` and `__ne__` (`holdsCompared`), and pointers in an array all six. -/
 def seqMethod (t : Ty) (m : Name) : Bool :=
   (listEquality? m).isSome && holdsCompared t ||
   match t with
-  | .array u _ => m ∈ ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"] && seqElem u
+  | .array u _ => m ∈ ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"] && (seqElem u || ordersPointers t)
   | .list u => (m == "__eq__" || m == "__ne__") && seqElem u
   | _ => false
 

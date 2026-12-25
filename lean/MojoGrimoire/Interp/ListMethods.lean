@@ -1,13 +1,13 @@
 import MojoGrimoire.Interp.ListMoves
+import MojoGrimoire.Interp.HeldComparison
 import MojoGrimoire.Interp.Unwind
 import MojoGrimoire.Interp.Range
 import MojoGrimoire.Interp.ViewMethods
 
 /-!
 The methods of a list that change its elements in place or read them,
-beyond `append` and `pop` (`MojoGrimoire.Interp.listMethodOn`), as the
-standard library's `List` runs them (#427), and an array's `unsafe_get`
-(#912).
+beyond `append` and `pop` (`MojoGrimoire.Interp.listMethodOn`), as
+`List` runs them (#427), and an array's `unsafe_get`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -26,14 +26,13 @@ def seqElem : Ty → Ty
   | _ => .unknown
 
 /-- Equality through Equatable of operands of type `t`: scalars by value,
-sequences by length and then in order, and structs through their
+sequences by length and then in order, pointers by address, and structs through their
 implementation. `viaNe` uses the negated `__ne__` to test fields and
 sequence elements for equality. A `List` read from the same place on both
 sides is equal to itself, and none of its elements is compared, while an
 `Array` compares its elements all the same (#1397). A struct method that borrows both of
-its arguments is passed the places they are read from, so a list that
-it compares with itself is found equal too; any other is passed copies.
-Both struct arguments are read, so no destruction is needed. -/
+its arguments gets their places, so a list is equal to itself there too; any
+other gets copies. -/
 def elementsEqual (prog : Program) (call : FunDecl → List Arg → EvalM Result) :
     Nat → Bool → Ty → Side → Side → EvalM Bool
   | 0, _, _, _, _ => fail .outOfFuel
@@ -50,6 +49,7 @@ def elementsEqual (prog : Program) (call : FunDecl → List Arg → EvalM Result
       | none, v => .value v
     let .value v ← call fd [arg xr a, arg yr b] | stuck "equality returned a reference"
     pure ((← asBool v) != viaNe)
+  | _ + 1, _, .listIter u _, (_, .pointer a), (_, .pointer b) => do pure ((← a.order u b) == 0)
   | _ + 1, _, _, (_, a), (_, b) => do asBool (← binary .eq a b)
 
 /-- Run the field comparison of the derived equality method in declaration
@@ -73,7 +73,7 @@ def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool)
 they are in: `__eq__`, `resize`, `_unchecked_grow`, `index`, `count`, `__contains__`, and `extend` by a span, and
 the methods of a `view` that read an element or other elements. -/
 def readsInPlace (view : Bool) (m : Name) : Bool :=
-  (listEquality? m).isSome ||
+  (BinOp.ofMethod m).any compares ||
   m == "resize" || m == "_unchecked_grow" || listMethodName m == "index" ||
     m == "count" || m == "__contains__" || extendsBySpan m || view &&
       (searchesView m || m == "fill" || viewMethodName m == "copy_from")
@@ -104,7 +104,7 @@ def loadResult (load : Operand → EvalM Value)
   | o => .value <$> load o
 
 /-- When the method `m` of a list reads the argument `e`, whose operand is
-`o`: the bounds of a slice in their order, and any other argument as the
+`o`: the bounds of a slice in their order, and any other argument as
 argument of a call (`Operand.rank`), except that a place written as a
 one-element literal, `[k]`, is read in its turn among the subscripts read
 late. -/
@@ -355,8 +355,8 @@ def listCall (equal : Bool → Ty → Side → Side → EvalM Bool) (t : Option 
   before
   let elem := seqElem (t.getD .unknown)
   let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <|
-    if let (some t, some e, [s]) := (t.filter holdsCompared, listEquality? m, ss) then do
-      pure (.value (.bool ((← equal true t (some r, ← readRef r) s) == e)))
+    if let (some (t, op), [s]) := (heldComparison? t m, ss) then do
+      pure (.value (← heldComparison equal t op (some r, ← readRef r) s))
     else withMoves move r m (ss.map (·.2)) do
     let ss ← if extendsBySpan m then ss.mapM fun (o, v) => do pure (o, ← copy (← shownList v)) else pure ss
     listMethodRun equal drop copy fuel elem r m (ss.map (·.2)) ss

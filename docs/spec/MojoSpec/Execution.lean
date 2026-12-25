@@ -57,6 +57,7 @@ import MojoSpec.Interp.Window
 import MojoSpec.Interp.AddressBook
 import MojoSpec.Interp.Address
 import MojoSpec.Interp.PointerTarget
+import MojoSpec.Interp.HeldComparison
 import MojoSpec.Interp.Reserved
 import MojoSpec.Interp.Memory
 import MojoSpec.Interp.Pointer
@@ -196,6 +197,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Address "From places to addresses and back" MojoSpec.Interp.Address (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.PointerTarget "What a pointer points to" MojoSpec.Interp.PointerTarget (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.HeldComparison "Comparisons of views and pointers in lists and arrays" MojoSpec.Interp.HeldComparison (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Reserved "Memory from the system" MojoSpec.Interp.Reserved (level := 1)}
 

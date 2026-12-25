@@ -45,9 +45,9 @@ def registerPassableStruct (prog : Program) (v : Name) : Bool :=
 trait requires a type used by value (`byValueIn`). The weaker trait also
 accepts a struct that declares only `RegisterPassable` (#1402). The lanes of
 a vector, or the elements of a static tuple, are used by value though an array
-holds them (#1813, #2060). -/
+holds them (#1813, #2060), and the trait of an optional value is that of what it holds. -/
 def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except CheckError Unit := do
-  if isVectorName sd.name || isStaticTupleName sd.name then return
+  if isVectorName sd.name || isStaticTupleName sd.name || isOptionalName sd.name then return
   if sd.registerPassable then
     unless byValueIn prog t do throw (.traitConformance sd.name trivialTrait)
   else if sd.conformances.contains "RegisterPassable" then

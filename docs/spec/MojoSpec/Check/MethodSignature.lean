@@ -166,10 +166,10 @@ So does a pointer every method but `__add__`, `__sub__`, `unsafe_free` and `ptr`
 $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
-:::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.listEquality?
-*Definition: `==` of lists of views of a text.* A list of such views, or of lists of them,
+:::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.ordersPointers MojoGrimoire.Check.listEquality?
+*Definition: `==` of lists of views of a text and of pointers.* A list of such views or of pointers, or of lists of them,
 has `==` and `!=`. The elements are compared in order, up to the first pair that
-differs. How other lists are compared, the section on the operations of lists says.
+differs. Arrays of pointers have an order too. How other lists are compared, the section on the operations of lists says.
 :::
 
 ```pins

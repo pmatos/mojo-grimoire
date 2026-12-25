@@ -27,7 +27,7 @@ list its receiver locates.
 the place that it is read from when it is one: a field or an element of
 a place is the place below it. Two elements of a list are equal as their
 `__eq__` says. Two $`\mathsf{Int}`s, two $`\mathsf{Bool}`s or two Strings
-are equal when they hold the same value, and two arrays or two lists
+are equal when they hold the same value, two pointers when they hold the same address, and two arrays or two lists
 are equal when they have the same length and equal elements in order. A list read from the same place
 on both sides is equal to itself, and none of its elements is compared,
 so `a == a` calls no `__eq__` of the elements of a list field of `a`. An

@@ -83,7 +83,7 @@ the subscript's receiver is typed, before its index
 element type conforms to `Comparable`, to order them, or to `Equatable`,
 for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
 element type conforms to `Equatable`. Numbers, $`\mathsf{Bool}`, `String`
-and arrays of them conform, and lists of them to `Equatable`. Neither
+and arrays of them conform, and lists of them to `Equatable`. Pointers conform to both, by their address. Neither
 `None` nor a function type conforms. A list has no order. It lacks
 the methods and does not conform to `Comparable` as an element. Direct
 comparisons between sequences whose elements hold structs are left to

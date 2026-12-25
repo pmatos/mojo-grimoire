@@ -73,6 +73,16 @@ hold a pointer, a view, or a struct with an origin parameter.
      when `t` is a tuple for a `var` parameter. `print(a[0], t[1])` is an error, since `t[1]`
      is called after `a[0]` is located, and `print(t[1], a[0])` is none. `a[t[1]] = 5` is fine, since the
      element is located after its index.
+7. **Hashes** (`hv_*`). A view of a list gives a hasher the number of its elements as an `Int`, then the elements. So
+   `hash(Span(xs)) == hash((2, 1, 2))` for `xs = [1, 2]`, and the hash of the list is another one. A view of a
+   text has the hash of the text. Tuples and `Optional`s take in the hash of a view as that of any
+   value. The origins in a type do not matter for a hash, and pointers have none.
+8. **`RegisterPassable`** (`rp_*`). `Optional[T]` has it exactly when `T` does, also as a field and as an
+   argument for a type parameter. It never has `TrivialRegisterPassable`.
+9. **Lists and arrays of pointers** (`cq_*`, `cm_*`). They compare by the addresses. An array has all six comparisons, a
+   list only `==` and `!=`. By rule 6 the pointers count for the exclusivity of arguments too. Let `xs` be a list of pointers that
+   may change `a`. Then `xs == xs`, `p in xs`, `xs.count(p)`, `xs.extend(ys)` and `f(xs, xs)` are errors
+   (`argumentExclusivity`), and `xs.append(p)`, `xs.insert(0, p)`, `xs[0] = p` and `xs[0] == p` are fine.
 
 ## Probes
 
@@ -88,20 +98,23 @@ hold a pointer, a view, or a struct with an origin parameter.
   operations of pointers, tuples and optional values, `n3` arguments, lists of pointers and conditions, `n4` views,
   `n5` assignments and closures, `n6` and `n7` copies and moves, `n8` pointers to pointers, `n9` loops
   over views and indices of what is assigned.
+- `hv_`, `rp_`, `cq_`, `cm_`: rules 7 to 9.
 - `bits_`: the last use of a struct with a destructor whose field is a pointer, a view or another value
   that is copied bit by bit; `bits_tups` holds a `String` and moves.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the model has rules 1 to 6. It agrees on 1,177 of the 1,236
-probes. The other 59 are in `behind.json` under #1822:
+Steps 1 to 3 of the loop are done, and the model has rules 1 to 9. It agrees on 1,298 of the 1,340
+probes. The other 42 are in `behind.json` under #1822:
 
-- the trait `Hashable` of values that hold a view, `Iterable` and `RegisterPassable` of optional values, `None`
+- views as the elements of a list literal, of a set, or as keys (`cq_spans`, `hv_set`), and the hash of a struct with
+  an origin parameter (`hv_field`);
+- `+` and `+=` of lists of pointers (`cm_sum`, `cm_iadd`);
+- a loop over an optional value (`n4_o_it`), `None`
   as the argument of a struct's initializer for a field that holds an optional pointer (`f_son`), and a pointer
   to the variable of a comprehension (`f_enu`);
-- a tuple that holds an array of pointers, which the model cannot compare (`k_tln_*`);
 - pointers and views that a closure takes from the scope around it (`n3_cl_*`, `n2_u_cap`);
 - operations that the model lacks, such as `unsafe_get` and `as_imm` of a view, `Bool(s)`, `s.copy()`,
   `List[Pointer[…]](capacity=…)`, and `reversed` and `enumerate` of a view;
-- another class of error for a pointer compared with itself or passed twice, where the compiler names the two
-  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`, `n5_ad7`).
+- another class of error for a pointer compared with itself, where the compiler names the two
+  arguments (`argumentExclusivity`) and the model the reference that ended (`n8_eq`).
