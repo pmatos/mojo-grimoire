@@ -5,7 +5,6 @@ import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Core.OptOut
-import MojoGrimoire.Print.Type
 
 /-!
 Generic functions and their instances (#1333).
@@ -135,20 +134,6 @@ the library that holds values of the types `ts`: it opts out of each that one
 of them lacks (#2051). -/
 def ownTraits (prog : Program) (ts : List Ty) : List Name :=
   ["Movable", "Deinitable"].map fun k => if ts.any (lacksBound prog · k) then "not " ++ k else k
-
-/-- The name of the type `t` as a type argument of an instance, which
-holds a `?` for a type that no instance takes. -/
-def tyKey : Ty → String
-  | .num t => t.key
-  | .bool => "Bool"
-  | .string | .str _ => "String"
-  | .struct s => s
-  | .list t => s!"List[{tyKey t}]"
-  | .array t n => s!"Array[{tyKey t}, {n}]"
-  | t@(.listIter u (.view _)) =>
-    if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
-  | .noneType => "NoneType"
-  | t => functionKey t
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
 them (`typeArgText`), in the order of the type parameters `tps`, which they
