@@ -32,7 +32,7 @@ def inputSig (f : Name) : Option Signature :=
   | "$temporaryName" => some (readingSig [] .string)
   | "$directoryNames" => some (readingSig [.string] (.list .string))
   | "$fileSize" => some (readingSig [.string] .int)
-  | "$pathIsFile" | "$pathIsDirectory" | "$pathIsLink" => some (readingSig [.string] .bool)
+  | "$pathIsThere" | "$pathIsFile" | "$pathIsDirectory" | "$pathIsLink" => some (readingSig [.string] .bool)
   | "$errorCode" => some (readingSig [.string] .int)
   | "$pathJoin" | "$errorShown" => some (readingSig [.string, .string] .string)
   | "$pathName" | "$pathHead" | "$pathSuffix" | "$pathRepr" | "$inputLine"

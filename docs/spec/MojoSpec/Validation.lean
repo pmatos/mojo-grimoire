@@ -97,6 +97,7 @@ import MojoSpec.Check.Ref
 import MojoSpec.Check.ViewAccess
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
+import MojoSpec.Check.Phantom
 import MojoSpec.Check.Exit
 import MojoSpec.Check.ErrorEdge
 import MojoSpec.Check.Cleanup
@@ -332,6 +333,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Reach "Literal conditions and reachable paths" MojoSpec.Check.Reach (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Phantom "Handlers that no error reaches" MojoSpec.Check.Phantom (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
 

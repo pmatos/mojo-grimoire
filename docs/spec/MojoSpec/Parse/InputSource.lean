@@ -103,7 +103,7 @@ MojoGrimoire.Parse.handleSource 889803363269953075
 
 MojoGrimoire.Parse.openSource 12188989998018804260
 
-MojoGrimoire.Parse.pathSource 7497422930854992846
+MojoGrimoire.Parse.pathSource 16981963515429093343
 
 MojoGrimoire.Parse.inputSource 4286310652506799905
 
@@ -133,7 +133,7 @@ MojoGrimoire.Parse.stopSource 6013400071341761769
 
 MojoGrimoire.Parse.handleBytesSource 8918950497559132495
 
-MojoGrimoire.Parse.handleBufferSource 7602433179446152590
+MojoGrimoire.Parse.handleBufferSource 2712482247892383109
 
 MojoGrimoire.Parse.pathBytesSource 6958483043732136413
 ```

@@ -43,6 +43,8 @@ of several functions, which nothing here chooses from (`unsettled`). The argumen
 own expressions are typed first. For example, `print([], zz)` reports
 an undeclared `zz`. Literal elements move when their literal is built,
 after the arguments have been evaluated (`checkPrintMoves`).
+A method of a value that is named without a call is one such name. In the hole of a
+t-string it has the error that it has as a value (`referenceError?`).
 A view that is printed is read where it stands. What stands in the hole of a
 t-string is an argument of its initializer: a value that cannot be written is
 `noMatchingInit` there, and the name of a type `typeAsValue`.
@@ -92,7 +94,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 1927020648871859107
+MojoGrimoire.Check.checkPrintArg 11105827953450309682
 
 MojoGrimoire.Check.printable 16998723516152850837
 

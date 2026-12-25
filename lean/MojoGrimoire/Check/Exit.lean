@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Phantom
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Reach
 import MojoGrimoire.Check.Generics
@@ -200,17 +201,6 @@ def joinMay (v w : VarState) : VarState :=
   { v with moved := union v.moved w.moved, held := joinUninit v.held w.held,
            touched := union v.touched w.touched, pieces := union v.pieces w.pieces }
 
-/-- The variable `v` in a handler that no error reaches while others are raised:
-it holds nothing there, unless it is a `read` parameter in a register (`kept`). -/
-def phantomState (kept : List Name) (v : VarState) : VarState :=
-  if kept.contains v.name && v.access matches .readOnly | .alias .. then v
-  else { v with uninit := [[]], moved := [], held := [], touched := [], pieces := [] }
-
-/-- The state `s` in a handler that no error reaches while others are raised, or
-that only an error of such a handler reaches: nothing has a value (`phantomState`). -/
-def phantomOf (s : State) : State :=
-  { s with vars := s.vars.map (phantomState s.kept), live := true, phantom := true }
-
 /-- The state after two branches that started from the same state: a part
 is uninitialized, a field moved out, or a reference invalidated, when either
 branch leaves it so. A branch that cannot reach its end does not count, nor does
@@ -258,11 +248,17 @@ the loop's other statements of its kind leave: a `break` for the loop's
 exit, a `continue` for its next test. The point after it cannot be
 reached. Outside any loop it changes nothing: the point after it can
 still be reached, and the function's body reports it (`exitOutside`). The
-failure of a case leaves it for the cases after it in the same way. -/
+failure of a case leaves it for the cases after it in the same way. In a handler
+that no error reaches, only a `break` makes the point after its loop one that can
+be reached, where nothing has a value (`joinStates`). -/
 def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
   let s ← get
   if !s.live then return
-  if s.phantom then return ← set { s with live := false }
+  if s.phantom then return ← set { s with
+    live := false
+    breaks := match k, s.loop with
+      | .breakLoop, some n => some (joinEdge s.breaks (s.vars.drop (s.vars.length - n), s.stale))
+      | _, _ => s.breaks }
   match if k == .nextCase then s.next else s.loop with
   | none => pure ()
   | some n =>

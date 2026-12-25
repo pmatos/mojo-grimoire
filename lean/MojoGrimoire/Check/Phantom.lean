@@ -1,0 +1,23 @@
+import MojoGrimoire.Check.State
+
+/-!
+The state of a handler that no error reaches while others are raised (#1918). Its
+statements are checked, but nothing has a value there.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The variable `v` in a handler that no error reaches while others are raised:
+it holds nothing there, unless it is a `read` parameter in a register (`kept`). -/
+def phantomState (kept : List Name) (v : VarState) : VarState :=
+  if kept.contains v.name && v.access matches .readOnly | .alias .. then v
+  else { v with uninit := [[]], moved := [], held := [], touched := [], pieces := [] }
+
+/-- The state `s` in a handler that no error reaches while others are raised, or
+that only an error of such a handler reaches: nothing has a value (`phantomState`). -/
+def phantomOf (s : State) : State :=
+  { s with vars := s.vars.map (phantomState s.kept), live := true, phantom := true }
+
+end MojoGrimoire.Check

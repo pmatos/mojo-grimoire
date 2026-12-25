@@ -73,6 +73,8 @@ import MojoSpec.Parse.PointerInfer
 import MojoSpec.Parse.PointerOrigins
 import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.GetterCalls
+import MojoSpec.Parse.MethodReferences
+import MojoSpec.Parse.ReferenceArguments
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.BorrowedArgs
@@ -259,6 +261,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.ViewOperators "Comparing views" MojoSpec.Parse.ViewOperators (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.GetterCalls "Which getter and which setter a place calls" MojoSpec.Parse.GetterCalls (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.MethodReferences "A method named without a call" MojoSpec.Parse.MethodReferences (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.ReferenceArguments "Methods as arguments without a call" MojoSpec.Parse.ReferenceArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 

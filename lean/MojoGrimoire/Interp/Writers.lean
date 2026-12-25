@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Operand
+import MojoGrimoire.Interp.OutputText
 import MojoGrimoire.Interp.View
 import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Core.TextPieces
@@ -24,20 +25,25 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The writers of the library: a `String`, and one that only collects or counts
-what it is given. -/
+/-- The writers of the library: a `String`, one that only collects or counts
+what it is given, and one that writes each piece to the output `d` at once. -/
 inductive Sink where
   | text
   | buffer
+  | output (d : Nat)
   deriving BEq
 
 /-- The name of the struct of a writer that is no `String` (`Sink.buffer`). -/
 def bufferName : Name := "$Buffer"
 
+/-- The name of the struct of a writer that is an output (`Sink.output`). -/
+def outputName : Name := "$Output"
+
 /-- A writer of the kind that has been given nothing yet. -/
 def Sink.start : Sink → Value
   | .text => .string ""
   | .buffer => .struct bufferName [("text", .string ""), ("open", .int 1)]
+  | .output d => .struct outputName [("to", .int d)]
 
 /-- Makes the writer at `w` one that is no `String`, for the elements of a list
 that write to it. -/
@@ -74,7 +80,9 @@ def putPieces (call : GetterCall) (w : Ref) (ps : List String) : EvalM Unit := d
   | .struct s [(f, .string text), n] =>
     if s == bufferName then writeRef w (.struct s [(f, .string (text ++ String.join ps)), n])
     else ps.forM fun p => discard (call (pieceCall s) [.arg (.place w), .arg (.value (.string p))] [] [] [])
-  | .struct s _ => ps.forM fun p => discard (call (pieceCall s) [.arg (.place w), .arg (.value (.string p))] [] [] [])
+  | .struct s fs =>
+    if let (true, [(_, .int d)]) := (s == outputName, fs) then writeText d.toNat (String.join ps)
+    else ps.forM fun p => discard (call (pieceCall s) [.arg (.place w), .arg (.value (.string p))] [] [] [])
   | _ => stuck "a write to no writer"
 
 /-- The pieces of the text of the value `v`, which holds no others. -/
@@ -118,19 +126,27 @@ decreasing_by
   simp only at this
   omega
 
-/-- The text that `write` gives to a new writer of the kind `sink`. -/
+/-- The descriptor of the open file at `w`, if one is there. -/
+def fileAt (w : Ref) : EvalM (Option Nat) := do
+  match ← readRef w with
+  | .struct s [("$file", .int d)] => pure (if ["FileHandle", "FileHandle[]"].contains s then some d.toNat else none)
+  | _ => pure none
+
+/-- The text that `write` gives to a new writer of the kind `sink`, which keeps
+none if it is an output. -/
 def collected (sink : Sink) (write : Ref → EvalM Unit) : EvalM String := do
   let w ← alloc sink.start
   write w
   match ← take w with
   | .string text | .struct _ [(_, .string text), _] => pure text
+  | .struct _ [(_, .int _)] => pure ""
   | _ => stuck "a writer that holds no text"
 
 /-- The text that the value `v` writes to a writer of the kind `sink`. -/
 def writtenText (call : GetterCall) (sink : Sink) (v : Value) : EvalM String := do
-  match v with
-  | .struct .. | .list .. | .pointer _ => collected sink fun w => writeValue call w v
-  | v => pure v.show
+  match v, sink with
+  | .struct .., _ | .list .., _ | .pointer _, _ | _, .output _ => collected sink fun w => writeValue call w v
+  | v, _ => pure v.show
 
 /-- The most bytes that a `String` holds in itself. A longer one has them in
 memory of its own. -/
@@ -146,12 +162,22 @@ def countedLong (call : GetterCall) (size : Nat) (vs : List Value) : EvalM Bool 
 /-- Writes the values `vs`, one after the other, to the writer at `w`. A
 `String` first counts them (`countedLong`), if they are `counted`: when they are
 two or more, or when the call takes a writer of any type. One that gets too
-long is given them through a writer that is no `String` (`openWriter`). -/
+long is given them through a writer that is no `String` (`openWriter`). An
+open file is given the text of them all at once, which is lost if the file is
+not open for writing (#1821). -/
 def writeValues (call : GetterCall) (w : Ref) (vs : List Value) (counted : Bool) : EvalM Unit := do
+  if let some d := ← fileAt w then
+    return ← writeText d (String.join (← vs.mapM (writtenText call .buffer)))
   let .string text ← readRef w | vs.forM (writeValue call w)
   let long ← if counted then countedLong call text.utf8ByteSize vs else pure false
   if long then openWriter w
   vs.forM (writeValue call w)
   if long then closeWriter w
+
+/-- Writes the value `v` to the writer at `w`, as `v.write_to(w)` does
+(`writeValue`). A number with a point gives its text to `w.write` and any other
+value to `w.write_string`, which an open file tells apart (`writeValues`). -/
+def writePart (call : GetterCall) (w : Ref) (v : Value) : EvalM Unit := do
+  if v matches .num (.float _) then writeValues call w [v] false else writeValue call w v
 
 end MojoGrimoire.Interp

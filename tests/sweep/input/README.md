@@ -57,8 +57,9 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
    - `write_bytes(b)` and `write_all(b)` take a `Span` of bytes, to which a list converts
      and a text does not (`fb_wb*`, `fb_wa*`). On a file that is not open for writing,
      `write` does nothing, `write_all` raises an `IOError`, and `write_bytes` and
-     `write_string` abort. `read(buffer)` fills a `MutSpan` from its start and gives the
-     number of bytes read (`fb_rs*`).
+     `write_string` abort. `read(buffer)` fills a `MutSpan` of any numbers from its start,
+     the lowest byte of each first, and gives the number of bytes read (`fb_rs*`, `rb_*`). A
+     number that the file ends inside keeps its other bytes (`rb_partial`).
 3. **`Path`** must be imported, `from std.pathlib import Path`
    (`rd_path_noimport`). A `String` or a literal converts to it
    (`pa_implicit`, `pa_implicit_var`). `p.read_text()` is `open(p, "r")` and
@@ -116,7 +117,8 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
      probably a bug, see below.
    - Several calls in one expression read in the order of the operands
      (`in_two_args`, `in_two_prompts`). `open("/dev/stdin", "r")` goes on
-     where `input()` stopped (`in_mix`).
+     where `input()` stopped (`in_mix`). `/dev/null` has no bytes and keeps none, and its
+     position is always 0 (`dn_*`, `dv_*`).
 6. **Arguments.** `from std.sys import argv` is needed (`ar_noimport`).
    `argv()` is a `Span` of `StaticString` that cannot be changed (`ar_set`).
    The first is the name of the program as it was called, the rest are the
@@ -133,7 +135,9 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
    (`wr_trunc`, `wr_dirs`, `wr_append`, `wr_rw`, `wr_rw_seek`). What is
    written can be read at once by another handle (`wr_read_while_open`).
    Writing to a handle of `"r"` does nothing and raises nothing
-   (`wr_no_rmode`). `write` takes any number of values that have a text and needs a
+   (`wr_no_rmode`), also in a function of any writer that calls `w.write`, or in the
+   `write_to` of a number with a point. `write_string` aborts there, and so does the
+   `write_to` of any other value of the library (`ro_*`, `fw_rw*`). `write` takes any number of values that have a text and needs a
    handle that can change (`wr_open`, `wr_read_param`, `wr_rvalue`,
    `wr_not_writable`). `print(…, file=f)` prints to it, also through a handle that
    cannot change (`wr_print_file`, `wr_print_forms`, `wr_print_read_param`).
@@ -149,7 +153,9 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
      anything else is a `typeMismatch`, after the errors in the values (`pf_pf*`, `fw_rw16`).
    - Text to `stdout` stands in order with what `print` prints. A `print` writes
      its line at once, but `o.write(a, b)` writes `a` before `b` gives its text, and
-     each part of a text as soon as the value writes it. The values that the call
+     each part of a text as soon as the value writes it, so what the `write_to` itself
+     prints stands between them (`so_inside*`). The bytes of a character may come one by
+     one (`fb_so5`, `pu_print`). The values that the call
      made die after the text, the last made first (`se_order`,
      `se_order_inside`, `se_order_made`, `se_deaths`).
 10. **Changing files**, with functions of `std.os` that take a `Path` and raise.
@@ -167,7 +173,6 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
     alone: `split`, `dirname`, `basename` and `join`, which starts again at a part
     that begins with `/` (`op_split`, `op_parts`). `join` takes no `Path`
     (`op_join_path`).
-
 12. **With compile-time code** all of this works as without it: constants and
     parameters give paths, prompts, positions and values to write (`ct_open`,
     `ct_name`, `ct_param`, `ct_struct`, `ct_for_print`, `ct_whence`). A constant
@@ -177,6 +182,14 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
     computed from the text of a path is a constant like any other
     (`ct_value_path`), and so is one whose function prints, also to `stderr`
     (`ct_value_print`, `ct_value_stderr`).
+13. **A method named without a call**, as in `print(e.kind)`, is an error where it stands. As an
+    argument it does not fit: `typeMismatch` where one function is meant, and no matching
+    function or initializer where several are. Elsewhere it is an `unsupportedBoundMethod`,
+    or an `ambiguousCall` if the type has several methods of that name (`mb_*`, `ua_*`, `x_*`).
+    `Path.parts(p)` is `p.parts()` (`pt_pq3`, `pq_*`).
+14. **`stdout`, `stderr` and `stdin` are constants**: an assignment to one is an
+    `immutablePlace`, `stdout^` a `transferFromConstant`, and a call of one a `missingMethod`
+    (`so_*`, `k_*`).
 
 ## Checked on programs that the rule had not seen
 
@@ -187,28 +200,23 @@ input and use arguments, and predicted their output. It was right on
 
 ## What is left
 
-1. A method named without its call, `print(e.kind)`, is rejected with another class
-   (`io_f_kindf`).
-2. The text methods that nearly every such program calls next, such as
+1. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
-3. **What the model lacks:** a buffer for `read` of other numbers than bytes (`fb_rs4`), a part of a
-   character written to `stdout` as bytes (`fb_so5`), a generic writer that is a file open only
-   for reading (`fw_rw1`, `fw_rw3`), a `write_to` that names the type of its writer (`fw_mt2`,
-   `fw_mt3`), `Path.parts(p)` (`pt_pq3`), `type_of(stdin)` (`pf_si7`), and three rejections
-   (`pt_pq7`, `pf_sh3`, `pf_pf8`). A program that aborts because a write failed is outside the subset. A list of more than one name in a
-   directory and the size of a directory are too, since the file system decides
-   them.
-   In the model a value gives its whole text to `o.write`, so a `print` inside its
-   `write_to` comes out before all of it (`se_order_inside`).
-4. An element of `argv()` is a `String` in the model, so it can be appended to a
+2. **What the model lacks:** a `write_to` that asks for the type of its writer (`fw_mt2`,
+   #2056), and what the compiler does with a line of input that is not UTF-8
+   (`in_badutf8`), which is a likely error of the compiler (#177). A program that aborts
+   because a write failed is outside the subset. A list of more than one name in a directory
+   and the size of a directory are too, since the file system decides them.
+3. An element of `argv()` is a `String` in the model, so it can be appended to a
    list of them, which the compiler rejects (`ar_append_element`). It needs the
    views of a string (#1820).
-5. **Outside the subset for good:** a path that leads out of the directory of the
-   run and of `/tmp`, `/dev/stdin` with it. The rights to a file are not checked.
-   A line of input that is not UTF-8, and a move in a
+4. **Outside the subset for good:** a path that leads out of the directory of the
+   run and of `/tmp`, but for the devices `/dev/null` and `/dev/stdin`. The rights to a file
+   are not checked. A line of input that is not UTF-8, and a move in a
    directory, are outside too.
-6. **Left out of any probe:** the text of `argv()[0]`, which depends on where
-   the program was built.
+5. **Left out of any probe:** the text of `argv()[0]`, which depends on where
+   the program was built, and a new list as the buffer of `read`, which the compiler
+   rejects like any new list for a view that changes its elements (#1225).
 
 ## Errors with no class yet
 

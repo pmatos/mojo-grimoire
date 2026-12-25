@@ -145,7 +145,11 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   -- What prints a value gives it a writer of the library, whose type stays unknown.
   let toks := (← get).toks
   let body := if selfTy.isSome && ["write_to", "write_repr_to"].contains f then [] else bodyTokens 0 toks
-  let (ps, tps) := writerParams (← get).imports ps (← get).typeParams body
+  let given := (← get).typeParams
+  let (ps, tps) := writerParams (← get).imports ps given body
+  if tps.length < given.length && body.isEmpty then
+    let inside := (bodyTokens 0 toks).length
+    modify fun s => { s with toks := writersInside (given.map (·.1)) (toks.take inside) ++ toks.drop inside }
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
   let shared := sharedParams m.refs (ps.filter (·.conv != .out))

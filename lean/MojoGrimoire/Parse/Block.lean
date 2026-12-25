@@ -118,7 +118,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
           modify fun st => { st with lines := linesFromTry start st.lines }
         pure [.ifElse (.call "$finally" []) guarded (← block false n)]
       else if caught then pure guarded
-      else fail "expected 'except' or 'finally' block"
+      else fail noHandler
     else if ← acceptKw "def" then
       let h ← nestedHead expr annotation (fun k => markInferred <$> ctParams k .either) n
       let body ← withLocals (h.params.map (bareName ·.name)) (block true n)

@@ -34,7 +34,7 @@ def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
   | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner hole
   | e =>
     let open_ := unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _)
-    if open_ || unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
+    if open_ || !hole && unsettled e then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true

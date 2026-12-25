@@ -10,10 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.Sink MojoGrimoire.Interp.bufferName MojoGrimoire.Interp.Sink.start
+:::readable MojoGrimoire.Interp.Sink MojoGrimoire.Interp.bufferName MojoGrimoire.Interp.outputName MojoGrimoire.Interp.Sink.start
 *Definition: the writers of the library.* A text is written to a `String`, to the
-line that `print` writes, or to a counter. The last two are one kind here, since
-they are given each value once and no program can name them.
+line that `print` writes, to a counter, or to an output of the program. The line and
+the counter are one kind here, since they are given each value once and no program
+can name them. An output takes each piece at once: in the `o.write(x)` of an output
+`o`, what the `write_to` of `x` itself prints comes out between the pieces that it
+writes. With `print(x, file=o)` it comes out before all of them, as with any `print`.
 :::
 
 :::readable MojoGrimoire.Interp.openWriter MojoGrimoire.Interp.closeWriter
@@ -52,26 +55,34 @@ with what was counted, the values are then written to the `String`. So with
 written to it as to a writer that is no `String`, and `x.a` once more only.
 :::
 
+:::readable MojoGrimoire.Interp.fileAt MojoGrimoire.Interp.writePart
+*Rule: writing to a file as to any writer.* The `write` of an open file takes the text
+of all its values and writes it at once. So a function that writes to a writer of any
+type loses that text without an error when the writer is a file open only for
+reading. Its `write_string` ends the program there. The `write_to` of a number with a
+point calls `write`, and that of any other value of the library calls `write_string`.
+:::
+
 ```pins
-MojoGrimoire.Interp.Sink 4047355494102852837
+MojoGrimoire.Interp.Sink 1731056659350951576
 
 MojoGrimoire.Interp.bufferName 9212070315971252476
 
-MojoGrimoire.Interp.Sink.start 4503558691952430443
+MojoGrimoire.Interp.Sink.start 12946440342543911272
 
 MojoGrimoire.Interp.writerCall 8401996705318264442
 
 MojoGrimoire.Interp.pieceCall 4448523279057744836
 
-MojoGrimoire.Interp.putPieces 2115796294921714433
+MojoGrimoire.Interp.putPieces 6100351388593819501
 
 MojoGrimoire.Interp.Value.pieces 11550763691400938117
 
 MojoGrimoire.Interp.writeValue 1985995672356859231
 
-MojoGrimoire.Interp.writtenText 2333011069551058161
+MojoGrimoire.Interp.writtenText 8047975584380715073
 
-MojoGrimoire.Interp.writeValues 12675205416043417589
+MojoGrimoire.Interp.writeValues 1239470893605584217
 
 MojoGrimoire.Interp.openWriter 15091468971069423889
 
@@ -79,9 +90,15 @@ MojoGrimoire.Interp.closeWriter 11633153125269545573
 
 MojoGrimoire.Interp.Value.reprPieces 4121318123437046972
 
-MojoGrimoire.Interp.collected 15652742148209452010
+MojoGrimoire.Interp.collected 372861876791504
 
 MojoGrimoire.Interp.heldBytes 11958115883115061751
 
 MojoGrimoire.Interp.countedLong 3167904891994171040
+
+MojoGrimoire.Interp.outputName 2641984524569164580
+
+MojoGrimoire.Interp.fileAt 3100880759530850909
+
+MojoGrimoire.Interp.writePart 7348111462052390912
 ```

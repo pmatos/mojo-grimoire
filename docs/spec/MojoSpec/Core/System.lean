@@ -23,19 +23,24 @@ does not say what a program finds there, or what a clock shows. A run is therefo
 program and of its *surroundings*. With none given, a program finds an empty
 directory, an empty input, no variables, and no argument but its own name.
 
-:::readable MojoGrimoire.Core.System MojoGrimoire.Core.FilePlace MojoGrimoire.Core.temporaryRoot MojoGrimoire.Core.OpenFile MojoGrimoire.Core.OpenTarget MojoGrimoire.Core.OpenMode
+:::readable MojoGrimoire.Core.System MojoGrimoire.Core.FilePlace MojoGrimoire.Core.temporaryRoot MojoGrimoire.Core.deviceRoot MojoGrimoire.Core.devices MojoGrimoire.Core.OpenFile MojoGrimoire.Core.OpenTarget MojoGrimoire.Core.OpenMode
 *Definition: the surroundings.* The files and the directories stand below the
 directory where the program starts, each named by the way that leads to it, a
 list of names. There is one other place for them, the directory for temporary
-files, which is empty at first. A file can have further names, and a *link* is a
+files, which is empty at first. Two *devices* stand in a directory of their own:
+`/dev/null`, which has no bytes and keeps none, and `/dev/stdin`, which is standard
+input. A file can have further names, and a *link* is a
 name that holds a path. The *working directory* is the one that paths lead from.
 An open file has a *descriptor*, a number, by which the program
-names it. It stands for standard input, a file or a directory, and it holds
+names it. It stands for a device, a file or a directory, and it holds
 what the program may do with it and a position, the index of the next byte to
-read or write. Two descriptors of one file have a position each. The number 0
+read or write. Two descriptors of one file have a position each, and all of standard
+input have the same one. The number 0
 stands for standard input from the start. The number 1 stands for what the
 program prints, which is no part of its surroundings. The number 2 stands for
-the standard error output, whose texts are kept with them. The state of the
+the standard error output, whose texts are kept with them. The first bytes of a
+character that the program writes to one of these two are kept until the others
+come. The state of the
 random numbers that the program shares is kept here too, and so are what the C
 library keeps, such as the number of its last error, and the order in which the
 threads of the program take turns.
@@ -62,7 +67,7 @@ goes back, and a program that reads it until some time has passed ends. The
 language allows any other clock that never goes back.
 :::
 
-:::readable MojoGrimoire.Core.Entry MojoGrimoire.Core.outermost MojoGrimoire.Core.System.entry MojoGrimoire.Core.System.start MojoGrimoire.Core.System.walk MojoGrimoire.Core.System.follow MojoGrimoire.Core.maxLinks MojoGrimoire.Core.System.resolve MojoGrimoire.Core.System.find
+:::readable MojoGrimoire.Core.Entry MojoGrimoire.Core.outermost MojoGrimoire.Core.System.entry MojoGrimoire.Core.System.start MojoGrimoire.Core.System.start.blank MojoGrimoire.Core.System.walk MojoGrimoire.Core.System.follow MojoGrimoire.Core.maxLinks MojoGrimoire.Core.System.resolve MojoGrimoire.Core.System.find
 *Definition: paths.* A path is a text, names with `/` between them. It is
 followed from the working directory, one name after the other. An empty name
 and `.` stay where they are, and `..` goes back by one. Every name but the last
@@ -70,7 +75,7 @@ must lead to a directory. At a link, the path that it holds is followed from the
 directory of the link, and then the rest. More than 40 links are an error. An
 operation says whether it wants the link itself when that is the last name. An
 empty path leads nowhere. A path that starts with `/` must lead to one of the two
-places where files can be. Any other, and one that goes back from such a place, is
+places where files can be, or to a device. Any other, and one that goes back from such a place, is
 outside the subset.
 :::
 
@@ -100,25 +105,26 @@ or past it, it gives no byte.
 :::readable MojoGrimoire.Core.Whence MojoGrimoire.Core.System.seek
 *Definition: moving the position.* The new position is counted from the start
 of the file, from the present position or from the end. It may lie past the
-end, but not before the start. Standard input and directories have no position
-that a program can set.
+end, but not before the start. In `/dev/null` it is always 0. Standard input and
+directories have no position that a program can set.
 :::
 
 :::readable MojoGrimoire.Core.overwrite MojoGrimoire.Core.System.write
 *Definition: writing.* Bytes are written from the position on, over those that
 are there and past the end of the file, and the position moves behind them. If
 the position lies past the end, zeros fill the gap. A file opened to append
-takes them at its end, wherever the position is.
+takes them at its end, wherever the position is. What is written to `/dev/null` is
+gone.
 :::
 
 ```pins
-MojoGrimoire.Core.System 45085223849120880
+MojoGrimoire.Core.System 1205098587574384776
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 
 MojoGrimoire.Core.OpenFile 5852193909157002036
 
-MojoGrimoire.Core.OpenTarget 7590933773303879236
+MojoGrimoire.Core.OpenTarget 3779598465045969083
 
 MojoGrimoire.Core.OpenMode 5883807808255765782
 
@@ -136,9 +142,9 @@ MojoGrimoire.Core.System.setVariable 4718084357759250806
 
 MojoGrimoire.Core.System.unsetVariable 2931959407779354436
 
-MojoGrimoire.Core.Entry 1583764929844119236
+MojoGrimoire.Core.Entry 9077549478008522538
 
-MojoGrimoire.Core.System.entry 4725560557582323026
+MojoGrimoire.Core.System.entry 13299040885461767275
 
 MojoGrimoire.Core.System.follow 9064855992266055940
 
@@ -146,19 +152,19 @@ MojoGrimoire.Core.System.resolve 1708185190400424375
 
 MojoGrimoire.Core.System.find 12404386830352039778
 
-MojoGrimoire.Core.System.makeDirectories 18086525364936484616
+MojoGrimoire.Core.System.makeDirectories 14279594791277230624
 
-MojoGrimoire.Core.System.makeDirectories.go 12792944610973543366
+MojoGrimoire.Core.System.makeDirectories.go 4444660662602791813
 
 MojoGrimoire.Core.System.freeDescriptor 3626690673922572674
 
-MojoGrimoire.Core.System.openFile 11162665693081263792
+MojoGrimoire.Core.System.openFile 16552080403317659725
 
 MojoGrimoire.Core.System.closeFile 9548633369440385607
 
-MojoGrimoire.Core.System.contents 2384305177014868986
+MojoGrimoire.Core.System.contents 8794676865780111659
 
-MojoGrimoire.Core.System.moveTo 14508011609921902118
+MojoGrimoire.Core.System.moveTo 4744411398953285667
 
 MojoGrimoire.Core.System.readWith 12950909040096233595
 
@@ -168,11 +174,11 @@ MojoGrimoire.Core.System.readLine 3806060170895293010
 
 MojoGrimoire.Core.Whence 3905589458086774113
 
-MojoGrimoire.Core.System.seek 4531919966630327727
+MojoGrimoire.Core.System.seek 6968647208695433277
 
 MojoGrimoire.Core.overwrite 3912827730881489914
 
-MojoGrimoire.Core.System.write 8104431973696040041
+MojoGrimoire.Core.System.write 8933924803831874997
 
 MojoGrimoire.Core.clockStep 1240302353896070995
 
@@ -184,13 +190,19 @@ MojoGrimoire.Core.temporaryRoot 5212276138012812045
 
 MojoGrimoire.Core.instMonadAnswer 6998031804836495637
 
-MojoGrimoire.Core.outermost 3495100584365022459
+MojoGrimoire.Core.outermost 14980978023995685177
 
-MojoGrimoire.Core.System.start 7464782380675914779
+MojoGrimoire.Core.System.start 1777966481018521945
 
-MojoGrimoire.Core.System.walk 7981383421833390132
+MojoGrimoire.Core.System.walk 13137426628300220289
 
 MojoGrimoire.Core.maxLinks 15655357152369929304
 
 MojoGrimoire.Core.System.asksDirectory 5623205950262230703
+
+MojoGrimoire.Core.deviceRoot 17876226920800052893
+
+MojoGrimoire.Core.devices 12469102229683324479
+
+MojoGrimoire.Core.System.start.blank 13828035306548873701
 ```

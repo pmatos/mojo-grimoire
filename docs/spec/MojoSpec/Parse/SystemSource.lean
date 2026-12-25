@@ -33,7 +33,8 @@ and `expanduser` put in the values of variables and the home directory.
 
 :::readable MojoGrimoire.Parse.bindJoinPath
 *Definition: joining several texts.* `p.joinpath(a, b)` is
-`p.joinpath(a).joinpath(b)`. With no text it is a copy of the path.
+`p.joinpath(a).joinpath(b)`. With no text it is a copy of the path. Its path may also be
+its first argument, `Path.joinpath(p, a, b)`.
 :::
 
 :::readable MojoGrimoire.Parse.textForm MojoGrimoire.Parse.withTextForm
@@ -42,11 +43,13 @@ and `expanduser` put in the values of variables and the home directory.
 `exists(f.name)` the file handle `f` is still there.
 :::
 
-:::readable MojoGrimoire.Parse.descriptorSource MojoGrimoire.Parse.descriptorBytesSource MojoGrimoire.Parse.descriptorSources MojoGrimoire.Parse.bindOutput MojoGrimoire.Parse.bindOutputsIn MojoGrimoire.Parse.bindOutputs
+:::readable MojoGrimoire.Parse.descriptorSource MojoGrimoire.Parse.descriptorBytesSource MojoGrimoire.Parse.descriptorSources MojoGrimoire.Parse.outputCall MojoGrimoire.Parse.bindOutputPlace MojoGrimoire.Parse.bindOutput MojoGrimoire.Parse.bindOutputsIn MojoGrimoire.Parse.bindOutputs
 *Rule: `stdout`, `stderr` and `stdin`.* Each is a value of a type that no program can
 name, and can be copied. `print(a, file=stderr)` prints to it. `write` and
 `write_bytes` need a variable that holds a copy, since the names themselves cannot
-change: an assignment to one is an `immutablePlace`. The type conforms to `Writer`, so
+change: an assignment to one, or to a field of one, is an `immutablePlace`. They are
+constants, so `stdout^` is a `transferFromConstant`, and calling one is a
+`missingMethod`. The type conforms to `Writer`, so
 a function that takes any writer can take that variable. A variable of the program with one of these
 names hides it from its declaration to the end of the block. What is
 written to `stderr` is no part of what the program prints. `stdin` has the same type, and
@@ -56,7 +59,7 @@ nothing that reads: a program reads its input with `input`.
 ```pins
 MojoGrimoire.Parse.osSources 8890001274033040220
 
-MojoGrimoire.Parse.osPathSources 786157903339322022
+MojoGrimoire.Parse.osPathSources 14156254450757325683
 
 MojoGrimoire.Parse.bindJoin 8336907560417884346
 
@@ -64,9 +67,9 @@ MojoGrimoire.Parse.descriptorSource 5001119874052259414
 
 MojoGrimoire.Parse.descriptorSources 14557614877114556737
 
-MojoGrimoire.Parse.bindOutput 11900506167583899480
+MojoGrimoire.Parse.bindOutput 9199044312229940862
 
-MojoGrimoire.Parse.bindJoinPath 6944754864678327591
+MojoGrimoire.Parse.bindJoinPath 9838635700846354157
 
 MojoGrimoire.Parse.textForm 11243027221244560321
 
@@ -74,7 +77,11 @@ MojoGrimoire.Parse.withTextForm 8949549760743408361
 
 MojoGrimoire.Parse.descriptorBytesSource 14420998089868571161
 
-MojoGrimoire.Parse.bindOutputsIn 7195914260112286822
+MojoGrimoire.Parse.bindOutputsIn 12660495586144671664
 
 MojoGrimoire.Parse.bindOutputs 14399439672232089283
+
+MojoGrimoire.Parse.outputCall 10090894479298423734
+
+MojoGrimoire.Parse.bindOutputPlace 11932688526885134710
 ```

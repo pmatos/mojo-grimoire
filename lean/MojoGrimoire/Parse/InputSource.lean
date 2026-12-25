@@ -76,10 +76,13 @@ struct FileHandle(Movable, Writer):
 
 /-- The method of an open file that fills a buffer with bytes, as many as there are. -/
 def handleBufferSource : String := "
-    def read(self, buffer: MutSpan[UInt8, _]) raises IOError -> Int:
-        var found = _fileReadBytesTyped(self._file, len(buffer), \"read\")
+    def read[dt: DType](self, buffer: MutSpan[Scalar[dt], _]) raises IOError -> Int:
+        var first = buffer.unsafe_ptr()
+        var size = Int(first + 1) - Int(first)
+        var found = _fileReadBytesTyped(self._file, len(buffer) * size, \"read\")
+        var bytes = first.unsafe_bitcast[UInt8]()
         for i in range(len(found)):
-            buffer[i] = found[i]
+            bytes[i] = found[i]
         return len(found)
 "
 
@@ -175,7 +178,7 @@ struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable, Boolabl
         return _pathSuffix(self.path)
 
     def exists(self) -> Bool:
-        return _pathIsFile(self.path) or _pathIsDirectory(self.path)
+        return _pathIsThere(self.path)
 
     def is_file(self) -> Bool:
         return _pathIsFile(self.path)

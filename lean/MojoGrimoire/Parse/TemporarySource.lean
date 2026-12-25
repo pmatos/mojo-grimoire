@@ -91,7 +91,7 @@ def islink(path: Path) -> Bool:
 "),
   ("lexists", "
 def lexists(path: Path) -> Bool:
-    return _pathIsFile(path.path) or _pathIsDirectory(path.path) or _pathIsLink(path.path)
+    return _pathIsThere(path.path) or _pathIsLink(path.path)
 "),
   ("realpath", "
 def realpath(path: Path) raises -> String:

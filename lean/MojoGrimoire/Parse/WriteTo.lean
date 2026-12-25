@@ -89,4 +89,15 @@ def writerParams (imports : List Name) (ps : List Param) (tps : List (Name × Li
       else if hashers.any (p.ty == .struct ·) then { p with ty := hasherTy } else p,
    tps.filter fun tp => !writers.contains tp.1 && !hashes tp.2)
 
+/-- The tokens `toks` of the body of a function whose parameters of any writer
+have the type parameters `ws`: a parameter of one of these types that a function
+in the body has is of any writer as well (`someType`). -/
+def writersInside (ws : List Name) : List Token → List Token
+  | t :: w :: stop :: rest =>
+    let typed := t.tok == .sym ":" && ws.any (w.tok == .ident ·) && [.sym ",", .sym ")"].contains stop.tok
+    if typed then t :: ([.ident "Some", .sym "[", .ident "Writer", .sym "]"].map fun k => { w with tok := k }) ++
+        writersInside ws (stop :: rest)
+    else t :: writersInside ws (w :: stop :: rest)
+  | toks => toks
+
 end MojoGrimoire.Parse

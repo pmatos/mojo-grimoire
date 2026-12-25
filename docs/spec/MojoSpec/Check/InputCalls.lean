@@ -23,5 +23,5 @@ the types `FileHandle` and `Path` are written with them.
 :::
 
 ```pins
-MojoGrimoire.Check.inputSig 5654424374636683223
+MojoGrimoire.Check.inputSig 14112578923225071337
 ```

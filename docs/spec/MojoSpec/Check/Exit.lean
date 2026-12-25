@@ -122,20 +122,6 @@ that cannot run or cannot reach its end does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
 :::
 
-:::readable MojoGrimoire.Check.phantomState MojoGrimoire.Check.phantomOf
-*Rule: joining in a handler that no error reaches.* In such a handler no variable
-has a value where two ways meet, even one that both of them give it, and even if
-one of them leaves the function. Only a `read` parameter in a register keeps its value:
-
-```
-except EB:  # never reached
-    var y = T(1)
-    if y.n > 0:
-        use(y)
-    use(y)  # uninitializedUse
-```
-:::
-
 :::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join
 Marking a part uninitialized also removes definite initialization from
 its ancestors and descendants. After two paths join, a field or nested
@@ -167,7 +153,9 @@ missing return and every other error of the flow phase. The failure of a case
 leaves the case in the same way, for the cases after it. Only possible
 arms count. A return ends the path. A loop with an
 always true test can fall through only at a reachable `break` of its
-own. A `continue` skips the remainder of the current iteration.
+own. A `continue` skips the remainder of the current iteration. In a handler that no
+error reaches a `break` makes the point after its loop one that can be reached, and
+nothing has a value there.
 :::
 
 :::readable MojoGrimoire.Check.Stmt.anyExit MojoGrimoire.Check.blockAnyExit MojoGrimoire.Check.Stmt.ownExits_of_anyExit MojoGrimoire.Check.blockOwnExits_of_anyExit
@@ -195,10 +183,6 @@ MojoGrimoire.Check.joinMay 2602750657888549283
 
 MojoGrimoire.Check.joinStates 3544575906815465572
 
-MojoGrimoire.Check.phantomState 16742778606282374355
-
-MojoGrimoire.Check.phantomOf 5441847053027487474
-
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
 MojoGrimoire.Check.initialized_join 591734202313884487
@@ -209,7 +193,7 @@ MojoGrimoire.Check.joinEdge 1412887956593120456
 
 MojoGrimoire.Check.joinWithEdge 7073354676569767692
 
-MojoGrimoire.Check.checkLoopExit 18418765326926082934
+MojoGrimoire.Check.checkLoopExit 5673233972899950928
 
 MojoGrimoire.Check.Stmt.ownExits 7313151981300807427
 

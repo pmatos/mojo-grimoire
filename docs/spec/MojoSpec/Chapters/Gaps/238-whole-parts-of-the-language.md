@@ -55,9 +55,9 @@ be unrecognized.
 - Of files and input
   ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the order of
   the names in a directory that holds more than one, the size of a directory, a file's
-  times and owner, a buffer for `read` of other numbers than bytes, bytes on an output that
-  are not UTF-8, a program that ends because a write failed, and paths that lead out of
-  the directory of the run.
+  times and owner, bytes on an output that are not UTF-8, a program that ends because a
+  write failed, and paths that lead out of the directory of the run to anything but
+  `/dev/null` and `/dev/stdin`.
 - Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).

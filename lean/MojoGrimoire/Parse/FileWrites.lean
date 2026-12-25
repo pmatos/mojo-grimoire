@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.MethodReferences
 import MojoGrimoire.Parse.TemplateParts
 
 /-!
@@ -20,10 +21,6 @@ def outputType : Name := appliedName "BorrowedFileDescriptor" []
 program's own by that name. -/
 def isFileHandle (prog : Program) (s : Name) : Bool :=
   (["FileHandle", "FileHandle[]", "NamedTemporaryFile", "NamedTemporaryFile[]", outputType].contains s) && (findStruct prog s).any (·.fields.any (·.1 == "$file"))
-
-/-- Whether `s` is the library's type of paths. -/
-def isLibraryPath (prog : Program) (s : Name) : Bool :=
-  (s == "Path" || s == "Path[]") && (findStruct prog s).any (·.methods.any (·.name == "$open"))
 
 /-- The arguments of a call that writes `values` with the layout `l`, whose
 first one `mark` gives. The parts of a t-string are arguments of their own. -/
@@ -88,8 +85,12 @@ def printToFile (prog : Program) (env : TyEnv) (names : List (Option Name)) (val
   let plain := (given.filter (·.1.isNone)).map (·.2)
   let file ← given.lookup (some "file")
   let kind := (inferExpr prog env .unknown file).2
-  -- An unknown variable is reported as any other use of it.
-  if kind.isNone && file matches .place (.var _) then return .call "print" [file]
+  -- The name of a function, or of anything else that needs no import, is no file.
+  if let (none, .place (.var x)) := (kind, file) then
+    -- An unknown variable is reported as any other use of it.
+    return if builtinName prog x then misfitPrint prog env plain .unknown .unknown else .call "print" [file]
+  if kind.isNone && (inferExpr prog env .unknown file).1 matches .funRef _ then
+    return misfitPrint prog env plain .unknown .unknown
   let kind ← kind.filter (· != .unknown)
   -- The type of the outputs is declared only where a program names one.
   let output := if (findStruct prog outputType).isSome then .struct outputType else .noneType

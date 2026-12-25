@@ -150,6 +150,12 @@ rejections. A sample is recorded as `random_*`.
     reach *it*: initialized (`fl_init*`), moved away (`fl_moved*`), or alive
     because only that handler reads them (`fl_live*`). This is the rule of
     #1593 with one path for each error.
+    In a handler that no error reaches a `break` leaves its loop, but no variable has a
+    value after it, as wherever two ways meet there (`di_*`, `dh_c8`).
+    When neither an `except` nor a `finally` follows the block of a `try`, that is a syntax
+    error at the end of the block. Nothing catches what the block raises then, so
+    a call that may raise is an error that comes first in a function that raises
+    nothing (`ne_*`, `nf_*`, `fl_noexc_else`).
 
 13. **`finally` and `with`.** A `try` with only `finally` keeps the types
     apart, so the handlers around it see each one, and each converts by
@@ -239,12 +245,12 @@ or `except 3:`, with a message about `for` loops (`tests/parse/`,
 
 `ty_` which types, `ra_` what is raised, `pr_` passing on and `main`, `lf_`
 lives and moves, `mg_` and `mo_` the common type, `th_` typed handlers, `ud_`
-and `dh_` dead handlers and code, `dr_`, `ds_` and `dt_` leaving a function from one, `mv_` moves, `lx_` conversions on the way out,
+and `dh_` dead handlers and code, `di_` loops in them, `dr_`, `ds_` and `dt_` leaving a function from one, `mv_` moves, `lx_` conversions on the way out,
 `rt_` types after `raises`, errors of the text that the program does not raise, `or_` order of the errors of a `try`, `nt_` one `try` in another, `in_` the first
 value of a variable, `nv_` `Never`, `pa_` generic, `ft_` function types,
 `fy_` and
 `fb_` more function types, `tr_` traits, `me_` methods, `na_` and `im_` names in `except`, `fl_` flow, bare
-`raise` and `finally`, `bm_` `e` given away before a bare `raise`, `wi_`
+`raise` and `finally`, `ne_` and `nf_` a `try` with no handler, `bm_` `e` given away before a bare `raise`, `wi_`
 `with`, `li_` and `le_` the library, `ct_` compile time, `en_` enums, `oe_` types with an open parameter, `ch_` order of
 the errors, `un_` errors not used, `random_` and `random2_` generated programs.
 
@@ -261,6 +267,5 @@ Left, by cause:
   which is a part of [iterators](../iterators/README.md);
 - `repr` of the `StopIteration` of an iterator over a text, which is an `Error` there
   (`le_ti1`, `le_ti6`);
-- a type followed by a call after `raises` (`ty_call`), a syntax error that comes after
-  a type error (`fl_noexc_else`), and code after a loop that never ends in a dead
-  handler (`dh_c8`).
+- a call where a type stands, as after `raises` (`ty_call`), which is a part of
+  [syntax](../syntax/README.md).

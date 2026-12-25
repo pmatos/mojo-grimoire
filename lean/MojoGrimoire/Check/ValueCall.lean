@@ -42,11 +42,14 @@ def checkThrow (prog : Program) (t : Ty) (x : Name) (take : CheckM Unit) : Check
 
 /-- A message can be made from a writable value, including a literal
 string. With no operand, `raise` forwards the current exception. A
-`raise` leaves by its error edge once its message is made. -/
+`raise` leaves by its error edge once its message is made. The only method of its
+name of a value, named without a call, has the error of its own (`referenceError?`). -/
 def checkErrorCall (f : Name) (args : List Expr) (message : CheckM Unit) : CheckM Ty := do
   if f == "$raise" then
     checkRaises true
     if args.isEmpty && !(← get).handling then throw .raisingCall
+    if let [.funRef m] := args then
+      if let some (.unsupportedBoundMethod m) := referenceError? m then throw (.unsupportedBoundMethod m)
   tryCatch message fun
     | .notPrintable t => throw (if f == "$raise" then .typeMismatch (.struct "Error") t else .notPrintable t)
     | err => throw err
