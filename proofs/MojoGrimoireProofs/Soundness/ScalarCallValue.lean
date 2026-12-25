@@ -1,7 +1,7 @@
 import MojoGrimoireProofs.Soundness.MutNames
 import MojoGrimoireProofs.Soundness.RunMain
 import MojoGrimoireProofs.Soundness.ScalarOrder
-import MojoGrimoireProofs.Soundness.ScalarBind
+import MojoGrimoireProofs.Soundness.RegisterArgs
 import MojoGrimoireProofs.Soundness.StructCall
 import MojoGrimoireProofs.Soundness.StructArgs
 import MojoGrimoireProofs.Check.OperatorNames
@@ -48,27 +48,31 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
       Executes (fin r as) t (fun _ store => Overwrites passed base store)) :
     Executes (callFun prog j fd as fin raised) s
       (fun r store => Returns fd.result r ∧ Overwrites passed base store) := by
+  obtain ⟨given, done, reads⟩ := registerArgs_gives noOut typedAs
   apply callFun_of_body (narrow := fun r s post => ⟨post.1.narrow, post.2⟩)
     (bound := fun env' store => ParamCells prog fd.params store env' ∧
       Overwrites [] s.store store ∧
-      (∀ q b, (q, b) ∈ fd.params.zip env' → BoundCell s.store fd.params as q b) ∧
+      (∀ q b, (q, b) ∈ fd.params.zip env' → BoundCell s.store fd.params given q b) ∧
       ∀ l ∈ tempLocs as, ∃ b ∈ env', b.2.ref = ⟨l, []⟩ ∧ b.2.owned = false)
     (returned := fun r store => Returns fd.result r ∧ Overwrites passed base store ∧
       ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j gather (by
       rw [List.find?_eq_none]; intro p mem; simp [noOut p mem])
-  · exact bindParams_scalar (j - 1) s noOut lenAs typedAs (PlacesApart.ofRoots typedAs distinct) tempDistinct
-      fun l hl b hb => Nat.ne_of_lt (Nat.lt_of_lt_of_le (allocated b hb) (above l hl))
+  · have run := bindParams_scalar (j - 1) s noOut (done.length.trans lenAs) done.typed
+      (PlacesApart.ofRoots done.typed (done.places.symm ▸ distinct)) (done.temps.symm ▸ tempDistinct)
+      fun l hl b hb => Nat.ne_of_lt (Nat.lt_of_lt_of_le (allocated b hb) (above l (done.temps ▸ hl)))
+    rw [done.temps] at run
+    exact reads.bindExec run
   · rintro n env' t eq ⟨cells, bound, past, temps⟩
     exact (calls.ordinary fd mem n (by omega) t env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
       ⟨r, confined.overwrites_bound borrowed (grown.trans (bound.mono (by simp))) (fun b mem => by
         obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length (mem_of_named mem)
-        rcases (past q b hq).roots typedAs with high | ⟨inArgs, ⟨c, hc, eq⟩, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩ | ⟨_, _, _, ty, -⟩, d, hd, same⟩
+        rcases (past q b hq).roots done.typed with high | ⟨inArgs, ⟨c, hc, eq⟩, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩ | ⟨_, _, _, ty, -⟩, d, hd, same⟩
         · exact .inl (Nat.le_trans grown.size high)
         · obtain ⟨owned, root, w, slot, typed⟩ := rest
           have lt : b.2.ref.loc < base.size := eq ▸ allocated c hc
           obtain ⟨w0, slot0, typed0⟩ := grown.back lt slot typed
-          exact .inr (.inl ⟨owned, root, named _ inArgs, w0, slot0, typed0⟩)
-        · exact .inl (above _ inTemps)
+          exact .inr (.inl ⟨owned, root, named _ (done.places ▸ inArgs), w0, slot0, typed0⟩)
+        · exact .inl (above _ (done.temps ▸ inTemps))
         · have lt : b.2.ref.loc < base.size := same ▸ allocated d hd
           rcases grown.cells _ lt with kept | ⟨-, _, _, _, -, now, -, hv⟩
           · exact .inr (.inr ⟨s0, fs, kept.symm.trans held⟩)

@@ -68,7 +68,8 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     (shape : InitializerValue prog (.struct sd.name) blank)
     (empty : blank.empty = !sd.fields.isEmpty)
     (grown : Overwrites env base m.store)
-    (bind : Executes (bindParams prog (fuel - 1) params args) m (fun rest store =>
+    {given : List Arg} (reads : ReadOnly (registerArgs prog {initReturns fd with params} args) m given)
+    (bind : Executes (bindParams prog (fuel - 1) params given) m (fun rest store =>
       ParamCells prog params store rest ∧ Overwrites [] m.store store ∧
       ∀ b ∈ rest, b.2.ref.loc ≠ base.size ∧ (base.size ≤ b.2.ref.loc ∨
         (b.2.owned = false ∧ b.2.ref.path = [] ∧ (∃ c ∈ named env, c.2.ref.loc = b.2.ref.loc) ∧
@@ -87,9 +88,11 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     apply Executes.nested 1
     rw [ite_eq_right (by simp only [initReturns, isInit]; decide +kernel)]
     have head : (initReturns fd).params = ⟨.out, "self", .struct sd.name⟩ :: params := signature
-    rw [head]
     unfold releasingBacks
     apply Executes.releasing
+    rw [registerReceiver head, head, bind_assoc]
+    apply reads.bindExec
+    rw [pure_bind]
     apply (bindOutReceiver (s := sd.name) (r := ⟨base.size, []⟩) bind).bind
     rintro _ u ⟨rest, rfl, cells, bound, locations⟩
     have away := fun b hb => (locations b hb).1
@@ -158,29 +161,30 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
   apply (dropEmptyRead prog n env s).bindExec
   have here : m.store.size < a.store.size := (getElem?_eq_some_iff.mp entry).choose
   have current := (grown.outside here (fun b hb => Nat.ne_of_lt (frame.allocated b hb))).trans entry
-  refine (callInitializer ok structs isInit signature safe current shape empty (allocated.trans grown) ?_ ?_).bind ?_
-  · have noOut : ∀ prm ∈ params, prm.conv ≠ .out := by
-      intro prm mem
-      have valid : ArgParam prog prm := (each prm mem).elim ArgParam.scalar ArgParam.struct
-      rcases valid.1 with h | h | h <;> simp [h]
-    have high (i) (hi : i ∈ tempLocs (ps.map (pendingValue s.store))) : m.store.size < i :=
+  have noOut : ∀ prm ∈ params, prm.conv ≠ .out := by
+    intro prm mem
+    have valid : ArgParam prog prm := (each prm mem).elim ArgParam.scalar ArgParam.struct
+    rcases valid.1 with h | h | h <;> simp [h]
+  have typed := pendingValues_args (fun q mem => (each q mem).imp_right structParam_ty) pending
+  obtain ⟨given, done, reads⟩ := registerArgs_gives (fd := {initReturns fd with params}) noOut typed
+  refine (callInitializer ok structs isInit signature safe current shape empty (allocated.trans grown) reads ?_ ?_).bind ?_
+  · have high (i) (hi : i ∈ tempLocs (ps.map (pendingValue s.store))) : m.store.size < i :=
       Nat.lt_of_lt_of_le here (temps i (by rwa [tempLocs_map] at hi)).1
-    have typed := pendingValues_args (fun q mem => (each q mem).imp_right structParam_ty) pending
-    refine (bindParams_scalar (n - 1) s noOut (by simp [len]) typed
-      (PlacesApart.ofRoots typed (by rw [argLocs_map, locs]; exact argLocs_nodup argsRun frame))
-      (by rwa [tempLocs_map])
-      (fun i hi b hb => Nat.ne_of_lt (Nat.lt_trans (frame.allocated b hb) (high i hi)))).weaken ?_
+    refine (bindParams_scalar (n - 1) s noOut (by simp [done.length, len]) done.typed
+      (PlacesApart.ofRoots done.typed (by rw [done.places, argLocs_map, locs]; exact argLocs_nodup argsRun frame))
+      (by rwa [done.temps, tempLocs_map])
+      (fun i hi b hb => Nat.ne_of_lt (Nat.lt_trans (frame.allocated b hb) (high i (done.temps ▸ hi))))).weaken ?_
     rintro rest store ⟨cells, bound, past, -⟩
     have entered : Overwrites env m.store s.store := allocated.trans grown
     refine ⟨cells, bound, fun b hb => ?_⟩
     obtain ⟨prm, hp⟩ := exists_zip_of_mem cells.length hb
-    rcases (past prm b hp).roots typed with fresh | ⟨_, ⟨c, hc, eq⟩, owned, root, w, slot, value⟩ | ⟨tmp, -⟩ |
+    rcases (past prm b hp).roots done.typed with fresh | ⟨_, ⟨c, hc, eq⟩, owned, root, w, slot, value⟩ | ⟨tmp, -⟩ |
       ⟨-, ⟨name, fs, held⟩ | ⟨_, _, _, ty, -⟩, c, hc, eq⟩
     · have lt := Nat.lt_of_lt_of_le here (Nat.le_trans grown.size fresh)
       exact ⟨Nat.ne_of_gt lt, .inl (Nat.le_of_lt lt)⟩
     · have lt : b.2.ref.loc < m.store.size := eq ▸ frame.allocated c hc
       exact ⟨Nat.ne_of_lt lt, .inr (.inl ⟨owned, root, ⟨c, hc, eq⟩, entered.back lt slot value⟩)⟩
-    · exact ⟨Nat.ne_of_gt (high _ tmp), .inl (Nat.le_of_lt (high _ tmp))⟩
+    · exact ⟨Nat.ne_of_gt (high _ (done.temps ▸ tmp)), .inl (Nat.le_of_lt (high _ (done.temps ▸ tmp)))⟩
     · have lt : b.2.ref.loc < m.store.size := eq ▸ frame.allocated c hc
       rcases entered.cells _ lt with kept | ⟨-, _, _, _, -, now, -, hv⟩
       · exact ⟨Nat.ne_of_lt lt, .inr (.inr ⟨name, fs, kept.symm.trans held⟩)⟩
