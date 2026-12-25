@@ -81,9 +81,11 @@ def requireWhole (t : Ty) : CheckM Unit := do
         flowThrow (.partiallyDestroyed q.root)
 
 /-- The error of an origin in a type of the signature of `fd` that names no
-parameter: a name that is none and no origin parameter. -/
-def signatureOriginError (fd : FunDecl) : Option CheckError :=
+parameter: a name that is none and no origin parameter. Or that of one that the function may not
+change, given for a parameter `[o: MutOrigin]` (`narrowsHeld`). -/
+def signatureOriginError (prog : Program) (fd : FunDecl) : Option CheckError :=
   (fd.params.map (·.ty) ++ [fd.result]).findSome? fun t =>
+    if narrowsHeld prog (fd.params.map (·.name)) t then some (.typeMismatch t t) else
     (pointedParts t).findSome? fun (k, p) => match originName? p.root with
       | some x => if k == .inferred then some (.unknownVariable x) else none
       | none => if fd.params.any (·.name == p.root) then none else some (.unknownVariable p.root)

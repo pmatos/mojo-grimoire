@@ -134,7 +134,8 @@ a ready PR from a fork would merge unreviewed once its checks pass.
 3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
    Conventional Commit header: squash merging makes it the commit message on
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for a
-   part that does not finish the issue.
+   part that does not finish the issue, and
+   [`Verified by`](process-verification.md#verified-by).
 4. Once its review is done, mark it ready (`gh pr ready <N>`). Mergify then
    queues it, tests it with its batch on top of `main`, waits for the
    batch's checks and squash-merges it. Its update is a commit on the branch, so fetch before
