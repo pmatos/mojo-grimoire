@@ -65,7 +65,7 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 ```pins
 MojoGrimoire.Parse.entrySource 14389146055395154569
 
-MojoGrimoire.Parse.dictSource 5675217939204804825
+MojoGrimoire.Parse.dictSource 13450278017547250075
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 
