@@ -291,4 +291,72 @@ def main():
 "
   ["False 25"]
 
+-- A number type that a condition chooses (`cd_*` of `tests/sweep/open-types/`).
+#guard prints "struct Cell[W: Bool]:
+    comptime K = DType.uint64 if Self.W else DType.uint32
+    var a: Scalar[Self.K]
+
+    def __init__(out self, a: Scalar[Self.K]):
+        self.a = a
+
+    def add(self, b: Scalar[Self.K]) -> Scalar[Self.K]:
+        return self.a + b
+
+
+def main():
+    print(Cell[False](0xFFFF_FFFF).add(1), Cell[True](0xFFFF_FFFF).add(UInt64(1)))
+"
+  ["0 4294967296"]
+
+#guard rejected "struct Cell[W: Bool]:
+    comptime K = DType.uint64 if Self.W else DType.uint32
+    var a: Scalar[Self.K]
+
+    def __init__(out self, a: Scalar[Self.K]):
+        self.a = a
+
+    def add(self, b: Scalar[Self.K]) -> Scalar[Self.K]:
+        return self.a + b
+
+
+def main():
+    print(Cell[True](5).add(UInt32(3)))
+"
+  "typeMismatch" "main"
+
+#guard prints "def main():
+    comptime K = DType.uint64 if 1 > 2 else DType.uint32
+    var b: Scalar[K] = UInt32(6)
+    print(b, K == DType.uint32)
+"
+  ["6 True"]
+
+#guard rejected "def main():
+    var b: Scalar[DType.uint99 if 1 > 2 else DType.uint32] = UInt32(6)
+    print(b)
+"
+  "unknownAttribute" "main"
+
+#guard rejected "def f[W: Bool](x: UInt32):
+    comptime K = DType.uint64 if W else DType.uint32
+    var y: Scalar[K] = x
+    print(y)
+
+
+def main():
+    f[False](3)
+"
+  "typeMismatch" "f"
+
+#guard prints "def f[W: Bool](x: UInt32):
+    comptime K = DType.uint32 if W else DType.uint32
+    var y: Scalar[K] = x
+    print(y)
+
+
+def main():
+    f[False](3)
+"
+  ["3"]
+
 end MojoGrimoireTest.Comptime.DTypeValues

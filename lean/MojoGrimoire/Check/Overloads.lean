@@ -57,7 +57,8 @@ copies, as `Int(3)` is and `2 + 2` is not (`copiedConstant`), which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
-(`Markers.generic`), and whether it may change what it shows, when it is a view. -/
+(`Markers.generic`), whether it may change what it shows, when it is a view, and whether it is
+what a call gives in memory (`given`). -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
@@ -70,6 +71,7 @@ structure ResArg where
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
   changes : Option Bool := none
+  given : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`), and
@@ -203,7 +205,7 @@ def ResArg.madeTemporary (a : ResArg) (p : Param) : Bool :=
 /-- Whether the argument `a` is a value outside memory, which a `ref` parameter
 takes converted: a literal, or a value used by value that is no place (#1819). -/
 def ResArg.outsideMemory (prog : Program) (a : ResArg) : Bool :=
-  !a.form matches .place _ && a.ty.any fun t => byValueIn prog t || t matches .str _ | .noneType
+  !a.given && !a.form matches .place _ && a.ty.any fun t => byValueIn prog t || t matches .str _ | .noneType
 
 /-- Whether the argument `a` fits the parameter `p` only as an optional value that
 holds it. -/

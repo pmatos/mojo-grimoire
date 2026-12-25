@@ -54,7 +54,4 @@ comprehension is, and the type it has, is in
 (`ud_`), `partly` raises and comprehensions that read their own place (`uq_`), and
 `statements` more kinds of places and statements (`uf_`).
 
-## Left
-
-`uf_gsf` assigns to an element of what a getter returns, where a setter exists too:
-another error comes first (#1740).
+The model agrees with all of them.

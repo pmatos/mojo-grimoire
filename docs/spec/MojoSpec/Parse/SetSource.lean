@@ -52,7 +52,7 @@ these.
 in order, and then stores a copy of each. A search in a list, an array or a
 tuple compares its elements with the value in order, up to the first that
 equals it. A set is written as `{a, b}`, in the order in which its elements
-were first stored.
+were first stored, and its elements are written as those of a list are.
 :::
 
 ```pins

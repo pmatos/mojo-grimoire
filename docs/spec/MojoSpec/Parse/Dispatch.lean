@@ -213,7 +213,7 @@ MojoGrimoire.Parse.TyEnv.push 17850123176534471243
 
 MojoGrimoire.Parse.TyEnv.freePlace 9241010383776912996
 
-MojoGrimoire.Parse.TyEnv.placeTy 2999245026034975049
+MojoGrimoire.Parse.TyEnv.placeTy 17136012156368210890
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 

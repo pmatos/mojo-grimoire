@@ -140,7 +140,7 @@ loop with no reachable break satisfies a required return because
 control cannot reach the end of the function.
 
 The short path still checks cleanup of live temporaries. The right
-operand remains subject to type checks and instantiation (#346).
+operand remains subject to type checks, but nothing in it is instantiated (#346).
 [Instantiation](semantics-instantiation.md) starts at `main` and uses
 its own test for reachable calls. The broader
 [restriction on tests of integers and lists](semantics-comparisons.md)

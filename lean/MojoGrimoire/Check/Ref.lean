@@ -73,6 +73,12 @@ def iteratesViews : Ty → Bool
   | .listIter t _ => isView t
   | _ => false
 
+/-- Whether `e` gives an element of a dictionary or a deque that a loop visits, which has the origin of the whole
+collection (#1822). -/
+def visitsPairs : Expr → Bool
+  | .method (.var x) _ _ => x.startsWith visitedName
+  | _ => false
+
 /-- Install the origins and lifetime of an explicit binding or a call
 that supplies a place, without evaluating any operands. A reference that
 a call returns points to a part of its origins that only the callee knows
@@ -80,7 +86,8 @@ a call returns points to a part of its origins that only the callee knows
 def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : List Place)
     (m : Bool) : CheckM Unit := do
   let shapes ← refShapes prog e
-  let shapes ← if isView t || iteratesViews t || cutsText e then viewShapes prog e shapes x
+  let shapes ← if x.startsWith visitedName || visitsPairs e then pure shapes
+    else if isView t || iteratesViews t || cutsText e then viewShapes prog e shapes x
     else if returnsPart e then do
       let steps ← shownSteps prog false x e
       pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part x]))

@@ -80,6 +80,16 @@ def isUntypedMember : Expr → Bool
   | .call f _ => [caseOfExpected true, caseOfExpected false, "$braces", "$askedbraces"].contains f
   | _ => false
 
+/-- Whether `e` is a literal in braces: a set, a dictionary, or the arguments of
+an initializer. -/
+def inBraces (e : Expr) : Bool := e matches .call "$setOf" _ | .call "$dict" _
+
+/-- The type that a literal in braces `e` on one side of an operator is expected to
+have, beside another of the type `t`: `t`, when that is a dictionary or a set (#1770), or a vector and `e` holds values (#1813). -/
+def besideBraces (t : Option Ty) (e : Expr) : Ty :=
+  if inBraces e && t.any (fun t => isDictTy t || isSetTy t || e matches .call "$setOf" _ && t.lanes?.isSome) then t.getD .unknown
+  else .unknown
+
 /-- What the declaration of `a` that stands where a value does means, `var a` or
 `ref a` with the callee `f`: no type is known for the name. -/
 def declaredValue? (f : Name) (args : List Expr) : Option (Expr × Option Ty) :=

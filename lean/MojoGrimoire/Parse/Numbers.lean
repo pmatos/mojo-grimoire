@@ -224,10 +224,11 @@ def foldUnary (op : UnOp) (a : Expr) (t : Option Ty) : Expr × Option Ty :=
   | .not, _ | .truth, _ => (.unary op a, some .bool)
 
 /-- The inferred index `r` where the type `exp` is expected of it: that of
-a list, an array or a number, an `Int`, and that of a range, of which no
-type is expected, are converted from a number of another integer type. -/
-def intIndex (exp : Ty) (r : Expr × Option Ty) : Expr :=
-  if (exp == .int || exp == .unknown) && r.2 != some .int && r.2 matches some (.num (.int _)) then
+a list or an array, an `Int`, and that of a range, of which no
+type is expected, are converted from a number of another integer type. The
+index of a value of the type `t`, a number with one lane, is not. -/
+def intIndex (exp : Ty) (r : Expr × Option Ty) (t : Option Ty := none) : Expr :=
+  if !t.any (·.isNum) && (exp == .int || exp == .unknown) && r.2 != some .int && r.2 matches some (.num (.int _)) then
     .unary (.cast (.int .int)) r.1
   else r.1
 

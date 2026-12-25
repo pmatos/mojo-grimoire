@@ -16,7 +16,7 @@ left the tuple but has no name yet. A name is ahead when it is declared before
 it gets its value.
 :::
 
-:::readable MojoGrimoire.Parse.PlannedPart MojoGrimoire.Parse.innerPattern? MojoGrimoire.Parse.plannedParts
+:::readable MojoGrimoire.Parse.wholeMark MojoGrimoire.Parse.PlannedPart MojoGrimoire.Parse.innerPattern? MojoGrimoire.Parse.plannedParts
 *Definition: the names of a nested pattern.* The names in a pattern for a
 tuple are those of its tuples, in the order of the text. The names in a
 sequence are not among them: they are declared when the sequence is taken
@@ -30,6 +30,10 @@ its value by one more move, `[b]` is taken apart, and `c`, which comes after a
 sequence, gets its value last. In an assignment all parts wait like `c`,
 also when no pattern is nested. A tuple
 that is a place stays where it is, and each name copies its part.
+
+In a `for` over tuples that the loop owns, a plain name stands for its part, and what a `var` after it takes waits like `c`. The tuple
+of the plain name stays whole. Each tuple in the pattern is decided by itself: `(x, y), var z` takes the outer one
+apart and leaves the inner one whole.
 :::
 
 ```pins
@@ -44,7 +48,9 @@ MojoGrimoire.Parse.PlannedPart 13454688655552855807
 
 MojoGrimoire.Parse.innerPattern? 9645551887052873395
 
-MojoGrimoire.Parse.plannedParts 17821140947778973382
+MojoGrimoire.Parse.plannedParts 15846611370233023843
 
-MojoGrimoire.Parse.TyEnv.planPattern 8310729335931518751
+MojoGrimoire.Parse.TyEnv.planPattern 16270621607200198571
+
+MojoGrimoire.Parse.wholeMark 14615531855841165811
 ```

@@ -47,7 +47,7 @@ def hashUpdate (prog : Program) (h : Expr) (r : Expr × Option Ty) : Option (Exp
     | .struct s => isAppliedName s || isArchetype prog s
     | _ => true
   guard (hashed && hashable prog t)
-  pure (.call (methodCallee (appliedName "Hasher" [Print.tyText t]) "$into") [h, borrowedTransfer r.1], some .noneType)
+  pure (.call (methodCallee (appliedName "Hasher" [Print.tyText (hashedTy t)]) "$into") [h, borrowedTransfer r.1], some .noneType)
 
 /-- What the place `p` holds, read: the value itself for one that a call
 gives. -/
@@ -66,8 +66,11 @@ def hasherCall (p : Expr) (m : Name) (retype : Ty → Expr → Expr × Option Ty
     Option (Expr × Option Ty) := do
   match m, args with
   | "_update_with_simd", [(e, t)] =>
-    let .num k ← t | return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
-    return (.call (hashNumber k) [p, e], some .noneType)
+    match t with
+    | some (.num k) => return (.call (hashNumber k) [p, e], some .noneType)
+    | t => match t.bind (·.lanes?) with
+      | some v => return (.call (hashLanes v) [p, borrowedTransfer e], some .noneType)
+      | none => return (.call vectorOutside [p, borrowedTransfer e], some .noneType)
   | "update", args =>
     let bytes (r : Expr × Option Ty) : Expr := match r.1 with
       | .list .unknown _ => (retype byteSpan r.1).1
@@ -113,7 +116,7 @@ def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opti
   let [r] := args.get | none
   let t ← materialized r.1 r.2
   guard (hashable prog t)
-  pure (.call (methodCallee ("Hasher[" ++ Print.tyText t ++ "]") "$of") [borrowedTransfer r.1],
+  pure (.call (methodCallee ("Hasher[" ++ Print.tyText (hashedTy t) ++ "]") "$of") [borrowedTransfer r.1],
     some (.num (.int .uint64)))
 
 /-- Whether a value of the type `t` can be hashed as a field. An applied type

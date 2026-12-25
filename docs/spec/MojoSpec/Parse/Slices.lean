@@ -20,6 +20,12 @@ recorded as one. The call takes the written parts, in order, and its name
 records which parts are written.
 :::
 
+:::readable MojoGrimoire.Parse.convertedView
+*Definition: a list that is assigned to a view.* Where a variable `v` holds a view, `v = xs` for a
+list `xs` converts the list, and the result is the slice of its whole. Since the conversion
+has a rule of its own, it differs from the slice `v = xs[:]` in its start, which is `None`.
+:::
+
 :::readable MojoGrimoire.Parse.sliceMaker MojoGrimoire.Parse.sliceIndex MojoGrimoire.Parse.keywordSlice
 *Definition: a slice as one of several indices.* In `p[a:b, i]` and `p[k=a:b]` the slice is
 one argument of the getter, the `Slice` with its parts.
@@ -35,6 +41,8 @@ parts that no getter takes, as a list literal is.
 :::
 
 ```pins
+MojoGrimoire.Parse.convertedView 0
+
 MojoGrimoire.Parse.sliceMaker 11860638024592574707
 
 MojoGrimoire.Parse.sliceIndex 4717502331711888960

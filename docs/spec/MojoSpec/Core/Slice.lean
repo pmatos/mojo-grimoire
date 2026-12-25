@@ -35,6 +35,11 @@ integer and `l` when no getter takes it. An assignment to a slice has the name `
 same marks.
 :::
 
+:::readable MojoGrimoire.Core.convertedSlice
+*Definition: the conversion of a list to a view.* Where a list is assigned to a variable that holds
+a view, the list becomes the slice of its whole, with `None` as its start.
+:::
+
 :::readable MojoGrimoire.Core.allSlices MojoGrimoire.Core.sliceOf MojoGrimoire.Core.storeOf MojoGrimoire.Core.sliced MojoGrimoire.Core.getterName
 *Definition: the slice of a name.* A method name is the call of a slice,
 or an assignment to one, when it is that slice's name. An error that says that no method fits a slice,
@@ -78,6 +83,8 @@ MojoGrimoire.Core.sliced 14311611801389036172
 MojoGrimoire.Core.getterName 13097324448116498475
 
 MojoGrimoire.Core.literalShown 17729476054590453500
+
+MojoGrimoire.Core.convertedSlice 0
 
 MojoGrimoire.Core.sliceTyName 18329597871653417243
 

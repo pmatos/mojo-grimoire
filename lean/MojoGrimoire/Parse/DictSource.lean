@@ -35,6 +35,12 @@ struct Pairs:
         self._entries = List[Entry]()
         self._table = _tableNew(0)
 
+    @staticmethod
+    def _sized(capacity: Int) -> Pairs:
+        var result = Pairs()
+        result._table = _tableNew(capacity)
+        return result^
+
     def _hash(self, key: K) -> Int:
         var hasher = Hasher()
         hasher._update(key)
@@ -81,7 +87,7 @@ struct Pairs:
         else:
             self._entries[i] = entry^
 
-    def __getitem__(ref self, key: K) raises Missing -> ref [self._entries[0].value] V:
+    def __getitem__(ref self, ref key: K) raises Missing -> ref [self._entries[0].value] V:
         var i = self._find(key, self._hash(key))
         if i < 0:
             raise MISSING
@@ -110,7 +116,7 @@ struct Pairs:
         var entry = self._entries._take(i)
         return entry^
 
-    def pop(mut self, key: K) raises Missing -> V:
+    def pop(mut self, ref key: K) raises Missing -> V:
         var i = self._find(key, self._hash(key))
         if i < 0:
             raise MISSING
@@ -147,6 +153,17 @@ struct Pairs:
     def clear(mut self):
         self._entries.clear()
         self._table = _tableCleared(self._table)
+
+    def _size(self) -> Int:
+        return len(self._entries)
+
+    def _at(self, i: Int) -> Int:
+        return _tableAt(self._table, i)
+
+    def _remove(mut self, i: Int):
+        var k = _tableAt(self._table, i)
+        self._table = _tableRemoved(self._table, k)
+        _ = self._entries._take(k)
 
     def _next(mut self) -> K:
         var entry = self._nextEntry()

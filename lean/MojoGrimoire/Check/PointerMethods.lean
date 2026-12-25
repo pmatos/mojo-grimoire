@@ -60,9 +60,12 @@ def anyPointer (t : Ty) (x : Name) : Param :=
 write this name, so no origin in the type of the receiver is it. -/
 def pointedSelf : Name := "$self"
 
-/-- The method `pointerMaker` of a value of type `t`. -/
-def pointerMakerSig (t : Ty) : Signature :=
-  ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo t pointedSelf, none, false⟩
+/-- The method `pointerMaker` of a value of type `t`. With an argument, the pointer only reads: a
+function that borrows its argument makes one (#1825). -/
+def pointerMakerSig (t : Ty) (reads := false) : Signature :=
+  if reads then ⟨some ⟨.ref, pointedSelf, t⟩, [⟨.read, "reads", .bool⟩],
+    .listIter t (.pointer .reading (.parts [⟨pointedSelf, []⟩])), none, false⟩
+  else ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo t pointedSelf, none, false⟩
 
 /-- The method of a pointer that gives a view of the values from its target on,
 Mojo's `Span(unsafe_ptr=p, length=n)` (#1903). -/
@@ -100,14 +103,27 @@ library. -/
 def helperMethods : List Name :=
   ["write", "$writeCopy", "$writeMade", "unsafe_write_move_from", "swap_pointees", "unsafe_deinit_pointee_with"]
 
+/-- The methods of a list that give a pointer to its storage, beside `unsafe_ptr`, and the steps from the
+list to the origin of that pointer (#1219). `_storage_ptr` points to the first element, with the origin of the
+list itself, so a change of the list does not end it. `_unsafe_next_uninit_ptr` points behind the last
+element, with the origin of the elements. -/
+def storagePointers : List (Name × List OriginStep) :=
+  [("_storage_ptr", []), ("_unsafe_next_uninit_ptr", [.element])]
+
 /-- The signature of `unsafe_ptr` of a list, an array or a view of type `t`,
-which gives a pointer to its first element (#1903). That of a view of a text
+which gives a pointer to its first element (#1903), and of the other methods `m` of a list that give one
+(`storagePointers`). That of a view of a text
 points to the first byte that it shows, which it may only read (#2086), and that
-of a `StaticString` to a byte that never dies (#1820). -/
-def elementsPointer (t : Ty) : Option Signature :=
+of a `StaticString` to a byte that never dies (#1820). Such a method named without a call is
+`unsupportedBoundMethod` (`boundMethod?`, #1219). -/
+def elementsPointer (t : Ty) (m : Name := "unsafe_ptr") : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩
-  match t with
+  if m != "unsafe_ptr" then
+    match t with
+    | .list u => (storagePointers.lookup m).bind (sig u)
+    | _ => none
+  else match t with
   | .listIter (.struct "$text") (.view _) =>
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], bytePointer .reading (.parts [⟨pointedSelf, []⟩]), none, false⟩
   | .struct "StaticString[]" => some ⟨some ⟨.read, pointedSelf, t⟩, [], bytePointer .reading .static, none, false⟩

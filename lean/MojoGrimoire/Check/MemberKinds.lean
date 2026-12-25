@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CollectionMembers
 import MojoGrimoire.Check.MemberNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.TypeNames
@@ -43,6 +44,7 @@ def namedMembers? (prog : Program) (s : Name) : Option Members :=
   if isTupleName s then some tupleMembers
   else if isOptionalName s then some optionalMembers
   else if s == codepointName then some codepointMembers
+  else if isAppliedName s then (genericOf? s).bind collectionMembers?
   else if (findStruct prog s).any (!isLibraryDType ·) then none
   else match s with
     | "DType" => some dtypeMembers

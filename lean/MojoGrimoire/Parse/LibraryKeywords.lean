@@ -15,6 +15,19 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- What the call of the method `m` with the arguments `args` passes when nothing
+declares `m`: the values alone. `fromkeys` of a dictionary has the parameters
+`keys` and `value`, and takes nothing when the arguments do not bind to them. -/
+def unboundValues (m : Name) (args : List Expr) : List Expr :=
+  let (names, values) := (args.map splitKeyword).unzip
+  -- A variant's `set` has two initializers of its value (`variantCall?`).
+  if (m == "set" || m.startsWith "set[") && names != [some "value"] then args else
+  if m != "fromkeys" || names.all (·.isNone) then values else
+  match names, values with
+  | [some "value", some "keys"], [v, k] => [k, v]
+  | [x, some "value"], _ => if x.all (· == "keys") then values else []
+  | _, _ => []
+
 /-- What a call passes for a parameter: the argument at a place in the text, or
 the number that the library gives a parameter that is left out. -/
 inductive Filler where
@@ -131,5 +144,11 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     | some i => given.set i (some "flush", Expr.call (functionName "flush" [Print.tyText .bool]) ((given[i]?).map (·.2)).toList)
     | none => given
   pure (f, TextLayout.mark { sep := place "sep", stop := place "end", joined := if last == 0 || flush.isNone then [] else [last] } :: given.map (·.2))
+
+/-- Whether the call `p.m()` on a number `p` of type `t` lacks the arguments that the
+method `m` takes, if the model names its parameters. A literal has no `__hash__`. -/
+def lacksArguments (p : Place) (t : Ty) (m : Name) : Bool :=
+  (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty &&
+    !(m == "__hash__" && p matches .deref _ (.int _) | .deref _ (.num (.literal _)))
 
 end MojoGrimoire.Parse

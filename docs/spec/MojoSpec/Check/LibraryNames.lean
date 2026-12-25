@@ -52,7 +52,8 @@ and `prefix` by keyword only. `exit` takes nothing, or `code`.
 and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
 String have the names that the definitions list, and `write_to` and `write_repr_to` take `writer`, `__hash__` takes
 `hasher`. The library states a list's
-`append` and `insert` with names, yet they take none by keyword.
+`append` and `insert` with names, yet they take none by keyword. `Dict(…)` without types takes
+`copy` or `move` only.
 :::
 
 :::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.systemParameters MojoGrimoire.Check.keywordOnly
@@ -138,7 +139,7 @@ MojoGrimoire.Check.listOnly 18238503291913635311
 
 MojoGrimoire.Check.requiredNames 15396166862337630517
 
-MojoGrimoire.Check.namesArguments 14283987850627725048
+MojoGrimoire.Check.namesArguments 9007493829060242260
 
 MojoGrimoire.Check.iterationParameters 11561592054670394556
 ```

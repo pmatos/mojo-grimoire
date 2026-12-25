@@ -23,7 +23,8 @@ one expected, and when a setter writes the element assigned to.
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
-reference. An assignment to a place that an arm reads makes the value first.
+reference. A conditional that is assigned has the type of what reading the place
+gives, `s[i]` with a getter too. An assignment to a place that an arm reads makes the value first.
 A comprehension that is the whole value fills the place itself (see a comprehension
 given to a place).
 `var a: Span[T, origin_of(xs[0])] = e` makes the value of that type first, which `e` must

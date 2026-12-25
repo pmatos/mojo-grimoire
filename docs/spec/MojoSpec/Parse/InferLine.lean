@@ -33,7 +33,8 @@ first, once (`bindPointed`): `q()[].n += 1` calls `q` once. The offset in
 `p[unsafe_offset=i] = e` is read before `e` in the same way (`offsetTarget`), so
 an `e` that changes `i` still writes where the pointer led before. In
 `v.s[i] = e`, where `v.s` holds a view, the calls in `i` run, then the view is read
-(`heldTarget`), then `e` runs, and the write needs `v` no more. A value that
+(`heldTarget`), then `e` runs, and the write needs `v` no more. The view that `f()` returns in
+`f()[i] = e` is read first too. A value that
 is saved too is made after them.
 :::
 

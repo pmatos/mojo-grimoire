@@ -147,12 +147,12 @@ def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
   | .field p f => do
     let l ← placeAt prog env p
     let t ← (fieldOf prog l.ty f).toOption
-    return l.below (.field f) t
+    return if (loopedOver? (.field p f)).isSome then { l with ty := t } else l.below (.field f) t
   | .index p i => do
     let l ← placeAt prog env p
-    -- The name of a `for ref` over a list has the origin of the list.
+    -- The name of a `for ref` over a list or a dictionary has its origin.
     match l.ty with
-    | .list t => if (loopedOver? (.index p i)).isSome then return { l with ty := t }
+    | .list t => if (loopedOver? (.index p i)).isSome then return { l with ty := t, origin := l.origin.withoutEntries }
     | _ => pure ()
     l.element
   | .transferred p => placeAt prog env p
@@ -249,6 +249,14 @@ def argTyAt (prog : Program) (env : OriginEnv) (prm : Param) (a : Expr) : Option
   | .place p => ((placeAt prog env p).map (·.passedTy prog env prm)).orElse fun _ => exprTyAt prog env a
   | _ => exprTyAt prog env a
 
+/-- The arguments `passed` as the types of the parameters `params` meet them. Only a `ref` parameter stands for a
+place of the caller there. The origin of any other is its own, which no pointer of the caller has. The receiver of a
+method of a list, a pointer or a view is the caller's place. -/
+def ownOrigins (params : List Param) (passed : List PassedOrigin) : List PassedOrigin :=
+  passed.map fun a =>
+    if params.any fun p => p.name == a.name && p.conv != .ref && (p.name != "self" || a.ty matches .struct _) then
+      { a with origin := .parts [⟨"$param " ++ a.name, []⟩] } else a
+
 /-- The signature `sig` as the call that passes `args`, and `self` as its
 receiver, meets it (`substOrigins`). -/
 def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self : Option Place)
@@ -258,8 +266,10 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     | some s, some l => [⟨s.name, l.ty, (l.givenTo prog env sig.result).origin, passedKind s.conv (some l)⟩]
     | _, _ => []
   let passed := recv ++ passedArgs prog env sig.params args
-  let subst := substOrigins sig.allParams passed
-  { sig with params := sig.params.map (fun p => { p with ty := subst p.ty }), result := subst sig.result }
+  let own := substOrigins sig.allParams (ownOrigins sig.allParams passed)
+  { sig with
+    params := sig.params.map (fun p => { p with ty := own p.ty })
+    result := substOrigins sig.allParams passed sig.result }
 
 /-- What `p[]` gives for the place `l`, as an origin names it: the target of a pointer, or the
 reference that the method `__getitem__` of a struct returns, such as that of the owner of a value. -/
@@ -275,7 +285,7 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
   (env p.root).bind fun l => p.steps.foldlM (init := l) fun l s => match s with
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
     | .index => l.element
-    | .indexBy path => if (indexError prog (fun x => (env x).map (·.ty)) path).isNone then l.element else none
+    | .indexBy parts => if (indexError prog (fun x => (env x).map (·.ty)) parts).isNone then l.element else none
     | .origin => if isPointer l.ty then l.element else if isView l.ty then some l else none
     | .pointee => l.pointee prog
     | .mut can => some { l with kind := if can then l.kind else .reading }

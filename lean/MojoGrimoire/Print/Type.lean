@@ -3,7 +3,7 @@ import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.Raising
 
-/-! Printing types, strings and the conventions of parameters. -/
+/-! Printing types, strings, the conventions of parameters and the names of atomic operations. -/
 
 namespace MojoGrimoire.Print
 
@@ -42,13 +42,21 @@ def stringText (s : String) : String :=
       else acc.push c) "\""
   body.push '"'
 
+/-- A part of an index in an origin, as Mojo writes it. Of the calls and the subscripts in the index only what
+they name is kept, so the text is one that is read as the same part. -/
+def indexPartText : IndexPart → String
+  | .value path => ".".intercalate path
+  | .element path => ".".intercalate path ++ "[0]"
+  | .result f => f ++ "()"
+  | .mention path => "len(" ++ ".".intercalate path ++ ")"
+
 /-- The place that an origin names, as Mojo writes it: any index stands for all
 those of a list or an array. -/
 def originPartText (p : OriginPart) : String :=
   p.root ++ String.join (p.steps.map fun
     | .field f => "." ++ f
     | .element | .index => "[0]"
-    | .indexBy path => "[" ++ ".".intercalate path ++ "]"
+    | .indexBy parts => "[" ++ " + ".intercalate (parts.map indexPartText) ++ "]"
     | .pointee => "[]"
     | .origin => ".origin"
     | .mut _ => "")
@@ -137,8 +145,8 @@ def tyText : Ty → String
   | .listIter (.struct "$text") (.held k o) => "StringSpan[" ++ originText k o ++ "]"
   | .listIter t (.held k o) =>
     (match k with
-      | .changing => "Span[mut=True, "
-      | .reading => "Span[mut=False, "
+      | .changing => "MutSpan["
+      | .reading => "ImmSpan["
       | _ => "Span[") ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
@@ -199,5 +207,12 @@ def raisingText : Raising → String
 /-- The text `s` of a value where a bracket follows: `x^[0]` would be a `^` between
 `x` and a list, so a transfer stands in parentheses. -/
 def indexedText (s : String) : String := if s.endsWith "^" then "(" ++ s ++ ")" else s
+
+/-- The name of the operation that `Atomic[T].m(…)` calls, whose method is named
+`m`: the one that a program writes, marked when an ordering stands beside it
+(`orderedForm`). -/
+def operationName (m : Name) : Name :=
+  let written (m : Name) : Name := if m.startsWith "$" then (m.drop 1).toString else m
+  ((orderedForm? m).map (orderedForm <| written ·)).getD (written m)
 
 end MojoGrimoire.Print

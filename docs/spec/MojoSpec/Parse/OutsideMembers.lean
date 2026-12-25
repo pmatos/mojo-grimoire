@@ -17,7 +17,7 @@ no error: a name that the type lacks is.
 *Definition: unavailable list members.* The members of `List` whose
 types are not specified yet are those listed: the method that gives the
 list's allocation, and private members that use its type.
-The length field, growth, annotations and storage teardown are defined.
+The length field, growth, annotations, the pointers to the storage and its teardown are defined.
 A name that `List` lacks is no such member, and stays an unknown
 attribute.
 :::

@@ -89,7 +89,7 @@ reads it, so a `mut` parameter is given a new view, which may not change (#1225)
 def passedName (prog : Program) (env : TyEnv) (prm : Param) (x : Name) : Expr :=
   if prm.conv == .mutable && env.loopViews.contains x then
     if prm.ty matches .listIter (.struct "$text") _ then readingView (.place (.var x)) else .method (.var x) wholeSlice []
-  else (inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
+  else (env.inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
 
 /-- The type of the callee `c` of a call that inference has read, when it is a
 C function called for a result of the type that `t` gives: what the arguments

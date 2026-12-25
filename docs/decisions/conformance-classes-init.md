@@ -50,8 +50,8 @@ instantiates. At `-O1` and above it drops the right operand of `or`
 after a variable that holds `True`, a compiler bug (D-0014), and also
 the right operand of `and` after a variable that holds `False`, and a
 dead `if` branch. At every level it drops the operand after a literal
-`True or` or `False and`. The model rejects all of these; #346 asks
-about all but D-0014's. A literal whose elements are not all `Int`s gives
+`True or` or `False and`, and there the model accepts them too (#346). It
+rejects the others, as `-O0` does (D-0014). A literal whose elements are not all `Int`s gives
 the first message where it initializes the `Int`, and "cannot be converted
 from list literal" where it is converted (#153). The table of positions is
 on [semantics-lists.md](semantics-lists.md).

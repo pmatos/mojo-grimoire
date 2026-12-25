@@ -1,9 +1,11 @@
+import MojoGrimoire.Check.TypeArity
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CallNames
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Parse.RefCalls
 
@@ -54,9 +56,17 @@ argument too many. -/
 def variantValues (args : List Expr) : P (List Expr) := do
   let (names, values) := (args.map splitKeyword).unzip
   if names.all (·.isNone) || names == [some "value"] then return values
-  if names.any fun x => [some "copy", some "move", some "init_with"].contains x then
-    fail "a variant made from another variant or by a function"
+  if names == [some "init_with"] then return args
   pure (values ++ [.int 0])
+
+/-- What `Variant(…)` with the arguments `args` makes: with `copy=` or `move=` the type is
+that of the value. One value gives no types to choose from, which is an error of
+its instantiation, and no initializer takes another number. -/
+def bareVariant (args : List Expr) : Expr :=
+  match args.map splitKeyword with
+  | [(some x, e)] => if x == "copy" || x == "move" then .call "Variant" args else .call (noMatchName "Variant") [e]
+  | [(none, _)] => .call typeMissing []
+  | es => .call (noMatchName "Variant") (es.map (·.2))
 
 /-- The arguments `args` of the construction of a static tuple (#2060), whose
 one value may be given by its name, `fill`. No initializer has another name. -/
@@ -65,10 +75,10 @@ def staticValues (args : List Expr) : P (List Expr) := do
   pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
 
 /-- The generic types that `collectionValue` makes. -/
-def collectionNames : List Name := ["Deque", "LinkedList", "BinaryHeap", "BitSet"]
+def collectionNames : List Name := ["Dict", "Deque", "LinkedList", "BinaryHeap", "BitSet"]
 
 /-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
-def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter"] ++ collectionNames
+def memberTypes : List Name := ["Variant", "StaticTuple", "IndexList", "Counter"] ++ collectionNames
 
 /-- What the arguments `args` make of the type `t`, an application of the
 generic type `g` of deques, linked lists, heaps or sets of small numbers, or
@@ -215,12 +225,16 @@ def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr
 /-- Reads `Span[T, o](unsafe_ptr=p, length=n)`, where `type` reads the type and
 `args` the arguments, when that is what comes next. -/
 def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
-  let .ok (.listIter _ (.view access), rest) := type.run (← get) | return none
+  let .ok (.listIter _ kind, rest) := type.run (← get) | return none
+  let reads ← match kind with
+    | .view access => pure (access == .reading)
+    | .held k _ => pure (k == .reading)
+    | _ => return none
   unless [.sym "(", .ident "unsafe_ptr"].isPrefixOf (rest.toks.map (·.tok) |>.take 2) do return none
   set rest
   let _ ← next
   let view := Expr.call "Span" (← args)
-  if access == .reading then return some (.method (← callPlace view) "$reading" []) else return some view
+  if reads then return some (.method (← callPlace view) "$reading" []) else return some view
 
 /-- Reads `Self.m(…)`, the call of a method of the struct being read, whose arguments `args` reads, when that
 is what comes next and the struct has origin parameters: each stands for itself there. The name of the struct
@@ -249,6 +263,11 @@ def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr))
       if (← atSym "]") || (← atSym ",") then return some (typeValue t)
       expectSym "("
       return some (.call typedSpan (.list t [] :: (← args)))
+  if x == "StringSpan" && (← bracketsFollow x) then
+    let .ok (t@(.listIter _ (.held ..)), rest) := type.run (← get) | return none
+    unless rest.toks.head?.any (·.tok == .sym "(") do return none
+    set { rest with toks := rest.toks.drop 1 }
+    return some (.call typedSpan (.list t [] :: (← args)))
   if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then
     let s := (← get).ownStruct
     let _ ← next
@@ -289,6 +308,10 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     return .list t (← args)
   if generic == some "Atomic" && (← acceptSym ".") then
     let m ← memberName
+    if ← orderingNext m then
+      let k ← orderingArgument m
+      expectSym "("
+      return .list t [.call (staticMark ++ orderedForm (pointedForm m)) (.int k :: (← args))]
     expectSym "("
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("
@@ -313,16 +336,26 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
     let es ← read values
     return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
   unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || collectionNames.contains x do return none
+  -- A program may have a `Dict` of its own, but none with this name of a parameter,
+  -- which the printer gives an argument that fits no initializer.
+  if x == "Dict" && (← peek3) != some (.ident "none0") then return none
   unless ← appliesHere x do return none
-  if x == "Variant" then fail "a variant without its types"
+  if x == "Variant" then return some (← bareVariant <$> read args)
   if x == "StaticTuple" || x == "IndexList" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
   if x == "Counter" then return some (.call counterCall (← read values))
   some <$> (do collectionValue x none (← read args))
 
+/-- Whether `p` names a type of variants. -/
+def namesVariant (p : Place) : Bool :=
+  match p with
+  | .var x => isVariantName x
+  | _ => false
+
 /-- Whether `m` names a method of a type of the library with arguments in
-brackets, as in `v.slice[4]()` or `v.isa[Int]()`. -/
-def takesBrackets (m : Name) : Bool :=
-  (takesLanes m || isVariantMethod m || isStaticMethod m) && m.endsWith "]"
+brackets, as in `v.slice[4]()` or `v.isa[Int]()`, or the initializer of the type `p` of variants
+with them. -/
+def takesBrackets (p : Place) (m : Name) : Bool :=
+  (takesLanes m || isVariantMethod m || isStaticMethod m || m.startsWith "__init__[" && namesVariant p) && m.endsWith "]"
 
 /-- What an expression that starts with the applied type `t` of the generic type
 `x` reads as: the type, where it ends an index of a variant; the type before a
@@ -335,9 +368,17 @@ def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
   let given : P (List Expr) := do
     expectSym "("
     args
+  let lacks := match t with
+    | .fn ps _ _ => Check.lacksArguments x ps.types.length
+    | _ => false
+  if lacks && (← atSym "(") then
+    let es := (← given).map (splitKeyword · |>.2)
+    return .expr (.call (if x == "Dict" && es.isEmpty then x else noMatchName x) es)
   if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
-  if x == "Variant" then return .expr (.list t (← variantValues (← given)))
-  if collectionNames.contains x then return .expr (← collectionValue x t (← given))
+  let copies := [some (.ident "copy"), some (.ident "move")].contains (← peek2) && (← peek3) == some (.sym "=")
+  if x == "Variant" && (t matches .fn .nil ..) then return .expr (bareVariant (← given))
+  if x == "Variant" && !copies then return .expr (.list t (← variantValues (← given)))
+  if collectionNames.contains x && !copies then return .expr (← collectionValue x t (← given))
   .expr <$> appliedCall t values args
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is

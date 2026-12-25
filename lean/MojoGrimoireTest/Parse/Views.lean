@@ -94,11 +94,17 @@ private def roundTrip (body : List String) (before : List String := []) : Bool :
 #guard prints ["print(f(xs[1:]))"] ["2"]
   ["def f[E: Copyable](s: Span[E, _]) -> Int:", "    return len(s)"]
 
--- Outside the subset: a value that holds views.
-#guard outside ["var l = List[Span[Int, origin_of(xs[0])]]()"]
-
--- The origin of a whole variable is not that of its elements.
+-- The origin in the type of a view is exact: a view of a list has that of the elements.
+#guard prints ["var l = List[Span[Int, origin_of(xs[0])]]()", "print(len(l))"] ["0"]
 #guard rejects ["var a: Span[Int, origin_of(xs)] = xs[1:]"] (· matches .typeMismatch ..)
+
+-- A view into a value that no variable holds only reads, and the value lives as long as the view.
+private def holder : List String :=
+  ["struct K(Movable):", "    var l: List[Int]", "    def __init__(out self):", "        self.l = [1, 2]",
+   "    def v(ref self) -> Span[Int, origin_of(self.l[0])]:", "        return self.l[:]",
+   "    def __deinit__(deinit self):", "        print(\"end\")"]
+#guard prints ["var a = K().v()", "print(xs[0])", "print(a)"] ["1", "[1, 2]", "end"] holder
+#guard rejects ["var a = K().v()", "a[0] = 3"] (· matches .immutablePlace _) holder
 
 #guard roundTrip ["f(xs)", "var a: Span[mut=False, Int, _] = xs[0:]"]
   ["def f(s: Span[Int, _], t: Span[mut=True, Int, _]) -> Span[Int, s.origin]:", "    return s"]

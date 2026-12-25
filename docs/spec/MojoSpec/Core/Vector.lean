@@ -26,13 +26,14 @@ values of its parameters, a number that no vector has stands for each number
 of lanes, or number in brackets, that is not known.
 :::
 
-:::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee
+:::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee MojoGrimoire.Core.anyLengthPrefix MojoGrimoire.Core.anyLengthOf?
 *Definition: an operation on vectors.* It is named by a method or a function,
 the numbers in its brackets, the type of the vector it is called on, and one
 more type of vector: that of its result, or of its other operand. The operator
 `+` on vectors, for example, is the operation `__add__`, and
 `v.slice[2, offset=1]()` is `slice` with the number 1 and a result of two
-lanes. An operation whose result nothing fixes has no meaning here.
+lanes. An operation whose result nothing fixes has no meaning here. The
+constructions `SIMD[t, n](fill=b)` and `SIMD[t](x)` have names of their own.
 :::
 
 :::readable MojoGrimoire.Core.vectorMethods MojoGrimoire.Core.vectorParameters MojoGrimoire.Core.reductionNames MojoGrimoire.Core.isVectorMethod
@@ -171,4 +172,8 @@ MojoGrimoire.Core.VectorCall.isOpen 6378823081204499940
 MojoGrimoire.Core.VectorTy.key 3712955121025653120
 
 MojoGrimoire.Core.VectorTy.ofKey? 11478109979262480040
+
+MojoGrimoire.Core.anyLengthPrefix 765564932016897120
+
+MojoGrimoire.Core.anyLengthOf? 5957798262963747134
 ```

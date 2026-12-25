@@ -71,7 +71,8 @@ and an element with no move initializer of its own moves its fields
      copyable. `v` is converted to `T` as an argument is (`ci_f64`, `ci_im`,
      `ci_opt`, `ci_empty`).
    - `List[T](unsafe_uninit_length=k)` has `k` elements without a value
-     (`ct_un*`).
+     (`ct_un*`). An assignment gives one its value, also through a raw address
+     (`un_*`, `ur_*`).
    - `List[T](e)` with a list, an array, a view, a range, a dictionary or a
      set copies every element. Each copy moves three times on its way in, and the next
      element is copied only after that (`ct_pos*`, `mc_*`). `e` is borrowed, so `ys^` and
@@ -199,8 +200,6 @@ The programs on which the model is behind are in `behind.json`. By cause:
 - A `for` over an array literal, or over `a^`, moves the array whole into the
   iterator, and all its elements once more when the iterator dies, those that
   the loop has taken too (`lx_forlit`, `lx_for_*`, #1594).
-- `var x = f()`, where `f` may raise and nothing uses `x`: the value moves once
-  more before it dies (`lr_4`, `lt_it2`, #1594).
 - `List` of `map` stops the model, which should reject it (`it_map`, #1825), and
   `it_generic` is rejected with another class.
 - The others need a feature of their own: `in`, `write_to`, a dictionary or a

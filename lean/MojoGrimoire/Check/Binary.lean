@@ -309,7 +309,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     -- The complete type pass has already checked the other operand.
     -- A literal that decides the result contributes its own value.
     -- The short path still checks its cleanup, including unrelated drops.
-    if sa.phase == .flow && logic && shortCircuit op a then return ← rightTemps (pure ta)
+    if sa.phase != .type && shortCircuit op a then return ← rightTemps (pure ta)
     let ka ← mark
     let rest (tb : Ty) (copyB : Bool) : CheckM Ty := do
       if copied && late then requireImplicitCopy prog ta

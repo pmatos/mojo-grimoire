@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.LibraryForeign
+import MojoGrimoire.Core.ForeignLayout
 import MojoGrimoire.Core.SystemCall
 
 /-!
@@ -28,11 +29,12 @@ def foreignEvent (prog : Program) (f : Name) (fixed : Option Nat) (ps : FnParams
   if (callRegisters? f).isSome then none else
   let ts := ps.toList.map (·.2.2)
   if ts.any (· matches .string | .str _) then some (.fail (.violatedConstraint .string externalCall)) else do
-  let args ← ts.mapM (foreignKinds prog)
+  let result ← foreignKinds prog r
+  let args ← argumentKinds prog result ts
   let args := match fixed with
     | some n => (args.take n).flatten ++ [.rest]
     | none => args.flatten
-  return .foreign f args (← foreignKinds prog r true)
+  return .foreign f args result
 
 /-- Records the calls of C functions in the library's `print`. -/
 def recordPrint : CheckM Unit := do

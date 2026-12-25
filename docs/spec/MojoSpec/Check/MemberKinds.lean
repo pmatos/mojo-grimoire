@@ -56,7 +56,7 @@ MojoGrimoire.Check.numberLacks 1178916547959041660
 
 MojoGrimoire.Check.stringKind? 3680577814193490185
 
-MojoGrimoire.Check.namedMembers? 9064967225575778542
+MojoGrimoire.Check.namedMembers? 16296303204408667448
 
 MojoGrimoire.Check.memberKind? 8487645474203106151
 

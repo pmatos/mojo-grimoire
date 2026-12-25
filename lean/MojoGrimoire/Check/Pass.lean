@@ -263,7 +263,7 @@ a view whose type names its origin is a view as any other there, and the other w
 def shownAs (prog : Program) (t u : Ty) (p : Place) : CheckM Ty := do
   if isView t && isHeldView u then pure (heldViewTy (match u with | .listIter v _ => v | v => v))
   else if isHeldView t && isView u then
-    pure ((exprTyAt prog (scopeOrigins (← get).vars) (.method p viewHeld [])).getD u)
+    pure ((exprTyAt prog (scopeOrigins prog (← get).vars) (.method p viewHeld [])).getD u)
   else pure u
 
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of

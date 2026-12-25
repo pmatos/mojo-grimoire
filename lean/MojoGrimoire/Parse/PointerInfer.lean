@@ -82,9 +82,11 @@ def TyEnv.heldElement (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : E
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
-def pointerMade : Expr → Expr
-  | .place p => .method p pointerMaker []
-  | e => .method (.deref "$refPointer" e) pointerMaker []
+def pointerMade (e : Expr) (reads := false) : Expr :=
+  let p := match e with
+    | .place p => p
+    | e => .deref "$refPointer" e
+  .method p pointerMaker (if reads then [.bool true] else [])
 
 /-- The view that `args` make, `unsafe_ptr=p, length=n`: of the `n` values from
 the target of the pointer `p` on (#1903). -/

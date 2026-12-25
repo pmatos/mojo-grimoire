@@ -266,7 +266,9 @@ struct Elements:
         for i in range(len(self._entries)):
             if i > 0:
                 writer._writeOne(\", \")
+            writer._writeOpen()
             writer._writeOne(self._entries[_tableAt(self._table, i)])
+            writer._writeClose()
         writer._writeOne(\"}\")
 "
 

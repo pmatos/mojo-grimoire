@@ -318,11 +318,11 @@ def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
     | .transfer p => originPlaces prog (.place p)
     | _ => originPlaces prog e
   for p in ps do
-    -- The name of a `for ref` has the origin of the whole list or array.
+    -- The name of a `for ref` has the origin of the whole list, array or dictionary.
     let p ← match loopedOver? p with
       | some q => do
         let t ← tryCatch (placeTy prog q) fun _ => pure .unknown
-        pure (if t matches .list _ | .array .. then q else p)
+        pure (if t matches .list _ | .array .. | .struct _ then q else p)
       | none => pure p
     shapes := shapes ++ (← placeShapesOr prog p)
   pure shapes
@@ -330,7 +330,7 @@ def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
 /-- What the view in the place `p`, passed as an argument, shows, and whether it may
 change it, when its type names its origin (`isHeldView`). -/
 def heldLoc (prog : Program) (p : Place) : CheckM (Option (List Place × Bool)) := do
-  if (exprTyAt prog (scopeOrigins (← get).vars) (.place p)).any isHeldView then
+  if (exprTyAt prog (scopeOrigins prog (← get).vars) (.place p)).any isHeldView then
     locOf prog (.method p heldShown [])
   else pure none
 

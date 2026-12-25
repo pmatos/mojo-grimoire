@@ -26,7 +26,8 @@ table is built anew, every pair in it moves twice, in the order of the places.
   its hash gives. Room is made first.
 - `d[k]` returns a reference to the value of $`k`, or raises
   `DictKeyError` when there is none. The reference has the origin of the values, so it ends when the dictionary
-  changes, whichever key the change names. `k in d` is
+  changes, whichever key the change names. Its key and that of `d.pop(k)` are `ref`
+  parameters, so that only some values convert to the type of the keys. `k in d` is
   `d.__contains__(k)`.
 - `d.setdefault(k, x)` stores the pair only where $`k` is no key yet, and
   returns a reference to its value.
@@ -35,6 +36,7 @@ table is built anew, every pair in it moves twice, in the order of the places.
   stored last, or raises `EmptyDictError`.
 - `d.insert(k, v)` stores a pair and gives the old one of $`k`, if any.
 - `d.clear()` destroys every pair and keeps the size of the table.
+- `Dict[K, V](capacity=n)` is empty, with a table for $`n` pairs.
 - A loop that owns $`d` takes out the pair whose key was stored first, or
   only its key.
 - `len(d)` is the number of pairs, and $`d` is true when it has one.
@@ -63,7 +65,7 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 ```pins
 MojoGrimoire.Parse.entrySource 14389146055395154569
 
-MojoGrimoire.Parse.dictSource 9729073904728986366
+MojoGrimoire.Parse.dictSource 10841118968384282919
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 

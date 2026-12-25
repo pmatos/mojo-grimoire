@@ -71,4 +71,3 @@ The model agrees with 278 of the 292 probes. `behind.json` lists the others:
   moves them, by `T(copy=x)` and by name (`keep_*`, `t1_l*`,
   `cp_struct_trivial_move`).
 - A copy of a copy that nothing reads (`q_live_unread`).
-- `and` of a struct and a `Bool` (`q_and`, #2047).

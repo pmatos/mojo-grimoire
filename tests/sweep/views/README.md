@@ -73,11 +73,19 @@ The probes named `cv_*`, `op_*`, `mb_*`, `sl_*` and `mt_ty_*` are in `view-types
    cannot be assigned: `immutablePlace` (`store`, `store_span`), nor bound
    with `ref`: `escapingReference` (`ref_bind`), as for any
    register-passable value.
-   - `a = e` makes `a` view something else, and writes no element. `e` must
-     have the type of `a`, so the same origin, else `typeMismatch`
-     (`rebind*`, `cv_assign_field`, `er_rebind_origin_branch`). A view that
-     can change its elements also fits a variable whose view cannot, not
-     the other way round (`qi_mut_to_imm_assign`, `qi_imm_to_mut_assign`).
+   - `a = e` makes `a` view something else, and writes no element. The type
+     of `e` must fit that of `a`, else `typeMismatch` (`rebind*`,
+     `cv_assign_field`, `er_rebind_origin_branch`): it may name fewer places
+     than `a`, where `a` may show one of several lists (`wq_1`, `w_2`, `wr_3`),
+     never others (`wq_2`, `wq_5`). A function's result counts by the origin
+     that the function declares (`wr_1`, `wr_5`, `ws_7`).
+   - A list, or a view that can change its elements where `a` cannot, is
+     converted first. It must name exactly the places of `a`
+     (`qi_mut_to_imm_assign`, `wu_5`, `wy_4`), else `unprovenConstraint`
+     (`wq_9`, `wu_3`, `wy_5`), as for any view given to an `a` that only
+     reads (`wx_7`). A view that only reads, or a list that nobody may
+     change, fits no `a` that can change its elements: `typeMismatch`
+     (`qi_imm_to_mut_assign`, `wx_1`, `wy_10`).
    - A view made from a view does not depend on the variable it came from
      (`cv_span_of_span`), nor does one that a conditional expression of two
      variables gives (`tn_vars*`).
@@ -242,6 +250,9 @@ copy and `M` can only move.
 - `tr_`, `tf_`: transferred places that are sliced, indexed or passed; `dr_`: views on a
   line of their own; `sw_`: `swap_elements`, `reverse` and `copy_from` on
   elements that show their moves.
+- `vv_`: views and pointers into a value that no variable holds, as in `K().v()`. The value lives until the last
+  use of the view, which can only read it.
+- `wq_`, `w_`, `wr_`, `ws_`, `wu_`, `wx_`, `wy_`: views and lists assigned to a variable that holds a view.
 - `tn_`, `ct_`, `cu_`, `cn_`, `co_`, `cq_`: conditional expressions; `rv_`: `reversed`; `in_`: `in`; `so_`:
   `sort`; `lit_`: slices of literals.
 

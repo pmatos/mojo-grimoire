@@ -4,8 +4,6 @@ import MojoSpec.Check.Errors
 import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
-import MojoSpec.Check.ViewMethods
-import MojoSpec.Check.OpenViews
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.BitCopies
 import MojoSpec.Check.LibraryNames
@@ -57,6 +55,7 @@ import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
+import MojoSpec.Check.DeclaredOrigins
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
 import MojoSpec.Check.NoCopy
@@ -92,11 +91,6 @@ import MojoSpec.Check.CallArms
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
-import MojoSpec.Check.BorrowedViews
-import MojoSpec.Check.ViewAccess
-import MojoSpec.Check.RefusedLiterals
-import MojoSpec.Check.ViewConversions
-import MojoSpec.Check.ViewParams
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
@@ -155,10 +149,6 @@ reports.
 {includeReadable "." MojoGrimoire.Check.MethodSignature "The methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.OpenViews "Views that the caller decides about" MojoSpec.Check.OpenViews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
@@ -258,8 +248,6 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.ViewConversions "Views among overloads" MojoSpec.Check.ViewConversions (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Decorators "Decorators" MojoSpec.Check.Decorators (level := 1)}
@@ -271,6 +259,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.DeclaredOrigins "Declared origins" MojoSpec.Check.DeclaredOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "Parts that no slice takes" MojoSpec.Check.SliceMisfit (level := 1)}
 
@@ -327,14 +317,6 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Invocation "Validating a call" MojoSpec.Check.Invocation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.ViewParams "What a parameter that takes a view accepts" MojoSpec.Check.ViewParams (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.RefusedLiterals "List literals given to a view taken by reference" MojoSpec.Check.RefusedLiterals (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.BorrowedViews "Views among the operands of an operation" MojoSpec.Check.BorrowedViews (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.ViewAccess "Views and the places they show" MojoSpec.Check.ViewAccess (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 

@@ -48,7 +48,7 @@ text as its origin, and can only read them. A part of a view has the origin of
 that view. The same holds for a pointer to the bytes that a view of a text shows. A view of a literal has the static origin, which never ends.
 :::
 
-:::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
+:::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.ownOrigins MojoGrimoire.Check.Signature.settled
 *Rule: what a call passes.* A parameter passed `mut`, and a `var` parameter,
 can be changed through a pointer to it. A `read` parameter can only be read.
 A pointer to a `ref` parameter can do what the caller can do. A value that the
@@ -57,6 +57,10 @@ call takes over is gone when the call ends. A reference with the origin
 origin of a pointer parameter is into what the pointer points to. One with an
 untracked origin names no place, whatever is passed, and neither does one into an argument that has an
 untracked origin itself.
+
+The type of a parameter may name another parameter, as in `def g(ref a: Int, p: ImmPointer[Int, origin_of(a)])`. Then
+the pointer must have the origin of what is passed for $`a`, a `ref` parameter. When $`a` is passed in another way,
+its origin is its own, and each pointer passed for $`p` is a `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.Located.pointee MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
@@ -85,7 +89,7 @@ MojoGrimoire.Check.isIterator 678780413462419971
 
 MojoGrimoire.Check.Located.join 2515578781658185622
 
-MojoGrimoire.Check.placeAt 16292192627838219787
+MojoGrimoire.Check.placeAt 4761738339058802045
 
 MojoGrimoire.Check.exprAt 1906149782238779528
 
@@ -101,9 +105,9 @@ MojoGrimoire.Check.passedArgs 2570120892246822584
 MojoGrimoire.Check.referred 9952606184077978756
 
 
-MojoGrimoire.Check.Signature.settled 11445628793695975776
+MojoGrimoire.Check.Signature.settled 17869259719999775469
 
-MojoGrimoire.Core.OriginPart.resolve 3170583271664040463
+MojoGrimoire.Core.OriginPart.resolve 6671033505359805249
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
@@ -122,4 +126,6 @@ MojoGrimoire.Check.Located.pointee 4114851766406153075
 MojoGrimoire.Check.Located.passedTy 6159099546671323286
 
 MojoGrimoire.Check.argTyAt 11546138470215446910
+
+MojoGrimoire.Check.ownOrigins 10364720629350017377
 ```

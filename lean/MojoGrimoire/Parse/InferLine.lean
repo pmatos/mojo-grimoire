@@ -89,7 +89,10 @@ def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt ×
   | some (bound, s) =>
     let env := bound.foldl (init := env) fun env (x, e) => env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
     let (bindings, store, after) := (bindTarget prog env s).getD ([], s, id)
-    let saves := bound.map fun (x, e) => if x.startsWith "$ref" then .refDecl x e else .decl x .unknown (some e)
+    let saves := bound.map fun (x, e) => match e with
+      -- The view that a call returns lies in no place, and is held in a variable.
+      | .place (.deref _ made) => .decl x .unknown (some made)
+      | e => if x.startsWith "$ref" then .refDecl x e else .decl x .unknown (some e)
     some (saves ++ bindings, store, after)
 
 /-- Resolve a destination in its own scope, then expand a write into a

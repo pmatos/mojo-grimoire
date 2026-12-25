@@ -143,6 +143,19 @@ def missingIn (f : Nat → α) : Nat → Nat
   | 0 => 0
   | n + 1 => missingIn f n + missing (f n)
 
+/-- The sequence with `v` in the place of `n` elements from `i` on, if there
+are as many; else the sequence itself. They share blocks, as in `pushMany`. -/
+def setMany (s : Storage α) (i n : Nat) (v : α) : Storage α :=
+  if i + n ≤ s.length then
+    let v := settle v
+    let j := s.first + i
+    let (d, t) := s.reach (j + n)
+    { s with
+      holes := s.holes - (if s.holes = 0 then 0 else missingIn (fun k => s.elem (i + k)) n) + n * missing v
+      depth := d
+      root := t.fill (fun d _ => .uniform v d) (fun _ => v) j (j + n) d 0 }
+  else s
+
 /-- The sequence with the elements of `vs` after its last one. -/
 def append (s : Storage α) (vs : List α) : Storage α :=
   let a := vs.toArray.map settle
@@ -203,37 +216,55 @@ theorem toList_push (s : Storage α) (v : α) : (s.push v).toList = s.toList ++ 
   · simp [e]
   · rw [ite_eq_right (by omega)]; simp [show k < s.length by omega]
 
-/-- `pushMany` and `append` change the positions from `lo` alone. -/
+/-- `pushMany`, `setMany` and `append` change the `n` positions from `lo` on
+alone. -/
 theorem read_fill (s : Storage α) (whole : Nat → Nat → BlockTree α) (f : Nat → α) (lo n k : Nat)
-    (hw : ∀ d o i, i < BlockTree.width d → (whole d o).get d i = f (o + i)) (hk : k < lo + n) :
+    (hw : ∀ d o i, i < BlockTree.width d → (whole d o).get d i = f (o + i)) :
     ((s.reach (lo + n)).2.fill whole f lo (lo + n) (s.reach (lo + n)).1 0).read (s.reach (lo + n)).1 k =
-      if lo ≤ k then f k else s.root.read s.depth k := by
+      if lo ≤ k ∧ k < lo + n then f k else s.root.read s.depth k := by
   have h := lt_reach s (lo + n)
   have g := BlockTree.read_grow (lo + n) (lo + n + 1) s.depth s.root k
   unfold reach at h ⊢
   rw [← g]
-  have r : k < BlockTree.width (s.root.grow (lo + n) (lo + n + 1) s.depth).1 := by omega
-  simp only [BlockTree.read, ite_eq_left r]
-  rw [BlockTree.get_fill _ _ _ _ hw _ _ _ _ r, Nat.zero_add]
-  simp [hk]
+  simp only [BlockTree.read]
+  split
+  · rw [BlockTree.get_fill _ _ _ _ hw _ _ _ _ ‹_›, Nat.zero_add]
+  · rw [ite_eq_right (by omega)]
 
 theorem toList_pushMany (s : Storage α) (n : Nat) (v : α) :
     (s.pushMany n v).toList = s.toList ++ List.replicate n (settle v) := by
   refine toList_ext (by simp [pushMany]) fun k hk => ?_
   simp only [pushMany] at hk
   simp only [pushMany, Storage.elem]
-  rw [read_fill _ _ _ _ _ _ (fun d _ i h => BlockTree.get_uniform _ d i h) (by omega)]
+  rw [read_fill _ _ _ _ _ _ (fun d _ i h => BlockTree.get_uniform _ d i h)]
   simp only [List.getElem?_append, length_toList, getElem?_toList, getElem?_eq, Storage.elem]
   by_cases e : k < s.length
   · rw [ite_eq_right (by omega)]; simp [e]
   · rw [ite_eq_left (by omega)]; simp [e, List.getElem?_replicate]; omega
+
+theorem toList_setMany (s : Storage α) (i n : Nat) (v : α) (h : i + n ≤ s.length) :
+    (s.setMany i n v).toList = s.toList.take i ++ List.replicate n (settle v) ++ s.toList.drop (i + n) := by
+  simp only [setMany, h, ite_true]
+  refine toList_ext (by simp; omega) fun k hk => ?_
+  simp only at hk
+  simp only [Storage.elem]
+  rw [read_fill _ _ _ _ _ _ (fun d _ i h => BlockTree.get_uniform _ d i h)]
+  by_cases a : k < i
+  · rw [ite_eq_right (by omega), List.append_assoc, List.getElem?_append_left (by simp; omega)]
+    simp [a, hk, Storage.elem]
+  · by_cases b : k < i + n
+    · rw [ite_eq_left (by omega), List.getElem?_append_left (by simp; omega), List.getElem?_append_right (by simp; omega)]
+      simp [List.getElem?_replicate]; omega
+    · rw [ite_eq_right (by omega), List.getElem?_append_right (by simp; omega)]
+      have : i + n + (k - (min i s.length + n)) = k := by omega
+      simp [this, hk, Storage.elem]
 
 theorem toList_append (s : Storage α) (vs : List α) :
     (s.append vs).toList = s.toList ++ vs.map settle := by
   refine toList_ext (by simp [append]) fun k hk => ?_
   simp only [append] at hk
   simp only [append, Storage.elem]
-  rw [read_fill _ _ _ _ _ _ (fun d o i h => BlockTree.get_build _ d o i h) (by omega)]
+  rw [read_fill _ _ _ _ _ _ (fun d o i h => BlockTree.get_build _ d o i h)]
   simp only [List.getElem?_append, length_toList, getElem?_toList, getElem?_eq, Storage.elem]
   by_cases e : k < s.length
   · rw [ite_eq_right (by omega)]; simp [e]
@@ -290,6 +321,28 @@ theorem Counted.pushMany {s : Storage α} (h : s.Counted) (n : Nat) (v : α) :
   unfold Counted at *
   rw [toList_pushMany]
   cases e : hole (settle v) <;> simp [Storage.pushMany, h, missing, List.countP_replicate, e]
+
+theorem Counted.setMany {s : Storage α} (h : s.Counted) (i n : Nat) (v : α) :
+    (s.setMany i n v).Counted := by
+  by_cases e : i + n ≤ s.length
+  · unfold Counted at *
+    rw [toList_setMany _ _ _ _ e]
+    have parts : s.toList.countP hole = (s.toList.take i).countP hole +
+        (((s.toList.drop i).take n).countP hole + (s.toList.drop (i + n)).countP hole) := by
+      rw [← List.countP_append, ← List.drop_drop, List.take_append_drop, ← List.countP_append, List.take_append_drop]
+    have mid : missingIn (fun k => s.elem (i + k)) n = ((s.toList.drop i).take n).countP hole := by
+      rw [missingIn_eq]
+      congr 1
+      apply List.ext_getElem?
+      intro k
+      by_cases c : k < n
+      · simp [c, show i + k < s.length by omega]
+      · simp [c]; omega
+    have new : (List.replicate n (settle v)).countP hole = n * missing (settle v) := by
+      cases c : hole (settle v) <;> simp [missing, List.countP_replicate, c]
+    simp only [Storage.setMany, e, ite_true, List.countP_append, new, mid]
+    split <;> omega
+  · simp only [Storage.setMany, e, ite_false]; exact h
 
 theorem Counted.append {s : Storage α} (h : s.Counted) (vs : List α) : (s.append vs).Counted := by
   unfold Counted at *

@@ -14,6 +14,7 @@ import MojoSpec.Parse.TemplateParts
 import MojoSpec.Parse.Templates
 import MojoSpec.Core.TextTemplate
 import MojoSpec.Core.TextSplit
+import MojoSpec.Core.TextConstants
 import MojoSpec.Core.TextSearch
 import MojoSpec.Core.StringFormat
 
@@ -61,6 +62,8 @@ one takes, and the type of its result.
 {includeReadable "." MojoGrimoire.Core.TextTemplate "T-strings" MojoSpec.Core.TextTemplate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextSplit "Cutting a text" MojoSpec.Core.TextSplit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextConstants "The numbers of a text" MojoSpec.Core.TextConstants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextSearch "What a text holds" MojoSpec.Core.TextSearch (level := 1)}
 

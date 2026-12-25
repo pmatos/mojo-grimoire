@@ -94,7 +94,9 @@ the hasher gives at the end.
     of its type. A floating-point number that is hashed gives the unsigned integer
     of its bits, 0 for both zeros (`oh_floats`, `oh2_floats`); one that a program
     passes to `_update_with_simd` itself stays what it is (`oh_direct`,
-    `oh2_neg_direct`). A text runs `update` once, an empty one too.
+    `oh2_neg_direct`). A text runs `update` once, an empty one too. A vector runs
+    `_update_with_simd` once with all its lanes, each of which follows the same rule
+    (`oh_vector*`, `vh_*`).
 11. An own hasher works in `x.__hash__(h)` (`ho_values`, `ho_no_default`), in
     `hash[HasherType=H](x)` and `hash[H](x)`, and in the type
     `Dict[K, V, DefaultHashBuilder[H]]` (`ho_dict_literal`; `hh_dict_h`,
@@ -115,12 +117,12 @@ the hasher gives at the end.
 
 ## In the model
 
-The model agrees with 254 of the 275 probes and [behind.json](behind.json) lists the
-other 21:
+The model agrees with 267 of the 286 probes and [behind.json](behind.json) lists the
+other 19, those about dictionaries under #1770:
 
 - `DefaultHashBuilder`, the third parameter of `Dict` (`hh_builder`, `hh_dict_h`,
   `ho_dict*`);
-- vectors given to a hasher of the program (`oh_vector*`), the hash of a `Deque`
+- the hash of a `Deque`
   (`o3_deque`), and loops over a dictionary of a type parameter (`dg_keys`,
   `dg_items`);
 - a list as a key where the key is not copied implicitly (`ky_list_key`, `b1_k`);

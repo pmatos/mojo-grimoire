@@ -98,6 +98,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure []
     | none => pure [.refDecl x (← sc.lower .unknown e)]
   | .assign p e =>
+    if env.elementOfLate prog p then return [fixedElement] else
     if env.locatedLast prog p || env.lateIndex prog p then
       let exp := env.takenTy prog p
       let p ← sc.lowerPlace (foundPlace prog env p e)
@@ -110,7 +111,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       let h ← hiddenName
       sc.emit (.decl h t (some (← sc.lower t e)))
       return [.assign (.index q i) (← sc.heldValue h)]
-    let exp := ((inferPlace prog env p).ty).getD .unknown
+    let exp := env.takenTy prog p
     -- A setter takes the finished value.
     if let some f ← (if setsSubscript prog env p then pure none else sc.filling? exp e) then
       let p ← sc.hoistPlace (← sc.lowerPlace p)
@@ -140,6 +141,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       else pure [.assign p e]
   | .expr (.call f [.place p, e]) =>
     if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
+    if env.elementOfLate prog p then return [fixedElement] else
     if let some (q, args) := manyParts? prog env p then
       sc.updateMany f q args (sc.lower .unknown e)
       return []
@@ -175,12 +177,13 @@ before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .expr (.call f [.place p, e]) => Expr.splits prog env (.call f [.place p, e]) ||
       env.mixedLiteral prog (.call f [.place p, e]) || (augOps.lookup f).isSome &&
-        (env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
+        (env.elementOfLate prog p || env.locatedLast prog p || env.storesNumber prog p || (manyParts? prog env p).isSome)
   | .decl _ t (some e) => (declaredView? env t).isSome || Expr.splits prog env e || env.mixedLiteral prog e
   | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     Expr.splits prog env e || env.mixedLiteral prog e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
-      Expr.names condCall e || (storedAs? prog env p e).isSome || env.locatedLast prog p || env.lateIndex prog p
+      Expr.names condCall e || (storedAs? prog env p e).isSome || env.elementOfLate prog p || env.locatedLast prog p ||
+      env.lateIndex prog p
   | .print es => Expr.splits prog env (.call "print" es)
   | _ => false
 

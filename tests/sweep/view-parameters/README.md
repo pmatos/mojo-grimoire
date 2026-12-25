@@ -67,7 +67,7 @@ two functions of one name, by what is given and by the two types (`ov_`; `S`, `M
 
 The model agrees with 510 probes. The others wait for:
 
-- `zip` over views that the caller decides about (`rv_zip_*`, #1825);
+- `zip` over two `ref` views that the caller decides about (`rv_zip_refs`, #1825);
 - lists of views that change their elements (`lo_lit_*`, #1820);
 - `-> ref[s] Span[T, s.origin]` (`rr_pf_*`, #1822);
 - views as arguments of `format` (`rt_s9`, #1820).

@@ -382,7 +382,7 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
     pending.forM (checkArgLiteralDrops prog)
   for q in takenArgs sig.params pending do markMoved prog q
   leaveEdge
-  recordCall prog late callee loaded order ((← changed) ++ (← reachedArgs prog sig.params args))
+  recordCall prog late callee loaded order ((← changed) ++ (← reachedByCall prog callee sig.params args))
   recheckIntElemArgs prog sig.params args marks
   backDrops prog sig.params args
   instCall prog callee

@@ -282,13 +282,23 @@ def boundTextMember (literal : Bool) (m : Name) : Option CheckError :=
   else if overloaded.contains m then some (.ambiguousCall m)
   else some (.unsupportedBoundMethod m)
 
+/-- The error of a call of the member `m` of a String, or of a literal when `literal`, that is a value which the
+model has: a constant and the member `value` of a literal have no `__call__`, and the type `_From` of a literal
+has no initializer without arguments. -/
+def calledValue? (literal : Bool) (m : Name) : Option CheckError :=
+  let constant := if literal then m == "value" else stringValueMembers.contains m &&
+    !["_InteriorOrigin", "ConversionToPythonErrorType"].contains m && !m.endsWith "_or_data"
+  if constant then some (.missingMethod .unknown "__call__")
+  else if literal && m == "_From" then some (.noMatchingInit .unknown)
+  else none
+
 /-- Whether a use of the member `m` of a String, or of a literal when
 `literal`, is outside the subset: a member that the model has no
 operation for yet, called when `call`, or one named without a call that
-is not a method (`boundTextMember`). -/
+is not a method (`boundTextMember`). A call of a constant is an error (`calledValue?`). -/
 def textMemberOutside (literal call : Bool) (m : Name) : Bool :=
   (if literal then unmodelledLiteralMembers else unmodelledStringMembers).contains m &&
-    (call || (boundTextMember literal m).isNone)
+    (if call then calledValue? literal m else boundTextMember literal m).isNone
 
 /-- The method of a receiver-first call on a String or a literal,
 including one whose arguments or name will be rejected. -/

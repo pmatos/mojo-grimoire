@@ -22,7 +22,7 @@ imports `DefaultHasher`. `DefaultHasher()` is a new hasher there.
 struct it calls the `__hash__` of the struct that fits `Hashable`'s. The other types of
 `MojoGrimoire.Parse.hashable` have a `__hash__` of their own, which a string
 literal and the literal of a number do not. `hasher._update_with_simd(x)`
-takes a number, and `hasher.update(b)` the bytes of the view $`b`, as those of a
+takes a number or a vector, and `hasher.update(b)` the bytes of the view $`b`, as those of a
 string: `hasher.update(s.as_bytes())` does what `s.__hash__(hasher)` does. When
 the hasher is of a type of the program, these are calls of its own methods. The method takes one argument,
 `hasher`, `mut`: another number of arguments is `arityMismatch`, and what is no hasher `typeMismatch`. A list of values
@@ -43,13 +43,13 @@ MojoGrimoire.Parse.hashingCall.misfitHash? 214256712368591872
 
 MojoGrimoire.Parse.isHasher 11070620634441479510
 
-MojoGrimoire.Parse.hasherCall 11426920284242801894
+MojoGrimoire.Parse.hasherCall 11298051072253073499
 
 MojoGrimoire.Parse.hashNames 15339863948967343654
 
-MojoGrimoire.Parse.hashConversion 14931564954956036263
+MojoGrimoire.Parse.hashConversion 1039250843440444182
 
-MojoGrimoire.Parse.hashUpdate 15562133111384226825
+MojoGrimoire.Parse.hashUpdate 18217549971811599979
 
 MojoGrimoire.Parse.placeValue 15498059477092665006
 

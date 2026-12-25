@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.MemoryResults
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.MemberOperands
 import MojoGrimoire.Parse.NamedBraces
@@ -112,7 +113,8 @@ def TyEnv.typedArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : R
     | some (.listIter _ (.view .inferred)) => some (env.mutableAt prog e)
     | _ => none
   ⟨t, form, litFit, constantArg e, numLiteral e, fun k => t.any (conformsTo prog · k),
-    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false, changes⟩
+    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false, changes,
+    env.inMemory prog (e, t)⟩
 
 /-- What a call knows of the argument `e`, of the type `t` (`TyEnv.typedArg`). Braces
 with names fit the types that have an initializer for what they hold (#1810). -/
