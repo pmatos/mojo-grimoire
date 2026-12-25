@@ -36,10 +36,11 @@ read in the same way, with its name as the one index.
 a value $`i` of a type that conforms to `Indexer` as the `Int` that it stands for.
 :::
 
-:::readable MojoGrimoire.Parse.slicePart? MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget
+:::readable MojoGrimoire.Parse.slicesFor MojoGrimoire.Parse.sliceSubscript? MojoGrimoire.Parse.sliceTarget MojoGrimoire.Parse.slicesApart MojoGrimoire.Parse.storedSlices
 *Rule: slices among the indices.* A slice is an index as any other: it binds to a parameter of
 the getter or the setter, by its position or by its name, and chooses among several of them.
-So a struct may have one `__getitem__` for an `Int` and another for a `Slice`.
+So a struct may have one `__getitem__` for an `Int` and another for a `Slice`. The setter
+may take another type of slice than the getter: each of the two gets the one that it takes.
 :::
 
 :::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
@@ -66,13 +67,15 @@ indices; else an error of `v`; and else that the setter does not take them.
 stored by the same rules, and `s[i, j]^` is no transfer. This holds when
 the getter and the setter take the same indices, neither takes any number of them
 (`*i`), and no index that has an
-effect stands before one of an earlier parameter.
+effect stands before one of an earlier parameter. It holds too when the struct has several
+getters or setters: the indices choose the one that is called.
 :::
 
 :::readable MojoGrimoire.Parse.storeIndices
 *Rule: assignment.* `s[i, j] = v` binds the indices to the getter first, which the
 struct must have, and then to the setter, which it calls with the indices and
-`v`.
+`v`. Of several setters the one that fits the indices and `v` is called, also when their
+last parameters are keyword-only and have different names.
 :::
 
 :::readable MojoGrimoire.Parse.augmentIndices
@@ -81,30 +84,40 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 `s[i] += v`.
 :::
 
+:::readable MojoGrimoire.Parse.manyParts?
+*Definition: a choice of getters.* An augmented assignment to `q[…]` has a choice when the
+struct of `q` has several getters or several setters, or when neither takes an index. A
+getter that returns a reference needs no setter, and what it refers to is changed.
+:::
+
 ```pins
-MojoGrimoire.Parse.slicePart? 7910016034908695950
+MojoGrimoire.Parse.manyParts? 4694770002762431056
 
-MojoGrimoire.Parse.slicesFor 11283007919948754373
+MojoGrimoire.Parse.slicesFor 16967417096651653492
 
-MojoGrimoire.Parse.sliceSubscript? 569447626856523152
+MojoGrimoire.Parse.sliceSubscript? 3087935406864576027
 
 MojoGrimoire.Parse.sliceTarget 11053416760531543399
 
+MojoGrimoire.Parse.slicesApart 17703992322156792022
+
+MojoGrimoire.Parse.storedSlices 1890227624287608828
+
 MojoGrimoire.Parse.misboundIndices 18067181156709056525
 
-MojoGrimoire.Parse.oneIndex 10970714050377553163
+MojoGrimoire.Parse.oneIndex 4188561613009822065
 
-MojoGrimoire.Parse.indexCallees 10458569549554172605
+MojoGrimoire.Parse.indexCallees 4217994273550387764
 
-MojoGrimoire.Parse.bindIndices 1821530925993831708
+MojoGrimoire.Parse.bindIndices 8242704206838688619
 
 MojoGrimoire.Parse.readIndices 16921447366289043802
 
-MojoGrimoire.Parse.storeIndices 4022280614607093753
+MojoGrimoire.Parse.storeIndices 7046945011371607263
 
-MojoGrimoire.Parse.augmentIndices 1810811926123648079
+MojoGrimoire.Parse.augmentIndices 17059485388396108782
 
-MojoGrimoire.Parse.readAttribute 1809149760689276699
+MojoGrimoire.Parse.readAttribute 15849955059389264716
 
 MojoGrimoire.Parse.libraryIndex 8450625834599593216
 
@@ -114,7 +127,7 @@ MojoGrimoire.Parse.misfit? 14788257245804677979
 
 MojoGrimoire.Parse.textSubscript 5933549942334161582
 
-MojoGrimoire.Parse.memberBase 4753015773752151957
+MojoGrimoire.Parse.memberBase 10711211448688954730
 
 MojoGrimoire.Parse.elementIndex 6282274894065153831
 ```

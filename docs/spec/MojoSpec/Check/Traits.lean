@@ -43,7 +43,8 @@ no destructor destroys each of its fields, so none of them may lack
 `Deinitable`. A struct that is `Movable` and writes no move initializer moves
 each of its fields, and the initializer of `@fieldwise_init` moves or copies its
 arguments into them, so none of them may lack `Movable`. Each such struct is
-rejected as `recursiveStruct`.
+rejected as `recursiveStruct`. A type of tuples may name elements that lack `Movable`, as
+`Tuple[Self, Self]` in a requirement of a trait: only making such a tuple needs it.
 :::
 
 :::readable MojoGrimoire.Check.registerOrigin
@@ -116,7 +117,7 @@ MojoGrimoire.Check.iterationErrors 14452247331421215313
 
 MojoGrimoire.Check.registerTrait 11000991477125962206
 
-MojoGrimoire.Check.checkFieldEnds 6771109722616863153
+MojoGrimoire.Check.checkFieldEnds 8999435268097521845
 
 MojoGrimoire.Check.checkFieldMoves 17150844619279048242
 ```

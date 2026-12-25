@@ -22,11 +22,12 @@ when the Lean changes under it.
 parameter of the method that it calls is not filled.
 :::
 
-:::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex
+:::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex MojoGrimoire.Parse.staticGetter
 *Rule: nested calls.* The calls within the arguments of a call bind before it
 does, and those within a subscript before the subscript. A field or a method
 that the struct of its value lacks is then an attribute that `__getattr__`
-answers, if the struct declares it, and what the attribute gives is called. Once the receiver and
+answers, if the struct declares it, and what the attribute gives is called. A static
+`__getitem__` does not take a value that a call gives. Once the receiver and
 the arguments of `p.m(e^*)` are bound, a constructor, a copy or an operator
 called by its name becomes what the section on members called by their names
 says, also as a statement of its own. A transfer `f(e^*)^` becomes what the
@@ -53,8 +54,8 @@ that value takes any number of arguments, the call binds its arguments as one of
 
 :::readable MojoGrimoire.Parse.bindCalled
 *Rule: calls of a value of a struct.* A call of a value whose struct has
-several `__call__`, one with a type parameter, or one with a default value is
-the call of that method by its name, and is resolved as such.
+several `__call__`, one with a type parameter, one with a default value, a static one, or
+one that returns a reference is the call of that method by its name, and is resolved as such.
 :::
 
 :::readable MojoGrimoire.Parse.bracketsOf MojoGrimoire.Parse.bindSort
@@ -77,17 +78,19 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 :::
 
 ```pins
+MojoGrimoire.Parse.staticGetter 17627782405605117534
+
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 5953038359572777232
+MojoGrimoire.Parse.bindPlace 10101875225835425681
 
-MojoGrimoire.Parse.bindExpr 1628335495782465144
+MojoGrimoire.Parse.bindExpr 12567471315223091190
 
-MojoGrimoire.Parse.bindCalled 17745970495781031896
+MojoGrimoire.Parse.bindCalled 4877276976576299761
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 4022296241959808137
+MojoGrimoire.Parse.bindCalls 17389953152024031300
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 

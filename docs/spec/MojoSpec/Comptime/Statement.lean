@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.truth MojoGrimoire.Comptime.Arm MojoGrimoire.Comptime.armsOf MojoGrimoire.Comptime.chooseArm
 *Rule: `comptime if`.* The branch whose condition holds is the one that runs,
 and the others leave no code. Errors that only values tell are not errors of a
-branch that is not chosen.
+branch that is not chosen. A condition that is a constant of a struct holds when its
+`__bool__` gives `True`, as in a condition of the running program.
 :::
 
 :::readable MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
@@ -52,7 +53,7 @@ constant that follows is.
 :::
 
 ```pins
-MojoGrimoire.Comptime.truth 11726049586092721566
+MojoGrimoire.Comptime.truth 1541046442450114115
 
 MojoGrimoire.Comptime.Arm 6307352101634534089
 

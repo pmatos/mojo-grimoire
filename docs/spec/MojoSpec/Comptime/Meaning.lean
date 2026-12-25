@@ -23,7 +23,8 @@ function is a value too.
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. When several
 functions share a name, brackets after it name one that has parameters in
-brackets: `f[Int]`. A field of a
+brackets: `f[Int]`. Several indices, or one by keyword, after a constant that is a value are
+a subscript, which the running program evaluates. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
@@ -70,7 +71,7 @@ MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.headOf 11487119198390308102
 
-MojoGrimoire.Comptime.knownStep 3237485278438466314
+MojoGrimoire.Comptime.knownStep 13939967114745076329
 
 MojoGrimoire.Comptime.memberMeaning 6200275018119354452
 
