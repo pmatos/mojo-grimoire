@@ -247,7 +247,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       | some (.struct s) =>
         (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
-        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
+        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else besideMember prog op false t e
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
         -- `**=` has one method, unlike `**`, so an exponent that is no number misfits it.
         if op == .pow && t.any (·.isNum) && rhs.2.any (fun u => u != .unknown && !u.isNum) then

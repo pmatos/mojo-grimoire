@@ -3,6 +3,7 @@ import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.CounterSource
 import MojoGrimoire.Parse.DictSource
+import MojoGrimoire.Parse.ErrorSource
 import MojoGrimoire.Parse.SetSource
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.OptionalTypes
@@ -33,7 +34,7 @@ def entryDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
 /-- The types that the declaration of a dictionary from `k` to `v` names. -/
 def dictParts (k v : Ty) : List Name :=
   let entry := appliedName "DictEntry" [Print.tyText k, Print.tyText v]
-  [hasherName, entry, optionalName (Print.tyText v), optionalName entry]
+  [hasherName, entry, optionalName (Print.tyText v), optionalName entry, appliedName "DictKeyError" [Print.tyText k], emptyDictName]
 
 /-- The methods of `Dict` that may destroy a key or a value. A dictionary has none of them
 when one of these cannot be destroyed (`unmetEntryMethod?`). -/
@@ -46,13 +47,14 @@ def _root_.MojoGrimoire.Core.FunDecl.inLists (fd : FunDecl) : FunDecl :=
   { fd with origin := fd.origin.map (·.map fun p => { p with steps := p.steps.map step }) }
 
 /-- The struct of the dictionaries from `k` to `v`, named `s`. The error of a
-missing key names the type of the keys `held`. -/
-def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) : Option StructDecl := do
-  let [_, entry, maybe, maybeEntry] := dictParts k v | none
+missing key names the type of the keys `held`; it is an `Error` when `plain`. -/
+def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) (plain : Bool := false) : Option StructDecl := do
+  let [_, entry, maybe, maybeEntry, missing, empty] := dictParts k v | none
   let σ := [("K", k), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry),
     ("Maybe", .struct maybe), ("MaybeEntry", .struct maybeEntry),
-    ("Hasher", .struct hasherName)]
-  let read := fromSource σ [("KEY", held)]
+    ("Hasher", .struct hasherName), ("Missing", if plain then errorType else .struct missing),
+    ("Empty", .struct (if (prog.shown.lookup "EmptyDictError").isSome then "EmptyDictError" else empty))]
+  let read := fromSource σ [("MISSING", if plain then s!"Error(\"DictKeyError[{held}]()\")" else "Missing()")]
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   let equal := copies && v != .noneType && equatable prog v
   let writes := printable prog k && printable prog v
@@ -89,7 +91,7 @@ dictionaries to `Int`, whose methods those of a counter replace. The keys
 can always be copied. The error of a missing key names their type `held`. -/
 def counterDecl (prog : Program) (s : Name) (k : Ty) (held : String) : Option StructDecl := do
   guard (copyingOf prog k != .none)
-  let dict ← dictDecl prog s k .int held
+  let dict ← dictDecl prog s k .int held true
   let σ := [("K", k), ("Pairs", .struct s), ("Entry", .struct (appliedName "DictEntry" [Print.tyText k, "Int"])), ("Counted", .struct (appliedName "CountTuple" [Print.tyText k])),
     ("Maybe", .struct (optionalName "Int"))]
   let read := fromSource σ [("KEY", held)]
@@ -117,7 +119,7 @@ def keywordDictMethods : List Name :=
 `v` given to a function's `**k` (#1917). -/
 def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := do
   let sd ← dictDecl prog s .string v "String"
-  let [_, entry, maybe, _] := dictParts .string v | none
+  let _ :: entry :: maybe :: _ := dictParts .string v | none
   let read := fromSource [("K", .string), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry), ("Maybe", .struct maybe)] []
   let own ← joined ((read keywordDictSource).toList ++ if copyingOf prog v != .none then (read foundKeywordSource).toList else [])
   let kept := sd.methods.filter fun fd => fd.name != "$hash" && fd.name != "$literal" &&

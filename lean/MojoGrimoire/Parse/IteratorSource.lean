@@ -10,6 +10,32 @@ the compiler moves it, which the variables between show.
 
 namespace MojoGrimoire.Parse
 
+/-- The text `source` of an iterator with two more initializers, which say what the
+function that makes it does with the iterators it is given, once it has all
+its arguments: the first moves them, that of the version that owns them, and the second copies them,
+when `copied` says that it can. -/
+def functionInits (copied : Bool) (source : String) : String :=
+  let start := "    def __init__(out self, "
+  match source.splitOn start with
+  | [head, tail] =>
+    match tail.splitOn "):\n" with
+    | params :: rest =>
+      let params := params.splitOn ", "
+      let (body, after) := match ("):\n".intercalate rest).splitOn "\n\n" with
+        | body :: after => (body, after)
+        | [] => ("", [])
+      let given (own : Bool) (p : String) : String := if p.startsWith "var " then (if own then "var given_" else "given_") ++ (p.drop 4).toString else p
+      let line (own : Bool) (p : String) : String :=
+        if !p.startsWith "var " then "" else
+        let x := ((p.drop 4).toString.splitOn ":").headD ""
+        s!"        var {x} = given_{x}{if own then "^" else ".copy()"}\n"
+      let init (own : Bool) : String :=
+        start ++ ", ".intercalate (params.map (given own)) ++
+          "):\n" ++ String.join (params.map (line own)) ++ body ++ "\n\n"
+      "\n\n".intercalate ((head ++ init true ++ (if copied then init false else "") ++ start ++ ", ".intercalate params ++ "):\n" ++ body) :: after)
+    | [] => source
+  | _ => source
+
 /-- What walks the list, the array or the view `items` by reference, up to the
 length that it had at first. `PLACE` is the element before
 `self.at`, and `ORIGIN` names one of them. -/
@@ -347,7 +373,8 @@ struct Walk:
 "
 
 /-- What `product` gives. It holds the element of the first iterator while it
-walks a copy of the second, and until it has the next one. -/
+walks a copy of the second, and until it has the next one. When that copy ends
+it takes another, before it asks the first iterator. -/
 def productIterSource : String := "
 struct Walk:
     var inner: I
@@ -371,11 +398,11 @@ struct Walk:
                 self.held.clear()
                 self.held.append(x^)
                 self.asks = False
-                self.rest = self.second.copy()
             try:
-                return TAKE2
+                return AGAIN
             except:
                 self.asks = True
+                self.rest = self.second.copy()
 
     def __next__(mut self) raises Stop -> K:
         var taken = self._step()
@@ -385,20 +412,29 @@ struct Walk:
 "
 
 /-- What `product` of `n` iterables gives, from one of the first and a `product` of
-the others: the elements of its tuples in one. -/
-def flatIterSource (n : Nat) : String :=
-  let names (f : Nat → String) := ", ".intercalate ((List.range (n - 1)).map f)
+the others: the elements of its tuples in one. `Q1` and the following are the types of these. -/
+def flatIterSource (copied : Bool) (n : Nat) : String :=
+  let names (n : Nat) (f : Nat → String) := ", ".intercalate ((List.range n).map f)
+  let rec rest : Nat → Nat → String
+    | 0, k | 1, k => s!"inner{k}^"
+    | m + 1, k => s!"Q{k}(inner{k}^, {rest m (k + 1)})"
+  let init (own : Bool) := s!"
+    def __init__(out self, {names n fun k => (if own then "var " else "") ++ s!"given{k}: I{k}"}):
+" ++ String.join ((List.range n).map fun k => s!"        var inner{k} = given{k}{if own then "^" else ".copy()"}\n") ++ s!"        self.inner = I(inner0^, {rest (n - 1) 1})
+"
   "
 struct Walk:
     var inner: I
-
-    def __init__(out self, var inner: I):
-        self.inner = inner^
+" ++ init true ++ (if copied then init false else "") ++ "
+    def __init__(out self, var first: I0, var rest: Q1):
+        self.inner = I(first^, rest^)
 
     def __next__(mut self) raises Stop -> K:
         var taken = TAKE
-        var a, (" ++ names (s!"x{·}") ++ ") = taken^
-        return (a^, " ++ names (s!"x{·}^") ++ ")
+        var a, rest = taken^
+        var x = a^
+        var " ++ names (n - 1) (s!"x{·}") ++ " = rest^
+        return (x^, " ++ names (n - 1) (s!"x{·}^") ++ ")
 "
 
 /-- What walks a copy of an iterator that can be copied, or one that no variable
@@ -483,6 +519,10 @@ struct Walk:
 
     def nth(var self, n: Int) -> Maybe:
         var left = n
+        if n < 0:
+            # The run ends here.
+            var none = [n]
+            left = none[n]
         while True:
             try:
                 var taken = TAKEN
@@ -517,17 +557,23 @@ struct Walk:
         return True
 "
 
-/-- What `zip` of `n` iterators gives. -/
-def zipIterSource (n : Nat) : String :=
-  let all := List.range n
-  let lines (depth : Nat) (f : Nat → String) := String.join (all.map fun k => "".pushn ' ' (4 * depth) ++ f k ++ "\n")
-  let names (f : Nat → String) := ", ".intercalate (all.map f)
-  "struct Walk:\n" ++ lines 1 (fun k => s!"var inner{k}: I{k}") ++
-  "    def __init__(out self, " ++ names (fun k => s!"var inner{k}: I{k}") ++ "):\n" ++
-  lines 2 (fun k => s!"var moved{k} = inner{k}^") ++ lines 2 (fun k => s!"self.inner{k} = moved{k}^") ++
+/-- What `zip` gives. It copies or moves one iterator after the other (`functionInits`). Each of
+`held` says that it holds a pointer to one that it copies, which lives as long as it. -/
+def zipIterSource (copied : Bool) (held : List Bool) : String :=
+  let all := held.zipIdx
+  let names (f : Nat → String) := ", ".intercalate (all.map fun (_, k) => f k)
+  let each (f : Bool × Nat → String) := String.join (all.map f)
+  let init (own : Bool) :=
+    let given := all.map fun (h, k) => if h then s!"given{k}: P{k}" else (if own then "var " else "") ++ s!"given{k}: I{k}"
+    s!"    def __init__(out self, {", ".intercalate given}):\n" ++ each fun (h, k) =>
+      s!"        var inner{k} = given{k}{if h then "[].copy()" else if own then "^" else ".copy()"}\n        var moved{k} = inner{k}^\n        self.inner{k} = moved{k}^\n" ++
+      if h then s!"        self.held{k} = given{k}\n" else ""
+  "struct Walk:\n" ++ each (fun (h, k) => s!"    var inner{k}: I{k}\n" ++ if h then s!"    var held{k}: P{k}\n" else "") ++
+  (if held.contains true then init false else init true ++ (if copied then init false else "") ++
+    s!"    def __init__(out self, {names fun k => s!"var inner{k}: I{k}"}):\n" ++ each fun (_, k) => s!"        self.inner{k} = inner{k}^\n") ++
   "    def __next__(mut self) raises Stop -> K:\n" ++
-  String.join (all.map fun k =>
+  each (fun (_, k) =>
     s!"        var taken{k} = TAKE{k}\n        var got{k} = taken{k}^\n        var held{k} = got{k}^\n        var x{k} = held{k}^\n") ++
-  "        return (" ++ names (fun k => s!"x{k}^") ++ (if n == 1 then ",)\n" else ")\n")
+  "        return (" ++ names (fun k => s!"x{k}^") ++ (if held.length == 1 then ",)\n" else ")\n")
 
 end MojoGrimoire.Parse

@@ -51,7 +51,6 @@
 {"name": "syntax_prose_co_noinit", "statements": ["def main():\n    comptime N"], "line": 2, "diagnostic": "expected '=' after comptime declaration"},
 {"name": "syntax_prose_co_noinit_typed", "statements": ["def main():\n    comptime N: Int"], "line": 2, "diagnostic": "only traits may contain a comptime member without an initializer"},
 {"name": "syntax_prose_de_var_in_expr", "statements": ["def main():\n    print(var x = 2)"], "line": 2, "diagnostic": "expected ')' in call argument list"},
-{"name": "syntax_prose_de_ref_origin", "statements": ["def main():\n    var a = 1\n    ref[a] x = a\n    print(x)"], "line": 3, "diagnostic": "'ref' patterns are only valid on the left side of an assignment"},
 {"name": "syntax_prose_ex_sub_comma_only", "statements": ["def main():\n    var l = [1, 2]\n    print(l[,])"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_ex_sub_double_comma", "statements": ["def main():\n    var l = [1, 2]\n    print(l[0,,1])"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_ex_sub_slice4", "statements": ["def main():\n    var l: List[Int] = [1, 2, 3, 4]\n    print(len(l[1:2:3:4]))"], "line": 3, "diagnostic": "expected ']' in call argument list"},

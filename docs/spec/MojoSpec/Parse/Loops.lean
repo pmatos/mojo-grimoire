@@ -34,7 +34,8 @@ a variable. A pointer to a loop variable that is a reference points to the
 element, and it can only read it unless the loop is `for ref`. Its origin is
 that of the whole list, which is not the origin that `xs[0]` has.
 A loop over the codepoints or the bytes of a text binds each as a value that may not
-change. A loop over a list of views binds each view, also with `for var`.
+change. A loop over a list of views binds each view, also with `for var`. The views of a list
+that no variable holds, such as the words of `s.split()`, have the origin that the type of the list names.
 :::
 
 :::readable MojoGrimoire.Parse.bindsPlace MojoGrimoire.Parse.ForLoop.run
@@ -88,7 +89,7 @@ MojoGrimoire.Parse.TyEnv.listLoop 4836430038037311005
 
 MojoGrimoire.Parse.TyEnv.containerLoop 4893929032790591211
 
-MojoGrimoire.Parse.ForLoop.located 18032764039092826848
+MojoGrimoire.Parse.ForLoop.located 6685687182147703345
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
 

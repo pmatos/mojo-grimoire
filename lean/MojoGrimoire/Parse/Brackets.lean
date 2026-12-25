@@ -139,7 +139,7 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 /-- The generic types of the library that a file names only once it imports
 them. -/
 def importedGenerics : List Name := ["Set", "DictEntry", "StringDict", "Variant", "StaticTuple", "IndexList", "Counter", "CountTuple", "Deque",
-  "LinkedList", "BinaryHeap", "BitSet", "Atomic"] ++ importedOwners
+  "LinkedList", "BinaryHeap", "BitSet", "Atomic", "DictKeyError", "EmptyOptionalError"] ++ importedOwners
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/

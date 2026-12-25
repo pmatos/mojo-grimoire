@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.NamedBraces
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Core.Chain
 import MojoGrimoire.Parse.UnsettledArguments
@@ -310,7 +311,8 @@ literal (#1158). A misfit stays open. When a conversion to `Bool` is
 undecided, leave a nonempty argument as it was. With an empty literal,
 the context distinguishes an unresolved element from a `Bool`
 initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a value
-named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. -/
+named without a call (`MojoGrimoire.Check.boundMethod?`) leaves the pack unresolved too. Braces with
+names are no value that can be printed (#1810). -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Expr :=
   match shownForeign arg with
   | (e@(.place (.field p m)), _) =>
@@ -327,6 +329,7 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) (arg : Expr × Option Ty) : Ex
     | some false => e
     | none => if holdsEmpty e then (env.retype prog t e).1 else e
     | some true => (env.retype prog t e).1
+  | (e@(.call _ es), _) => if isUntypedBraces e then .call chainMisfit es else e
   | (e, _) => e
 
 /-- The literal `lit`, inferred with no type expected, and its type, once

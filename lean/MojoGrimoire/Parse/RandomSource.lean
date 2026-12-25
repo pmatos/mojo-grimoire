@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.HelperNames
 
 /-!
 The random numbers of the library, `std.random` (#2048), as declarations in the

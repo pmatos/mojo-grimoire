@@ -1,0 +1,21 @@
+{"template": "last_uses.template", "cases": [
+{"name": "xcm_decl", "statements": ["def main() raises:\n    var t = MV(1)\n    var a = t^\n    print(\"m\", a.n)"], "outcome": "finished", "stdout": ["move 1", "m 1", "del 1"]},
+{"name": "xcm_rd", "statements": ["def main() raises:\n    var t = MV(1)\n    rd(t^)\n    print(\"m\")"], "outcome": "finished", "stdout": ["rd 1", "del 1", "m"]},
+{"name": "xcm_va", "statements": ["def main() raises:\n    var t = MV(1)\n    va(t^)\n    print(\"m\")"], "outcome": "finished", "stdout": ["va 1", "del 1", "m"]},
+{"name": "xcm_field_re", "statements": ["def main() raises:\n    var h = H(MV(1), MV(2))\n    var a = h.a^\n    h.a = MV(3)\n    print(\"m\", a.n, h.a.n)"], "outcome": "finished", "stdout": ["move 1", "move 2", "move 1", "m 1 3", "del 1", "del 3", "del 2"]},
+{"name": "xcm_list", "statements": ["def main() raises:\n    var t = MV(1)\n    var l = [t^]\n    print(\"m\", len(l))"], "outcome": "finished", "stdout": ["move 1", "del 1", "m 1"]},
+{"name": "xcm_assign", "statements": ["def main() raises:\n    var t = MV(1)\n    var a = MV(2)\n    a = t^\n    print(\"m\", a.n)"], "outcome": "finished", "stdout": ["del 2", "move 1", "m 1", "del 1"]},
+{"name": "xcm_self", "statements": ["def main() raises:\n    var t = MV(1)\n    t = t^\n    print(\"m\", t.n)"], "outcome": "finished", "stdout": ["move 1", "move 1", "m 1", "del 1"]},
+{"name": "xcm_print", "statements": ["def main() raises:\n    var t = MV(1)\n    print(t^.n)\n    print(\"m\")"], "outcome": "finished", "stdout": ["1", "del 1", "m"]},
+{"name": "xcm_disc", "statements": ["def main() raises:\n    var t = MV(1)\n    _ = t^\n    print(\"m\")"], "outcome": "finished", "stdout": ["del 1", "m"]},
+{"name": "xcm_ctor", "statements": ["def main() raises:\n    var t = MV(1)\n    var h = H(t^, MV(2))\n    print(\"m\", h.a.n)"], "outcome": "finished", "stdout": ["move 1", "move 2", "m 1", "del 1", "del 2"]},
+{"name": "xcm_arr", "statements": ["def main() raises:\n    var t = [MV(1), MV(2)]\n    print(\"go\")\n    var a = t^\n    print(\"m\", a[0].n)"], "outcome": "finished", "stdout": ["move 1", "move 2", "go", "move 1", "move 2", "m 1", "del 1", "del 2"]},
+{"name": "xcm_opt", "statements": ["def main() raises:\n    var t = Optional(MV(1))\n    print(\"go\")\n    var a = t^\n    print(\"m\", a.value().n)"], "outcome": "finished", "stdout": ["move 1", "go", "move 1", "m 1", "del 1"]},
+{"name": "xcm_tup", "statements": ["def main() raises:\n    var t = (MV(1), 2)\n    print(\"go\")\n    var a = t^\n    print(\"m\", a[0].n)"], "outcome": "finished", "stdout": ["move 1", "go", "move 1", "m 1", "del 1"]},
+{"name": "xcm_lst", "statements": ["def main() raises:\n    var t: List[MV] = [MV(1)]\n    print(\"go\")\n    var a = t^\n    print(\"m\", a[0].n)"], "outcome": "finished", "stdout": ["move 1", "go", "m 1", "del 1"]},
+{"name": "xcm_lst_arg", "statements": ["def main() raises:\n    var t: List[MV] = [MV(1)]\n    print(\"go\")\n    print(len(t^))\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "go", "del 1", "1", "m"]},
+{"name": "xcm_lst_app", "statements": ["def main() raises:\n    var t: List[MV] = [MV(1)]\n    print(\"go\")\n    var u = List[List[MV]]()\n    u.append(t^)\n    print(\"m\")"], "outcome": "finished", "stdout": ["move 1", "go", "del 1", "m"]},
+{"name": "xcm_lst_idx", "statements": ["def main() raises:\n    var t: List[MV] = [MV(1)]\n    print(\"go\")\n    print(t^[0].n)\n    print(\"m\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Array[Int, Int(1)]' value has no attribute 'n'"},
+{"name": "xcm_dict", "statements": ["def main() raises:\n    var t = {1: MV(1)}\n    print(\"go\")\n    var a = t^\n    print(\"m\", len(a))"], "outcome": "finished", "stdout": ["move 1", "copy 1", "move 101", "move 101", "move 101", "move 101", "copy 101", "del 101", "move 201", "move 201", "del 1", "go", "del 201", "m 1"]},
+{"name": "xcm_str", "statements": ["def main() raises:\n    var t = String(\"a\")\n    var a = t^\n    print(\"m\", a)"], "outcome": "finished", "stdout": ["m a"]}
+]}

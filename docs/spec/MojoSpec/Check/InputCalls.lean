@@ -15,12 +15,13 @@ open MojoSpecSite
 move in, close and remove a file, make, list and remove directories, say what a
 path leads to and what is known of it, give the parts of a path, make links and
 further names, change the working directory, choose the name of a temporary file,
-read a line of standard input, and give the arguments of the program. They also
+read a line of standard input, give the arguments of the program, and find the number
+and the parts in the text of an error. They also
 draw random numbers. One more stands for what has no meaning here. A file is
 given by its descriptor. No program can name them: `open`, `input`, `argv` and
 the types `FileHandle` and `Path` are written with them.
 :::
 
 ```pins
-MojoGrimoire.Check.inputSig 1852092395616113551
+MojoGrimoire.Check.inputSig 12225904775944475218
 ```

@@ -45,4 +45,23 @@ private def rejection (body : List String) : Option CheckError :=
 -- `next` asks for an iterator that may change.
 #guard rejection ["print(next(iter(xs)))"] matches some (.immutablePlace _)
 
+-- What becomes of an iterator that a function is given. A copy has 100 more than its original.
+private def tracked (body : List String) : Option Outcome :=
+  (parseSubset ("\n".intercalate (["struct T(ImplicitlyCopyable):", "    var n: Int",
+    "    def __init__(out self, n: Int):", "        self.n = n",
+    "    def __init__(out self, *, copy: Self):", "        self.n = copy.n + 100", "        print(\"copy\", copy.n)",
+    "    def __init__(out self, *, deinit move: Self):", "        self.n = move.n",
+    "    def __deinit__(deinit self):", "        print(\"del\", self.n)",
+    "from std.itertools import repeat", "def main() raises:"] ++ body.map ("    " ++ ·)))).toOption.map (run · 1000000)
+
+-- The function that reads copies the iterator, which dies at its own last use (`e_enitrep`).
+#guard tracked ["var r = repeat(T(1), times=1)", "print(\"r\")", "var it = enumerate(r)", "print(\"made\")",
+    "var p = next(it)", "print(\"got\", p[1].n)"] ==
+  some (.finished ["copy 1", "del 1", "r", "copy 101", "del 101", "made", "copy 201", "del 201", "got 301", "del 301"])
+-- The tuple of a round dies before the copy of its part (`d_2`).
+#guard tracked ["var xs: List[T] = [T(1)]", "for i, var x in enumerate(xs): print(x.n, i)", "print(\"end\")"] ==
+  some (.finished ["copy 1", "copy 101", "201 0", "del 101", "del 201", "del 1", "end"])
+-- One that owns its elements has no `copy` (`x_iterown_copy`).
+#guard rejection ["var it = iter(xs^)", "var j = it.copy()"] matches some (.notCopyable _)
+
 end MojoGrimoireTest.Parse.IteratorValues

@@ -4,8 +4,8 @@ import MojoGrimoire.Parse.Lexer
 
 /-!
 The lines of a program that need compile-time code where no word says so
-(#1810): a `match` whose subject is a type, and a member `.c` with no type
-before it that is no case of an `enum`.
+(#1810): a `match` whose subject is a type, a member `.c` with no type
+before it that is no case of an `enum`, and braces with names, `{x=1}`.
 -/
 
 namespace MojoGrimoire.Parse
@@ -43,6 +43,21 @@ def expectedMemberLine (prog : Program) (before : Tok) : List Token → Option N
       !prog.cases.any (·.cases.any (·.1 == c)) then some line
     else expectedMemberLine prog (if before == .sym "@" then before else .sym ".") (⟨.ident c, l⟩ :: rest)
   | t :: rest => expectedMemberLine prog (if before == .sym "@" && t.tok != .newline then before else t.tok) rest
+  | [] => none
+
+/-- The line of the first name with a `=` after it that stands in braces, as in
+`{x=1}`, but for the `length` or `count` of an allocation. `inside` tells for each open bracket
+whether it is a brace, the last first, and `before` is the token before the others. -/
+def namedBracesLine (inside : List Bool) (before : Tok) : List Token → Option Nat
+  | ⟨.ident x, line⟩ :: rest =>
+    if inside.head? == some true && (before == .sym "{" || before == .sym ",") && x != "length" && x != "count" &&
+      rest.head?.any (·.tok == .sym "=") then some line
+    else namedBracesLine inside (.ident x) rest
+  | ⟨.sym s, _⟩ :: rest =>
+    let inside := if ["(", "[", "{"].contains s then (s == "{") :: inside
+      else if [")", "]", "}"].contains s then inside.tail else inside
+    namedBracesLine inside (.sym s) rest
+  | t :: rest => namedBracesLine inside t.tok rest
   | [] => none
 
 end MojoGrimoire.Parse

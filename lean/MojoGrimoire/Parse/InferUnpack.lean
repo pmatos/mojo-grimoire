@@ -83,7 +83,7 @@ def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → 
   | 0, _ => none
   | fuel + 1, h => do
     let ts ← (partsOf h ms).mapM fun
-      | .assign p _ => ((inferPlace prog env p).ty).filter (· != .unknown)
+      | .assign p _ => ((inferPlace prog env (latePlace p)).ty).filter (· != .unknown)
       | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
     pure (tupleOf ts)
@@ -105,7 +105,7 @@ def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stm
   match tupleTypes? prog u with
   | some ts =>
     if ts.length == ps.length && !ps.any starred then []
-    else if assigns ps then misfit
+    else if (ps.head?.any (· matches .assign ..)) then misfit
     else [.decl (match ps with | .decl x .. :: _ | .refDecl x _ :: _ => x | _ => "_") .unknown none]
   | none => if isTupleTy u then [] else misfit
 
@@ -279,6 +279,8 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       let part := sharedPart h k
       if env.counters.contains part then
         [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+      -- A name for a view is a view of its own.
+      else if !(e matches .place (.var _)) && (inferExpr prog env .unknown e).2.any isView then [.decl x .unknown (some e)]
       else [.refDecl x (match e with
         | .transfer p => if moved then .place p else e
         | e => e)]
@@ -352,6 +354,9 @@ def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
   let (first, env) := run env opened
   (unpackStmt prog env s rest held).map fun ss =>
     let (own, env) := run env ss
+    let env := match s, ss with
+      | .refDecl .., [.decl x _ (some (.place _))] => { env with loopViews := x :: env.loopViews }
+      | _, _ => env
     (first ++ own, env)
 
 end MojoGrimoire.Parse

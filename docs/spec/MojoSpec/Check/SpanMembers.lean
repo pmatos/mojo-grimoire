@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Check.onView MojoGrimoire.Check.spanHasMember MojoGrimoire.Check.unmodelledSpanMembers MojoGrimoire.Check.spanValueMembers MojoGrimoire.Check.overloadedSpanMembers
 *Table: the members of `StringSpan`.* A view has the operations of a `String` that only
-read it. It cannot be appended to.
+read it, also those that give an iterator over it. It cannot be appended to.
 :::
 
 :::readable MojoGrimoire.Check.boundSpanMember MojoGrimoire.Check.spanMemberOutside
@@ -25,7 +25,7 @@ A name that the view lacks is `unknownAttribute`.
 
 MojoGrimoire.Check.onView 16116311156725511309
 
-MojoGrimoire.Check.spanHasMember 3500770182060720737
+MojoGrimoire.Check.spanHasMember 16862158172511263789
 
 MojoGrimoire.Check.unmodelledSpanMembers 3735525346577660396
 

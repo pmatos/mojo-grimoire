@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Env
+import MojoGrimoire.Core.DeclOrder
 
 /-!
 The names that group free functions in the type phase (#854). A call

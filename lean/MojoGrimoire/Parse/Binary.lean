@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
 import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Parse.ListCalls
+import MojoGrimoire.Parse.MemberOperands
 
 /-!
 Selection of a binary operation from its two inferred operands.
@@ -53,6 +54,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   let right := settledRight prog op left.2 right
   if let some r := unsettledRight? prog op left right then r else
   if let some r := textBinary op left right <|> foreignComparison op left right then r else
+  if let some r := memberOperation prog op a b left right then r else
   let (left, right) := balanced op left right
   if let some r := typeComparison prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else
