@@ -126,7 +126,7 @@ def outlivesCopy (p : Place) : Expr → Bool
 copies a value into a variable that dies at once: the copy is not made
 (`unmadeOf`), or when a call builds the value there (`unreadOf`). A bit copy of
 what a returned reference points to is made once the call is done, and a copy of a
-value of a type parameter is made too (`ofTypeParameter`). `y = y`
+value of a type parameter is made too (`copiedAt`). `y = y`
 copies nothing (`assignsSelf`). -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with

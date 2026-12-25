@@ -83,7 +83,7 @@ theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
     {fin : Result → List Arg → EvalM Unit} {raised : List Arg → EvalM Unit} {m : Machine} {bound : Env → Array Value → Prop}
     {returned : Result → Array Value → Prop} {post : Result → Array Value → Prop} (fuel : Nat)
     (gather : isGather fd.name = false) (noOut : fd.params.find? (·.conv == .out) = none)
-    (bind : Executes (bindParams prog (fuel - 1) fd.params args) m bound)
+    (bind : Executes (registerArgs prog fd args >>= bindParams prog (fuel - 1) fd.params) m bound)
     (body : ∀ n env (s : Machine), fuel = n + 1 → bound env s.store →
       Executes (runBody prog n fd.origin.isSome env fd.body) s returned)
     (finish : ∀ n r (s : Machine), fuel = n + 1 → returned r s.store →
@@ -98,6 +98,7 @@ theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
     rw [ite_eq_right (by simp [gather])]
     unfold releasingBacks
     apply Executes.releasing
+    rw [← bind_assoc]
     apply bind.bind
     intro env s ok
     simp only [outResult_none noOut]
@@ -126,7 +127,9 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
     apply callFun_of_body (bound := fun env store => env = [] ∧ store = #[])
       (narrow := fun _ _ _ => trivial) fuel (by rw [named]; decide +kernel) (by
       rw [params]; rfl)
-    · rw [params]
+    · have none : registerArgs prog fd [] = pure [] := by
+        simp [registerArgs, params, registerArgs.go]
+      rw [none, pure_bind, params]
       exact Executes.pure ⟨rfl, empty⟩
     · rintro n _ s - ⟨rfl, empty⟩
       exact body n s empty
